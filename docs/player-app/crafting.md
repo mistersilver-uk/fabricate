@@ -13,13 +13,13 @@ Close it with **Close** or Escape, and focus returns to the row you pressed.
 
 {: .note }
 > Your GM decides how much each window says.
-> By default it shows the picture, the name, what you own and the item's tags, with no description.
+> By default it shows the picture, the name, what you own, the item's tags and its description.
 
 ## What the window shows
 
 The window shows the item's picture and name, how many you own, and chips for its kind and tags.
-A description appears only when your GM chose to show one, either the item's own text or text written for this recipe.
-When your GM chose the item's own text and the item has none, the window says "This item has no description."
+The description is the item's own, or text your GM wrote for this recipe, unless your GM chose to show none.
+When the item has no description of its own, the window says "This item has no description."
 
 Below that, a short section says what the row does in this craft.
 

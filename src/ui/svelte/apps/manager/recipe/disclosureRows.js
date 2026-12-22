@@ -24,16 +24,19 @@ export function componentSubject(entry, components) {
   };
 }
 
-/** Whether a disclosure says anything: a description to read or an Item sheet to open. */
-export const isSet = (disclosure) =>
-  Boolean(disclosure) && (Boolean(disclosure.description) || disclosure.openSheet === true);
+/** The description a disclosure chooses; a line that chose none of its own reads the component's. */
+export const descriptionMode = (disclosure) => disclosure?.description || 'component';
 
-/** A disclosure with its blank and false members dropped, or `null` where nothing is left; stand-in words alone still count, so a shown result keeps them. */
+/** Whether a line departs from the default: another description, or an Item sheet to open. */
+export const isSet = (disclosure) =>
+  descriptionMode(disclosure) !== 'component' || disclosure?.openSheet === true;
+
+/** A disclosure with its blank, false and default members dropped, or `null` where nothing is left; stand-in words alone still count, so a shown result keeps them. */
 export function trimmedDisclosure(disclosure) {
   if (!disclosure) return null;
   const { description, text, openSheet, hidden, hiddenName, hiddenHint } = disclosure;
   const next = {
-    ...(description && { description }),
+    ...(descriptionMode(disclosure) !== 'component' && { description }),
     ...(description === 'own' && { text: textOf(text) }),
     ...(openSheet === true && { openSheet: true }),
     ...(hidden === true && { hidden: true }),

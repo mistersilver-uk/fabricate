@@ -1081,7 +1081,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 #### Item details
 
 A row of the Crafting tab that names a component, a Tool or a result opens a modal that says what the item is and what part it plays in this craft.
-The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What players see), and the default is no description and no Item sheet.
+The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What players see), and the default is the component's own description and no Item sheet.
 
 - **Which rows open.**
 

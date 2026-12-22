@@ -4,7 +4,7 @@
  * prototype's: Inscribe a Runeblade, Bend Horseshoe and Temper a Tidebound Edge.
  *
  * - `disclosure-details` opens each kind of line: component text, the line's own text, a blank
- *   component, a held Tool, a missing Tool, a choice member and an openable Item sheet.
+ *   component, a Tool set to none, a held Tool, a missing Tool, a choice member and an openable Item sheet.
  * - `disclosure-short` is the same world with more Rune Bars asked for than the character holds.
  * - `disclosure-hidden` hides the Runeblade's results, a Horseshoe choice member, an All-of part and
  *   the Journal's checked route's award.
@@ -68,7 +68,7 @@ function seedRuneblade(content, { barQuantity }) {
   const [bar, chalk] = recipe.ingredientSets[0].ingredientGroups.map((group) => group.options[0]);
   Object.assign(bar, {
     quantity: barQuantity,
-    disclosure: { description: 'component', openSheet: true },
+    disclosure: { openSheet: true },
   });
   Object.assign(chalk, {
     disclosure: { description: 'own', text: CHALK_TEXT, openSheet: true },
@@ -84,8 +84,8 @@ function seedHorseshoe(content) {
   ];
   recipe.toolDisclosures = {
     'sm-tool-anvil': { description: 'own', text: ANVIL_TEXT, openSheet: true },
-    'sm-tool-tongs': { description: 'component' },
-    [QUENCH_TOOL_ID]: { description: 'component', openSheet: true },
+    'sm-tool-hammer': { description: 'none' },
+    [QUENCH_TOOL_ID]: { openSheet: true },
   };
   const [group] = recipe.resultGroups;
   group.results = [
@@ -93,19 +93,14 @@ function seedHorseshoe(content) {
       id: 'sm-r-horseshoe-shoe',
       componentId: 'sm-horseshoe',
       quantity: 4,
-      disclosure: { description: 'component', openSheet: true },
+      disclosure: { openSheet: true },
     },
     {
       id: CHOICE_ID,
       awardStrategy: 'upTo',
       awardCount: 1,
       alternatives: [
-        {
-          id: 'nails-iron',
-          componentId: 'sm-iron-ingot',
-          quantity: 12,
-          disclosure: { description: 'component' },
-        },
+        { id: 'nails-iron', componentId: 'sm-iron-ingot', quantity: 12 },
         { id: 'nails-steel', componentId: 'sm-steel-ingot', quantity: 3 },
       ],
     },
@@ -146,7 +141,6 @@ function hideRunebladeResults(content) {
       componentId: 'rw-blade-master',
       quantity: 1,
       disclosure: {
-        description: 'component',
         openSheet: true,
         hidden: true,
         hiddenName: 'Unfinished rune',
@@ -193,7 +187,6 @@ function hideHorseshoeResults(content) {
           componentId: 'sm-steel-ingot',
           quantity: 3,
           disclosure: {
-            description: 'component',
             hidden: true,
             hiddenName: 'Odd nails',
             hiddenHint: 'They rattle in the pouch like something wants out.',
@@ -259,7 +252,6 @@ function seedProgressive(content) {
       ...results[1],
       id: resultId,
       disclosure: {
-        description: 'component',
         hidden: true,
         hiddenName: 'Fine grey powder',
         hiddenHint: 'Whatever is left in the bottom of the still.',

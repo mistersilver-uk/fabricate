@@ -75,7 +75,7 @@ const HORSESHOE = ['sm-r-horseshoe', 'Bend Horseshoe'];
 export const CASES = Object.freeze([
   detailsCase({
     id: 'player-crafting-item-details-default',
-    label: 'a Tool with no description',
+    label: 'a Tool set to no description',
     state: 'disclosure-details',
     recipe: HORSESHOE,
     key: 'tool:sm-tool-hammer',

@@ -15,8 +15,9 @@ A player on the **Crafting** tab can press a component, a Tool or a result to op
 Each line of your recipe decides what that window says.
 You can also keep a result secret until a character has made it.
 
-By default a line shows its picture, its name, what the player owns and its tags, and nothing more.
-No existing recipe shows more until you change it, and nothing needs migrating.
+By default a line shows its picture, its name, what the player owns, its tags and the component's own description.
+Players read that description whether or not they have Foundry access to the item, so choose **None** or **Yours** on a line whose description gives something away.
+This applies to your existing recipes too, and nothing needs migrating.
 
 ## Choose what a line says
 
@@ -26,7 +27,7 @@ It opens a dialog with three choices for the description.
 | Choice | The player reads |
 |:-------|:-----------------|
 | **None** | The picture and name, with no description. |
-| **Component** | The component's own description, as plain text. |
+| **Component** (default) | The component's own description, as plain text. |
 | **Yours** | Text you write for this recipe, in place of the component's. |
 
 **Yours** needs some text.
@@ -39,7 +40,7 @@ On a hidden result, the note says they can open it once it is discovered.
 A player who lacks Observer access never sees the button, whatever you choose here, and Fabricate never raises anyone's access.
 Raise it in Foundry's own permissions for the item, or for its compendium.
 
-The button lights up once the line says anything, and its tooltip sums up the setting.
+The button lights up once you choose **None** or **Yours**, or let players open the item sheet, and its tooltip sums up the setting.
 
 ## Where you can set it
 
@@ -49,7 +50,8 @@ You can set it on each Tool, and on each Tool in an any-one-of group.
 A Tool has one setting for the whole recipe, however many steps name it.
 
 Tag, currency and essence ingredients, and currency and recipe-knowledge results, have no setting.
-Picking a different component for a line clears its setting, because the text was written for the old one.
+Picking a different component for a line returns it to the default, because the setting was made for the old one.
+If you had chosen **None**, choose it again.
 Moving a line into a choice group or an **All of** keeps it.
 
 {: .note }

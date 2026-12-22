@@ -40,7 +40,7 @@ test('the normalizer answers null for every default and every unreadable value',
     'own',
     [],
     {},
-    { description: 'none' },
+    { description: 'component' },
     { description: 'own' },
     { description: 'own', text: ' \n ' },
     { openSheet: 'yes' },
@@ -53,9 +53,9 @@ test('the normalizer answers null for every default and every unreadable value',
 });
 
 test('the normalizer trims, keeps own text only under own, and drops unknown keys', () => {
-  assert.deepEqual(DISCLOSURE_DESCRIPTIONS, ['component', 'own']);
-  assert.deepEqual(normalizeDisclosure({ description: 'component', text: 'stale', extra: 1 }), {
-    description: 'component',
+  assert.deepEqual(DISCLOSURE_DESCRIPTIONS, ['none', 'own']);
+  assert.deepEqual(normalizeDisclosure({ description: 'none', text: 'stale', extra: 1 }), {
+    description: 'none',
   });
   assert.deepEqual(normalizeDisclosure({ description: 'own', text: '  Read me.  ' }), {
     description: 'own',
@@ -144,7 +144,7 @@ test('a component ingredient option and All-of part carry a disclosure that is n
 const toolScope = (toolIds, toolAlternatives = []) => ({ toolIds, toolAlternatives });
 
 test('toolDisclosures keeps only Tools the recipe names, at every level, and omits none', () => {
-  const shown = { description: 'component' };
+  const shown = { description: 'none' };
   const recipe = new Recipe({
     id: 'r',
     ...toolScope(['own'], [{ id: 'g', toolIds: ['grouped'] }]),
@@ -188,7 +188,8 @@ test('a recipe authored before disclosures, or holding only defaults, serializes
   const defaulted = JSON.parse(BASE.recipe);
   defaulted.toolDisclosures = { anything: { description: 'own', text: ' ' } };
   for (const group of defaulted.steps[0].resultGroups) {
-    for (const result of group.results) result.disclosure = { description: 'none', extra: true };
+    for (const result of group.results)
+      result.disclosure = { description: 'component', extra: true };
   }
   assert.equal(JSON.stringify(Recipe.fromJSON(defaulted).toJSON()), BASE.recipe);
 });

@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   "What players see" for one recipe line: the description a player reads once the line is
-  something they can open (None, the component's own text, or text written for this recipe) and
+  something they can open (None, the component's own text, which is the default, or text written for this recipe) and
   whether they may open its Item sheet. It edits a copy, which `onDone` hands back whole and
   `onCancel` drops, so nothing reaches the recipe draft before Done.
 
@@ -36,7 +36,7 @@
   import Well from '../../../components/Well.svelte';
   import { formatList } from '../../../util/foundryLocalize.js';
   import { localizeOr } from '../../../util/localizeOr.js';
-  import { trimmedDisclosure } from './disclosureRows.js';
+  import { descriptionMode, trimmedDisclosure } from './disclosureRows.js';
 
   let {
     subject,
@@ -51,7 +51,7 @@
   const KEY = 'FABRICATE.Admin.Manager.Recipe.Disclosure';
   const t = (suffix, fallback, data) => localizeOr(`${KEY}.${suffix}`, fallback, data);
 
-  let mode = $state(untrack(() => disclosure?.description ?? 'none'));
+  let mode = $state(untrack(() => descriptionMode(disclosure)));
   let ownText = $state(untrack(() => disclosure?.text ?? ''));
   let sheet = $state(untrack(() => disclosure?.openSheet === true));
   // `null` while the Item is being resolved, then the names of the players who may open it.
@@ -119,7 +119,7 @@
     const { description: _d, text: _t, openSheet: _o, ...kept } = disclosure ?? {};
     const next = {
       ...kept,
-      ...(mode !== 'none' && { description: mode }),
+      description: mode,
       ...(mode === 'own' && { text: ownText }),
       ...(sheet && { openSheet: true }),
     };

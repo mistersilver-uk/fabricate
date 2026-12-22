@@ -2,8 +2,8 @@
 <!-- ratchet-exempt(design-system): a composition of IconButton and the line's dialog, drawn only in the recipe editor's three tabs -->
 <!--
   One recipe line's "what players see" controls, drawn in `PickerRow`'s `subjectControls` slot: the
-  "What players see" button, which opens `DisclosureDialog.svelte` and reads lit while the line says
-  anything, and, on a result, the eye that hides it until it is crafted. Both write the line's
+  "What players see" button, which opens `DisclosureDialog.svelte` and reads lit while the line
+  departs from the default, and, on a result, the eye that hides it until it is crafted. Both write the line's
   disclosure through `onChange`, which stages it in the recipe draft.
 
   Props:
@@ -22,7 +22,7 @@
   import IconButton from '../../../components/IconButton.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
   import DisclosureDialog from './DisclosureDialog.svelte';
-  import { isSet, toggledHidden } from './disclosureRows.js';
+  import { descriptionMode, isSet, toggledHidden } from './disclosureRows.js';
 
   let {
     subject = null,
@@ -68,7 +68,7 @@
     ],
   };
   const tip = $derived.by(() => {
-    const source = disclosure?.description ?? 'none';
+    const source = descriptionMode(disclosure);
     const [suffix, fallback] = (sheet ? OPENS : WORDS)[source] ?? WORDS.none;
     return t(suffix, fallback);
   });

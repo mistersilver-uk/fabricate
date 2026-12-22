@@ -3569,7 +3569,7 @@ Represent what a player may read about one recipe line: the description shown, w
 
 ```js
 Disclosure = {
-  description?: "component" | "own",  // absent = no description
+  description?: "none" | "own",       // absent = the component's own description
   text?: string,                      // "own" only
   openSheet?: true,
   hidden?: true,                      // a component Result only
@@ -3583,10 +3583,11 @@ A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure 
 
 ### Requirements
 
-1. The default is no description, no sheet and not hidden, so no recipe written before this change discloses anything new and no migration runs.
+1. The default is the component's own description, no sheet and not hidden, so a line nobody has set shows its component's description and no migration runs.
+   A hidden result stays veiled whatever its description choice.
    `normalizeDisclosure(raw, { hideable })` in `src/models/disclosure.js` answers the canonical object or `null` for the default.
    Every raw disclosure passes through it, one read back from a run record included.
-2. The normalizer trims every string, and it treats `own` with blank `text` as no description.
+2. The normalizer trims every string, and it treats `component`, and `own` with blank `text`, as the default, so neither is stored.
    It drops `text` unless `description` is `own`, and keeps `openSheet` and `hidden` only as `true`.
    It drops `hidden`, `hiddenName` and `hiddenHint` unless the caller says the carrier is hideable and `hidden` is `true`.
    It drops every unknown key.
@@ -3594,7 +3595,8 @@ A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure 
    A currency or knowledge result, a choice-group carrier and an All-of carrier hold none, and their component members hold their own.
    An ingredient option holds one only where its `match.type` is `component`.
    An ingredient or a Tool disclosure is never hideable, so `hidden` is read on a component `Result` alone.
-4. `description: "component"` shows the component's own stored description, and `"own"` shows `text` written for this recipe.
+4. An absent `description` shows the component's own stored description, `"none"` shows none, and `"own"` shows `text` written for this recipe.
+   The component's description shows whatever Foundry access the player holds on the Item; only the Item sheet asks for Observer.
    A Tool shows its component's description, else its own `description`.
    Nothing is enriched, so the description a player reads is plain text.
 5. `toJSON` omits a disclosure that is the default.
@@ -3614,7 +3616,12 @@ A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure 
 #### Scenario: A blank own description is the default
 
 - **WHEN** a disclosure is read with `description` `own` and a blank `text`
-- **THEN** it normalizes to no description, and to `null` where nothing else is set
+- **THEN** it normalizes to the default, and to `null` where nothing else is set
+
+#### Scenario: An explicit none is kept
+
+- **WHEN** a GM sets a line's description to None and saves the recipe
+- **THEN** the line stores `description: "none"`, and the player reads no description
 
 #### Scenario: Hidden fields on a carrier that cannot hide
 

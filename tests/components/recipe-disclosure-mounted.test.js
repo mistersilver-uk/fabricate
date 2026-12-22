@@ -134,11 +134,12 @@ describe('the "what players see" controls on the recipe editor', () => {
     open(target)[0].click();
     await tick();
     assert.ok(dialog(), 'the dialog opens');
-    await chooseMode('component');
+    assert.equal(modes('component').checked, true, 'an untouched line reads the component’s');
+    await chooseMode('none');
     dialog().querySelector('[data-recipe-disclosure-done]').click();
     await tick();
     const written = patches.at(-1).ingredientSets[0].ingredientGroups[0].options[0];
-    assert.deepEqual(written.disclosure, { description: 'component' });
+    assert.deepEqual(written.disclosure, { description: 'none' });
     harness.remount();
   });
 
@@ -181,7 +182,7 @@ describe('the "what players see" controls on the recipe editor', () => {
     const { target, patches } = await mount('ingredients');
     open(target)[0].click();
     await tick();
-    await chooseMode('component');
+    await chooseMode('none');
     dialog().querySelector('[data-recipe-disclosure-cancel]').click();
     await tick();
     assert.equal(dialog(), null);
@@ -250,11 +251,12 @@ describe('the "what players see" controls on the recipe editor', () => {
   });
 
   it('write an empty Tool map when the last disclosure is cleared', async () => {
-    const recipe = { ...RECIPE, toolDisclosures: { 'tool-hammer': { description: 'component' } } };
+    const recipe = { ...RECIPE, toolDisclosures: { 'tool-hammer': { description: 'none' } } };
     const { target, patches } = await mount('tools', { recipe });
     open(target)[0].click();
     await tick();
-    await chooseMode('none');
+    assert.equal(modes('none').checked, true, 'a stored none is read back');
+    await chooseMode('component');
     dialog().querySelector('[data-recipe-disclosure-done]').click();
     await tick();
     assert.deepEqual(patches.at(-1).toolDisclosures, {});
@@ -269,7 +271,7 @@ describe('the "what players see" controls on the recipe editor', () => {
     );
     assert.ok(Boolean(described), 'the control names a description');
     assert.equal(described.textContent, button.getAttribute('data-tooltip-text'));
-    assert.equal(described.textContent, recipeText('Disclosure.TipNone'));
+    assert.equal(described.textContent, recipeText('Disclosure.TipComponent'));
     harness.remount();
   });
 
