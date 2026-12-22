@@ -24,6 +24,7 @@
   A sortable progress column's order is the caller's: the mean of every bar's `value`.
   An identity cell `{ label, sub, art, icon }` is drawn by `DataTableIdentity` and orders by `label`.
   A column's `hideBelow` (480, 640, 900, 1024) undraws it below that table width, never a row header.
+  A column's `minWidth` is its floor, so the table scrolls before crushing it; a hidden column has none.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
@@ -171,15 +172,9 @@
   function cellClass(base, column) {
     const kind = cellKind(column);
     const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
-    return [
-      base,
-      ALIGN_CLASSES[align] ?? '',
-      column.mono || kind === 'figure' ? 'is-mono' : '',
-      kind === 'actions' ? 'is-actions' : '',
-      hideBelowClass(column),
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const mono = column.mono || kind === 'figure';
+    const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hideBelowClass(column)];
+    return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
 
   // A press or focus anywhere in an actions cell, its padding included, is never the row's.
@@ -285,7 +280,11 @@
       </caption>
       {#if phase === 'rows'}
         <colgroup>
-          {#each columns as c (c.key)}<col class={hideBelowClass(c)} style:width={c.width} />{/each}
+          {#each columns as c (c.key)}<col
+              class={hideBelowClass(c)}
+              style:width={c.width}
+              style:min-width={c.minWidth}
+            />{/each}
         </colgroup>
         <thead>
           <tr class="fabricate-data-table-head-row">

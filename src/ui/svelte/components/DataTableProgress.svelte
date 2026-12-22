@@ -91,10 +91,11 @@
 </span>
 
 <style>
+  /* No zero minimum on the cell or a bar: each bar's chip, shortest track and figure are the cell's
+     min-content, so a table gives the column at least that, or scrolls, and no figure leaves its cell. */
   .fabricate-data-table-progress {
     display: grid;
     gap: var(--fab-space-1);
-    min-width: 0;
   }
 
   .fabricate-data-table-progress-bar {
@@ -102,7 +103,6 @@
     grid-template-columns: minmax(min-content, 9rem) minmax(3.75rem, 1fr) 2rem;
     align-items: center;
     gap: var(--fab-space-2);
-    min-width: 0;
   }
 
   .fabricate-data-table-progress-name {

@@ -1,9 +1,11 @@
 /**
- * The published `DataTable`'s `hideBelow` rungs and identity cell, measured in Chromium on the
- * markup the seam draws, under the module sheet and the components' own styles: the same table held
- * at each rung's width and one pixel under it, which columns its header and cells draw, that each
- * drawn cell stays under its own header, what the accessibility tree reads, that the row header is
- * never hidden, and the identity cell's 28px tile, label weight and muted sub.
+ * The published `DataTable`'s `hideBelow` rungs, `minWidth` floor and identity cell, measured in
+ * Chromium on the markup the seam draws, under the module sheet and the components' own styles: the
+ * same table held at each rung's width and one pixel under it, which columns its header and cells
+ * draw, that each drawn cell stays under its own header, what the accessibility tree reads, that the
+ * row header is never hidden; a progress column held at its floor at 800 and 480px, the table
+ * scrolling instead, a hidden column adding no floor, and a bar's figure kept in its cell; and the
+ * identity cell's 28px tile, label weight and muted sub.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -68,6 +70,49 @@ const WIDTHS = Object.freeze([
   300,
 ]);
 
+/** A Tracking table whose progress column holds a group-tagged bar, as the premium board draws it. */
+const PROGRESS_FLOOR = '15rem';
+const trackingColumns = ({ floor = true, note = true } = {}) => [
+  { key: 'who', label: 'Character', cell: 'identity', rowHeader: true },
+  { key: 'underway', label: 'Underway', cell: 'figure' },
+  { key: 'awaiting', label: 'Awaiting action' },
+  {
+    key: 'work',
+    label: 'Progress',
+    cell: 'progress',
+    width: PROGRESS_FLOOR,
+    ...(floor ? { minWidth: PROGRESS_FLOOR } : {}),
+  },
+  ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '20rem' }] : []),
+];
+const TRACKING_ROWS = Object.freeze([
+  {
+    id: 'wren',
+    who: { label: 'Wren Ashdown', sub: 'Ashfall Company' },
+    underway: '3',
+    awaiting: 'Choose a reward for the caravan',
+    work: {
+      bars: [
+        { label: 'Tend the Herb Garden', value: 0.25, tone: 'accent' },
+        {
+          label: 'Forge blades for the guild caravan',
+          value: 1,
+          tone: 'info',
+          tag: { label: 'Group', title: 'Group activity', tone: 'info' },
+        },
+      ],
+    },
+    note: 'Wren note',
+  },
+]);
+/** Each Tracking table by its key: with the floor, without it, and with the floor and no Note. */
+const TRACKING = Object.freeze({
+  floor: trackingColumns(),
+  loose: trackingColumns({ floor: false }),
+  bare: trackingColumns({ note: false }),
+});
+const TRACKING_WIDTHS = Object.freeze([800, 480, 300]);
+
 let browser;
 let tab;
 
@@ -77,43 +122,66 @@ function tableCss() {
   return compile(readFileSync(path, 'utf8'), { filename: path, css: 'external' }).css.code;
 }
 
+/** The markup the seam draws for one table's `props`. */
+async function drawnMarkup(ui, shells, props) {
+  const target = fabricateTarget(shells);
+  const handle = ui.mount('DataTable', { target, props });
+  await settle();
+  const markup = target.innerHTML;
+  handle.destroy();
+  return markup;
+}
+
 before(async () => {
   const shells = [];
   let markup;
+  const tracking = {};
   await harness.setup();
   try {
     const { publishedComponentRuntime: runtime, COMPONENTS: components } =
       await harness.loadRuneModule(PUBLISHED_ADAPTER);
     const { createPublishedComponents } = await harness.loadRawModule(PUBLISHED_SEAM);
     const ui = shippedSeam({ createPublishedComponents, runtime, components, report() {} });
-    const target = fabricateTarget(shells);
-    const handle = ui.mount('DataTable', {
-      target,
-      props: {
-        columns: COLUMNS,
-        rows: ROWS,
+    markup = await drawnMarkup(ui, shells, {
+      columns: COLUMNS,
+      rows: ROWS,
+      rowKey: 'id',
+      heading: 'Tracking',
+      onSelectRow: () => {},
+      selectedKey: 'idrin',
+    });
+    for (const [key, columns] of Object.entries(TRACKING)) {
+      tracking[key] = await drawnMarkup(ui, shells, {
+        columns,
+        rows: TRACKING_ROWS,
         rowKey: 'id',
         heading: 'Tracking',
-        onSelectRow: () => {},
-        selectedKey: 'idrin',
-      },
-    });
-    await settle();
-    markup = target.innerHTML;
-    handle.destroy();
+      });
+    }
   } finally {
     for (const shell of shells) shell.remove();
     harness.teardown();
   }
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 1300, height: 900 } });
-  const head = renderedPageHead(['Avatar', 'DataTableIdentity', 'EmptyState', 'Medallion']).replace(
-    '</head>',
-    `<style>${tableCss()}</style></head>`
-  );
-  const hosts = WIDTHS.map(
-    (width) => `<div data-width="${width}" style="width:${width}px">${markup}</div>`
-  ).join('');
+  const head = renderedPageHead([
+    'Avatar',
+    'Chip',
+    'ChipFrame',
+    'DataTableIdentity',
+    'DataTableProgress',
+    'EmptyState',
+    'FillBar',
+    'Medallion',
+  ]).replace('</head>', `<style>${tableCss()}</style></head>`);
+  const hosts = [
+    ...WIDTHS.map((width) => `<div data-width="${width}" style="width:${width}px">${markup}</div>`),
+    ...Object.entries(tracking).flatMap(([key, html]) =>
+      TRACKING_WIDTHS.map(
+        (width) => `<div data-tracking="${key}-${width}" style="width:${width}px">${html}</div>`
+      )
+    ),
+  ].join('');
   await tab.setContent(
     `${head}<body class="game"><div class="fabricate fabricate-app">${hosts}</div></body></html>`,
     { waitUntil: 'load' }
@@ -257,5 +325,77 @@ describe('the DataTable identity cell, rendered', () => {
         assert.ok(cell.tile.right <= cell.cell.right, `${width}: the tile stays in its cell`);
       }
     }
+  });
+});
+
+describe('a DataTable column’s minWidth, rendered', () => {
+  /** One Tracking table's frame, scroll box, progress header and each bar's figure and cell. */
+  const trackingAt = (key, width) =>
+    tab.evaluate((at) => {
+      const host = document.querySelector(`[data-tracking="${at}"]`);
+      const scroll = host.querySelector('.fabricate-data-table-scroll');
+      const heads = [...host.querySelectorAll(':scope thead th')];
+      const cols = [...host.querySelectorAll(':scope col')];
+      const progress = heads.find((th) => th.textContent.trim() === 'Progress');
+      const cell = host.querySelector('[data-data-table-progress]').closest('td');
+      const box = (element) => element.getBoundingClientRect().toJSON();
+      return {
+        scroll: { client: scroll.clientWidth, content: scroll.scrollWidth },
+        table: box(host.querySelector('table')).width,
+        progress: {
+          ...box(progress),
+          floor: Number.parseFloat(getComputedStyle(cols[heads.indexOf(progress)]).minWidth) || 0,
+        },
+        cell: box(cell),
+        figures: [...cell.querySelectorAll('.fabricate-data-table-progress-figure')].map(box),
+        tags: [...cell.querySelectorAll('[data-data-table-progress-tag]')].map(box),
+      };
+    }, `${key}-${width}`);
+
+  for (const width of [800, 480]) {
+    it(`holds a progress column at its floor in a ${width}px frame, scrolling the table instead`, async () => {
+      const floored = await trackingAt('floor', width);
+      const loose = await trackingAt('loose', width);
+      assert.equal(floored.progress.floor, 240, 'the floor is the column’s 15rem minWidth');
+      assert.ok(
+        floored.progress.width >= floored.progress.floor - 0.5,
+        `${width}: the column is ${floored.progress.width}px of its ${floored.progress.floor}px floor`
+      );
+      assert.ok(
+        loose.progress.width < floored.progress.floor,
+        `${width}: unfloored, it is crushed`
+      );
+      if (width === 480) {
+        assert.ok(floored.scroll.content > floored.scroll.client, 'the table scrolls in its box');
+      }
+    });
+  }
+
+  for (const width of [480, 300]) {
+    it(`adds no floor for the column hidden in a ${width}px frame`, async () => {
+      const floored = await trackingAt('floor', width);
+      const bare = await trackingAt('bare', width);
+      assert.ok(Math.abs(floored.table - bare.table) < 0.5, `${width}: the hidden Note adds width`);
+    });
+  }
+
+  it('keeps every bar’s figure and tag inside its cell at any width, floored or not', async () => {
+    for (const key of ['floor', 'loose']) {
+      for (const width of TRACKING_WIDTHS) {
+        const { cell, figures, tags } = await trackingAt(key, width);
+        assert.equal(figures.length, 2);
+        for (const figure of figures) {
+          assert.ok(figure.right <= cell.right + 0.5, `${key} ${width}: a figure leaves its cell`);
+          assert.ok(figure.left >= cell.left - 0.5, `${key} ${width}: a figure leaves its cell`);
+        }
+        for (const tag of tags) {
+          assert.ok(tag.right <= cell.right + 0.5, `${key} ${width}: the tag leaves its cell`);
+        }
+      }
+    }
+  });
+
+  it('gives a column with no minWidth no floor, as before', async () => {
+    assert.equal((await trackingAt('loose', 480)).progress.floor, 0);
   });
 });
