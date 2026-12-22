@@ -1464,16 +1464,8 @@ describe('CraftingListingBuilder — progressive complication forecast', () => {
     const none = stagesFor([]);
     const gmOnly = stagesFor([authoredComplication({ visibility: 'gmOnly' })]);
     assert.equal(JSON.stringify(gmOnly), JSON.stringify(none));
-    assert.deepEqual(Object.keys(none[0]), [
-      'id',
-      'componentId',
-      'name',
-      'img',
-      'difficulty',
-      'threshold',
-      'detailsKey',
-      'qty',
-    ]);
+    const keys = 'id,componentId,name,img,difficulty,threshold,detailsKey,qty';
+    assert.equal(Object.keys(none[0]).join(), keys);
   });
 
   it('REDACTION: a teaser that hides results surfaces no forecast either', () => {
