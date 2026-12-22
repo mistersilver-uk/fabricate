@@ -4,8 +4,9 @@
   tone, hidden, outcome: { icon, label, tone, props }, tag, chips, details, actions, props }[]`),
   `ariaLabel` (required), `selectedKey`, `onOpen(entry)` (absent, entries are inert). The outcome
   and a `tag` (`{ label, title, icon, tone }`) are `Chip`s beside the name; `sub` is secondary text
-  before the time; `chips` (`{ label, icon, tone, struck }`) a Chip run under the line, and
-  `details` (`{ label, text, chips }`) kicker lines under it; with no `art`, an `icon` leads as a
+  before the time; `chips` (`{ label, icon, tone, struck, struckLabel }`) a Chip run under the
+  line, a struck chip saying `struckLabel` as hidden text after its label, and `details`
+  (`{ label, text, chips }`) kicker lines under it; with no `art`, an `icon` leads as a
   `Medallion` glyph in `ink`; `hidden` draws the row recessive. `rowActions` (`dataTableCells.js`
   actions, an entry's own `actions` overriding them) draw beside the open control as 28px buttons
   pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
@@ -66,7 +67,9 @@
   const chipRun = (items) =>
     (Array.isArray(items) ? items : []).flatMap((chip) => {
       const read = chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) });
-      return read ? [{ ...read, struck: chip.struck === true }] : [];
+      if (!read) return [];
+      const struck = chip.struck === true;
+      return [{ ...read, struck, struckLabel: struck ? trimString(chip.struckLabel) : '' }];
     });
 
   /** The entry's inline tag beside its name, or `null`; its `title` is a plain-text hint. */
@@ -157,7 +160,9 @@
       density="list"
       tone={chip.tone}
       struck={chip.struck}
-      icon={chip.icon || undefined}>{chip.text}</Chip
+      icon={chip.icon || undefined}
+      >{chip.text}{#if chip.struckLabel}<span class="fab-log-list-hidden">, {chip.struckLabel}</span
+        >{/if}</Chip
     >{/each}
 {/snippet}
 
@@ -317,6 +322,20 @@
     display: grid;
     gap: var(--fab-space-1);
     min-width: 0;
+  }
+
+  /* A struck chip's spoken state, restating the visually hidden set: a published component may not
+     lean on `.visually-hidden`, which needs a Fabricate ancestor. */
+  .fab-log-list-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   .fab-log-list-detail-text {

@@ -313,7 +313,7 @@ describe('LogList row actions and entry detail', () => {
         text: 'The Apothecary’s Standing Order for the Lantern Company’s winter stores',
         outcome: { icon: 'fa-xmark', label: 'Failed', tone: 'danger' },
         tag: { label: 'Group' },
-        chips: [{ label: '50 gp' }],
+        chips: [{ label: '50 gp' }, { label: 'Raven ink', struck: true, struckLabel: 'declined' }],
         details: [
           { label: 'Cost', chips: [{ label: '2 days' }] },
           {
@@ -329,6 +329,7 @@ describe('LogList row actions and entry detail', () => {
       const open = box('.fab-log-list-open');
       return {
         sameLine: actions.top < open.bottom && actions.bottom > open.top,
+        spoken: [box('.fab-log-list-hidden').width, box('.fab-log-list-hidden').height],
         above: actions.bottom <= box('.fab-log-list-chips').top,
         inside: actions.right <= box('.fab-log-list-entry').right,
         cut: ['.fab-log-list-text', '.fab-log-list-detail-text'].map((selector) => {
@@ -339,6 +340,7 @@ describe('LogList row actions and entry detail', () => {
     });
     assert.ok(read.sameLine, 'the actions share the open control’s line');
     assert.ok(read.above && read.inside, 'and sit above the chip run, inside the entry');
+    assert.deepEqual(read.spoken, [1, 1], 'a struck chip’s spoken state takes no visible room');
     assert.deepEqual(read.cut, [true, true], 'the long name and detail sentence are ellipsized');
   });
 
@@ -360,6 +362,32 @@ describe('LogList row actions and entry detail', () => {
       'it still opens'
     );
     assert.deepEqual(acted, [['a', 'hide']], 'and its action still acts');
+  });
+
+  it('speaks a struck chip’s struckLabel after its label as hidden text, in a run and a detail', async () => {
+    const chips = [
+      { label: 'Raven ink', struck: true, struckLabel: ' declined ' },
+      { label: 'Quill', struckLabel: 'declined' },
+      { label: 'Vellum', struck: true, struckLabel: 7 },
+    ];
+    const details = [
+      { label: 'Cost', chips: [{ label: '2 days', struck: true, struckLabel: 'waived' }] },
+    ];
+    const { root } = await mountActions({
+      entries: [{ ...ENTRIES[0], chips, details }, ENTRIES[1]],
+    });
+    const item = itemOf(root, 'a');
+    const read = (selector) =>
+      [...item.querySelectorAll(`:scope ${selector} .manager-chip`)].map((chip) => [
+        chip.textContent.replaceAll(/\s+/gu, ' ').trim(),
+        [...chip.querySelectorAll(':scope .fab-log-list-hidden')].map((node) => node.textContent),
+      ]);
+    assert.deepEqual(read('.fab-log-list-chips'), [
+      ['Raven ink, declined', [', declined']],
+      ['Quill', []],
+      ['Vellum', []],
+    ]);
+    assert.deepEqual(read('.fab-log-list-detail'), [['2 days, waived', [', waived']]]);
   });
 
   it('strikes a chip whose struck is true, and no other', async () => {

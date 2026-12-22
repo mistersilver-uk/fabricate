@@ -153,7 +153,7 @@ export function mountStandaloneSpecimen({ mount, targets }) {
             chips: [
               { label: '50 gp', icon: 'fa-coins', tone: 'positive' },
               { label: 'Brewing +1', tone: 'info' },
-              { label: 'Moonpetal', struck: true },
+              { label: 'Moonpetal', struck: true, struckLabel: 'declined' },
             ],
             details: [
               { text: 'They chose the silver flask.' },

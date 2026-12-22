@@ -400,16 +400,19 @@ describe('the published LogList actions', () => {
     assert.deepEqual(open.calls, [], 'a press never opens the entry');
   });
 
-  it('passes an entry’s hidden, tag, struck chips and details through the seam', () => {
+  it('passes an entry’s hidden, tag, struck and spoken chips and details through the seam', () => {
     const detail = { ...ENTRIES[1], hidden: true, tag: { label: 'Group', title: 'Shared' } };
     const { target } = mountActions({
       entries: [
-        { ...ENTRIES[0], chips: [{ label: 'Sword', struck: true }] },
+        { ...ENTRIES[0], chips: [{ label: 'Sword', struck: true, struckLabel: 'declined' }] },
         { ...detail, details: [{ label: 'Cost', chips: [{ label: '2 days' }] }] },
       ],
     });
     const [first, second] = target.querySelectorAll('.fab-log-list-entry');
-    assert.ok(first.querySelector(':scope .fab-log-list-chips .manager-chip.is-struck'));
+    assert.equal(
+      first.querySelector(':scope .fab-log-list-chips .manager-chip.is-struck').textContent.trim(),
+      'Sword, declined'
+    );
     assert.ok(second.classList.contains('is-hidden'));
     assert.equal(second.querySelector('.fab-log-list-tag').getAttribute('title'), 'Shared');
     assert.ok(second.querySelector(':scope .fab-log-list-detail .fab-kicker'));

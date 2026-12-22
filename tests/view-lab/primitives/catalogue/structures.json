@@ -1846,7 +1846,8 @@
             },
             {
               "label": "Rare hide",
-              "struck": true
+              "struck": true,
+              "struckLabel": "declined"
             }
           ],
           "details": [
