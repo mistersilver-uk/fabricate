@@ -1276,6 +1276,12 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child',
+    'var(--fab-bg-2)',
+    'the selected row’s first cell, a pinned column’s opaque ground the wash is drawn over',
+  ],
+  [
+    MODULE_SHEET,
     '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before',
     'var(--fab-accent)',
     'the selected row’s leading bar, a mark',

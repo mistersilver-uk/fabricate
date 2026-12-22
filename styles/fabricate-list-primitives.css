@@ -965,11 +965,20 @@
   background: var(--fab-surface-active);
 }
 
-/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell also takes the wash, as an inset shadow, over an opaque ground, important so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. */
+/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child {
   position: relative;
+  isolation: isolate;
   background: var(--fab-bg-2) !important;
-  box-shadow: inset 0 0 0 100vmax var(--fab-surface-active);
+}
+
+.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fab-surface-active);
 }
 
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before {

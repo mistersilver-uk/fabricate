@@ -44,7 +44,7 @@ const ROWS = Object.freeze(
 );
 /** What a companion writes to pin a first column: a low-specificity rule with an opaque ground. */
 const COMPANION_PIN =
-  '.fabricate-data-table-table{min-width:1000px}.pinned .fabricate-data-table-cell:first-child{position:sticky;left:0;background:var(--fab-bg-2)}';
+  '.fabricate-data-table-table{min-width:1000px}.pinned .fabricate-data-table-cell:first-child{position:sticky;left:0;background:rgb(1,2,3)}';
 
 let browser;
 let tab;
@@ -114,7 +114,7 @@ const scrolled = (place) =>
         left: cell.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
         position: style.position,
         ground: style.backgroundColor,
-        wash: style.boxShadow,
+        wash: getComputedStyle(cell, '::after').backgroundColor,
         bar: getComputedStyle(cell, '::before').width,
       };
     };
@@ -137,9 +137,10 @@ describe('a selected DataTable row beside a sticky first cell, rendered', () => 
   });
 
   it('draws the highlight over an opaque ground on the pinned cell, and the accent bar', async () => {
-    const { selected } = await scrolled('pinned');
+    const { selected, other } = await scrolled('pinned');
     assert.ok(/^rgb\(/u.test(selected.ground), `an opaque ground, not ${selected.ground}`);
-    assert.ok(selected.wash.includes('inset'), 'the active wash is drawn over it');
+    assert.notEqual(selected.ground, other.ground, 'the companion’s own ground does not win');
+    assert.notEqual(selected.wash, 'rgba(0, 0, 0, 0)', 'the active wash is drawn over it');
     assert.equal(selected.bar, '3px', 'the accent bar');
   });
 
