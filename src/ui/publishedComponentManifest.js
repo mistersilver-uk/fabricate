@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): two optional data keys, Select's icon and Pagination's ruled, join the one registry that lists every published component; no logic was added.
 /**
  * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
  * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape

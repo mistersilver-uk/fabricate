@@ -114,7 +114,7 @@ const scrolled = (place) =>
         left: cell.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
         position: style.position,
         ground: style.backgroundColor,
-        image: style.backgroundImage,
+        wash: style.boxShadow,
         bar: getComputedStyle(cell, '::before').width,
       };
     };
@@ -139,7 +139,7 @@ describe('a selected DataTable row beside a sticky first cell, rendered', () => 
   it('draws the highlight over an opaque ground on the pinned cell, and the accent bar', async () => {
     const { selected } = await scrolled('pinned');
     assert.ok(/^rgb\(/u.test(selected.ground), `an opaque ground, not ${selected.ground}`);
-    assert.ok(selected.image.includes('gradient'), 'the active wash is drawn over it');
+    assert.ok(selected.wash.includes('inset'), 'the active wash is drawn over it');
     assert.equal(selected.bar, '3px', 'the accent bar');
   });
 
