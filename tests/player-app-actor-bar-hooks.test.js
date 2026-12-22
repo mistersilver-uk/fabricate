@@ -1,5 +1,5 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { withProductionApplication } from './helpers/extension-composition-harness.js';
 
@@ -11,13 +11,18 @@ import { withProductionApplication } from './helpers/extension-composition-harne
 
 test(
   'the player app refreshes its actor bar on the hook, and releases it on close',
-  { timeout: 300000 },
+  { timeout: 300_000 },
   async () => {
     const registered = [];
     const released = [];
     const hooks = {
-      on: (hook, handler) => registered.push([hook, handler]),
-      off: (hook, id) => released.push([hook, id]),
+      on: (hook, handler) => {
+        registered.push([hook, handler]);
+        return registered.length;
+      },
+      off: (hook, id) => {
+        released.push([hook, id]);
+      },
       once: () => 0,
     };
     await withProductionApplication(
@@ -29,13 +34,19 @@ test(
       },
       (app) => {
         const refreshed = [];
-        app._services = { actorBar: { refreshSelectableActors: () => refreshed.push('refresh') } };
+        app._services = {
+          actorBar: {
+            refreshSelectableActors: () => {
+              refreshed.push('refresh');
+            },
+          },
+        };
         app._refreshExtensionSurfaces = () => {};
         app._registerHooks();
         const id = registered.findIndex(
           ([hook]) => hook === 'fabricate.playerCharacterTypesChanged'
         );
-        assert.ok(id >= 0, 'the app subscribes to the player-character-types hook');
+        assert.notEqual(id, -1, 'the app subscribes to the player-character-types hook');
         registered[id][1]();
         assert.deepEqual(refreshed, ['refresh'], 'and re-seeds the actor bar when it fires');
         const ownership = registered.findIndex(([hook]) => hook === 'updateActor');
