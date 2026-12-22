@@ -638,6 +638,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           density: optional,
           countLabel: { kind: 'text', required: false },
+          countSpokenLabel: optional,
         },
         rest: true,
         root: 'any',

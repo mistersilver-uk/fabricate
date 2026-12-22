@@ -332,6 +332,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       density: Object.freeze({ kind: 'data' }),
       countLabel: Object.freeze({ kind: 'text' }),
+      countSpokenLabel: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

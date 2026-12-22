@@ -1559,7 +1559,11 @@ Each group states the accepted values of every key that entry publishes.
     While the user types, the companion updates `countLabel` after a short pause rather than on every keystroke, so each count does not queue behind the last.
     It is neither the input's name nor its description, so a screen reader that reaches the input reads `ariaLabel` alone, and reads the count after it in reading order.
     Its muted ink clears 4.5:1 on the shell over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and not over `--fab-bg-3`, so the companion does not draw a search field over `--fab-bg-3`.
+  - `countSpokenLabel` is optional final display text, the count as a sentence, as "1 of 9 characters", for a `countLabel` too short to say it, as "1/9".
+    With both given, the region holds the spoken form as visually hidden text and hides the short count from assistive technology, so a screen reader announces the sentence and the eye sees the short count; the spoken form takes no room in the shell.
+    A spoken form with no `countLabel`, or one that is blank, draws nothing of its own, and the count is drawn as before; the companion updates both together, so the two always say the same count.
   - A Fabricate that predates `density` and `countLabel` refuses each with `"<key>" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `countSpokenLabel` refuses it with `"countSpokenLabel" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Enter in the input, outside IME composition, cancels the implicit submission of the `<form>` the input is in, so the field never submits a form, and reports nothing.
     The field has no `name`, so it adds nothing to a form's data, and a form with `submitOnChange` still submits on the bubbling `change` the input fires when it loses focus after an edit.
   - It stops the propagation of no key: every key reaches a companion's listener above `target`, the input holds Foundry's keybindings off, and Escape closes a window only where Interactive components says so.

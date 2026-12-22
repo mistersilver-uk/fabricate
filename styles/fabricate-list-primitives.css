@@ -153,6 +153,19 @@
   white-space: nowrap;
 }
 
+/* The count's spoken form, held off the screen beside the short count it says in full; restated here because a companion's field has no Fabricate root to give it the module's utility. */
+.fabricate-search-count > .fabricate-search-count-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* The empty region stays in the tree, so a first count is announced, and gives back the gap before it. */
 .fabricate-search.fabricate-search:not(.is-compact) > .fabricate-search-count:empty {
   margin-inline-start: calc(-1 * var(--fab-space-2));
