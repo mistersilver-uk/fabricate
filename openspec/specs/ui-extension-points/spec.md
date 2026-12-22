@@ -2374,7 +2374,10 @@ Each group states the accepted values of every key that entry publishes.
   - `name` is required and is final display text, drawn as the row's name with its whole text as the name's native `title`, and with `onOpen` it opens the button's accessible name.
   - `detail` is optional final display text drawn after the name, and `''` or absence draws none.
   - `quantity` is a number or a string drawn at the row's end in tabular figures, `0` included, and `null` or absence draws none.
-    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice.
+    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice unless the companion passes `ariaLabel`.
+    `ariaLabel` is optional final display text naming the button in place of its text, so a row with `meta` says its facts once, as the description, and not again in the name.
+    It must contain `name` as one whole run, as "Open the Smithy board" for the name Smithy board, or the mount is refused with M22; a blank or non-string `ariaLabel` is dropped, so the button keeps the name its text gives it, and without `onOpen` it names nothing.
+    A Fabricate that predates `ariaLabel` refuses it with `"ariaLabel" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `art` is an image path drawn as the row's mark, with no alternative text, and `''` or absence draws `icon` instead.
   - `icon` is a Font Awesome class string drawn as the mark where there is no `art` and hidden from assistive technology, and it defaults to `'fas fa-box'`.
   - `tint` is one of `Avatar`'s tint keys, and it recolours the glyph alone, as `Medallion`'s does.

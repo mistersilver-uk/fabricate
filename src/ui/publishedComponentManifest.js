@@ -634,6 +634,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       detailAlign: Object.freeze({ kind: 'data' }),
       current: Object.freeze({ kind: 'data' }),
       busy: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data', contains: 'name' }),
     }),
     rest: true,
     root: 'fabricate',

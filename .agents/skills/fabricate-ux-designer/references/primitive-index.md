@@ -90,7 +90,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
-| A record in a list | `<ListRow>` | `src/ui/svelte/components/ListRow.svelte` | `density` dense/default, `layout` row/card, `tone` neutral/positive/danger/accent, `markSize` 22 to 38, `onOpen`, `trailing` | A player-facing selectable list item renders through ListRow |
+| A record in a list | `<ListRow>` | `src/ui/svelte/components/ListRow.svelte` | `density` dense/default, `layout` row/card, `tone` neutral/positive/danger/accent, `markSize` 22 to 38, `onOpen`, `ariaLabel`, `trailing` | A player-facing selectable list item renders through ListRow |
 | A list's list-or-grid arrangement | `<ViewToggle>` | `src/ui/svelte/components/ViewToggle.svelte` | `view` list/grid, `listLabel`/`gridLabel` | A list's arrangement switch renders through ViewToggle |
 | Cross-references to other records | `<XrefList>` | `src/ui/svelte/components/XrefList.svelte` | `label`, `items`, `onOpen`, 22px record mark | A player-facing cross-reference list renders through XrefList |
 | A list's own loading and error | `<ListState>` | `src/ui/svelte/components/ListState.svelte` | `loading`, `skeletonRows`, `density` default/dense, `error`, `retryLabel`/`onRetry`, bg-1 ground; published through `api.ui` | A browse list that loads separately from its view draws its loading and error through ListState |
