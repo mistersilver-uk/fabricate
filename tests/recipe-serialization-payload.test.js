@@ -59,7 +59,7 @@ function maximalRecipe() {
     ],
     toolIds: ['tool-1'],
     toolAlternatives: [{ id: 'alt-1', toolIds: ['tool-1', 'tool-2'] }],
-    toolDisclosures: { 'tool-2': { description: 'component' } },
+    toolDisclosures: { 'tool-2': { description: 'none' } },
     timeRequirement: { minutes: 30, hours: 1, days: 0, months: 0, years: 0 },
     isVariable: true,
     transferEffects: true,
