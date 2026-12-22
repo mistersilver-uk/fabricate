@@ -52,7 +52,7 @@
   const t = (suffix, fallback, data) => localizeOr(`${KEY}.${suffix}`, fallback, data);
 
   let mode = $state(untrack(() => disclosure?.description ?? 'none'));
-  let text = $state(untrack(() => disclosure?.text ?? ''));
+  let ownText = $state(untrack(() => disclosure?.text ?? ''));
   let sheet = $state(untrack(() => disclosure?.openSheet === true));
   // `null` while the Item is being resolved, then the names of the players who may open it.
   let holders = $state(null);
@@ -77,7 +77,7 @@
       ? t('DescriptionOnceCrafted', 'Description once crafted')
       : t('Description', 'Description')
   );
-  const unwritten = $derived(mode === 'own' && text.trim() === '');
+  const unwritten = $derived(mode === 'own' && ownText.trim() === '');
   const message = $derived(t('WriteFirst', 'Write a description first.'));
   const modes = $derived([
     { value: 'none', label: t('ModeNone', 'None') },
@@ -117,7 +117,7 @@
     const next = {
       ...kept,
       ...(mode !== 'none' && { description: mode }),
-      ...(mode === 'own' && { text }),
+      ...(mode === 'own' && { text: ownText }),
       ...(sheet && { openSheet: true }),
     };
     onDone(trimmedDisclosure(next));
@@ -165,8 +165,8 @@
               'Players read this in place of the component’s description'
             )}
             data-recipe-disclosure-text
-            value={text}
-            oninput={(event) => (text = event.currentTarget.value)}></textarea>
+            value={ownText}
+            oninput={(event) => (ownText = event.currentTarget.value)}></textarea>
         </Field>
       {:else if mode === 'component'}
         <Well
