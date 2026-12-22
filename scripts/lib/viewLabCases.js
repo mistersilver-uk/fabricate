@@ -33,8 +33,8 @@ import { CASES as managerIterativeCases } from './view-lab-cases/managerIterativ
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
 import { CASES as managerRecipeAllOfCases } from './view-lab-cases/managerRecipeAllOf.js';
-import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipeDisclosureCases } from './view-lab-cases/managerRecipeDisclosure.js';
+import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
 import { CASES as managerRecipeRosterCases } from './view-lab-cases/managerRecipeRoster.js';
 import { CASES as managerRecipesCases } from './view-lab-cases/managerRecipes.js';

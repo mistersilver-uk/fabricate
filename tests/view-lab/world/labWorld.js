@@ -14,6 +14,7 @@ import {
   seedTimeOfDayBar,
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
+import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
 import { seedLabInteractables } from './labInteractables.js';
 import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
 import { seedWorkpieceJourney } from './labIterativeRuns.js';
@@ -24,7 +25,6 @@ import {
 } from './labJournalPrototype.js';
 import { LAB_MACRO_UUIDS, registerLabMacros } from './labMacros.js';
 import { recipeAndSystem } from './labRecipeLookup.js';
-import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
 import { ALL_OF_RESULT_ROW_STATES } from './labResultAllOf.js';
 import { installUpdateSemantics, makeGetFlag, seedFabricateFlag } from './labFlags.js';
 import {
