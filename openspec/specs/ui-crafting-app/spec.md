@@ -1122,7 +1122,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Pressing it closes the modal, returns focus to the row and calls `sheet.render(true)`, which both application generations accept.
   Foundry still enforces its own permission, and Fabricate never raises anyone's.
 - **Keyboard and names.**
-  An openable row is named by its visible name, its state and "View details", the state in its own lower-case wording where it falls mid-sentence ("Tongs, available. View details").
+  An openable row is named by its visible name, its state and "View details", the state in its own lower-case wording where it falls mid-sentence.
   Rows are keyed by `detailsKey`, so focus returns to the same row after a craft re-renders it; two yields of one tier that share a key are keyed apart by position.
   Escape, and opening the sheet, return focus to the row that opened the modal, after a reload that keeps the key too.
   The modal closes when the selected recipe changes or vanishes, or the key does, and does not reopen when the recipe returns.
