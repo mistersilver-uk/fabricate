@@ -92,5 +92,5 @@ test('a successful registration logs no warning', async () => {
   assert.equal(registered.length, 1);
   const SheetClass = registered[0][2];
   assert.equal(SheetClass.prototype instanceof FakeRegionBehaviorConfig, true, 'a core subclass');
-  assert.equal(SheetClass.name, 'FabricateInteractableBehaviorConfig');
+  assert.equal(SheetClass.name, 'RegionBehaviorConfig');
 });

@@ -56,9 +56,13 @@ function withChoices(field, choices) {
   return Object.create(field, { choices: { value: [...choices], enumerable: true } });
 }
 
-/** The registered sheet class: the core sheet with {@link filterInteractableSheetFields} applied. */
-export function createInteractableBehaviorConfigClass(RegionBehaviorConfig) {
-  return class FabricateInteractableBehaviorConfig extends RegionBehaviorConfig {
+/**
+ * The registered sheet class: the core sheet with {@link filterInteractableSheetFields} applied.
+ * Foundry builds the sheet's stored id from the class name, so it keeps the core class's name and a
+ * world that chose this sheet as its default keeps it.
+ */
+export function createInteractableBehaviorConfigClass(CoreSheet) {
+  return class RegionBehaviorConfig extends CoreSheet {
     _getFields() {
       const fieldsets = typeof super._getFields === 'function' ? super._getFields() : [];
       return filterInteractableSheetFields(fieldsets, this.document?._source?.system);

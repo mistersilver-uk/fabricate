@@ -4951,6 +4951,7 @@ Requirements:
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
    A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
+   The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
    An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
 
 ### Region-level ownership & provenance-aware deletion

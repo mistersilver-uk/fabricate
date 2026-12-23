@@ -247,7 +247,7 @@ test('the registered sheet subclasses the core sheet and filters its fields', ()
   }
   const Sheet = createInteractableBehaviorConfigClass(CoreSheet);
   assert.equal(Sheet.prototype instanceof CoreSheet, true);
-  assert.equal(Sheet.name, 'FabricateInteractableBehaviorConfig');
+  assert.equal(Sheet.name, 'RegionBehaviorConfig');
   const sheet = new Sheet(behaviorOf(buildExtensionBehaviorSystem({ extension: IDS })));
   assert.deepEqual(pathsOf(sheet._getFields()), ['name', 'system.presentation.promptText']);
 });
