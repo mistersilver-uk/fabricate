@@ -164,6 +164,14 @@ describe('FabricateAppRoot starting task (mounted)', () => {
       ]);
       const button = root.querySelector(':scope [data-task-id="task-7"] button[aria-pressed]');
       assert.equal(button.getAttribute('aria-pressed'), 'true');
+
+      // The request is spent: a list drawn again later stays where the player left it.
+      for (const tab of ['events', 'tasks']) {
+        root.querySelector(`:scope [data-gathering-detail-tab="${tab}"]`).click();
+        await settle();
+      }
+      assert.ok(root.querySelector(':scope [data-gathering-tasks-section]'));
+      assert.equal(scrolled.length, 2, 'the task list scrolled to the starting task again');
     } finally {
       globalThis.Element.prototype.scrollIntoView = original;
     }

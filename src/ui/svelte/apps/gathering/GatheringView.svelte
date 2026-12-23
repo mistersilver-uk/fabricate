@@ -7,6 +7,7 @@
   selected task's or event's inspector. Every selection is owned here.
 -->
 <script>
+  import { tick } from 'svelte';
   import {
     localize,
     notifyWarn,
@@ -74,7 +75,7 @@
     startingSelection?.taskId && startingSelection.requestId !== appliedRequestId
       ? startingSelection.taskId
       : null;
-  // The starting task and its environment, for their lists to turn to and scroll into view.
+  // The starting task and its environment, for the lists of one draw to turn to and scroll to.
   let revealed = $state.raw(null);
 
   // A listing is "populated" only when an actor is selected and at least one
@@ -168,20 +169,19 @@
       selectedId = scopeDecision.selectedEnvironmentId;
       if (scopeDecision.switchToTasksTab) activeTab = 'tasks';
 
-      // Resolve the task selection against the (possibly changed) selected
-      // environment's visible tasks: preserve a still-present pick, else default
-      // to the first attemptable task. Mirrors the env selection's explicit
-      // resolution and avoids an $effect write-loop. When the scope was just
-      // applied, the decision's task preference is the scoped task (when present
-      // in the env's visible tasks).
+      // Keep a task the selected environment still offers, else take its first attemptable one. A
+      // scope or request just applied prefers its own task. Explicit, to avoid an $effect write-loop.
       const resolvedEnvironment =
         listingEnvironments.find((environment) => environment?.id === selectedId) ?? null;
       selectedTaskId = resolveDefaultTaskSelection(
         visibleTasksFor(resolvedEnvironment),
         scopeDecision.taskPreferenceId
       );
-      if (startingTaskId && String(selectedTaskId) === String(startingTaskId))
+      if (startingTaskId && String(selectedTaskId) === String(startingTaskId)) {
         revealed = { environmentId: selectedId, taskId: selectedTaskId };
+        // Spent once drawn, so a list mounted later does not turn back to it.
+        void tick().then(() => (revealed = null));
+      }
       // Resolve the event selection the same way (preserve a still-present pick,
       // else default to the first event) so the Events tab inspector is seeded.
       selectedEventId = resolveDefaultEventSelection(

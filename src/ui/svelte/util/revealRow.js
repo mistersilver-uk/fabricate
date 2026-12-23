@@ -3,8 +3,8 @@ import { tick } from 'svelte';
 /**
  * The page of a paginated list that holds the item with `id`, or -1 when the list does not.
  *
- * @param {Array<{ id?: unknown }>} items The list as it is paged.
- * @param {unknown} id The item's id, compared as a string.
+ * @param {Array<{ id?: string|number }>} items The list as it is paged.
+ * @param {string|number} id The item's id, compared as a string.
  * @param {number} pageSize Items per page.
  * @returns {number}
  */
