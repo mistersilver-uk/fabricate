@@ -216,3 +216,34 @@ describe('the published Pagination, edge', () => {
     }
   });
 });
+
+describe('the published Pagination, showPage', () => {
+  const labelIn = (pager) => pager.bar().querySelector('[data-pagination-page]');
+  const hidden = (pager) => labelIn(pager).classList.contains('manager-pagination-hidden');
+
+  it('draws a compact bar’s page label for the literal true over more than one page', async () => {
+    const shown = mountPager({ density: 'compact', showPage: true });
+    await settle();
+    assert.ok(!hidden(shown), 'the label is drawn');
+    assert.equal(labelIn(shown).textContent.trim(), 'Page 1 of 3');
+    assert.ok(shown.bar().classList.contains('has-page'));
+    assert.ok(!shown.bar().classList.contains('is-page-lean'), 'with the per-page control');
+    const lean = mountPager({ density: 'compact', showPage: true, pageSizeOptions: [25] });
+    await settle();
+    assert.ok(lean.bar().classList.contains('is-page-lean'), 'without the per-page control');
+  });
+
+  it('keeps the label hidden for any other pairing, and with one page', async () => {
+    const cases = [
+      { density: 'compact' },
+      { density: 'compact', showPage: 'true' },
+      { density: 'compact', showPage: true, totalCount: 10, persistent: true },
+    ];
+    for (const overrides of cases) {
+      const other = mountPager(overrides);
+      await settle();
+      assert.ok(hidden(other), JSON.stringify(overrides));
+      assert.ok(!other.bar().classList.contains('has-page'), JSON.stringify(overrides));
+    }
+  });
+});

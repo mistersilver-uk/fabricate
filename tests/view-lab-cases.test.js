@@ -415,6 +415,7 @@ const LAB_HOOK = /^(?:data-)?lab-/;
 const labHarnessSource = [
   'tests/view-lab/mount.js',
   'tests/view-lab/labCompanionRoll.js',
+  'tests/view-lab/labCompanionTrail.js',
   'tests/view-lab/fixtures/PublishedSelectionCheckbox.svelte',
   'tests/view-lab/fixtures/PublishedCheckboxRows.svelte',
   'tests/view-lab/fixtures/PublishedToggleCardTones.svelte',
@@ -2374,6 +2375,15 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '[data-lab-pagination="compact"] [data-pagination-page]',
       styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
     },
+    // `showPage`: the label drawn in flow with room, and held off the screen again on a narrower bar.
+    {
+      selector: '[data-lab-pagination="paged"] [data-pagination-page]',
+      styles: 'position: static; clip-path: none',
+    },
+    {
+      selector: '[data-lab-pagination="pagedNarrow"] [data-pagination-page]',
+      styles: 'position: absolute; clip-path: inset(50%)',
+    },
   ],
   // The published icon picker: the trigger's and the pinned row's corners, and the
   // focused query field's want of a ring of its own.
@@ -4243,6 +4253,10 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
       'manager-world-downtime-test-companion-tab-navigation',
       // The companion in a Manager narrow enough to stack the rail, appended for the same reason.
       'manager-world-downtime-test-companion-stacked',
+      // A companion's own breadcrumb trail, appended for the same reason.
+      'manager-world-downtime-test-companion-trail',
+      'manager-world-downtime-test-companion-long-trail-1024',
+      'manager-world-downtime-test-companion-long-trail-1330',
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
@@ -4252,8 +4266,8 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
   const withCompanion = allCases.filter((entry) => entry.query?.downtimeProvider === '1');
   assert.equal(
     withCompanion.length,
-    5,
-    'the frames that register the stand-in companion are no longer five'
+    8,
+    'the frames that register the stand-in companion are no longer eight'
   );
   const named = (id) => {
     const found = withCompanion.find((entry) => entry.id === id);

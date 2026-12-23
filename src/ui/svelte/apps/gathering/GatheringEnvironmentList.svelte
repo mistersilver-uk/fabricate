@@ -14,8 +14,16 @@
   import SearchField from '../../components/SearchField.svelte';
   import Pagination from '../../components/Pagination.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
+  import { pageHolding, revealRow } from '../../util/revealRow.js';
 
-  let { environments = [], selectedId = null, onSelect = null, services = null } = $props();
+  // `revealed` is a starting task's `{ environmentId }`, a new object per request.
+  let {
+    environments = [],
+    selectedId = null,
+    onSelect = null,
+    services = null,
+    revealed = null,
+  } = $props();
 
   let searchTerm = $state('');
   const normalizedSearchTerm = $derived(searchTerm.trim().toLowerCase());
@@ -92,11 +100,30 @@
     if (pageIndex > 0 && pageIndex * pageSize >= visible.length) pageIndex = 0;
   });
 
+  // A starting task's environment, once per request: clear the search that hides its card, turn
+  // to the page that holds it, and scroll it into view.
+  let revealedRequest = null;
+  let root = $state(null);
+  $effect(() => {
+    if (!revealed?.environmentId || revealed === revealedRequest) return;
+    revealedRequest = revealed;
+    searchTerm = '';
+    const page = pageHolding(visible, revealed.environmentId, pageSize);
+    if (page < 0) return;
+    pageIndex = page;
+    const envId = String(revealed.environmentId);
+    revealRow(
+      () => root,
+      '[data-environment-id]',
+      (row) => row.dataset.environmentId === envId
+    );
+  });
+
   const titleId = 'gathering-environments-title';
   const hideLabelId = 'gathering-environments-hide-label';
 </script>
 
-<section class="gathering-env-list" aria-labelledby={titleId}>
+<section class="gathering-env-list" aria-labelledby={titleId} bind:this={root}>
   <header class="gathering-env-list-header">
     <h2 id={titleId} class="gathering-env-list-title">
       {localize('FABRICATE.App.Gathering.Environments.Title')}

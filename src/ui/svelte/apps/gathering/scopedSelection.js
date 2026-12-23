@@ -22,7 +22,11 @@
 //   - currentTaskId       : the component's current task selection (the default
 //                           task resolver's preference when no scope applies);
 //   - defaultResolver     : the existing resolveDefaultSelection (threaded so the
-//                           non-scope / scope-absent path stays identical).
+//                           non-scope / scope-absent path stays identical);
+//   - startingTaskId      : an unapplied `show('gathering', { taskId })` request, or
+//                           null. It yields to an interactable scope, and applies
+//                           only in a non-locked environment whose visible tasks
+//                           carry it, the current one first.
 //
 // Returns:
 //   {
@@ -38,6 +42,19 @@
 // The component still owns the Foundry/store edges and the downstream task /
 // event default resolution; this only encodes the env-selection + tab + task
 // preference decision.
+import { visibleTasksFor } from './selectionDefault.js';
+
+function offersTask(environment, taskId) {
+  return environment?.locked !== true
+    && visibleTasksFor(environment).some(task => String(task?.id) === String(taskId));
+}
+
+function startingEnvironmentFor(list, taskId, currentSelectedId) {
+  const current = list.find(environment => environment?.id === currentSelectedId);
+  if (offersTask(current, taskId)) return current.id;
+  return list.find(environment => offersTask(environment, taskId))?.id ?? null;
+}
+
 export function resolveScopedGatheringSelection({
   environments,
   scopedEnvironmentId = null,
@@ -45,7 +62,8 @@ export function resolveScopedGatheringSelection({
   appliedScopeKey = null,
   currentSelectedId = null,
   currentTaskId = null,
-  defaultResolver
+  defaultResolver,
+  startingTaskId = null
 }) {
   const list = Array.isArray(environments) ? environments : [];
 
@@ -68,6 +86,18 @@ export function resolveScopedGatheringSelection({
       taskPreferenceId: scopedTaskId,
       switchToTasksTab: true,
       appliedScopeKey: scopeKey
+    };
+  }
+
+  const startingEnvironmentId = startingTaskId
+    ? startingEnvironmentFor(list, startingTaskId, currentSelectedId)
+    : null;
+  if (startingEnvironmentId) {
+    return {
+      selectedEnvironmentId: startingEnvironmentId,
+      taskPreferenceId: startingTaskId,
+      switchToTasksTab: true,
+      appliedScopeKey
     };
   }
 

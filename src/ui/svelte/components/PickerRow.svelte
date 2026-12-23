@@ -27,33 +27,28 @@
   | `createTemplates` | `{ [kind]: template }` | `{}` | The create footer's text per kind, `{name}` being the name; a kind with none draws its fallback. |
 
   Snippets:
-  - `trailing` — the caller's own controls, before the remove button.
+  - `leading`, `trailing` — the caller's own controls, first in the row's controls and before the remove.
   - `detail` — a full-width line the caller owns, drawn last inside the row's card (Starting counters).
 
   Callbacks:
   - `onChange(value)` — the whole next `value`; the caller merges it with `fromValue(entry, value)`.
   - `onRemove()` — the remove button was pressed.
   - `onSelect(kind)` — a kind was chosen from the `or…` or `and` menu.
-  - `onCreate(kind, name)` — the tag catalogue's footer offers a new tag (`kind` `'tags'`) for a typed
-    name, trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag
-    matches; a press adds it to the row and calls this once, keeping the panel open with focus in its
-    query. `null` draws no footer. A rejection takes the tag back off the row; the caller says so.
-    Any other kind offers a create only where `createTemplates[kind]` is given: the name list's last
-    option offers the typed name, trimmed, while no entry's label matches it, and a press calls this
-    and writes nothing, the caller updating `value` and `catalogue` itself.
-    `createTemplates[kind]` is the offer's localized text, `{name}` being the name.
+  - `onCreate(kind, name)` — the tag catalogue's footer offers a new tag (`kind` `'tags'`) for a typed name,
+    trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag matches; a press
+    adds it to the row and calls this once, keeping the panel open with focus in its query. `null` draws no
+    footer. A rejection takes the tag back off the row; the caller says so. Any other kind offers a create
+    only where `createTemplates[kind]` is given: the name list's last option offers the typed name, trimmed,
+    while no entry's label matches it, and a press calls this and writes nothing, the caller updating
+    `value` and `catalogue` itself. `createTemplates[kind]` is the offer's localized text, `{name}` the name.
 
   Rest spread:
-  - `{...rest}` lands on the root `<div>`, written after `class={…}` and `data-recipe-option`.
-  - `class` is a named prop, because a rest key would replace the row's classes instead of
-    extending them.
+  - `{...rest}` lands on the root `<div>`, after `class={…}` and `data-recipe-option`; `class` is a named prop, so a rest key cannot replace the row's classes.
 
   Invariants:
   - The row imports nothing from `src/ui/model/`: the caller filters, and says so through `offered`.
-  - The typed query is local to `PickerRowNameField.svelte` and never reaches `value`. Pinned by
-    `tests/components/picker-row-matrix-mounted.test.js`.
-  - The Fixed | Rolled state is per component instance, so a `rollable` caller keys its rows by
-    stable entry identity, and a retype remounts it.
+  - The typed query is local to `PickerRowNameField.svelte` and never reaches `value`. Pinned by `tests/components/picker-row-matrix-mounted.test.js`.
+  - The Fixed | Rolled state is per component instance, so a `rollable` caller keys its rows by stable entry identity, and a retype remounts it.
   - A pick on a row with no clear moves focus to the row's next control, never the document.
 -->
 <script module>
@@ -82,6 +77,7 @@
     READONLY_FACES,
     isKnownKind,
     kindMeta,
+    kindSlotStyle,
     kindWord as wordOfKind,
     missingFace,
     subjectName as nameOfSubject,
@@ -131,6 +127,7 @@
     hiddenOf = null,
     subjectUpdate = null,
     subjectControls = null,
+    leading = null,
     trailing = null,
     detail = null,
     onChange = () => {},
@@ -180,6 +177,7 @@
       .filter((kind) => kinds.includes(kind) || kind === matchType)
       .map((kind) => ({ value: kind, label: kindWord(kind) }))
   );
+  const kindStyle = $derived(kindSlotStyle(kindOptions));
   const naming = $derived(hiddenResult ?? hiddenOf?.(subjectUpdate) ?? null);
   // The whole next value; each function the row hands a part calls `onChange` itself.
   const nextValue = (patch) => ({ ...value, ...patch });
@@ -341,6 +339,7 @@
 <div
   data-recipe-option=""
   class={`fabricate-picker-row manager-recipe-ingredient-option-row is-${leadTone}${extraClass}`}
+  style={kindStyle}
   {...rest}
   bind:this={rowRoot}
 >
@@ -452,6 +451,7 @@
 
   {@render subjectControls?.(subjectUpdate)}
   <div class="manager-recipe-option-controls">
+    {@render leading?.()}
     {#if amountShown}
       {#key matchType}
         <PickerRowAmount

@@ -1,7 +1,8 @@
 <!--
   A single-choice strip of tint swatches (the library's `<TintSwatches>`): a radio group whose
   radios are Fabricate's `--fab-tag-*` tints, which `TintPicker`'s `inline` layout and the
-  published seam draw.
+  published seam draw. Its `button` form is one square showing the chosen tint that opens the same
+  swatches as a panel.
 
   Props:
   | prop | values | default | contract |
@@ -10,26 +11,32 @@
   | `tints` | tint keys | all ten | The swatches, in its order, once each; `offeredTintKeys` drops an unknown key. |
   | `labels` | `{ [tint]: string }` | `undefined` | Final display text naming a swatch; a blank or missing one is Fabricate's own name. |
   | `ariaLabel` | string | `''` | The group's name, final display text; required by contract. |
+  | `form` | `'strip'` \| `'button'` | `'strip'` | `'button'` draws one square button, named `ariaLabel`, a comma and the chosen tint's name, that opens `tints` as a panel of square tiles; any other value draws the strip. |
   | `noneLabel` / `noneChecked` | string / boolean | `''` / `false` | A leading No-colour radio's name, drawn only beside `onClear`, and whether it is checked. |
 
   Callbacks:
-  - `onChange(token)` — a swatch that is not checked is chosen by a press, Space, Enter or an arrow key.
+  - `onChange(token)` — a swatch that is not checked is chosen by a press, Space, Enter or an arrow key; in the button form, a tile of the panel is chosen by a press or Enter and the panel closes.
   - `onClear()` — the No-colour radio is chosen the same way.
 
   Invariants:
   - One Tab stop, the checked radio or else the first; an arrow, Home or End moves focus and
     chooses, Left and Right swapped under `direction: rtl` (`published-tint-swatches-rendered`).
   - The checked mark is the fill's inset ring, never the focus outline (`tint-picker-ring-contrast`).
+  - The button form needs no manager window: its panel is clamped to the nearest scroller the
+    Fabricate window states, else to the window, and opens in a dialog or a popout.
 -->
 <script>
   import { getContext } from 'svelte';
 
+  import { localizeWith } from '../../../utils/localizeWithFallback.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import {
     managerColorTokenLabel,
+    measureTintPanel,
     offeredTintKeys,
     tintSwatchStyle,
   } from '../util/managerColorTokens.js';
+  import SearchablePopover from './SearchablePopover.svelte';
 
   const localize = getContext(APP_LOCALIZER);
 
@@ -37,6 +44,7 @@
     value = '',
     tints = undefined,
     labels = undefined,
+    form = 'strip',
     ariaLabel = '',
     noneLabel = '',
     noneChecked = false,
@@ -51,6 +59,29 @@
       label: named(labels?.[token]) ? labels[token] : managerColorTokenLabel(token, localize),
     }))
   );
+  const UNSET_SWATCH = '--manager-color-swatch: var(--fab-border-strong)';
+  const isButton = $derived(form === 'button');
+  const chosen = $derived(swatches.find(({ token }) => token === value));
+  const buttonName = $derived(chosen ? `${ariaLabel}, ${chosen.label}` : ariaLabel);
+  const panelOptions = $derived(
+    swatches.map(({ token, label }) => ({
+      id: token,
+      label,
+      data: { 'data-manager-color-token': token },
+    }))
+  );
+  const searchText = localizeWith(
+    localize,
+    'FABRICATE.Common.TintPicker.Search',
+    undefined,
+    'Search colours'
+  );
+  const countTemplate = localizeWith(
+    localize,
+    'FABRICATE.Common.TintPicker.Count',
+    undefined,
+    '{matched} of {total}'
+  );
   const showNone = $derived(named(noneLabel) && typeof onClear === 'function');
   const noneIsChecked = $derived(noneChecked === true);
   // Index 0 is the No-colour radio while it is drawn.
@@ -62,14 +93,16 @@
   });
   const tabStop = $derived(Math.max(checkedIndex, 0));
 
-  function choose(index) {
-    if (index < offset) {
+  // `null` is the No-colour radio, which only the strip draws.
+  function choose(token) {
+    if (token === null) {
       if (!noneIsChecked) onClear();
       return;
     }
-    const { token } = swatches[index - offset];
     if (token !== value) onChange(token);
   }
+
+  const tokenAt = (index) => (index < offset ? null : swatches[index - offset].token);
 
   const STEPS = Object.freeze({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 });
 
@@ -83,59 +116,108 @@
     return (index + (flip ? -step : step) + count) % count;
   }
 
-  function onKeydown(event, index) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+  /** Moves focus for an arrow, Home or End on radio `index`, answering the radio it moved to or -1. */
+  function moveFocus(event, index) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return -1;
     const radios = event.currentTarget.parentElement?.querySelectorAll('[role="radio"]') ?? [];
     const next = targetIndex(event, index, radios.length);
-    if (next < 0) return;
+    if (next < 0) return -1;
     event.preventDefault();
     radios[next]?.focus();
-    choose(next);
+    return next;
   }
 </script>
 
-<div class="fabricate-tint-swatches" role="radiogroup" aria-label={ariaLabel || undefined}>
-  {#if showNone}
-    <button
-      type="button"
-      role="radio"
-      class={`fabricate-tint-swatch is-none${noneIsChecked ? ' is-selected' : ''}`}
-      aria-checked={noneIsChecked ? 'true' : 'false'}
-      aria-label={noneLabel || undefined}
-      title={noneLabel}
-      tabindex={tabStop === 0 ? 0 : -1}
-      data-manager-color-none
-      data-keyboard-focus="true"
-      onclick={() => choose(0)}
-      onkeydown={(event) => onKeydown(event, 0)}
-    >
-      <span class="fabricate-tint-swatch-fill" aria-hidden="true"><i class="fas fa-slash"></i></span
+{#if isButton}
+  <SearchablePopover
+    as="grid"
+    columns={4}
+    squareTiles
+    keyHints
+    showFilteredCount
+    options={panelOptions}
+    {value}
+    onSelect={choose}
+    panelLabel={ariaLabel}
+    searchLabel={searchText}
+    searchPlaceholder={searchText}
+    filteredCountTemplate={countTemplate}
+    popoverClass="fabricate-color-picker-popover manager-color-picker-popover"
+    measureListMetrics={measureTintPanel}
+  >
+    {#snippet trigger({ attributes })}
+      <button
+        type="button"
+        class="fabricate-tint-button"
+        data-tint-button
+        aria-label={buttonName || undefined}
+        title={buttonName || undefined}
+        data-keyboard-focus="true"
+        {...attributes}
       >
-    </button>
-  {/if}
-  {#each swatches as swatch, i (swatch.token)}
-    {@const index = i + (showNone ? 1 : 0)}
-    <button
-      type="button"
-      role="radio"
-      class={`fabricate-tint-swatch${swatch.token === value ? ' is-selected' : ''}`}
-      aria-checked={swatch.token === value ? 'true' : 'false'}
-      aria-label={swatch.label}
-      title={swatch.label}
-      tabindex={tabStop === index ? 0 : -1}
-      data-manager-color-token={swatch.token}
-      data-keyboard-focus="true"
-      onclick={() => choose(index)}
-      onkeydown={(event) => onKeydown(event, index)}
-    >
-      <span
-        class="fabricate-tint-swatch-fill"
-        aria-hidden="true"
-        style={tintSwatchStyle(swatch.token, '')}
+        <span
+          class="fabricate-tint-swatch-fill"
+          aria-hidden="true"
+          style={chosen ? tintSwatchStyle(chosen.token, '') : UNSET_SWATCH}
+        ></span>
+      </button>
+    {/snippet}
+    {#snippet option(preset)}
+      <span class="manager-color-swatch" aria-hidden="true" style={tintSwatchStyle(preset.id, '')}
       ></span>
-    </button>
-  {/each}
-</div>
+    {/snippet}
+  </SearchablePopover>
+{:else}
+  <div class="fabricate-tint-swatches" role="radiogroup" aria-label={ariaLabel || undefined}>
+    {#if showNone}
+      <button
+        type="button"
+        role="radio"
+        class={`fabricate-tint-swatch is-none${noneIsChecked ? ' is-selected' : ''}`}
+        aria-checked={noneIsChecked ? 'true' : 'false'}
+        aria-label={noneLabel || undefined}
+        title={noneLabel}
+        tabindex={tabStop === 0 ? 0 : -1}
+        data-manager-color-none
+        data-keyboard-focus="true"
+        onclick={() => choose(null)}
+        onkeydown={(event) => {
+          const next = moveFocus(event, 0);
+          if (next >= 0) choose(tokenAt(next));
+        }}
+      >
+        <span class="fabricate-tint-swatch-fill" aria-hidden="true"
+          ><i class="fas fa-slash"></i></span
+        >
+      </button>
+    {/if}
+    {#each swatches as swatch, i (swatch.token)}
+      {@const index = i + (showNone ? 1 : 0)}
+      <button
+        type="button"
+        role="radio"
+        class={`fabricate-tint-swatch${swatch.token === value ? ' is-selected' : ''}`}
+        aria-checked={swatch.token === value ? 'true' : 'false'}
+        aria-label={swatch.label}
+        title={swatch.label}
+        tabindex={tabStop === index ? 0 : -1}
+        data-manager-color-token={swatch.token}
+        data-keyboard-focus="true"
+        onclick={() => choose(swatch.token)}
+        onkeydown={(event) => {
+          const next = moveFocus(event, index);
+          if (next >= 0) choose(tokenAt(next));
+        }}
+      >
+        <span
+          class="fabricate-tint-swatch-fill"
+          aria-hidden="true"
+          style={tintSwatchStyle(swatch.token, '')}
+        ></span>
+      </button>
+    {/each}
+  </div>
+{/if}
 
 <style>
   .fabricate-tint-swatches {
@@ -184,6 +266,29 @@
     outline-offset: -2px;
   }
 
+  /* The button form: a 38px square, as tall as the field beside it, whose fill is the chosen tint. */
+  .fabricate-tint-button {
+    display: inline-flex;
+    box-sizing: border-box;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    margin: 0;
+    padding: var(--fab-space-2xs);
+    border: 1px solid var(--fab-border);
+    border-radius: 9px;
+    background: var(--fab-overlay-light-06);
+    box-shadow: none;
+    cursor: pointer;
+    transition: none;
+  }
+
+  .fabricate-tint-button:hover {
+    border-color: var(--fab-accent);
+  }
+
   .fabricate-tint-swatch-fill {
     display: inline-flex;
     align-items: center;
@@ -218,6 +323,14 @@
   @media (forced-colors: active) {
     .fabricate-tint-swatch-fill {
       forced-color-adjust: none;
+    }
+
+    .fabricate-tint-button {
+      border-color: buttontext;
+    }
+
+    .fabricate-tint-button:hover {
+      border-color: highlight;
     }
 
     .fabricate-tint-swatch.is-selected {

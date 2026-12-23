@@ -56,6 +56,8 @@
     kindLabels = {},
     // A snippet `(option, index)` drawn beneath each row; absent, nothing is drawn.
     optionDetail = null,
+    // A snippet `(index)` drawn after `optionDetail`'s, the published `memberDetail` host of that position.
+    memberDetail = null,
     // A snippet `(entry, update)` drawn right after each row's name field, a part's included;
     // `update(nextEntry)` replaces that entry in the group. Absent, nothing is drawn.
     subjectControls = null,
@@ -388,7 +390,12 @@
     </div>
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
-        {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
+        {#snippet detailOf()}
+          {#if optionDetail}{@render optionDetail(option, index)}{/if}
+          {#if memberDetail}{#key index}<div class="manager-recipe-member-detail">
+                {@render memberDetail(index)}
+              </div>{/key}{/if}
+        {/snippet}
         {#snippet controlsOf()}
           {@render subjectControls(option, (next) => updateOption(index, next))}
         {/snippet}
@@ -396,7 +403,7 @@
           {@render allOf(option, index)}
         {:else}
           <PickerRow
-            detail={optionDetail ? detailOf : null}
+            detail={optionDetail || memberDetail ? detailOf : null}
             subjectControls={subjectControls ? controlsOf : null}
             value={valueOf(option)}
             {kinds}
@@ -418,7 +425,12 @@
     <!-- Bare requirement: a single row with the "or…" menu inline at its right end. -->
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
-        {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
+        {#snippet detailOf()}
+          {#if optionDetail}{@render optionDetail(option, index)}{/if}
+          {#if memberDetail}{#key index}<div class="manager-recipe-member-detail">
+                {@render memberDetail(index)}
+              </div>{/key}{/if}
+        {/snippet}
         {#snippet controlsOf()}
           {@render subjectControls(option, (next) => updateOption(index, next))}
         {/snippet}
@@ -426,7 +438,7 @@
           {@render allOf(option, index)}
         {:else}
           <PickerRow
-            detail={optionDetail ? detailOf : null}
+            detail={optionDetail || memberDetail ? detailOf : null}
             subjectControls={subjectControls ? controlsOf : null}
             value={valueOf(option)}
             {kinds}

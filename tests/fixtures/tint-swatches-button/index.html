@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TintSwatches button form — the published square on the real runtime</title>
+    <!--
+      Served by `tests/components/published-tint-swatches-button-rendered.test.js` from a Vite dev
+      server, so `mount.js` mounts the REAL `TintSwatches` in its button form through the real
+      published seam, with no manager window around it.
+    -->
+    <link rel="stylesheet" href="/@tint-swatches-button-styles/fabricate.css" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 12px;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+      }
+
+      [data-host] {
+        padding: 8px;
+        background: var(--fab-bg-1);
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./mount.js"></script>
+  </body>
+</html>

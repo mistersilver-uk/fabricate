@@ -216,7 +216,6 @@ describe('a key a leaf does not publish', () => {
     ['InspectorCard', 'class', 'is not a data attribute'],
     ['EmptyState', 'contextClass', 'is not a data attribute'],
     ['EmptyState', 'field', 'is not a data attribute'],
-    ['EmptyState', 'fill', 'is not a data attribute'],
     ['Notice', 'blocking', 'is not a data attribute'],
     ['Notice', 'evidence', 'is not a data attribute'],
     ['Button', 'tag', 'is not a data attribute'],

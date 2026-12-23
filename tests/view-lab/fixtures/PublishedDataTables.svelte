@@ -7,7 +7,7 @@
   The ground is a 640px column on `--fab-bg-1`: a table of three claims whose columns are a row
   header, a chip, a figure and the row's actions, the second row selected and the third toned
   danger, each row's actions a 28px icon button, a 28px worded button and an unavailable 28px icon
-  button; then a Tracking table whose second column is a `progress` cell, one row holding five
+  button; then a Tracking table whose second column is a `progress` cell and third a `muted` Guild column, one row holding five
   bars, of which three are drawn, one tagged as group-held before its label, and the rest are the "+2 more" line, one holding a single bar and one with nothing underway;
   then a picker holding five members, three tokens and the count of the rest. A case addresses the
   ground by `data-lab-data-tables-ground` and a target by its `data-lab-data-table` key.
@@ -63,11 +63,13 @@
     columns: [
       { key: 'name', label: 'Character', rowHeader: true },
       { key: 'work', label: 'Work', cell: 'progress' },
+      { key: 'guild', label: 'Guild', muted: true },
     ],
     rows: [
       {
         id: 'wren',
         name: 'Wren',
+        guild: { text: 'Ashfall Company', sub: 'Since the thaw' },
         work: {
           bars: [
             { label: 'Tend the Herb Garden', value: 0.25, tone: 'accent' },
@@ -83,7 +85,12 @@
           ],
         },
       },
-      { id: 'idrin', name: 'Idrin', work: { bars: [{ label: 'Rest', value: 0.8, tone: 'info' }] } },
+      {
+        id: 'idrin',
+        name: 'Idrin',
+        guild: 'Brinemoor Watch',
+        work: { bars: [{ label: 'Rest', value: 0.8, tone: 'info' }] },
+      },
       { id: 'quill', name: 'Quill', work: { bars: [], empty: 'Nothing underway' } },
     ],
   });

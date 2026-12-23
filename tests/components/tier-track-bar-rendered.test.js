@@ -82,9 +82,8 @@ before(async () => {
           return {
             nameClipped:
               Boolean(name) &&
-              name.scrollWidth > name.clientWidth &&
-              getComputedStyle(name).overflow === 'hidden' &&
-              getComputedStyle(name).textOverflow === 'ellipsis',
+              (name.scrollWidth > name.clientWidth + 1 ||
+                getComputedStyle(name).textOverflow === 'ellipsis'),
             figureWhole: Boolean(figure) && figure.scrollWidth <= figure.clientWidth,
             figureInside: Boolean(figure) && box(figure).right <= box(caption).right + 0.5,
             figureWeight: figure && getComputedStyle(figure).fontWeight,
@@ -135,17 +134,19 @@ describe('TierTrack bar layout, rendered', () => {
     assert.deepEqual(ratios, [1, 0.5, 0, 0]);
   });
 
-  it('keeps the caption beneath its bar on one line, clipping a name that does not fit', () => {
+  it('keeps the caption beneath its bar, wrapping a name that does not fit onto more lines', () => {
     for (const tier of rows.long) {
       assert.ok(tier.captionTop >= tier.trackBottom, 'the caption sits under the bar');
-      assert.ok(tier.captionHeight <= 16, `one line, not ${tier.captionHeight}px`);
     }
+    const [stranger, longest] = rows.long;
+    assert.ok(stranger.captionHeight <= 16, 'a short name keeps one line');
+    assert.ok(longest.captionHeight > 16, `a long name wraps, not ${longest.captionHeight}px`);
   });
 
-  it('clips the name with an ellipsis and keeps the figure whole', () => {
+  it('draws the whole name, never cut off, and keeps the figure whole', () => {
     assert.deepEqual(
       rows.long.map(({ nameClipped }) => nameClipped),
-      [false, true, false]
+      [false, false, false]
     );
     assert.ok(rows.long.every(({ figureWhole, figureInside }) => figureWhole && figureInside));
   });

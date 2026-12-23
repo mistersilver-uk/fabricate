@@ -36,7 +36,7 @@ async function warnings(body) {
 describe('the published ListRow describes its geometry keys', () => {
   it('lists each as an optional data key', () => {
     const { props } = ui().describe('ListRow');
-    for (const key of ['markSize', 'density', 'layout', 'truncateName', 'detailAlign']) {
+    for (const key of ['markSize', 'density', 'layout', 'truncateName', 'detailAlign', 'frame']) {
       assert.deepEqual(props[key], { kind: 'data', required: false }, key);
     }
   });
@@ -87,6 +87,40 @@ describe('the published ListRow markSize', () => {
     });
   }
 
+  it('draws no mark, no leading wrapper and no warning at 0, and an update restores the mark', async () => {
+    let mounted;
+    const warned = await warnings(async () => {
+      mounted = mountRow({ markSize: 0, frame: 'flush', onOpen() {} });
+      await settle();
+    });
+    const { handle, row, mark } = mounted;
+    const root = row();
+    assert.deepEqual(warned, [], 'no warning');
+    assert.ok(!mark(), 'no mark');
+    assert.equal(root.querySelector('.fabricate-list-row-leading') === null, true, 'no wrapper');
+    assert.equal(
+      root.querySelector('.fabricate-list-row-body').previousElementSibling === null,
+      true,
+      'nothing before the body'
+    );
+    assert.equal(handle.update({ name: NAME, markSize: 22, onOpen() {} }), true);
+    await settle();
+    assert.ok(row() === root, 'the same root');
+    assert.deepEqual(edgeOf(mark()), ['22px', '22px']);
+    handle.destroy();
+  });
+
+  it('lets leading win over 0, and a busy row at 0 still shows its spinner', async () => {
+    const lead = mountRow({ markSize: 0, leading: true });
+    await settle();
+    assert.ok(lead.handle.slot('leading').isConnected, 'leading is drawn');
+    lead.handle.destroy();
+    const busy = mountRow({ markSize: 0, busy: true });
+    await settle();
+    assert.equal(busy.mark() !== null, true, 'the spinner mark');
+    busy.handle.destroy();
+  });
+
   it('sizes nothing while leading is requested', async () => {
     const { handle, mark } = mountRow({ markSize: 34, leading: true });
     await settle();
@@ -102,6 +136,7 @@ describe('the published ListRow density, layout, truncateName and detailAlign', 
     ['layout', 'card', ['is-form', 'is-card'], 'dense'],
     ['truncateName', true, ['is-truncated'], 'dense'],
     ['detailAlign', 'end', ['is-detail-end'], 'dense'],
+    ['frame', 'none', ['is-frameless'], 'dense'],
   ]) {
     it(`writes ${JSON.stringify(classes)} for ${key} ${JSON.stringify(value)}, and an update without it removes them`, async () => {
       const { handle, row } = mountRow({ [key]: value });
@@ -126,6 +161,9 @@ describe('the published ListRow density, layout, truncateName and detailAlign', 
     ['density', 'Default'],
     ['layout', 'grid'],
     ['detailAlign', 'center'],
+    ['frame', 'box'],
+    ['frame', 'None'],
+    ['frame', true],
   ]) {
     it(`draws the default for ${key} ${JSON.stringify(value)}, outside its set`, async () => {
       const { handle, row } = mountRow({ [key]: value });

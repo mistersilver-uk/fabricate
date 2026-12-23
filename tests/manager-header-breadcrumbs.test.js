@@ -46,6 +46,9 @@ function inputFor(route) {
       reselect: (...args) => {
         calls.push(['reselect', ...args]);
       },
+      selectCrumb: (crumb) => {
+        calls.push(['selectCrumb', crumb.label]);
+      },
     },
     ...handlers,
     ...route,
@@ -284,8 +287,13 @@ describe('headerBreadcrumbs', () => {
         currentView: 'world-downtime',
         isWorldDowntimeRoute: true,
         worldDowntimeTabId: 'crew',
-        downtimeTabCrumb: 'Crew',
         ...route,
+        downtimeTrail: {
+          tabCrumb: 'Crew',
+          leafCrumb: '',
+          tabNavigable: false,
+          ...route.downtimeTrail,
+        },
       });
     assert.deepEqual(downtime({}), [
       WORLD,
@@ -293,7 +301,7 @@ describe('headerBreadcrumbs', () => {
       ['Crew', { 'data-breadcrumb-downtime-tab': 'crew' }, null],
     ]);
     assert.deepEqual(
-      downtime({ downtimeTabCrumbNavigable: true, downtimeLeafCrumb: 'Marn' }).slice(2),
+      downtime({ downtimeTrail: { tabNavigable: true, leafCrumb: 'Marn' } }).slice(2),
       [
         ['Crew', { 'data-breadcrumb-downtime-tab': 'crew' }, ['reselect']],
         ['Marn', { 'data-breadcrumb-downtime-leaf': '' }, null],
@@ -301,10 +309,46 @@ describe('headerBreadcrumbs', () => {
     );
   });
 
+  it('draws a companion trail below Downtime in place of the tab crumb, its last crumb inert', () => {
+    const crumbs = [
+      { label: 'Boards & people', onSelect: () => {} },
+      { label: 'The Lantern Board', onSelect: () => {} },
+      { label: 'Notes' },
+      { label: 'The Beast of Blackwood' },
+    ];
+    const rows = trail({
+      currentView: 'world-downtime',
+      isWorldDowntimeRoute: true,
+      worldDowntimeTabId: 'activities',
+      downtimeTrail: { crumbs },
+    });
+    const hooks = (index, extra = {}) => ({
+      'data-breadcrumb-downtime-crumb': String(index),
+      title: crumbs[index].label,
+      ...extra,
+    });
+    assert.deepEqual(rows.slice(1), [
+      [`${M}.World.Downtime.Title`, {}, null],
+      [crumbs[0].label, hooks(0), ['selectCrumb', crumbs[0].label]],
+      [crumbs[1].label, hooks(1), ['selectCrumb', crumbs[1].label]],
+      [crumbs[2].label, hooks(2), null],
+      [crumbs[3].label, hooks(3, { 'data-breadcrumb-downtime-leaf': '' }), null],
+    ]);
+  });
+
   it('gives a crumb only its label, its handler and keys PageHeader forwards', () => {
     const views = [
       { currentView: 'recipe-item-edit', recipeItemCrumb: 'Book' },
-      { currentView: 'world-downtime', isWorldDowntimeRoute: true, downtimeLeafCrumb: 'Marn' },
+      {
+        currentView: 'world-downtime',
+        isWorldDowntimeRoute: true,
+        downtimeTrail: { tabCrumb: 'Crew', leafCrumb: 'Marn' },
+      },
+      {
+        currentView: 'world-downtime',
+        isWorldDowntimeRoute: true,
+        downtimeTrail: { crumbs: [{ label: 'Board', onSelect: () => {} }, { label: 'Marn' }] },
+      },
       { currentView: 'environments', gatheringTabLabel: 'Tasks', activeGatheringTab: 'tasks' },
     ];
     for (const route of views) {

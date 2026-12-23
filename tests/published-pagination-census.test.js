@@ -37,7 +37,14 @@ const SHEET = 'styles/fabricate-list-primitives.css';
  */
 const PAGER = Object.freeze({
   root: 'fabricate-pagination',
-  writable: new Set(['is-compact', 'is-edge', 'is-unruled', 'manager-pagination-hidden']),
+  writable: new Set([
+    'has-page',
+    'is-compact',
+    'is-edge',
+    'is-page-lean',
+    'is-unruled',
+    'manager-pagination-hidden',
+  ]),
   ancestors: new Set([
     'manager-travel-parties-pagination',
     'manager-tools-browser-pagination',
@@ -52,9 +59,11 @@ const PAGER = Object.freeze({
   undrawn: new Set(),
 });
 
-/** The family's own 16 rules that reach a published pager, every one in its sheet. */
+/** The family's own 20 rules that reach a published pager, every one in its sheet. */
 const FAMILY = Object.freeze([
   '.fabricate-pagination .manager-pagination-hidden',
+  '.fabricate-pagination.has-page .manager-pagination-page',
+  '.fabricate-pagination.has-page:not(.is-page-lean) .manager-pagination-page',
   '.fabricate-pagination .manager-pagination-nav',
   '.fabricate-pagination .manager-pagination-page',
   '.fabricate-pagination .manager-pagination-size',
@@ -65,6 +74,8 @@ const FAMILY = Object.freeze([
   '.fabricate-pagination.fabricate-pagination .fabricate-icon-button',
   '.fabricate-pagination.fabricate-pagination.is-compact',
   '.fabricate-pagination.fabricate-pagination.is-compact .fabricate-icon-button',
+  '.fabricate-pagination.fabricate-pagination.is-compact.has-page',
+  '.fabricate-pagination.is-compact.has-page .manager-pagination-page',
   '.fabricate-pagination.fabricate-pagination.is-compact.is-edge',
   '.fabricate-pagination.fabricate-pagination.is-unruled',
   '.fabricate-pagination.is-compact .manager-pagination-nav',
@@ -97,6 +108,15 @@ const PUBLISHED_HAS_HOSTS = Object.freeze({
 });
 const ALL_HAS_HOSTS = Object.freeze({ ...HAS_HOSTS, ...PUBLISHED_HAS_HOSTS });
 
+/**
+ * The two rules inside the one `@container` a published pager draws: the bar is its own container, so
+ * the label's give-way rests on the bar's width and never on an ancestor.
+ */
+const CONTAINER_RULES = Object.freeze([
+  `${SHEET}: .fabricate-pagination.has-page .manager-pagination-page`,
+  `${SHEET}: .fabricate-pagination.has-page:not(.is-page-lean) .manager-pagination-page`,
+]);
+
 const OWN_RING = '.fabricate-pagination button:focus-visible';
 
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
@@ -107,9 +127,9 @@ const drawingOf = (reaching) =>
   reaching.filter(({ written }) => !Object.hasOwn(ALL_HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 21 of the 28 selectors that name its root: the family’s 16 and five host rules', () => {
+  it('reaches a published pager through 25 of the 32 selectors that name its root: the family’s 20 rules and five host rules', () => {
     const shipped = census();
-    assert.equal(shipped.length, 28, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 32, 'the census of every selector naming the root');
     assert.equal(shipped.filter(({ safe }) => safe).length, 7, 'seven under a host');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
@@ -147,6 +167,7 @@ describe('the module sheet and every component style against the published Pagin
           'ruled',
           'perPageAriaLabel',
           'edge',
+          'showPage',
         ],
         'fabricate',
       ],
@@ -169,7 +190,7 @@ describe('the module sheet and every component style against the published Pagin
 
   it('draws a published pager alike under any ancestor, its ring the arrows’ own pair alone', () => {
     const drawing = drawingOf(reachingOf(census()));
-    assert.deepEqual(placementFaults(drawing, PAGER, []), []);
+    assert.deepEqual(placementFaults(drawing, PAGER, CONTAINER_RULES), []);
     assert.deepEqual(ringFaults(drawing, PAGER), [], 'the button:focus and :focus-visible pair');
     assert.deepEqual(dataHooksOf(drawing), [], 'no reaching rule reads a data-* hook');
   });
@@ -188,6 +209,7 @@ describe('the module sheet and every component style against the published Pagin
     );
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-pagination',
+      'has-page',
       'is-compact',
       'is-edge',
       'is-unruled',

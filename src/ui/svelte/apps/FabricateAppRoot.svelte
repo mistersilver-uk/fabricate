@@ -52,6 +52,8 @@
     scopedEnvironmentId = null,
     scopedTaskId = null,
     scopedActorId = null,
+    // The host's `show()` starting selection for Crafting or Gathering, or null.
+    startingSelection = null,
     // The frozen `[{ surfaceId, provider }]` snapshot the application host derives on every
     // registry publication, and the registry itself — carried only so the mount host emits
     // its surface hooks through the same injectable edge the registry's own hooks use.
@@ -559,17 +561,13 @@
         {#each tabs as tab (tab.routeKey)}
           {#if activeTab === tab.routeKey}
             {#if tab.tabId === 'crafting'}
-              <CraftingView {services} />
+              <CraftingView {services} {startingSelection} />
             {:else if tab.tabId === 'alchemy'}
-              <!-- FORWARD-COMPAT NOTE: the Alchemy tab does not yet carry its own
-                   header/context bar. When it gains one (analogous to gathering's
-                   weather/time/region in ActorSelectTopBar), the active station-tool
-                   chip should move into THAT bar's RIGHT side, next to the tab's own
-                   context info. Until then the chip rides in the shared
-                   ActorSelectTopBar right bar (see the gathering pattern there). -->
+              <!-- The station-tool chip rides the shared ActorSelectTopBar until Alchemy
+                   has a context bar of its own, and then moves to that bar's right side. -->
               <AlchemyView {services} />
             {:else if tab.tabId === 'gathering'}
-              <GatheringView {services} {scopedEnvironmentId} {scopedTaskId} />
+              <GatheringView {services} {scopedEnvironmentId} {scopedTaskId} {startingSelection} />
             {:else if tab.tabId === 'journal'}
               <JournalView {services} />
             {:else if tab.tabId === 'inventory'}

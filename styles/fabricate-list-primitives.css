@@ -476,6 +476,39 @@
     var(--fab-section-inset, var(--fab-space-2));
 }
 
+/* `showPage`: a compact bar draws its page label between the arrows. The bar measures itself, so the label can give way to the hidden form it had before, still in the accessibility tree, ahead of the range, which keeps its 60px, and the bar takes the width of the box it sits in. */
+.fabricate-pagination.fabricate-pagination.is-compact.has-page {
+  container: fabricate-pagination / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.fabricate-pagination.is-compact.has-page .manager-pagination-page {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* 400px holds the range, both arrows, the label and the per-page control on one row; a bar with no per-page control needs 260px. */
+@container fabricate-pagination (width < 400px) {
+  .fabricate-pagination.has-page:not(.is-page-lean) .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container fabricate-pagination (width < 260px) {
+  .fabricate-pagination.has-page .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .fabricate-pagination.is-compact .manager-pagination-summary {
   flex: 1 1 60px;
   min-width: 60px;
@@ -799,6 +832,11 @@
   box-shadow: none;
 }
 
+/* `frame="flush"`: the frameless row on its card's own edges, for rows under a card's heading. */
+.fabricate-list-row.is-frameless.is-flush {
+  padding-inline: 0;
+}
+
 /* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */
 .fabricate-list-row.is-busy > .fabricate-list-row-open:enabled {
   cursor: progress;
@@ -849,6 +887,14 @@
   text-align: left;
 }
 
+/* While the table scrolls sideways its caption holds the width of the view and stays at its starting edge, so the heading, count and search stay in reach; `pinCaption` writes the view's width only then. */
+.fabricate-data-table .fabricate-data-table-caption:not(.visually-hidden) {
+  position: sticky;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: var(--fab-data-table-view, 100%);
+}
+
 .fabricate-data-table .fabricate-data-table-caption-line {
   display: flex;
   flex-wrap: wrap;
@@ -886,7 +932,7 @@
   /* A `minWidth` floor on the `col` and each cell holds the whole column, padding included. */
   box-sizing: border-box;
   padding: 0 var(--fab-space-3) var(--fab-space-2) 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   text-align: left;
   vertical-align: middle;
   font-family: var(--fab-font-mono);
@@ -916,6 +962,17 @@
 .fabricate-data-table .fabricate-data-table-cell.is-mono {
   font-family: var(--fab-font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* `muted`: a text column's words in the quiet ink, and a value's `sub` as a second line in it; a row ground that drops the muted ink under 4.5:1 re-inks both in the table's own style block. */
+.fabricate-data-table .fabricate-data-table-cell.is-muted {
+  color: var(--fab-text-muted);
+}
+
+.fabricate-data-table .fabricate-data-table-text-sub {
+  display: block;
+  color: var(--fab-text-muted);
+  font-size: 11px;
 }
 
 .fabricate-data-table .fabricate-data-table-head.is-align-end,
@@ -1088,6 +1145,21 @@
   padding-block: var(--fab-space-3);
 }
 
+/* A filled table's empty message takes the room the table has, from the frame's top to its pager. A table's own `height` leaves its caption out, so the scroll box lays the table out as a flex item, which stretches it caption and all. */
+.fabricate-data-table.is-fill .fabricate-data-table-scroll:has(.fabricate-data-table-status) {
+  display: flex;
+  flex-direction: column;
+}
+
+.fabricate-data-table.is-fill .fabricate-data-table-scroll:has(.fabricate-data-table-status) > .fabricate-data-table-table {
+  flex: 1 0 auto;
+}
+
+/* A cell's percentage height resolves against the row once the cell states a height of its own, so the cell asks for the least and the stretched row gives it the rest. */
+.fabricate-data-table.is-fill .fabricate-data-table-status {
+  height: 1px;
+}
+
 /* Nor does a status drawn in place of the rows touch the frame's top. */
 .fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ tbody .fabricate-data-table-status {
   padding-top: var(--fab-space-3);
@@ -1198,7 +1270,7 @@
   min-width: 0;
   height: 30px;
   padding: 0 var(--fab-space-3) 0 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-family: var(--fab-font-mono);
   font-size: 8.5px;
   font-weight: 500;

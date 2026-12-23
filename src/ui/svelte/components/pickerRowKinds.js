@@ -455,3 +455,15 @@ export function fromValue(entry, value) {
   const before = toValue(entry);
   return isResult(entry) ? resultFrom(entry, before, value) : ingredientFrom(entry, before, value);
 }
+
+/** The longest kind word a row offers, in characters, past which the kind slot outgrows 132px. */
+const KIND_SLOT_CHARS = 13;
+
+/**
+ * The row's `style` for its kind slot: the longest label's length as `--fab-kind-chars`, which the
+ * sheet turns into a width, once it passes what 132px holds; `undefined` for a row whose labels fit.
+ */
+export function kindSlotStyle(options) {
+  const longest = Math.max(...options.map((option) => [...option.label].length));
+  return longest > KIND_SLOT_CHARS ? `--fab-kind-chars: ${longest}` : undefined;
+}

@@ -21,6 +21,7 @@ const DECLARED_PROPS = Object.freeze([
   'icon',
   'tone',
   'layout',
+  'frame',
   'note',
   'valueDataAttr',
   'labelDataAttr',

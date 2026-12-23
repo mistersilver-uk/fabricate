@@ -22,3 +22,6 @@ manager-world-downtime-test-companion-chrome
 manager-world-downtime-test-companion-rollup
 manager-world-downtime-test-companion-tab-navigation
 manager-world-downtime-test-companion-stacked
+manager-world-downtime-test-companion-trail
+manager-world-downtime-test-companion-long-trail-1024
+manager-world-downtime-test-companion-long-trail-1330
