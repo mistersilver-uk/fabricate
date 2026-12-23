@@ -1039,6 +1039,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onSelect: { kind: 'callback', required: false, requiredWhen: 'allowAny' },
           onCreate: { kind: 'callback', required: false },
           trailing: slot,
+          detail: slot,
         },
         rest: true,
         root: 'fabricate',
