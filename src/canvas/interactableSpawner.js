@@ -12,9 +12,19 @@ import {
 } from './interactablePredicates.js';
 import { buildRegionSpawnRequest as shapeSpawnRequest } from './interactableResolution.js';
 import { buildMadeMarkerFlags } from './linkedVisuals/linkedInteractableVisual.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
 import { buildInteractableRegionFlags } from './regions/interactableDeletion.js';
 import { resolveMarkerHidden } from './regions/interactableRegionActivation.js';
-import { buildInteractableBehaviorSystem } from './regions/interactableRegionFlags.js';
+import {
+  buildExtensionBehaviorSystem,
+  buildInteractableBehaviorSystem,
+} from './regions/interactableRegionFlags.js';
+
+function buildBehaviorSystemFor(spawn) {
+  return spawn.interactableType === EXTENSION_INTERACTABLE_TYPE
+    ? buildExtensionBehaviorSystem(spawn)
+    : buildInteractableBehaviorSystem(spawn);
+}
 
 /** The spawn request from a classified drop, with the icon texture and grid size read at the edge. */
 export function buildRegionSpawnRequest(
@@ -31,7 +41,7 @@ export function buildRegionSpawnRequest(
     height: gridSize,
     gridSize,
     visualMode,
-    buildBehaviorSystem: (spawn) => buildInteractableBehaviorSystem(spawn),
+    buildBehaviorSystem: buildBehaviorSystemFor,
   });
 }
 
@@ -105,7 +115,7 @@ export async function spawnInteractableRegion(spawnRequest, deps) {
   // Region-only: no Tile, so no orphan and no ref to write back.
   if (!tile) return regionDoc;
 
-  const hidden = resolveMarkerHidden(behaviorSystem);
+  const hidden = resolveMarkerHidden(behaviorSystem) || tile.hidden === true;
   const tileDoc = await createLinkedTile({ scene, tile, regionDoc, behavior, hidden }, deps);
   if (!tileDoc) {
     // Roll back the orphan Region so the failed spawn leaves no trace.

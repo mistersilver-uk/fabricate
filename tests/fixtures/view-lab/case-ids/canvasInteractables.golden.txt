@@ -1,6 +1,8 @@
 interactables-browser-tools
 interactables-browser-tasks
 interactables-browser-filtered
+interactables-browser-kind-section
+interactables-browser-kind-empty
 interactables-browser-no-matches
 interactables-config-configured
 interactables-config-needs-configuration

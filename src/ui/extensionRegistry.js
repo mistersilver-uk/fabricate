@@ -65,6 +65,7 @@ export function providerHookPayload(provider) {
 // factory imposing its own names would be a public behaviour change dressed as a refactor.
 // `additionalPublicMethods` exists because one registry may own a page-session channel that is not
 // a registration and must not die with a mount (`setWorldNavTabBadge`, `setPlayerNavTabBadge`).
+// `hookPayload` builds what the two hooks receive, for a registry whose providers carry no `tabs`.
 export function createExtensionRegistry({
   validateProvider,
   registeredHook,
@@ -79,6 +80,7 @@ export function createExtensionRegistry({
   reportError = console.error,
   emitHook,
   additionalPublicMethods,
+  hookPayload = providerHookPayload,
 }) {
   // One provider per surface id, not one provider full stop. The registry never enumerates the ids
   // it will accept, so a companion may claim a surface Core has never heard of.
@@ -114,13 +116,12 @@ export function createExtensionRegistry({
   }
 
   function unregisterWith(provider, token) {
-    // The token, not the provider id, authorises the removal: a handle held over an
-    // unregister-then-re-register cycle must not evict the LATER provider.
+    // The token, not the id, authorises removal: an old handle never evicts a LATER provider.
     if (registrationTokens.get(provider.id) !== token) return;
     registrationTokens.delete(provider.id);
     providers.delete(provider.id);
     publish(provider.id);
-    emitHook(unregisteredHook, providerHookPayload(provider));
+    emitHook(unregisteredHook, hookPayload(provider));
   }
 
   function registerProvider(provider) {
@@ -133,7 +134,7 @@ export function createExtensionRegistry({
     registrationTokens.set(provider.id, token);
     providers.set(provider.id, provider);
     publish(provider.id);
-    emitHook(registeredHook, providerHookPayload(provider));
+    emitHook(registeredHook, hookPayload(provider));
 
     let registered = true;
     return () => {

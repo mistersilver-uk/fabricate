@@ -7,6 +7,12 @@
 
 import { linkedComponentFor, resolveToolDisplayName } from '../models/toolDisplay.js';
 
+import {
+  EXTENSION_INTERACTABLE_TYPE,
+  EXTENSION_SOURCE_UUID,
+  EXTENSION_SYSTEM_ID,
+} from './regions/extensionInteractableIdentity.js';
+
 const SOURCE_PREFIX = 'Fabricate';
 
 /** The synthetic source-identity string for a library interactable. */
@@ -40,11 +46,17 @@ function readFabricatePayload(data) {
  * Classify a `dropCanvasData` payload, or null so Foundry handles the drop. An explicit
  * `data.fabricate` payload wins; otherwise a uuid resolves through `resolveItemUuidToTool`.
  */
-export function classifyInteractableDrop(data, { getTool, getTask, resolveItemUuidToTool } = {}) {
+export function classifyInteractableDrop(
+  data,
+  { getTool, getTask, resolveItemUuidToTool, getExtensionEntry } = {}
+) {
   const payload = readFabricatePayload(data);
 
   if (payload) {
     const interactableType = payload.interactableType;
+    if (interactableType === EXTENSION_INTERACTABLE_TYPE) {
+      return classifyExtensionDrop(payload, getExtensionEntry);
+    }
     const systemId = typeof payload.systemId === 'string' ? payload.systemId : '';
 
     if (interactableType === 'tool') {
@@ -114,6 +126,28 @@ export function classifyInteractableDrop(data, { getTool, getTask, resolveItemUu
 }
 
 /**
+ * An Interactable Kind's entry, accepted only while its kind is registered and lists `entryId`;
+ * otherwise null, so Foundry handles the drop.
+ */
+function classifyExtensionDrop(payload, getExtensionEntry) {
+  const ids = ['providerId', 'kind', 'entryId'].map((key) =>
+    typeof payload[key] === 'string' ? payload[key] : ''
+  );
+  if (ids.includes('')) return null;
+  const [providerId, kind, entryId] = ids;
+  const entry = getExtensionEntry?.({ providerId, kind, entryId }) ?? null;
+  if (!entry) return null;
+  return {
+    interactableType: EXTENSION_INTERACTABLE_TYPE,
+    extension: { providerId, kind, entryId },
+    systemId: EXTENSION_SYSTEM_ID,
+    referenceId: entryId,
+    sourceUuid: EXTENSION_SOURCE_UUID,
+    entry,
+  };
+}
+
+/**
  * The session-scoped virtual-present tool injected on a granted station activation: prerequisite
  * checks treat it as present without an owned item and exclude it from breakage and usage.
  * `label` follows the Tool display-name precedence over the station system's `components`, and is
@@ -159,8 +193,7 @@ export function buildRegionSpawnRequest({
     throw new TypeError('buildRegionSpawnRequest requires a buildBehaviorSystem builder');
   }
 
-  // Region-only: the behaviour carries `presentation.hidden=true` and `linkedVisual.mode='none'`,
-  // and the request omits the Tile so the caller never creates one.
+  // Region-only: a hidden behaviour with `linkedVisual.mode='none'`, and no Tile in the request.
   const regionOnly = visualMode === 'none';
 
   const grid = Number.isFinite(Number(gridSize)) && Number(gridSize) > 0 ? Number(gridSize) : 100;
@@ -183,15 +216,13 @@ export function buildRegionSpawnRequest({
   const cx = Number(point?.x ?? 0);
   const cy = Number(point?.y ?? 0);
 
-  // A Tile renders CENTRED on its stored `x/y` (confirmed against live V13 bounds:
-  // `tile.object.bounds.x === doc.x - width/2`), so the drop point IS the tile's `x/y` — NOT
-  // `cx - width/2`, which renders the marker half a tile down-right of the drop.
+  // A Tile renders CENTRED on its stored `x/y` (live V13: `bounds.x === doc.x - width/2`), so the
+  // drop point IS the tile's `x/y`; `cx - width/2` would draw it half a tile down-right.
   const tileX = cx;
   const tileY = cy;
 
-  // A Region rectangle, unlike a Tile, renders TOP-LEFT at its stored `x/y` (also confirmed live),
-  // so centring anchors the top-left at `(cx - w/2, cy - h/2)`: tile centre == region centre ==
-  // drop point. The manager re-derives the rect from the tile footprint when one exists.
+  // A Region renders TOP-LEFT at its `x/y` (also live), so its top-left is `(cx - w/2, cy - h/2)`
+  // and both centres meet the drop. The manager re-derives the rect from a tile footprint.
   const regionW = grid * span;
   const regionH = grid * span;
   const regionX = cx - regionW / 2;
@@ -204,8 +235,10 @@ export function buildRegionSpawnRequest({
       ? environmentId
       : null;
 
+  const extension = classification.interactableType === EXTENSION_INTERACTABLE_TYPE;
   const behaviorSystem = buildBehaviorSystem({
     interactableType: classification.interactableType,
+    extension: extension ? classification.extension : undefined,
     sourceUuid: classification.sourceUuid,
     systemId: classification.systemId,
     toolId: classification.interactableType === 'tool' ? classification.referenceId : null,
@@ -223,7 +256,7 @@ export function buildRegionSpawnRequest({
     name: resolvedName,
     environmentId: resolvedEnvironmentId,
     region: {
-      name: resolvedName || classification.sourceUuid,
+      name: extension ? entry.regionName : resolvedName || classification.sourceUuid,
       shape: {
         type: 'rectangle',
         x: regionX,
@@ -247,6 +280,7 @@ export function buildRegionSpawnRequest({
           y: tileY,
           width: tileWidth,
           height: tileHeight,
+          hidden: extension && entry.markerHidden === true,
         },
   };
 }

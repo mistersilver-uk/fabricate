@@ -10,6 +10,7 @@ import { getFabricateAppClass, getInteractionPromptAppClass } from '../ui/appFac
 
 import { promptDropEnvironment } from './environmentDialog.js';
 import { buildInteractableDragPayload } from './interactableDragPayload.js';
+import { interactableExtensions } from './interactableExtensions.js';
 import {
   denialMessage,
   openGrant as openGrantLocally,
@@ -191,6 +192,10 @@ class InteractableManager {
     const point = dropPoint(data);
     // The browser's "Region only" action sets `visualMode:'none'`; a drag defaults to 'marker'.
     const visualMode = data?.fabricate?.visualMode === 'none' ? 'none' : 'marker';
+    if (classification.interactableType === 'extension') {
+      void this._spawnExtension({ classification, point, visualMode });
+      return false;
+    }
     if (classification.interactableType !== 'gatheringTask') {
       const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
       void this._spawnInteractableRegion(spawnRequest);
@@ -220,6 +225,19 @@ class InteractableManager {
   }
   async _spawnInteractableRegion(spawnRequest) {
     return spawnRegion(spawnRequest, this._spawnDeps);
+  }
+  /** An Interactable Kind's entry: no environment step, and the GM is told where it went. */
+  async _spawnExtension({ classification, point, visualMode }) {
+    const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
+    const regionDoc = await this._spawnInteractableRegion(spawnRequest);
+    if (!regionDoc) return null;
+    const i18n = globalThis.game?.i18n;
+    const data = { name: classification.entry.name, scene: regionDoc.parent?.name ?? '' };
+    const key = spawnRequest.tile?.hidden
+      ? 'FABRICATE.Canvas.Interactable.ExtensionPlacedHidden'
+      : 'FABRICATE.Canvas.Interactable.ExtensionPlaced';
+    globalThis.ui?.notifications?.info?.(i18n?.format?.(key, data) ?? key);
+    return regionDoc;
   }
 
   onRegionEnter(event, behavior) {
@@ -345,6 +363,7 @@ class InteractableManager {
       getComponents: ({ systemId }) => resolvedComponentsFor(systemManager?.getSystem?.(systemId)),
       getTask: ({ systemId, taskId }) =>
         this._readLibraryTasks(systemId).find((task) => task?.id === taskId) ?? null,
+      getExtensionEntry: (ids) => interactableExtensions.findEntry(ids),
       resolveItemUuidToTool: (uuid) =>
         resolveItemUuidToTool(uuid, {
           resolveItem: (id) => globalThis.fromUuidSync?.(id) ?? null,

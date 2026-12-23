@@ -687,6 +687,18 @@ A Canvas Interactable a companion module owns, identified by `extension: { provi
 
 [Notes](docs/domain/terms.md#extension-interactable)
 
+#### Interactable Kind
+
+What a companion registers to place its own entries as Extension Interactables, keyed by `providerId` and `kind`.
+
+[Notes](docs/domain/terms.md#interactable-kind)
+
+#### Interactable Kind Registry
+
+The page-session registry, `interactableExtensions`, that holds every registered Interactable Kind.
+
+[Notes](docs/domain/terms.md#interactable-kind-registry)
+
 #### Linked Visual
 
 The marker a Canvas Interactable points at: a **Tile** (default), a **Drawing** (labelled zone), or an existing **GM-placed Token**.

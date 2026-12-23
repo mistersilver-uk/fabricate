@@ -253,6 +253,8 @@
         "EnvironmentDialogConfirm": "Place node",
         "DropModifierHint": "Hold Alt while dropping to always choose the environment manually.",
         "SpawnFailed": "Failed to place the Fabricate interactable on the canvas.",
+        "ExtensionPlaced": "Placed {name} on {scene}.",
+        "ExtensionPlacedHidden": "Placed {name} on {scene}. Only GMs can see its marker.",
         "LinkedVisualMissing": "This interactable's linked marker is missing.",
         "BehaviorLabel": "Fabricate Interactable",
         "Create": {
@@ -464,7 +466,8 @@
         "NoTools": "No tools in this system.",
         "NoTasks": "No gathering tasks in this system.",
         "NoMatchingTools": "No matching tools.",
-        "NoMatchingTasks": "No matching gathering tasks."
+        "NoMatchingTasks": "No matching gathering tasks.",
+        "KindEmpty": "Nothing to place from {label} yet."
       }
     },
     "RegionBehavior": {

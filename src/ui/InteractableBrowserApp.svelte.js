@@ -1,6 +1,7 @@
 import SvelteApplicationMixin from './svelte/SvelteApplicationMixin.svelte.js';
 import InteractableBrowserRoot from './svelte/apps/InteractableBrowserRoot.svelte';
 import { registerInteractableBrowserApp } from './appFactory.js';
+import { groupKindEntries, interactableExtensions } from '../canvas/interactableExtensions.js';
 import { InteractableManager } from '../canvas/InteractableManager.js';
 import { getSetting, SETTING_KEYS } from '../config/settings.js';
 import {
@@ -69,6 +70,24 @@ export class InteractableBrowserApp extends SvelteApplicationMixin(
           interactableType,
           systemId,
           referenceId,
+          visualMode
+        }),
+      // One section per registered Interactable Kind; none until a companion registers one.
+      listExtensionKinds: () =>
+        interactableExtensions.listKinds().map((record) => ({
+          key: record.id,
+          providerId: record.providerId,
+          kind: record.kind,
+          label: record.label,
+          groups: groupKindEntries(interactableExtensions.readEntries(record))
+        })),
+      subscribeExtensionKinds: (listener) => interactableExtensions.subscribeKinds(listener),
+      placeExtensionOnScene: ({ providerId, kind, entryId, visualMode = 'marker' } = {}) =>
+        InteractableManager.instance?.placeInteractableAtViewCenter?.({
+          interactableType: 'extension',
+          providerId,
+          kind,
+          entryId,
           visualMode
         })
     };

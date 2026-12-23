@@ -14,9 +14,8 @@
        at the current scene's view center (tools spawn directly; gathering tasks
        still run the env-resolution precedence).
 
-  All data access (systems, per-system tools, per-system gathering tasks) is
-  read through the injected `services` bag, which reuses the live Fabricate API
-  rather than duplicating library reads.
+  All data access is read through the injected `services` bag, and a companion's
+  Interactable Kinds follow in `InteractableKindSections`.
 -->
 <script>
   import { localize } from '../util/foundryBridge.js';
@@ -36,6 +35,7 @@
   import SearchField from '../components/SearchField.svelte';
   import FilterBar from '../components/FilterBar.svelte';
   import Select from '../components/Select.svelte';
+  import InteractableKindSections from './interactables/InteractableKindSections.svelte';
 
   let { services = null } = $props();
 
@@ -235,7 +235,6 @@
          been a second, silent name for a control that already has one. (Written without its
          class name: this file's source-shape suite pins the surviving `fab-ib` prefix
          occurrences as an exact allow-list, and a mention in prose adds one.) -->
-    <!-- The field and the select beside it share the form rung's 38px and 9px corner. -->
     <SearchField
       bind:value={search}
       placeholder={text('FABRICATE.Canvas.Browser.SearchPlaceholder', 'Search entries…')}
@@ -381,6 +380,7 @@
       </div>
     {/if}
   {/if}
+  <InteractableKindSections {services} {search} />
 </div>
 
 <style>
