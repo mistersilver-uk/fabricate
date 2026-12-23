@@ -602,7 +602,7 @@ test('the sheet and every scoped block ask no viewport, name every container and
   );
 });
 
-test('the option host is the manager root, the modifier catalogue card and the tool editor panel', () => {
+test('the option host is the manager root, the modifier catalogue card, the tool editor panel and the gathering mode card', () => {
   const hosts = treeStyles()
     .declarations.filter(
       (entry) =>
@@ -618,6 +618,7 @@ test('the option host is the manager root, the modifier catalogue card and the t
       'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte ' +
         ':global(.fabricate-card[data-crafting-modifier-catalogue]), ' +
         ':global(.fabricate-card[data-crafting-modifier-policy-card])',
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringResolutionModeSection.svelte .gathering-mode-body',
     ].sort(byCodePoint),
     'the 620 option-card reflow answers these hosts; a player app root must not carry the name'
   );

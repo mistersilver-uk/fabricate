@@ -70,6 +70,9 @@ const UNCOVERED_SHARED = Object.freeze([
   // Shared once the Sessions screen's Modifier summary became its second caller; no
   // stylesheet rule paints `fabricate-rule-sentence`, so it has no area paint to measure.
   'src/ui/svelte/components/RuleSentence.svelte',
+  // Registered once Gathering settings' mode cards became its second caller; its own scoped rules
+  // are all that paint `fabricate-caption`, so it has no area paint to measure either.
+  'src/ui/svelte/components/Caption.svelte',
 ]);
 
 /** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */

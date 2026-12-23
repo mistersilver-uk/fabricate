@@ -45,6 +45,7 @@
     activeGatheringTab = 'environments',
     activeTravelTab = 'parties',
     services = null,
+    store = null,
     selectedTaskId = '',
     selectedEventId = '',
     managedItemOptions = [],
@@ -77,13 +78,11 @@
     onDeleteGatheringVocabularyValue = () => {},
     // The suppressed props below (the image-picker wire plus the remaining Travel CRUD
     // callbacks) have no reader in the retained World content. The party callbacks are not
-    // among them: World > Parties is a card list that renders
-    // create, enable and delete per card, so `onCreateParty`, `onSetPartyEnabled`,
-    // `onDeleteParty`, `travelError` and `travelFieldErrors` are all forwarded to the live
-    // Parties region below and carry no suppression. Deleting the remaining
-    // destructures would leave
-    // the parent attributes wired to nothing and erase the evidence — Svelte silently ignores
-    // a prop the child does not destructure, so no test would fail. They are kept and
+    // among them: World > Parties renders create, enable and delete per card, so `onCreateParty`,
+    // `onSetPartyEnabled`, `onDeleteParty`, `travelError` and `travelFieldErrors` are forwarded to
+    // the live Parties region below and carry no suppression. Deleting the remaining destructures
+    // would leave the parent attributes wired to nothing and erase the evidence — Svelte silently
+    // ignores a prop the child does not destructure, so no test would fail. They are kept and
     // suppressed until their corresponding controls reconnect the surface.
     // eslint-disable-next-line no-unused-vars
     onPickImagePath = null,
@@ -915,7 +914,7 @@
       role="tabpanel"
       aria-labelledby="manager-gathering-nav-settings"
     >
-      <GatheringEconomyView {services} systemId={selectedSystemId} />
+      <GatheringEconomyView {services} {store} systemId={selectedSystemId} />
 
       {#key selectedSystemId}
         {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}

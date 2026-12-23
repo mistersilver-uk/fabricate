@@ -90,6 +90,8 @@ function readParams() {
     // Which crafting system the manager opens on.
     system: params.get('system') ?? null,
     gatheringTaskMode: params.get('gatheringTaskMode') ?? null,
+    // Herbalism's gathering slice stores this system mode, for the hosted mode cards.
+    gatheringSystemMode: params.get('gatheringSystemMode') ?? null,
     // A recipe result naming no component, for the result row's suggestion list.
     resultRowState: params.get('resultRowState') ?? null,
     // A custom check-modifier pick authored on the herbalism salvage component and gathering task.
@@ -1185,6 +1187,7 @@ async function boot() {
         noInteractables: params.noInteractables,
         noSceneRegions: params.noSceneRegions,
         gatheringTaskMode: params.gatheringTaskMode,
+        gatheringSystemMode: params.gatheringSystemMode,
         resultRowState: params.resultRowState,
         subjectModifierPicks: params.subjectModifierPicks,
         runeworkCheckMode: params.runeworkCheckMode,

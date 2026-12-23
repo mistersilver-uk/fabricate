@@ -45,6 +45,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getGatheringLocationService',
   'getGatheringPartyStore',
   'getGatheringRealmStore',
+  'getGatheringRunCounts',
   'getKnowledgeSnapshot',
   'getModuleVersion',
   'getPlayerCharacterActors',
@@ -63,6 +64,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getWorldTimeComponents',
   'getWorldUsers',
   'isFabricateReady',
+  'isGM',
   'localize',
   'notify',
   'onFabricateDataChanged',
@@ -568,6 +570,19 @@ export function buildManagerWorld(options = {}) {
             ]
           : [],
     },
+    // For `getGatheringRunCounts`: two runs with a start snapshot, one of them in its blind secret,
+    // one stored before snapshots, and one of another system.
+    gatheringRunManager: {
+      getActiveRuns: (actor) =>
+        actor === actorDocuments[0]
+          ? [
+              { id: 'dig', craftingSystemId: 'sys-1', economyEvidence: { runtimeSnapshot: { task: {} } } },
+              { id: 'veiled', craftingSystemId: 'sys-1', taskId: 'blind:1' },
+              { id: 'old', craftingSystemId: 'sys-1' },
+              { id: 'elsewhere', craftingSystemId: 'sys-2' },
+            ]
+          : [],
+    },
     gatheringEnvironmentStore: { kind: 'gatheringEnvironmentStore' },
     gatheringPartyStore: { kind: 'gatheringPartyStore' },
     currencyConfigStore: { kind: 'currencyConfigStore' },
@@ -587,6 +602,10 @@ export function buildManagerWorld(options = {}) {
     getCraftingSystemManager: () => handles.craftingSystemManager,
     getRecipeManager: () => handles.recipeManager,
     getCraftingRunManager: () => handles.craftingRunManager,
+    getGatheringRunManager: () => handles.gatheringRunManager,
+    gatheringBlindRunStore: {
+      get: (runId) => (runId === 'veiled' ? { snapshot: { task: {} } } : null),
+    },
     getGatheringEnvironmentStore: () => handles.gatheringEnvironmentStore,
     getGatheringPartyStore: () => handles.gatheringPartyStore,
     getCurrencyConfigStore: () => handles.currencyConfigStore,

@@ -77,9 +77,8 @@ import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
-  permitsFailureResults,
 } from '../../../utils/failureResultPolicy.js';
-import { normalizeRoutedName } from '../../../utils/routedOutcomeKeywords.js';
+import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 import {
   seedToolRepairRequirements as _seedToolRepairRequirements,

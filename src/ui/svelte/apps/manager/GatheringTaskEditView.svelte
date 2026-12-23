@@ -31,6 +31,8 @@
     staminaEnabled = false,
     nodesEnabled = false,
     resolutionMode = null,
+    // True when the system stores its own mode: the Overview then draws no per-task mode picker.
+    modeFromSystem = false,
     routedOutcomeTiers = [],
     // The routed gathering check, whose evaluation picks the override field, and the Preview-as
     // roster and lookup its Player sees line resolves with.
@@ -242,6 +244,7 @@
           {text}
           {task}
           {taskResolutionMode}
+          {modeFromSystem}
           {nodesEnabled}
           {environmentOptions}
           {onPickImagePath}

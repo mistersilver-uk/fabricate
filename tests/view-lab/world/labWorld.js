@@ -15,6 +15,7 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
+import { seedGatheringSystemMode } from './labGatheringSystemMode.js';
 import { seedLabInteractables } from './labInteractables.js';
 import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
 import { seedWorkpieceJourney } from './labIterativeRuns.js';
@@ -1113,6 +1114,7 @@ export async function buildLabWorld({
   noInteractables = false,
   noSceneRegions = false,
   gatheringTaskMode = null,
+  gatheringSystemMode = null,
   runeworkCheckMode = null,
   checkOverride = null,
   journalCaseState = null,
@@ -1139,6 +1141,7 @@ export async function buildLabWorld({
   if (journalCaseState === 'future-stage-under') seedJournalUnderCheck(content);
   seedIterativeState(content, iterative);
   seedGatheringTaskMode(content, gatheringTaskMode);
+  seedGatheringSystemMode(content, gatheringSystemMode);
   seedResultRowState(content, resultRowState);
   seedSubjectModifierPicks(content, subjectModifierPicks);
   if (journalCaseState === 'history-just-resolved-rewards') seedJustResolvedRewards(content);

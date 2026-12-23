@@ -303,6 +303,34 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/SelectionCheckbox.svelte`,
       ],
     ],
+    // The resolution mode cards Gathering settings draws for a system that stores a mode.
+    [
+      'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
+      [
+        ...['localizeOr.js', 'localizeOrWith.js', 'tabCountMark.js'].map(
+          (name) => `src/ui/svelte/util/${name}`
+        ),
+        ...['fillPlaceholders', 'localizeWithFallback', 'exportVersion', 'scalars'].map(
+          (name) => `src/utils/${name}.js`
+        ),
+        'src/systems/gatheringModeChoice.js',
+        'src/systems/gatheringResolutionMode.js',
+        'src/systems/gatheringTaskModes.js',
+        ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(
+          (name) => `src/ui/svelte/apps/manager/${name}`
+        ),
+        ...[
+          'gatheringModeChangeWarning.js',
+          'gatheringModeRoute.svelte.js',
+          'GatheringResolutionModeSection.svelte',
+        ].map((name) => `src/ui/svelte/apps/manager/gathering-settings/${name}`),
+        ...'Button Callout Caption Field Notice RadioCardGroup SelectionCheckbox'
+          .split(' ')
+          .map((name) => `${COMPONENTS}/${name}.svelte`),
+        FOCUS_TOOLTIP_MODULE,
+        RADIO_ROAM_MODULE,
+      ],
+    ],
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])
