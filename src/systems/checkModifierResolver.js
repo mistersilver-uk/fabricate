@@ -173,6 +173,11 @@ const GATHERING_CHECK_SLOTS = new Map([
   ['routed', 'routed'],
 ]);
 
+/** The `gatheringCraftingCheck` slot a gathering `mode` rolls, or null when it rolls no formula. */
+export function checkSlotForMode(mode) {
+  return GATHERING_CHECK_SLOTS.get(mode) ?? null;
+}
+
 /**
  * The salvage sibling, delegating to `resolveSalvageCheck`, the single salvage derivation.
  * `slot` is `null` only for an unsupported mode, a config defect: every supported
@@ -198,7 +203,7 @@ export function resolveActiveSalvageCheckFormula(system) {
  */
 export function resolveActiveGatheringCheckFormula(system, resolutionMode = 'd100') {
   const mode = resolutionMode || 'd100';
-  const slot = GATHERING_CHECK_SLOTS.get(mode) ?? null;
+  const slot = checkSlotForMode(mode);
   const config = slot ? ((system?.gatheringCraftingCheck ?? {})[slot] ?? null) : null;
   const authored = typeof config?.rollFormula === 'string' ? config.rollFormula.trim() : '';
   const rollFormula = stripRetiredModifierPlaceholder(authored).trim();

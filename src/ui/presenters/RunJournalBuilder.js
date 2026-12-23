@@ -16,7 +16,7 @@ import {
 } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
-import { isGatheringTaskMode } from '../../systems/gatheringTaskModes.js';
+import { isGatheringRunMode, resolvesWithoutRoll } from '../../systems/gatheringTaskModes.js';
 import {
   enrichHistoricalConsumption,
   historicalItemSources,
@@ -2229,20 +2229,19 @@ export class RunJournalBuilder {
     if (terminal) return this._gatheringHistoryYield(run, system);
     if (!context?.task) return null;
     const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
-    if (!['straight', 'd100', 'routed'].includes(mode)) return null;
+    if (!['simple', 'straight', 'd100', 'routed'].includes(mode)) return null;
     return {
       mode,
-      entries:
-        mode === 'straight'
-          ? this._straightYieldEntries(context.task, stringOrNull(run.craftingSystemId))
-          : mode === 'd100'
-            ? d100PreviewEntries({
-                task: context.task,
-                run,
-                entryFor: (row, index, chance) =>
-                  this._yieldEntry(row, stringOrNull(run.craftingSystemId), index, chance),
-              })
-            : [],
+      entries: resolvesWithoutRoll(mode)
+        ? this._straightYieldEntries(context.task, stringOrNull(run.craftingSystemId))
+        : mode === 'd100'
+          ? d100PreviewEntries({
+              task: context.task,
+              run,
+              entryFor: (row, index, chance) =>
+                this._yieldEntry(row, stringOrNull(run.craftingSystemId), index, chance),
+            })
+          : [],
       roll: this._gatheringActualRoll(run),
       tiers:
         mode === 'routed'
@@ -2265,7 +2264,7 @@ export class RunJournalBuilder {
     let mode = stringOrNull(run.resolutionSnapshot?.mode) || runResolutionMode(snapshot);
     if (result?.provider === 'd100') mode = 'd100';
     else if (Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
-    if (!isGatheringTaskMode(mode)) return null;
+    if (!isGatheringRunMode(mode)) return null;
     const evidence = gatheringHistoryEvidence({
       result: result ?? {},
       awards: run.createdResults,

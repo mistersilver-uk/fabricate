@@ -24,7 +24,7 @@ const GROUPS = [
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
 
-const RESULT_MODES = new Set(['d100', 'straight', 'routed']);
+const RESULT_MODES = new Set(['d100', 'simple', 'straight', 'routed']);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);

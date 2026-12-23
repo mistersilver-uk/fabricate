@@ -5,6 +5,11 @@
  * (`normalizeTab`, `resetTabOffRoute`, `reselectTask`, `reselectEvent`, `reselectDrop` and
  * `resetOnSystemSwitch`) from its own `$effect`.
  */
+import {
+  resolveGatheringResolution,
+  resolveTaskResolution,
+  withResolvedTaskModes,
+} from '../../../../systems/gatheringResolutionMode.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
 import {
@@ -163,8 +168,6 @@ function createLibrary({ viewState, selectedSystemId }) {
   );
   // Two independent limitation flags.
   const selectedGatheringEconomy = $derived(selectedGatheringSystemConfig.economy || {});
-  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
-  const gatheringResolutionMode = $derived(selectedGatheringEconomy.resolutionMode || 'd100');
   const selectedGatheringTaskStaminaEnabled = $derived(
     economyLimitEnabled(selectedGatheringEconomy, 'stamina')
   );
@@ -206,9 +209,6 @@ function createLibrary({ viewState, selectedSystemId }) {
     },
     get selectedGatheringSystemConfig() {
       return selectedGatheringSystemConfig;
-    },
-    get gatheringResolutionMode() {
-      return gatheringResolutionMode;
     },
     get selectedGatheringTaskStaminaEnabled() {
       return selectedGatheringTaskStaminaEnabled;
@@ -586,6 +586,39 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
   };
 }
 
+/** The selected system's gathering resolution, and its tasks and editing task read under it. */
+function createResolution({ selectedSystem }, library, tasks) {
+  const context = $derived({
+    slice: library.selectedGatheringSystemConfig,
+    system: selectedSystem?.(),
+  });
+  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
+  const gatheringResolutionMode = $derived(
+    resolveGatheringResolution({
+      ...context,
+      legacyMode: context.slice.economy?.resolutionMode || 'd100',
+    }).mode
+  );
+  const gatheringTaskResolutionMode = $derived(
+    resolveTaskResolution({ ...context, task: tasks.editing }).mode
+  );
+  // Every task in its resolved mode, for the readers that grade tasks by mode.
+  const resolvedGatheringTasks = $derived(
+    withResolvedTaskModes(library.gatheringTaskDefinitions, context)
+  );
+  return {
+    get gatheringResolutionMode() {
+      return gatheringResolutionMode;
+    },
+    get gatheringTaskResolutionMode() {
+      return gatheringTaskResolutionMode;
+    },
+    get resolvedGatheringTasks() {
+      return resolvedGatheringTasks;
+    },
+  };
+}
+
 export function createGatheringRouteModel(inputs = {}) {
   const { store, selectedSystem, selectedSystemId, canShowEnvironments, text } = inputs;
   const library = createLibrary(inputs);
@@ -604,10 +637,10 @@ export function createGatheringRouteModel(inputs = {}) {
   const drops = createDropSelection(() => tasks.editing);
   const taskTab = createTaskTab(inputs.view, () => tasks.editing);
   const environments = createEnvironments(inputs, library);
-  const gatheringTaskResolutionMode = $derived(tasks.editing?.resolutionMode || 'd100');
+  const resolution = createResolution(inputs, library, tasks);
   // Direct and Check own all their result authoring, so the drop inspector has nothing to show.
   const gatheringTaskResultGroupMode = $derived(
-    ['straight', 'routed'].includes(gatheringTaskResolutionMode)
+    ['simple', 'straight', 'routed'].includes(resolution.gatheringTaskResolutionMode)
   );
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(
@@ -626,10 +659,8 @@ export function createGatheringRouteModel(inputs = {}) {
     taskTab,
     environments,
     createPresenters(inputs, { library, environments }),
+    resolution,
     {
-      get gatheringTaskResolutionMode() {
-        return gatheringTaskResolutionMode;
-      },
       get gatheringTaskResultGroupMode() {
         return gatheringTaskResultGroupMode;
       },

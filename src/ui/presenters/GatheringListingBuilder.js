@@ -20,6 +20,7 @@ import {
   withVisibleEvents,
 } from '../../systems/gatheringEventVisibility.js';
 import { isGatheringRealmsEnabled } from '../../systems/gatheringRealms.js';
+import { isD100Task, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
@@ -324,8 +325,7 @@ export class GatheringListingBuilder {
       iterableToArray(environment.tasks).find(
         (entry) => stringOrNull(entry?.id) === String(taskId)
       ) ?? null;
-    if (!task || task.resolutionMode !== 'd100')
-      return { ...empty, resolutionMode: stringOrNull(task?.resolutionMode) };
+    if (!task || !isD100Task(task)) return { ...empty, resolutionMode: runtimeTaskMode(task) };
 
     const preview = await this.richState.previewDropBreakdown({
       environment,

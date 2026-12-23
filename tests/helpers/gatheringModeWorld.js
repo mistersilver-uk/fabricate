@@ -1,0 +1,121 @@
+/** Drives one attempt of the mode-world fixture through real composition and the real engine. */
+import { COMPONENTS, systemCheck } from '../fixtures/gatheringModeWorldCases.js';
+
+import { GatheringDocumentActor, runRealGatheringAttempt } from './real-gathering-attempt.js';
+
+const STAMINA_MAX = 5;
+const START_WORLD_TIME = 100;
+const MATURE_WORLD_TIME = 300;
+
+function worldFor(worldCase, systemId, { timed }) {
+  const tasks = structuredClone(worldCase.tasks).map((task) =>
+    timed ? { ...task, timeRequirement: { minutes: 1 } } : task
+  );
+  const config = {
+    systems: {
+      [systemId]: {
+        tasks,
+        economy: { stamina: { enabled: true }, nodes: { enabled: true } },
+        rules: { rewardSelectionMode: 'allDrops' },
+        ...worldCase.slice,
+      },
+    },
+  };
+  const system = {
+    id: systemId,
+    name: worldCase.label,
+    enabled: true,
+    features: { gathering: true },
+    gatheringCraftingCheck: {
+      ...systemCheck({ noFlag: worldCase.noCheckFlag === true }),
+      ...worldCase.check,
+    },
+    components: COMPONENTS,
+  };
+  const environment = {
+    id: 'env-world',
+    craftingSystemId: systemId,
+    name: 'World Site',
+    enabled: true,
+    selectionMode: 'targeted',
+    compositionMode: 'automatic',
+    tasks: [],
+    events: [],
+    conditions: {},
+  };
+  return { config, system, environment };
+}
+
+function seededActor(systemId) {
+  const actor = new GatheringDocumentActor('Gatherer', { ownerIds: ['user-gathering'] });
+  actor._flags = {
+    fabricate: {
+      gatheringState: { stamina: { [systemId]: { current: STAMINA_MAX, max: STAMINA_MAX } } },
+    },
+  };
+  return actor;
+}
+
+/** The environment store, with the node-pool write the rich state persists depletion through. */
+function nodeWritingStore(environment) {
+  return {
+    list: () => [environment],
+    get: (id) => (id === environment.id ? environment : null),
+    update: async (_id, patch) => Object.assign(environment, structuredClone(patch)),
+  };
+}
+
+/** A JSON-safe copy in which every actor document is replaced by its id. */
+function plain(value) {
+  return JSON.parse(
+    JSON.stringify(value, (key, entry) =>
+      entry instanceof GatheringDocumentActor ? `actor:${entry.id}` : entry
+    )
+  );
+}
+
+/** The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. */
+export async function runWorldAttempt(worldCase, attempt, index) {
+  const systemId = `system-${index}`;
+  const { config, system, environment } = worldFor(worldCase, systemId, attempt);
+  const hooks = [];
+  const result = await runRealGatheringAttempt({
+    system,
+    environment,
+    taskId: attempt.taskId,
+    actor: seededActor(systemId),
+    rolls: attempt.rolls ?? [1],
+    rollTotal: attempt.rollTotal ?? 18,
+    worldTime: START_WORLD_TIME,
+    matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
+    richStateOptions: {
+      environmentStore: nodeWritingStore(environment),
+      getSetting: () => config,
+      hooks: {
+        callAll: (name, payload) => {
+          hooks.push({ name, payload: plain(payload) });
+        },
+      },
+      evaluateExpression: async () => 1,
+    },
+    richStateMethods: ['evaluateStart', 'composeEnvironment'],
+  });
+  const record = result.record ?? null;
+  return plain({
+    error: result.error?.code ?? null,
+    state: (attempt.timed ? result.maturedResult?.completed?.[0] : result.response)?.state ?? null,
+    status: record?.status ?? null,
+    resolution: record?.resolutionSnapshot ?? null,
+    awards: result.actor.items.map((item) => ({ name: item.name, system: item.system })),
+    stamina: result.actor.getFlag('fabricate', 'gatheringState')?.stamina?.[systemId] ?? null,
+    nodes: environment.nodeRuntime ?? null,
+    economy: { stamina: record?.economyEvidence?.stamina, nodes: record?.economyEvidence?.nodes },
+    hooks: hooks.map(({ name, payload }) => [name, payload.task?.resolutionMode ?? null]),
+    published: result.publications.map((payload) => ({
+      keys: Object.keys(payload),
+      status: payload.status,
+      resolution: payload.run?.resolutionSnapshot ?? null,
+      task: payload.task,
+    })),
+  });
+}

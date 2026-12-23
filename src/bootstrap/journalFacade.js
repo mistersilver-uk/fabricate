@@ -20,6 +20,7 @@ import {
   hoursPerDayFromCalendar,
   minutesPerHourFromCalendar,
 } from '../systems/foundryCalendar.js';
+import { runtimeTaskMode } from '../systems/gatheringResolutionMode.js';
 import { authorityUnavailableRefusal } from '../systems/journalRunCommands.js';
 import { resolvedComponentsFor, resolvedToolsFor } from '../systems/scopedEntityReads.js';
 import { withStationPresence } from '../systems/stationPresence.js';
@@ -242,7 +243,7 @@ export const journalFacade = {
     const environment = getGatheringEngine()?._findEnvironment?.(environmentId);
     const tasks = Array.isArray(environment?.tasks) ? environment.tasks : [];
     const task = tasks.find((entry) => entry?.id === taskId);
-    return task ? { name: task.name, img: task.img, resolutionMode: task.resolutionMode } : null;
+    return task ? { name: task.name, img: task.img, resolutionMode: runtimeTaskMode(task) } : null;
   },
 
   /** Labels history written before awards captured name and img. Best-effort and synchronous. */

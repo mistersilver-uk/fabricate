@@ -1001,6 +1001,25 @@ An undefined or wrong document return, a short create, or a throw MUST NOT produ
 Each invocation owns immutable receipts captured at the write, including repeated awards onto one document, so no cumulative mutable award tag can supply a later row's or run's amount.
 - Recorded d100 rows retain their native high-roll semantics, and the resolver's status stays independent of award presence, exactly as specified above.
 
+## Gathering Resolution Mode
+
+### Requirements
+
+1. A crafting system's gathering slice may store `gatheringConfig.systems[id].resolutionMode`, one of `simple`, `d100`, `routed` and `progressive`.
+Every reader of a gathering mode resolves it through one resolver, which returns the mode, whether the gathering check is on, and its source.
+2. A slice that stores a valid mode is the `system` source.
+Every task of that system resolves in that mode, whatever mode the task itself authors.
+The check is on unless `gatheringCraftingCheck.enabled` is `false`, and `simple` always resolves with the check off.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration, is the `legacy` source.
+Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
+4. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
+5. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
+A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.
+6. A start whose task mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF` before anything is spent.
+The refusal applies at the start gate only.
+7. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`.
+While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
+
 ## Straight Gathering Resolution
 
 ### Requirements
@@ -1011,6 +1030,8 @@ Invalid cardinality or an empty group blocks start before spending or awards.
 `Result` has no enabled field; inactive d100 rows never contribute awards.
 3. Stamina, node reservations, hazards, tools, blind storage, terminal-history ordering, chat and hooks retain their existing timing.
 Straight resolution does not introduce lifecycle version fields or change legacy automatic completion.
+4. A task in a `simple` system, which resolves with its check off, resolves exactly as a straight task does and records `simple` as its resolution mode.
+A run recorded as `straight` keeps that mode.
 
 ## D100 Gathering Resolution
 

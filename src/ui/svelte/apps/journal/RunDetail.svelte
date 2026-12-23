@@ -119,7 +119,8 @@
   );
   const confirmedNoCheck = $derived(
     !run?.redacted &&
-      (viewedStage?.detail?.checkKind === 'none' || gatheringYield?.mode === 'straight')
+      (viewedStage?.detail?.checkKind === 'none' ||
+        ['simple', 'straight'].includes(gatheringYield?.mode))
   );
   const runIdentity = $derived(
     String(
