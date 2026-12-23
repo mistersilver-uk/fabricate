@@ -203,6 +203,20 @@ describe('the published PickerRow callbacks and slot', () => {
     assert.ok(target.querySelector('.fabricate-picker-row').contains(slot));
   });
 
+  it('draws the leading slot span first in the row’s controls, and none unless asked', async () => {
+    const { target, handle, props } = mountRow({ leading: true, trailing: true });
+    const slot = handle.slot('leading');
+    const controls = target
+      .querySelector('.fabricate-picker-row')
+      .querySelector(':scope > .manager-recipe-option-controls');
+    assert.equal(slot?.tagName, 'SPAN');
+    assert.equal(controls.firstElementChild.contains(slot), true, 'first, before the amount');
+    assert.equal(controls.firstElementChild.contains(handle.slot('trailing')), false);
+    handle.update({ ...props, leading: false });
+    await settle();
+    assert.equal(target.contains(slot), false);
+  });
+
   it('draws the detail slot element last inside the row, and none unless asked', async () => {
     const { target, handle, props } = mountRow({ detail: true });
     const slot = handle.slot('detail');

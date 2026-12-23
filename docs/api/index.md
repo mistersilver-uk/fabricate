@@ -2447,10 +2447,10 @@ The published components, in publication order:
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
 | `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels`, `form` | no |
-| `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot), `detail` (slot) | yes |
+| `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot), `detail` (slot), `leading` (slot) | yes |
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
-| `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
+| `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback), `memberDetail` (itemSlot) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
 | `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
@@ -4844,7 +4844,9 @@ With `onOpen` the pointer over an `'accent'` row replaces the accent wash with t
 Under forced colours Chromium draws each tinted fill in the system's `Canvas` at the fill's own alpha and the edge in `CanvasText`, so the tone is not seen there and the row's text carries it.
 A Fabricate that predates `'accent'` draws it as `'neutral'` and refuses nothing, which `describe('ListRow')` cannot show.
 `muted` is `true` or `false` and defaults to `false`, and `true` dashes the row's edge and draws the name in the muted ink.
-`markSize` is `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+`markSize` is `0`, `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+`0` draws no mark, no leading wrapper and no gap, so with `frame: 'flush'` the name starts at the row's left edge, and it draws no warning; `leading` still wins over it, and a `busy` row still shows its spinner.
+Any other value warns and draws `22`.
 While `busy` replaces `leading`, it sizes the spinner.
 Any other value, a numeric string included, draws `22`, and Fabricate warns in the console.
 `density` is `'dense'` or `'default'` and defaults to `'dense'`: `'default'` draws the roomier row of Fabricate's own browse lists, at a 12px by 16px inset with a 12px gap and an 11px corner, and any other value draws as `'dense'`.
@@ -5553,12 +5555,15 @@ The row draws the value last passed until the companion's `update` passes the ne
 `onCreate` is a callback, called with two arguments, the kind and the typed name, trimmed, when the user takes a create offer; a `tags` row offers a new tag in its tag panel, lower-cased and less one leading `#`, and hands `onChange` the next `value` holding it first.
 Fabricate writes nothing else, so the companion adds the record to its catalogue and passes the new value itself.
 Its return value is not read: a throw or a rejected promise is reported, and the companion keeps the tag off the row by passing the old value again.
+`leading` is a content slot, a `<span>` drawn first in the row's controls, before the amount, for the companion's own controls such as a Fixed or Rolled toggle, so a row reads leading controls, amount, `or…`, `trailing` and remove.
 `trailing` is a content slot, a `<span>` drawn before the remove button, for the companion's own controls.
 `detail` is a content slot, a `<div>` drawn last inside the row's own card, for fields that belong to the row; the slot takes no box, so what you append in it takes a line of its own with `flex: 1 0 100%`.
+The row's controls, the amount, the `or…` menu, `trailing` and the remove button, wrap within the row when their width passes it, right-aligned, with the remove button last; a row whose controls fit is drawn as before.
 It opens overlays, the name list, the tag panel, the kind select and the menus, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
 Its row comes from Fabricate's module sheet, rooted at `.fabricate-picker-row`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `PickerRow needs a Fabricate window ancestor`.
 A `data-*` prop lands on the row's root element.
-A Fabricate that predates `detail` refuses it with `"detail" is not a data attribute`, and `describe('PickerRow').props` shows whether the running one publishes it.
+A Fabricate that predates `detail` or `leading` refuses it with `"<key>" is not a data attribute`, and `describe('PickerRow').props` shows whether the running one publishes it.
+The kind select's slot is wide enough for the longest kind word the row offers, so a row offering `Recipe knowledge` shows it whole and rows offering the same kinds line up.
 A Fabricate that predates it does not list `PickerRow` in `components`, `describe('PickerRow')` answers `null`, and `mount` refuses it with `"PickerRow" is not published`.
 The private parts of `PickerRow`, `KindAdder` and `RollDataExpressionInput` are stated under [RollDataExpressionInput](#rolldataexpressioninput).
 
@@ -5620,6 +5625,11 @@ The ingredient side's card takes focus as a whole, so it is a group: the box is 
 An appended member is `{ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 }`, and focus moves to its name field once you pass it back; after a remove, focus moves to the member taking the removed one's place, else the one before.
 The group draws the group last passed until your `update` passes the next one, so if you refuse a change, pass the old group again and say why in text of your own.
 `onRemove` is a callback, called with no argument, when the user removes the last member; the group writes nothing more, so drop it yourself.
+`memberDetail` is an item slot: `true` requests one host element for each member of `group.members`, drawn last inside that member's own `PickerRow` card, as `PickerRow`'s `detail` is, on both sides and in the bare row and the box alike; `false`, `undefined` or absence draws no host.
+The members carry no id, so the hosts are told apart by position: `handle.slot('memberDetail', index)` returns the host of the member at `index`, and `null` for an index the members do not hold, and the host at a position stays for as long as the group has that many members.
+After an `update` that removes or adds a member, redraw what you put in every host from the new `group.members`, for the host at position `i` always sits in the row of `members[i]` and the last host is released when the group shortens, so a host never keeps one member's fields beside another member.
+The host sits in a box of Fabricate's own, which takes a full line last in the card, below the remove button and the amount, so fill the host with nothing of your own that sets `flex`.
+An All-of member, which both sides draw as a chip, has no host drawn.
 It opens overlays, its rows' and the adder's, and on the result side the award header's select and menus, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
 Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `ChoiceGroup needs a Fabricate window ancestor`.
 `ChoiceGroup` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of ChoiceGroup`.
