@@ -90,18 +90,23 @@ function spawnCollaborators(manager) {
   };
 }
 
+/** Has this client turned its canvas off? It then views no scene, and still gets region events. */
+const canvasIsOff = () => globalThis.game?.settings?.get?.('core', 'noCanvas') === true;
+
 function promptCollaborators(manager) {
   return {
     getPromptAppClass: () => manager._getPromptAppClass?.(),
     currentUser: () => globalThis.game?.user,
     currentUserId: () => globalThis.game?.user?.id ?? null,
     viewedScene: () => globalThis.canvas?.scene,
+    viewsScene: (sceneId) =>
+      canvasIsOff() || String(globalThis.canvas?.scene?.id ?? '') === String(sceneId ?? ''),
     getScene: (sceneId) => globalThis.game?.scenes?.get?.(String(sceneId)),
     controlledTokens: () => globalThis.canvas?.tokens?.controlled ?? [],
     requestActivation: (...args) => manager._requestActivation(...args),
     behaviorsContainingToken: (token) =>
       interactableBehaviorsContainingToken({
-        scene: globalThis.canvas?.scene,
+        scene: canvasIsOff() ? (token?.document ?? token)?.parent : globalThis.canvas?.scene,
         token,
         isInteractableBehavior: isInteractableRegionBehavior,
       }),

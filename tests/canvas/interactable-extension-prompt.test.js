@@ -254,6 +254,29 @@ describe('pressing the action', () => {
     assert.deepEqual(seen, [`show ${LABEL}|name=|text=`, 'reprompt beh-1']);
   });
 
+  it('opens it for a player whose canvas is off, and a refresh keeps their prompt', async () => {
+    const { enter, prompt, manager } = world();
+    registerKind();
+    globalThis.canvas.scene = null;
+    globalThis.game.settings = { get: (scope, key) => scope === 'core' && key === 'noCanvas' };
+    enter();
+    manager._refreshExtensionPrompt({});
+    assert.deepEqual(seen, [`show ${LABEL}|name=|text=`], 'not dismissed');
+    prompt.press();
+    await settle();
+    assert.equal(kind.opened.length, 1);
+  });
+
+  it('opens nothing on a canvas that is on and views no scene', async () => {
+    const { enter, prompt } = world();
+    registerKind();
+    enter();
+    globalThis.canvas.scene = null;
+    prompt.press();
+    await settle();
+    assert.equal(kind.opened.length, 0);
+  });
+
   it('opens it once for a double press', () => {
     const { enter, prompt } = world();
     registerKind();

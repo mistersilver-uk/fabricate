@@ -246,16 +246,14 @@ export function tokenDocumentCenter(token) {
   return null;
 }
 
-/** A token's centre in scene space, preferring the live placeable's `center`, else the top-left. */
+/** A token's centre in scene space, preferring the live placeable's `center`, else its document's. */
 function tokenCenter(token) {
   const center = token?.object?.center ?? token?.center;
   if (center && Number.isFinite(Number(center.x)) && Number.isFinite(Number(center.y))) {
     return { x: Number(center.x), y: Number(center.y) };
   }
-  const x = Number(token?.x);
-  const y = Number(token?.y);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return { x, y };
+  // A document with no placeable, as on a client whose canvas is off.
+  return tokenDocumentCenter(token);
 }
 
 /**

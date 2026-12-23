@@ -83,8 +83,8 @@ export function repromptAfterClose({ ref, actorId } = {}, deps) {
     const scene =
       deps.getScene(sceneId) ??
       (String(deps.viewedScene()?.id ?? '') === String(sceneId) ? deps.viewedScene() : null);
-    // Only re-prompt for the scene being viewed; the toast and hit-test target the active canvas.
-    if (!scene || String(deps.viewedScene()?.id ?? '') !== String(scene.id ?? sceneId)) return;
+    // Only re-prompt for the scene being viewed, which is any scene on a client with no canvas.
+    if (!scene || !deps.viewsScene(scene.id ?? sceneId)) return;
     const tokenDoc = selectRepromptTokenDoc(sceneTokenDocs(scene), actorId);
     if (!tokenDoc) return;
     // Prefer the live placeable for its canvas centre; the document still resolves one.

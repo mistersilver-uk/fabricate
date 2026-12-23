@@ -4997,6 +4997,7 @@ Requirements:
    Tool and gathering prompts are unchanged.
    Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
    A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   A client with Foundry's canvas turned off views no scene, so no row is off its viewed scene: it is prompted, its press opens the entry, and closing re-prompts it, as with a canvas.
    Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
    Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
    A second press of the same prompt opens nothing.
