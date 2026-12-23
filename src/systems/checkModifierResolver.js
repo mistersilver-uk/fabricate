@@ -240,7 +240,7 @@ export function resolveEligibleModifierIds(context = {}) {
 }
 
 /** The library's usable ids: an entry without a non-empty string `id` names nothing. */
-function knownModifierIds(catalogue) {
+export function knownModifierIds(catalogue) {
   const ids = new Set();
   for (const entry of Array.isArray(catalogue) ? catalogue : []) {
     const id = entry && typeof entry === 'object' ? entry.id : null;

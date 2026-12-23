@@ -41,8 +41,10 @@ describe('describeSystemCheck answers the slot target', () => {
     assert.deepEqual(targetOf(makeSystem()), {
       source: 'dc',
       value: 10,
+      direction: 'over',
       compare: 'meet',
       adjustmentKind: null,
+      expression: null,
       actorValue: null,
     });
     assert.equal(targetOf(makeSystem({ check: { thresholdMode: 'exceed' } })).compare, 'exceed');
@@ -89,8 +91,10 @@ describe('describeSystemCheck answers the slot target', () => {
     assert.deepEqual(targetOf(system), {
       source: 'adjustment',
       value: 2,
+      direction: 'over',
       compare: 'meet',
       adjustmentKind: 'add',
+      expression: '@skill',
       actorValue: null,
     });
     assert.equal(targetOf(system, { actor: skilled(9) }).actorValue, 11);
@@ -102,8 +106,10 @@ describe('describeSystemCheck answers the slot target', () => {
     assert.deepEqual(targetOf(system), {
       source: 'successes',
       value: 3,
+      direction: null,
       compare: null,
       adjustmentKind: null,
+      expression: null,
       actorValue: null,
     });
   });
@@ -129,14 +135,14 @@ describe('describeSystemCheck answers the slot target', () => {
     assert.equal(describeSystemCheck({ ...REFERENCE, checkKind: 'brewing' }, seams).target, null);
   });
 
-  it('tells a player the same target, frozen', () => {
+  it('tells a player the same target, frozen, less an expression the prompt does not show', () => {
     const asGm = targetOf(makeSystem({ check: { evaluation: SKILL } }));
     const { seams } = makeSeams({
       isGm: false,
       system: makeSystem({ check: { evaluation: SKILL } }),
     });
     const described = describeSystemCheck(REFERENCE, seams);
-    assert.deepEqual(described.target, asGm);
+    assert.deepEqual(described.target, { ...asGm, expression: null });
     assert.ok(Object.isFrozen(described.target));
   });
 });
