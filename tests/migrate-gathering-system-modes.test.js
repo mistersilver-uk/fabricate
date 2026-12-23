@@ -248,7 +248,7 @@ test('row ids are deterministic and avoid kept rows, adjustment keys and repeats
     { craftingSystemId: 's', taskDropRateAdjustments: { ' x': { 'x-drop-pad': 3 } } },
   ];
   const rowIds = (input) => taskOf(migrate(input).data, 's', 'x').dropRows.map((row) => row.id);
-  const expected = ['r', '2', '3', '4', 'kept-2', 'adj-2', 'pad'].map((id) => `x-drop-${id}`);
+  const expected = ['r', '2', '3', '4', 'kept-2', 'adj-2', 'pad-2'].map((id) => `x-drop-${id}`);
   assert.deepEqual(rowIds(data), [...expected, ' x-drop-kept ']);
   assert.deepEqual(rowIds(data), rowIds(structuredClone(data)));
   const unnamed = { resolutionMode: 'straight', resultGroups: [{ results: [ore()] }] };

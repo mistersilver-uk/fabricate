@@ -70,8 +70,8 @@ function effectiveGatheringModifier(task) {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** Per task-map key, every row key a stored adjustment could apply to, trimmed as composition
- * trims it; blank keys match no row. */
+/** Per task id, every row key a stored adjustment could apply to. Both keys are trimmed as the
+ * environment store trims them on load; blank keys match nothing. */
 function indexAdjustmentKeys(environments) {
   const index = new Map();
   for (const environment of Array.isArray(environments) ? environments : []) {
@@ -79,8 +79,9 @@ function indexAdjustmentKeys(environments) {
     if (!isPlainObject(maps)) continue;
     for (const [taskKey, rows] of Object.entries(maps)) {
       if (!isPlainObject(rows)) continue;
-      const keys = index.get(taskKey) ?? new Set();
-      index.set(taskKey, keys);
+      const taskId = taskKey.trim();
+      const keys = index.get(taskId) ?? new Set();
+      index.set(taskId, keys);
       for (const rowKey of Object.keys(rows)) if (rowKey.trim()) keys.add(rowKey.trim());
     }
   }
