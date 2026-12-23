@@ -45,12 +45,12 @@ function activeRun(snapshot, overrides = {}) {
   };
 }
 
-function yieldFor(run, { viewer = PLAYER, blindSecret = null } = {}) {
+function yieldFor(run, { viewer = PLAYER, blindSecret = null, liveTask = TASK } = {}) {
   const system = liveSystem();
   const builder = new RunJournalBuilder({
     gatheringRunSource: { getActiveRuns: () => [run], getRunHistory: () => [] },
     getSystem: (id) => (id === system.id ? system : null),
-    getGatheringTask: () => TASK,
+    getGatheringTask: () => liveTask,
     getGatheringBlindSecret: () => blindSecret,
     getComponent: (_systemId, id) => system.components.find((entry) => entry.id === id) ?? null,
   });
@@ -61,7 +61,7 @@ const tierNames = (gatheringYield) => gatheringYield.tiers.map((tier) => tier.na
 const failYields = (gatheringYield) => gatheringYield.tiers.find((tier) => tier.fail).yields;
 
 test('an in-progress run previews the tiers and failure policy it started with', () => {
-  const routed = yieldFor(activeRun({ task: TASK, mode: 'routed', check: startCheck() }));
+  const routed = yieldFor(activeRun({ task: TASK, check: startCheck() }));
   assert.equal(routed.mode, 'routed');
   assert.deepEqual(
     tierNames(routed),
@@ -71,12 +71,8 @@ test('an in-progress run previews the tiers and failure policy it started with',
 });
 
 test('an in-progress run previews in the mode it started in', () => {
-  const run = activeRun({
-    task: { ...TASK, resolutionMode: 'd100' },
-    mode: 'routed',
-    check: startCheck(),
-  });
-  assert.equal(yieldFor(run).mode, 'routed');
+  const run = activeRun({ task: TASK, check: startCheck() });
+  assert.equal(yieldFor(run, { liveTask: { ...TASK, resolutionMode: 'd100' } }).mode, 'routed');
 });
 
 test('a run whose snapshot predates the check previews the live tiers and policy', () => {
@@ -92,7 +88,7 @@ test('a blind run previews its start check to the GM and nothing to a player', (
   const blindRun = activeRun(null, { taskId: 'blind:env-a' });
   const blindSecret = {
     taskId: 'task-a',
-    snapshot: { task: TASK, mode: 'routed', check: startCheck() },
+    snapshot: { task: TASK, check: startCheck() },
   };
   assert.equal(yieldFor(blindRun, { blindSecret }), null, 'a player sees no yield');
   const gmYield = yieldFor(blindRun, { viewer: GM, blindSecret });

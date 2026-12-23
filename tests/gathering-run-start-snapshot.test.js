@@ -1,147 +1,86 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { normalizeRunSnapshot, runResolutionMode } from '../src/systems/gatheringRunSnapshot.js';
+import {
+  normalizeRunSnapshot,
+  runResolutionMode,
+  takeRunSnapshot,
+} from '../src/systems/gatheringRunSnapshot.js';
 
 import { blindLibraryTask, makeBlindWorld } from './helpers/gathering-blind-runs.js';
-import { routedRoll, routedSystemCheck } from './helpers/gathering.js';
-import {
-  FakeActor,
-  makeTimedEngine,
-  playerViewer,
-  realmRunManager,
-} from './helpers/gatheringAttemptHarness.js';
+import { routedRoll } from './helpers/gathering.js';
+import { playerViewer } from './helpers/gatheringAttemptHarness.js';
+import { keysDeep, snapshotWorld, startCheck } from './helpers/gatheringRunSnapshotWorld.js';
 
-// The start values pass a roll of 18 (dc 15, 'Iron' tier); every live edit below would fail it.
-function startCheck() {
-  return routedSystemCheck({ failureTierName: 'Barren' });
-}
-
+// Each edit fails the start roll of 18 against the live check: dc 30, an unrouted tier name.
 function editCheckAfterStart(system) {
   system.gatheringCraftingCheck.routed.dc = 30;
   system.gatheringCraftingCheck.routed.relativeOutcomes[0].name = 'Copper';
   system.gatheringCraftingCheck.failureResultPolicy = 'never';
 }
 
-function routedTimedWorld({ timeRequirement = { minutes: 1 } } = {}) {
-  const actor = new FakeActor();
-  const state = { worldTime: 1000 };
-  const runManager = realmRunManager(actor, state);
-  const system = {
-    id: 'system-a',
-    enabled: true,
-    features: { gathering: true },
-    components: [{ id: 'comp-a' }],
-    gatheringCraftingCheck: startCheck(),
-  };
-  const environment = {
-    id: 'env-a',
-    craftingSystemId: 'system-a',
-    name: 'Old Mine',
-    enabled: true,
-    selectionMode: 'targeted',
-    sceneUuid: null,
-    tasks: [
-      {
-        id: 'task-a',
-        name: 'Gather Iron',
-        enabled: true,
-        resolutionMode: 'routed',
-        toolIds: [],
-        timeRequirement,
-        resultGroups: [
-          {
-            id: 'group-a',
-            name: 'Iron',
-            results: [{ id: 'r-a', componentId: 'comp-a', quantity: 2 }],
-          },
-        ],
-      },
-    ],
-  };
-  const engine = makeTimedEngine({
-    timedActor: actor,
-    runManager,
-    isPrimaryGM: () => true,
-    resumeTimedRuns: () => true,
-    getSystems: () => [system],
-    environmentStore: {
-      list: () => [environment],
-      get: (id) => (id === 'env-a' ? environment : null),
-    },
-    getRunViewer: async () => playerViewer,
-  });
-  const start = () =>
-    engine.startAttempt({ viewer: playerViewer, actor, environmentId: 'env-a', taskId: 'task-a' });
-  const mature = async () => {
-    state.worldTime += 60;
-    routedRoll(true);
-    try {
-      return await engine.processWorldTime(state.worldTime);
-    } finally {
-      delete globalThis.Roll;
-    }
-  };
-  return { actor, state, runManager, system, environment, engine, start, mature };
+const nestedEnvironment = () => ({
+  rules: { rewardLimit: 1, biome: { weight: 1 } },
+  conditions: { weather: 'rain', detail: { wind: 1 } },
+  events: [{ id: 'event-a', name: 'Wolves', enabled: true, outcome: { risk: 'low' } }],
+});
+
+function editEnvironmentInPlace(environment) {
+  environment.rules.rewardLimit = 9;
+  environment.rules.biome.weight = 9;
+  environment.conditions.detail.wind = 9;
+  environment.events[0].outcome.risk = 'high';
 }
 
-function keysDeep(value, found = new Set()) {
-  if (!value || typeof value !== 'object') return found;
-  for (const [key, entry] of Object.entries(value)) {
-    found.add(key);
-    keysDeep(entry, found);
-  }
-  return found;
+/** The run's resolved environment, before and after `edit`, as plain data. */
+function resolvedEnvironmentAcross(engine, resolveRun, edit) {
+  const read = () => {
+    const { environment } = engine._resolveWaitingRunContext(resolveRun());
+    return structuredClone({ ...environment, tasks: undefined });
+  };
+  const before = read();
+  edit();
+  return { before, after: read() };
 }
 
-function stripSnapshotCheckFields(value) {
-  if (!value || typeof value !== 'object') return 0;
-  let removed = 0;
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === 'runtimeSnapshot' && entry && 'check' in entry) {
-      delete entry.check;
-      delete entry.mode;
-      removed += 1;
-    } else {
-      removed += stripSnapshotCheckFields(entry);
-    }
-  }
-  return removed;
-}
+const routedLibraryTask = () => ({
+  ...blindLibraryTask({ nodeMax: null }),
+  resolutionMode: 'routed',
+  resultGroups: [
+    { id: 'group-a', name: 'Iron', results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }] },
+  ],
+});
 
 test('a targeted timed run resolves against the check, rules and mode it started with', async () => {
-  const world = routedTimedWorld();
+  const world = snapshotWorld();
   const started = await world.start();
   assert.equal(started.started, true);
   const snapshot = world.runManager.getActiveRuns(world.actor)[0].economyEvidence.runtimeSnapshot;
   assert.deepEqual(snapshot.check, startCheck(), 'the start snapshot carries the gathering check');
-  assert.equal(snapshot.mode, 'routed');
+  assert.equal(snapshot.task.resolutionMode, 'routed');
 
   editCheckAfterStart(world.system);
   world.environment.tasks[0].resolutionMode = 'straight';
   const result = await world.mature();
 
   assert.equal(result.completed.length, 1);
-  const history = world.runManager.getRunHistory(world.actor)[0];
-  assert.equal(history.status, 'succeeded');
-  assert.equal(history.checkResult.outcome, 'Iron');
+  assert.equal(world.lastRun().status, 'succeeded');
+  assert.equal(world.lastRun().checkResult.outcome, 'Iron');
 });
 
 test('a run whose snapshot predates the check fields resolves against the live check', async () => {
-  const world = routedTimedWorld();
+  const world = snapshotWorld();
   await world.start();
-  const removed = stripSnapshotCheckFields(world.actor.flags.fabricate.gatheringRuns);
-  assert.equal(removed, 1, 'positive control: the stored snapshot lost its check fields');
-  world.runManager.invalidateCache?.(world.actor);
+  await world.editStoredSnapshot((snapshot) => delete snapshot.check);
 
   world.system.gatheringCraftingCheck.routed.dc = 30;
   await world.mature();
 
-  assert.equal(world.runManager.getRunHistory(world.actor)[0].status, 'failed');
+  assert.equal(world.lastRun().status, 'failed');
 });
 
 test('a run with no snapshot resolves against the live task and check', async () => {
-  const world = routedTimedWorld();
+  const world = snapshotWorld();
   await world.runManager.createWaitingRun(
     world.actor,
     { craftingSystemId: 'system-a', environmentId: 'env-a', taskId: 'task-a' },
@@ -150,11 +89,11 @@ test('a run with no snapshot resolves against the live task and check', async ()
   world.system.gatheringCraftingCheck.routed.dc = 30;
   await world.mature();
 
-  assert.equal(world.runManager.getRunHistory(world.actor)[0].status, 'failed');
+  assert.equal(world.lastRun().status, 'failed');
 });
 
 test('a started run sends players no start snapshot', async () => {
-  const world = routedTimedWorld();
+  const world = snapshotWorld();
   const started = await world.start();
   assert.ok(!keysDeep(started).has('runtimeSnapshot'), 'the start result carries no snapshot');
   const listing = await world.engine.listForActor({ viewer: playerViewer, actor: world.actor });
@@ -162,7 +101,7 @@ test('a started run sends players no start snapshot', async () => {
 });
 
 test('a versioned manual run prompts and resolves with the check it started with', async () => {
-  const world = routedTimedWorld({ timeRequirement: null });
+  const world = snapshotWorld({ timeRequirement: null });
   world.engine.installVersionedRunAuthority({
     consumeExecutionGrant: async (_grant, context) => ({
       operationId: `${context.operation}-operation`,
@@ -207,19 +146,8 @@ test('a versioned manual run prompts and resolves with the check it started with
 });
 
 test('a blind timed run keeps its start check in the GM-only secret and resolves with it', async () => {
-  const task = {
-    ...blindLibraryTask({ nodeMax: null }),
-    resolutionMode: 'routed',
-    resultGroups: [
-      {
-        id: 'group-a',
-        name: 'Iron',
-        results: [{ id: 'r-a', componentId: 'comp-ore', quantity: 1 }],
-      },
-    ],
-  };
   const world = makeBlindWorld({
-    tasks: [task],
+    tasks: [routedLibraryTask()],
     nodesEnabled: false,
     systemOverrides: { gatheringCraftingCheck: startCheck() },
   });
@@ -228,7 +156,7 @@ test('a blind timed run keeps its start check in the GM-only secret and resolves
   assert.ok(!keysDeep(started).has('runtimeSnapshot'), 'the start result carries no snapshot');
   const secret = Object.values(world.blindRecords())[0];
   assert.deepEqual(secret.snapshot.check, startCheck());
-  assert.equal(secret.snapshot.mode, 'routed');
+  assert.equal(secret.snapshot.task.resolutionMode, 'routed');
   const flagKeys = keysDeep(world.actor.flags);
   assert.ok(
     !flagKeys.has('runtimeSnapshot') && !flagKeys.has('check'),
@@ -243,17 +171,59 @@ test('a blind timed run keeps its start check in the GM-only secret and resolves
     delete globalThis.Roll;
   }
 
-  const history = world.runManager.getRunHistory(world.actor)[0];
-  assert.equal(history.status, 'succeeded');
+  assert.equal(world.runManager.getRunHistory(world.actor)[0].status, 'succeeded');
 });
 
 test('the snapshot reader upgrades an older snapshot and names the run mode', () => {
   const legacy = { task: { id: 'task-a', resolutionMode: 'routed' }, rules: {} };
-  const upgraded = normalizeRunSnapshot(legacy);
-  assert.equal(upgraded.check, null);
-  assert.equal(upgraded.mode, 'routed');
+  assert.equal(normalizeRunSnapshot(legacy).check, null);
   assert.equal(normalizeRunSnapshot(null), null);
-  assert.equal(runResolutionMode(legacy), 'routed');
-  assert.equal(runResolutionMode({ ...legacy, mode: 'straight' }), 'straight');
+  assert.equal(runResolutionMode(legacy, { resolutionMode: 'straight' }), 'routed');
   assert.equal(runResolutionMode(null, { resolutionMode: 'd100' }), 'd100');
+});
+
+test('a start snapshot shares no object with the live environment or system', () => {
+  const environment = nestedEnvironment();
+  const system = { gatheringCraftingCheck: startCheck() };
+  const snapshot = takeRunSnapshot({ system, environment, task: { id: 'task-a' } });
+  const taken = structuredClone(snapshot);
+  editEnvironmentInPlace(environment);
+  system.gatheringCraftingCheck.routed.dc = 30;
+  assert.deepEqual(snapshot, taken);
+});
+
+test('in-place edits to the environment do not reach a targeted run', async () => {
+  const world = snapshotWorld({ environment: nestedEnvironment() });
+  await world.start();
+  const { before, after } = resolvedEnvironmentAcross(
+    world.engine,
+    () => ({ actor: world.actor, run: world.runManager.getActiveRuns(world.actor)[0] }),
+    () => editEnvironmentInPlace(world.environment)
+  );
+  assert.equal(before.rules.biome.weight, 1, 'positive control: the start rules were read');
+  assert.deepEqual(after, before);
+});
+
+test('in-place edits to the environment do not reach a blind run', async () => {
+  const world = makeBlindWorld({ tasks: [routedLibraryTask()], nodesEnabled: false });
+  Object.assign(world.environments[0], nestedEnvironment());
+  world.systems[0].gatheringCraftingCheck = startCheck();
+  await world.start();
+  const { before, after } = resolvedEnvironmentAcross(
+    world.engine,
+    () => ({ actor: world.actor, run: world.engine._hydrateBlindWaitingRun(world.activeRun()) }),
+    () => editEnvironmentInPlace(world.environments[0])
+  );
+  assert.equal(before.rules.rewardLimit, 1, 'positive control: the start rules were read');
+  assert.deepEqual(after, before);
+});
+
+test('a run whose own start check is misconfigured clears at maturity', async () => {
+  const world = snapshotWorld();
+  await world.start();
+  await world.editStoredSnapshot((snapshot) => {
+    snapshot.check.routed.rollFormula = null;
+  });
+  const result = await world.mature();
+  assert.equal(result.cleared[0].blockedReasons[0].code, 'TASK_MISCONFIGURED');
 });
