@@ -1692,7 +1692,7 @@ All three are truncated to `maxModifierPicks` at the resolver, not only at the p
 A stored pick is eligible (in the Modifiers library and marked by the check), un-marked (in the library but not marked, so it returns if the check marks it again) or missing (naming no library entry, so nothing returns it).
 `partitionPickedModifierIds` is the one definition of that split, and a missing pick gets its own note because the un-marked note promises a return a deleted modifier cannot make.
 
-Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeLibraryTask` (`GatheringRichStateService.js`), `_normalizeGatheringTask` (`adminStore.js`), `_libraryTaskToRuntimeTask` (`GatheringRichStateService.js`), `resolveEligibleModifierIds`, `partitionPickedModifierIds`
+Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeStoreTask`, `normalizeLibraryTask` and `projectRuntimeTask` in `src/systems/gatheringTaskNormalizer.js`, `resolveEligibleModifierIds`, `partitionPickedModifierIds`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
 
@@ -2847,7 +2847,7 @@ Progressive checks have **no DC**, so an override is irrelevant to (and ignored 
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.
 
-Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `_resolveGatheringRoutedDc` in `GatheringEngine`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `_normalizeGatheringTask` in `src/ui/svelte/stores/adminStore.js` and `normalizeLibraryTask` in `src/systems/GatheringRichStateService.js`
+Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `_resolveGatheringRoutedDc` in `GatheringEngine`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 

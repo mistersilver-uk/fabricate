@@ -374,10 +374,6 @@ describe('must-not-regress — persisted state with no surface', () => {
     resolve(repoRoot, 'src/systems/CraftingSystemManager.js'),
     'utf8'
   );
-  const richStateSource = readFileSync(
-    resolve(repoRoot, 'src/systems/GatheringRichStateService.js'),
-    'utf8'
-  );
   const adminStoreSource = readFileSync(
     resolve(repoRoot, 'src/ui/svelte/stores/adminStore.js'),
     'utf8'
@@ -414,48 +410,35 @@ describe('must-not-regress — persisted state with no surface', () => {
     );
   });
 
-  it('task.dcOverride is emitted by BOTH mirrored gathering-task normalizers', () => {
-    // Both are whitelist rebuilds, and a key emitted by one and not the other survives one
-    // save path and is dropped on the other — silently, and in one direction only.
-    assert.match(richStateSource, /dcOverride: \(\(\) => \{/, 'normalizeLibraryTask emits it');
-    assert.match(adminStoreSource, /dcOverride: \(\(\) => \{/, '_normalizeGatheringTask emits it');
+  it('task.dcOverride is emitted by every gathering-task rebuild, null staying null', async () => {
+    const { projectGatheringTask } = await import('../helpers/gatheringTaskProjections.js');
+    for (const [dcOverride, expected] of [
+      [14, 14],
+      [null, null],
+      ['', null],
+    ]) {
+      const projected = await projectGatheringTask({ id: 't', name: 'T', dcOverride });
+      for (const [rebuild, task] of Object.entries(projected)) {
+        assert.equal(task.dcOverride, expected, `${rebuild} keeps dcOverride ${dcOverride}`);
+      }
+    }
   });
 
   // ── task.failureOutcome is emitted by every rebuild ──────────────────
-  it('task.failureOutcome is emitted by ALL THREE gathering-task rebuilds', () => {
-    const normalizeLibraryTask = richStateSource.slice(
-      richStateSource.indexOf('function normalizeLibraryTask'),
-      richStateSource.indexOf('function normalizeItemDrop')
-    );
-    const normalizeGatheringTask = adminStoreSource.slice(
-      adminStoreSource.indexOf('function _normalizeGatheringTask'),
-      adminStoreSource.indexOf('function _normalizeGatheringEvent')
-    );
-    const libraryTaskToRuntimeTask = richStateSource.slice(
-      richStateSource.indexOf('_libraryTaskToRuntimeTask(task, environment = null)'),
-      richStateSource.indexOf('function normalizeLibraryTask')
-    );
-    assert.ok(
-      normalizeLibraryTask.length > 0 &&
-        normalizeGatheringTask.length > 0 &&
-        libraryTaskToRuntimeTask.length > 0
-    );
-    assert.ok(
-      normalizeLibraryTask.includes('authoredFailureOutcome'),
-      'normalizeLibraryTask emits it — otherwise a GM-authored value is dropped on save'
-    );
-    assert.ok(
-      normalizeGatheringTask.includes('authoredFailureOutcome'),
-      '_normalizeGatheringTask, its mirror, emits it too'
-    );
-    assert.ok(
-      libraryTaskToRuntimeTask.includes('authoredFailureOutcome'),
-      'the engine-facing runtime-task builder emits it — the half two mirrors leave dead'
-    );
+  it('task.failureOutcome is emitted by ALL THREE gathering-task rebuilds', async () => {
+    const { projectGatheringTask } = await import('../helpers/gatheringTaskProjections.js');
+    const failureOutcome = { mode: 'text', text: 'Nothing', macroUuid: 'Macro.y' };
+    const projected = await projectGatheringTask({ id: 't', name: 'T', failureOutcome });
+    for (const [rebuild, task] of Object.entries(projected)) {
+      assert.deepEqual(task.failureOutcome, failureOutcome, `${rebuild} emits it`);
+    }
+    const absent = await projectGatheringTask({ id: 't', name: 'T' });
+    for (const [rebuild, task] of Object.entries(absent)) {
+      assert.equal(Object.hasOwn(task, 'failureOutcome'), false, `${rebuild} leaves it absent`);
+    }
     // …and it IS still validated and diagnosed, so the field is live rather than dead.
     const engineSource = readFileSync(resolve(repoRoot, 'src/systems/GatheringEngine.js'), 'utf8');
     assert.match(engineSource, /validateFailureOutcome/, 'the engine still validates it');
-    assert.match(adminStoreSource, /failureOutcome/, 'the store still builds its diagnostic path');
   });
 
   // ── minSuccessOutcomeId: routedByCheck + fixed ONLY ─────────────────────────
