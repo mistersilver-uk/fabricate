@@ -3029,7 +3029,9 @@ The selected tick is CONFIGURABLE and is a property of the list rather than of a
 It ships and is exercised in BOTH polarities: kept for the scoped catalogue's lane filters and sort key, and for the bulk panel's check-tier list where two INSTRUCTIONS sit beside named tiers; dropped for the bulk panel's category axis.
 It is a PROP rather than a variant so a caller states that judgement at the call site, which is why a component wrapping the select for several callers FORWARDS it rather than fixing it.
 
-A select's trigger lets Tab and Shift+Tab through, closing an open list without choosing as focus moves on, and stops every other key, and its list also closes once focus moves outside the trigger and the list, so a keyboard user never leaves an open list behind.
+A select's trigger lets Tab and Shift+Tab through, closing an open list without choosing as focus moves on, lets an Escape through to the `Modal` that holds it when its list is closed, and stops every other key, and its list also closes once focus moves outside the trigger and the list, so a keyboard user never leaves an open list behind.
+A `Select` with no option chosen inks its `placeholder` in `--fab-text-muted`, which clears 4.5:1 on each size's fill in all seven themes.
+While the `Select` is disabled or invalid the placeholder takes the trigger's own ink instead.
 
 A select's trigger marks keyboard focus with the module's 2px accent ring, 2px clear of the trigger so it reaches 4px beyond it on every side, beside the 1px edge turning to `--fab-accent-border`.
 The edge alone differs from the unfocused edge by 1.56:1 to 2.58:1 across the seven palettes, under the 3:1 of WCAG 2.2 success criteria 1.4.11 and 2.4.13, so the ring is what marks focus.
@@ -3399,7 +3401,7 @@ It dismisses on an outside click, of the primary button, pressed down and releas
 An Escape inside the dialog stops there in every mode, so Foundry's dismiss keybinding never hears it.
 An Escape outside it, which dismisses it only with `closeOnOutsideClick`, goes on to Foundry.
 An expanded control inside it, judged as the key goes down, keeps its own Escape.
-An Escape on a closed `Select` or `IconPicker` trigger inside it dismisses it, as on any other control, because the dialog hears the key before the trigger's own handler; a companion's published dialog differs, as the `Modal` group in `ui-extension-points` states.
+An Escape on a closed `Select` or `IconPicker` trigger inside it dismisses it, as on any other control, in a companion's published dialog too, because the trigger lets through an Escape that no open panel used.
 A panel a control in the dialog opens counts as inside it wherever it is portaled, as a `Select`'s list and a `SetPicker`'s query field do, so a press or an Escape there does not dismiss the modal.
 The dialog element is a focus target, `tabindex="-1"` carrying `data-keyboard-focus="true"`, so a pointer press on its surface outside every control focuses the dialog, Foundry's keybindings stay held off, and Tab or Shift+Tab from it moves to its first or its last control, the close control being the first; it keeps its elevation and draws no focus ring.
 The dialog carries `aria-modal="true"` only with `trapFocus`, which keeps Tab inside it and owns every key while it is open; without it Tab can move focus out of the dialog, though Tab from a picker's panel opened inside it moves on from the picker's trigger, and the window behind still takes keyboard input, so it is a `role="dialog"` named by its title and is not announced as modal.
@@ -3784,7 +3786,7 @@ The gathering environment browser reads a synchronous setting, so it declares on
 
 A one-line sentence documenting the control directly above it, what a player sees or why a press is refused, MUST be drawn by `<Caption>` (`src/ui/svelte/components/Caption.svelte`) wherever it is published to a companion, and MUST NOT be routed through `<Callout>`, whose standing statement is about the world.
 `Caption` MUST draw one `<p>` with no margin in the library's `.k-hint` geometry, 10.5px at weight 400 on a 1.5 line, in `--fab-text-muted`, because the hint specimen's `--fab-text-subtle` falls under 4.5:1 for small text in six of the seven palettes.
-It MUST draw its `text` as text and never as markup, MUST write its `id` only when it is a non-blank string, so the control can name it in `aria-describedby`, and MUST take one tone alone, `danger`, which inks a message about its own control in `--fab-danger-text`, never the plain `--fab-danger`, clearing 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`caption-tone-contrast.test.js`); a caption that warns of the world is a `Callout` or a `Notice`.
+It MUST draw its `text` as text and never as markup, MUST write its `id` only when it is a non-blank string, so the control can name it in `aria-describedby`, and MUST take two tones alone, `danger`, which inks a message about its own control in `--fab-danger-text`, and `warning`, which inks a consequence of its control that the user may still accept in `--fab-warning-text`, never the plain `--fab-danger` or `--fab-warning`, each clearing 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`caption-tone-contrast.test.js`); a caption that warns of the world is a `Callout` or a `Notice`.
 The shape was named when a second independent caller drew it: the premium companion's Rewards tab, through `game.fabricate.api.ui`; Fabricate's own captions MAY stay bare lines in the same face until they adopt it.
 
 #### Scenario: A companion captions a control

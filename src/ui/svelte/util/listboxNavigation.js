@@ -264,6 +264,16 @@ export function plainTab(event) {
   );
 }
 
+/**
+ * Whether a picker's trigger lets the key travel on: a plain Tab, or, from a trigger in a `Modal`
+ * dialog, an Escape no open panel used, so the dialog hears it across a published mount too.
+ */
+export function keyExits(event, open) {
+  if (plainTab(event)) return true;
+  if (event.key !== 'Escape' || open || event.defaultPrevented || event.isComposing) return false;
+  return Boolean(event.target?.closest?.('[data-manager-modal]'));
+}
+
 /** A forward plain Tab moves focus to the first stop of `panel`, if any, and claims the key. */
 export function tabInto(event, panel) {
   const entry = plainTab(event) && !event.shiftKey && panelTabStops(panel)[0];

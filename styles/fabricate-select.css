@@ -75,7 +75,13 @@
 }
 
 .fabricate-select-value-placeholder {
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
+}
+
+/* Muted is brighter than the disabled ink and falls under 4.5:1 on the invalid fill, so there a placeholder takes the trigger's ink. */
+.fabricate-select-trigger:disabled .fabricate-select-value-placeholder,
+.fabricate-select-trigger[aria-invalid='true'] .fabricate-select-value-placeholder {
+  color: inherit;
 }
 
 /* Tabular figures are part of the mono contract, not an extra: a value change must not shift the width of the control beside it. */

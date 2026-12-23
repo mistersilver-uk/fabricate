@@ -76,7 +76,7 @@
   import { dismissPanelOnOutsideClick } from '../actions/dismissOnOutsideClick.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { computeIconPickerPopoverLayout } from '../util/iconPickerPopover.js';
-  import { activeOptionId, holderKeyIntent, plainTab, tabInto } from '../util/listboxNavigation.js';
+  import { activeOptionId, holderKeyIntent, keyExits, tabInto } from '../util/listboxNavigation.js';
   import { pickerScrollerBounds } from '../util/overlayBounds.js';
   import {
     PENDING_SOURCE,
@@ -349,7 +349,7 @@
 
   function onTriggerKeydown(event) {
     if (!showSearch) onHolderKeydown(event);
-    if (!plainTab(event)) event.stopPropagation();
+    if (!keyExits(event, open)) event.stopPropagation();
     else if (open && !event.defaultPrevented) close({ restoreFocus: false });
     triggerOnKeydown?.(event);
   }
