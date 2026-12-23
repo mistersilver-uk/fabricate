@@ -102,16 +102,16 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published StatusToggle', () => {
-  // The 48: the twenty-one family rules, the named form's two among them; ten on a
+  // The 50: the twenty-one family rules, the named form's two among them; twelve on a
   // root state or host class no published key writes; seven on a child no published switch draws,
   // its reading or the checkbox's input; and ten caller rules under a pinned ancestor or a caller's
   // own class, four of them in components.
-  it('reaches a published switch through its twenty-one family rules, of 48 that name its root', () => {
+  it('reaches a published switch through its twenty-one family rules, of 50 that name its root', () => {
     const census = shippedCensus(TOGGLE, 'StatusToggle');
     assert.deepEqual(writtenOf(reachingOf(census)), [...TOGGLE_FAMILY_RULES].sort(byName));
-    assert.equal(census.length, 48, 'the census of every selector naming the root');
+    assert.equal(census.length, 50, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 44, 'the partials were read');
+    assert.equal(inPartials, 46, 'the partials were read');
     assert.deepEqual(
       staleAncestors(TOGGLE, census, publishedManagerClasses()),
       [],
@@ -120,7 +120,16 @@ describe('the module sheet and every component style against the published Statu
     assert.deepEqual(
       [Object.keys(entryNamed('StatusToggle').props), gatedRoot(entryNamed('StatusToggle'))],
       [
-        ['on', 'ariaLabel', 'semantics', 'onclick', 'aria-labelledby', 'aria-describedby', 'label'],
+        [
+          'on',
+          'ariaLabel',
+          'semantics',
+          'onclick',
+          'aria-labelledby',
+          'aria-describedby',
+          'label',
+          'unavailable',
+        ],
         'fabricate',
       ],
       'a published host, disabled state, class or wider root reopens the census'

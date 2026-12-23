@@ -111,6 +111,9 @@ manager-published-picker-rows-specimen
 manager-published-data-table-specimen
 manager-published-data-table-identity-specimen
 manager-published-data-table-fill-specimen
+manager-published-log-list-divided-specimen
+manager-published-log-list-divided-specimen-480
+manager-published-log-list-divided-specimen-260
 manager-published-ordered-fields-specimen
 manager-published-choice-groups-specimen
 manager-published-validation-surface-specimen

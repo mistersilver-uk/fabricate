@@ -93,6 +93,7 @@ const INERT = Object.freeze([
   'button-disabled',
   'button-busy',
   'button-unavailable',
+  'toggle-unavailable',
   'stepper-disabled',
   'search-empty',
   'search-holding',

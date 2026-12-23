@@ -418,6 +418,16 @@ describe('the published LogList actions', () => {
     assert.ok(second.querySelector(':scope .fab-log-list-detail .fab-kicker'));
   });
 
+  it('draws the divided form through the seam, and the cards for any other layout', async () => {
+    const { target, handle, given } = mountActions({ layout: 'divided' });
+    const list = () => target.querySelector('.fab-log-list');
+    assert.ok(list().classList.contains('is-divided'));
+    assert.ok(target.querySelector('#runs-r1-hide'), 'the row actions are kept');
+    handle.update({ ...given, layout: 'rows' });
+    await settle();
+    assert.ok(!list().classList.contains('is-divided'), 'an unknown layout draws the cards');
+  });
+
   it('draws no action for an entry whose actions are empty, and refuses a non-function callback', () => {
     const { target } = mountActions({ rowActions: [], onRowAction: undefined });
     assert.equal(target.querySelectorAll('#runs-r1-hide').length, 0);

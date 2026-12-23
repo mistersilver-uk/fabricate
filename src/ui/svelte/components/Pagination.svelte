@@ -187,7 +187,7 @@
     bind:this={bar}
     class="fabricate-pagination"
     class:is-compact={compact}
-    class:is-edge={compact && edge}
+    class:is-edge={compact && edge === true}
     class:is-unruled={ruled === false}
     data-pagination-compact={compact || undefined}
     onfocusin={() => (holdOpen = true)}

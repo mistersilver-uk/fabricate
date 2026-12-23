@@ -897,6 +897,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-data-table-identity': () => import('./fixtures/PublishedDataTableIdentity.svelte'),
   // Four tables in boxes of one height: filled over few rows and over many, a chip beside text, empty.
   'published-data-table-fill': () => import('./fixtures/PublishedDataTableFill.svelte'),
+  // A divided log list and an edge pager in a companion's frame.
+  'published-log-list-divided': () => import('./fixtures/PublishedLogListDivided.svelte'),
   // An open list row a companion fills, a missing link, an empty table's action and a signed stepper.
   'published-ordered-fields': () => import('./fixtures/PublishedOrderedFields.svelte'),
   // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.

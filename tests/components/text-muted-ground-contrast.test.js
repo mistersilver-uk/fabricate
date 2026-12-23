@@ -163,6 +163,12 @@ const DANGER_FILLS = Object.freeze({
       ),
       textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
     ],
+    // The divided form's failed row: the same fill under the same inks as the card's.
+    '.fab-log-list.is-divided .fab-log-list-entry.is-danger': [
+      textPart('.fab-log-list-entry'),
+      textPart('.fab-log-list-entry.is-danger .fab-log-list-when'),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
+    ],
   },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     '.manager-segment.is-active.is-danger': [

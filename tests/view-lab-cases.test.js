@@ -462,6 +462,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedTabsFill.svelte',
   'tests/view-lab/fixtures/PublishedDataTableIdentity.svelte',
   'tests/view-lab/fixtures/PublishedDataTableFill.svelte',
+  'tests/view-lab/fixtures/PublishedLogListDivided.svelte',
   'tests/view-lab/fixtures/PublishedOptionCards.svelte',
   'tests/view-lab/fixtures/PublishedSegmented.svelte',
   'tests/view-lab/fixtures/PublishedSegmentedForms.svelte',
@@ -4240,6 +4241,8 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
       'manager-world-downtime-test-companion-rollup',
       // The companion navigating, appended for the same reason.
       'manager-world-downtime-test-companion-tab-navigation',
+      // The companion in a Manager narrow enough to stack the rail, appended for the same reason.
+      'manager-world-downtime-test-companion-stacked',
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
@@ -4249,8 +4252,8 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
   const withCompanion = allCases.filter((entry) => entry.query?.downtimeProvider === '1');
   assert.equal(
     withCompanion.length,
-    4,
-    'the frames that register the stand-in companion are no longer four'
+    5,
+    'the frames that register the stand-in companion are no longer five'
   );
   const named = (id) => {
     const found = withCompanion.find((entry) => entry.id === id);
@@ -4846,6 +4849,8 @@ test('changed files map to the windows they affect', () => {
     'manager-recipe-edit-results-routed-shared',
     'manager-tool-parity-06-breakage-900x700',
     'manager-world-downtime-boards',
+    // The downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
     'manager-world-downtime-tracking',
   ]);
 
@@ -7706,7 +7711,9 @@ test('the dismissal specimens Tab onto a dismiss control, then press one whose c
     'one move of keyboard focus from the action'
   );
   assert.ok(
-    focus.expectSelector.endsWith('[data-notice-action] ~ [data-notice-dismiss]:focus-visible'),
+    focus.expectSelector.endsWith(
+      ':has(> [data-notice-action]) ~ [data-notice-dismiss]:focus-visible'
+    ),
     'the frame is taken with keyboard focus on the dismiss control after the action'
   );
   assert.deepEqual(

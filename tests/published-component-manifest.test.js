@@ -510,7 +510,7 @@ const CHIP = Object.freeze({
 const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
-  writable: new Set(CARD_TONES.map((tone) => `is-tone-${tone}`)),
+  writable: new Set([...CARD_TONES.map((tone) => `is-tone-${tone}`), 'is-flush']),
   ancestors: new Set(['manager-checks-rail', 'manager-inspector']),
   drawsChildren: true,
 });
@@ -564,13 +564,19 @@ const CARD_SHEET = (selector) => `styles/fabricate-manager-rail-gathering.css: $
 const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
 /**
  * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
- * then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
+ * its six flush rules, then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
  * head's seven rules and each tone's note ink.
  */
 const CARD_FAMILY_RULES = Object.freeze(
   [
     '.fabricate-card.fabricate-card',
     '.fabricate-card.fabricate-card',
+    '.fabricate-card.fabricate-card.is-flush',
+    '.fabricate-card.fabricate-card.is-flush:has',
+    '.fabricate-card.is-flush > .fab-card-head',
+    '.fabricate-card.is-flush > .fab-card-body[tabindex]',
+    '.fabricate-card.is-flush > .fab-card-footer',
+    '.fabricate-card.is-flush > .fab-card-footer:has',
     ...CARD_TONES.map(CARD_TONED),
     ...CARD_TONES.map(CARD_TONED),
     '.fabricate-card > .fab-card-body',
@@ -1134,7 +1140,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-seven focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1161,6 +1167,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/ListRow.svelte: button',
       'src/ui/svelte/components/LogList.svelte: div',
       'src/ui/svelte/components/Modal.svelte: div',
+      'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/PickerRow.svelte: button',
@@ -1238,6 +1245,7 @@ describe('each entry matches its component declaration', () => {
       [
         'Notice.onAction: 0',
         'Notice.onDismiss: 0',
+        'Notice.onSecondAction: 0',
         'Button.onclick: 0',
         'StatusToggle.onclick: 0',
         'Stepper.onChange: 1',
@@ -3235,13 +3243,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 40 selectors: its 23 family rules, two data-hook rules, and fifteen no published card can match', () => {
+  it('names the card root in 45 selectors: its 29 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      40,
+      45,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3293,7 +3301,18 @@ describe('the module sheet and every component style against the published Inspe
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
       [
-        ['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer', 'bodyLabel'],
+        [
+          'children',
+          'tone',
+          'title',
+          'note',
+          'leading',
+          'trailing',
+          'fill',
+          'footer',
+          'bodyLabel',
+          'flush',
+        ],
         'fabricate',
       ],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'
@@ -3335,17 +3354,17 @@ describe('the module sheet and every component style against the published Inspe
     });
   }
 
-  it('refuses the flush rule once a published key could write is-flush', () => {
+  it('refuses the flush rule now that the published flush writes is-flush', () => {
     const css = '.fabricate-card.fabricate-card.is-flush { padding: 0 }';
-    assert.deepEqual(
-      unsafeCardSelectors(css),
-      [],
-      'flush is unpublished, so is-flush is unwritable'
-    );
-    const flushPublished = { ...CARD, writable: new Set(['is-flush']) };
-    assert.deepEqual(unsafeOf(syntheticCensus(flushPublished, css, { spelled: SPELLED })), [
+    assert.deepEqual(unsafeCardSelectors(css), [
       'sheet.css: .fabricate-card.fabricate-card.is-flush',
     ]);
+    const flushUnpublished = { ...CARD, writable: new Set() };
+    assert.deepEqual(
+      unsafeOf(syntheticCensus(flushUnpublished, css, { spelled: SPELLED })),
+      [],
+      'a card no published key could make flush keeps the rule off'
+    );
   });
 
   it('admits a class a published closure spells once the shape calls it undrawn', () => {
@@ -3474,6 +3493,8 @@ describe('the module sheet and every component style against the published Notic
           'dismissLabel',
           'onDismiss',
           'assertive',
+          'secondAction',
+          'onSecondAction',
         ],
         'any',
       ],

@@ -75,7 +75,8 @@ const readCase = (key) => {
   const label = host.querySelector('.manager-status-toggle-label');
   const style = (node) => globalThis.getComputedStyle(node);
   return {
-    opacity: style(host).opacity,
+    // The track's drawn strength: the button's own opacity, or the class form's on its parts.
+    opacity: String(Number(style(host).opacity) * Number(style(track).opacity)),
     cursor: style(host.querySelector('input') ?? host).cursor,
     track: { background: style(track).backgroundColor, border: style(track).borderTopColor },
     knob: {

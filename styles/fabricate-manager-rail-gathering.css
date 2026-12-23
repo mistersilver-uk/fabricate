@@ -500,6 +500,33 @@
   padding: 0;
 }
 
+/* A flush card's content runs to its edges, so its head keeps the card's inset, and a flush card with a body draws its parts edge to edge with no gap between them. */
+.fabricate-card.fabricate-card.is-flush:has(> .fab-card-body) {
+  gap: 0;
+}
+
+.fabricate-card.is-flush > .fab-card-head {
+  padding: var(--fab-space-4) var(--fab-space-4) var(--fab-space-2);
+}
+
+/* With no padding to hold it, a flush card's scrolling body draws its ring inside its own edge. */
+.fabricate-card.is-flush > .fab-card-body[tabindex] {
+  outline-offset: -2px;
+}
+
+/* Its footer keeps its rule across the card and insets its own contents, except an edge pager, which draws its own rule and inset, at the divided list's row inset. */
+.fabricate-card.is-flush > .fab-card-footer {
+  padding: var(--fab-space-3) var(--fab-space-4) var(--fab-space-4);
+}
+
+.fabricate-card.is-flush > .fab-card-footer:has(.fabricate-pagination.is-edge) {
+  --fab-section-inset: var(--fab-space-3);
+
+  display: block;
+  padding: 0;
+  border-top: 0;
+}
+
 /* The card's tones: one status ramp's edge on its soft fill, a status tone and not a restatement of the box. */
 .fabricate-card.fabricate-card.is-tone-warning {
   border-color: var(--fab-warning-border);
