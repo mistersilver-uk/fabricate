@@ -33,9 +33,9 @@ A player who drops one gets a warning and nothing is placed.
    The tile shows the tool's or task's image, or a generic bag when it has none.
 
 Each row also has two icon buttons, for when you cannot drag.
-Hover them to see their names.
-**Place region + Tile** places at the centre of your view, exactly as a drag does.
-**Place region only (no marker)** places a region with no marker.
+Hover them to see their names, which start with **Place** and the entry's name.
+**Region + Tile** places at the centre of your view, exactly as a drag does.
+**Region only (no marker)** places a region with no marker.
 
 A region-only interactable starts with **Hidden from players** on, so players get no prompt until you turn it off in its configuration.
 Turn it off when you want an invisible trigger players can walk into.

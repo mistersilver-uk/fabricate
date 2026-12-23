@@ -133,9 +133,18 @@ export function screenCenterToScene({ stage, PointClass, width, height } = {}) {
   return null;
 }
 
-/** A tool station's icon comes from its linked component; anything else uses the entry's own. */
+/**
+ * A tool station's icon comes from its linked component, an Interactable Kind's entry names its
+ * marker texture, and anything else uses the entry's own image.
+ */
 export function iconTextureFor({ classification, components = [] } = {}) {
   const entry = classification?.entry ?? null;
+  if (classification?.interactableType === 'extension') {
+    const texture = entry?.markerTexture;
+    return typeof texture === 'string' && texture.trim()
+      ? texture.trim()
+      : DEFAULT_INTERACTABLE_IMG;
+  }
   if (classification?.interactableType === 'tool') {
     const component = (Array.isArray(components) ? components : []).find(
       (candidate) => String(candidate?.id ?? '') === String(entry?.componentId)

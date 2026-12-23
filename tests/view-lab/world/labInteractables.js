@@ -8,6 +8,43 @@ import {
   UNCONFIGURED_SYSTEM_ID,
 } from '../../../src/canvas/regions/interactableRegionFlags.js';
 
+// A test companion's Interactable Kind, for the browser frames that show a kind's section. Core
+// never names what a companion places, so the label and entries are the fixture's own words.
+const LAB_KIND_ENTRIES = Object.freeze([
+  { entryId: 'gate-post', name: 'Gate post', group: 'Posts', icon: 'fas fa-signs-post' },
+  {
+    entryId: 'mill-post',
+    name: 'Mill post',
+    group: 'Posts',
+    icon: 'fas fa-signs-post',
+    tint: 'sage',
+  },
+  { entryId: 'ferryman', name: 'The ferryman', group: 'People', icon: 'fas fa-user' },
+]);
+
+/**
+ * Register the lab's test kind on `registry`: `populated` lists three entries in two groups, and
+ * `empty` lists none. Answers the unregister.
+ */
+export function registerLabInteractableKind(registry, state = 'populated') {
+  const entries = state === 'empty' ? [] : LAB_KIND_ENTRIES;
+  return registry.publicApi.registerInteractableKind({
+    apiVersion: 1,
+    providerId: 'fabricate',
+    kind: 'lab-posts',
+    label: 'Lab signposts',
+    listEntries: () =>
+      entries.map((entry) => ({
+        ...entry,
+        regionName: 'Lab signpost',
+        markerTexture: 'icons/svg/sun.svg',
+        markerHidden: false,
+      })),
+    describePrompt: () => null,
+    onInteract: () => {},
+  });
+}
+
 /** The scene `labWorld.js` declares, and the only one the canvas windows read. */
 export const LAB_INTERACTABLE_SCENE_ID = 'lab-scene';
 

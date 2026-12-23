@@ -19,7 +19,7 @@ import {
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
 import { applyLongDowntimeLocalization } from './longDowntimeLocalization.js';
-import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
+import { LAB_INTERACTABLE_REFS, registerLabInteractableKind } from './world/labInteractables.js';
 import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
 import { installSessionSupplySeam } from './world/labIterativeSupply.js';
 import { buildLabWorld } from './world/labWorld.js';
@@ -205,6 +205,8 @@ function readParams() {
     // frames rather than the whole corpus.
     interactable: params.get('interactable') ?? null,
     noInteractables: params.get('noInteractables') === '1',
+    // `interactableKinds` registers the lab's test Interactable Kind, `populated` or `empty`.
+    interactableKinds: params.get('interactableKinds') ?? null,
     // view-lab-region:end
     // The Graph rail placeholder is advertised only behind the experimental toggle, so a case that
     // reproduces the smoke's experimental-off frame has to turn it back off.
@@ -707,6 +709,10 @@ const CANVAS_APP_MOUNTS = Object.freeze({
 async function mountCanvasApp(content, params) {
   const spec = CANVAS_APP_MOUNTS[params.appId];
   const [appModule, rootModule] = await spec.load();
+  if (params.interactableKinds) {
+    const { interactableExtensions } = await import('../../src/canvas/interactableExtensions.js');
+    registerLabInteractableKind(interactableExtensions, params.interactableKinds);
+  }
 
   const app = borrowInstance(appModule[spec.exportName], {
     _services: null,
