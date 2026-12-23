@@ -890,8 +890,8 @@ const BROWSE_PREVIOUS = `${pagerGround('browse')} [data-pagination-prev]`;
 const compactSegment = (value) =>
   `${pagerGround('compact')} label.manager-segment:has(> input[value="${value}"])`;
 
-/** Sized to the fixture's two 600px grounds and its 240px one, one above another. */
-const PAGER_WINDOW = Object.freeze({ width: 720, height: 340 });
+/** Sized to the fixture's two 600px grounds and its 240px, 440px and 320px ones, one above another. */
+const PAGER_WINDOW = Object.freeze({ width: 720, height: 560 });
 
 /** The icon picker fixture's ground, which is also its overlay host, its target, trigger and list. */
 const ICON_GROUND = '[data-lab-icon-picker]';
@@ -3211,7 +3211,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-pagination-size-specimen',
     label:
-      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next',
+      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next. Under those, the same rail with showPage on a 440px column, whose page label Page 1 of 4 shows between its arrows on the one row, and on a 320px column, which takes the label back to its hidden form and keeps its whole range',
     // Beyond the smoke: a companion mounts it through `api.ui` and is told of each size chosen.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3229,6 +3229,8 @@ export const CASES = Object.freeze([
         target: `${pagerTarget('narrow')} .manager-pagination-size`,
       },
       { container: '.window-content', target: pagerGround('narrow') },
+      { container: pagerGround('paged'), target: pagerTarget('paged') },
+      { container: pagerGround('pagedNarrow'), target: pagerTarget('pagedNarrow') },
     ],
     expectLayout: {
       controls: [
@@ -3240,6 +3242,15 @@ export const CASES = Object.freeze([
         {
           selector: `${pagerGround('compact')} [data-pagination-page]`,
           styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
+        },
+        // `showPage`: drawn in flow with room, held off the screen again on the narrower column.
+        {
+          selector: `${pagerGround('paged')} [data-pagination-page]`,
+          styles: 'position: static; clip-path: none',
+        },
+        {
+          selector: `${pagerGround('pagedNarrow')} [data-pagination-page]`,
+          styles: 'position: absolute; clip-path: inset(50%)',
         },
       ],
     },
@@ -3819,7 +3830,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-data-table-specimen',
     label:
-      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the Tracking table's Work column is a progress cell: Wren's row stacks three compact bars, Tend the Herb Garden at 25%, Forge blades for the guild caravan at 50% and Map the valley at 100%, each a label, a 6px track and its mono percentage, the middle one led by an info-toned list-density GROUP chip before its label, then a muted +2 more line, and Idrin's row holds one bar, Rest at 80%, and Quill's row, with nothing underway, reads Nothing underway as one muted line. Below that the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
+      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the Tracking table's Work column is a progress cell: Wren's row stacks three compact bars, Tend the Herb Garden at 25%, Forge blades for the guild caravan at 50% and Map the valley at 100%, each a label, a 6px track and its mono percentage, the middle one led by an info-toned list-density GROUP chip before its label, then a muted +2 more line, and Idrin's row holds one bar, Rest at 80%, and Quill's row, with nothing underway, reads Nothing underway as one muted line. Its Guild column is muted text: Wren's cell reads Ashfall Company over a second line, Since the thaw, and Idrin's reads Brinemoor Watch, both in the muted ink, and Quill's is empty. Below that the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],

@@ -133,3 +133,61 @@ describe('an item slot host', () => {
     assert.equal(handle.slot('body', 'a'), null);
   });
 });
+
+describe('an item slot over a list with no ids', () => {
+  const GROUPED = Object.freeze({
+    ...LISTED,
+    name: 'Grouped',
+    props: {
+      group: { kind: 'data', required: true, listMember: 'members' },
+      detail: { kind: 'itemSlot', items: 'group' },
+    },
+  });
+  const grouped = (count, detail = true) => ({
+    group: { members: Array.from({ length: count }, () => ({ kind: 'component' })) },
+    detail,
+  });
+  const mountGrouped = (count) => {
+    const fake = seamWith({ table: [GROUPED, ALPHA] });
+    const handle = fake.ui.mount('Grouped', { target: new FakeTarget(), props: grouped(count) });
+    return { ...fake, handle };
+  };
+
+  it('answers one host for each position, and null past the last', () => {
+    const { handle } = mountGrouped(2);
+    assert.equal(handle.slot('detail', 0).localName, 'div');
+    assert.equal(handle.slot('detail', 1).localName, 'div');
+    assert.equal(handle.slot('detail', 2), null);
+    assert.equal(handle.slot('detail', '0'), null, 'a position is a number');
+  });
+
+  it('keeps the hosts of the positions that remain, and releases the last one on a shorter list', () => {
+    const { handle } = mountGrouped(3);
+    const [zero, one, two] = [0, 1, 2].map((index) => handle.slot('detail', index));
+    handle.update(grouped(2));
+    assert.equal(handle.slot('detail', 0), zero);
+    assert.equal(handle.slot('detail', 1), one);
+    assert.equal(handle.slot('detail', 2), null);
+    assert.equal(two.removals, 1, 'the released host is detached');
+    handle.update(grouped(3, false));
+    assert.equal(handle.slot('detail', 0), null, 'none once the slot is not requested');
+  });
+
+  it('refuses an items naming a data key with neither keyedBy nor listMember', () => {
+    const bare = {
+      ...GROUPED,
+      props: { ...GROUPED.props, group: { kind: 'data', required: true } },
+    };
+    const seam = createPublishedComponents({ table: [bare], isReady: () => true });
+    assert.throws(
+      () => seam.register({ ...fakeRuntime().runtime, components: {} }),
+      (error) => {
+        assert.match(
+          error.message,
+          exactly(`${PREFIX}Grouped "detail" has an unknown items "group"`)
+        );
+        return true;
+      }
+    );
+  });
+});

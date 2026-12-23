@@ -343,12 +343,23 @@ describe('the standalone specimen table', () => {
   it('opens a panel in a specimen of each overlay entry, and reads it in every other only closed', () => {
     const opened = SPECIMENS.filter(({ open }) => open).map(({ name }) => name);
     const overlays = WIDENED.filter((entry) => entry.overlays === true).map(({ name }) => name);
-    assert.deepEqual([...new Set(opened)].sort(byName), ['ActionMenu', 'IconPicker', 'Select']);
+    assert.deepEqual([...new Set(opened)].sort(byName), [
+      'ActionMenu',
+      'IconPicker',
+      'Select',
+      'TintSwatches',
+    ]);
     assert.ok(
       SPECIMENS.filter(({ name }) => name === 'Modal').every(({ props }) => props.open === true),
       'a Modal specimen is drawn open, which is its whole face'
     );
-    assert.deepEqual(overlays.sort(byName), ['ActionMenu', 'IconPicker', 'Modal', 'Select']);
+    assert.deepEqual(overlays.sort(byName), [
+      'ActionMenu',
+      'IconPicker',
+      'Modal',
+      'Select',
+      'TintSwatches',
+    ]);
   });
 
   it('reads the densities SegmentedControl compares, which no class table maps', () => {

@@ -106,6 +106,7 @@ export const FOCUSABLE_REACH = Object.freeze({
           'tests/components/published-select-mounted.test.js: the published Select draws its trigger alone',
       },
       IconPicker: null,
+      TintSwatches: null,
       PickerRow: null,
       ChoiceGroup: null,
       // `SetPicker` passes `triggerButton`, so its Add is `Button`'s.
@@ -136,6 +137,11 @@ export const FOCUSABLE_REACH = Object.freeze({
         heldBy:
           'tests/components/published-set-picker-mounted.test.js: the published SetPicker opens its list',
       },
+      TintSwatches: {
+        defaults: ['inlineSearchTrigger', 'showSearch'],
+        heldBy:
+          'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
+      },
     },
   },
   // In the `control` snippet, which both branches of `{#if label}` render.
@@ -163,7 +169,9 @@ export const FOCUSABLE_REACH = Object.freeze({
   // One radio for each tint `tints` offers, all ten when it offers none.
   'src/ui/svelte/components/TintSwatches.svelte: button': 'tints',
   // The No-colour radio, drawn only beside `onClear`, which the entry does not publish.
-  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': null,
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': 'form',
+  // The square that opens the swatches, drawn under `form`, whose value `'button'` the entry accepts.
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-tint-button]': 'form',
   // The remove, in a snippet the row renders under `removable`, which reach reads as unguarded.
   'src/ui/svelte/components/PickerRow.svelte: button': 'always',
   // The `or…` menu's trigger, the name field's controls and a tag chip's remove, each under a guard
@@ -255,6 +263,12 @@ export const CLOSURE_NAMES = Object.freeze({
         heldBy:
           'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
       },
+      // The panel's name, `ariaLabel`, in the button form.
+      TintSwatches: {
+        keys: ['ariaLabel'],
+        heldBy:
+          'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
+      },
       // `label`, or the `ariaLabel` that waives it, as its group states.
       SetPicker: {
         vocabulary: true,
@@ -292,6 +306,12 @@ export const CLOSURE_NAMES = Object.freeze({
         heldBy:
           'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
       },
+      // Each tint's `labels` text, or else Fabricate's own name for it.
+      TintSwatches: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
+      },
     },
   },
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
@@ -311,6 +331,12 @@ export const CLOSURE_NAMES = Object.freeze({
         vocabulary: true,
         heldBy:
           'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
+      },
+      // Fabricate's own words.
+      TintSwatches: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
       },
     },
   },
@@ -392,6 +418,20 @@ export const OWN_NAMES = Object.freeze({
     entry: 'ListRow',
     keys: ['name'],
     heldBy: 'tests/components/published-list-row-mounted.test.js: the published ListRow names',
+  },
+  // The No-colour radio, named by `noneLabel`, which the entry does not publish.
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': {
+    entry: 'TintSwatches',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-tint-swatches-mounted.test.js: the published TintSwatches names',
+  },
+  // `ariaLabel` and the chosen tint's name, through the `$derived` that joins them.
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-tint-button]': {
+    entry: 'TintSwatches',
+    keys: ['ariaLabel'],
+    heldBy:
+      'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
   },
   // `ariaLabel`, through the `$derived` that falls back to Fabricate's own copy.
   'src/ui/svelte/components/IconPicker.svelte: button': {
@@ -968,6 +1008,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onSelect',
       heldBy:
         'tests/components/published-icon-picker-mounted.test.js: a choice in the published IconPicker',
+    },
+  },
+  TintSwatches: {
+    onChange: {
+      by: 'choose',
+      as: 'onSelect',
+      events: ['onclick', 'onkeydown'],
+      heldBy:
+        'tests/components/published-tint-swatches-button-mounted.test.js: the published TintSwatches button form',
     },
   },
   Modal: {

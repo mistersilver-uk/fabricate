@@ -14,7 +14,7 @@ export const MANAGER_COLOR_TOKENS = Object.freeze([
   Object.freeze({ token: 'aqua', label: 'Aqua' }),
   Object.freeze({ token: 'mauve', label: 'Mauve' }),
   Object.freeze({ token: 'verdant', label: 'Verdant' }),
-  Object.freeze({ token: 'azure', label: 'Azure' })
+  Object.freeze({ token: 'azure', label: 'Azure' }),
 ]);
 
 export const MANAGER_COLOR_TOKEN_KEYS = Object.freeze(
@@ -59,4 +59,24 @@ export function validCustomHex(value) {
 export function tintSwatchStyle(token, hex) {
   const custom = validCustomHex(hex);
   return `--manager-color-swatch: ${custom || `var(--fab-tag-${normalizeManagerColorToken(token)})`}`;
+}
+
+/**
+ * The tint panel's list metrics, read from the window holding it: the rows for the whole-row floor,
+ * the list's ring-reach padding, and the panel's natural height as the least it opens into.
+ */
+export function measureTintPanel({ popover, list }) {
+  const tile = list?.querySelector('[role="option"]');
+  const rowHeight = tile?.getBoundingClientRect().height ?? 0;
+  if (!popover || !rowHeight) return {};
+  const styles = (list.ownerDocument.defaultView ?? globalThis).getComputedStyle(list);
+  const rowGap = Number.parseFloat(styles.rowGap) || 0;
+  const chromeHeight = popover.offsetHeight - list.offsetHeight;
+  return {
+    rowPitch: rowHeight + rowGap,
+    rowGap,
+    chromeHeight,
+    listExtra: Number.parseFloat(styles.paddingTop) + Number.parseFloat(styles.paddingBottom) || 0,
+    minUsableHeight: chromeHeight + list.scrollHeight,
+  };
 }

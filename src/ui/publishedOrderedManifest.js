@@ -28,6 +28,7 @@ export const ORDERED_AND_LINK_ENTRIES = Object.freeze([
         items: 'items',
         drawnWhen: Object.freeze(['expandable', 'alwaysOpen']),
       }),
+      row: Object.freeze({ kind: 'itemSlot', items: 'items' }),
     }),
     rest: true,
     root: 'fabricate',

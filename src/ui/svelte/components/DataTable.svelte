@@ -9,8 +9,9 @@
   A column's `cell` is `text` (default), `chip`, `figure`, `progress`, `identity` or `actions`, read from
   `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
-  `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
-  `IconButton` named by `label` and one without as a 28px `Button` showing it. A disabled action is
+  `[{ id, label, ariaLabel, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a
+  28px `IconButton` named by `ariaLabel`, else `label`, and one without as a 28px `Button` showing
+  `label`, named by `ariaLabel` where given. A disabled action is
   `unavailable`, so it stays focusable, `disabledReason` its description, and its tooltip the label
   then the reason on an icon. Each action is described by its row's header cell too, and a repeat
   of an earlier action's `String(id)` is dropped. A press calls `onCellAction(rowKey, actionId)`,
@@ -19,6 +20,7 @@
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text: a value or `{ text, chip }`, the chip read as a chip cell's and drawn
   after the words, a row header's button and the column's sorting unchanged.
+  A text column's `muted: true` inks its words in the muted ink, and a value's `sub` is a muted second line.
 
   A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
   then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
@@ -67,10 +69,11 @@
   import DataTableProgress from './DataTableProgress.svelte';
   import DataTableStatus from './DataTableStatus.svelte';
   import Pagination from './Pagination.svelte';
-  import { watchOverflow } from '../actions/watchOverflow.js';
+  import { pinCaption, watchOverflow } from '../actions/watchOverflow.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import {
     cellKind,
+    cellClass,
     chipCell,
     encodeIdPart,
     figureCell,
@@ -175,23 +178,11 @@
       : localizeOr('FABRICATE.Common.DataTable.Actions', 'Actions');
   }
 
-  const ALIGN_CLASSES = Object.freeze({ center: 'is-align-center', end: 'is-align-end' });
   const ROW_TONES = new Set(['info', 'danger']);
-  // A figure and an actions cell sit at the column's end unless the column says otherwise.
-  const END_KINDS = new Set(['figure', 'actions']);
 
   function toneOf(row) {
     const tone = rowTone ? rowTone(row) : row?.tone;
     return ROW_TONES.has(tone) ? tone : '';
-  }
-
-  function cellClass(base, column, at) {
-    const kind = cellKind(column);
-    const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
-    const mono = column.mono || kind === 'figure';
-    const hide = hideBelowClass(column, at);
-    const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hide];
-    return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
 
   const act = (key, actionId) => onCellAction?.(key, actionId);
@@ -257,7 +248,9 @@
         >{words.text}<Chip density="row" tone={words.chip.tone} icon={words.chip.icon}
           >{words.chip.text}</Chip
         ></span
-      >{:else}{words.text}{/if}
+      >{:else}{words.text}{/if}{#if words.sub}<span class="fabricate-data-table-text-sub"
+        >{words.sub}</span
+      >{/if}
   {/if}
 {/snippet}
 
@@ -266,6 +259,7 @@
   <div
     class="fabricate-data-table-scroll"
     use:watchOverflow={fill === true ? reportOverflow : null}
+    use:pinCaption
     role={scrollStop ? 'region' : undefined}
     tabindex={scrollStop ? 0 : undefined}
     aria-labelledby={scrollStop ? `${id}-heading ${id}-count` : undefined}
@@ -386,6 +380,7 @@
                 {phase}
                 {error}
                 {empty}
+                fill={fill === true}
                 actionLabel={emptyAction}
                 onAction={pressEmpty}
               />
@@ -455,7 +450,9 @@
       :is(
         .fabricate-data-table-progress-figure,
         .fabricate-data-table-progress-note,
-        .fabricate-data-table-identity-sub
+        .fabricate-data-table-identity-sub,
+        .fabricate-data-table-text-sub,
+        .fabricate-data-table-cell.is-muted
       )
   ),
   :global(
@@ -464,7 +461,9 @@
       :is(
         .fabricate-data-table-progress-figure,
         .fabricate-data-table-progress-note,
-        .fabricate-data-table-identity-sub
+        .fabricate-data-table-identity-sub,
+        .fabricate-data-table-text-sub,
+        .fabricate-data-table-cell.is-muted
       )
   ) {
     color: var(--fab-text-secondary);

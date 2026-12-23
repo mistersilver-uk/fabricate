@@ -25,8 +25,10 @@ describe('ListRow frame', () => {
       .querySelector('.fabricate-list-row')
       .classList.contains('is-frameless');
 
-  it('writes is-frameless for frame="none" and for no other value', async () => {
+  it('writes is-frameless for frame="none" and "flush", and for no other value', async () => {
     assert.equal(await frameless({ frame: 'none' }), true);
+    harness.remount();
+    assert.equal(await frameless({ frame: 'flush' }), true);
     harness.remount();
     assert.equal(await frameless({}), false, 'the default');
     harness.remount();
