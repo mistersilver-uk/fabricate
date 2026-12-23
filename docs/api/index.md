@@ -1362,9 +1362,9 @@ The `attemptCompleted` payload is a cloned, JSON-serializable object:
 | `actorId`, `actorUuid`, `actorName` | The gathering actor. |
 | `craftingSystemId`, `craftingSystemName` | The owning crafting system. |
 | `environmentId`, `environmentName` | The gathering environment. |
-| `realmIds` | The ids of the realms the character was in when the attempt was made, or when a timed attempt began, wherever the party is when it finishes. `[]` means no realm, or realms are off for the crafting system. `null` means Fabricate cannot tell, as for a timed attempt that began before the field existed. `realmIds` leaves out a secret realm the initiating player has not discovered, as their gathering view does. |
+| `realmIds` | The ids of the realms the character was in when the attempt was made, or when a timed attempt began, wherever the party is when it finishes. `realmIds` leaves out a secret realm the initiating player has not discovered, as their gathering view does, so `[]` means no realm, only such realms, or realms off for the crafting system. `null` means Fabricate cannot tell, as for a timed attempt that began before the field existed or a realm reading that failed. |
 | `taskId`, `taskName` | The resolved task. |
-| `blind` | `true` when the environment is blind, whoever is viewing, so a redacted payload carries it too, and for a timed attempt it reads the environment when the attempt finishes, as the redaction does. |
+| `blind` | `true` when the environment is blind, whoever is viewing, so a redacted payload carries it too, and a timed attempt is blind when its environment is blind as it finishes or when a player started it blind, which its run records in place of the task. |
 | `runId`, `runStatus` | The persisted gathering run. |
 | `riskLevel`, `conditions` | Risk and the weather/time-of-day snapshot (`null` for non-rich tasks). |
 | `gatheredItems` | `[{ actorUuid, itemUuid, componentId, quantity }]` created on success. `componentId` is `null` when the resolution does not expose it. |

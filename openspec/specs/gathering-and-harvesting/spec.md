@@ -2127,10 +2127,12 @@ It complements `Integrations` (`openspec/specs/integrations/spec.md`), which gov
 3. The completion payload is a cloned, JSON-serializable object carrying a `schemaVersion`, the `status` (`succeeded` | `failed`), the resolution origin (`initiatedBy`: `immediate` | `timed`), the world time, stable identifiers and display names for the actor, crafting system, environment, and task, the run id and status, the risk level and condition snapshot, the gathered items, the used tools, the triggered events, and the normalized check result.
 It also carries `realmIds`, the ids of the realms the character was in when the attempt was made, read from the same current-realm resolution and viewer disclosure that location eligibility uses.
 A timed attempt records them on its run when it begins, so the payload names where it began, wherever the party is when it matures.
-`realmIds` is `[]` when the character was in no realm or realms are off for the crafting system, and `null` for a stored run recorded without it, which loads unchanged.
 A secret realm the initiating viewer has not discovered is left out, as it is from that viewer's gathering view, and adding the field leaves `schemaVersion` at `1`.
+`realmIds` is `[]` when the character was in no realm, only in such hidden realms, or realms are off for the crafting system, so an empty list never hints at a secret.
+It is `null` for a stored run recorded without it, which loads unchanged, and when the realm reading throws, which never fails the attempt.
+A matured run does not read the realms again.
 It also carries `blind`, `true` when the attempt's environment is blind whoever is viewing, the redacted payload of requirement 6 included.
-For a timed attempt `blind` reads the environment when the attempt finishes, as the redaction does, because a run does not record whether its environment was blind.
+A timed attempt is blind when its environment is blind as it finishes, or when its run carries the `blind:` task marker of a player's blind start, and a player's payload for such a run is redacted as requirement 6 describes.
 4. Fabricate fires `fabricate.gathering.eventTriggered` once per triggered encounter, with the event and the shared attempt context (actor, crafting system, environment, task, run, status) so a subscriber reacting to a single encounter has full context.
 5. Publication is always-on (no setting gates it), mirroring Foundry's own document hooks, and is harmless when no subscriber is registered.
 6. Published hook payloads respect blind-task redaction: for an opaque blind attempt (a non-GM viewer of a blind task) the completion payload omits the task identity, `realmIds`, gathered items, used tools, events, and check result, and no per-encounter hook is fired.
