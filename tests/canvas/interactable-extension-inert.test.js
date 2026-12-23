@@ -1,6 +1,6 @@
 /**
  * An Extension Interactable is inert until a kind can drive it: no prompt, no socket activation,
- * no GM grant, no Manage or Config row, no marker write, no re-source and no node pool.
+ * no GM grant, no marker write, no re-source and no node pool. Manage and Config show its row.
  */
 
 import assert from 'node:assert/strict';
@@ -125,10 +125,14 @@ test('the GM re-check denies an extension row as a type mismatch before any othe
   assert.equal(emitted[0].reason, 'TYPE_MISMATCH');
 });
 
-test('Manage lists no extension row and Config summarizes none', () => {
+test('Manage lists an extension row and Config summarizes it by its entry id', () => {
   const behavior = placedBehavior({ system: extensionSystem() });
-  assert.equal(buildInteractableRow(behavior, {}), null);
-  assert.equal(summarizeInteractable(behavior), null);
+  assert.equal(buildInteractableRow(behavior, {}).interactableType, 'extension');
+  const view = summarizeInteractable(behavior, { resolveVisual: () => null });
+  assert.equal(
+    `${view.interactableType}|${view.referenceId}`,
+    `extension|${view.extension.entryId}`
+  );
   assert.equal(buildInteractableRow(placedBehavior(), {}).interactableType, 'tool');
 });
 
