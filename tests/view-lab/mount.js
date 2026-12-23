@@ -794,6 +794,8 @@ async function afterLoaded(module) {
  */
 const LAB_SPECIMENS = Object.freeze({
   'bulk-edit-panel-shell': () => import('./fixtures/BulkEditPanelShellStates.svelte'),
+  // Gathering settings' resolution mode section, in the state its `modeState` query names.
+  'gathering-resolution-mode': () => import('./fixtures/GatheringResolutionModeStates.svelte'),
   // The published tier track, mounted through the seam a companion calls.
   'published-tier-track': () => import('./fixtures/PublishedTierTrack.svelte'),
   'published-tier-track-bar': () => import('./fixtures/PublishedTierTrackBar.svelte'),

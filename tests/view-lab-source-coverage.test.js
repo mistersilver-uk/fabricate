@@ -9,7 +9,11 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { BROAD_SIGNAL_PATTERN, VIEW_LAB_CASES, normalizePath } from '../scripts/lib/viewLabCases.js';
+import {
+  BROAD_SIGNAL_PATTERN,
+  VIEW_LAB_CASES,
+  normalizePath,
+} from '../scripts/lib/viewLabCases.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -42,7 +46,10 @@ const UNCLAIMED_BY_DESIGN = Object.freeze([
 ]);
 
 /** Components a case may match even though no mounted window renders them. */
-const EXPECTED_OUTSIDE_CLOSURE = new Set([]);
+const EXPECTED_OUTSIDE_CLOSURE = new Set([
+  // Mounted only by its View Lab specimen until Gathering settings hosts it.
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringResolutionModeSection.svelte',
+]);
 
 const tracked = new Set(
   execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })

@@ -118,6 +118,12 @@ manager-published-ordered-fields-specimen
 manager-published-choice-groups-specimen
 manager-published-validation-surface-specimen
 manager-published-armed-danger-row-specimen
+manager-gathering-mode-cards
+manager-gathering-mode-simple-current
+manager-gathering-mode-change-routed
+manager-gathering-mode-change-to-simple
+manager-gathering-mode-change-check-off-warning
+manager-gathering-mode-change-narrow
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple

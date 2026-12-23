@@ -416,6 +416,7 @@ const labHarnessSource = [
   'tests/view-lab/mount.js',
   'tests/view-lab/labCompanionRoll.js',
   'tests/view-lab/labCompanionTrail.js',
+  'tests/view-lab/fixtures/GatheringResolutionModeStates.svelte',
   'tests/view-lab/fixtures/PublishedSelectionCheckbox.svelte',
   'tests/view-lab/fixtures/PublishedCheckboxRows.svelte',
   'tests/view-lab/fixtures/PublishedToggleCardTones.svelte',
