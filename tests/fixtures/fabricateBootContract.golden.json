@@ -2034,6 +2034,7 @@
   "readySequence": [
     "craftingSystemManager.initialize",
     "gatheringEnvironmentStore.load",
+    "socket.on:module.fabricate",
     "craftingRuns.processWorldTime",
     "callAll:fabricate.ready"
   ],

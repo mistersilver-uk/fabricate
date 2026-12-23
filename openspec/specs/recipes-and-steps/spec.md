@@ -221,6 +221,7 @@ An actively counting-down stage without a player check may retain a world-time c
 Automatic execution uses the same guarded operation as manual execution and stops without spending when the stage requires material, choice, currency, essence, Tool or player-check input, or validation fails.
 Selecting materials in advance does not authorize automatic material spending; eligible no-input stages alone may complete automatically.
 The preference survives that blocker; world-time jumps cannot bypass a check or execute a stage twice.
+A client's startup catch-up MUST NOT request an automatic execution before that client can receive the authority's reply.
 - Pausing freezes remaining world time and retains choices; resuming reanchors readiness.
 Paused runs cannot advance manually or through world-time processing, but may be cancelled.
 - Pausing never refunds: the run keeps both the time it has run and the choices it has made.

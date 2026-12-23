@@ -424,6 +424,12 @@ async function measureBootContract({ init, ready, loadModule }) {
 
   const callAllLog = [];
   const originalCallAll = hooks.callAll;
+  const { socket } = globalThis.game;
+  const listen = socket.on;
+  socket.on = (event, handler) => {
+    readyRecorders.readySequence.push(`socket.on:${event}`);
+    listen(event, handler);
+  };
   hooks.callAll = function callAll(name, ...rest) {
     callAllLog.push({ name, registrationsBefore: hooks.registrations.size });
     if (name === 'fabricate.ready') readyRecorders.readySequence.push('callAll:fabricate.ready');
@@ -677,7 +683,11 @@ test('the boot contract golden is not vacuous', () => {
   );
   assert.equal(golden.publicHookNames.length, 14);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
-  assert.equal(golden.readySequence.at(-1), 'callAll:fabricate.ready');
+  assert.deepEqual(
+    golden.readySequence.slice(-3),
+    ['socket.on:module.fabricate', 'craftingRuns.processWorldTime', 'callAll:fabricate.ready'],
+    'a client listens before its catch-up asks the GM, and announces ready after it'
+  );
   assert.deepEqual(
     Object.values(golden.gmGates)
       .flatMap((row) => Object.values(row))
