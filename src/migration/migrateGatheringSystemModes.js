@@ -8,7 +8,7 @@ import { withGatheringSystemMode } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringResultGroups } from '../systems/gatheringResultGroups.js';
 import { isGatheringSystemMode, legacyTaskMode } from '../systems/gatheringTaskModes.js';
 import { isAllOfAlternative, isChoiceGroup } from '../utils/choiceGroupShape.js';
-import { isPlainObject, stringOrNull } from '../utils/scalars.js';
+import { isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
 
 /** Tie order, first wins; a `straight` win stores `simple` with the check off. */
 const TIE_ORDER = Object.freeze(['d100', 'routed', 'progressive', 'straight']);
@@ -17,7 +17,6 @@ export const GATHERING_MODE_SWITCH_OFF_REASONS = Object.freeze([
   'otherMode',
   'limitedRewards',
   'gatheringModifier',
-  'environmentDropRate',
   'choiceGroup',
   'unsupportedResult',
   'emptyResults',
@@ -44,12 +43,23 @@ export function electGatheringMode(tasks) {
   };
 }
 
-/** Whether the system awards every drop that hits: its rules when the slice stores a rules
- * object, else the task's own legacy selection, as composition resolves an attempt's rules. */
-function awardsAllDrops(slice, task) {
-  return isPlainObject(slice.rules)
-    ? slice.rules.rewardSelectionMode === 'allDrops'
-    : task.itemSelectionMode === 'allDrops';
+/** The id composition gives a library task: its own trimmed id, else one derived from its name. */
+function composedTaskId(task) {
+  return stringOrNull(task.id) ?? `task-${normalizeTag(task.name) || 'gather'}`;
+}
+
+/** Whether every one of `rowCount` rows that all hit is awarded under the reward rule an attempt
+ * resolves: the slice's rules object when stored, else the task's own legacy selection. */
+function awardsEveryRow(slice, task, rowCount) {
+  const rules = isPlainObject(slice.rules) ? slice.rules : null;
+  const mode = rules ? rules.rewardSelectionMode : task.itemSelectionMode;
+  if (mode === 'allDrops') return true;
+  if (rules && mode === 'limitedDrops') {
+    // The engine floors the limit; against a whole row count flooring changes nothing.
+    const limit = Number(rules.rewardLimit);
+    return (Number.isFinite(limit) && limit >= 1 ? limit : 1) >= rowCount;
+  }
+  return rowCount === 1;
 }
 
 /** The modifier a d100 roll adds: a provider object's finite `value`, else nothing. */
@@ -60,48 +70,33 @@ function effectiveGatheringModifier(task) {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** A stored drop-rate adjustment as composition applies it: a non-zero integer from -100 to 100. */
-function appliedAdjustment(value) {
-  const number = Number(value);
-  return Number.isInteger(number) && Math.abs(number) <= 100 ? number : 0;
-}
-
-/** Per task id: every stored adjustment key in any environment, and whether an environment of
- * `systemId` holds an enabled non-zero adjustment for it. */
-function indexAdjustments(environments, systemId) {
+/** Per task-map key, every row key a stored adjustment could apply to, trimmed as composition
+ * trims it; blank keys match no row. */
+function indexAdjustmentKeys(environments) {
   const index = new Map();
   for (const environment of Array.isArray(environments) ? environments : []) {
     const maps = environment?.taskDropRateAdjustments;
     if (!isPlainObject(maps)) continue;
-    const ownSystem = String(environment.craftingSystemId ?? '') === systemId;
-    const enabledMap = isPlainObject(environment.taskDropRateAdjustmentsEnabled)
-      ? environment.taskDropRateAdjustmentsEnabled
-      : {};
-    for (const [taskId, rows] of Object.entries(maps)) {
+    for (const [taskKey, rows] of Object.entries(maps)) {
       if (!isPlainObject(rows)) continue;
-      const entry = index.get(taskId) ?? { keys: new Set(), blocking: false };
-      index.set(taskId, entry);
-      for (const [rowId, value] of Object.entries(rows)) {
-        entry.keys.add(rowId).add(rowId.trim());
-        if (ownSystem && enabledMap[taskId] !== false && rowId.trim() && appliedAdjustment(value)) {
-          entry.blocking = true;
-        }
-      }
+      const keys = index.get(taskKey) ?? new Set();
+      index.set(taskKey, keys);
+      for (const rowKey of Object.keys(rows)) if (rowKey.trim()) keys.add(rowKey.trim());
     }
   }
   return index;
 }
 
-/** Whether a normalized result is one a drop row holds: a plain component leaf with an integer
- * amount of at least one and nothing a row cannot carry. */
+/** Whether a normalized result awards through a drop row exactly as through a result: a component
+ * leaf naming a component or item, with an integer amount of at least one and nothing a row cannot
+ * carry. A stray `unit` is ignored, as the award ignores it. */
 function fitsDropRow(result) {
   return (
     (result.kind ?? 'component') === 'component' &&
-    Boolean(stringOrNull(result.componentId)) &&
-    typeof result.quantity === 'number' &&
+    Boolean(stringOrNull(result.componentId) ?? stringOrNull(result.itemUuid)) &&
     Number.isInteger(result.quantity) &&
     result.quantity >= 1 &&
-    ['quantityFormula', 'propertyMacroUuid', 'disclosure', 'unit', 'recipeId'].every(
+    ['quantityFormula', 'propertyMacroUuid', 'disclosure', 'recipeId'].every(
       (key) => result[key] == null
     )
   );
@@ -123,24 +118,25 @@ function convertibleResults(task) {
   return { raw, normalized };
 }
 
-/** Why a `straight` task in a d100 system cannot award the same items, or its results. */
-function conversionPlan(task, slice, adjustments) {
-  if (!awardsAllDrops(slice, task)) return { reason: 'limitedRewards' };
-  if (effectiveGatheringModifier(task) !== 0) return { reason: 'gatheringModifier' };
-  if (adjustments.get(stringOrNull(task.id) ?? '')?.blocking)
-    return { reason: 'environmentDropRate' };
-  return convertibleResults(task);
+/** The results of a `straight` task in a d100 system that awards them unchanged at zero typed
+ * bonus, or why it would not: only a negative modifier can make a 100% row miss. */
+function conversionPlan(task, slice) {
+  const plan = convertibleResults(task);
+  if (plan.reason) return plan;
+  if (!awardsEveryRow(slice, task, plan.raw.length)) return { reason: 'limitedRewards' };
+  if (effectiveGatheringModifier(task) < 0) return { reason: 'gatheringModifier' };
+  return plan;
 }
 
 /** Row ids namespaced from the task and each result (its position when the id is missing or
  * repeated), suffixed until clear of kept rows, stored adjustment keys and each other. */
-function convertedRowIds(taskKey, rawResults, taken) {
+function convertedRowIds(taskId, rawResults, taken) {
   const seen = new Set();
   return rawResults.map((result, index) => {
     const own = stringOrNull(result?.id);
     const part = own && !seen.has(own) ? own : String(index + 1);
     if (own) seen.add(own);
-    const base = `${taskKey}-drop-${part}`;
+    const base = `${taskId}-drop-${part}`;
     let id = base;
     for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${suffix}`;
     taken.add(id);
@@ -148,17 +144,19 @@ function convertedRowIds(taskKey, rawResults, taken) {
   });
 }
 
-function convertTask(task, taskKey, { raw, normalized }, adjustments) {
-  const leftovers = Array.isArray(task.dropRows ?? task.itemDrops)
-    ? (task.dropRows ?? task.itemDrops)
-    : [];
-  const taken = new Set(adjustments.get(stringOrNull(task.id) ?? '')?.keys);
-  for (const row of leftovers) if (stringOrNull(row?.id)) taken.add(String(row.id));
-  const ids = convertedRowIds(taskKey, raw, taken);
+/** The converted task: one 100% row per result, then its earlier rows kept but switched off; a
+ * legacy `itemDrops` source is folded into `dropRows`. */
+function convertTask(task, taskId, { raw, normalized }, adjustmentKeys) {
+  const fromAlias = task.dropRows == null && Array.isArray(task.itemDrops);
+  const source = fromAlias ? task.itemDrops : task.dropRows;
+  const leftovers = Array.isArray(source) ? source : [];
+  const taken = new Set(adjustmentKeys.get(taskId));
+  for (const row of leftovers) if (stringOrNull(row?.id)) taken.add(stringOrNull(row.id));
+  const ids = convertedRowIds(taskId, raw, taken);
   const rows = normalized.map((result, index) => ({
     id: ids[index],
     name: result.label ?? '',
-    componentId: result.componentId,
+    componentId: result.componentId ?? '',
     itemUuid: result.itemUuid ?? '',
     quantity: result.quantity,
     dropRate: 100,
@@ -168,25 +166,28 @@ function convertTask(task, taskKey, { raw, normalized }, adjustments) {
   }));
   const live = (row) => isPlainObject(row) && row.enabled !== false;
   const kept = leftovers.map((row) => (live(row) ? { ...row, enabled: false } : row));
+  const { itemDrops: _alias, ...rest } = task;
   return {
-    task: { ...task, dropRows: [...rows, ...kept] },
+    task: { ...(fromAlias ? rest : task), dropRows: [...rows, ...kept] },
     leftoverRows: leftovers.filter(live).length,
   };
 }
 
 /** One task under the elected mode: kept, converted or switched off, without its own mode. */
-function electTask(task, position, context) {
+function electTask(task, context) {
   const { resolutionMode: _authored, ...stripped } = task;
   const mode = legacyTaskMode(task);
   const legacyElected = context.mode === 'simple' ? 'straight' : context.mode;
   if (mode === legacyElected) return { task: stripped };
   const plan =
     mode === 'straight' && legacyElected === 'd100'
-      ? conversionPlan(task, context.slice, context.adjustments())
+      ? conversionPlan(task, context.slice)
       : { reason: 'otherMode' };
+  const taskId = composedTaskId(task);
   const named = {
-    taskId: stringOrNull(task.id),
-    taskName: stringOrNull(task.name) ?? stringOrNull(task.id),
+    taskId,
+    taskName: stringOrNull(task.name) ?? taskId,
+    wasEnabled: task.enabled !== false && !isPlainObject(task.modeSwitchOff),
   };
   if (plan.reason) {
     const modeSwitchOff = { mode, reason: plan.reason };
@@ -195,14 +196,8 @@ function electTask(task, position, context) {
       switchedOff: { ...named, ...modeSwitchOff },
     };
   }
-  const taskKey = stringOrNull(task.id) ?? String(position + 1);
-  const { task: converted, leftoverRows } = convertTask(
-    stripped,
-    taskKey,
-    plan,
-    context.adjustments()
-  );
-  return { task: converted, converted: { ...named, leftoverRows } };
+  const converted = convertTask(stripped, taskId, plan, context.adjustmentKeys());
+  return { task: converted.task, converted: { ...named, leftoverRows: converted.leftoverRows } };
 }
 
 /**
@@ -216,17 +211,17 @@ export function applyGatheringModeElection({ system, slice = null, environments 
   const { mode, counts, tie } = electGatheringMode(tasks);
   const systemId = String(system?.id ?? '');
   const owner = { systemId, systemName: stringOrNull(system?.name) ?? systemId };
-  let adjustments = null;
+  let adjustmentKeys = null;
   const context = {
     mode,
     slice: base,
-    adjustments: () => (adjustments ??= indexAdjustments(environments, systemId)),
+    adjustmentKeys: () => (adjustmentKeys ??= indexAdjustmentKeys(environments)),
   };
   const report = emptyReport();
   const electedTasks = Array.isArray(tasks)
-    ? tasks.map((task, position) => {
+    ? tasks.map((task) => {
         if (!isPlainObject(task)) return task;
-        const result = electTask(task, position, context);
+        const result = electTask(task, context);
         if (result.converted) report.converted.push({ ...owner, ...result.converted });
         if (result.switchedOff) report.switchedOff.push({ ...owner, ...result.switchedOff });
         return result.task;
@@ -272,7 +267,7 @@ export function migrateGatheringSystemModes(data) {
   const nextSlices = { ...slices };
   let changed = false;
   const nextSystems = systems.map((system) => {
-    const id = isPlainObject(system) ? stringOrNull(system.id) : null;
+    const id = isPlainObject(system) && system.id ? String(system.id) : null;
     if (!id) return system;
     const slice = Object.hasOwn(slices, id) ? slices[id] : null;
     const elected = applyGatheringModeElection({ system, slice, environments: data.environments });

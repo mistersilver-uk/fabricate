@@ -19,24 +19,37 @@ import { localized } from './helpers/localizedCopy.js';
 const PREFIX = 'FABRICATE.Migration.GatheringSystemModes';
 const noLocalizer = () => undefined;
 const owner = { systemId: 's', systemName: 'Quarry & <Co>' };
-const system = { ...owner, mode: 'd100', checkEnabled: true, tie: true, counts: {} };
-const converted = (index, leftoverRows = 0) => ({
+const system = { ...owner, mode: 'd100', checkEnabled: true, tie: true, counts: { d100: 2 } };
+const empty = { systemId: 'z', systemName: 'Empty', mode: 'd100', tie: false, counts: { d100: 0 } };
+const converted = (index, leftoverRows = 0, wasEnabled = true) => ({
   ...owner,
   taskId: `c${index}`,
   taskName: `<i>Dig ${index}</i>`,
+  wasEnabled,
   leftoverRows,
 });
 const switchedOff = (reason, mode = 'routed') => ({
   ...owner,
   taskId: reason,
   taskName: `Task ${reason}`,
+  wasEnabled: true,
   mode,
   reason,
 });
-const report = (fields = {}) => ({ systems: [system], converted: [], switchedOff: [], ...fields });
+const report = (fields = {}) => ({
+  systems: [system, empty],
+  converted: [],
+  switchedOff: [],
+  ...fields,
+});
+const inactive = (entry) => ({ ...entry, wasEnabled: false });
 
-test('the notice is silent when no task changed, and total on junk', () => {
-  for (const input of [report(), null, {}, { converted: 'junk', switchedOff: 7 }]) {
+test('the notice is silent when no active task changed, and total on junk', () => {
+  const offOnly = report({
+    converted: [converted(1, 0, false)],
+    switchedOff: [inactive(switchedOff('x'))],
+  });
+  for (const input of [report(), offOnly, null, {}, { converted: 'junk', switchedOff: 7 }]) {
     const notice = buildGatheringModeElectionNotice(input, noLocalizer);
     assert.deepEqual([notice.message, notice.detail], ['', ''], JSON.stringify(input));
   }
@@ -46,18 +59,27 @@ test('a switched-off task warns; conversions alone inform', () => {
   const cases = [
     [report({ converted: [converted(1)] }), 'info'],
     [report({ switchedOff: [switchedOff('otherMode')] }), 'warn'],
+    [report({ converted: [converted(1)], switchedOff: [inactive(switchedOff('x'))] }), 'info'],
     [report({ converted: [converted(1)], switchedOff: [switchedOff('emptyResults')] }), 'warn'],
   ];
   for (const [input, severity] of cases) {
-    const notice = buildGatheringModeElectionNotice(input, noLocalizer);
+    const notice = buildGatheringModeElectionNotice(input, localized);
     assert.equal(notice.severity, severity);
     assert.ok(notice.message.length > 0);
+    const systems = localized(`${PREFIX}.SystemsDetail`, {
+      count: 1,
+      names: localized(`${PREFIX}.SystemEntryTie`, {
+        system: escapeHtml(owner.systemName),
+        mode: localized(`${PREFIX}.Mode.d100`),
+      }),
+    });
+    assert.equal(notice.detail.split('\n').at(-1), systems);
   }
 });
 
 test('the toast counts, and the detail names each task escaped with its plain reason', () => {
   const input = report({
-    converted: [converted(1, 2), converted(2)],
+    converted: [converted(1, 2), converted(2), converted(3, 0, false)],
     switchedOff: [switchedOff('limitedRewards'), switchedOff('otherMode', 'progressive')],
   });
   const notice = buildGatheringModeElectionNotice(input, localized);
@@ -68,6 +90,11 @@ test('the toast counts, and the detail names each task escaped with its plain re
     localized(`${PREFIX}.SwitchedOffEntry`, { task: escapeHtml(entry.taskName), system, reason });
   assert.ok(notice.message.includes(localized(`${PREFIX}.SwitchedOff`, { count: 2 })));
   assert.ok(notice.message.includes(localized(`${PREFIX}.Converted`, { count: 2 })));
+  const off3 = input.converted[2];
+  const asleep = localized(`${PREFIX}.TaskEntryInactive`, {
+    task: escapeHtml(off3.taskName),
+    system,
+  });
   assert.ok(!notice.message.includes(system));
   const [one, two] = input.converted;
   const [limited, other] = input.switchedOff;
@@ -85,7 +112,10 @@ test('the toast counts, and the detail names each task escaped with its plain re
         ),
       ].join(', '),
     }),
-    localized(`${PREFIX}.ConvertedDetail`, { count: 2, names: [task(one), task(two)].join(', ') }),
+    localized(`${PREFIX}.ConvertedDetail`, {
+      count: 3,
+      names: [task(one), task(two), asleep].join(', '),
+    }),
     localized(`${PREFIX}.LeftoverRowsDetail`, { count: 1, names: task(one) }),
     localized(`${PREFIX}.SystemsDetail`, {
       count: 1,
@@ -143,11 +173,14 @@ test('every key exists in lang/en.json and composes the same notice as the fallb
     switchedOff: [
       ...migrated.switchedOff,
       ...GATHERING_MODE_SWITCH_OFF_REASONS.map((reason) => switchedOff(reason)),
+      inactive(switchedOff('notAReason', 'notAMode')),
     ],
+    converted: [...migrated.converted, converted(9, 0, false)],
   };
   const shipped = buildGatheringModeElectionNotice(input, recording);
   assert.deepEqual(shipped, buildGatheringModeElectionNotice(input, noLocalizer));
   for (const key of requested) assert.equal(typeof lookup(key), 'string', key);
+  assert.ok(!requested.has(`${PREFIX}.Reason.notAReason`));
   for (const reason of GATHERING_MODE_SWITCH_OFF_REASONS)
     assert.ok(requested.has(`${PREFIX}.Reason.${reason}`));
   assert.ok(migrated.converted.length === 1 && migrated.switchedOff.length === 3);

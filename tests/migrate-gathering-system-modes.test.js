@@ -123,14 +123,39 @@ test('a world without a gathering setting gains one slice per system', () => {
   });
 });
 
-test('a slice holding a valid mode, an orphan slice and an id-less system are left alone', () => {
-  const data = world([['kept', { resolutionMode: 'routed', tasks: [task('x', 'd100')] }]]);
+test('the world write changes only the elected slice and system, keeping every sibling', () => {
+  const malformed = [null, 'str', { name: 'No id' }, { id: '' }];
+  const elected = {
+    tasks: [task('a', 'routed')],
+    events: [{ id: 'ev' }],
+    vocabularies: { b: [1] },
+  };
+  const data = world([
+    ['e', elected],
+    ['kept', { resolutionMode: 'routed', tasks: [task('x', 'd100')] }],
+  ]);
+  data.systems.push(...malformed);
+  Object.assign(data.gatheringConfig, { vocabularies: { biomes: ['x'] }, conditions: { w: 1 } });
   data.gatheringConfig.systems.orphan = { tasks: [task('o', 'routed')], economy: { a: 1 } };
-  data.systems.push({ name: 'No id' }, null);
-  const { data: migrated, changes, report } = migrate(data);
-  assert.deepEqual(changes, {});
-  assert.deepEqual(migrated, data);
-  assert.deepEqual(report, { systems: [], converted: [], switchedOff: [] });
+  const { data: migrated, report } = migrate(data);
+  const { e: written, ...otherSlices } = migrated.gatheringConfig.systems;
+  const { e: _before, ...beforeSlices } = data.gatheringConfig.systems;
+  assert.deepEqual(otherSlices, beforeSlices);
+  assert.deepEqual(
+    { ...migrated.gatheringConfig, systems: {} },
+    { ...data.gatheringConfig, systems: {} }
+  );
+  assert.deepEqual(migrated.systems.slice(1), data.systems.slice(1));
+  assert.deepEqual(
+    { ...written, tasks: elected.tasks, resolutionMode: undefined },
+    { ...elected, resolutionMode: undefined }
+  );
+  assert.deepEqual(
+    report.systems.map((entry) => entry.systemId),
+    ['e']
+  );
+  const again = migrate(migrated);
+  assert.deepEqual([again.changes, again.data], [{}, migrated]);
 });
 
 test('elected systems lose the economy mode and every task mode; authored data stays', () => {
@@ -178,7 +203,7 @@ test('a straight task in a d100 system becomes one 100% drop row per result', ()
       dropRow('x-drop-r2', { componentId: 'gem', itemUuid: 'Item.gem', quantity: 1 }),
     ],
   });
-  assert.deepEqual(report.converted, [{ ...named('x'), leftoverRows: 0 }]);
+  assert.deepEqual(report.converted, [{ ...named('x', false), leftoverRows: 0 }]);
   assert.deepEqual(report.switchedOff, []);
 });
 
@@ -210,71 +235,79 @@ test('leftover drop rows are kept switched off, and the report counts them', () 
   ]);
   assert.equal(dropRows[0].enabled, true);
   assert.equal(report.converted[0].leftoverRows, 2);
+  const aliased = taskOf(migrate(d100System([x({ itemDrops: leftovers })])).data, 's', 'x');
+  assert.deepEqual([aliased.itemDrops, aliased.dropRows.slice(1)], [undefined, dropRows.slice(1)]);
 });
 
 test('row ids are deterministic and avoid kept rows, adjustment keys and repeats', () => {
-  const rows = [
-    { id: 'r', componentId: 'ore' },
-    { id: 'r', componentId: 'ore' },
-    { componentId: 'gem' },
-    { id: 'kept', componentId: 'gem' },
-    { id: 'adj', componentId: 'gem' },
-  ];
-  const data = d100System([straight('x', { dropRows: [{ id: 'x-drop-kept' }] }, rows)]);
+  const ids = ['r', 'r', undefined, '  ', 'kept', 'adj', 'pad'];
+  const rows = ids.map((id) => ore(id === undefined ? {} : { id }));
+  const data = d100System([straight('x', { dropRows: [{ id: ' x-drop-kept ' }] }, rows)]);
   data.environments = [
-    { craftingSystemId: 'other', taskDropRateAdjustments: { x: { 'x-drop-adj': 2 } } },
+    { craftingSystemId: 'other', taskDropRateAdjustments: { x: { ' x-drop-adj ': 2, ' ': 1 } } },
+    { craftingSystemId: 's', taskDropRateAdjustments: { ' x': { 'x-drop-pad': 3 } } },
   ];
-  const ids = (input) => taskOf(migrate(input).data, 's', 'x').dropRows.map((row) => row.id);
-  const converted = ['x-drop-r', 'x-drop-2', 'x-drop-3', 'x-drop-kept-2', 'x-drop-adj-2'];
-  assert.deepEqual(ids(data), [...converted, 'x-drop-kept']);
-  assert.deepEqual(ids(data), ids(structuredClone(data)));
+  const rowIds = (input) => taskOf(migrate(input).data, 's', 'x').dropRows.map((row) => row.id);
+  const expected = ['r', '2', '3', '4', 'kept-2', 'adj-2', 'pad'].map((id) => `x-drop-${id}`);
+  assert.deepEqual(rowIds(data), [...expected, ' x-drop-kept ']);
+  assert.deepEqual(rowIds(data), rowIds(structuredClone(data)));
+  const unnamed = { resolutionMode: 'straight', resultGroups: [{ results: [ore()] }] };
+  const derived = sliceOf(migrate(d100System([unnamed])).data, 's').tasks[2].dropRows[0].id;
+  assert.equal(derived, 'task-gather-drop-1');
 });
 
-const named = (id) => ({
+const named = (id, wasEnabled = true) => ({
   systemId: 's',
   systemName: 'System s',
   taskId: id,
   taskName: `Task ${id}`,
+  wasEnabled,
 });
 
-const x = (fields = {}) => straight('x', fields);
-const one = (result) => straight('x', {}, [result]);
-const rules = (rewardSelectionMode) => ({ rules: { rewardSelectionMode, rewardLimit: 9 } });
-const LEGACY = { rules: undefined };
 const ore = (fields = {}) => ({ componentId: 'ore', ...fields });
+const x = (fields = {}) => straight('x', fields);
+const two = (fields = {}) => straight('x', fields, [ore({ id: 'r1' }), ore({ id: 'r2' })]);
+const one = (result) => straight('x', {}, [result]);
+const rules = (rewardSelectionMode, ...limit) => ({
+  rules: { rewardSelectionMode, ...(limit.length > 0 && { rewardLimit: limit[0] }) },
+});
+const LEGACY = { rules: undefined };
+const adjust = (craftingSystemId, value) => ({
+  craftingSystemId,
+  taskDropRateAdjustments: { x: { r: value } },
+});
 
-function adjust(craftingSystemId, value, { enabled, taskId = 'x' } = {}) {
-  return {
-    craftingSystemId,
-    taskDropRateAdjustments: { [taskId]: { r: value } },
-    ...(enabled !== undefined && { taskDropRateAdjustmentsEnabled: { x: enabled } }),
-  };
-}
-
-/** `[label, reason or null when it converts, candidate, slice fields, environments]`. */
+/** `[label, reason or null when it converts, candidate, slice fields]`. */
 const SWITCH_OFF_CASES = [
-  ['all drops', null, x()],
-  ['highest ranked drop', 'limitedRewards', x(), rules('highestRankedDrop')],
-  ['limited drops', 'limitedRewards', x(), rules('limitedDrops')],
-  ['unknown rule', 'limitedRewards', x(), rules('bogus')],
-  ['legacy task all drops', null, x({ itemSelectionMode: 'allDrops' }), LEGACY],
-  ['legacy rules list', null, x({ itemSelectionMode: 'allDrops' }), { rules: [] }],
-  ['legacy task highest', 'limitedRewards', x({ itemSelectionMode: 'highestRankedDrop' }), LEGACY],
-  ['legacy task absent', 'limitedRewards', x(), LEGACY],
-  ['modifier', 'gatheringModifier', x({ gatheringModifier: { value: 2 } })],
+  ['all drops', null, two()],
+  ['highest ranked, one row', null, x(), rules('highestRankedDrop')],
+  ['highest ranked, two rows', 'limitedRewards', two(), rules('highestRankedDrop')],
+  ['limit covers the rows', null, two(), rules('limitedDrops', 9)],
+  ['limit as text', null, two(), rules('limitedDrops', '2')],
+  ['limit below the rows', 'limitedRewards', two(), rules('limitedDrops', 1)],
+  ['fractional limit', 'limitedRewards', two(), rules('limitedDrops', 1.9)],
+  ['absent limit is one', 'limitedRewards', two(), rules('limitedDrops')],
+  ['unknown rule, one row', null, x(), rules('bogus')],
+  ['unknown rule, two rows', 'limitedRewards', two(), rules('bogus')],
+  ['legacy all drops', null, two({ itemSelectionMode: 'allDrops' }), LEGACY],
+  ['legacy rules list', null, two({ itemSelectionMode: 'allDrops' }), { rules: [] }],
+  ['legacy highest', 'limitedRewards', two({ itemSelectionMode: 'highestRankedDrop' }), LEGACY],
+  [
+    'legacy limited is highest',
+    'limitedRewards',
+    two({ itemSelectionMode: 'limitedDrops' }),
+    LEGACY,
+  ],
+  ['legacy absent, one row', null, x(), LEGACY],
   ['modifier negative', 'gatheringModifier', x({ gatheringModifier: { value: -1 } })],
-  ['modifier string', 'gatheringModifier', x({ gatheringModifier: { value: '3' } })],
-  ['legacy modifier alias', 'gatheringModifier', x({ modifier: { value: 1 } })],
+  ['modifier negative text', 'gatheringModifier', x({ gatheringModifier: { value: '-3' } })],
+  ['legacy modifier alias', 'gatheringModifier', x({ modifier: { value: -1 } })],
+  ['modifier positive', null, x({ gatheringModifier: { value: 2 } })],
   ['modifier zero', null, x({ gatheringModifier: { value: 0 } })],
-  ['modifier formula only', null, x({ gatheringModifier: { formula: '5', macroUuid: 'M' } })],
-  ['modifier bare number', null, x({ gatheringModifier: 4 })],
-  ['adjustment enabled', 'environmentDropRate', x(), {}, [adjust('s', 10)]],
-  ['adjustment string', 'environmentDropRate', x(), {}, [adjust('s', '-10')]],
-  ['adjustment disabled', null, x(), {}, [adjust('s', 10, { enabled: false })]],
-  ['adjustment zero', null, x(), {}, [adjust('s', 0)]],
-  ['adjustment out of range', null, x(), {}, [adjust('s', 150)]],
-  ['adjustment other system', null, x(), {}, [adjust('other', 10)]],
-  ['adjustment other task', null, x(), {}, [adjust('s', 10, { taskId: 'y' })]],
+  ['modifier formula only', null, x({ gatheringModifier: { formula: '-5', macroUuid: 'M' } })],
+  ['modifier bare number', null, x({ gatheringModifier: -4 })],
+  ['item only', null, one({ itemUuid: 'Item.herb', quantity: 3 })],
+  ['stray unit', null, one(ore({ unit: 'kg' }))],
   ['no result sets', 'emptyResults', task('x', 'straight')],
   ['empty result set', 'emptyResults', straight('x', {}, [])],
   ['malformed result set', 'emptyResults', task('x', 'straight', { resultGroups: [null] })],
@@ -282,7 +315,7 @@ const SWITCH_OFF_CASES = [
   ['choice group', 'choiceGroup', one({ id: 'c', alternatives: [ore(), ore()] })],
   ['currency', 'unsupportedResult', one({ kind: 'currency', unit: 'gp', quantity: 2 })],
   ['knowledge', 'unsupportedResult', one({ kind: 'knowledge', recipeId: 'rec' })],
-  ['no component', 'unsupportedResult', one({ quantity: 1 })],
+  ['nothing to award', 'unsupportedResult', one({ quantity: 1 })],
   ['formula quantity', 'unsupportedResult', one(ore({ quantityFormula: '1d4' }))],
   ['zero quantity', 'unsupportedResult', one(ore({ quantity: 0 }))],
   ['negative quantity', 'unsupportedResult', one(ore({ quantity: -1 }))],
@@ -290,17 +323,16 @@ const SWITCH_OFF_CASES = [
   ['string quantity', 'unsupportedResult', one(ore({ quantity: '2' }))],
   ['property macro', 'unsupportedResult', one(ore({ propertyMacroUuid: 'Macro.x' }))],
   ['disclosure', 'unsupportedResult', one(ore({ disclosure: { openSheet: true } }))],
-  ['unit', 'unsupportedResult', one(ore({ unit: 'kg' }))],
   ['all of', 'unsupportedResult', one({ allOf: [ore()] })],
   ['not an object', 'unsupportedResult', one(null)],
   ['other mode', 'otherMode', task('x', 'routed')],
 ];
 
-test('a minority task converts only when it awards the same items, else names its reason', () => {
-  for (const [label, reason, candidate, extra = {}, environments = []] of SWITCH_OFF_CASES) {
+test('a straight task converts whenever it awards the same items, else names its reason', () => {
+  for (const [label, reason, candidate, extra = {}] of SWITCH_OFF_CASES) {
     const data = d100System([candidate], extra);
     if (extra === LEGACY) delete data.gatheringConfig.systems.s.rules;
-    data.environments = environments;
+    data.environments = [adjust('s', -100)];
     const { data: migrated, report } = migrate(data);
     const written = taskOf(migrated, 's', 'x');
     const { resolutionMode: mode, ...authored } = candidate;
@@ -333,7 +365,7 @@ test('tasks with missing or repeated ids are reported by position and name', () 
   ];
   const { report } = migrate(world([['s', { tasks }]]));
   const expected = [
-    [null, 'Unnamed'],
+    ['task-unnamed', 'Unnamed'],
     ['a', 'Task a'],
   ];
   assert.deepEqual(
@@ -395,7 +427,7 @@ test('a second run changes nothing and reports nothing', () => {
       ['b', { tasks: [straight('x'), straight('y'), task('z', 'progressive')] }],
       ['c', undefined],
     ],
-    [adjust('a', 5, { enabled: false })]
+    [adjust('a', 5)]
   );
   const first = migrate(data);
   const second = migrate(first.data);
