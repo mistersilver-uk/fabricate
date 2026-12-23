@@ -816,6 +816,7 @@ It is published in full on every branch, including a resolution that awarded not
 
 A `Component` may carry GM-authored **complications** (`data-models/spec.md` § Component requirements 19-25) that fire when that component takes part in a progressive resolution.
 Progressive mode is the only resolution mode that has stages, so it is the only mode that can fire one.
+Gathering alone may switch this off per system, through `rules.progressiveComplications`.
 
 #### The five stage buckets
 

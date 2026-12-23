@@ -106,6 +106,8 @@ export async function runWorldAttempt(worldCase, attempt, index) {
     rolls: attempt.rolls ?? [1],
     rollTotal: attempt.rollTotal ?? 18,
     toolBreakage: worldCase.toolBreakage ?? null,
+    beforeStart: attempt.beforeStart ?? null,
+    beforeMature: attempt.beforeMature ?? null,
     worldTime: START_WORLD_TIME,
     matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
     richStateOptions: {

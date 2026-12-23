@@ -98,6 +98,7 @@ import {
   startTaskRefusal,
 } from './gatheringResolutionMode.js';
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
+import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { isGatheringTaskMode } from './gatheringTaskModes.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
@@ -379,9 +380,9 @@ export class GatheringEngine {
    * @param {?object} options.outcome carries the award report on `checkResult.resolutionMeta`
    * @returns {Promise<?object>} `fireComplications`'s return, or null when nothing ran.
    */
-  async _fireGatheringComplications({ actor, system, task, outcome }) {
+  async _fireComplications({ actor, system, task, environment, outcome }) {
     try {
-      if (runtimeTaskMode(task) !== 'progressive') return null;
+      if (!complicationsEnabled(task, environment)) return null;
       const meta = outcome?.checkResult?.resolutionMeta;
       if (!Array.isArray(meta?.awardedResultIds)) return null;
       const group = iterableToArray(task?.resultGroups)[0];
@@ -3476,20 +3477,20 @@ export class GatheringEngine {
     return effects;
   }
 
-  /** Component complications fire only for a progressive task; otherwise the effect is a no-op. */
+  /** Component complications fire only where `complicationsEnabled`; otherwise a no-op. */
   _versionedComplicationsEffect(context) {
-    const { actor, system, task, outcome, opaqueBlind, state } = context;
+    const { task, environment, opaqueBlind, state } = context;
     return versionedEffect(
       'complications',
       'fireGatheringComplications',
       null,
       async () => {
-        const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
+        const fired = await this._fireComplications(context);
         state.complications = publicComplications(fired?.fired);
         return opaqueBlind ? { count: state.complications.length } : state.complications;
       },
       () => {
-        if (runtimeTaskMode(task) === 'progressive') return;
+        if (complicationsEnabled(task, environment)) return;
         return opaqueBlind ? { count: 0 } : [];
       }
     );
@@ -3632,9 +3633,8 @@ export class GatheringEngine {
           task,
           outcome,
         });
-        // Component complications, inside the award gate right after the award;
-        // only progressive attempts plan any. The caller posts the chat card.
-        const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
+        // Complications sit inside the award gate; the caller posts the chat card.
+        const fired = await this._fireComplications({ actor, system, task, environment, outcome });
         complications = publicComplications(fired?.fired);
       }
       await this._applyTerminalTools({
