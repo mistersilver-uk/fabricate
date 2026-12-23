@@ -7229,7 +7229,7 @@
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
             "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
-            "SubscribeNote": "The version you download is yours forver, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
+            "SubscribeNote": "The version you download is yours forever, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
             "PreviewNote": "Explore this preview of the Downtime Studio to see what you can do with Fabricate Premium.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Empower your players and bring your world to life, without giving up control.",
@@ -7329,7 +7329,7 @@
                 "Title": "Downtime activities",
                 "Subtitle": "Write a contract once, then offer it at boards or assign it yourself.",
                 "Headline": "Write a contract once and reuse it all campaign.",
-                "Description": "Build solo and group contracts in one or more stages, each with its own objectives, checks, costs and rewards. Offer them at boards, or through people and factions. Assign them directly, or let players request them. The editor make sit easy to see how the task will look and behave before before you publish, and flags issues for you to fix.",
+                "Description": "Build solo and group contracts in one or more stages, each with its own objectives, checks, costs and rewards. Offer them at boards, or through people and factions. Assign them directly, or let players request them. The editor makes it easy to see how the task will look and behave before you publish, and flags issues for you to fix.",
                 "PreviewTitle": "Activity library",
                 "PreviewSubtitle": "Published contracts, drafts and offers",
                 "Rows": {
@@ -7359,7 +7359,7 @@
                   },
                   "2": {
                     "Title": "Terms and eligibility",
-                    "Description": "Set deadlines, recurrence, and a cost to start. Ooptionally limit who can take a contract by faction rank."
+                    "Description": "Set deadlines, recurrence, and a cost to start. Optionally limit who can take a contract by faction rank."
                   },
                   "3": {
                     "Title": "Checks from your crafting system",
@@ -7422,7 +7422,7 @@
                 "Title": "Factions & reputation",
                 "Subtitle": "Tie standing and ranks to the work your players take on.",
                 "Headline": "Actions have consequences.",
-                "Description": "Track the party's shared standing and each character's own, and define the ranks and the benefits and rewards for each. Finished contracts raise standing and failed ones can cost it, with every change logged and explained to your players. Faction reputation can change who sees a board and who can take its work. Let you players claim their own rewards for reaching a reputation tier.",
+                "Description": "Track the party's shared standing and each character's own, and define the ranks and the benefits and rewards for each. Finished contracts raise standing and failed ones can cost it, with every change logged and explained to your players. Faction reputation can change who sees a board and who can take its work. Let your players claim their own rewards for reaching a reputation tier.",
                 "PreviewTitle": "Reputation overview",
                 "PreviewSubtitle": "Party standing, ranks and rewards to claim",
                 "Rows": {
