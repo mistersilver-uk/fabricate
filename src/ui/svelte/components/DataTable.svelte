@@ -321,7 +321,9 @@
                     data-keyboard-focus="true"
                     aria-describedby={sortDescription(column) ? sortId(column) : undefined}
                     onclick={() => onSort({ key: column.key, dir: nextDirection(column) })}
-                    >{column.label}<i class={`fas ${SORT_GLYPHS[ariaSort(column)]}`} aria-hidden="true"
+                    >{column.label}<i
+                      class={`fas ${SORT_GLYPHS[ariaSort(column)]}`}
+                      aria-hidden="true"
                     ></i>{#if sortDescription(column)}<span
                         id={sortId(column)}
                         hidden
