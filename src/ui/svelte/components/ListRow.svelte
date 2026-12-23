@@ -19,7 +19,8 @@
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
      open control, so a click between two radios presses neither while the rest of the aside still
      opens the row; unpublished. `frame="none"` (dense only, published) drops the
-     row's own border, radius and fill, for rows a caller frames as one list. -->
+     row's own border, radius and fill, for rows a caller frames as one list; `flush` drops the
+     side inset too, for rows that line up with a card's heading. -->
 <script>
   import { getContext } from 'svelte';
 
@@ -113,7 +114,8 @@
       'is-accent': tone === 'accent',
       'is-selected-face': selected === true && !onOpen,
       'is-busy': Boolean(busy),
-      'is-frameless': frame === 'none' && !isDefault && !isCard,
+      'is-frameless': (frame === 'none' || frame === 'flush') && !isDefault && !isCard,
+      'is-flush': frame === 'flush' && !isDefault && !isCard,
       'is-aside-controls': asideControls === true && Boolean(aside),
     },
   ]);

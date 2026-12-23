@@ -58,7 +58,7 @@ describe('the module sheet and every component style against the published TintS
     const entry = entryNamed('TintSwatches');
     assert.deepEqual(
       [Object.keys(entry.props), gatedRoot(entry)],
-      [['value', 'onChange', 'ariaLabel', 'tints', 'labels'], 'fabricate'],
+      [['value', 'onChange', 'ariaLabel', 'tints', 'labels', 'form'], 'fabricate'],
       'a published class or rest key reopens the census'
     );
   });
@@ -121,6 +121,8 @@ describe('the marks on the published TintSwatches’ swatches', () => {
       .map((rule) => [rule.selector, Object.fromEntries(propertiesOf(rule))]);
     assert.deepEqual(forced, [
       ['.fabricate-tint-swatch-fill', { 'forced-color-adjust': 'none' }],
+      ['.fabricate-tint-button', { 'border-color': 'buttontext' }],
+      ['.fabricate-tint-button:hover', { 'border-color': 'highlight' }],
       ['.fabricate-tint-swatch.is-selected', { 'border-color': 'highlight' }],
     ]);
   });

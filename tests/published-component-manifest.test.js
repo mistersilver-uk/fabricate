@@ -562,6 +562,15 @@ const keptOff = ({ written, above, bearers }, kept, pinned, spelled) => {
 /** The card sheet's own rules, as the census writes them. */
 const CARD_SHEET = (selector) => `styles/fabricate-manager-rail-gathering.css: ${selector}`;
 const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
+/** A divided body's gap, its rule through up to two seam hosts, and the same rule under forced colours. */
+const CARD_DIVIDED_RULES = Object.freeze([
+  '.fabricate-card > .fab-card-body.is-divided',
+  ...[0, 1].flatMap(() => [
+    '.fabricate-card > .fab-card-body.is-divided > :not ~ :not',
+    '.fabricate-card > .fab-card-body.is-divided > [style*=display: contents] > :not ~ :not',
+    '.fabricate-card > .fab-card-body.is-divided > [style*=display: contents] > [style*=display: contents] > :not ~ :not',
+  ]),
+]);
 /**
  * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
  * its six flush rules, then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
@@ -580,6 +589,7 @@ const CARD_FAMILY_RULES = Object.freeze(
     ...CARD_TONES.map(CARD_TONED),
     ...CARD_TONES.map(CARD_TONED),
     '.fabricate-card > .fab-card-body',
+    ...CARD_DIVIDED_RULES,
     '.fabricate-card > .fab-card-footer',
     '.fabricate-card > .fab-card-head',
     '.fabricate-card > .fab-card-head > .fab-card-identity',
@@ -1143,7 +1153,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-nine focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio, its trigger and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1204,6 +1214,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Stepper.svelte: button',
       'src/ui/svelte/components/Stepper.svelte: input',
       'src/ui/svelte/components/Stepper.svelte: input',
+      'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TreeTable.svelte: div',
@@ -3248,13 +3259,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 49 selectors: its 32 family rules, two data-hook rules, and fourteen no published card can match', () => {
+  it('names the card root in 56 selectors: its 39 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      48,
+      55,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3319,6 +3330,7 @@ describe('the module sheet and every component style against the published Inspe
           'flush',
           'ariaLabel',
           'chips',
+          'divided',
         ],
         'fabricate',
       ],

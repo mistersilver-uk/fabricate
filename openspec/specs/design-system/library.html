@@ -4098,6 +4098,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">The strip <code>&lt;TintPicker&gt;</code>&rsquo;s inline layout draws and the published seam draws: 28px cells at least 44px wide in auto-fit tracks that fill the column, 6px apart, each a 1px <code>--fab-border</code> edge at radius 7 around a radius-6 swatch 3px inside it.
           The checked swatch carries the 2px inset ring in <code>--fab-biome-icon-foreground</code>; keyboard focus is the 2px accent outline inset by 2px, and pointer hover the outset 2px accent outline at a 1px offset, never a fill.</span>
         </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">colour square &mdash; Azure chosen, the button form</span>
+        <div style="box-sizing:border-box;width:38px;height:38px;padding:2px;border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-overlay-light-06)">
+          <div style="height:100%;border-radius:6px;background:var(--fab-tag-azure)"></div>
+        </div>
+        <span class="k-hint">The button form: a 38px square, a 1px <code>--fab-border</code> edge at radius 9 around a radius-6 fill in the chosen tint, named by the group&rsquo;s name, a comma and the tint&rsquo;s name.
+          Pointer hover takes the accent edge, keyboard focus the module ring, and pressing it opens the picker&rsquo;s grid panel of the same swatches.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -4113,7 +4121,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>TintSwatches.svelte</code>&rsquo;s <code>$props()</code>.</li>
-          <li><b>value</b> a tint key, matched exactly, default <code>&apos;&apos;</code> &mdash; any other value checks no swatch &middot; <b>tints</b> an array of tint keys, drawn in its order once each, an unknown key dropped; absent, or naming no tint, all ten &middot; <b>labels</b> <code>{ [tint]: text }</code>, final display text naming a swatch, else Fabricate&rsquo;s own tint name</li>
+          <li><b>value</b> a tint key, matched exactly, default <code>&apos;&apos;</code> &mdash; any other value checks no swatch &middot; <b>tints</b> an array of tint keys, drawn in its order once each, an unknown key dropped; absent, or naming no tint, all ten &middot; <b>labels</b> <code>{ [tint]: text }</code>, final display text naming a swatch, else Fabricate&rsquo;s own tint name &middot; <b>form</b> <code>&apos;strip&apos;</code> or <code>&apos;button&apos;</code>, default <code>&apos;strip&apos;</code> &mdash; <code>&apos;button&apos;</code> draws one 38px square filled with the chosen tint, named by <b>ariaLabel</b>, a comma and the tint&rsquo;s name, which opens the same swatches as a panel of square tiles; published, and any other value draws the strip</li>
           <li><b>ariaLabel</b> string, the group&rsquo;s name, required by contract &middot; <b>noneLabel</b> and <b>noneChecked</b> &mdash; a leading No-colour radio, drawn only beside <b>onClear</b>, and whether it is checked</li>
           <li><b>Event contract:</b> <b>onChange</b>(token) when a swatch that is not checked is chosen &middot; <b>onClear</b>() when the No-colour radio is; the strip draws no state of its own</li>
         </ul>
@@ -5719,6 +5727,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at its importing files, some of whose tags are <code>flush</code>, and the published-component module imports it.
             It was extracted from 80 hand-written card sections across 20 components, and draws both card units above: radius 11, padding <code>--fab-space-4</code>, a 1px <code>--fab-border</code> edge on <code>--fab-bg-2</code>.</li>
+          <li><b>divided</b> boolean, default <code>false</code> &mdash; only <code>true</code> draws a 1px <code>--fab-border</code> rule between the body&rsquo;s direct children with <code>--fab-space-3</code> either side, none before the first or after the last, and none for one child or an empty body; published, and it stays visible under forced colours.</li>
           <li><b>flush</b> boolean, default <code>false</code> &mdash; padding 0, for content that runs to the card&rsquo;s edges, the second unit above.
             Only <code>true</code> emits <code>is-flush</code>, and it is published: a head keeps the card&rsquo;s inset, a body and footer meet with no gap, and a footer holding an <code>edge</code> pager hands it the rule and the inset, so a list&rsquo;s card is <code>fill</code> and <code>flush</code> round a divided <code>LogList</code>.</li>
           <li><b>children</b> snippet, default <code>undefined</code> &mdash; the body, as a snippet; the one head the card draws is the recorded deviation below, and a card holds no other fixed vocabulary.</li>
@@ -7252,10 +7261,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <thead>
               <tr>
                 <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-accent);white-space:nowrap">When <svg class="i" style="width:8px;height:8px"><use href="#i-cd"/></svg></th>
-                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Recipe</th>
-                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Crafter</th>
-                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Outcome</th>
-                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Produced</th>
+                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Recipe</th>
+                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Crafter</th>
+                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Outcome</th>
+                <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Produced</th>
               </tr>
             </thead>
             <tbody>
@@ -7332,8 +7341,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span><span style="display:block;margin-top:4px;font-size:11.5px;font-weight:400;line-height:1.4;color:var(--fab-text-muted)">Start values, bounds and targets.</span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Counter</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Start</th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Counter</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Start</th>
                 </tr>
               </thead>
               <tbody>
@@ -7368,8 +7377,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">#</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Action</th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">#</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -7427,8 +7436,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Sessions</th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Sessions</th>
                 </tr>
               </thead>
               <tbody>
@@ -7463,10 +7472,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Claim</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Standing</th>
-                  <th style="padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap;text-align:right">Yield</th>
-                  <th style="padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap;text-align:right" aria-label="Actions"></th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Claim</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Standing</th>
+                  <th style="padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap;text-align:right">Yield</th>
+                  <th style="padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap;text-align:right" aria-label="Actions"></th>
                 </tr>
               </thead>
               <tbody>
@@ -7487,7 +7496,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           </div>
         </div>
         <span class="k-hint">A column&rsquo;s <code>cell</code> draws its value without a snippet: <code>chip</code> is the shared <code>Chip</code> at the <code>row</code> density, 22px, on a tone a companion may pass; <code>figure</code> sits at the column&rsquo;s end in the mono face, formatted by the caller; <code>actions</code> ends the row with its verbs, 4px apart.
-          An action with a glyph is a 28px ghost <code>&lt;IconButton&gt;</code> named by its label, one without a 28px <code>&lt;Button&gt;</code> showing it, so a row of actions is 45px: the 28px rung, the cell&rsquo;s 8px above and below and its 1px hairline.
+          An action with a glyph is a 28px ghost <code>&lt;IconButton&gt;</code> named by its label, or by its <code>ariaLabel</code> where it has one, one without a 28px <code>&lt;Button&gt;</code> showing its label and named by <code>ariaLabel</code> only where given, which must contain the label (WCAG 2.5.3), so a row of actions is 45px: the 28px rung, the cell&rsquo;s 8px above and below and its 1px hairline.
           The third action is unavailable: a ghost keeps no edge and no ground, as the live ghost beside it, so only its ink and opacity drop; it keeps its place in the tab order, its reason is its description, and its tooltip shows its name and then the reason.
           Each action is also described by its row&rsquo;s header cell, so tabbing through a column of repeated verbs says whose row each acts on, and a row&rsquo;s actions are unique by the text of their ids.
           A press or focus anywhere in the actions cell, its padding included, never selects the row; in a selectable table with no cell snippet, the row header&rsquo;s words are a plain button carrying <code>aria-current</code>, the keyboard path to selection.</span>
@@ -7505,8 +7514,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Work</th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Work</th>
                 </tr>
               </thead>
               <tbody>
@@ -7557,9 +7566,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 </span></caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Party</th>
-                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Last seen</th>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Party</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Last seen</th>
                 </tr>
               </thead>
               <tbody>
@@ -7582,7 +7591,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </table>
           </div>
         </div>
-        <span class="k-hint">A column&rsquo;s <code>identity</code> cell draws a record&rsquo;s name without a snippet, from <code>{ label, sub, art, icon }</code>: a 28px tile, 8px before the label at weight 600 in the text ink, with <code>sub</code> under it in the muted ink, the secondary on a selected, hovered or toned row; a long name never widens its column, and cuts with an ellipsis before the column goes below its <code>minWidth</code>.
+        <span class="k-hint">A column&rsquo;s <code>identity</code> cell draws a record&rsquo;s name without a snippet, from <code>{ label, sub, art, icon }</code>: a 28px tile, 8px before the label at weight 600 in the text ink, with <code>sub</code> under it in the muted ink, the secondary on a selected, hovered or toned row; a long name never widens its column, and wraps onto further lines, cutting nothing, before the column goes below its <code>minWidth</code>.
           The tile is an <code>&lt;Avatar&gt;</code>, a portrait of <code>art</code> or the label&rsquo;s initials, unless the value names an <code>icon</code>, which marks a record: then it is an <code>IconChip</code> (<code>Medallion</code>) of its <code>art</code>, else the glyph. A video or an image that fails to load draws the initials or the glyph. The tile is decoration, so the label and the sub are the cell&rsquo;s words, and the initials are never read.
           On a selectable table&rsquo;s row header the identity is the selection button&rsquo;s content, so Idrin Vale, the selected row, is still reached and named by its button; the table sorts nothing, so a sortable identity column&rsquo;s order is its labels&rsquo;, which the caller applies.
           A column&rsquo;s <code>hideBelow</code>, 480, 640, 900 or 1024, stops drawing its <code>col</code>, header and cells while the box the table scrolls in is narrower than that, by a container query on the table&rsquo;s own wrapper, so the column leaves the layout and the accessibility tree together; the row header and the first column are never hidden, and any other value draws the column at every width. Last seen here gives way below 480.</span>
@@ -7597,8 +7606,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
               <caption style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Characters 3</caption>
               <thead>
                 <tr>
-                  <th style="text-align:left;padding:12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap;position:sticky;top:0;background:var(--fab-bg-2)">Character</th>
-                  <th style="text-align:left;padding:12px 12px 12px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap;position:sticky;top:0;background:var(--fab-bg-2)">Underway</th>
+                  <th style="text-align:left;padding:12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap;position:sticky;top:0;background:var(--fab-bg-2)">Character</th>
+                  <th style="text-align:left;padding:12px 12px 12px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap;position:sticky;top:0;background:var(--fab-bg-2)">Underway</th>
                 </tr>
               </thead>
               <tbody>
@@ -7716,7 +7725,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <button class="k-btn primary"><svg class="i"><use href="#i-plus"/></svg>New category</button>
         </div>
         <div role="presentation">
-          <div style="display:grid;grid-template-columns:36px minmax(0,1fr) 84px;align-items:center;height:30px"><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);text-align:center">&nbsp;</span><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle)">Category</span><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);text-align:right;padding-right:12px">Activities</span></div>
+          <div style="display:grid;grid-template-columns:36px minmax(0,1fr) 84px;align-items:center;height:30px"><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);text-align:center">&nbsp;</span><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted)">Category</span><span style="font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);text-align:right;padding-right:12px">Activities</span></div>
           <div style="display:grid;grid-template-columns:36px minmax(0,1fr) 84px;align-items:center;min-height:38px;border-top:1px solid var(--fab-border);background:var(--fab-surface-active);box-shadow:inset 3px 0 0 var(--fab-accent);"><span style="display:flex;justify-content:center"><span class="k-cb on"><i><svg class="i"><use href="#i-check"/></svg></i></span></span><span style="position:relative;align-self:stretch;display:flex;align-items:center;gap:8px;"><span style="width:14px;margin-left:-4px;flex:none;align-self:stretch"></span><span class="k-btn icon ghost" style="width:22px;height:22px;min-height:22px;border-radius:6px"><svg class="i"><use href="#i-cd"/></svg></span><span style="width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center;background:var(--fab-surface-raised);color:var(--fab-text-secondary)"><svg class="i"><use href="#i-list"/></svg></span><span style="font-size:12.5px;font-weight:600;color:var(--fab-text)">Work for others</span><svg class="i" style="width:10px;height:10px;color:var(--fab-text-subtle)" aria-label="Built in"><use href="#i-lock"/></svg><span class="k-badge" style="font-family:var(--fab-font-mono)">3 children</span></span><span style="text-align:right;padding-right:12px;font-family:var(--fab-font-mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--fab-text-secondary)">9</span></div>
           <div style="display:grid;grid-template-columns:36px minmax(0,1fr) 84px;align-items:center;min-height:38px;border-top:1px solid var(--fab-border);"><span style="display:flex;justify-content:center"><span class="k-cb on"><i><svg class="i"><use href="#i-check"/></svg></i></span></span><span style="position:relative;align-self:stretch;display:flex;align-items:center;gap:8px;"><span style="position:absolute;left:37px;top:-50%;bottom:0;width:9px;border-left:1px solid var(--fab-border-strong);"></span><span style="width:14px;margin-left:-4px;flex:none;align-self:stretch"></span><span style="width:22px;flex:none"></span><span style="width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center;background:var(--fab-surface-raised);color:var(--fab-text-secondary)"><svg class="i"><use href="#i-tag"/></svg></span><span style="font-size:12.5px;font-weight:600;color:var(--fab-text)">Commission</span><svg class="i" style="width:10px;height:10px;color:var(--fab-text-subtle)" aria-label="Built in"><use href="#i-lock"/></svg></span><span style="text-align:right;padding-right:12px;font-family:var(--fab-font-mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--fab-text-secondary)">4</span></div>
           <div style="display:grid;grid-template-columns:36px minmax(0,1fr) 84px;align-items:center;min-height:38px;border-top:1px solid var(--fab-border);"><span style="display:flex;justify-content:center"><span class="k-cb"><i></i></span></span><span style="position:relative;align-self:stretch;display:flex;align-items:center;gap:8px;"><span style="position:absolute;left:37px;top:0;bottom:0;width:9px;border-left:1px solid var(--fab-border-strong);"></span><span style="width:14px;margin-left:-4px;flex:none;align-self:stretch"></span><span style="width:22px;flex:none"></span><span style="width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center;background:var(--fab-surface-raised);color:var(--fab-text-secondary)"><svg class="i"><use href="#i-tag"/></svg></span><span style="font-size:12.5px;font-weight:600;color:var(--fab-text-muted)">Escort</span><svg class="i" style="width:10px;height:10px;color:var(--fab-text-subtle)" aria-label="Built in"><use href="#i-lock"/></svg><span class="k-hint">Off</span></span><span style="text-align:right;padding-right:12px;font-family:var(--fab-font-mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--fab-text-secondary)">0</span></div>
@@ -10901,7 +10910,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>onReorderSettled</b> () — called after a pointer drop has moved a row; never for a drop that moves nothing, nor for a grip key or rocker move, which arrive in bursts a caller may coalesce</li>
           <li><b>itemKey</b> (item, index), default the item&rsquo;s <code>id</code>, else its index — each row&rsquo;s render key only, for a caller whose records may share an id, and the keys it returns MUST be unique; disclosure state stays keyed by <code>id</code></li>
           <li><b>gripLabel</b> · <b>removeLabel</b> — a caller&rsquo;s <code>{name}</code> template naming each grip and delete; <b>announcementTemplate</b> — its <code>{name}</code>, <code>{position}</code>, <code>{total}</code> move sentence; blank keeps the localized default, and every word localizes through the <code>APP_LOCALIZER</code> context</li>
-          <li class="k-hint">Published on <code>game.fabricate.api.ui</code> as <code>SortableList</code>: with no <code>row</code> the line draws <code>item.label</code> over its muted <code>item.detail</code>, <code>itemLabel</code> defaulting to the label, and the <code>body</code> item slot gives each item one host while a body is drawn (<code>expandable</code> or <code>alwaysOpen</code>), kept across collapse, reopen and reorder and released with its item or its body.</li>
+          <li class="k-hint">Published on <code>game.fabricate.api.ui</code> as <code>SortableList</code>: with no <code>row</code> the line draws <code>item.label</code> over its muted <code>item.detail</code>, <code>itemLabel</code> defaulting to the label, the <code>row</code> item slot gives each item one host drawn on the line in place of the label and detail, whose controls never start a drag or move a row, and the line wraps where the content cannot sit beside the controls; and the <code>body</code> item slot gives each item one host while a body is drawn (<code>expandable</code> or <code>alwaysOpen</code>), kept across collapse, reopen and reorder and released with its item or its body.</li>
         </ul>
       </div>
     </div>

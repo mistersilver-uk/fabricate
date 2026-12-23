@@ -2,7 +2,7 @@
  * The published `PickerRow` and `KindAdder` on Fabricate's real Svelte runtime, through a fresh
  * seam registered with the adapter's own table, with no localizer: the value shape `onChange`
  * forwards, held until the companion updates it, the name `onCreate` hands over, the `trailing`
- * slot, the `labels` copy a published mount draws in place of its English fallback, the kind menu
+ * and `detail` slots, the `labels` copy a published mount draws in place of its English fallback, the kind menu
  * `onAdd` and `kindLabels` word, and the Fabricate window root each requires. Asserted by hook and key, never by English the row supplies.
  * Limit: happy-dom lays out nothing, so a row's look is the View Lab's published specimens'.
  */
@@ -201,6 +201,16 @@ describe('the published PickerRow callbacks and slot', () => {
     const slot = handle.slot('trailing');
     assert.equal(slot?.tagName, 'SPAN');
     assert.ok(target.querySelector('.fabricate-picker-row').contains(slot));
+  });
+
+  it('draws the detail slot element last inside the row, and none unless asked', async () => {
+    const { target, handle, props } = mountRow({ detail: true });
+    const slot = handle.slot('detail');
+    assert.equal(slot?.tagName, 'DIV');
+    assert.ok(target.querySelector('.fabricate-picker-row').lastElementChild.contains(slot));
+    handle.update({ ...props, detail: false });
+    await settle();
+    assert.equal(target.contains(slot), false);
   });
 });
 

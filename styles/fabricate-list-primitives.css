@@ -832,6 +832,11 @@
   box-shadow: none;
 }
 
+/* `frame="flush"`: the frameless row on its card's own edges, for rows under a card's heading. */
+.fabricate-list-row.is-frameless.is-flush {
+  padding-inline: 0;
+}
+
 /* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */
 .fabricate-list-row.is-busy > .fabricate-list-row-open:enabled {
   cursor: progress;
@@ -927,7 +932,7 @@
   /* A `minWidth` floor on the `col` and each cell holds the whole column, padding included. */
   box-sizing: border-box;
   padding: 0 var(--fab-space-3) var(--fab-space-2) 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   text-align: left;
   vertical-align: middle;
   font-family: var(--fab-font-mono);
@@ -1265,7 +1270,7 @@
   min-width: 0;
   height: 30px;
   padding: 0 var(--fab-space-3) 0 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-family: var(--fab-font-mono);
   font-size: 8.5px;
   font-weight: 500;

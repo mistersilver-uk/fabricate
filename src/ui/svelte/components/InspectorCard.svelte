@@ -11,6 +11,7 @@
   | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `fill` | boolean | `false` | Only `true` fills: the card takes the height of the box it is placed in, which must have one, its body scrolls under the head, and the footer stays at the bottom edge. Any other value, a string or a number included, draws the card at its content height. |
   | `bodyLabel` | string | `''` | Names a filled card's scrolling body while it is a Tab stop, when the card has no `title`; with a `title` the title names it. Blank draws no name. |
+  | `divided` | boolean | `false` | Published. Only `true` puts the children in the body box and draws a 1px `--fab-border` rule between its direct children, with the same space above and below each and none before the first or after the last, whatever the children are: a hidden child is passed over and an empty body draws nothing. |
   | `chips` | snippet | `undefined` | Published slot (a `span`). Drawn beside the `title` on its line, inside the head, only when a `title` is given: the chips wrap beneath the title once the two do not fit, and never shorten it. |
   | `ariaLabel` | string | `''` | Published. Names a card that has no visible `title`, as its `aria-label`; blank or non-text gives no name, and a `title` always wins, so it never overrides one. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
@@ -46,6 +47,7 @@
   let {
     flush = false,
     fill = false,
+    divided = false,
     tone = '',
     noteInline = false,
     title = undefined,
@@ -74,7 +76,7 @@
   const cardName = $derived(
     title || typeof ariaLabel !== 'string' ? undefined : ariaLabel.trim() || undefined
   );
-  const boxed = $derived(filled || Boolean(footer));
+  const boxed = $derived(filled || divided === true || Boolean(footer));
   const classes = $derived(['fabricate-card', extraClass].filter(Boolean).join(' '));
 </script>
 
@@ -116,6 +118,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class="fab-card-body"
+      class:is-divided={divided === true}
       use:watchOverflow={filled ? (next) => (overflowing = next) : null}
       role={stop && (title || stopName) ? 'region' : undefined}
       tabindex={stop ? 0 : undefined}

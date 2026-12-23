@@ -9,8 +9,9 @@
   A column's `cell` is `text` (default), `chip`, `figure`, `progress`, `identity` or `actions`, read from
   `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
-  `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
-  `IconButton` named by `label` and one without as a 28px `Button` showing it. A disabled action is
+  `[{ id, label, ariaLabel, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a
+  28px `IconButton` named by `ariaLabel`, else `label`, and one without as a 28px `Button` showing
+  `label`, named by `ariaLabel` where given. A disabled action is
   `unavailable`, so it stays focusable, `disabledReason` its description, and its tooltip the label
   then the reason on an icon. Each action is described by its row's header cell too, and a repeat
   of an earlier action's `String(id)` is dropped. A press calls `onCellAction(rowKey, actionId)`,

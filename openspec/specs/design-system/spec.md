@@ -54,7 +54,7 @@ ListRow's `tone` is `neutral`, `positive`, `danger` or `accent`: each tint is a 
 `<BrowseCard>` is merged into ListRow's `layout="card"`, which a browse card MUST render through.
 A ListRow given none of the selectable form's props MUST draw the dense output unchanged; a read-only `selected`, `current` or `busy` adds only its face, attribute or glyph to it.
 The selectable dense form's opt-in `inset="row"` MUST take the dense row's space-2/space-3 inset; the default keeps space-1/space-2, and the prop is inert at `density="default"`, at `layout="card"` and on a row that draws no selectable form.
-The opt-in `frame="none"` MUST drop a dense row's own border, corner and fill and keep its inset, anatomy, ink and selected wash, and any other value MUST draw the boxed row.
+The opt-in `frame="none"` MUST drop a dense row's own border, corner and fill and keep its inset, anatomy, ink and selected wash, `frame="flush"` MUST do the same without the row's side inset, and any other value MUST draw the boxed row.
 The opt-in `detailAlign="end"` MUST hold a truncated row's detail at its trailing edge, at most 40% of the row, in the muted ink; the default keeps the 50% detail column.
 The opt-in `bodyBasis="fill"` MUST give a selectable form's body `flex: 1 1 0`, so a reading set under the name wraps inside the body and the row's trailing figures stay on its first flex line; the default keeps `flex: 1 1 auto`.
 The opt-in `frame="none"` draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list inside a flush `Well` and divides itself; a selected row keeps its selected wash, and it is inert at the default and card forms.
@@ -1205,6 +1205,7 @@ Its one variant, `flush`, emits `is-flush` for `true` alone and draws padding 0 
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
 Its published `ariaLabel` names a card with no visible title as its `aria-label`, and a title always wins over it.
 Its published `chips` slot draws chips beside the title on its line, wrapping beneath it once the two do not fit and never shortening the title.
+Its published `divided`, `true` alone, MUST draw a 1px `--fab-border` rule between the direct children of its body, with equal space on both sides and none before the first or after the last, MUST draw nothing for one child, an empty body or a first child that is `hidden`, and MUST keep the rule visible under forced colours.
 Its `fill`, true alone, emits `is-fill` and takes the height of its container, with a body box that scrolls under the head, a Tab stop only while it overflows or holds focus, and then a region named by its title or `bodyLabel` and ringed in the accent on all four sides.
 Its `footer` snippet is drawn after the body, pinned to the bottom edge under a 1px `--fab-border` rule, and a card with neither draws its children directly as it always did.
 A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
@@ -1595,6 +1596,8 @@ Home and End move it to the first and the last, and each move also chooses that 
 Space, Enter and a press choose the focused swatch, and choosing the checked swatch reports nothing.
 The `TintSwatches` swatch keeps its own ring, the picker's 2px accent outline inset by 2px on the swatch's edge, so it composes with the checked swatch's two-tone ring.
 Its palette is Fabricate's tints alone, a subset in a caller's order at most, because the checked ring is measured against those tints; under forced colours each swatch keeps its tint and its ring and the checked swatch's edge takes `Highlight`.
+`TintSwatches`' `button` form MUST draw one 38px square button whose fill is the chosen tint, named by its `ariaLabel`, a comma and the chosen tint's name, which opens the picker's grid form below with the strip's tints and names, and a choice there MUST call `onChange` with the tint key as a strip radio does.
+That form MUST work with no manager window above it, in a dialog and in a popout, under forced colours its fill keeps the tint and its edge takes `Highlight` under the pointer, and the published `form` key accepts `'strip'` or `'button'` alone, any other value drawing the strip.
 Its popover is the picker's grid form: the swatches are square tiles, `option`s of a `listbox` named by the same label, each carrying `aria-selected`, true on the selected tile alone; free hex, where offered, is the panel's caller footer above the key hints, and No colour, where offered, is the picker's `footerAction`.
 A switch (`StatusToggle`) announces its state through its closed `semantics` prop.
 `pressed`, the default, is for a staged edit that the caller's own Save applies: `aria-pressed` on a plain `<button>`, a toggle button that reports a pressed state.
@@ -2108,6 +2111,8 @@ The list owns three disclosure modes: a single-open accordion, an always-open mo
 The always-open mode is REQUIRED wherever the body is the entire subject of the surface, because a single-expand accordion on such a surface defaults to showing nothing and ships unseen.
 
 `SortableList` is the one LIST implementation of this requirement.
+`SortableList`'s published `row` item slot MUST draw a companion's host on the row's own line in place of the label and detail, MUST leave a press or a key in the host's controls from starting a drag, moving a row or toggling one, and MUST let that host's line wrap where the content's minimum cannot sit beside the controls, its rocker and delete moving to a second line at the row's end and its grip staying inside the row.
+A list drawing no such host MUST keep its line on one row, its content shrinking instead, so a long record name is cut and never doubles the row's height.
 Where the opener is a chevron beside the row's content, `RowDisclosure` is that control; where the opener is the whole header, the header is itself the button and cannot nest the component, because a button may not contain a button.
 The three modes MUST be encoded as the two booleans the list already declares rather than as a mode enum: `expandable` with `alwaysOpen` false is the accordion, `alwaysOpen` is the always-open mode, and `expandable` false is the plain collapsed list.
 A row that opens in place but carries no order of its own renders the list with its reorder disabled — no grip, no rocker, no reorder callback required — rather than a grip that reorders nothing.
@@ -3112,6 +3117,7 @@ A record carrying art, a status and actions is a list row, and forcing it into c
 A table states its record count in its heading rather than leaving it to be inferred from the pager, and scrolls horizontally inside its own container so the page never does.
 It closes with the standard pagination bar WHEN the record count can exceed a page; a table whose rows are bounded and few — a craft’s inputs and outputs — carries no pager, and adding one to reach a uniform shape would be furniture.
 A column header MUST NOT appear sortable unless sorting it is meaningful.
+A column header, `DataTable`'s and `TreeTable`'s alike, MUST ink `--fab-text-muted` and clear 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, because it is small text.
 An empty table keeps its heading and count, drops the header row, and says what would put a row in it.
 
 Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its total exceeds the smallest page.
@@ -3143,7 +3149,7 @@ It then draws one muted line, "+N more", where N is `more` plus every bar past t
 The table sorts nothing, so a sortable progress column's order is the mean of every bar's clamped `value`, a row with no bar counting 0, which the caller computes.
 An identity cell is `{ label, sub, art, icon }`: a 28px tile, then the label at weight 600 in `--fab-text` over `sub`, and a value that is not a plain object with a label draws nothing.
 `sub` MUST read at 4.5:1 on every row ground: `--fab-text-muted` on the table's own ground, and `--fab-text-secondary` on a selected, hovered, info- or danger-toned row, where the muted ink falls short; the progress cell's percentage and "+N more" line follow the same rule (`text-muted-ground-contrast.test.js`).
-A long label or `sub` MUST NOT widen its column: each MUST cut with an ellipsis, carrying its full text as a `title`, before the column goes below its `minWidth`, because the lines add nothing to the column's min-content; without a floor the column MAY narrow to the tile (`data-table-identity-rendered.test.js`).
+A long label or `sub` MUST NOT widen its column: each MUST wrap onto further lines, breaking a word too long for the column, carrying its full text as a `title` and cutting nothing, before the column goes below its `minWidth`, because the lines add nothing to the column's min-content; without a floor the column MAY narrow to the tile (`data-table-identity-rendered.test.js`).
 The tile is an `Avatar` of `art`, or of the label's initials, unless the value names an `icon`, which marks a record: then it is a `Medallion` of `art`, or of the glyph.
 Art that cannot draw MUST fall back to the initials or the glyph: a video path is never drawn, and an image whose load fails is replaced until `art` names another path.
 The tile is decoration, so the label and `sub` are the cell's words, and the initials MUST NOT join the name.
@@ -3154,7 +3160,8 @@ The `rowHeader` column and the first column MUST NOT hide, whatever rung they st
 Each rung is a static container rule, the column's `col`, `th` and `td`s `display:none`, and only a table with a rung is a size container, filling the box it sits in, a block or its share of a flex row; a caller that passes neither an identity cell, a rung nor a floor renders the HTML it rendered before.
 A column's `width` is the width it prefers, which the table's automatic layout may narrow; its `minWidth` MUST hold the whole column, padding included, in every engine, so it is written on the `col` and on each of the column's cells with `border-box` sizing, and the table scrolls in its own wrapper to keep it.
 A column its rung hides MUST add no floor.
-An actions cell holds the row's verbs at the column's end, each `{ id, label, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
+An actions cell holds the row's verbs at the column's end, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its `ariaLabel`, else its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
+An action's `ariaLabel` MUST contain its visible label where it has no glyph (WCAG 2.5.3), and a blank or non-text one MUST leave the name as the label.
 A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description, so a keyboard user who reaches it is told why; an icon action's tooltip shows its label and then the reason, and a worded one's the reason alone.
 Each action is also described by its row's header cell, so a user tabbing through a column of repeated verbs hears whose row each acts on.
 An action's id is unique among its row's actions by its text form, and a later repeat is dropped; a row's key is unique among the rows the same way.
@@ -3192,7 +3199,7 @@ A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text c
 
 - **WHEN** the drawn columns' `minWidth` floors add up to more than the box the table scrolls in
 - **THEN** every drawn column keeps its floor and the table scrolls sideways
-- **AND** a long identity name cuts with an ellipsis inside its column's floor rather than widen it
+- **AND** a long identity name wraps inside its column's floor rather than widen it
 
 #### Scenario: A filled table keeps its frame and pager over few rows
 

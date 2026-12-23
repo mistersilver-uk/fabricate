@@ -2228,6 +2228,20 @@
   min-width: 0;
 }
 
+/* A companion's row, drawn in the seam's `display: contents` host, may hold fields that cannot shrink beside the controls, so its line alone wraps there, and the controls stay at the row's end. */
+.fabricate-sortable-list-line:has(> .fabricate-sortable-list-content > [style*='display: contents']) {
+  flex-wrap: wrap;
+}
+
+.fabricate-sortable-list-content:has(> [style*='display: contents']) {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.fabricate-sortable-list-content:has(> [style*='display: contents']) + * {
+  margin-inline-start: auto;
+}
+
 /* The published form's line, drawn when a caller passes no `row`: the record's name over its muted detail. */
 .fabricate-sortable-list-text {
   display: grid;
