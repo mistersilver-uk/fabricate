@@ -935,6 +935,9 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
           return {
             rows: panel.querySelectorAll('[data-consumption-row]').length,
             carrierRows: panel.querySelectorAll('[data-consumption-row^="carrier:"]').length,
+            names: [...panel.querySelectorAll('.consumption-plan-name')].map((name) =>
+              name.textContent.trim()
+            ),
             pending: String(panel.querySelector('[data-consumption-pending]')?.textContent ?? '')
               .replaceAll(/\s+/g, ' ')
               .trim(),
@@ -951,11 +954,16 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
             'Consumption plan showed no "still to choose" line for the unsettled requirement'
           );
         }
-        // The tile's name is the chosen option's, not the group's: `_resolveGroupDescription` and
-        // `_resolveIngredientVisual` report the option ('Smoke Anvil'), never the label.
-        if (!planReport.pending.includes('Smoke Anvil')) {
+        // Fitting offers two components, so it draws a Choose one band, which is always on a pick:
+        // its option is a row of the plan, and only the short essence is still to choose.
+        if (planReport.names.every((name) => !name.includes('Smoke Anvil'))) {
           throw new Error(
-            `Consumption plan pending line did not name the unchosen Fitting requirement's option: ${JSON.stringify(planReport)}`
+            `Consumption plan did not list the option Fitting is on: ${JSON.stringify(planReport)}`
+          );
+        }
+        if (!planReport.pending.includes('3x Smoke Tide Essence')) {
+          throw new Error(
+            `Consumption plan pending line did not name the short essence: ${JSON.stringify(planReport)}`
           );
         }
         await assertNoScreenshotOverlays(page);

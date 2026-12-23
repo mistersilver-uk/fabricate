@@ -270,7 +270,9 @@ function pendingEntries(slots) {
   for (const slot of slots) {
     if (slot.kind === SLOT_KIND.ESSENCE) {
       if (slot.state !== SLOT_STATE.MET) {
-        pending.push({ key: slot.key, kind: SLOT_KIND.ESSENCE, name: slot.name });
+        // Its description is the whole phrase, amount and "essence" included.
+        const name = slot.description || slot.name;
+        pending.push({ key: slot.key, kind: SLOT_KIND.ESSENCE, name });
       }
       continue;
     }
