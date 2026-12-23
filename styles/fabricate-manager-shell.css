@@ -356,6 +356,13 @@
   white-space: nowrap;
 }
 
+/* Each crumb starts from an equal share of a squeezed trail and stops growing at its own width, so a short crumb keeps its whole name and the long ones absorb the loss. A trail that fits draws every crumb at its own width, as before. */
+.fabricate-page-header .manager-breadcrumbs > span,
+.fabricate-page-header .manager-breadcrumbs > button {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+
 .fabricate-manager .manager-body {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 300px;

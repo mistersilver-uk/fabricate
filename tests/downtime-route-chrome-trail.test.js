@@ -189,3 +189,60 @@ test('a crumb of a replaced trail, an ended mount, or a mount ended while asking
   assert.equal(channel.chrome, null, 'the trail ends with its mount');
   assert.deepEqual(selected, []);
 });
+
+test('a crumb whose trail was replaced while the guard was answering runs nothing', async () => {
+  const { channel, context } = liveChannel();
+  const selected = [];
+  let release;
+  channel.onBeforeNavigate(context, () => new Promise((resolve) => (release = resolve)));
+  channel.setChrome(context, { breadcrumbs: lanternTrail(selected) });
+  const pending = channel.selectCrumb(channel.chrome.breadcrumbs[0]);
+  channel.setChrome(context, { breadcrumbs: lanternTrail(selected) });
+  release(true);
+  assert.equal(await pending, false);
+  assert.deepEqual(selected, []);
+});
+
+test('a crumb pressed again while the guard is answering runs once', async () => {
+  const { channel, context } = liveChannel();
+  const selected = [];
+  let asked = 0;
+  let release;
+  channel.onBeforeNavigate(context, () => {
+    asked += 1;
+    return new Promise((resolve) => (release = resolve));
+  });
+  channel.setChrome(context, { breadcrumbs: lanternTrail(selected) });
+  const [boards, board] = channel.chrome.breadcrumbs;
+  const first = channel.selectCrumb(boards);
+  const again = channel.selectCrumb(boards);
+  const other = channel.selectCrumb(board);
+  release(true);
+  assert.deepEqual(await Promise.all([first, again, other]), [true, true, true]);
+  assert.deepEqual(selected, ['Boards & people']);
+  assert.equal(asked, 1);
+});
+
+test('a crumb whose action closes the Manager still asks the guard about closing', () => {
+  const { channel, context } = liveChannel();
+  const reasons = [];
+  const answers = [];
+  channel.onBeforeNavigate(context, ({ reason }) => {
+    reasons.push(reason);
+    return reason !== 'close';
+  });
+  channel.setChrome(context, {
+    breadcrumbs: [
+      {
+        label: 'Close',
+        onSelect: () => {
+          answers.push(channel.confirmNavigation('close'));
+        },
+      },
+      { label: 'Leaf' },
+    ],
+  });
+  assert.equal(channel.selectCrumb(channel.chrome.breadcrumbs[0]), true);
+  assert.deepEqual(reasons, ['crumb', 'close']);
+  assert.deepEqual(answers, [false], 'the guard refused the close');
+});

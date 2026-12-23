@@ -114,12 +114,13 @@ export function registerDowntimeTrailCases() {
       'the trail names the tab crumb itself'
     );
 
-    mounts[0].setRouteChrome({ breadcrumb: 'Marn' });
+    const single = { breadcrumb: 'Marn' };
+    mounts[0].setRouteChrome(single);
     await settleDowntimeProvider();
     assert.deepEqual(crumbRows(), [], 'a single breadcrumb draws as before');
     assert.equal(
       target.querySelector('[data-breadcrumb-downtime-leaf]').textContent.trim(),
-      'Marn'
+      single.breadcrumb
     );
   });
 
@@ -151,6 +152,41 @@ export function registerDowntimeTrailCases() {
     assert.deepEqual(asked, ['crumb', 'crumb', 'crumb'], 'the tab move is part of the crumb');
     assert.equal(activeCompanionPanel().dataset.downtimeExtensionPanel, 'boards');
     assert.deepEqual(crumbRows(), [], 'the trail ended with the mount that set it');
+  });
+
+  it('moves focus to the Downtime panel when a pressed crumb leaves the trail', async () => {
+    const mounts = await mountCompanion();
+    const shorter = () => mounts[0].setRouteChrome({ breadcrumbs: [{ label: 'Boards' }] });
+    mounts[0].setRouteChrome({
+      breadcrumbs: [{ label: 'Boards', onSelect: shorter }, { label: 'Board' }],
+    });
+    await settleDowntimeProvider();
+    crumb(0).focus();
+    crumb(0).click();
+    await settleRouteExit();
+    await settleDowntimeProvider();
+    const active = target.ownerDocument.activeElement;
+    assert.equal(active?.id, 'world-downtime-panel-activities');
+  });
+
+  it('leaves focus where the companion put it after a crumb', async () => {
+    const mounts = await mountCompanion();
+    const own = target.ownerDocument.createElement('button');
+    own.dataset.companionFocus = '';
+    target.querySelector('[data-downtime-extension-panel]').append(own);
+    const focusOwn = () => {
+      mounts[0].setRouteChrome({ breadcrumbs: [{ label: 'Boards' }] });
+      own.focus();
+    };
+    mounts[0].setRouteChrome({
+      breadcrumbs: [{ label: 'Boards', onSelect: focusOwn }, { label: 'Board' }],
+    });
+    await settleDowntimeProvider();
+    crumb(0).focus();
+    crumb(0).click();
+    await settleRouteExit();
+    await settleDowntimeProvider();
+    assert.ok(target.ownerDocument.activeElement?.matches('[data-companion-focus]'));
   });
 
   it('clears the trail when the GM leaves the route', async () => {

@@ -11,8 +11,8 @@ import { createNavigationGuard } from './navigationGuard.js';
  * remount, so a mutable chrome field would break the freeze and a new context would remount; the
  * context carries FUNCTIONS whose writes land here instead. All three channels are scoped to ONE
  * MOUNT and die with it, keyed on the context object Core mints per mount. That single liveness
- * rule is the whole substance of this module — which is why the navigation guard lives here too —
- * and it makes this a PLAIN LEAF whose one reactive edge is `onChange`.
+ * rule is the whole substance of this module, and it makes this a PLAIN LEAF whose one reactive edge
+ * is `onChange`.
  */
 
 /**
@@ -154,7 +154,7 @@ export function createRouteChromeChannel({
 
     confirmNavigation: guard.confirm,
 
-    selectCrumb: (crumb) => guard.pressCrumb(crumb, liveContext, chrome),
+    selectCrumb: (crumb) => guard.pressCrumb(crumb, liveContext, () => chrome),
 
     navigate(caller, tabId) {
       // Validated FIRST and unconditionally, for the reason `setChrome` states: a companion must not

@@ -12,7 +12,7 @@ import { holdLabRollEvaluation } from './foundry/labRoll.js';
 import { assertWindowGeometry, buildAppWindow, configureLabPage } from './foundryFrame.js';
 import { DEFAULT_LAB_DIALOG_ANSWER } from './foundryDialog.js';
 import { labCanvasStation } from './labCanvasStation.js';
-import { labCompanionTrailControl } from './labCompanionTrail.js';
+import { labCompanionTrailControls } from './labCompanionTrail.js';
 import {
   findLabInjectedContentWidthLosses,
   measureWithoutLabStyles,
@@ -622,7 +622,7 @@ function labDowntimeProvider() {
       );
       panel.append(openEditor, crossLink);
       panel.append(
-        labCompanionTrailControl({ element, context, cssText: openEditor.style.cssText })
+        ...labCompanionTrailControls({ element, context, cssText: openEditor.style.cssText })
       );
       const scroller = element(
         'div',

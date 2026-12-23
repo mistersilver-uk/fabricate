@@ -1,3 +1,5 @@
+import { pressCrumbKeepingFocus } from './downtime/crumbFocus.js';
+
 /**
  * The manager page header's breadcrumb trail as `PageHeader` crumbs: the world root or
  * the crafting-system root, then one chain per route. A crumb is `{ label, onSelect? }` plus its
@@ -61,7 +63,7 @@ function companionTrailCrumbs(crumbs, channel) {
     const hooks = { 'data-breadcrumb-downtime-crumb': String(index), title: crumb.label };
     if (index === crumbs.length - 1) return here(crumb.label, { ...hooks, ...DOWNTIME_LEAF_HOOK });
     return crumb.onSelect
-      ? link(crumb.label, () => channel.selectCrumb(crumb), hooks)
+      ? link(crumb.label, () => pressCrumbKeepingFocus(channel, crumb), hooks)
       : here(crumb.label, hooks);
   });
 }

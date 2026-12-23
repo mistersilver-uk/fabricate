@@ -61,7 +61,10 @@ It is runtime-only, an array of one to five crumbs `{ label, onSelect? }`, copie
 The last crumb names the screen on show and SHALL refuse an `onSelect`.
 `breadcrumb` and `breadcrumbs` are exclusive, and an update declaring both SHALL be refused, as `icon` and `image` are.
 Core SHALL run a crumb's `onSelect` only after the live mount's `onBeforeNavigate` guard allows reason `'crumb'`, only while that mount is live and the crumb is in its chrome, and contained when it throws.
-A `navigateToTab` the action makes before it returns is part of the same press and SHALL NOT ask the guard again.
+A `navigateToTab` the action makes before it returns is part of the same press and SHALL NOT ask the guard again, and every other navigation the action causes SHALL ask it as usual.
+A press made while the guard is still answering an earlier press SHALL join that press, so one action runs once, and the crumb SHALL still be in the live chrome when the answer arrives.
+When the press removes the focused crumb and leaves focus on the document body, Core SHALL move focus to the Downtime panel, and SHALL leave it where the companion put it otherwise.
+A squeezed trail SHALL shorten its long crumbs before its short ones, and a trail that fits SHALL draw every crumb at its own width.
 - **The tab crumb SHALL return the GM to that tab's own root**, through the same re-activation the rail offers for a click on the sub-item of the tab already on screen, and for the same reason: Core neither knows the level nor could restore it, because the drill-down is inside the companion's own target.
 Core SHALL render that crumb as inert rather than as a control that does nothing when the live mount registered no re-activation handler, or when there is no runtime crumb beneath it — in the second case the tab crumb names the screen the GM is already on.
 An **empty** `actions` array is a statement that this screen has no actions and does not fall back.

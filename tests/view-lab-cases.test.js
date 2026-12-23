@@ -4246,6 +4246,8 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
       'manager-world-downtime-test-companion-stacked',
       // A companion's own breadcrumb trail, appended for the same reason.
       'manager-world-downtime-test-companion-trail',
+      'manager-world-downtime-test-companion-long-trail-1024',
+      'manager-world-downtime-test-companion-long-trail-1330',
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
@@ -4255,8 +4257,8 @@ test('World Downtime publishes five tabs plus a narrow frame with generic browse
   const withCompanion = allCases.filter((entry) => entry.query?.downtimeProvider === '1');
   assert.equal(
     withCompanion.length,
-    6,
-    'the frames that register the stand-in companion are no longer six'
+    8,
+    'the frames that register the stand-in companion are no longer eight'
   );
   const named = (id) => {
     const found = withCompanion.find((entry) => entry.id === id);

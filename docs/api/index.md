@@ -1882,7 +1882,12 @@ That draws Downtime › Boards & people › The Lantern Board › The Beast of B
 - The last crumb is the page on show, so it takes no `onSelect`, and declaring one throws.
 - Fabricate calls `onSelect` with no argument, and only after your `onBeforeNavigate` guard allows it with `reason: 'crumb'`.
   A `navigateToTab` call your `onSelect` makes before it returns is part of the same press, so your guard is not asked a second time.
+  Any other navigation it causes, such as closing the Manager, asks your guard as usual.
+- A press while your guard is still answering an earlier one joins that press, so one action runs once.
+- When your guard's answer arrives, the crumb must still be in the trail, or nothing runs.
 - A throwing `onSelect` is caught and logged.
+- When the press redraws the trail and the crumb that had focus goes, focus moves to the Downtime panel, unless your `onSelect` moved it somewhere itself.
+- A squeezed trail shortens its long crumbs first, so World, Downtime and your short names stay whole.
 - `breadcrumb` and `breadcrumbs` are exclusive, and an update that declares both throws, because a trail already names the leaf.
 - The trail ends with its mount like the rest of the runtime chrome, and a crumb pressed after its mount ended, or while your guard was still answering when the mount ended, does nothing.
 
