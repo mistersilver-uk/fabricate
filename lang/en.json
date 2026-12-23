@@ -430,6 +430,7 @@
         "DeletePromptRegionMarker": "Delete this interactable? Fabricate created this region, so the whole region is deleted with its marker. This cannot be undone.",
         "DeletePromptBehaviour": "Remove this interactable? Your region and any other behaviours on it are kept. Only the Fabricate interactable is removed.",
         "DeletePromptBehaviourMarker": "Remove this interactable? Your region and any other behaviours on it are kept. Only the Fabricate interactable is removed, with the marker Fabricate made for it.",
+        "NotDeleted": "Foundry did not delete the interactable. Another module may be keeping it.",
         "MarkerNotDeleted": "The interactable was deleted, but its marker could not be. Delete the marker on the scene yourself.",
         "DeleteConfirm": "Delete",
         "DeleteCancel": "Cancel",

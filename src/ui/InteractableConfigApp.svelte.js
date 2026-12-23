@@ -477,9 +477,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior();
         const region = behavior?.parent ?? null;
         if (!region) return;
-        // Only a region Fabricate made goes wholesale, and a marker Fabricate made goes with the
-        // row. Otherwise the choice is Delete, Delete + visual, or Cancel. "+ visual" is never
-        // offered for a linked Token, the GM's own, or for a copied region's original marker.
+        // Only a region Fabricate made goes wholesale, with a marker Fabricate made. "+ visual" is
+        // never offered for a linked Token, the GM's own, or a copied region's original marker.
         const asked = planRowRemoval(region, behavior);
         const { plan, madeMarker } = asked;
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
@@ -520,7 +519,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           }
         }
         const { removed, markerRemoved } = await executeInteractableRemoval(final.region, final.plan, { madeMarker: final.madeMarker });
-        if (final.madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
+        if (!removed) return void this._warn('FABRICATE.Canvas.Manage.NotDeleted');
+        if (final.madeMarker && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         void this.close();
       }
     };

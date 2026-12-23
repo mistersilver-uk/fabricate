@@ -5042,6 +5042,7 @@ Requirements:
    It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
    A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
    A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
+   A delete that leaves the interactable in place SHALL warn the GM too, and the config panel then stays open.
    A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
    The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
    A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
