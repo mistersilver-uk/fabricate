@@ -201,6 +201,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       flush: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data' }),
       chips: Object.freeze({ kind: 'slot', element: 'span' }),
+      divided: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

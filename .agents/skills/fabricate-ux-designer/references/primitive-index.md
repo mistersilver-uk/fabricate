@@ -60,7 +60,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
-| A bordered content box | `<Card>` | `src/ui/svelte/components/InspectorCard.svelte` | `tone` default/warning/success/accent/info, `flush`, `fill`, `footer`, `title`, `ariaLabel` (no visible title), `chips` beside the title, `leading`/`trailing` | The card draws one box and its callers only place it |
+| A bordered content box | `<Card>` | `src/ui/svelte/components/InspectorCard.svelte` | `tone` default/warning/success/accent/info, `flush`, `fill`, `footer`, `title`, `ariaLabel` (no visible title), `chips` beside the title, `divided` rules between the body's children, `leading`/`trailing` | The card draws one box and its callers only place it |
 | A nested box inside a card | `<Well>` | `src/ui/svelte/components/Well.svelte` | `tone` warning/success/accent/info on its soft ground, bg-1/bg-2 ground, `label`, `flush` | A well is the one container level below a card |
 | A card whose whole head opens its body | `<Disclosure>` | `src/ui/svelte/components/Disclosure.svelte` | `open`, `level` 2 to 6, `head`/`body` snippets, `onToggle` | A card whose whole head opens its body renders through Disclosure |
 | A row's open-in-place chevron | `<RowDisclosure>` | `src/ui/svelte/components/RowDisclosure.svelte` | `expanded`, `controls`, `side` trailing/leading, muted ink | An ordered row opens in place to its editing body |
