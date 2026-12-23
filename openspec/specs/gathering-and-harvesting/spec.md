@@ -952,6 +952,12 @@ Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
 The lifecycle does not change the shared d100 item-drop resolver or independent event rolls.
 Versioned start effects, including blind-store, reservation and economy writes, MUST carry execution-journal evidence rather than being hidden inside an unrecorded aggregate effect.
+- Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task with its Task Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events, event-selection settings and conditions.
+The run's check prompt, its validation at completion and its outcome all read that snapshot, so no edit made after start changes a run in progress.
+The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
+Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
+A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
 Versioned Journal history MUST prefer the applied createGatheredResults receipt over pre-effect planned createdResults, including failure awards; missing or opaque receipts MUST NOT establish itemized awards.
@@ -1042,7 +1048,7 @@ Events are environment hazards rather than part of the gathering check, and one 
 15. If no events are enabled or matched, the environment is mechanically safe even when danger tags are present.
 16. Attempt history and player-facing output must redact d100 rows, events, provider diagnostics, and task identity when the environment is blind and the viewer is not allowed to inspect the underlying task.
 17. D100 resolution must write roll, roll-side modifier, threshold-side modifier, selected item rows, selected events, condition snapshot, character modifier evidence, and event policy evidence where safe to reveal.
-18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, and rules so later configuration changes do not alter completion.
+18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, rules, mode, and gathering check so later configuration changes do not alter completion.
 19. D100 resolution must preserve history-before-side-effects ordering.
 20. Existing routed and progressive task resolution modes remain valid compatibility behavior.
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
@@ -1512,7 +1518,7 @@ What they must not be able to do is **forge** it.
 2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only.
 It carries no task identity, no start-time runtime snapshot, and the **environment's** risk rather than the task's `riskOverride`.
 3. Because the marker is environment-scoped, an actor holds at most one active blind run per blind environment, and a second attempt there is blocked with the generic `DUPLICATE_ACTIVE_RUN` reason.
-4. The task is resolved **at start**, not at maturity, and is recorded with the start-time snapshot of the environment, its rules, its events, and its conditions.
+4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
 A matured blind run resolves against that snapshot, so a task edited or deleted mid-run still completes as it was when the attempt began.
 5. A blind run **reserves** its resource node at start rather than decrementing the pool.
 The reservation is provisional: it never mutates `nodeRuntime`, so no "reserved but not consumed" limbo state appears in the pool, and a run that is cancelled, cleared, or orphaned releases it with nothing to give back.
@@ -2052,7 +2058,7 @@ Where no GM is connected, matured runs stay waiting and resolve when one joins a
 1. Re-resolve the environment, task, crafting system, and actor.
 For a run persisted under the blind marker, the task and the start-time snapshot come from the world-scoped blind run record rather than the actor flag; a run whose record is gone resolves nothing and is cancelled through the missing-reference path with blind redaction, rather than resolving against an arbitrary task.
 2. If required references are missing, cancel the run and move it to history with a terminal status, with blind redaction where an opaque blind environment can still be resolved.
-3. If the task is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
+3. If the task, as its start snapshot holds it, is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
 4. Resolve completion-time condition/economy behavior from the persisted run snapshot unless the GM explicitly configured completion-time conditions.
 5. Resolve the terminal outcome:
    - routed result group
