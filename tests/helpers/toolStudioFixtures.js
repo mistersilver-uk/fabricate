@@ -1,4 +1,6 @@
 /** Shared fixtures for the Tool Studio editor suites: module closure, world libraries and props. */
+import { TOOL_VALIDATION_CODES } from '../../src/models/Tool.js';
+
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 import {
   CHOICE_GROUP_RAW_MODULES,
@@ -20,10 +22,13 @@ export const TOOL_STUDIO_MODULES = Object.freeze({
     ...STATUS_TONE_RAW_MODULES,
     'src/config/flags.js',
     'src/models/Ingredient.js',
+    'src/models/disclosure.js',
     // Ingredient filters its payload through the shared omitted-when-default machinery.
     // Same rule as every other entry here: omit it and the suite hangs.
     'src/models/reconstructibleDefaults.js',
     'src/models/IngredientGroup.js',
+    'src/models/IngredientAllOf.js',
+    'src/utils/ingredientOptionLeaves.js',
     'src/models/componentStartRules.js',
     'src/systems/normalize/iterativeStartRules.js',
     'src/systems/normalize/everySessionEffects.js',
@@ -288,6 +293,19 @@ export const OVERRIDES_EVERYTHING = Object.freeze({
   prerequisites: false,
   bonus: false,
 });
+
+/**
+ * A failed validation carrying the named failures by CODE. The message is deliberately unrelated
+ * wording: routing may read the code and nothing else.
+ */
+export function failedValidation(...codeNames) {
+  const issues = codeNames.map((name) => ({
+    code: TOOL_VALIDATION_CODES[name],
+    params: {},
+    message: 'unrelated wording',
+  }));
+  return { valid: false, errors: issues.map((issue) => issue.message), issues };
+}
 
 export function props(overrides = {}) {
   return {

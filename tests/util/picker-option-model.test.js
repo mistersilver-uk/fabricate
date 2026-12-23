@@ -3,15 +3,18 @@ import { describe, it } from 'node:test';
 
 import {
   activeCursorIndex,
+  createRowAction,
   filteredCountLabel,
   focusReturnTarget,
   gridColumnCount,
   groupedOptionBuckets,
+  labelOrHintSubstringFilter,
   labelSubstringFilter,
   latestSourceRequest,
   listedOptions,
   membershipChange,
   optionListGeneration,
+  optionTreeLevels,
   pickerEmptiness,
   pickerStatus,
   refiningSource,
@@ -21,6 +24,7 @@ import {
   spreadableTriggerAttributes,
   stagedMembership,
   watchAnchor,
+  withTreeParents,
 } from '../../src/ui/svelte/util/pickerOptionModel.js';
 
 // The arithmetic a picker's option list is built from, unit-tested without mounting.
@@ -51,6 +55,104 @@ describe('picker option model: the list arithmetic', () => {
 
     it('reads a missing label as the empty string rather than throwing on it', () => {
       assert.deepEqual(labelSubstringFilter([{ id: 'a' }], 'a'), []);
+    });
+  });
+
+  describe('labelOrHintSubstringFilter', () => {
+    it('keeps a row whose label or hint holds the query, and reads a missing one as empty', () => {
+      const options = [
+        { id: 'a', label: 'Smiths', hint: 'Forge and anvil' },
+        { id: 'b', label: 'Anvil Hall' },
+        { id: 'c', hint: null },
+      ];
+      assert.equal(labelOrHintSubstringFilter(options, ''), options);
+      assert.deepEqual(
+        labelOrHintSubstringFilter(options, 'anvil').map((option) => option.id),
+        ['a', 'b']
+      );
+      assert.deepEqual(labelOrHintSubstringFilter(options, 'forge'), [options[0]]);
+    });
+  });
+
+  describe('optionTreeLevels', () => {
+    it('draws a numeric level of 1 or more at 1 and any other value at 0', () => {
+      const parent = { label: 'Guild', icon: 'fas fa-hammer' };
+      const nested = { level: 1, parent: 'Guild', parentGlyph: true };
+      const root = { level: 0, parent: '', parentGlyph: false };
+      for (const level of [1, 2, 1.5, Infinity]) {
+        assert.deepEqual(optionTreeLevels([parent, { label: 'x', level }])[1], nested, level);
+      }
+      for (const level of ['1', 0, 0.5, -1, NaN, null, undefined, true]) {
+        assert.deepEqual(optionTreeLevels([parent, { label: 'x', level }])[1], root, level);
+      }
+    });
+
+    it('draws a nested option with nothing above it at 0, and names a plain parent glyph-free', () => {
+      assert.deepEqual(optionTreeLevels([{ label: 'Stray', level: 1 }]), [
+        { level: 0, parent: '', parentGlyph: false },
+      ]);
+      assert.deepEqual(optionTreeLevels([{ label: 'Court' }, { label: 'Heralds', level: 1 }])[1], {
+        level: 1,
+        parent: 'Court',
+        parentGlyph: false,
+      });
+    });
+  });
+
+  describe('createRowAction', () => {
+    it('offers a query no label names, ignoring case and runs of white space', () => {
+      const pressed = [];
+      const action = createRowAction({
+        template: 'New “{name}”',
+        labels: [' Ember Court ', 'Heralds', undefined],
+        onPress: (query) => {
+          pressed.push(query);
+        },
+      });
+      assert.equal(action.hook, 'create');
+      assert.equal(action.template, 'New “{name}”');
+      for (const typed of ['Ember Court', 'EMBER COURT', 'Ember  Court', 'heralds']) {
+        assert.equal(action.offer(typed), false, typed);
+      }
+      assert.equal(action.offer('Tidewatch'), true);
+      action.onActivate({ query: 'Tidewatch' });
+      assert.deepEqual(pressed, ['Tidewatch']);
+    });
+  });
+
+  describe('withTreeParents', () => {
+    const tree = [
+      { id: 'guild', label: 'Guild', level: 0 },
+      { id: 'smiths', label: 'Smiths', level: 1 },
+      { id: 'court', label: 'Court', level: 0 },
+      { id: 'heralds', label: 'Heralds', level: 1 },
+      { id: 'scribes', label: 'Scribes', level: 1 },
+    ];
+
+    it('lists a dropped parent once, marked, above each child the query keeps', () => {
+      const listed = withTreeParents(labelSubstringFilter)(tree, 's');
+      assert.deepEqual(
+        listed.map((option) => [option.id, Boolean(option.filterContext)]),
+        [
+          ['guild', true],
+          ['smiths', false],
+          ['court', true],
+          ['heralds', false],
+          ['scribes', false],
+        ]
+      );
+      assert.deepEqual(
+        listed[0].data,
+        { 'data-filter-context': '' },
+        'the row is marked for the DOM'
+      );
+      assert.ok(!tree[0].filterContext && !tree[0].data, 'a copy is marked, not the caller’s row');
+    });
+
+    it('leaves a kept parent unmarked and an empty query to the filter it wraps', () => {
+      const listed = withTreeParents(labelSubstringFilter)(tree, 'guild');
+      assert.deepEqual(listed, [tree[0]]);
+      assert.equal(withTreeParents(labelSubstringFilter)(tree, ''), tree);
     });
   });
 
@@ -349,6 +451,16 @@ describe('picker option model: the list arithmetic', () => {
       assert.deepEqual(sourced.rows, [], 'an empty answer never falls back to `options`');
       assert.equal(sourced.status, null);
       assert.equal(listedOptions(base).total, 2);
+    });
+
+    it('counts the rows the filter matched, not the rows it lists as context', () => {
+      const listed = listedOptions({
+        options: [{ id: 'a' }, { id: 'b' }],
+        filterOptions: (options) => [{ ...options[0], filterContext: true }, options[1]],
+        query: 'b',
+      });
+      assert.equal(listed.rows.length, 2);
+      assert.equal(listed.matched, 1);
     });
 
     it('spreads no undefined value and no disabled pair onto a trigger snippet', () => {

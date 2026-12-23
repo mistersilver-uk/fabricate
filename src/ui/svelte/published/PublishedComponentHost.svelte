@@ -1,7 +1,8 @@
 <!--
   The boundary a published component renders in: `component`, its `initial` props,
   `onfault(error)`, `kinds` (the entry's keys the host draws), `slots(key)`, the seam's
-  element for a requested `slot` key, and `callbacks(key)`, the seam's `{ arity, deliver }` for a
+  element for a requested `slot` key, `itemSlots(key, item)`, the seam's host for one item of an
+  `itemSlot` key, drawn as a snippet taking that item, and `callbacks(key)`, the seam's `{ arity, deliver }` for a
   `callback` key. `setProps` replaces the props cell, never merges it, and nothing remounts. A
   `text` key reaches the component as a snippet built once per mount, whose one element's
   `textContent` tracks the string; the string is never markup. A `slot` key's snippet holds the
@@ -21,15 +22,31 @@
 
   import { keepCurrent } from '../../publishedComponentValues.js';
 
-  let { component: Published, initial, values, onfault, kinds, slots, callbacks, flush } = $props();
+  let {
+    component: Published,
+    initial,
+    values,
+    onfault,
+    kinds,
+    slots,
+    itemSlots,
+    callbacks,
+    flush,
+  } = $props();
 
   let current = $state.raw(untrack(() => $state.snapshot(initial)));
   let held = $state.raw(untrack(() => ({ ...values })));
 
   const slotOf = untrack(() => slots);
+  const itemSlotOf = untrack(() => itemSlots);
   const callbackOf = untrack(() => callbacks);
   const flushNow = untrack(() => flush);
-  const DRAWN_AS = { text: textSnippet, slot: slotSnippet, callback: callbackForwarder };
+  const DRAWN_AS = {
+    text: textSnippet,
+    slot: slotSnippet,
+    itemSlot: itemSlotSnippet,
+    callback: callbackForwarder,
+  };
 
   // Built from the entry's kinds, not the first props, so a key first passed by `update` draws.
   const contentValues = untrack(() =>
@@ -51,20 +68,27 @@
   // Svelte tracks the wrapper as the render's node, so the seam's element is its child. A component
   // that replaces the slot's host draws the new wrapper before this teardown, hence the parent check.
   function slotSnippet(key) {
-    return createRawSnippet(() => {
-      const element = slotOf(key);
-      const tag = element.localName;
-      return {
-        render: () => `<${tag}></${tag}>`,
-        setup(wrapper) {
-          wrapper.style.display = 'contents';
-          wrapper.append(element);
-          return () => {
-            if (element.parentNode === wrapper) element.remove();
-          };
-        },
-      };
-    });
+    return createRawSnippet(() => hostedIn(slotOf(key)));
+  }
+
+  // The item is read once: the row it draws in is keyed by the item's id, or the caller re-keys it
+  // by the position it passes, so the host never changes.
+  function itemSlotSnippet(key) {
+    return createRawSnippet((item) => hostedIn(itemSlotOf(key, untrack(item))));
+  }
+
+  function hostedIn(element) {
+    const tag = element?.localName ?? 'div';
+    return {
+      render: () => `<${tag}></${tag}>`,
+      setup(wrapper) {
+        wrapper.style.display = 'contents';
+        if (element) wrapper.append(element);
+        return () => {
+          if (element?.parentNode === wrapper) element.remove();
+        };
+      },
+    };
   }
 
   function callbackForwarder(key) {

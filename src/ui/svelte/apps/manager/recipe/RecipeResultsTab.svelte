@@ -12,6 +12,7 @@
   `IterativeResultsSection` instead.
 -->
 <script>
+  import { tick } from 'svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import Callout from '../../../components/Callout.svelte';
@@ -19,6 +20,9 @@
   import RecipeResultsSection from './RecipeResultsSection.svelte';
   import IterativeResultsSection from './iterative/IterativeResultsSection.svelte';
   import { recipeResultKinds } from '../../../components/resultRows.js';
+  import { readsDisclosure } from '../../../../../models/disclosure.js';
+  import DisclosureControls from './DisclosureControls.svelte';
+  import { componentSubject, withDisclosure } from './disclosureRows.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block.
@@ -69,7 +73,18 @@
     onToggleAllowPlayerResultReorder = () => {},
     // The iterative route model in an iterative system, else `null`.
     iterative = null,
+    // The system's resolution mode, which decides whether a result group's member offers `and`.
+    resolutionMode = '',
   } = $props();
+
+  // The polite region a result All-of edit speaks into, after focus has moved; cleared first, so
+  // the same sentence twice is two announcements.
+  let announcement = $state('');
+  const announce = async (message) => {
+    announcement = '';
+    await tick();
+    announcement = message;
+  };
 
   // Default-true: only an explicit `false` turns the switch off, matching the model.
   const allowPlayerResultReorder = $derived(recipe?.allowPlayerResultReorder !== false);
@@ -78,6 +93,8 @@
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+
+  const reads = $derived(readsDisclosure(resolutionMode));
 
   const resultGroups = $derived(Array.isArray(recipe?.resultGroups) ? recipe.resultGroups : []);
   const ingredientSets = $derived(
@@ -176,6 +193,16 @@
   />
 {/snippet}
 
+{#snippet disclosureOf(entry, update)}
+  <DisclosureControls
+    hideable
+    subject={componentSubject(entry, componentOptions)}
+    disclosure={entry?.disclosure ?? null}
+    recipeName={recipe?.name ?? ''}
+    onChange={(next) => update(withDisclosure(entry, next))}
+  />
+{/snippet}
+
 <section
   class="manager-recipe-tab manager-recipe-results-tab"
   data-recipe-tab="results"
@@ -259,6 +286,9 @@
               {componentOptions}
               surface="recipe"
               {resultKinds}
+              {resolutionMode}
+              subjectControls={reads ? disclosureOf : null}
+              {announce}
               {routingProvider}
               {progressive}
               isTerminalStep={index === steps.length - 1}
@@ -289,6 +319,9 @@
       {componentOptions}
       surface="recipe"
       {resultKinds}
+      {resolutionMode}
+      subjectControls={reads ? disclosureOf : null}
+      {announce}
       {routingProvider}
       {progressive}
       {onOpenComponent}
@@ -306,4 +339,7 @@
       onChange={(nextGroups) => onUpdateResultGroups(null, nextGroups)}
     />
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-recipe-results-announcer>
+    {announcement}
+  </p>
 </section>

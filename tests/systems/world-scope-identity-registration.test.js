@@ -1,12 +1,13 @@
 /**
  * Every Essence and Tool row a crafting system holds gains one world entity and one
  * membership at the `CraftingSystemManager.save` chokepoint, asserted on the PERSISTED settings.
- * The world is at `migrationVersion` `1.36.0`, the first version that registers.
+ * The world is at the current `migrationVersion`; registration runs from `1.36.0` on.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from '../helpers/foundryEnv.js';
+import { installKeyedI18n, localized, localizedIn } from '../helpers/localizedCopy.js';
 import { makeWorldItem } from '../helpers/writeCapableItemFake.js';
 
 installFoundryEnv();
@@ -387,25 +388,57 @@ describe('the save chokepoint', () => {
   it('registers a row reached through applyBulkEditToEssences', async () => {
     const w = world({ version: '1.35.0' });
     await w.manager.createSystem({ id: 'sysA', name: 'A', essenceDefinitions: [essence('fire')] });
-    w.env.settings.set('migrationVersion', '1.36.0');
+    w.env.settings.set('migrationVersion', '1.37.0');
     await w.manager.applyBulkEditToEssences('sysA', ['fire'], { enabled: false });
     assert.equal(membershipOf(w.persisted('essenceScope'), 'fire', 'sysA').enabled, false);
   });
 
-  it('warns about a conflicting row once per session and still saves', async () => {
+  /** Save `tools` into a world whose tool scope already holds each id for another source. */
+  async function warnedSave(tools, name = 'Forge') {
     const toolScope = {
-      entities: [{ id: 't1', registeredItemUuid: 'Item.elsewhere' }],
+      entities: tools.map(({ id }) => ({ id, registeredItemUuid: `Item.elsewhere-${id}` })),
       defaults: {},
       membership: {},
     };
     const w = world({ toolScope });
-    const tools = [{ id: 't1', registeredItemUuid: 'Item.saw' }];
-    await w.manager.createSystem({ id: 'sysA', name: 'Forge', tools });
-    await w.manager.updateSystem('sysA', { name: 'Forge' });
+    const restore = installKeyedI18n();
+    try {
+      await w.manager.createSystem({ id: 'sysA', name, tools });
+      await w.manager.updateSystem('sysA', { name });
+    } finally {
+      restore();
+    }
+    return w;
+  }
+  const CONFLICTING = 'FABRICATE.Notifications.ScopedIdentity.Conflicting';
+
+  it('warns about a conflicting row once per session and still saves', async () => {
+    const name = 'Forge';
+    const tools = [{ id: 't1', name: 'Bow Saw', registeredItemUuid: 'Item.saw' }];
+    const w = await warnedSave(tools, name);
     assert.equal(w.warnings.length, 1);
-    assert.match(w.warnings[0], /1 row\(s\) in Forge/);
+    assert.deepEqual(localizedIn(w.warnings[0]), [
+      { key: CONFLICTING, data: { count: tools.length, system: name, names: tools[0].name } },
+    ]);
     assert.equal(w.persisted('craftingSystems')[0].tools[0].id, 't1');
     assert.equal(membershipOf(w.persisted('toolScope'), 't1', 'sysA'), null);
+  });
+
+  it('names five conflicting rows and counts the rest', async () => {
+    const tools = Array.from({ length: 6 }, (_, index) => ({
+      id: `t${index}`,
+      name: `Saw ${index}`,
+      registeredItemUuid: `Item.saw-${index}`,
+    }));
+    const w = await warnedSave(tools);
+    const named = tools.slice(0, 5).map((tool) => tool.name);
+    const more = localized(`${CONFLICTING}More`, { more: tools.length - named.length });
+    assert.deepEqual(localizedIn(w.warnings.join('\n')), [
+      {
+        key: CONFLICTING,
+        data: { count: tools.length, system: 'Forge', names: `${named.join(', ')} ${more}` },
+      },
+    ]);
   });
 });
 
@@ -512,7 +545,7 @@ describe('the save chokepoint, pinned further', () => {
     const w = world({ version: '1.35.0' });
     await w.manager.createSystem({ id: 'sysA', name: 'A', essenceDefinitions: [essence('fire')] });
     await w.manager.createSystem({ id: 'sysB', name: 'B', essenceDefinitions: [essence('ash')] });
-    w.env.settings.set('migrationVersion', '1.36.0');
+    w.env.settings.set('migrationVersion', '1.37.0');
     await w.manager.save({ batch: [w.manager.getSystem('sysA'), w.manager.getSystem('sysB')] });
     assert.deepEqual(entityIds(w.persisted('essenceScope')), ['fire', 'ash']);
     assert.deepEqual(unregisteredRows(w), []);

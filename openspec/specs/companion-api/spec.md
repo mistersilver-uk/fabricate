@@ -101,7 +101,21 @@ Distinctness is therefore decided by **document identity**, never by `id`: an UN
 A compendium actor is a template rather than a character at the table, and the refusal is deliberate on the member that DELETES: whether such an address resolves at all otherwise depends on whether anything has loaded that pack yet, and a write gate whose answer depends on load state is worse than one that refuses outright.
 A pack's `locked` flag is not the protection here — it is enforced on the collection's own management methods and not at the database layer.
 
-Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, and refuses `notReady` before the module is ready rather than throwing.
+Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing.
+The ungated exceptions answer a question that discloses no actor's data and changes nothing, so a GM gate would refuse a player for no protection:
+
+- `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
+- `describeSystemCheck`, which answers about a crafting system's own check, and reads an actor only when the caller is a GM or that actor's owner.
+
+`rollSystemCheck` is an owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
+
+`readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
+A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
+An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
+A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
+The gate is policy, not secrecy: every client already holds every actor.
+`consumePooledHoldings` stays GM-only.
+
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
 **The election admits assistant GMs and prefers a full GM only when one is connected**: `Users#activeGM` is `getDesignatedUser(u => u.active && u.isGM)`, `getDesignatedUser` returns the highest-role qualifying user with a deterministic id tie-break, and `User#isGM` is `hasRole(ASSISTANT)` — so a sole connected assistant **is** elected, and an assistant-only table is not silently dead.
 
@@ -112,7 +126,10 @@ A member's own **request validation, and its call-site and election gates, run A
 Two costs are recorded with the rule rather than left for a companion author to discover: a GM holding a stale `actorId` answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
 
 The one authorization rule — caller is a GM, and the `actorId` resolves to an actor the caller may act as — exists **once**, as a shared preamble, for every GM-gated **actor-targeted** member, and each such member supplies its **own** refusal strings to it.
-A member that targets no actor is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
+A member that targets no actor, and is not a declared exception, is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
+The one owner predicate, `_requireOwnerActor`, extends that rule for a member that admits an actor's owner: a GM passes through the shared preamble, and a non-GM must hold `OWNER` of the actor `_resolveCraftingActor` resolves, tested as `actor.testUserPermission(game.user, 'OWNER')`.
+It exists once, and its tests pin it by handing it an actor the caller does not own.
+`_requireOwnerActors` is its set-valued form for `readPooledHoldings`: a GM passes through `_requireGmActors`, and a non-GM's addresses resolve through `gatePooledActorUuids` with the same `OWNER` test applied to each, so the owner test exists once for both.
 A failed grant must not report itself in the words of a failed reset.
 
 ## The Outcome Vocabulary
@@ -253,7 +270,7 @@ What this capability restores is a **different** dialog — Fabricate's own roll
 
 A second shared rule exists **once**, beside the authorization preamble and deliberately separate from it, because it answers a different question: the preamble asks WHO is calling, this asks WHERE FROM.
 It is sited **after** readiness, because it is request validation.
-It binds every member that declares a call site — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency` and `consumePooledHoldings` — and it exists as **one** implementation, sited in the Foundry-free contract module beside the published `callSites` vocabulary rather than inside any one member's module.
+It binds every member that declares a call site — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency`, `consumePooledHoldings` and `rollSystemCheck` — and it exists as **one** implementation, sited in the Foundry-free contract module beside the published `callSites` vocabulary rather than inside any one member's module.
 A member carrying its own copy would be free to drift on exactly the question a write may not be wrong about.
 
 `callSite` is **required and has no default**.
@@ -261,8 +278,16 @@ Nothing in the request or the environment distinguishes a GM's deliberate click 
 `gmAction` declares a single-client, user-initiated GM action and is gated on `isGM` alone: there is no duplicate-execution risk, and requiring election would lock out the assistant GMs the surface already admits.
 `broadcast` declares a handler that fires on every connected client and is additionally gated on the elected executor.
 `invalidCallSite` covers **both** a missing and an unrecognised declaration, because "not declared" is wrong for the second.
+`ownerAction` declares a local user gesture on the caller's own client, never a replicated-hook handler, and only `rollSystemCheck` accepts it.
+Every other call-site member answers `invalidCallSite` for it, through the shared gate, which admits `ownerAction` only for a member that opts in.
+On `rollSystemCheck` a non-GM declaring `gmAction` or `broadcast` answers `gmOnly`:
 
-The accepted pair is **published on the descriptor** as `companion.callSites`, on the same rule that publishes `companion.outcomes`: a caller reads a symbol rather than writing a bare string.
+| Caller | `gmAction` | `broadcast` | `ownerAction` |
+|:-------|:-----------|:------------|:--------------|
+| GM | allowed | allowed on the elected executor | allowed |
+| Non-GM owner | `gmOnly` | `gmOnly` | allowed |
+
+The accepted values are **published on the descriptor** as `companion.callSites`, on the same rule that publishes `companion.outcomes`: a caller reads a symbol rather than writing a bare string.
 The rule binds harder here than there, because `callSite` is the contract's one required, no-default, refused-on-mismatch input, so `invalidCallSite` is the entirety of a typo's feedback and a documented worked example that instructs an author to hand-write the literal is the surface that produces the typo.
 
 The refusal **is** the enforcement.
@@ -465,12 +490,15 @@ That vocabulary is display-only in its own home and never relaxes the start-atte
 
 `balanceNotConfigured` is a **reading-level** outcome and never a call-level one, and that placement IS its behaviour: one axis Fabricate cannot answer MUST NOT cost the caller the axes it can.
 
+Under the `macro` strategy a non-GM's currency reading is `available: null` with `balanceNotConfigured`, and no `balance` macro runs, because a player's client may not run the GM's macro.
+
 ### Names Or Ids In On The Read, Ids Only In On The Consume
 
-The read accepts a human-written `name` on all three axes and answers the canonical `systemId`, `componentId` and `unitId` that name resolved to.
-**It MUST also accept, in that same `name` field, the ids it hands back**, on every axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
+The read accepts a human-written `name` on the component, currency and tool axes and answers the canonical `systemId`, `componentId` and `unitId` that name resolved to.
+A tag cost names its tag and its system in `tag` and `systemId`, and the read accepts a name or an id in each, answering the canonical `tag` and `systemId`.
+**It MUST also accept, in that same `name` field, the ids it hands back**, on every named axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
 The read publishes ids, so a read that refused to accept one would be answering a different question on the way back in — a companion that caches a reading and later refreshes it would have to return to the authored name it had already replaced.
-The consume accepts those resolved ids and MUST NOT resolve a name at all.
+The consume accepts those resolved ids and MUST NOT resolve a name at all, so a consume naming a system by its name answers `systemNotFound` and a tag by its name answers `tagNotFound`.
 The reason is the promise tier: Fabricate's owned-item name matcher is case-SENSITIVE and deprecated, and no `stable` promise authorising a **delete** may be built on top of a tier that is scheduled for removal.
 
 **A name Fabricate PRINTED is a name Fabricate ACCEPTS.**
@@ -494,6 +522,13 @@ A partial take needs no snapshot at all, because the inverse of a decrement is r
 The component-award primitive is deliberately NOT reached for, because it rebuilds from the component template and is therefore lossy.
 
 Currency is the leg whose inverse may be ABSENT or LOSSY: under `macro` the `increment` macro is explicitly optional, under the pf2e inventory provider a give-back creates treasure Items, and under `actorProperty` it lands in the unit's own denomination rather than the base unit that was debited.
+Component costs are planned first, tag costs draw only from the stock the component costs leave, and coin is taken last.
+The read computes each tag reading over the stock the request's component costs leave, so the read predicts the consume.
+A later tag cost in one consume draws only from what the earlier ones left, so no stack pays twice.
+A short plan takes nothing: a component or tag cost the pool cannot meet leaves its stock to the costs after it, so only that cost's own row answers `insufficient`.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
+The tag draw order is actor order, then item order: arbitrary but deterministic.
+
 So the recoverable leg is taken first, the unrecoverable leg last, and **a currency cost is REFUSED UP FRONT** — `creditNotConfigured`, before the pool is read and before any component is written — in a world that has published no way to give coin back at all.
 That refusal reads world configuration alone, so taking it before the pool is read is required and not merely tidy: an intended zero-effect refusal must not first fire a GM's `balance` macro once per actor.
 
@@ -509,7 +544,8 @@ The uuid, `_id`, effect ids, flags and system data are all identical, so nothing
 A shortfall anywhere refuses everywhere.
 One cost the pool cannot cover refuses the WHOLE call as `insufficient` before anything is written, with every ledger row reporting `attempted: false`, because a partly-paid downtime cost is worse than an unpaid one.
 
-The consume's zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts`, `insufficient` and `creditNotConfigured`.
+The consume's zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts` and `creditNotConfigured`.
+`insufficient` is excluded too: the pre-check's shortfall writes nothing, but a pool that moves between the pre-check and the currency settle answers `insufficient` after the earlier costs were written, with those earlier rows reading `attempted: true` and the shortfall row `attempted: false`.
 **`consumeFailed` is deliberately EXCLUDED**, and a give-back that itself failed is the reason.
 Some `consumeFailed` answers wrote nothing — a cost naming a system or component that does not resolve is refused in the pre-check — and some wrote and could not fully un-write, and the outcome token alone cannot carry that distinction.
 
@@ -517,7 +553,7 @@ The **ledger** carries it, and the discrimination is four-way rather than two-wa
 `consumed === null` with an empty `ledger` means the request was refused before any cost was priced;
 `consumed === 0` with every row `attempted: false` means the pool was priced and the call refused, and nothing was written;
 `consumed === 0` with some row `attempted: true` means writes were issued and every one was given back;
-and `consumed > 0` beside `consumeFailed` means the give-back did NOT fully complete, that much is still gone, and each row's `takes` name from whom.
+and `consumed > 0` beside `consumeFailed` or `insufficient` means the give-back did NOT fully complete, that much is still gone, and each row's `takes` name from whom.
 `attempted` is DERIVED from the row's own outcome and `consumed` is SUMMED from the rows, which are themselves summed from their takes, so no two published figures can disagree.
 A row whose whole component bucket failed before the give-back reports its FULL planned allocation rather than the part that was written, which over-states on the safe side: a caller deciding whether to make a player whole again is better served by a number that cannot be too small.
 
@@ -560,14 +596,20 @@ Widening a published bound is free under the compatibility promise and narrowing
 
 ### Which Axes Each Member Serves
 
-The declared cost axes are `component`, `currency` and `tool`.
-The read serves all three; the consume serves `component` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
-`essence` and `tag` are axes this domain names that NO pooled member serves, and they answer `costTypeUnsupported` on both.
+The declared cost axes are `component`, `currency`, `tool` and `tag`.
+The read serves all four; the consume serves `component`, `tag` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
+`essence` is an axis this domain names that NO pooled member serves, and it answers `costTypeUnsupported` on both.
+A tag cost is `{ type: 'tag', tag, systemId, quantity }`, and the read's tag key set is closed to exactly those four keys.
+Every reading and every ledger row echoes a `tag`, which is `null` on every other axis.
+A system's tag ids are its `itemTags`, or its legacy `tags` alias where it has no `itemTags`.
+A stack carries a tag when its own `flags.fabricate.tags` holds that id, or when the stack is one of that system's components whose `tags` hold it.
+A stack is one of a component's when `findComponentItems` answers it: by identity, else by an exact, case-sensitive name, and never by a case-insensitive name, because a tag cost deletes.
+A tag that names no tag id of the system, a system whose tags are switched off (`enableTags` or `features.enableTags` is `false`), or a system that does not resolve on the read, answers `tagNotFound`.
 A string naming no axis at all answers `invalidCostType`, and the two refusals MUST stay distinct: the difference is *not yet* against *you mistyped*, and collapsing them sends an author hunting for a spelling mistake that is not there.
 
 ## The Outcome Vocabulary Added By The Pooled Members
 
-The pooled members add exactly these outcomes: `read`, `readFailed`, `consumed`, `consumeFailed`, `insufficient`, `notAttempted`, `balanceNotConfigured`, `toolNotFound`, `invalidCostType`, `costTypeUnsupported`, `invalidCosts`, and `invalidActorUuids`.
+The pooled members add exactly these outcomes: `read`, `readFailed`, `consumed`, `consumeFailed`, `insufficient`, `notAttempted`, `balanceNotConfigured`, `toolNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported`, `invalidCosts`, and `invalidActorUuids`.
 Of these, only `read` and `consumed` answer `success: true`.
 
 `insufficient` is deliberately NOT one of them, and that is the line separating it from `notAffordable`, which is.
@@ -575,13 +617,13 @@ A QUESTION answered no is a success; a REFUSED ACT is not.
 `consumeFailed` is absent for the reason `awardFailed` is: an act that did not happen at all answers `false`.
 
 `read`, `readFailed`, `consumed`, `consumeFailed` and `insufficient` are answered at BOTH the call level and the entry level.
-`balanceNotConfigured`, `toolNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **reading-level only** on the read.
-`notAttempted`, `componentNotFound`, `unitNotFound`, `systemNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **row-level only** on the consume.
+`balanceNotConfigured`, `toolNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **reading-level only** on the read.
+`notAttempted`, `componentNotFound`, `unitNotFound`, `systemNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **row-level only** on the consume.
 Each split is declared as DATA a test can read rather than as prose a reviewer remembers, on the precedent the award members set, and each member's declared CALL-level set is its key table MINUS that list rather than a second enumeration two places can disagree about.
 A call can never answer `notAttempted`: "nothing was attempted" is the consequence of a reason rather than a reason.
 
 Two tokens were considered and are deliberately NOT minted.
-`costNotFound` would be a third spelling of the shipped `componentNotFound` and `unitNotFound`, so a cost naming nothing answers one of those, or `toolNotFound` for a tool.
+`costNotFound` would be a third spelling of the shipped `componentNotFound` and `unitNotFound`, so a cost naming nothing answers one of those, or `toolNotFound` for a tool, or `tagNotFound` for a tag.
 `partiallyConsumed` would name a state this design cannot reach, because the take is all-or-nothing by construction; declaring it would additionally force a key-table entry for a refusal no member can emit, which the contract's dead-vocabulary sweep forbids.
 
 The names were chosen against near-misses, and the near-miss is recorded with each.
@@ -684,6 +726,145 @@ These proofs have stated limits:
 - an `actorInventory` delta that coincidentally equals the credited amount reads as applied;
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
+
+## The Choice Group Validator
+
+`validateChoiceGroup({ group, side })` is a `stable` member that validates a **result-side** Choice Group in the published mapped `group` shape (`ui-extension-points/spec.md` § ChoiceGroup): its member count, its chooser, its award strategy and count, its selection formula and ranges, and its rolled amounts.
+It writes nothing, reads no actor and is not GM-gated, and it answers `notReady` before readiness.
+`side` is `'result'` when absent, and only `undefined` counts as absent.
+
+It answers `{ success, problems, outcome, message }`, where `validated` answers `success: true` and `problems` lists every problem found as `{ code, memberIndex }`.
+An empty `problems` means the save finds nothing wrong in the fields this member reads: it refuses at least what the save refuses, and every code blocks a save.
+`memberIndex` is the member's 0-based index in `members`, and `null` for a group-level code.
+The codes are taken from the predicates `Result.validate` and the recipe editor's `groupProblems` refuse a save on:
+
+- Group-level, in the order the save reads them: `tooFew` for fewer than two members; `unknownChooser` and `unknownAwardStrategy` (`knownSetting`); for an `upTo` group, `countMissing`, `countAmbiguous` and `countNotWhole` (`countProblem`), else `countFormulaUnrollable` and `countFormulaNeverPositive` for its `awardCountFormula`; for a `rolled` group, `selectionMissing` where it has no `selectionFormula`, else `selectionUnrollable` and `selectionNeverPositive`, then `unranged` (`ladderProblems`).
+- Member-level, in member order: `fraction`, `inverted` and `overlap` for a `rolled` group (`rangeProblems`), then `amountUnrollable` and `amountNeverPositive` for the member's `quantityFormula`.
+
+Every formula is normalized (`normalizeQuantityFormula`) and held to the `quantityFormulaErrors` floor, and with no `Roll` no rollability code is reported, as `Result.validate` reports none; `selectionMissing` needs no `Roll` and is still reported.
+The member reports ladder problems in more detail than the save: where a member is unranged the save reports `unranged` alone, and the member also reports each other member's `fraction`, `inverted` or `overlap`.
+A rolled group's range check grows with the square of the member count, and no cap is set on it.
+
+Three groups of the save's checks are left out, each for a stated reason:
+
+- Duplicate member ids: a mapped member is told apart by its place in `members`, and its `id` names the subject it awards rather than the member.
+- A member's `kind` and its kind-specific fields (a quantity on a kind that takes none, a component's item, a currency's unit, a knowledge result's recipe): the kinds a member may hold include the companion's own, which this member cannot know.
+- Nested alternatives: the mapped `members` shape holds `PickerRow` values, which carry none.
+
+The problem codes are open by declaration and closed by enumeration, as outcomes are: a new code may appear without a `schemaVersion` bump, renaming or removing one is a bump, and a caller treats an unknown code as blocking.
+
+A `side` of `'ingredient'`, a declared side this member does not serve, is refused as `sideUnsupported`, as `costTypeUnsupported` refuses a declared but unserved cost axis.
+A request that is not a plain object, a `side` other than `'result'` or `'ingredient'`, `null` included, a `group` that is not a plain object, and a `members` that is not a dense array of plain objects are refused as `invalidGroup`.
+A plain object is one whose prototype is `Object.prototype` or `null`.
+Both refusals answer `success: false` and an empty `problems`, rather than throwing, as `invalidAwards` and `invalidCosts` refuse a malformed request; a read that throws is refused as `invalidGroup` too, as a last resort.
+Its key table lives in `src/systems/companionChoiceGroupContract.js`, beside `companionContract.js`, which declares only its row and its tokens.
+
+## The Outcome Vocabulary Added By The Choice Group Validator
+
+The Choice Group Validator adds exactly these outcomes: `validated`, `invalidGroup` and `sideUnsupported`.
+Of these, only `validated` answers `success: true`.
+It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
+
+## The System Check Members
+
+A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
+
+`describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
+`enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
+`resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
+`name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
+`source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
+`direction` is `'over'` or `'under'` under a sum and `null` under a count.
+`compare` is `'meet'` or `'exceed'` under a sum and `null` under a count, and `adjustmentKind` is `'add'` or `'multiply'` under a character value and `null` under any other source.
+Over the target, `'meet'` passes at or over it and `'exceed'` only over it, and under the target, `'meet'` passes at or under it and `'exceed'` only under it.
+`expression` is a character value's expression as stored, and `null` under any other source.
+A non-GM answer carries `expression` only under a roll-under check, whose roll prompt already names it to the roller, and answers `null` elsewhere, as a modifier's `expression` is withheld.
+`actorValue` is a character value's target for the actor `actorId` names, by the rule that ranks `defaultModifierIds`, and `null` without such an actor, when the value does not resolve, or under any other source.
+`target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, and a mode that rolls none.
+A slot whose DC a macro sets answers its stored DC, because that is what `rollSystemCheck` grades against.
+A non-GM answer carries the same `target` apart from `expression`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
+`pool` is a count slot's dice pool, `{ die, base, threshold, required, direction, compare, modifierDestination, zeroPoolFails, explode, cancel, additionalDice }`, read from the evaluation the roll reads, and `null` for a summed slot or a slot that rolls none.
+`base` and `threshold` are as stored, a number or a roll-data expression, and `required` is the successes the roll needs, as `target.value` answers it.
+`direction` and `compare` grade each die against `threshold` by the same rule as a summed target grades a total.
+`explode` is `{ kind, value, once }` and `cancel` is `{ kind, value }`, where `kind` is `'best'`, `'worst'` or `'from'` and `value` is the face a `'from'` rule acts from, and each is `null` when it is off.
+`additionalDice` is `{ source, path, max, label }` when the check offers extra dice, and `null` otherwise, and it leaves out the macros that read and spend them.
+A non-GM answer carries `base` and `threshold` only where they are plain numbers, and answers `null` for an expression and for `additionalDice.path`, because the roll prompt shows a player only what they resolve to.
+`modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
+A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
+`withheldModifierIds` lists, for a GM, the ids in the world's modifier library this slot does not offer now, in library order, so a companion can tell an entry that is no longer offered from one that was deleted.
+A non-GM answer carries `null`, never an empty list, because a player is not shown the entries a check leaves out.
+`defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
+An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
+A description that throws answers `systemNotFound` too.
+
+`rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
+Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
+It runs through `runFormulaPassFail` or `runFormulaRouted`, then `evaluateCheckRoll`, then `postCheckRoll` with `chatModeOption`.
+A slot's dynamic DC macro is not run, because that macro takes a recipe and an ingredient set the reference does not carry.
+It answers `{ success, passed, total, outcomeId, margin, evaluation, outcome, message }`.
+
+`modifierIds` that is `null` or omitted applies the policy's default set.
+An explicit array is intersected with the ids `resolveEligibleModifierIds` answers for the slot, in the eligible order, and the system's combination rule then selects from that list, so `appliedModifierIds` is what it selects.
+A blocked library entry adds nothing, so neither `appliedModifierIds` nor `defaultModifierIds` lists it.
+A `modifierIds` that is neither refuses `evaluationInvalid`.
+
+`overrides` is `{ dc, adjustment, successes, compare }`, and each key is optional.
+Each override applies only under its own target source: `dc` under a fixed target, `adjustment` under a character value, `successes` under a count, and `compare` under a sum.
+An override supplied under another source is a **Dormant Override**, and it is ignored without being validated.
+A fixed routed slot grades by its value ranges alone, so its `dc` and `compare` overrides are dormant.
+An active `dc` is a safe integer, an active `adjustment` is a value its adjustment kind accepts, an active `successes` is an integer from 0 through 20, and an active `compare` is `'meet'` or `'exceed'`.
+A malformed active override, or an `overrides` that is not a plain object, refuses `evaluationInvalid`.
+
+A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
+A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
+A total below every tier answers the lowest tier, with a negative `margin`.
+A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
+`margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
+Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
+Under a count, `margin` is the net successes less the required count, and `target` is the per-die threshold.
+`evaluation` is `{ formula, target, appliedModifierIds, outcomeId, margin }` for the caller to persist, where `formula` is the executed resolved formula.
+Every refusal answers `passed`, `total`, `outcomeId`, `margin` and `evaluation` as `null`.
+
+A GM may call it, and a non-GM must hold `OWNER` of the resolved actor, tested as `actor.testUserPermission(game.user, 'OWNER')`.
+A non-GM whose actor does not resolve, or is not theirs, answers `gmOnly`, so the answer probes no actor's existence.
+A GM whose actor does not resolve answers `noActor`.
+`ownerAction` declares a local user gesture on the caller's own client, never a replicated-hook handler.
+
+| Caller | `gmAction` | `broadcast` | `ownerAction` |
+|:-------|:-----------|:------------|:--------------|
+| GM | allowed | allowed on the elected executor | allowed |
+| Non-GM owner | `gmOnly` | `gmOnly` | allowed |
+
+On `ownerAction` the owner's client evaluates the roll, unlike Fabricate's versioned player checks, which the GM evaluates.
+Fabricate provides no GM-side verification of it.
+On `ownerAction` the owner's client chooses the overrides, modifiers and roll decision as well as evaluating the roll, so `passed`, `outcomeId`, `margin` and `evaluation` are all player-reported.
+
+The roll posts to chat only when `interactive` is `true`, and with no forwarded roll mode the client's own mode applies.
+A blind or self roll hides the chat card, but the answer still returns the outcome to the caller.
+An interactive roll opens Fabricate's roll prompt, and a dismissed prompt answers `cancelled`, as does a forwarded `rollDecision` with `confirmed: false`.
+A `rollDecision` on a non-interactive request refuses `invalidRollDecision`, as does one whose `rollMode` is not `'publicroll'`, `'gmroll'`, `'blindroll'` or `'selfroll'`.
+A client with no dice engine refuses `engineUnavailable`, a target or a dice pool the actor cannot answer refuses `targetUnresolved` or `poolUnresolved`, and a roll that throws answers `rollFailed` with `messageData.detail`.
+
+Their key tables and answers live in `src/systems/companionSystemCheckContract.js`, beside `companionContract.js`, which declares only their rows, their tokens and the `ownerAction` call site.
+
+## The Outcome Vocabulary Added By The System Check Members
+
+The System Check members add exactly these outcomes: `checkModeUnsupported` and `invalidCheckKind`.
+Neither answers `success: true`.
+`describeSystemCheck` also reuses `read`, which answers `success: true`, and `systemNotFound` and `notReady`.
+`rollSystemCheck` also reuses `checkPassed`, `checkFailed` and `rolled`, which answer `success: true`, and the refusals `cancelled`, `rollFailed`, `systemNotFound`, `engineUnavailable`, `invalidRollDecision`, `evaluationInvalid`, `targetUnresolved`, `poolUnresolved`, `invalidCallSite`, `notElected`, `gmOnly`, `noActor` and `notReady`.
+
+## The Publication Registration Surface
+
+`game.fabricate.api.publications`, holding `register` and `settled`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
+The hook name MUST be exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
+The contract is specified in `system-publication/spec.md`.
 
 ## The Compatibility Promise
 

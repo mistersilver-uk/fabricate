@@ -32,6 +32,8 @@ import { CASES as managerGatheringCases } from './view-lab-cases/managerGatherin
 import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
+import { CASES as managerRecipeAllOfCases } from './view-lab-cases/managerRecipeAllOf.js';
+import { CASES as managerRecipeDisclosureCases } from './view-lab-cases/managerRecipeDisclosure.js';
 import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
 import { CASES as managerRecipeRosterCases } from './view-lab-cases/managerRecipeRoster.js';
@@ -43,11 +45,17 @@ import { CASES as managerSystemToolsCases } from './view-lab-cases/managerSystem
 import { CASES as managerWorldPartiesAddMemberCases } from './view-lab-cases/managerWorldPartiesAddMember.js';
 import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/managerWorldPartiesAndDowntime.js';
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
+import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
+import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDetails.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
+import { CASES as publishedOptionCardsCases } from './view-lab-cases/publishedOptionCards.js';
+import { CASES as publishedSelectTreeCases } from './view-lab-cases/publishedSelectTree.js';
+import { CASES as publishedStandaloneSpecimensCases } from './view-lab-cases/publishedStandaloneSpecimens.js';
+import { CASES as publishedTreeTableCases } from './view-lab-cases/publishedTreeTable.js';
 import { CASES as worldCataloguesCases } from './view-lab-cases/worldCatalogues.js';
 import { CASES as worldToolCatalogueCases } from './view-lab-cases/worldToolCatalogue.js';
 import { CASES as worldToolEntryCases } from './view-lab-cases/worldToolEntry.js';
@@ -154,8 +162,13 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),
   caseFile('managerSpecimens', managerSpecimensCases),
+  caseFile('publishedOptionCards', publishedOptionCardsCases),
+  caseFile('publishedSelectTree', publishedSelectTreeCases),
+  caseFile('publishedTreeTable', publishedTreeTableCases),
+  caseFile('publishedStandaloneSpecimens', publishedStandaloneSpecimensCases),
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
+  caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),
   caseFile('playerJournalIterativeSupply', playerJournalIterativeSupplyCases),
@@ -164,6 +177,9 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipePreview', managerRecipePreviewCases),
   caseFile('managerRecipeRoster', managerRecipeRosterCases),
   caseFile('managerRecipeTools', managerRecipeToolsCases),
+  caseFile('managerRecipeAllOf', managerRecipeAllOfCases),
+  caseFile('managerRecipeDisclosure', managerRecipeDisclosureCases),
+  caseFile('playerItemDetails', playerItemDetailsCases),
 ]);
 
 export const VIEW_LAB_CASES = Object.freeze(VIEW_LAB_CASE_FILES.flatMap(({ cases }) => cases));
@@ -321,7 +337,7 @@ const SINGLE_SCREEN_SURFACE = 'window';
  * Which of two cases is the better photograph of its surface, rather than of a state that surface
  * can be driven into. Lower sorts first.
  */
-function compareSurfaceRepresentative(a, b) {
+export function compareSurfaceRepresentative(a, b) {
   const offDefault = (viewCase) => {
     const position = DEFAULT_POSITION[viewCase.app];
     return position &&

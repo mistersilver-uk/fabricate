@@ -20,6 +20,8 @@ import { collectStyleCorpus, rulesIn, splitSelectorList } from '../helpers/style
 import {
   contrast,
   declaredToken,
+  flatten,
+  mix,
   propertiesOf,
   shortfalls,
   stackGround,
@@ -142,6 +144,32 @@ const DANGER_FILLS = Object.freeze({
       textPart(".fab-stepper-input[aria-invalid='true']:not(:focus-visible)::placeholder"),
     ],
   },
+  // A danger-toned row's cells ink in the sheet's secondary, which the secondary test above holds
+  // on this fill; a chip in the row draws its own ground, so the table re-inks nothing on it.
+  [`${COMPONENTS}/DataTable.svelte`]: {
+    ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell )':
+      [],
+  },
+  [`${COMPONENTS}/LogList.svelte`]: {
+    '.fab-log-list-entry.is-danger': [
+      textPart('.fab-log-list-entry'),
+      textPart('.fab-log-list-entry.is-danger .fab-log-list-when'),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
+    ],
+    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)': [
+      textPart('.fab-log-list-entry'),
+      textPart(
+        '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) .fab-log-list-when'
+      ),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
+    ],
+    // The divided form's failed row: the same fill under the same inks as the card's.
+    '.fab-log-list.is-divided .fab-log-list-entry.is-danger': [
+      textPart('.fab-log-list-entry'),
+      textPart('.fab-log-list-entry.is-danger .fab-log-list-when'),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
+    ],
+  },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     '.manager-segment.is-active.is-danger': [
       textPart('.manager-segment.is-active.is-danger'),
@@ -179,14 +207,44 @@ test('the ledger names every danger fill a published component paints in its own
   assert.deepEqual(sorted(dangerFillsInPublishedBlocks()), sorted(ledger));
 });
 
+/** A fill deepened from the danger tint toward an opaque token, as `color-mix()` writes it. */
+const DEEPENED = /^color-mix\(in srgb, var\((--fab-[\w-]+)\) (\d+)%, var\((--fab-[\w-]+)\)\)$/u;
+
+/**
+ * Each palette where `ink` reads under `floor` on `fill` over `ground`: the danger tint stacked on
+ * it, or the tint deepened by the fill's `color-mix()` toward its opaque token.
+ */
+function fillShortfalls({ rules, fill, file }, ink, ground, floor) {
+  const values = rules
+    .filter((rule) => splitSelectorList(rule.selector).includes(fill))
+    .map((rule) => propertiesOf(rule).get('background'))
+    .filter(Boolean);
+  assert.equal(values.length, 1, `${file}: ${fill} paints its background once`);
+  const deepened = DEEPENED.exec(values[0]);
+  if (!deepened) {
+    assert.equal(declaredToken(rules, fill, 'background', file), DANGER);
+    return shortfalls(themes, ink, [DANGER, ground], floor);
+  }
+  const [, tint, share, solid] = deepened;
+  assert.equal(tint, DANGER, `${fill} deepens the danger tint`);
+  return [...themes].flatMap(([theme, tokens]) => {
+    const layer = mix(tokens.get(tint), tokens.get(solid), Number(share) / 100);
+    const ratio = contrast(tokens.get(ink), flatten(layer, tokens.get(ground)));
+    return ratio < floor
+      ? [`${theme}: ${ink} on ${fill} over ${ground} ${ratio.toFixed(2)}:1`]
+      : [];
+  });
+}
+
 for (const [file, fills] of Object.entries(DANGER_FILLS)) {
   const rules = rulesIn(styleTextOf(corpus, file));
   for (const [fill, parts] of Object.entries(fills)) {
     test(`on ${fill}, every part clears its floor over the four grounds and none inks muted`, () => {
-      assert.equal(declaredToken(rules, fill, 'background', file), DANGER);
       for (const { selector, floor } of parts) {
         const ink = declaredToken(rules, selector, 'color', file);
-        const short = FOUR.flatMap((ground) => shortfalls(themes, ink, [DANGER, ground], floor));
+        const short = FOUR.flatMap((ground) =>
+          fillShortfalls({ rules, fill, file }, ink, ground, floor)
+        );
         assert.notEqual(ink, '--fab-text-muted', `${selector} inks muted on the danger fill`);
         assert.deepEqual(short, [], selector);
       }
@@ -194,15 +252,68 @@ for (const [file, fills] of Object.entries(DANGER_FILLS)) {
   }
 }
 
+/** A DataTable row's own grounds over the table's `--fab-bg-2`: selected, hovered, info- and danger-toned. */
+const TABLE_ROW_GROUNDS = Object.freeze({
+  '.is-selected': '--fab-surface-active',
+  ':hover': '--fab-surface-raised',
+  '.is-tone-info': '--fab-info-soft',
+  '.is-tone-danger': DANGER,
+});
+const TABLE_SECOND_LINES = Object.freeze([
+  '.fabricate-data-table-progress-figure',
+  '.fabricate-data-table-progress-note',
+  '.fabricate-data-table-identity-sub',
+  '.fabricate-data-table-text-sub',
+]);
+
+test('a DataTable row ground under its muted lines holds the secondary ink, which the table re-inks them in', () => {
+  const reinked = rulesIn(styleTextOf(corpus, `${COMPONENTS}/DataTable.svelte`)).flatMap((rule) =>
+    propertiesOf(rule).get('color') === 'var(--fab-text-secondary)'
+      ? splitSelectorList(rule.selector)
+      : []
+  );
+  for (const [state, ground] of Object.entries(TABLE_ROW_GROUNDS)) {
+    const stack = [ground, '--fab-bg-2'];
+    assert.notDeepEqual(shortfalls(themes, '--fab-text-muted', stack), [], `${state}: muted reads`);
+    assert.deepEqual(shortfalls(themes, '--fab-text-secondary', stack), [], state);
+    for (const part of TABLE_SECOND_LINES) {
+      assert.ok(
+        reinked.some((selector) => selector.includes(state) && selector.includes(part)),
+        `${part} keeps the muted ink on a ${state} row`
+      );
+    }
+  }
+});
+
 const MUTED = 'var(--fab-text-muted)';
 const byText = (a, b) => a.localeCompare(b);
 /** A muted rule the fill's rule `selector` re-inks there, or the reason a muted rule is never on the fill. */
 const overriddenBy = (selector) => ({ overriddenBy: selector });
 const offFill = (reason) => ({ offFill: reason });
 
-/** The components each ledgered file composes by import, whose muted rules it answers for. */
+/**
+ * The components each ledgered file composes by import, whose muted rules it answers for; a part
+ * with one caller, as `DataTable`'s actions and status cells are, answers through its caller.
+ */
 const COMPOSED = Object.freeze({
   [`${COMPONENTS}/StatBox.svelte`]: [`${COMPONENTS}/Kicker.svelte`],
+  [`${COMPONENTS}/DataTable.svelte`]: [
+    'Chip',
+    'DataTableActions',
+    'DataTableIdentity',
+    'DataTableProgress',
+    'DataTableStatus',
+    'Pagination',
+  ].map((name) => `${COMPONENTS}/${name}.svelte`),
+  [`${COMPONENTS}/DataTableActions.svelte`]: ['Button', 'IconButton'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  [`${COMPONENTS}/DataTableStatus.svelte`]: ['Button', 'EmptyState'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  [`${COMPONENTS}/LogList.svelte`]: ['Button', 'Chip', 'IconButton', 'Kicker', 'Medallion'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
 });
 
 /** Every rule inking `--fab-text-muted` in a ledgered file or a component it composes, classified. */
@@ -223,6 +334,41 @@ const MUTED_RULES = Object.freeze({
     ),
   },
   [`${COMPONENTS}/Medallion.svelte`]: {},
+  [`${COMPONENTS}/LogList.svelte`]: {
+    '.fab-log-list-when': overriddenBy('.fab-log-list-entry.is-danger .fab-log-list-when'),
+    '.fab-kicker': overriddenBy('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
+    '.manager-chip.is-neutral': offFill('the outcome chip paints its own ground over the fill'),
+    '.manager-chip-remove': offFill('the outcome chip draws no remove control'),
+  },
+  [`${COMPONENTS}/DataTable.svelte`]: {
+    ':global(.fabricate-data-table .fabricate-data-table-hint)': offFill(
+      'the hint is a caption line above the rows, never in a toned row'
+    ),
+    '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
+    '.manager-chip-remove': offFill('a cell chip draws no remove control'),
+    '.fabricate-data-table-identity-sub': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
+    ),
+    '.fabricate-data-table-progress-figure': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
+    ),
+    '.fabricate-data-table-progress-note': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
+    ),
+    ...Object.fromEntries(
+      [
+        '.manager-empty p',
+        '.manager-empty.is-filtered',
+        '.manager-empty.is-filtered p',
+        '.manager-empty.is-note > div > i',
+        '.manager-empty.is-note h3',
+        '.manager-empty.is-note p',
+      ].map((selector) => [
+        selector,
+        offFill('the empty state replaces the rows, so no row is toned'),
+      ])
+    ),
+  },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     ...Object.fromEntries(
       ['compact', 'field', 'inline', 'tag', 'accent', 'info', 'accent-soft'].map((form) => [
@@ -246,8 +392,13 @@ const mutedSelectorsOf = (file) =>
       : []
   );
 
+/** Every component `file` composes, through the parts it composes, each once. */
+const composedOf = (file) => [
+  ...new Set((COMPOSED[file] ?? []).flatMap((part) => [part, ...composedOf(part)])),
+];
+
 test('each ledgered file composes exactly the components the ledger answers for', () => {
-  for (const file of Object.keys(DANGER_FILLS)) {
+  for (const file of new Set([...Object.keys(DANGER_FILLS), ...Object.keys(COMPOSED)])) {
     const source = readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8');
     // A style part is its owner's styles, read through `styleTextOf`, not a separate composition.
     const imported = [...source.matchAll(/import \w+ from '\.\/(\w+)\.svelte'/gu)]
@@ -259,7 +410,7 @@ test('each ledgered file composes exactly the components the ledger answers for'
 
 for (const [file, classified] of Object.entries(MUTED_RULES)) {
   test(`every muted rule of ${file} and what it composes is overridden on the fill or off it`, () => {
-    const found = [file, ...(COMPOSED[file] ?? [])].flatMap(mutedSelectorsOf);
+    const found = [file, ...composedOf(file)].flatMap(mutedSelectorsOf);
     assert.deepEqual(
       found.toSorted(byText),
       Object.keys(classified).toSorted(byText),

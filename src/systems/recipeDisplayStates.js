@@ -4,10 +4,14 @@
 
 import { essenceBlockMember, essenceMemberIsFundable } from '../models/ingredientEssenceBlock.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
+import { allOfName } from '../ui/presenters/allOfLabel.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
+import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
+import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
+import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -38,6 +42,11 @@ function missingEntriesByGroupId(selection) {
     if (groupId && !byGroupId.has(groupId)) byGroupId.set(groupId, entry);
   }
   return byGroupId;
+}
+
+/** The missing entry for `group` once the set resolves with `optionIndex` as its override. */
+function probedMissing(probe, group, optionIndex) {
+  return missingEntriesByGroupId(probe(group.id, { optionIndex })).get(group.id) ?? null;
 }
 
 /** Essence-block requirement states keyed by group id. */
@@ -100,6 +109,11 @@ export function chosenOptionByGroup(ingredientSet, selection) {
  * instead of generic "component" text. */
 export function resolveIngredientDescription(recipe, deps, ingredient) {
   if (!ingredient) return '';
+  if (isAllOfOption(ingredient)) {
+    return allOfName(
+      ingredient.allOf.map((part) => resolveIngredientDescription(recipe, deps, part))
+    );
+  }
   const match = ingredient.match || null;
   if (match?.type === 'component' && match.componentId) {
     const name = deps.componentName(recipe, match.componentId);
@@ -129,6 +143,10 @@ export function resolveIngredientVisual(
   availableItems = [],
   consumedItem = null
 ) {
+  if (isAllOfOption(ingredient)) {
+    const name = resolveIngredientDescription(recipe, deps, ingredient);
+    return { componentId: null, name, img: null, isAllOf: true };
+  }
   const match = ingredient?.match || null;
   if (match?.type === 'component' && match.componentId) {
     return {
@@ -226,6 +244,19 @@ function buildEssenceIngredientState(recipe, deps, group, option, selection, con
   };
 }
 
+/** The display state for a group whose chosen option is an All-of: its parts' cards, every one met
+ * unless the resolver's missing report says otherwise. */
+function buildAllOfIngredientState(recipe, deps, chosenOption, context, base, missingEntry) {
+  const cardContext = {
+    availableItems: context.availableItems,
+    affordCurrency: () => true,
+    currencyUnits: deps.currencyUnits?.(recipe) ?? [],
+  };
+  const cardOf = (part, index) => allOfPartCard(recipe, deps, part, index, cardContext);
+  const parts = chosenAllOfParts(chosenOption, missingEntry, cardOf);
+  return { ...base, ...allOfCard(parts), componentId: null };
+}
+
 /** The display state for one ingredient group, dispatched on the chosen option's kind: an
  * essence share, a short group's missing entry, or a satisfied group's held quantity. */
 function buildIngredientState(recipe, deps, group, context) {
@@ -236,6 +267,10 @@ function buildIngredientState(recipe, deps, group, context) {
     description: resolveGroupDescription(recipe, deps, chosenOption, options),
   };
   const missingEntry = context.missingByGroup.get(group?.id) ?? null;
+
+  if (isAllOfOption(chosenOption)) {
+    return buildAllOfIngredientState(recipe, deps, chosenOption, context, base, missingEntry);
+  }
 
   if (chosenOption?.match?.type === 'essence') {
     return buildEssenceIngredientState(recipe, deps, group, chosenOption, context.selection, {
@@ -382,8 +417,31 @@ function buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, cont
   };
 }
 
+/** One All-of part's option card, carrying the component and description a requirement row is
+ * keyed by. */
+function allOfPartCard(recipe, deps, part, index, context) {
+  const { availableItems, affordCurrency, currencyUnits } = context;
+  return {
+    ...buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits),
+    componentId: resolveIngredientVisual(recipe, deps, part).componentId ?? null,
+    description: resolveIngredientDescription(recipe, deps, part),
+  };
+}
+
+/** An All-of alternative's card: each part's own option card, `satisfied` when every part is.
+ * Known limit: each part is judged against raw stock, so two parts drawing on one stack can both
+ * read met here while the resolver, which shares one ledger, refuses the option. */
+function buildAllOfOptionChoice(recipe, deps, option, optionIndex, context) {
+  const parts = option.allOf.map((part, index) =>
+    allOfPartCard(recipe, deps, part, index, context)
+  );
+  return { ...allOfCard(parts), optionIndex, isCurrency: false, costLabel: '', affordable: true };
+}
+
 /** One alternative's card, dispatched on its kind: an essence alternative is amount-based. */
 function buildGroupOptionChoice(recipe, deps, group, option, optionIndex, context) {
+  if (isAllOfOption(option))
+    return buildAllOfOptionChoice(recipe, deps, option, optionIndex, context);
   if (option?.match?.type === 'essence') {
     return buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, context);
   }
@@ -413,8 +471,13 @@ function heldStacksForTagOption(recipe, deps, option, availableItems) {
     }));
 }
 
-/** Build the player-facing per-group option/stack choices. An insufficient option
- * is included — selectable but `satisfied: false` — matching the resolver. */
+/**
+ * Build the player-facing per-group option/stack choices. An insufficient option is included —
+ * selectable but `satisfied: false` — matching the resolver. A band group's choice carries
+ * `band: true` and its options the band report. `context` holds `affordCurrency`, `currencyUnits`,
+ * `currencyBalance` and `affordsTogether` (its coin tiles), `matchesItem` (the resolver's matcher) and
+ * `probe(groupId, override)`, the set resolved with that override, judging unchosen band options.
+ */
 export function buildIngredientChoices(
   recipe,
   deps,
@@ -422,9 +485,15 @@ export function buildIngredientChoices(
   selection,
   availableItems,
   optionOverrides,
-  affordCurrency,
-  currencyUnits = []
+  context = {}
 ) {
+  const {
+    affordCurrency,
+    currencyUnits = [],
+    currencyBalance = null,
+    affordsTogether = null,
+    probe = null,
+  } = context ?? {};
   const groups = Array.isArray(ingredientSet?.ingredientGroups)
     ? ingredientSet.ingredientGroups
     : [];
@@ -433,9 +502,19 @@ export function buildIngredientChoices(
   const chosenByGroup = chosenOptionByGroup(ingredientSet, selection);
   const essenceCeiling = new Map(Object.entries(selection?.essenceCeiling ?? {}));
   const optionContext = { availableItems, affordCurrency, currencyUnits, essenceCeiling };
+  const reporter = bandReporterFor({
+    recipe,
+    matchesItem: context?.matchesItem ?? deps.matchesItem,
+    groups,
+    selection,
+    availableItems,
+    currency: { currencyBalance, affordCurrency, affordsTogether },
+    heldOf: (item) => readStackQuantity(item),
+  });
+  const missingByGroup = missingEntriesByGroupId(selection);
   const choices = [];
 
-  for (const group of groups) {
+  for (const [groupIndex, group] of groups.entries()) {
     const options = group.options || [];
     if (options.length === 0) continue;
     const groupName =
@@ -446,14 +525,24 @@ export function buildIngredientChoices(
     if (selectedOptionIndex < 0) selectedOptionIndex = 0;
 
     if (options.length > 1) {
+      const cards = options.map((option, idx) =>
+        buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
+      );
+      const band = reporter.bands.has(groupIndex);
       choices.push({
         kind: 'option',
         groupId: group?.id ?? null,
         groupName,
         selectedOptionIndex,
-        options: options.map((option, idx) =>
-          buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
-        ),
+        band,
+        options: band
+          ? bandOptionCards(group, cards, reporter.reportBand(groupIndex), {
+              selectedOptionIndex,
+              chosenMissing: missingByGroup.get(group?.id) ?? null,
+              missingWith: probe && ((optionIndex) => probedMissing(probe, group, optionIndex)),
+              currencyUnits,
+            })
+          : cards,
       });
     }
 
@@ -461,8 +550,7 @@ export function buildIngredientChoices(
     const selectedOption = options[selectedOptionIndex] ?? null;
     const stacks = heldStacksForTagOption(recipe, deps, selectedOption, availableItems);
     if (stacks.length > 1) {
-      const consumedItem =
-        (selection?.plan || []).find((entry) => entry.ingredient === selectedOption)?.item || null;
+      const consumedItem = consumedItemForGroup(selection, null, selectedOption);
       const overrideHeldId = optionOverrides?.[group?.id]?.heldItemId ?? null;
       const selectedHeldItemId =
         overrideHeldId ?? (consumedItem?.uuid || consumedItem?.id) ?? stacks[0].itemId;
@@ -561,6 +649,9 @@ export function shoppingIngredientKey(state) {
   return `desc:${label}`;
 }
 
+/** An All-of is bought as its parts, each merged with the other rows that name its material. */
+const shoppingEntriesOf = (state) => (state.isAllOf ? state.parts : [state]);
+
 /** The material requirement to craft a recipe once via any ingredient set, for the shopping list:
  * unlike a craftability evaluation it unions every set, taking the maximum `need`. Its `deps`
  * extends the display bag with the per-evaluation seams only this aggregation reads. */
@@ -583,6 +674,8 @@ export function buildShoppingRequirement(
   const availableItems = sourceActors.flatMap((actor) => [...actor.items]);
   const features = deps.features(recipe);
   const affordCurrency = deps.affordCurrency(recipe, craftingActor);
+  // Optional: absent, each currency spend is judged on its own.
+  const affordSpendsTogether = deps.affordSpendsTogether?.(recipe, craftingActor);
   // Once per evaluation, shared by every set below — the reason is a
   // property of the world's currency configuration, not of a set or a group.
   const currencyIssue = deps.currencyIssue(recipe);
@@ -598,7 +691,7 @@ export function buildShoppingRequirement(
         ? set.resolveIngredientSelection(
             availableItems,
             (ingredient, item) => deps.matchesItem(recipe, ingredient, item),
-            { affordCurrency, resolveItemEssences }
+            { affordCurrency, affordSpendsTogether, resolveItemEssences }
           )
         : {
             success: true,
@@ -609,14 +702,15 @@ export function buildShoppingRequirement(
           };
 
     // Keep the highest-need state per component (need = worst-case single set).
-    for (const state of buildIngredientStates(
+    const states = buildIngredientStates(
       recipe,
       deps,
       set,
       selection,
       availableItems,
       currencyIssue
-    )) {
+    );
+    for (const state of states.flatMap(shoppingEntriesOf)) {
       const key = shoppingIngredientKey(state);
       const existing = ingredientByKey.get(key);
       if (!existing || (state.need ?? 0) > (existing.need ?? 0)) {

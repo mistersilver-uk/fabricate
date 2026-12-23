@@ -13,8 +13,12 @@ import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
 import { runAwardChoice } from './phase-e-award-choice.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
+import { runItemDetails } from './phase-e-item-details.mjs';
+import { runPooledHoldingsOwner } from './phase-e-pooled-holdings.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from './phase-e-rolled-amount-cards.mjs';
+import { runRunCompletedHook } from './phase-e-run-completed-hook.mjs';
+import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runUnderChatCards } from './phase-e-under-chat-cards.mjs';
 
 export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
@@ -310,6 +314,14 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runRewardKindCards(ctx);
   // A reward the player picks, settled from a second client joined as that player.
   await runAwardChoice(ctx);
+  // An ingredient's details and a hidden result crafted, both from the owning player's client.
+  await runItemDetails(ctx);
+  // A crafting system's check rolled by reference from the owning player's client.
+  await runSystemCheckOwner(ctx);
+  // The run completion hook, recorded on the GM and on a client joined as the player.
+  await runRunCompletedHook(ctx);
+  // A party's pooled holdings read from the owning player's client; the consume stays GM-only.
+  await runPooledHoldingsOwner(ctx);
   // The advantage rule's keep, bonus-die, counting and off cases, likewise.
   await runAdvantageChatCards(ctx);
 

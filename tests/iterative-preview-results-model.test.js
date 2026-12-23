@@ -21,7 +21,7 @@ import {
   system,
   twoSteps,
   oneStep,
-  preview,
+  preview as worldPreview,
   press,
   pressUntil,
   addEdge,
@@ -31,8 +31,46 @@ import {
   circumstanceRun,
 } from './helpers/iterativePreviewWorld.js';
 import { KINDLED, KINDLED_ROW, kindledOwned } from './helpers/kindledAdjustments.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const preview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
+
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const heatRule = (value) =>
+  localized('FABRICATE.App.Journal.Iterative.Rule.Counter', { counter: 'Heat', op: '≥', value });
+const item = (name, amount = '1') => localized(`${PREVIEW}.ItemComponent`, { amount, name });
+const success = (ender, outcome, value = 4) =>
+  localized(`${PREVIEW}.EndSuccess`, {
+    rules: heatRule(value),
+    ender: localized(`${PREVIEW}.${ender}`),
+    outcome,
+  });
+const NO_CHECK = localized('FABRICATE.App.Journal.Iterative.Card.NoCheck');
+const SESSION_NO_CHECK = success('EnderSession', NO_CHECK);
+const UNITS = [
+  ['years', 'Year'],
+  ['months', 'Month'],
+  ['days', 'Day'],
+  ['hours', 'Hour'],
+  ['minutes', 'Minute'],
+];
+/** The rest sentence for `[unit, count]` pairs, as the model words each unit once or many. */
+const restSentence = (pairs, label) =>
+  localized(`${PREVIEW}.RestThen`, {
+    duration: pairs
+      .map(([unit, count]) =>
+        count === 1
+          ? localized(`${PREVIEW}.Rest${unit}One`)
+          : localized(`${PREVIEW}.Rest${unit}Many`, { count })
+      )
+      .join(' '),
+    label,
+  });
+const RESTING = localized(`${PREVIEW}.RestResting`);
 
 describe('Used up, and what a card uses', () => {
   it('names what the latest press used up in its ledger, as the session rows do', () => {
@@ -53,9 +91,9 @@ describe('the end', () => {
     const end = resultsModel(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
     assert.deepEqual(end, {
       kind: 'success',
-      title: 'Step 1 succeeded',
-      detail: 'Success rule met: Heat ≥ 4. The session that ended it: No check.',
-      produce: 'Produces Plain:',
+      title: localized(`${PREVIEW}.StepSucceeded`, { index: 1 }),
+      detail: SESSION_NO_CHECK,
+      produce: localized(`${PREVIEW}.ProducesSet`, { set: 'Plain' }),
       items: [
         {
           id: 's0-plain-0',
@@ -63,12 +101,12 @@ describe('the end', () => {
           name: 'Blade',
           img: null,
           glyph: '',
-          text: '1× Blade',
+          text: item('Blade'),
           amount: '1',
           quantity: null,
         },
       ],
-      next: { label: 'Start step 2' },
+      next: { label: localized(`${PREVIEW}.StartStep`, { index: 2 }) },
       finish: '',
       macros: [],
     });
@@ -86,7 +124,13 @@ describe('the end', () => {
     const [line, ...rest] = ended({ propertyMacros: true }).macros;
     assert.equal(rest.length, 0);
     assert.deepEqual([line.uuid, line.items], ['Macro.quality', ['Blade']]);
-    assert.match(line.counters, /^Heat \d+, Fuel \d+/);
+    assert.equal(
+      line.counters,
+      localized('FABRICATE.App.Journal.Iterative.List.Comma', {
+        first: localized(`${PREVIEW}.MacroCounter`, { counter: 'Heat', value: 4 }),
+        next: localized(`${PREVIEW}.MacroCounter`, { counter: 'Fuel', value: 2 }),
+      })
+    );
     assert.deepEqual(ended({ propertyMacros: false }).macros, []);
   });
 
@@ -95,17 +139,20 @@ describe('the end', () => {
     const end = resultsModel(
       press(startDryRunStep(dryRun), 'stoke', 'stoke', 'stoke', 'hammer')
     ).end;
-    assert.equal(end.title, 'Crafting succeeded');
-    assert.equal(end.detail, 'Success rule met: Heat ≥ 4. The session that ended it: Hit.');
-    assert.deepEqual([end.next, end.finish], [null, 'The recipe is complete.']);
+    assert.equal(end.title, localized(`${PREVIEW}.CraftingSucceeded`));
+    assert.equal(end.detail, success('EnderSession', 'Hit'));
+    assert.deepEqual([end.next, end.finish], [null, localized(`${PREVIEW}.FinishComplete`)]);
     const free = resultsModel(press(startDryRunStep(dryRun), 'blast', 'blast')).end;
-    assert.equal(free.detail, 'Success rule met: Heat ≥ 4. The action that ended it: No check.');
+    assert.equal(free.detail, success('EnderAction', NO_CHECK));
   });
 
   it('reads a non-final success with no group as the next step', () => {
     const { dryRun, resultsModel } = preview(twoSteps((json) => (json.steps[0].resultGroups = [])));
     const end = resultsModel(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
-    assert.deepEqual([end.produce, end.items], ['Nothing is produced. Step 2 is next.', []]);
+    assert.deepEqual(
+      [end.produce, end.items],
+      [localized(`${PREVIEW}.ProducesNothingNext`, { index: 2 }), []]
+    );
   });
 });
 
@@ -118,24 +165,45 @@ describe('the end of a step that rests', () => {
 
   it('states the rest after the success, its name as authored, and the dry run never waits', () => {
     const end = endOf(twoSteps(resting({ time: { days: 1, hours: 18 }, label: 'Tempering' })));
-    const sentence = 'Then it rests 1 day 18 hours (Tempering) before the result is ready.';
-    assert.equal(end.rest, sentence);
-    assert.equal(
-      end.detail,
-      `Success rule met: Heat ≥ 4. The session that ended it: No check. ${sentence}`
+    const sentence = restSentence(
+      [
+        ['Day', 1],
+        ['Hour', 18],
+      ],
+      'Tempering'
     );
-    assert.deepEqual([end.kind, end.next], ['success', { label: 'Start step 2' }]);
+    assert.equal(end.rest, sentence);
+    assert.equal(end.detail, `${SESSION_NO_CHECK} ${sentence}`);
+    assert.deepEqual(
+      [end.kind, end.next.label],
+      ['success', localized(`${PREVIEW}.StartStep`, { index: 2 })]
+    );
   });
 
   it('reads every unit, singular at one, and an unnamed rest as Resting', () => {
     const time = { years: 2, months: 1, days: 3, hours: 1, minutes: 30 };
     assert.equal(
       endOf(twoSteps(resting({ time, label: '' }))).rest,
-      'Then it rests 2 years 1 month 3 days 1 hour 30 minutes (Resting) before the result is ready.'
+      restSentence(
+        [
+          ['Year', 2],
+          ['Month', 1],
+          ['Day', 3],
+          ['Hour', 1],
+          ['Minute', 30],
+        ],
+        RESTING
+      )
     );
     assert.equal(
       endOf(twoSteps(resting({ time: { minutes: 1, years: 1 }, label: 'Cold Soak' }))).rest,
-      'Then it rests 1 year 1 minute (Cold Soak) before the result is ready.'
+      restSentence(
+        [
+          ['Year', 1],
+          ['Minute', 1],
+        ],
+        'Cold Soak'
+      )
     );
   });
 
@@ -171,8 +239,8 @@ describe('the rest on a later step, and the words of each unit', () => {
     assert.equal(Object.hasOwn(endAt(second, 0), 'rest'), false, 'step 1 has no rest');
     const end = endAt(second, 1);
     assert.equal(end.kind, 'success');
-    assert.equal(end.rest, 'Then it rests 2 hours (Cooling) before the result is ready.');
-    assert.equal(end.finish, 'The recipe is complete.');
+    assert.equal(end.rest, restSentence([['Hour', 2]], 'Cooling'));
+    assert.equal(end.finish, localized(`${PREVIEW}.FinishComplete`));
 
     const first = twoSteps((json) => {
       stepTwoEasy(json);
@@ -182,7 +250,7 @@ describe('the rest on a later step, and the words of each unit', () => {
     const late = endAt(first, 1);
     assert.equal(late.kind, 'success');
     assert.equal(Object.hasOwn(late, 'rest'), false, 'step 2 does not inherit step 1’s rest');
-    assert.equal(late.detail.includes('rests'), false);
+    assert.equal(late.detail, success('EnderSession', NO_CHECK, 1));
   });
 
   it('reads a blank or whitespace-only name as Resting, and trims a padded one', () => {
@@ -191,20 +259,14 @@ describe('the rest on a later step, and the words of each unit', () => {
         twoSteps((json) => (json.steps[0].iterative.rest = { time: { hours: 1 }, label })),
         0
       ).rest;
-    assert.equal(
-      rests(' '.repeat(3)),
-      'Then it rests 1 hour (Resting) before the result is ready.'
-    );
-    assert.equal(
-      rests('  Tempering '),
-      'Then it rests 1 hour (Tempering) before the result is ready.'
-    );
+    assert.equal(rests(' '.repeat(3)), restSentence([['Hour', 1]], RESTING));
+    assert.equal(rests('  Tempering '), restSentence([['Hour', 1]], 'Tempering'));
     assert.equal(
       endAt(
         twoSteps((json) => (json.steps[0].iterative.rest = { time: { hours: 1 } })),
         0
       ).rest,
-      'Then it rests 1 hour (Resting) before the result is ready.',
+      restSentence([['Hour', 1]], RESTING),
       'a rest with no label key at all'
     );
   });
@@ -216,34 +278,30 @@ describe('the rest on a later step, and the words of each unit', () => {
       ),
       0
     );
-    assert.match(end.rest, /\(COLD soak\)/);
+    assert.equal(end.rest, restSentence([['Minute', 5]], 'COLD soak'));
     assert.ok(end.detail.endsWith(end.rest));
   });
 
   it('words each unit singular at one and plural from two, with no zero unit', () => {
-    const cases = [
-      [{ years: 1 }, '1 year'],
-      [{ years: 2 }, '2 years'],
-      [{ months: 1 }, '1 month'],
-      [{ months: 2 }, '2 months'],
-      [{ days: 1 }, '1 day'],
-      [{ days: 2 }, '2 days'],
-      [{ hours: 1 }, '1 hour'],
-      [{ hours: 2 }, '2 hours'],
-      [{ minutes: 1 }, '1 minute'],
-      [{ minutes: 2 }, '2 minutes'],
+    const cases = UNITS.flatMap(([field, unit]) =>
+      [1, 2].map((count) => [{ [field]: count }, [[unit, count]]])
+    );
+    cases.push(
+      [{ minutes: 5, hours: 5, days: 5, months: 5, years: 5 }, UNITS.map(([, unit]) => [unit, 5])],
       [
-        { minutes: 5, hours: 5, days: 5, months: 5, years: 5 },
-        '5 years 5 months 5 days 5 hours 5 minutes',
-      ],
-      [{ minutes: 1, days: 0, hours: 1 }, '1 hour 1 minute'],
-    ];
-    for (const [time, words] of cases) {
+        { minutes: 1, days: 0, hours: 1 },
+        [
+          ['Hour', 1],
+          ['Minute', 1],
+        ],
+      ]
+    );
+    for (const [time, pairs] of cases) {
       const end = endAt(
         twoSteps((json) => (json.steps[0].iterative.rest = { time, label: 'X' })),
         0
       );
-      assert.equal(end.rest, `Then it rests ${words} (X) before the result is ready.`);
+      assert.equal(end.rest, restSentence(pairs, 'X'));
     }
   });
 
@@ -252,8 +310,8 @@ describe('the rest on a later step, and the words of each unit', () => {
       oneStep((json) => (json.iterative.step.rest = { time: { days: 3 }, label: 'Curing' }))
     );
     const end = resultsModel(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
-    assert.equal(end.rest, 'Then it rests 3 days (Curing) before the result is ready.');
-    assert.equal(end.finish, 'The recipe is complete.');
+    assert.equal(end.rest, restSentence([['Day', 3]], 'Curing'));
+    assert.equal(end.finish, localized(`${PREVIEW}.FinishComplete`));
     assert.equal(end.next, null);
   });
 });
@@ -262,9 +320,9 @@ describe('Produced', () => {
   it('lists each selected group as authored, once, by step', () => {
     const { dryRun, resultsModel } = preview(oneStep(() => {}, { rewards: REWARDS }));
     assert.deepEqual(resultsModel(dryRun).produced, {
-      title: 'Produced',
+      title: localized(`${PREVIEW}.Produced`),
       items: [],
-      empty: 'Nothing yet.',
+      empty: localized(`${PREVIEW}.ProducedEmpty`),
     });
     const produced = resultsModel(pressUntil(startDryRunStep(dryRun), 'stoke')).produced;
     assert.deepEqual(
@@ -275,12 +333,27 @@ describe('Produced', () => {
         members?.map((member) => member.text),
       ]),
       [
-        ['component', '1× Blade', '1', undefined],
+        ['component', item('Blade'), '1', undefined],
         ['currency', 'Gold', '10 Gold', undefined],
-        ['knowledge', 'Forge Lore', 'Recipe knowledge', undefined],
-        ['component', '1d4× Nail', '1d4', undefined],
-        ['group', 'The crafter chooses one of…', 'Blade · Axe', ['1× Blade', '1× Axe']],
-        ['group', 'Up to 2 of these, by roll', 'Nail', ['3× Nail']],
+        [
+          'knowledge',
+          'Forge Lore',
+          localized('FABRICATE.App.Crafting.Io.RecipeKnowledge'),
+          undefined,
+        ],
+        ['component', item('Nail', '1d4'), '1d4', undefined],
+        [
+          'group',
+          localized(`${PREVIEW}.GroupCrafterAnyOne`, { count: undefined }),
+          'Blade · Axe',
+          [item('Blade'), item('Axe')],
+        ],
+        [
+          'group',
+          localized('FABRICATE.App.Crafting.Io.GroupRolledUpTo', { count: 2 }),
+          'Nail',
+          [item('Nail', '3')],
+        ],
       ]
     );
     assert.equal(produced.items[0].sub, '');
@@ -292,12 +365,12 @@ describe('Produced', () => {
     );
     const second = nextDryRunStep(pressUntil(press(startDryRunStep(dryRun), 'blast'), 'stoke'));
     const failed = resultsModel(pressUntil(startDryRunStep(second), 'stoke')).produced;
-    assert.equal(failed.title, 'Produced so far');
+    assert.equal(failed.title, localized(`${PREVIEW}.ProducedSoFar`));
     assert.deepEqual(
       failed.items.map(({ text, sub }) => [text, sub]),
       [
-        ['1× Blade', 'Step 1'],
-        ['1× Slag', 'Step 2'],
+        [item('Blade'), localized(`${PREVIEW}.ProducedStep`, { index: 1 })],
+        [item('Slag'), localized(`${PREVIEW}.ProducedStep`, { index: 2 })],
       ]
     );
   });
@@ -383,7 +456,10 @@ describe('contributions and Modifiers in the Preview', () => {
     assert.deepEqual(heaved.last.entry.adjustments, [
       { kind: 'cost', entryId: 'lift', adjustmentIds: ['thrift'] },
     ]);
-    assert.equal(resultsModel(heaved).last.ledger.paid[0].label, 'Fuel −3');
+    assert.equal(
+      resultsModel(heaved).last.ledger.paid[0].label,
+      localized('FABRICATE.App.Journal.Iterative.Chip.Subtract', { counter: 'Fuel', amount: 3 })
+    );
   });
 });
 

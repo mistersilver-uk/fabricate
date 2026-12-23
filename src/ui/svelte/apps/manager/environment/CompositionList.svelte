@@ -81,6 +81,7 @@
   // The chevron opens a row and selects it, and selecting another row closes the open one, so the
   // read-only rail and an open body always describe the same record.
   function openRow(id) {
+    expandedId = id;
     if (id) onSelect(kind, id);
   }
 
@@ -90,8 +91,7 @@
   }
 
   function toggleRow(id) {
-    expandedId = expandedId === id ? '' : id;
-    openRow(expandedId);
+    openRow(expandedId === id ? '' : id);
   }
 
   function bodyId(entry) {
@@ -173,7 +173,7 @@
   // ARIA and keyboard contract all four had to restate.
   // Every `data-action` hook is preserved verbatim — `include`, `force-include`, `exclude`,
   // `restore` — because mounted suites and the View Lab's automatic-force-add case address rows
-  // by them. They ride the primitive's per-item `data` map, spread onto the item button first.
+  // by them. A menu item carries its action as the primitive's per-item `hook`, `data-menu-item`.
   const moreActionsLabel = $derived(
     localizeOr('FABRICATE.Admin.Manager.EnvironmentEditor.Composition.MoreActions', 'More actions')
   );
@@ -226,7 +226,7 @@
             ),
       icon: 'fas fa-ban',
       danger: true,
-      data: { 'data-action': 'exclude' },
+      hook: 'exclude',
     });
     return items;
   }
@@ -253,7 +253,7 @@
           'Include'
         ),
         icon: 'fas fa-plus',
-        data: { 'data-action': 'include' },
+        hook: 'include',
       },
       availableRowAction(entry) === 'include',
       availableRowAction(entry) === 'library-disabled'
@@ -270,7 +270,7 @@
           'Restore'
         ),
         icon: 'fas fa-rotate-left',
-        data: { 'data-action': 'restore' },
+        hook: 'restore',
       },
     ];
   }
@@ -284,7 +284,7 @@
           'Force add'
         ),
         icon: 'fas fa-plus',
-        data: { 'data-action': 'force-include' },
+        hook: 'force-include',
       },
       entry.compositionState === 'notMatching',
       entry.compositionState === 'libraryDisabled'
@@ -461,7 +461,7 @@
         itemLabel={recordName}
         numbered
         expandable
-        bind:expandedId
+        {expandedId}
         onToggle={openRow}
         body={overrideBody}
         reorderable={showEventRankControls}

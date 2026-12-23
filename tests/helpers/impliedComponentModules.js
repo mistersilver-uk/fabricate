@@ -1,19 +1,309 @@
-// Modules a component needs that no suite's list repeats, so the harness adds them beside it: the
-// one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
+// Modules a component or a listed raw module needs that no suite's list repeats, so the harness adds
+// them beside it: the one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
 // tooltip context's key) and `Chip`'s root frame.
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
+// The host-localized All-of label and the host-free join it binds, which a published closure reads.
+const ALL_OF_JOIN_MODULE = 'src/ui/presenters/allOfJoin.js';
+const ALL_OF_LABEL = ['src/ui/presenters/allOfLabel.js', ALL_OF_JOIN_MODULE];
+const LEAF_MODULE = 'src/utils/ingredientOptionLeaves.js';
+const ALL_OF_LABEL_MODULES = [...ALL_OF_LABEL, LEAF_MODULE];
+// The result readers that name a result All-of Alternative through the shared label; all but
+// `awardChoiceRows` also test for one through the choice-group shape.
+const ALL_OF_NAME_MODULES = [...ALL_OF_LABEL, 'src/ui/svelte/util/foundryLocalize.js'];
+const RESULT_ALL_OF_READERS = [
+  'src/ui/presenters/resultOutputRows.js',
+  'src/ui/presenters/runAwardChoiceProjection.js',
+  'src/ui/model/recipeBrowserModel.js',
+];
+// The viewer's veiled-result reader, which every result reader masks a hidden result through.
+const RESULT_IDENTITY_MODULES = [
+  'src/ui/presenters/resultIdentity.js',
+  'src/systems/discoveredResults.js',
+  'src/models/disclosure.js',
+];
+const RESULT_ALL_OF_MODULES = [
+  ...ALL_OF_NAME_MODULES,
+  'src/utils/choiceGroupShape.js',
+  ...RESULT_IDENTITY_MODULES,
+];
+// The Crafting detail's item details and the Journal's yield rows, read through the same reader.
+const ITEM_DETAILS_MODULES = [
+  ...RESULT_IDENTITY_MODULES,
+  'src/ui/presenters/craftingDetailReaders.js',
+  'src/ui/presenters/itemDetailsProjection.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+  'src/models/recipeToolDisclosures.js',
+  'src/models/toolDisplay.js',
+  'src/utils/plainTextDescription.js',
+];
+const JOURNAL_YIELD_MODULES = [...RESULT_IDENTITY_MODULES, 'src/ui/presenters/journalYieldRows.js'];
+// The manual radio keys a radio group of frames or cards roams by.
+const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
+// A Choose one band's presenter and frame, drawn wherever a requirement rail is.
+const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
+// The kicker-and-hint heading row the band, the rail, the slot row and the stage receipt draw.
+const KICKER_HEADING_MODULE = `${COMPONENTS}/KickerHeading.svelte`;
+const CHOICE_BAND_MODULES = [
+  ...CHOICE_BAND_PRESENTER_MODULES,
+  `${COMPONENTS}/ChoiceBand.svelte`,
+  RADIO_ROAM_MODULE,
+  KICKER_HEADING_MODULE,
+];
+// The stage's requirement derivation and its Choose one bands, drawn by every tree drawing a stage.
+const STAGE_BAND_MODULES = [
+  'src/ui/svelte/apps/journal/stageRequirements.js',
+  'src/ui/svelte/apps/journal/StageChoiceBands.svelte',
+  ...CHOICE_BAND_MODULES.slice(ALL_OF_LABEL.length),
+];
+// The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
+// is one, and its entry below lists the label beside its header meta.
+const HISTORY_PRESENTATION_READERS = [
+  'StepDetails',
+  'HistoricalRunDetail',
+  'RecoveryEvidence',
+  'iterative/WorkpieceView',
+].map((name) => `src/ui/svelte/apps/journal/${name}.svelte`);
+// The requirement row's, the choice group's, the validation surface's, the table's, the set
+// picker's, the ordered list's and the link field's closures localize through the app root's
+// context, not the host bridge.
+const CONTEXT_LOCALIZED_NAMES = [
+  'ChoiceGroup',
+  'ChoiceGroupIngredient',
+  'ChoiceGroupAllOf',
+  'EditorValidationSurface',
+  'ChoiceGroupAwardHeader',
+  'PickerRow',
+  'PickerRowAmount',
+  'PickerRowKindMenu',
+  'PickerRowNameField',
+  'PickerRowRangeCell',
+  'PickerRowRewardBody',
+  'PickerRowTagField',
+  'KindAdder',
+  'DataTable',
+  'SetPicker',
+  'SortableList',
+  'ItemDropZone',
+  'LogList',
+  'TreeTable',
+];
+/** The components a root hands its localizer to, so a harness mounting one supplies that context. */
+export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
+  CONTEXT_LOCALIZED_NAMES.map((name) => `${COMPONENTS}/${name}.svelte`)
+);
+/** The module whose `APP_LOCALIZER` key a harness reads from the compiled tree it mounts. */
+export const APP_LOCALIZER_MODULE = 'src/ui/svelte/util/appLocalizer.js';
+const CONTEXT_LOCALIZER_MODULES = [
+  APP_LOCALIZER_MODULE,
+  'src/ui/svelte/util/localizeOrWith.js',
+  'src/utils/fillPlaceholders.js',
+  'src/utils/localizeWithFallback.js',
+];
+const DROP_LISTENER_MODULE = 'src/ui/svelte/actions/dropListener.js';
+const REORDER_SENTENCE_MODULE = 'src/ui/svelte/util/listReorderSentence.js';
+const REORDER_SENTENCE_MODULES = [
+  REORDER_SENTENCE_MODULE,
+  'src/ui/svelte/util/localizeOrWith.js',
+  'src/utils/fillPlaceholders.js',
+  'src/utils/localizeWithFallback.js',
+];
+// The one empty-part reading an All-of's editor edge and its readiness share, over the match model.
+const ALL_OF_PART_MODULES = [
+  'src/utils/allOfParts.js',
+  'src/models/match/matchTypes.js',
+  'src/config/flags.js',
+  'src/utils/scalars.js',
+];
+// The ingredient side's sub-part, each side's All-of edits, and the recipe editor's All-of box the
+// side is handed, a `<Well>` headed by a `<Kicker>` over the match model, which every suite
+// mounting the group may hand it; one level only, so each is listed.
+const CHOICE_GROUP_INGREDIENT_MODULES = [
+  `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
+  `${COMPONENTS}/ChoiceGroupAllOf.svelte`,
+  `${COMPONENTS}/allOfEdits.js`,
+  `${COMPONENTS}/resultAllOfActions.js`,
+  'src/ui/svelte/util/announceAfterFocus.js',
+  ...ALL_OF_PART_MODULES,
+  `${COMPONENTS}/Well.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
+];
+// What a Crafting row that opens its item's details reads: the button and the tab's details host.
+const ITEM_OPENING_MODULES = [
+  `${COMPONENTS}/DetailsButton.svelte`,
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+];
+const REVEAL_ROW_MODULE = 'src/ui/svelte/util/revealRow.js';
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
-    ...['Button', 'IconButton', 'Stepper'].map((name) => [
+    ...['Button', 'IconButton', 'Notice', 'Stepper'].map((name) => [
       `${COMPONENTS}/${name}.svelte`,
       [FOCUS_TOOLTIP_MODULE],
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
-    [RUN_DETAIL, [HEADER_META_MODULE]],
+    [
+      'src/ui/svelte/apps/crafting/CraftingView.svelte',
+      ['src/ui/svelte/apps/crafting/startingRecipe.js', REVEAL_ROW_MODULE],
+    ],
+    // A starting task's row and its environment's card, turned to and scrolled into view.
+    ...['GatheringTasksPanel', 'GatheringEnvironmentList'].map((name) => [
+      `src/ui/svelte/apps/gathering/${name}.svelte`,
+      [REVEAL_ROW_MODULE],
+    ]),
+    ...['AwardPill', 'ProgressiveStageRow'].map((name) => [
+      `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
+      ITEM_OPENING_MODULES,
+    ]),
+    // An openable yield's button.
+    [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
+    [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
+    [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
+    // The `multiple` group's box and count template, and the manual radio keys, in every tree that
+    // draws the group.
+    [
+      `${COMPONENTS}/RadioCardGroup.svelte`,
+      [
+        `${COMPONENTS}/SelectionCheckbox.svelte`,
+        'src/utils/fillPlaceholders.js',
+        RADIO_ROAM_MODULE,
+      ],
+    ],
+    ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', CHOICE_BAND_MODULES],
+    // The header's Craft reason for a chosen short band frame.
+    ['src/ui/svelte/apps/crafting/RecipeDetail.svelte', CHOICE_BAND_PRESENTER_MODULES],
+    ...HISTORY_PRESENTATION_READERS.map((path) => [
+      path,
+      path.endsWith('/StepDetails.svelte')
+        ? [...ALL_OF_LABEL_MODULES, ...STAGE_BAND_MODULES]
+        : ALL_OF_LABEL_MODULES,
+    ]),
+    [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
+    ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
+    ['src/ui/presenters/CraftingListingBuilder.js', ITEM_DETAILS_MODULES],
+    ['src/ui/presenters/RunJournalBuilder.js', JOURNAL_YIELD_MODULES],
+    ['src/ui/presenters/InventoryListingBuilder.js', RESULT_IDENTITY_MODULES],
+    ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
+    ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
+    // The ordered list's reorder sentence, which the list and the host-bridge announcement share,
+    // the listener every drop target's action wraps, and the link field's own payload reader.
+    [`${COMPONENTS}/SortableList.svelte`, [...CONTEXT_LOCALIZER_MODULES, REORDER_SENTENCE_MODULE]],
+    ['src/ui/svelte/util/listReorderAnnouncement.js', REORDER_SENTENCE_MODULES],
+    ['src/ui/svelte/actions/dragDrop.js', [DROP_LISTENER_MODULE]],
+    [
+      `${COMPONENTS}/ItemDropZone.svelte`,
+      [...CONTEXT_LOCALIZER_MODULES, DROP_LISTENER_MODULE, 'src/ui/svelte/util/dragPayload.js'],
+    ],
+    // The choice group names an All-of through the host-free join over the leaf helper, and draws
+    // its ingredient side through its own sub-part.
+    [
+      `${COMPONENTS}/ChoiceGroup.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        ALL_OF_JOIN_MODULE,
+        LEAF_MODULE,
+        ...CHOICE_GROUP_INGREDIENT_MODULES,
+      ],
+    ],
+    // The row's tag arm and level cell, drawn by every tree that draws the row.
+    [
+      `${COMPONENTS}/PickerRow.svelte`,
+      [...CONTEXT_LOCALIZER_MODULES, `${COMPONENTS}/PickerRowTagField.svelte`],
+    ],
+    [
+      'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
+      ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],
+    ],
+    // The readiness of an All-of, which the recipe's readiness reads once, naming a set by its draft name.
+    [
+      'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
+      [
+        'src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js',
+        'src/ui/svelte/apps/manager/recipe/setDrafts.js',
+        'src/ui/svelte/util/localizeOr.js',
+        ...CONTEXT_LOCALIZER_MODULES.slice(1),
+        'src/ui/svelte/util/draftId.js',
+        'src/utils/randomId.js',
+        'src/utils/ingredientOptionLeaves.js',
+        ...ALL_OF_PART_MODULES,
+      ],
+    ],
+    // The modes under which the section and the result card offer `and`, the set the validator
+    // accepts.
+    ...['RecipeIngredientsSection', 'RecipeResultGroupCard'].map((name) => [
+      `src/ui/svelte/apps/manager/recipe/${name}.svelte`,
+      ['src/systems/allOfModes.js'],
+    ]),
+    [
+      `${COMPONENTS}/SearchablePopoverPanel.svelte`,
+      [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
+    ],
+    // The filled card's overflow watch, which makes its scrolling body a Tab stop.
+    [`${COMPONENTS}/InspectorCard.svelte`, ['src/ui/svelte/actions/watchOverflow.js']],
+    // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
+    [
+      `${COMPONENTS}/DataTable.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        'src/utils/scalars.js',
+        'src/ui/svelte/actions/watchOverflow.js',
+        `${COMPONENTS}/DataTableActions.svelte`,
+        `${COMPONENTS}/DataTableStatus.svelte`,
+        `${COMPONENTS}/EmptyState.svelte`,
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/DataTableIdentity.svelte`,
+        `${COMPONENTS}/Avatar.svelte`,
+        `${COMPONENTS}/Medallion.svelte`,
+        `${COMPONENTS}/DataTableProgress.svelte`,
+        `${COMPONENTS}/FillBar.svelte`,
+        `${COMPONENTS}/IconButton.svelte`,
+      ],
+    ],
+    // The log list's entry readers and row actions, read through the table's action model, its chip runs and kickers.
+    [
+      `${COMPONENTS}/LogList.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        'src/ui/svelte/util/logListEntries.js',
+        'src/utils/scalars.js',
+        FOCUS_TOOLTIP_MODULE,
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        CHIP_FRAME_MODULE,
+        `${COMPONENTS}/IconButton.svelte`,
+        `${COMPONENTS}/Kicker.svelte`,
+      ],
+    ],
+    // The tree table's row model, the table's cell readers and the primitives each row draws.
+    [
+      `${COMPONENTS}/TreeTable.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        'src/ui/svelte/util/treeTableRows.js',
+        'src/ui/svelte/util/treeTableWords.js',
+        'src/ui/svelte/util/treeTableIds.js',
+        'src/ui/svelte/util/treeTableMoves.js',
+        'src/ui/svelte/util/treeTableMover.svelte.js',
+        REORDER_SENTENCE_MODULE,
+        'src/utils/scalars.js',
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/EmptyState.svelte`,
+        `${COMPONENTS}/IconButton.svelte`,
+        `${COMPONENTS}/Medallion.svelte`,
+        `${COMPONENTS}/SelectionCheckbox.svelte`,
+      ],
+    ],
+    // The select's tree level, drawn in every row of every tree that draws the select.
+    [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])
 );

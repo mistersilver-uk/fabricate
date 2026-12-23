@@ -1,8 +1,10 @@
 /**
- * The `check-screenshots` gate's composed decision: await the automated producer for this head,
- * then decide whether what it published is evidence for this head and these views.
+ * The `check-screenshots` gate's composed decision: await the automated producer for this head, or
+ * take the conclusion its own workflow reports, then decide whether what it published is evidence
+ * for this head and these views.
  */
 
+import { withProducerConclusion } from './captureProducerConclusion.js';
 import { locateManagedBlocks, maskSpans, screenshotSections } from './screenshotBlock.js';
 import { mapChangedFilesToCases } from './viewLabCases.js';
 
@@ -32,12 +34,32 @@ export const MAX_POLLS = 360;
 /**
  * The producer's own timeout, as a default. `--capture-timeout-minutes` pins this to the summed
  * stage `timeout-minutes` of `pr-screenshots.yml` — select, warm-foundry, the longer of render and
- * verify-chrome, then capture — and Task 6 asserts the two agree.
+ * verify-chrome, capture, then check-screenshots — and a test asserts the two agree.
  */
-export const CAPTURE_TIMEOUT_MS = 75 * 60_000;
+export const CAPTURE_TIMEOUT_MS = 80 * 60_000;
 
 /** The default workflow file the gate waits on. */
 export const DEFAULT_CAPTURE_WORKFLOW = 'pr-screenshots.yml';
+
+/** Stable identities for the errors evidence collection throws, so a caller need not match prose. */
+export const COLLECT_ERROR_CODES = Object.freeze({
+  MISSING_SMOKE_SCREENSHOTS: 'MISSING_SMOKE_SCREENSHOTS',
+  TOOL_STUDIO_PNG_DIMENSIONS: 'TOOL_STUDIO_PNG_DIMENSIONS',
+  INVALID_PR_NUMBER: 'INVALID_PR_NUMBER',
+  INVALID_HEAD_SHA: 'INVALID_HEAD_SHA',
+  CAPTURE_ELIGIBLE_INVALID: 'CAPTURE_ELIGIBLE_INVALID',
+  CAPTURE_TIMEOUT_INVALID: 'CAPTURE_TIMEOUT_INVALID',
+  CAPTURE_RESULT_INVALID: 'CAPTURE_RESULT_INVALID',
+  CAPTURE_SELECTED_INVALID: 'CAPTURE_SELECTED_INVALID',
+});
+
+/** The job results GitHub reports in `needs.<job>.result`, which `--capture-result` carries. */
+export const CAPTURE_RESULTS = Object.freeze(['success', 'failure', 'cancelled', 'skipped']);
+
+/** An error carrying a stable `code`; the message is unchanged. */
+export function withCollectCode(message, code) {
+  return Object.assign(new Error(message), { code });
+}
 
 /**
  * The diagnostic codes. Each failure emits `::error::<code>: <prose>` so a test asserts on the code
@@ -55,6 +77,19 @@ export const GATE_CODES = Object.freeze({
   CAPTURE_DID_NOT_CONCLUDE: 'capture-did-not-conclude',
   SUPERSEDED: 'superseded',
   PULL_REQUEST_READ_FAILED: 'pull-request-read-failed',
+});
+
+/**
+ * A finer, stable discriminator carried beside a code where one code covers several diagnoses, so a
+ * consumer can tell them apart without reading the message.
+ */
+export const GATE_REASONS = Object.freeze({
+  NO_MANAGED_BLOCK: 'no-managed-block',
+  BLOCK_WITHOUT_IDENTIFIABLE_FRAMES: 'block-without-identifiable-frames',
+  BLOCK_UNTERMINATED: 'block-unterminated',
+  RUN_LIST_UNREADABLE: 'run-list-unreadable',
+  RUN_NOT_DISPATCHED: 'run-not-dispatched',
+  CHANGED_FILES_REJECTED: 'changed-files-rejected',
 });
 
 /** What the body says about evidence, independent of what the producer's run did. */
@@ -215,7 +250,11 @@ function framesForThisHead(identified, context) {
 function matchPublishedFrames(images, context) {
   const identified = images.inBlock.filter((frame) => frame.caseId);
   if (identified.length === 0) {
-    return { state: EVIDENCE.NONE, message: publishedNothingIdentifiable(context, images) };
+    return {
+      state: EVIDENCE.NONE,
+      message: publishedNothingIdentifiable(context, images),
+      reason: publishedNothingReason(images),
+    };
   }
 
   const forThisHead = framesForThisHead(identified, context);
@@ -280,6 +319,14 @@ function headPhrase(context) {
 /** The head SHA as a trailing qualifier, or nothing at all when the gate was given none. */
 function headSuffix(context) {
   return context.headSha ? ` ${context.headSha}` : '';
+}
+
+/** Which of the `publishedNothingIdentifiable` diagnoses applies. */
+function publishedNothingReason({ hasManagedBlock, unterminatedBlock }) {
+  if (!hasManagedBlock) return GATE_REASONS.NO_MANAGED_BLOCK;
+  return unterminatedBlock
+    ? GATE_REASONS.BLOCK_UNTERMINATED
+    : GATE_REASONS.BLOCK_WITHOUT_IDENTIFIABLE_FRAMES;
 }
 
 /** The diagnostic for a body whose Screenshots section produced no identifiable published frame. */
@@ -395,10 +442,11 @@ function readPullRequestField(context, field) {
 // The composed decision.
 
 /** Build the verdict the adapter applies. */
-function verdict({ exitCode, code = null, message, tracker = null, run = null }) {
+function verdict({ exitCode, code = null, reason = null, message, tracker = null, run = null }) {
   return {
     exitCode,
     code,
+    reason,
     message,
     waited: (tracker?.sleeps ?? 0) > 0,
     polls: tracker?.polls ?? 0,
@@ -426,6 +474,9 @@ function normalizeOptions(options) {
     captureWorkflow = DEFAULT_CAPTURE_WORKFLOW,
     awaitCapture = false,
     captureEligible = false,
+    captureResult = '',
+    captureSelected = false,
+    runUrl = '',
     exemptLabel = 'screenshots-exempt',
     labels = [],
     captureTimeoutMs = CAPTURE_TIMEOUT_MS,
@@ -452,6 +503,9 @@ function normalizeOptions(options) {
     captureWorkflow,
     awaitCapture,
     captureEligible,
+    captureResult,
+    captureSelected,
+    runUrl,
     exemptLabel,
     labels,
     captureTimeoutMs,
@@ -562,26 +616,38 @@ function failFromAssessment(assessment, fallback, tracker, run) {
       run,
     });
   }
-  return verdict({ exitCode: 1, code: fallback.code, message: fallback.message, tracker, run });
+  return verdict({
+    exitCode: 1,
+    code: fallback.code,
+    reason: fallback.reason ?? null,
+    message: fallback.message,
+    tracker,
+    run,
+  });
+}
+
+/**
+ * The passing verdict for a cancelled run whose head a newer push has since replaced, else null.
+ * Scoped to `cancelled`, deliberately: a newer push cancels its predecessor's capture through
+ * workflow concurrency, so that run has no output through no fault of the head it was drawn for.
+ */
+function supersededVerdict(context, tracker, run) {
+  if (run?.conclusion !== 'cancelled') return null;
+  const liveHead = readPullRequestField(context, 'headRefOid').value;
+  if (!liveHead || liveHead === context.headSha) return null;
+  return verdict({
+    exitCode: 0,
+    code: GATE_CODES.SUPERSEDED,
+    message: `This head${headSuffix(context)} was superseded by ${liveHead} before its capture finished, so its capture was cancelled. Required checks are evaluated on the latest head, whose own run is the authoritative one — not this gate.`,
+    tracker,
+    run,
+  });
 }
 
 /** Decide on a run that has concluded: re-read the live body, never the pre-fetch copy. */
 function decideFromConcludedRun(context, tracker, run) {
-  // Scoped to `cancelled`, deliberately. A newer push cancels its predecessor's capture through
-  // workflow concurrency, so a cancelled run has no output through no fault of the head it was
-  // drawn for.
-  if (run?.conclusion === 'cancelled') {
-    const liveHead = readPullRequestField(context, 'headRefOid').value;
-    if (liveHead && liveHead !== context.headSha) {
-      return verdict({
-        exitCode: 0,
-        code: GATE_CODES.SUPERSEDED,
-        message: `This head${headSuffix(context)} was superseded by ${liveHead} before its capture finished, so its capture was cancelled. Required checks are evaluated on the latest head, whose own run is the authoritative one — not this gate.`,
-        tracker,
-        run,
-      });
-    }
-  }
+  const superseded = supersededVerdict(context, tracker, run);
+  if (superseded) return superseded;
 
   const liveBody = readPullRequestField(context, 'body');
   if (!liveBody.ok) {
@@ -599,6 +665,27 @@ function decideFromConcludedRun(context, tracker, run) {
     return verdict({ exitCode: 0, message: assessment.message, tracker, run });
   }
   return failFromAssessment(assessment, diagnoseConclusion(run, context), tracker, run);
+}
+
+/**
+ * The conclusion of this head's producer when the caller reports it, or null to decide on the body
+ * alone: a fork, a selection of nothing, and an absent report have no producer to blame.
+ */
+function reportedConclusion(context) {
+  if (!context.captureEligible || !context.captureResult) return null;
+  if (context.captureResult === 'failure' || context.captureResult === 'cancelled') {
+    return context.captureResult;
+  }
+  return context.captureSelected ? context.captureResult : null;
+}
+
+/** Decide where the producer has concluded, on a body the caller read after that conclusion. */
+function decideFromReportedConclusion(context, preflight, conclusion) {
+  const run = { status: 'completed', conclusion, html_url: context.runUrl || null };
+  return (
+    supersededVerdict(context, null, run) ??
+    failFromAssessment(preflight, diagnoseConclusion(run, context), null, run)
+  );
 }
 
 /** Locate the producer's run, await it, and decide on what it published. */
@@ -621,6 +708,10 @@ async function awaitProducerAndDecide(context, preflight) {
       preflight,
       {
         code: GATE_CODES.CAPTURE_RUN_NOT_FOUND,
+        reason:
+          tracker.listReads === 0
+            ? GATE_REASONS.RUN_LIST_UNREADABLE
+            : GATE_REASONS.RUN_NOT_DISPATCHED,
         message: runNotFoundMessage(context, tracker),
       },
       tracker,
@@ -641,7 +732,7 @@ async function awaitProducerAndDecide(context, preflight) {
     );
   }
 
-  return decideFromConcludedRun(context, tracker, run);
+  return decideFromConcludedRun(context, tracker, withProducerConclusion(run, context));
 }
 
 /** The `check-screenshots` gate's whole decision, in order. */
@@ -660,7 +751,12 @@ export async function decideScreenshotGate(options) {
   });
   // Deliberately code-less: this relocated guard keeps today's message verbatim, so a contributor
   // reading CI sees the same line it has always emitted.
-  if (changedFilesFailure) return verdict({ exitCode: 1, message: changedFilesFailure });
+  if (changedFilesFailure)
+    return verdict({
+      exitCode: 1,
+      reason: GATE_REASONS.CHANGED_FILES_REJECTED,
+      message: changedFilesFailure,
+    });
 
   if (!context.evaluate.isArmed(context.changedFiles)) {
     return verdict({ exitCode: 0, message: 'No UI files changed - screenshot check skipped.' });
@@ -671,10 +767,17 @@ export async function decideScreenshotGate(options) {
     return verdict({ exitCode: 0, message: preflight.message });
   }
 
+  const conclusion = reportedConclusion(context);
+  if (conclusion) return decideFromReportedConclusion(context, preflight, conclusion);
+
   if (!context.awaitCapture || !context.captureEligible) {
     return failFromAssessment(
       preflight,
-      { code: GATE_CODES.NO_SCREENSHOTS_SECTION, message: preflight.message },
+      {
+        code: GATE_CODES.NO_SCREENSHOTS_SECTION,
+        reason: preflight.reason,
+        message: preflight.message,
+      },
       null,
       null
     );

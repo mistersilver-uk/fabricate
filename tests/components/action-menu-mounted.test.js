@@ -54,17 +54,21 @@ function items() {
       id: 'middle',
       label: 'Force add',
       icon: 'fas fa-plus',
-      data: { 'data-action': 'force-include' },
+      hook: 'force-include',
+      title: 'Adds it past the filter',
     },
     { id: 'note', label: 'Enable in library first', disabled: true },
     { id: 'last', label: 'Exclude from environment', icon: 'fas fa-ban', danger: true },
   ];
 }
 
+/** Test-owned names, distinct from any shipped copy. */
+const MENU_NAME = 'Test menu';
+
 function props(chosen = []) {
   return {
     items: items(),
-    ariaLabel: 'More actions',
+    ariaLabel: MENU_NAME,
     onSelect: (id) => chosen.push(id),
   };
 }
@@ -103,7 +107,7 @@ describe('ActionMenu announces a MENU, never a listbox', () => {
     );
     assert.equal(
       button.getAttribute('aria-label'),
-      'More actions',
+      MENU_NAME,
       'an icon-only control takes its accessible name as a required prop'
     );
     assert.ok(!panel(target), 'and nothing is rendered while it is closed');
@@ -114,12 +118,12 @@ describe('ActionMenu announces a MENU, never a listbox', () => {
   });
 
   it('the trigger’s tooltip is `triggerTitle`, else its name, and never a native title', async () => {
-    const titled = trigger(await harness.mount({ ...props(), triggerTitle: 'Row actions' }));
-    assert.equal(titled.getAttribute('data-tooltip-text'), 'Row actions');
+    const titled = trigger(await harness.mount({ ...props(), triggerTitle: 'Test tip' }));
+    assert.equal(titled.getAttribute('data-tooltip-text'), 'Test tip');
     assert.ok(!titled.hasAttribute('title'), '`triggerTitle` routes to the tooltip');
     harness.remount();
     const named = trigger(await harness.mount(props()));
-    assert.equal(named.getAttribute('data-tooltip-text'), 'More actions');
+    assert.equal(named.getAttribute('data-tooltip-text'), MENU_NAME);
     harness.remount();
   });
 
@@ -127,7 +131,7 @@ describe('ActionMenu announces a MENU, never a listbox', () => {
     const target = await open(await harness.mount(props()));
     const menu = panel(target);
     assert.ok(Boolean(menu), 'the panel is a menu');
-    assert.equal(menu.getAttribute('aria-label'), 'More actions');
+    assert.equal(menu.getAttribute('aria-label'), MENU_NAME);
     assert.equal(menu.getAttribute('tabindex'), '-1');
     assert.equal(menu.getAttribute('data-keyboard-focus'), 'true');
     // Without a heading the panel itself is the menu, its items its only children.
@@ -165,8 +169,9 @@ describe('ActionMenu announces a MENU, never a listbox', () => {
 
   it('a caller’s per-item hooks and modifiers survive the primitive', async () => {
     const target = await open(await harness.mount(props()));
-    const forced = target.querySelector('[data-action="force-include"]');
-    assert.ok(Boolean(forced), 'the per-item `data` map is stamped on the item button');
+    const forced = target.querySelector('[data-menu-item="force-include"]');
+    assert.ok(Boolean(forced), 'the per-item hook is stamped on the item button');
+    assert.equal(forced.title, 'Adds it past the filter', 'and its title');
     assert.equal(
       forced.getAttribute('role'),
       'menuitem',
@@ -317,11 +322,14 @@ describe('ActionMenu trigger snippet, heading and item tone', () => {
   const hostTrigger = (target) => target.querySelector('[data-host-trigger]');
 
   it('the caller’s own trigger receives the menu-button ARIA and toggles aria-expanded', async () => {
-    const target = await hostHarness.mount(props());
+    const target = await hostHarness.mount({
+      ...props(),
+      triggerLabel: 'Test trigger',
+    });
     const button = hostTrigger(target);
     assert.equal(button.getAttribute('aria-haspopup'), 'menu');
     assert.equal(button.getAttribute('aria-expanded'), 'false');
-    assert.equal(button.getAttribute('aria-label'), 'Add an alternative', 'the caller names it');
+    assert.equal(button.getAttribute('aria-label'), 'Test trigger', 'the caller names it');
     assert.ok(!target.querySelector('.fabricate-icon-button'), 'and no IconButton is drawn');
 
     button.click();
@@ -352,13 +360,13 @@ describe('ActionMenu trigger snippet, heading and item tone', () => {
   });
 
   it('a heading names the menu from outside it, in the same panel', async () => {
-    const target = await hostHarness.mount({ ...props(), heading: 'Accept instead' });
+    const target = await hostHarness.mount({ ...props(), heading: 'Test heading' });
     hostTrigger(target).click();
     await flushRender();
     const doc = target.ownerDocument;
     const menu = panel(doc);
     const heading = doc.querySelector(`[id="${menu.getAttribute('aria-labelledby')}"]`);
-    assert.equal(heading?.textContent.trim(), 'Accept instead');
+    assert.equal(heading?.textContent.trim(), 'Test heading');
     assert.ok(!menu.contains(heading), 'the heading is not one of the menu’s children');
     assert.ok(
       menu.parentElement === heading.parentElement &&
@@ -381,7 +389,7 @@ describe('ActionMenu trigger snippet, heading and item tone', () => {
   }
 
   it('a headed menu keeps the keyboard contract', () =>
-    withHost({ ...props(), heading: 'Accept instead' }, async (target, doc) => {
+    withHost({ ...props(), heading: 'Test heading' }, async (target, doc) => {
       keydown(hostTrigger(target), 'ArrowDown');
       await flushRender();
       assert.ok(doc.activeElement === enabledItems(doc)[0], 'ArrowDown opens onto the first item');
@@ -486,7 +494,7 @@ describe('ActionMenu marks the focus it moves', () => {
   });
 
   it('on the first item of an ArrowDown-opened headed menu', async () => {
-    const target = await harness.mount({ ...props(), heading: 'Accept instead' });
+    const target = await harness.mount({ ...props(), heading: 'Test heading' });
     try {
       keydown(trigger(target), 'ArrowDown');
       await flushRender();
@@ -497,7 +505,7 @@ describe('ActionMenu marks the focus it moves', () => {
   });
 
   it('drops the mark of a headed menu on a window blur, restores it, and drops it for good when focus leaves', async () => {
-    const target = await open(await harness.mount({ ...props(), heading: 'Accept instead' }));
+    const target = await open(await harness.mount({ ...props(), heading: 'Test heading' }));
     try {
       const owner = target.ownerDocument;
       const item = enabledItems(target)[0];

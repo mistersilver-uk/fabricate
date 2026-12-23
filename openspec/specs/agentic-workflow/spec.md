@@ -466,7 +466,7 @@ Harness documents — `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `openspec/REA
 
 #### Scenario: consistent local and CI validation
 
-- **WHEN** a developer runs `npm run validate:agents` locally or the `validate-agents` CI job runs it on Ubuntu
+- **WHEN** a developer runs `npm run validate:agents` locally or the CI `lint` job runs it on Ubuntu
 - **THEN** the identical dependency-free Node validator behavior enforces the same discovery, metadata, recursive-reference, and binding requirements in both environments
 - **AND** neither path requires network access or a provider-specific fallback
 
@@ -642,7 +642,7 @@ It MUST draw the same Foundry build that the live smoke boots, because the smoke
 
 Pull requests that change UI files MUST carry screenshot evidence for the relevant changed views before they are marked ready for review.
 Evidence MUST depict the changed view as a full application window.
-Every collected automated view MUST prove successful, non-degraded, exact-run provenance.
+Every collected automated view MUST prove successful, non-degraded, exact-run provenance, where a carried frame proves the provenance of the run that rendered it.
 Automatically published evidence MUST be identifiable as belonging to the pull request's current head.
 The evidence gate MUST NOT decide before the automated producer for that same head has concluded, UNLESS the pull request body already carries evidence sufficient to satisfy the gate for that head.
 
@@ -699,6 +699,9 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** the automated producer is an accelerator, not an additional gate: a change that cannot run it (for want of the credentials or the write access the producer needs) falls back to the existing evidence path and is not failed for producing nothing
 - **AND** a selection that resolves to no case announces that outcome explicitly, and is never reported the same way as a run that rendered frames
 - **AND** a producer that selected cases but rendered none fails, because a run that publishes nothing is indistinguishable from success to every downstream check
+- **AND** where every file changed since the head whose frames the pull request's managed screenshot block already carries is one no frame can depict — documentation text in markdown, specifications, agent guidance, or tests other than the producer's own and those it imports — the frames already published are not rendered again: they are carried forward and published under the current head, and any other change renders every selected case again, because selection finds evidence rather than every case a file can affect
+- **AND** a carried frame keeps the run and source provenance of the render it was carried from, is carried only after the capture has verified that nothing it depends on changed, and is published under the current head's location so the gate identifies it by case and head exactly as it identifies a rendered frame
+- **AND** the automated producer renders a bounded part of the selection: every case a changed file selects specifically, then one case per surface for a product file that selects many, then the surface set for a producer input, up to a fixed budget; the managed screenshot block states how many selected cases it left out and how to request them all, and the bound limits what is rendered, not what the gate judges against
 
 #### Scenario: the gate and the automated producer run concurrently
 
@@ -721,10 +724,10 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** a producer that fails is reported as a failure of that run, distinctly from an infrastructure gap, because the two point the reader at different things to fix
 - **AND** the gate being unable to read the pull request's body is reported as that, and never as the producer having published nothing, because an unread body carries no evidence of what the producer did and conflating the two sends the reader to debug the wrong system
 - **AND** a body the gate cannot read fails the gate rather than passing it, because a check that passes when it cannot read its own evidence can be satisfied by breaking that read
-- **AND** automatically published frames are identified by the case they depict and the head they were drawn for, carried in their published location rather than in their caption
+- **AND** automatically published frames are identified by the case they depict and the head they evidence, carried in their published location rather than in their caption
 - **AND** evidence supplied by a person, which carries no such identity, satisfies the gate without that identification, so the maintainer-supplied path is unchanged
 - **AND** identification requires the automatically published frames to overlap the selected views rather than to equal them, because a run that renders only some of its selection has still produced evidence
-- **AND** automatically published frames left over from an earlier head do not satisfy the gate, since a stale frame depicts a state the pull request no longer proposes
+- **AND** automatically published frames left over from an earlier head do not satisfy the gate unless the producer published them again for the current head after proving nothing they depict changed, since a stale frame depicts a state the pull request no longer proposes
 
 #### Scenario: a changed render file claims no case
 
@@ -759,6 +762,7 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** that table narrows only while its parsed entries agree exactly with the table the selector loads, so a table the parser cannot read widens to the surface set rather than selecting less
 - **AND** widening is a UNION at every level and never a replacement: a change whose reach is partly attributable and partly not selects what was attributed TOGETHER WITH the surface set, whether the unattributable part is another hunk of the same patch, another shared input in the same change, or a co-changed render file
 - **AND** the reason that has to hold at every level is that the surface set contains no detailed state, so replacing an attributed selection with it would publish a capture of everything except the thing the change altered
+- **AND** the bounded part rendered by default may cover only part of the surface set, and requesting every selected case renders all of it
 
 #### Scenario: only the Primitive Lab changes
 

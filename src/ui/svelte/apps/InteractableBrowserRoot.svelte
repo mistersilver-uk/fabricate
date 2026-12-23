@@ -1,10 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  InteractableBrowserRoot — the GM "component browser" body (Phase 7).
+  InteractableBrowserRoot — the GM "component browser" body.
 
   Lists, per the selected crafting system, the draggable Tools (the per-system
   tool library) and Gathering Tasks (the system's gathering library tasks).
-  Each row is a placement SOURCE with two equivalent affordances:
+  Each row is a `ListRow` placement SOURCE with two equivalent affordances:
 
     1. Drag source (use:dragSource) — emits a `dropCanvasData`-compatible payload
        on `text/plain` that round-trips through `classifyInteractableDrop` to the
@@ -14,9 +14,8 @@
        at the current scene's view center (tools spawn directly; gathering tasks
        still run the env-resolution precedence).
 
-  All data access (systems, per-system tools, per-system gathering tasks) is
-  read through the injected `services` bag, which reuses the live Fabricate API
-  rather than duplicating library reads.
+  All data access is read through the injected `services` bag, and a companion's
+  Interactable Kinds follow in `InteractableKindSections`.
 -->
 <script>
   import { localize } from '../util/foundryBridge.js';
@@ -33,9 +32,11 @@
   import { localizeOr, localizeTabs } from '../util/localizeOr.js';
   import EmptyState from '../components/EmptyState.svelte';
   import IconButton from '../components/IconButton.svelte';
+  import ListRow from '../components/ListRow.svelte';
   import SearchField from '../components/SearchField.svelte';
   import FilterBar from '../components/FilterBar.svelte';
   import Select from '../components/Select.svelte';
+  import InteractableKindSections from './interactables/InteractableKindSections.svelte';
 
   let { services = null } = $props();
 
@@ -151,7 +152,7 @@
   );
 
   // A task with no custom image persists the DEFAULT_GATHERING_TASK_IMG
-  // placeholder (stamped by `_normalizeGatheringTask`). Treat that placeholder OR
+  // placeholder (stamped by `normalizeStoreTask`). Treat that placeholder OR
   // an empty value as "no image" → show the leaf; render the task's own <img>
   // only for a REAL custom image.
   function taskCustomImage(img) {
@@ -189,6 +190,40 @@
     });
   }
 </script>
+
+<!-- One Tool or Gathering task row: the `li` is the drag source and `ListRow` draws it, as a
+     companion's entries are drawn. Each place button's accessible name holds the row's name. -->
+{#snippet sourceRow(interactableType, referenceId, name, art, icon)}
+  <li
+    class="fab-ib-row"
+    use:dragSource={{ getPayload: () => dragPayload(interactableType, referenceId) }}
+  >
+    <ListRow {name} {art} {icon} truncateName>
+      {#snippet trailing()}
+        <IconButton
+          ariaLabel={localizeOr(
+            'FABRICATE.Canvas.Browser.PlaceEntryOnScene',
+            'Place {name}: region + Tile',
+            { name }
+          )}
+          onclick={() => place(interactableType, referenceId, 'marker')}
+          data-interactable-browser-place=""
+          icon="fas fa-cubes"
+        />
+        <IconButton
+          ariaLabel={localizeOr(
+            'FABRICATE.Canvas.Browser.PlaceEntryRegionOnly',
+            'Place {name}: region only (no marker)',
+            { name }
+          )}
+          onclick={() => place(interactableType, referenceId, 'none')}
+          data-interactable-browser-place-region=""
+          icon="fas fa-draw-polygon"
+        />
+      {/snippet}
+    </ListRow>
+  </li>
+{/snippet}
 
 <div class="fabricate-interactable-browser">
   <header class="fab-ib-header">
@@ -235,7 +270,6 @@
          been a second, silent name for a control that already has one. (Written without its
          class name: this file's source-shape suite pins the surviving `fab-ib` prefix
          occurrences as an exact allow-list, and a mention in prose adds one.) -->
-    <!-- The field and the select beside it share the form rung's 38px and 9px corner. -->
     <SearchField
       bind:value={search}
       placeholder={text('FABRICATE.Canvas.Browser.SearchPlaceholder', 'Search entries…')}
@@ -290,30 +324,7 @@
         {:else}
           <ul class="fab-ib-list">
             {#each tools as tool (tool.id)}
-              <li
-                class="fab-ib-row"
-                use:dragSource={{ getPayload: () => dragPayload('tool', tool.id) }}
-              >
-                <img class="fab-ib-row-thumb" src={tool.img} alt="" />
-                <span class="fab-ib-row-label">{tool.label}</span>
-                <div class="fab-ib-row-actions">
-                  <IconButton
-                    ariaLabel={text('FABRICATE.Canvas.Browser.PlaceOnScene', 'Place region + Tile')}
-                    onclick={() => place('tool', tool.id)}
-                    data-interactable-browser-place=""
-                    icon="fas fa-cubes"
-                  />
-                  <IconButton
-                    ariaLabel={text(
-                      'FABRICATE.Canvas.Browser.PlaceRegionOnly',
-                      'Place region only (no marker)'
-                    )}
-                    onclick={() => place('tool', tool.id, 'none')}
-                    data-interactable-browser-place-region=""
-                    icon="fas fa-draw-polygon"
-                  />
-                </div>
-              </li>
+              {@render sourceRow('tool', tool.id, tool.label, tool.img, 'fas fa-hammer')}
             {/each}
           </ul>
         {/if}
@@ -347,47 +358,21 @@
         {:else}
           <ul class="fab-ib-list">
             {#each tasks as task (task.id)}
-              <li
-                class="fab-ib-row"
-                use:dragSource={{ getPayload: () => dragPayload('gatheringTask', task.id) }}
-              >
-                {#if task.img}
-                  <img class="fab-ib-row-thumb" src={task.img} alt="" />
-                {:else}
-                  <i class="fas fa-leaf fab-ib-row-icon" aria-hidden="true"></i>
-                {/if}
-                <span class="fab-ib-row-label">{task.label}</span>
-                <div class="fab-ib-row-actions">
-                  <IconButton
-                    ariaLabel={text('FABRICATE.Canvas.Browser.PlaceOnScene', 'Place region + Tile')}
-                    onclick={() => place('gatheringTask', task.id)}
-                    data-interactable-browser-place=""
-                    icon="fas fa-cubes"
-                  />
-                  <IconButton
-                    ariaLabel={text(
-                      'FABRICATE.Canvas.Browser.PlaceRegionOnly',
-                      'Place region only (no marker)'
-                    )}
-                    onclick={() => place('gatheringTask', task.id, 'none')}
-                    data-interactable-browser-place-region=""
-                    icon="fas fa-draw-polygon"
-                  />
-                </div>
-              </li>
+              {@render sourceRow('gatheringTask', task.id, task.label, task.img, 'fas fa-leaf')}
             {/each}
           </ul>
         {/if}
       </div>
     {/if}
   {/if}
+  <InteractableKindSections {services} {search} />
 </div>
 
 <style>
-  /* This block holds the window's own layout: the scroll column, the header rhythm, and the
-     list and its rows. The controls — the system picker, the search field, the filter row that
-     holds them, the four icon-only placement buttons, the tab strip and the empty notes — are
-     shared primitives that own their appearance.
+  /* This block holds the window's own layout: the scroll column, the header rhythm and the
+     lists. The controls — the system picker, the search field, the filter row that holds them,
+     the tab strip, the empty notes and each row's `ListRow` and place buttons — are shared
+     primitives that own their appearance.
 
      Two rules below reach a child component's element and are therefore `:global(...)`, each
      anchored on `.fabricate-interactable-browser`, a class this file writes, so Svelte's
@@ -463,64 +448,13 @@
     gap: var(--fab-space-1);
   }
 
-  /* A row takes the radius ladder's 9px rung (0, 6, 7, 9, 11, 999, 50%). `--fab-border`
-     replaces the core Foundry light-tertiary border variable this rule read, which is undefined
-     in any host without core's own sheet and carries none of this module's theming. (The
-     variable is named here in prose rather than written out: the change's acceptance greps
-     `src/` for that token and expects nothing back, and a mention is a hit a reviewer then has
-     to adjudicate.) */
   .fab-ib-row {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-chip) var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
     cursor: grab;
   }
 
-  /*
-    `fab-dragging` is applied at runtime by the `dragSource` action, so Svelte's
-    static analysis cannot see it and flags the rule as unused. A component-scoped
-    `:global` keeps the selector specific (still `fab-ib-*`, no bleed) while
-    silencing the warning. (Does not affect tests/styles-namespacing.test.js,
-    which only scans styles/fabricate.css.)
-
-    THE ONE `opacity` THAT STAYS, and it is not a text mute: this fades the WHOLE row on
-    purpose, border and fill included, because that is what a drag ghost is. Swapping it for a
-    recessive ink would leave a fully drawn row that merely reads paler, which is the opposite
-    of the affordance.
-  */
+  /* Applied at runtime by the `dragSource` action, which Svelte's static analysis cannot see. It
+     fades the whole row on purpose, border and fill included, because that is a drag ghost. */
   :global(.fab-ib-row.fab-dragging) {
     opacity: 0.5;
-  }
-
-  .fab-ib-row-icon {
-    flex: 0 0 auto;
-    color: var(--fab-text-muted);
-  }
-
-  /* A 24px thumbnail takes the ladder's 6px rung. */
-  .fab-ib-row-thumb {
-    flex: 0 0 auto;
-    width: 1.5rem;
-    height: 1.5rem;
-    object-fit: cover;
-    border: none;
-    border-radius: 6px;
-  }
-
-  .fab-ib-row-label {
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .fab-ib-row-actions {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-1);
   }
 </style>

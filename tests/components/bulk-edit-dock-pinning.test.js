@@ -97,7 +97,7 @@ const card = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-card-',
   // The card has one raw import: the shared focus/announce ordering rule.
-  rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
+  rawModules: ['src/ui/svelte/util/announceAfterFocus.js', 'src/ui/svelte/util/overlayHost.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',

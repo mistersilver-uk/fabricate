@@ -365,7 +365,7 @@
   });
   // ONE ROW PER WORLD ESSENCE, IN THE CATALOGUE'S ORDER. A key the catalogue does not list draws
   // no row and is CARRIED FORWARD untouched, because a card that never showed it must not delete
-  // it. THE OFFER IS THE ISSUE-1036 PROJECTION: a world-disabled essence is withheld from the add
+  // it. THE OFFER IS THE WORLD-ENABLED PROJECTION: a world-disabled essence is withheld from the add
   // offer, and one this record already contributes stays rendered and clearable.
   const essenceRows = $derived(
     visibleEssenceOptions(

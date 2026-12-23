@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -16,6 +15,10 @@ import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js'
 import { getItemSourceReferences } from '../../src/utils/sourceUuid.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
+import { labCurrencyReads } from '../helpers/labCurrencyReads.js';
+import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { hms, mentions, rendered } from '../helpers/localizedCopy.js';
 import { RUN_KICKER_CONTAINERS } from '../helpers/runKickerGround.js';
 import {
   ITERATIVE_ATTEMPT_RAW_MODULES,
@@ -51,7 +54,6 @@ import {
 } from '../view-lab/world/labRunStates.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const english = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -154,7 +156,9 @@ const harness = createMountedComponentHarness({
   rootClass: 'fabricate-app',
   componentPath: 'src/ui/svelte/apps/journal/JournalView.svelte',
 });
+const keyed = createKeyedHarness(harness);
 
+const jcopy = (key, data = {}) => rendered(`FABRICATE.App.Journal.${key}`, data);
 const ACTOR_UUID = 'Actor.actor-1';
 const SYSTEM = {
   id: 'sys-test',
@@ -206,6 +210,8 @@ function ingredientSet(id, groups) {
 function componentOption(id, componentId, quantity = 1) {
   return { id, match: { type: 'component', componentId }, quantity };
 }
+// A tag option keeps a choice group on its slot and candidate list instead of a Choose one band.
+const FLUX = { id: 'flux', match: { type: 'tags', tags: ['flux'], tagMatch: 'any' }, quantity: 1 };
 
 function recipe(id, name, sets, stepCount = 1) {
   const steps = Array.from({ length: stepCount }, (_unused, index) => ({
@@ -231,11 +237,8 @@ const FIXED_SET = ingredientSet('fixed-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron')] },
 ]);
 const CHOICE_SET = ingredientSet('choice-set', [
-  {
-    id: 'metal',
-    name: 'Metal',
-    options: [componentOption('iron', 'iron'), componentOption('copper', 'copper')],
-  },
+  { id: 'metal', name: 'Metal',
+    options: [componentOption('iron', 'iron'), componentOption('copper', 'copper'), FLUX] },
 ]);
 const SHORT_SET = ingredientSet('short-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron', 6)] },
@@ -397,6 +400,7 @@ function makeBuilder(
     getDismissedRunKeys: () => dismissed,
     getJournalActionAvailability: () => authority,
     isActiveGM,
+    ...(content && labCurrencyReads(content, getSystem)),
   });
 }
 
@@ -474,7 +478,7 @@ async function mountState(state, { prepare = null, initialLoad = true, builderOp
   const store = createJournalStore({ services: runtime.services });
   if (initialLoad) await store.load();
   flushSync();
-  const target = await harness.mount({
+  const target = await keyed.mount({
     services: {
       journal: store,
       actorBar: { selectedActorId: state === 'no-actor-empty' ? null : runtime.actor.id },
@@ -482,6 +486,12 @@ async function mountState(state, { prepare = null, initialLoad = true, builderOp
     },
   });
   return { ...runtime, store, target };
+}
+
+/** Runs `body` under shipped English: a layout measurement needs real word widths, not keyed tokens. */
+async function underEnglishText(body) {
+  const restore = installLangBackedI18n(repoRoot);
+  return body().finally(restore);
 }
 
 /** The mounted detail card's REAL layout, measured in Chromium. */
@@ -644,12 +654,13 @@ function assertLockedStage(target) {
 // A missing key formats to the key, and the component renders the same key.
 function localizedLabel(key, data = {}) {
   const value = globalThis.game.i18n.format(key, data);
-  assert.notEqual(value, key, `${key} must resolve in lang/en.json`);
+  assert.notEqual(value, key, `${key} must be a known key`);
   return value;
 }
 const historyLabel = (key, data = {}) =>
   localizedLabel(`FABRICATE.App.Journal.History.${key}`, data);
 const quantityLabel = (n) => localizedLabel('FABRICATE.App.Journal.Quantity', { n });
+const reading = (counts) => jcopy('Stage.CandidateReading', counts);
 const guidanceOf = (target) => target.querySelector('[data-journal-guidance]').textContent;
 const textsOf = (root, selector) =>
   [...root.querySelectorAll(selector)].map((node) => node.textContent);
@@ -939,6 +950,8 @@ function proveTerminalWitness(target, capture) {
   assertCaseWitness(target, capture);
 }
 
+const SETBACK_TIER = 'Setback';
+
 function craftingPreviewFixture(mode, checkMode = 'none') {
   const system = structuredClone(SYSTEM);
   system.resolutionMode = mode;
@@ -949,7 +962,7 @@ function craftingPreviewFixture(mode, checkMode = 'none') {
     routed: {
       type: 'fixed',
       fixedOutcomes: [
-        { id: 'failed', name: 'Setback', success: false, start: 1, end: 9 },
+        { id: 'failed', name: SETBACK_TIER, success: false, start: 1, end: 9 },
         { id: 'fine', name: 'Fine', success: true, start: 10, end: 20 },
       ],
     },
@@ -996,29 +1009,22 @@ function craftingPreviewFixture(mode, checkMode = 'none') {
 }
 
 /** The states whose fixture names an authored task or recipe of the seeded world, not the suite's stand-ins. */
-const LAB_SEEDED_WORLD_STATES = ['gathering-needs-tools'];
+const LAB_SEEDED_WORLD_STATES = ['gathering-needs-tools', 'waiting-coin-claimed-above'];
 
 describe('Journal versioned lifecycle (mounted)', () => {
   before(async () => {
-    await harness.setup();
-    globalThis.game.i18n.localize = (key) =>
-      key.split('.').reduce((value, part) => value?.[part], english) ?? key;
-    globalThis.game.i18n.format = (key, data) =>
-      globalThis.game.i18n
-        .localize(key)
-        .replace(/\{(\w+)\}/g, (match, name) => data[name] ?? match);
-    ({ createJournalStore } = await harness.loadRuneModule(
-      'src/ui/svelte/stores/journalStore.svelte.js'
-    ));
+    await keyed.setup();
+    ({ createJournalStore } = await harness.loadRuneModule('src/ui/svelte/stores/journalStore.svelte.js'));
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => keyed.teardown());
 
   it('retains readable identity and compact timing without expanded internal identifiers', async () => {
     const { target } = await mountState('ready-single');
     assert.match(target.querySelector('[data-player-detail-header]').textContent, /Bend Horseshoe/);
     assert.ok(!target.querySelector('[data-journal-record]'));
-    assert.match(target.querySelector('[data-journal-this-run]').textContent, /Started/);
+    const thisRun = target.querySelector('[data-journal-this-run]');
+    assert.ok(thisRun.textContent.includes(jcopy('About.Started')));
     await harness.remount();
     const gathering = await mountState('gathering-straight');
     assert.match(
@@ -1030,8 +1036,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
 
   /** `.journal-actions` has a rule, so both decisions end on the card edge. */
   it('keeps both the begin and the cancel decision on the card edge, at a real width', async () => {
-    const begun = await mountPrototypeState('stage-not-started');
-    const begin = await measureDetailLayout(begun.target);
+    const begin = await underEnglishText(async () => measureDetailLayout((await mountPrototypeState('stage-not-started')).target));
     assert.notEqual(begin.beginRight, null, 'the begin decision renders');
     assert.ok(
       Math.abs(begin.beginRight - begin.contentRight) <= 1,
@@ -1039,10 +1044,12 @@ describe('Journal versioned lifecycle (mounted)', () => {
     );
 
     await harness.remount();
-    const { target } = await mountState('cancel-confirmation');
-    target.querySelector('[data-run-action="cancel-arm"]').click();
-    flushSync();
-    const armed = await measureDetailLayout(target);
+    const armed = await underEnglishText(async () => {
+      const { target } = await mountState('cancel-confirmation');
+      target.querySelector('[data-run-action="cancel-arm"]').click();
+      flushSync();
+      return measureDetailLayout(target);
+    });
     assert.notEqual(armed.cancelRight, null, 'the armed cancel decision renders');
     assert.ok(
       Math.abs(armed.cancelRight - armed.contentRight) <= 1,
@@ -1055,8 +1062,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
   });
 
   it('right-aligns the plain control line of a run on the card edge', async () => {
-    const { target } = await mountState('ready-single');
-    const layout = await measureDetailLayout(target);
+    const layout = await underEnglishText(async () => measureDetailLayout((await mountState('ready-single')).target));
     assert.ok(Number.isFinite(layout.controlsRight), 'the control line renders');
     assert.ok(
       Math.abs(layout.controlsRight - layout.contentRight) <= 1,
@@ -1080,43 +1086,29 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const run = mounted.store.selectedRun;
     assert.equal(run.actions.atStageStart, false, 'no control is offered while the claim is held');
     assert.equal(run.stageStart.required, true, 'but the stage still has not begun');
-    const facts = [
-      ...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
-    ];
-    const left = facts.find((row) =>
-      row.textContent.includes(english.FABRICATE.App.Journal.Summary.Left)
-    );
+    const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]')];
+    const left = facts.find((row) => row.textContent.includes(jcopy('Summary.Left')));
     assert.ok(left, 'the TIME card still reports a Left row');
-    assert.match(
-      left.textContent,
-      new RegExp(english.FABRICATE.App.Journal.Summary.NotStarted, 'u')
-    );
-    assert.doesNotMatch(
-      left.textContent,
-      new RegExp(`\\b${english.FABRICATE.App.Journal.Summary.None}\\b`, 'u'),
-      'never the matured-wait word'
-    );
+    assert.ok(left.textContent.includes(jcopy('Summary.NotStarted')));
+    assert.ok(!left.textContent.includes(jcopy('Summary.None')), 'never the matured-wait word');
   });
 
   it('combines timing and history advice with guidance for the actual run state', async () => {
     for (const [state, expected] of [
-      ['ready-single', /finish crafting/i],
-      ['paused', /resume/i],
-      ['finished-success', /closed run/i],
-      ['finished-failure', /failed|closed run/i],
-      ['finished-cancelled', /cancelled/i],
-      ['recovery-required', /uncertain effect/i],
+      ['ready-single', jcopy('WhatToExpect.CraftingSingleStepNoCheck')],
+      ['paused', jcopy('WhatToExpect.Paused')],
+      ['finished-success', jcopy('History.ClosedSuccess')],
+      ['finished-failure', jcopy('History.ClosedFailedCheck')],
+      ['finished-cancelled', jcopy('History.ClosedCancelledOne')],
+      ['recovery-required', jcopy('WhatToExpect.Recovery')],
     ]) {
       const { target } = await mountState(state);
       const guidance = target.querySelector('[data-journal-guidance]').textContent;
-      assert.match(guidance, expected, state);
+      assert.equal(guidance.trim(), expected, state);
       assert.ok(
         !target.querySelector('[data-journal-guidance] .manager-callout-title'),
         'guidance is untitled'
       );
-      if (state.startsWith('finished-') || state === 'recovery-required') {
-        assert.doesNotMatch(guidance, /finish crafting|trigger|use the available action/i, state);
-      }
       await harness.remount();
     }
   });
@@ -1157,7 +1149,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       assert.equal(store.selectedRun.actions.disabledReason, reason);
       assert.equal(
         target.querySelector('[data-run-action="primary"]').title,
-        english.FABRICATE.App.Journal.Actions[key],
+        jcopy(`Actions.${key}`),
         `${reason} is worded rather than left blank for a ${who}`
       );
       assert.deepEqual(commands, [], 'and a blocked run executes nothing');
@@ -1185,12 +1177,8 @@ describe('Journal versioned lifecycle (mounted)', () => {
         'the builder passes the authority reason through verbatim'
       );
       const primary = mounted.target.querySelector('[data-run-action="primary"]');
-      assert.equal(primary.title, english.FABRICATE.App.Journal.Actions[key]);
-      assert.notEqual(
-        primary.title,
-        english.FABRICATE.App.Journal.Actions.WaitingHint,
-        `${reason} is a refusal, not a reason to wait for world time`
-      );
+      assert.equal(primary.title, jcopy(`Actions.${key}`));
+      assert.notEqual(primary.title, jcopy('Actions.WaitingHint'), `${reason} is a refusal, not a wait`);
       await harness.remount();
     }
   });
@@ -1297,7 +1285,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     for (const [index, label] of labels.entries()) {
       assert.equal(
         label.trim(),
-        english.FABRICATE.App.Journal.Stage.RouteOrdinal.replace('{n}', String(index + 1)),
+        jcopy('Stage.RouteOrdinal', { n: index + 1 }),
         label
       );
     }
@@ -1316,25 +1304,19 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const begin = mounted.target.querySelector('[data-run-action="begin"]');
     assert.ok(begin, 'an unstarted timed stage offers its own begin control');
     assert.equal(begin.disabled, false);
-    assert.equal(begin.textContent.trim(), english.FABRICATE.App.Journal.Actions.BeginStep);
+    assert.equal(begin.textContent.trim(), jcopy('Actions.BeginStep'));
     assert.ok(
       mounted.target
         .querySelector('[data-run-begin-prompt]')
-        ?.textContent.includes(english.FABRICATE.App.Journal.Actions.BeginStepPrompt),
+        ?.textContent.includes(jcopy('Actions.BeginStepPrompt')),
       // The sentence is a callout beneath the control rather than a span inside it, so this
       // reads the callout. The irreversible act says what it will do, in visible text, before
       // it is clicked.
       'the control states the irreversible thing it is about to do'
     );
-    assert.ok(
-      !mounted.target.querySelector('[data-run-action="primary"]'),
-      'the roll is not offered at all while the stage has not started'
-    );
+    assert.ok(!mounted.target.querySelector('[data-run-action="primary"]'), 'the roll is not offered before the stage starts');
     assert.equal(mounted.store.selectedRun.actions.disabledReason, 'stageNotStarted');
-    assert.ok(
-      !mounted.target.querySelector('[data-journal-action-blocker]'),
-      'an unbegun stage is an ordinary next step, not a refusal to warn about'
-    );
+    assert.ok(!mounted.target.querySelector('[data-journal-action-blocker]'), 'an unbegun stage is an ordinary next step, not a refusal');
     begin.click();
     await settleAction();
     assert.equal(mounted.commands.at(-1).action, 'beginStep');
@@ -1345,8 +1327,6 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const fixture = selectionFixture(sets, plan);
     return { ...fixture, builderOptions: { ...fixture.builderOptions, visible: false } };
   };
-  const ACTIONS = english.FABRICATE.App.Journal.Actions;
-
   it('offers a redacted run its begin control, worded for a viewer who sees no detail', async () => {
     const mounted = await mountState(
       'ready-single',
@@ -1356,10 +1336,10 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const begin = mounted.target.querySelector('[data-run-action="begin"]');
     assert.ok(begin, 'a redacted unstarted stage offers its own begin control');
     assert.equal(begin.disabled, false);
-    assert.equal(begin.textContent.trim(), ACTIONS.BeginStep, 'under the same name and in the same slot');
+    assert.equal(begin.textContent.trim(), jcopy('Actions.BeginStep'), 'under the same name and in the same slot');
     const prompt = mounted.target.querySelector('[data-run-begin-prompt]')?.textContent ?? '';
-    assert.ok(prompt.includes(ACTIONS.RedactedBeginStepPrompt), prompt);
-    assert.ok(!prompt.includes(ACTIONS.BeginStepPrompt), 'never the prompt that lists the choices');
+    assert.ok(prompt.includes(jcopy('Actions.RedactedBeginStepPrompt')), prompt);
+    assert.ok(!prompt.includes(jcopy('Actions.BeginStepPrompt')), 'never the prompt that lists the choices');
     assert.ok(!mounted.target.querySelector('[data-run-action="primary"]'));
     begin.click();
     await settleAction();
@@ -1370,21 +1350,20 @@ describe('Journal versioned lifecycle (mounted)', () => {
   });
 
   it('reads the required time of a redacted unstarted stage as hidden, never as none', async () => {
-    const SUMMARY = english.FABRICATE.App.Journal.Summary;
     const needsOf = (mounted) =>
       [
         ...mounted.target
           .querySelector('[data-journal-summary-card="time"]')
           .querySelectorAll('[data-journal-fact]'),
-      ].find((row) => row.textContent.includes(SUMMARY.Needs))?.textContent ?? '';
+      ].find((row) => row.textContent.includes(jcopy('Summary.Needs')))?.textContent ?? '';
     const plan = { selectedIngredientSetId: FIXED_SET.id };
     const hidden = needsOf(await mountState('ready-single', redactedFixture([FIXED_SET], plan)));
-    assert.ok(hidden.includes(SUMMARY.Hidden), hidden);
-    assert.ok(!hidden.includes(SUMMARY.None), 'not the no-wait word');
+    assert.ok(hidden.includes(jcopy('Summary.Hidden')), hidden);
+    assert.ok(!hidden.includes(jcopy('Summary.None')), 'not the no-wait word');
     const visible = needsOf(await mountPrototypeState('stage-not-started'));
-    assert.ok(visible.includes(SUMMARY.Needs), 'the visible twin still reads its row');
-    assert.ok(!visible.includes(SUMMARY.Hidden), visible);
-    assert.ok(!visible.includes(SUMMARY.None), 'it shows the duration');
+    assert.ok(visible.includes(jcopy('Summary.Needs')), 'the visible twin still reads its row');
+    assert.ok(!visible.includes(jcopy('Summary.Hidden')), visible);
+    assert.ok(!visible.includes(jcopy('Summary.None')), 'it shows the duration');
   });
 
   it('holds a redacted run that owes a route pick, and says who makes it', async () => {
@@ -1396,15 +1375,14 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const begin = mounted.target.querySelector('[data-run-action="begin"]');
     assert.ok(begin, 'the begin control still renders');
     assert.equal(begin.disabled, true);
-    assert.equal(begin.getAttribute('title'), ACTIONS.Redacted.RouteRequired);
+    assert.equal(begin.getAttribute('title'), jcopy('Actions.Redacted.RouteRequired'));
     const cancel = mounted.target.querySelector('[data-run-action="cancel-arm"]');
     assert.ok(cancel && !cancel.disabled, 'cancel is the way out that needs no GM');
     const withheld = mounted.target.querySelector('[data-journal-choice-withheld="true"]');
     assert.ok(withheld, 'the withheld pick is announced, not left to a tooltip');
     assert.equal(withheld.getAttribute('data-notice-tone'), 'info');
-    const NOTICE = english.FABRICATE.App.Journal.Notice;
-    assert.ok(withheld.textContent.includes(NOTICE.RedactedChoiceTitle));
-    assert.ok(withheld.textContent.includes(NOTICE.RedactedChoiceDetail));
+    assert.ok(withheld.textContent.includes(jcopy('Notice.RedactedChoiceTitle')));
+    assert.ok(withheld.textContent.includes(jcopy('Notice.RedactedChoiceDetail')));
     assert.ok(!mounted.target.querySelector('[data-journal-route]'), 'no route control is offered');
     for (const name of ['fixed-set', 'second-set', 'Alloy', 'Metal'])
       assert.ok(!mounted.target.textContent.includes(name), `${name} stays hidden`);
@@ -1451,15 +1429,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     );
     const consumed = mounted.target.querySelector('[data-journal-stage-consumed]');
     assert.ok(consumed, 'the stage shows its consumption record instead');
-    assert.ok(
-      consumed.textContent.includes(english.FABRICATE.App.Journal.Stage.Consumed),
-      'the surface says it was consumed, not that it will be'
-    );
-    assert.ok(consumed.textContent.includes(english.FABRICATE.App.Journal.Stage.SpentAtStart));
-    assert.ok(
-      !consumed.textContent.includes(english.FABRICATE.App.Journal.Stage.Requirements),
-      'and never the pre-start "this run consumes" heading'
-    );
+    const heading = [...consumed.querySelectorAll(':scope > .fab-region-heading > *')].map((n) => n.textContent);
+    assert.deepEqual(heading, [jcopy('Stage.Consumed'), jcopy('Stage.SpentAtStart')], 'consumed, not will be: KickerHeading');
+    assert.ok(!consumed.textContent.includes(jcopy('Stage.Requirements')), 'never the pre-start heading');
     const rows = [...consumed.querySelectorAll('[data-list-row]')].map((row) => row.textContent);
     assert.equal(rows.length, 2, 'one row per recorded item');
     assert.ok(rows[0].includes('Star Iron'), `the recorded item, not the authored one: ${rows[0]}`);
@@ -1467,10 +1439,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     // The honest gap: a row whose quantity was never captured says so rather than borrowing
     // the requirement's number.
     assert.ok(rows[1].includes('Ash Dust'));
-    assert.ok(
-      rows[1].includes(english.FABRICATE.App.Journal.History.NotRecorded),
-      `an uncaptured quantity is stated, never invented: ${rows[1]}`
-    );
+    assert.ok(rows[1].includes(jcopy('History.NotRecorded')), `an uncaptured quantity is stated, never invented: ${rows[1]}`);
     // The essence contribution REMAINS, as the recorded contribution it is.
     const essence = mounted.target.querySelector('[data-essence-history]');
     assert.ok(essence, 'the recorded essence spend renders on the same stage');
@@ -1520,10 +1489,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.deepEqual(record.currencySpends, [{ unit: 'gp', amount: 50 }], 'the receipt carries it');
     const consumed = mounted.target.querySelector('[data-journal-stage-consumed]');
     assert.ok(consumed, 'and the started stage renders a region rather than nothing');
-    assert.ok(
-      consumed.textContent.includes(english.FABRICATE.App.Journal.Stage.SpentAtStart),
-      'saying what it spent at start'
-    );
+    assert.ok(consumed.textContent.includes(jcopy('Stage.SpentAtStart')), 'saying what it spent at start');
     assert.match(consumed.textContent, /50 gp/u, `and naming the price: ${consumed.textContent}`);
     assert.ok(
       !mounted.target.querySelector('[data-slot-row]'),
@@ -1597,19 +1563,18 @@ describe('Journal versioned lifecycle (mounted)', () => {
   it('tells a route nobody has chosen apart from one that vanished', async () => {
     const routes = ['iron', 'copper'].map((metal) =>
       ingredientSet(`${metal}-route`, [{ id: 'metal', options: [componentOption(metal, metal)] }]));
-    const copy = english.FABRICATE.App.Journal.Stage;
     const unchosen = await mountState('ready-single', selectionFixture(routes, {}, { mode: 'routedByIngredients' }));
     const details = () => unchosen.target.querySelector('[data-journal-stage-details]').textContent;
     assert.equal(unchosen.store.selectedRun.currentStep.selectionAvailability.selectedIngredientSetId, null);
-    assert.ok(details().includes(copy.RouteUnchosen), 'the stage asks for a route');
-    assert.ok(!details().includes(copy.StaleSelection), 'nothing was selected, so nothing went stale');
+    assert.ok(details().includes(jcopy('Stage.RouteUnchosen')), 'the stage asks for a route');
+    assert.ok(!details().includes(jcopy('Stage.StaleSelection')), 'nothing was selected, so nothing went stale');
     assert.equal(unchosen.store.selectedRun.awaitingChoice, true);
 
     const vanished = await mountState('ready-single',
       selectionFixture(routes, { selectedIngredientSetId: 'deleted' }, { mode: 'routedByIngredients' }));
     const gone = vanished.target.querySelector('[data-journal-stage-details]').textContent;
-    assert.ok(gone.includes(copy.StaleSelection), 'a chosen route that is gone keeps the repair sentence');
-    assert.ok(!gone.includes(copy.RouteUnchosen));
+    assert.ok(gone.includes(jcopy('Stage.StaleSelection')), 'a chosen route that is gone keeps the repair sentence');
+    assert.ok(!gone.includes(jcopy('Stage.RouteUnchosen')));
   });
 
   it('repairs two stale singleton choices one at a time and satisfies the stage only after both repairs', async () => {
@@ -1627,7 +1592,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         },
       })
     );
-    assert.match(mounted.target.textContent, /no longer available/i);
+    assert.ok(mounted.target.textContent.includes(jcopy('Stage.StaleSelection')));
     for (const groupId of ['metal', 'other']) {
       assert.equal(mounted.store.selectedRun.currentStep.selectionAvailability.success, false);
       mounted.target.querySelector(`[data-slot-id="${groupId}"] button`).click();
@@ -1643,7 +1608,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       if (groupId === 'metal') {
         assert.deepEqual(overrides.other, { optionIndex: 1 });
         assert.equal(mounted.store.selectedRun.currentStep.selectionAvailability.success, false);
-        assert.match(mounted.target.textContent, /no longer available/i);
+        assert.ok(mounted.target.textContent.includes(jcopy('Stage.StaleSelection')));
       }
     }
     assert.equal(mounted.store.selectedRun.currentStep.selectionAvailability.success, true);
@@ -1653,7 +1618,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('mixed', [
       {
         id: 'choice',
-        options: [componentOption('large', 'iron', 3), componentOption('small', 'copper', 1)],
+        options: [componentOption('large', 'iron', 3), componentOption('small', 'copper', 1), FLUX],
       },
       { id: 'fixed', options: [componentOption('reserved', 'iron', 1)] },
     ]);
@@ -1669,9 +1634,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const options = [...mounted.target.querySelectorAll('[data-choice-id]')];
     const large = options.find((option) => option.textContent.includes('iron stock'));
     const small = options.find((option) => option.textContent.includes('copper stock'));
-    assert.match(large.textContent, /3 held · needs 3 · 2 spare/, 'the fixed group claims one');
+    assert.ok(large.textContent.includes(reading({ held: 3, needed: 3, spare: 2 })), 'the fixed group claims one');
     assert.equal(large.disabled, true, 'the candidate would leave the fixed iron group short');
-    assert.match(small.textContent, /2 held · needs 1/);
+    assert.ok(small.textContent.includes(reading({ held: 2, needed: 1, spare: 2 })));
     assert.equal(small.disabled, false, 'the smaller alternate uses its own required amount');
     small.click();
     await settleAction();
@@ -1690,7 +1655,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('shared', [
       {
         id: 'choice',
-        options: [componentOption('iron', 'iron', 3), componentOption('copper', 'copper', 1)],
+        options: [componentOption('iron', 'iron', 3), componentOption('copper', 'copper', 1), FLUX],
       },
       { id: 'fire', options: [{ match: { type: 'essence', essenceId: 'fire', amount: 2 } }] },
     ]);
@@ -1750,6 +1715,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
           componentOption('lots', 'iron', 5),
           componentOption('spare', 'copper', 1),
           componentOption('one', 'iron', 1),
+          FLUX,
         ],
       },
       { id: 'fixed', options: [componentOption('reserved', 'copper', 2)] },
@@ -1767,12 +1733,12 @@ describe('Journal versioned lifecycle (mounted)', () => {
     mounted.target.querySelector(':scope [data-slot-id="choice"] button').click();
     await settleAction();
     const options = [...mounted.target.querySelectorAll('[data-choice-id][role="radio"]')];
-    const short = options.find((option) => /needs 5/.test(option.textContent));
+    const short = options.find((option) => option.textContent.includes(reading({ held: 3, needed: 5, spare: 3 })));
     const claimed = options.find((option) => option.textContent.includes('copper stock'));
     assert.equal(claimed.disabled, true, 'the fixed group claims both copper');
     assert.equal(short.disabled, false, 'three iron against five is offered, not locked');
-    const reading = mounted.target.querySelector(`[id="${short.getAttribute('aria-describedby')}"]`);
-    assert.match(reading.textContent, /3 held · needs 5/);
+    const described = mounted.target.querySelector(`[id="${short.getAttribute('aria-describedby')}"]`);
+    assert.ok(described.textContent.includes(reading({ held: 3, needed: 5, spare: 3 })));
     short.click();
     await settleAction();
     const overrides =
@@ -1787,7 +1753,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('remainder', [
       {
         id: 'choice',
-        options: [componentOption('iron', 'iron', 1), componentOption('steel', 'steel', 1)],
+        options: [componentOption('iron', 'iron', 1), componentOption('steel', 'steel', 1), FLUX],
       },
       { id: 'fuel', options: [componentOption('coal', 'coal', 2)] },
     ]);
@@ -1804,15 +1770,15 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const options = [...mounted.target.querySelectorAll('[data-choice-id][role="radio"]')];
     const iron = options.find((option) => option.textContent.includes('iron stock'));
     const steel = options.find((option) => option.textContent.includes('steel'));
-    const unavailable = localizedLabel('FABRICATE.App.Journal.Stage.CandidateUnavailable');
+    const unavailable = jcopy('Stage.CandidateUnavailable');
     assert.equal(iron.disabled, false, 'held in full and claimed by nothing the stage can fund');
-    assert.match(iron.textContent, /5 held · needs 1 · 5 spare/);
+    assert.ok(iron.textContent.includes(reading({ held: 5, needed: 1, spare: 5 })));
     assert.ok(!iron.textContent.includes(unavailable) && !iron.hasAttribute('title'));
     assert.ok(!iron.hasAttribute('aria-describedby'), 'a met candidate is not described as refused');
     assert.equal(steel.disabled, false, 'an unheld option is short, never locked');
     assert.ok(steel.classList.contains('is-short'));
-    const reading = mounted.target.querySelector(`[id="${steel.getAttribute('aria-describedby')}"]`);
-    assert.equal(reading.textContent, `0 held · needs 1 · 0 spare · ${unavailable}`);
+    const described = mounted.target.querySelector(`[id="${steel.getAttribute('aria-describedby')}"]`);
+    assert.equal(described.textContent, `${reading({ held: 0, needed: 1, spare: 0 })} · ${unavailable}`);
     assert.equal(steel.getAttribute('title'), unavailable);
     steel.click();
     await settleAction();
@@ -1898,7 +1864,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
       });
       const evidence = mounted.target.querySelector('[data-journal-recovery-evidence]');
       assert.ok(evidence);
-      assert.match(evidence.textContent, /Confirmed.*Uncertain.*Not started/s);
+      const phaseAt = (phase) => evidence.textContent.indexOf(jcopy(`Notice.EffectPhase.${phase}`));
+      assert.ok(phaseAt('applied') >= 0 && phaseAt('applied') < phaseAt('applying'), 'confirmed before uncertain');
+      assert.ok(phaseAt('applying') < phaseAt('planned'), 'and the unstarted effect last');
       assert.equal(evidence.textContent.includes('Recorded iron'), visible);
       assert.doesNotMatch(evidence.textContent, /PRIVATE_CANARY|UNCERTAIN_CANARY/);
       harness.remount();
@@ -2011,7 +1979,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.equal(bolts[0].closest('[data-run-id]').dataset.runId, selectedId);
         assert.equal(
           bolts[0].getAttribute('aria-label'),
-          english.FABRICATE.App.Journal.WorldClock.FinishesStageAsTimePasses
+          jcopy('WorldClock.FinishesStageAsTimePasses')
         );
       }
       if (HISTORY_DATA_WITNESS[state]) {
@@ -2031,7 +1999,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
         const cards = mounted.target.querySelectorAll('[data-journal-route] [data-radio-card-option]');
         assert.equal(cards.length, 2);
         assert.ok([...cards].every((card) => card.querySelector('[data-list-row]')));
-        assert.match(cards[1].textContent, /Missing requirements: 1/);
+        assert.ok(cards[1].textContent.includes(jcopy('Stage.RouteShortfall', { count: 1 })));
       }
       // The same happy-dom caveat as the `awaiting-choice` case below applies.
       if (state === 'stage-paid') {
@@ -2087,12 +2055,14 @@ describe('Journal versioned lifecycle (mounted)', () => {
         assert.ok(mounted.target.querySelector(selector), `${suffix} emits ${selector}`);
       }
       if (state === 'authority-unavailable') {
-        assert.match(mounted.target.querySelector('[data-journal-action-blocker]').textContent, /GM must be online/i);
-        assert.doesNotMatch(mounted.target.querySelector('[data-journal-detail]').textContent, /Your move/);
+        const blocker = mounted.target.querySelector('[data-journal-action-blocker]');
+        assert.equal(blocker.textContent.trim(), jcopy('Actions.AuthorityUnavailable'));
+        const detailText = mounted.target.querySelector('[data-journal-detail]').textContent;
+        assert.ok(!detailText.includes(jcopy('History.YourMove')));
       }
       if (state === 'empty-search') {
-        assert.match(mounted.target.textContent, /No matching active runs/);
-        assert.match(mounted.target.textContent, /No matching finished runs/);
+        assert.ok(mounted.target.textContent.includes(jcopy('Empty.MatchingActive')));
+        assert.ok(mounted.target.textContent.includes(jcopy('Empty.MatchingHistory')));
       }
       if (state === 'automatic-blocker') {
         assert.equal(
@@ -2133,11 +2103,11 @@ describe('Journal versioned lifecycle (mounted)', () => {
           'the title is the protected one, not the record’s own'
         );
       }
-      if (state === 'history-missing-material')
-        assert.match(
-          mounted.target.querySelector('[data-history-items="consumed"]').textContent,
-          /Unknown material.*Not recorded/i
-        );
+      if (state === 'history-missing-material') {
+        const consumed = mounted.target.querySelector('[data-history-items="consumed"]').textContent;
+        const unknown = consumed.indexOf(historyLabel('UnknownMaterial'));
+        assert.ok(unknown !== -1 && unknown < consumed.indexOf(historyLabel('NotRecorded'), unknown));
+      }
       if (state === 'automatic-blocker') {
         const run = mounted.containers.craftingRuns.active[selectedId];
         assert.equal(run.completionMode, 'worldTime');
@@ -2179,7 +2149,48 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.ok(Boolean(run), 'the terminal run owing a pick is listed under Active');
     assert.equal(run.stepIndex, null);
     assert.deepEqual(run.steps.map((entry) => entry.status), ['succeeded', 'failed', 'pending']);
-    assert.match(run.stepLabel, /^Step 2 of 3\b/);
+    const { active, history } = runtime.containers.craftingRuns;
+    const { steps } = active[run.id] ?? history.find((entry) => entry.id === run.id);
+    assert.equal(run.stepLabel, jcopy('Step.LabelNamed', { index: 2, count: steps.length, name: steps[1].stepName }));
+    steps[1].stepName = '';
+    const relisted = await runtime.services.listJournalForActor();
+    assert.equal(relisted.activeRuns.find((entry) => entry.id === run.id).stepLabel, jcopy('Step.Label', { index: 2, count: steps.length }));
+  });
+
+  it('words a gathering yield by its chance, then as awarded or missed against the recorded roll', async () => {
+    for (const [state, roll, key, chance] of [
+      ['gathering-straight', null, 'Chance', 100],
+      ['gathering-d100', 40, 'Awarded', TASKS[1].dropRows[0].dropRate],
+      ['gathering-d100', 90, 'Missed', TASKS[1].dropRows[0].dropRate],
+    ]) {
+      const runId = LAB_JOURNAL_CASE_STATE_RUN_IDS[state];
+      const prepare = ({ containers }) => roll !== null && Object.assign(containers.gatheringRuns.active[runId], { checkResult: { value: roll } });
+      const scale = (await mountState(state, { prepare })).target.querySelector('[data-yield-scale]').textContent;
+      assert.ok(scale.includes(jcopy(`Yields.${key}`, { chance })), key);
+      const shown = ['Chance', 'Awarded', 'Missed'].filter((name) => mentions(scale, `FABRICATE.App.Journal.Yields.${name}`));
+      assert.deepEqual(shown, [key], 'only the one wording');
+      await harness.remount();
+    }
+  });
+
+  it('tags the current stage as the viewer\'s move, or as paused', async () => {
+    for (const [state, key, other] of [
+      ['ready-single', 'History.YourMove', 'Stage.State.paused'],
+      ['paused', 'Stage.State.paused', 'History.YourMove'],
+    ]) {
+      const { target } = await mountState(state);
+      const detail = target.querySelector('[data-journal-detail]').textContent;
+      assert.ok(detail.includes(jcopy(key)) && !detail.includes(jcopy(other)), state);
+      await harness.remount();
+    }
+  });
+
+  it('withholds a gathering run\'s name from a viewer who may not read its record', async () => {
+    const runId = LAB_JOURNAL_CASE_STATE_RUN_IDS['gathering-straight'];
+    const prepare = ({ containers }) =>
+      Object.assign(containers.gatheringRuns.active[runId], { resolutionSnapshot: { mode: 'straight' }, userId: 'someone-else' });
+    const header = (await mountState('gathering-straight', { prepare })).target.querySelector('[data-player-detail-header]');
+    assert.ok(header.textContent.includes(jcopy('Redacted.Title')) && !header.textContent.includes(TASKS[0].name));
   });
 
   it('pins every committed View Lab state to a persisted run identity', () => {
@@ -2189,11 +2200,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(typeof buildLabRunStates, 'function');
     for (const [state, runId] of Object.entries(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
       if (!runId || ['legacy', 'redacted-owner'].includes(state)) continue;
-      // The history-data states need the seeded world for the same reason the prototype states
-      // do: their records name a real mining task and real recipes, and a substitute would
-      // resolve a different account's evidence under this state's name. So does the needs-tools
-      // state, which names the seeded world's `hb-task-icecap`. The workbench's states read the
-      // `workpiece` Ironworks and throw in any other world.
+      // The history-data states need the seeded world as the prototype states do: a substitute
+      // would resolve another account's evidence. So do the needs-tools state (`hb-task-icecap`)
+      // and the coin band (`rw-r-coin-claimed`); the workbench's states throw outside `workpiece`.
       const iterativeState = isIterativeState(state);
       const fixtureContent =
         Object.hasOwn(JOURNAL_PROTOTYPE_BINDINGS, state) ||
@@ -2293,16 +2302,17 @@ describe('Journal versioned lifecycle (mounted)', () => {
       );
       assert.ok(preview, `${mode}/${checkMode} has a visible preview`);
       assert.match(preview.textContent, /Iron/);
-      assert.doesNotMatch(preview.textContent, /Received|Awarded|100%|Horseshoe/);
+      assert.ok(!mentions(preview.textContent, 'FABRICATE.App.Journal.Yields.Awarded'));
+      assert.ok(!preview.textContent.includes(SYSTEM.components[2].name));
       assert.equal(preview.querySelectorAll('[data-yield-cut]').length, 0);
       if (presentation === 'tiers') {
-        assert.match(preview.textContent, /Setback/);
-        assert.match(preview.textContent, /No items/);
+        assert.ok(preview.textContent.includes(SETBACK_TIER));
+        assert.ok(preview.textContent.includes(jcopy('Yields.None')));
         assert.ok(preview.querySelector('[data-outcome-ladder]'));
         assert.ok(preview.querySelector('[data-outcome-status]'), 'its status glyphs are named');
       } else if (presentation === 'progressive') {
         assert.ok(!preview.querySelector('[data-outcome-ladder], [data-yield-scale]'));
-        assert.match(preview.textContent, /budget/i);
+        assert.ok(preview.textContent.includes(jcopy('Yields.ProgressiveTitle')));
         assert.match(preview.textContent, /2/);
         assert.match(preview.textContent, /5/);
         assert.ok(preview.textContent.indexOf('Iron') < preview.textContent.indexOf('Copper'));
@@ -2370,7 +2380,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(run.currentStepIndex, null, 'browsing history never changes execution state');
     const awards = mounted.target.querySelector('[data-journal-history-detail]');
     assert.match(awards.textContent, /Recorded Horseshoe/);
-    assert.match(awards.textContent, /×0/);
+    assert.ok(awards.textContent.includes(quantityLabel(0)));
     fixture.builderOptions.system.components[2].name = 'Changed live component';
     fixture.builderOptions.recipes[0].steps[2].resultGroups[0].results[0].quantity = 99;
     await mounted.store.load(true);
@@ -2379,42 +2389,32 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(run.steps[2].createdResults[0].quantity, 1);
     harness.remount();
 
-    const hidden = await mountState('ready-single', {
-      ...fixture,
-      builderOptions: { ...fixture.builderOptions, visible: false },
-    });
+    const hidden = await mountState('ready-single', { ...fixture, builderOptions: { ...fixture.builderOptions, visible: false } });
     assert.equal(hidden.store.selectedRun.redacted, true);
-    assert.ok(
-      !hidden.target.querySelector(
-        '[data-journal-crafting-yield], [data-yield-scale], [data-outcome-ladder]'
-      )
-    );
+    assert.ok(!hidden.target.querySelector('[data-journal-crafting-yield], [data-yield-scale], [data-outcome-ladder]'));
     assert.doesNotMatch(hidden.target.textContent, /Yield trial|Iron|Copper/);
   });
 
   it('uses actual authority refusal reasons even while a time gate is pending', async () => {
     for (const [reason, key] of [
-      ['ledger-missing', 'LedgerMissing'],
-      ['ledger-ambiguous', 'LedgerAmbiguous'],
-      ['active-gm-missing', 'AuthorityUnavailable'],
-      ['active-gm-required', 'ActiveGmRequired'],
-      ['recovery-required', 'ClaimRetained'],
-      ['claim-held', 'ClaimHeld'],
-      ['claim-release-failed', 'ClaimReleaseFailed'],
-      ['secure-random-unavailable', 'SecureRandomUnavailable'],
+      ['ledger-missing', 'Actions.LedgerMissing'],
+      ['ledger-ambiguous', 'Actions.LedgerAmbiguous'],
+      ['active-gm-missing', 'Actions.AuthorityUnavailable'],
+      ['active-gm-required', 'Actions.ActiveGmRequired'],
+      ['recovery-required', 'Actions.ClaimRetained'],
+      ['claim-held', 'Actions.ClaimHeld'],
+      ['claim-release-failed', 'Actions.ClaimReleaseFailed'],
+      ['secure-random-unavailable', 'Actions.SecureRandomUnavailable'],
+      ['owner-required', 'Actions.NeedsOwner'],
+      ['source-owner-required', 'Reason.SourceOwnerRequired'],
     ]) {
       const mounted = await mountState('waiting-auto-eligible', {
         builderOptions: { authority: { available: false, reason } },
       });
       assert.equal(mounted.store.selectedRun.actions.disabledReason, reason);
-      assert.equal(
-        mounted.target.querySelector('[data-run-action="primary"]').title,
-        english.FABRICATE.App.Journal.Actions[key]
-      );
-      assert.doesNotMatch(
-        mounted.target.querySelector('[data-journal-actions]').textContent,
-        /must own/
-      );
+      assert.equal(mounted.target.querySelector('[data-run-action="primary"]').title, jcopy(key));
+      const actionsText = mounted.target.querySelector('[data-journal-actions]').textContent;
+      assert.ok(!mentions(actionsText, 'FABRICATE.App.Journal.Actions.NeedsOwner'), 'a title, never text');
       harness.remount();
     }
   });
@@ -2429,10 +2429,8 @@ describe('Journal versioned lifecycle (mounted)', () => {
       },
     });
     assert.equal(mounted.store.selectedRun.actions.disabledReason, 'executionInProgress');
-    assert.equal(
-      mounted.target.querySelector('[data-run-action="primary"]').title,
-      english.FABRICATE.App.Journal.Actions.ExecutionInProgress
-    );
+    const primary = mounted.target.querySelector('[data-run-action="primary"]');
+    assert.equal(primary.title, jcopy('Actions.ExecutionInProgress'));
   });
 
   it('draws the run kickers on the detail pane through the containers the contrast test reads', async () => {
@@ -2704,8 +2702,8 @@ describe('Journal versioned lifecycle (mounted)', () => {
 
     const left = [
       ...paused.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
-    ].find((row) => row.textContent.includes(english.FABRICATE.App.Journal.Summary.Left));
-    assert.match(left.textContent, /3h 0m 0s/u, 'the TIME card still reports three hours left');
+    ].find((row) => row.textContent.includes(jcopy('Summary.Left')));
+    assert.ok(left.textContent.includes(hms(3, 0, 0)), 'the TIME card still reports three hours left');
 
     const fill = paused.target.querySelector(
       '[data-journal-stages] [data-stage-bars-stage="0"] .fab-fill-bar-fill'
@@ -2734,19 +2732,15 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.ok(run.currentStep.detail.requiredSeconds > 0, 'and the stage does need time');
 
     const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]')];
-    const left = facts.find((row) => row.textContent.includes(english.FABRICATE.App.Journal.Summary.Left));
+    const left = facts.find((row) => row.textContent.includes(jcopy('Summary.Left')));
     assert.ok(left, 'the TIME card still reports a Left row');
     // `None` is the string a MATURED wait prints. Printing it here made an unstarted stage
     // indistinguishable from one whose clock has run out, beside a button offering to start it.
-    assert.match(left.textContent, new RegExp(english.FABRICATE.App.Journal.Summary.NotStarted, 'u'));
-    assert.doesNotMatch(
-      left.textContent,
-      new RegExp(`\\b${english.FABRICATE.App.Journal.Summary.None}\\b`, 'u'),
-      'never the matured-wait word'
-    );
+    assert.ok(left.textContent.includes(jcopy('Summary.NotStarted')));
+    assert.ok(!left.textContent.includes(jcopy('Summary.None')), 'never the matured-wait word');
     // The row above it is untouched: the format of the authored duration is separate.
-    const needs = facts.find((row) => row.textContent.includes(english.FABRICATE.App.Journal.Summary.Needs));
-    assert.doesNotMatch(needs.textContent, new RegExp(english.FABRICATE.App.Journal.Summary.NotStarted, 'u'));
+    const needs = facts.find((row) => row.textContent.includes(jcopy('Summary.Needs')));
+    assert.ok(!needs.textContent.includes(jcopy('Summary.NotStarted')));
 
     // On the Active row, the bar survives the missing gate.
     const row = activeRowOf(mounted.target, 'lab-v1-stage-not-started');
@@ -2760,7 +2754,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     // On the same row: the merged badge, not the retired word.
     assert.equal(
       row.querySelector('.journal-run-status').textContent.trim(),
-      english.FABRICATE.App.Journal.Status.inProgress
+      jcopy('Status.inProgress')
     );
   });
 
@@ -2833,6 +2827,10 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const essence = await mountState('essence-shared');
     const source = essence.target.querySelector('[data-essence-source="Item.iron-a"]');
     assert.ok(source, 'the authored dual-essence carrier is visible');
+    const meter = () =>
+      essence.target.querySelector(':scope [data-essence-threshold="earth"] [role="meter"]').getAttribute('aria-valuetext');
+    const pool = (delivered) => rendered('FABRICATE.App.Crafting.Pool.MeterValue', { delivered, need: 6 });
+    assert.equal(meter(), pool(0), 'nothing delivered before the carrier is allocated');
     source.querySelector('[data-stepper-increment]').click();
     await settleAction();
 
@@ -2846,13 +2844,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       /6 \/ 6/
     );
     assert.match(essence.target.querySelector('[data-essence-total="fire"]').textContent, /3 \/ 3/);
-    assert.equal(
-      essence.target
-        .querySelector(':scope [data-essence-threshold="earth"] [role="meter"]')
-        .getAttribute('aria-valuetext'),
-      '6 of 6',
-      'the journal meter reads the localized pool sentence, not "6 slash 6"'
-    );
+    assert.equal(meter(), pool(6), 'the journal meter reads the localized pool sentence, not "6 slash 6"');
   });
 
   it('collects all three gathering modes but never treats fixture plans without receipts as awards', async () => {

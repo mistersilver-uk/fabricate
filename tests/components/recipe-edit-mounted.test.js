@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Tools tab cases moved from the popover onto picker rows, which need the `searchTools`/`pickTool` drivers beside `toolRow`, and the reopened recipe-wide group case mounts this file's editor harness
+// ratchet-exempt(file-size): the step body's duration field and the callers' duration names are recipe-editor cases that mount this file's editor harness
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, beforeEach } from 'node:test';
@@ -10,10 +10,6 @@ import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { Recipe } from '../../src/models/Recipe.js';
 import { buildRoutingModel } from '../../src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
 import { assertOneCard } from '../helpers/inspectorCardShell.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
 import {
@@ -38,10 +34,7 @@ import {
 } from '../helpers/select-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 import {
-  CHOICE_GROUP_RAW_MODULES,
   createMountedComponentHarness,
-  KIND_MENU_RAW_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
   TYPEAHEAD_RUNE_MODULES,
 } from '../helpers/svelte-component-harness.js';
 import {
@@ -50,328 +43,12 @@ import {
 } from '../helpers/toolDisplayPrecedenceCases.js';
 
 import { RECIPE_COMPILED } from './recipe-edit-compiled-modules.js';
+import { RECIPE_RAW } from './recipe-edit-raw-modules.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 
-const RAW_MODULES = [
-  ...FOUNDRY_BRIDGE_RAW_MODULES,
-  ...LOCALIZE_OR_RAW_MODULES,
-  'src/ui/svelte/apps/manager/component/startRuleEdits.js',
-  'src/ui/svelte/util/listReorderAnnouncement.js',
-  // `Popover`'s placement, focus and anchor modules, under the Preview's outcome chooser.
-  'src/ui/svelte/actions/followAnchor.js',
-  'src/ui/svelte/actions/popoverFocus.js',
-  'src/ui/svelte/actions/watchFocusable.js',
-  'src/ui/svelte/util/popoverLayout.js',
-  // The add-new essence offer projection. The three ingredient components
-  // below import it to withhold a disabled essence from their add controls.
-  'src/ui/model/essenceValidation.js',
-  'src/ui/svelte/util/dropUtils.js',
-  'src/ui/svelte/actions/dragDrop.js',
-  // recipeImageIcons re-exports DEFAULT_RECIPE_IMAGE from the Recipe model
-  // (the single low-layer source of truth), so the harness must copy that
-  // module and its transitive model dependencies.
-  'src/ui/svelte/util/recipeImageIcons.js',
-  // The Overview tab resolves the recipe image (bag → blueprint) through this
-  // standalone (dependency-free) resolver; a missing raw module HANGS the suite.
-  'src/ui/svelte/util/craftingImageDefaults.js',
-  // Shared duration formatter consumed by the step accordion + duration editor.
-  'src/ui/svelte/util/recipeDuration.js',
-  // Shared currency label/icon helpers consumed by the ingredient option editor.
-  'src/ui/presenters/recipeCurrency.js',
-  'src/models/Recipe.js',
-  'src/models/Ingredient.js',
-  // Recipe, Ingredient and IngredientSet all filter their payloads through the shared
-  // omitted-when-default machinery.
-  'src/models/reconstructibleDefaults.js',
-  'src/models/iterativeStepConfig.js',
-  'src/systems/normalize/iterativeCheck.js',
-  'src/systems/iterative/counterRule.js',
-  'src/systems/normalize/iterativeRecord.js',
-  'src/systems/normalize/iterativeCounterRule.js',
-  'src/models/IngredientSet.js',
-  'src/models/toolAlternatives.js',
-  'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
-  'src/models/ingredientAssignment.js',
-  'src/models/ingredientEssenceBlock.js',
-  'src/models/ingredientLedger.js',
-  // The essence block imports the shared essence allocator.
-  'src/utils/essenceAllocation.js',
-  // …and the ledger imports the canonical stack-quantity accessor plus its own
-  // two dependencies (the shared path walker and the per-system preset table).
-  'src/systems/itemStackQuantity.js',
-  'src/config/stackQuantityPathPresets.js',
-  'src/utils/objectPath.js',
-  'src/models/IngredientGroup.js',
-  'src/models/Result.js',
-  'src/utils/choiceGroupShape.js',
-  'src/utils/rollFormulaRollability.js', // `Result.validate` proves a rolled amount through it.
-  'src/utils/recipeCategories.js',
-  // The one implementation behind both category shims; imports nothing.
-  'src/utils/categoryNormalization.js',
-  'src/utils/routedOutcomeKeywords.js',
-  // `routedOutcomeKeywords.js` reads the failure-result policy to decide
-  // which outcome tiers a result-authoring control may offer.
-  'src/utils/failureResultPolicy.js',
-  'src/config/flags.js',
-  // Ingredient + recipeReadiness dispatch through the match-type registry.
-  'src/models/match/matchTypes.js',
-  // The one ingredient-kind table.
-  'src/ui/svelte/components/pickerRowKinds.js',
-  // The result rows' catalogue, amount error and add rule.
-  'src/ui/svelte/components/resultRows.js',
-  // Surplus: nothing this tree renders imports the copy module.
-  'src/systems/characterModifierPrerequisiteCopy.js',
-  // The validation tab consumes the pure readiness evaluator.
-  'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
-  // The set drafts and routing edits the sections write through, and the routing model.
-  'src/ui/svelte/apps/manager/recipe/setDrafts.js',
-  'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',
-  'src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js',
-  'src/ui/svelte/apps/manager/recipe/resultSetSources.js',
-  // The Overview routing card's scopes and rows.
-  'src/ui/svelte/apps/manager/recipe/routingOverviewRows.js',
-  // RecipeEditView resolves, focuses and marks the control a validation row addresses
-  // through this pure leaf. This harness does validate its dependency graph,
-  // so omitting it throws a named "add it to rawModules" error rather than hanging.
-  'src/ui/svelte/apps/manager/validationFocus.js',
-  // …and the announcement half beside it.
-  'src/ui/svelte/apps/manager/validationAnnouncement.js',
-  'src/ui/svelte/util/announceAfterFocus.js',
-  // The validation tab localizes a signature-collision blocker row via this pure leaf.
-  'src/utils/recipeActivationMessages.js',
-  // The resolution-mode banner reuses the CANONICAL option list (value/icon/label/
-  // desc) rather than re-authoring a MODE_INFO table. It was not in this allowlist
-  // before, and a missing raw module HANGS the suite (`# cancelled`) instead of
-  // failing it.
-  'src/ui/svelte/apps/manager/resolutionModeOptions.js',
-  // The Overview tab asks the resolver what an absent `maxModifierPicks` means before
-  // deciding whether to state a pick cap at all, and RecipeEditView imports
-  // the same module. This harness DOES validate its dependency graph, so omitting it
-  // throws a named "add it to rawModules" error rather than hanging — unlike the manager
-  // harness, whose inline list has no validator.
-  'src/systems/characterLibraries.js',
-  'src/systems/checkModifierResolver.js',
-  'src/systems/checkModifierRouter.js',
-  // …and that resolver imports these two.
-  'src/systems/toolCheckBonus.js',
-  'src/utils/craftingCheckExpression.js',
-  // …and a fourth: the resolver ranks a rolling modifier by the deterministic
-  // average this import-free leaf computes.
-  'src/utils/rollExpressionAverage.js',
-  'src/utils/rollFormulaRollability.js',
-  // …and a third: `resolveActiveSalvageCheckFormula` delegates to the one
-  // salvage `(mode, checkUsable)` derivation rather than re-deriving the pair.
-  'src/systems/salvageCheckUsability.js',
-  'src/utils/checkModifierPicks.js',
-  // The Overview tab resolves the recipe's category label for its Category select, and maps its
-  // four converted cells' option lists beside itself.
-  'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
-  // …which names a character-value tier by its adjustment through the shared formatter.
-  'src/utils/checkAdjustmentFormat.js',
-  // …and a count tier by its successes needed, the default's from the pool.
-  'src/systems/normalize/checkEvaluation.js',
-  'src/utils/fillPlaceholders.js',
-  ...SEARCHABLE_POPOVER_RAW_MODULES,
-  ...KIND_MENU_RAW_MODULES,
-  ...CHOICE_GROUP_RAW_MODULES,
-  // A progressive stage row draws its component's complications read-only.
-  'src/ui/model/complicationSummary.js',
-  // The system's macro and trigger names a stage's complication sentence reads.
-  'src/ui/svelte/apps/manager/complicationVocabularies.js',
-  'src/systems/characterPrerequisites.js',
-  'src/utils/scalars.js',
-  // The tag adder's exact component counts.
-  'src/ui/model/vocabularyUsage.js',
-  // The editor's tab counts and modifier disposition, each a leaf beside its host.
-  'src/ui/svelte/apps/manager/recipe/recipeModifierDisposition.js',
-  'src/ui/svelte/apps/manager/recipe/recipeTabCounts.js',
-  // The Result macros' rows and the macro checks a drop goes through.
-  'src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js',
-  'src/ui/model/macroReference.js',
-  // The iterative Counters table's rows and copy, and the judges they read.
-  'src/ui/svelte/apps/manager/recipe/iterative/iterativeCounterRows.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipePatch.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/counterInstanceCopy.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js',
-  'src/ui/svelte/apps/manager/checks/readonlyBandPicture.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js',
-  'src/systems/iterative/stepTerms.js',
-  'src/systems/iterative/expression.js',
-  'src/systems/expressionReader.js',
-  'src/systems/normalize/iterativeLibrary.js',
-  'src/systems/normalize/iterativeRuleLists.js',
-  'src/systems/normalize/iterativeSessionSupply.js',
-  'src/systems/normalize/iterativeCircumstances.js',
-  'src/systems/iterative/actionCategory.js',
-  'src/systems/normalize/iterativeAdjustments.js',
-  'src/systems/normalize/iterativeStartRules.js',
-  'src/systems/normalize/everySessionEffects.js',
-  'src/systems/normalize/workpieceStatuses.js',
-  'src/models/componentStartRules.js',
-  'src/ui/svelte/components/stepperLabels.js',
-  // The iterative step card's config reading, its rule copy, and the issues its chips count.
-  'src/ui/svelte/apps/manager/recipe/iterative/iterativeStepConfig.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js',
-  'src/ui/model/iterativeLibraryNames.js',
-  'src/ui/model/iterativeRecipeIssues.js',
-  'src/ui/presenters/iterative/attemptCheckKind.js',
-  // The iterative Validation rows' mapper and their words.
-  'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
-  'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
-  'src/ui/svelte/apps/manager/checks/checksCopy.js',
-  'src/systems/iterative/iterativeReadiness.js',
-  'src/systems/iterative/materialBasis.js',
-  'src/systems/iterative/worldMaterialBasis.js',
-  'src/systems/iterative/iterativeStartBlockers.js',
-  'src/systems/iterative/iterativeCraftGate.js',
-  'src/systems/iterative/workpieceStatusReadiness.js',
-  'src/systems/iterative/circumstanceReadiness.js',
-  'src/systems/iterative/iterativeReadinessMessages.js',
-  'src/systems/iterative/circumstanceAdvance.js',
-  'src/systems/iterative/circumstanceCheckBonus.js',
-  'src/systems/iterative/actionDifficulty.js',
-  'src/systems/iterative/checkLanding.js',
-  'src/systems/iterative/sessionSupply.js',
-  'src/systems/iterative/iterativeRefusals.js',
-  'src/systems/iterative/iterativeTerms.js',
-  'src/systems/iterative/expressionReadiness.js',
-  'src/systems/iterative/adjustmentReadiness.js',
-  'src/systems/iterative/startRuleReadiness.js',
-  // The iterative Preview's dry run, check, model and tab ids, and what they import.
-  'src/bootstrap/iterativeRollDie.js',
-  'src/config/currencyPresets.js',
-  'src/config/playerCharacterTypes.js',
-  'src/models/Tool.js',
-  'src/systems/CraftingLifecycleExecutor.js',
-  'src/systems/SettingsBackedStore.js',
-  'src/systems/additionalDice.js',
-  'src/systems/additionalDiceReach.js',
-  'src/systems/bulkChatVisibility.js',
-  'src/systems/checkAdvantage.js',
-  'src/systems/checkCardRolls.js',
-  'src/systems/checkEvaluation.js',
-  'src/systems/checkKeepTransform.js',
-  'src/systems/checkModifierRolls.js',
-  'src/systems/checkRoll.js',
-  'src/systems/checkRollDecision.js',
-  'src/systems/checkRollOutput.js',
-  'src/systems/checkRouting.js',
-  'src/systems/checkTarget.js',
-  'src/systems/componentScope.js',
-  'src/systems/countCheck.js',
-  'src/systems/countCheckRoll.js',
-  'src/systems/countDisplayEvidence.js',
-  'src/systems/countEvaluation.js',
-  'src/systems/countRoll.js',
-  'src/systems/countTriggerReach.js',
-  'src/systems/craftingCheckRefusal.js',
-  'src/systems/currencyProfile.js',
-  'src/systems/essenceScope.js',
-  'src/systems/iterative/attemptMaterialEffects.js',
-  'src/systems/iterative/attemptMaterials.js',
-  'src/systems/companionCheckEvaluation.js',
-  'src/systems/CoinSpenders.js',
-  'src/systems/companionContract.js',
-  'src/systems/currencyAffordance.js',
-  'src/systems/iterative/iterativeAttemptCheck.js',
-  'src/systems/iterative/iterativeStepStart.js',
-  'src/systems/iterative/startContributions.js',
-  'src/systems/iterative/iterativeStartInputs.js',
-  'src/systems/iterative/iterativeStepState.js',
-  'src/systems/iterative/everySessionPhase.js',
-  'src/systems/iterative/preflightAttempt.js',
-  'src/systems/iterative/actionAdjustments.js',
-  'src/systems/iterative/attemptPrerequisites.js',
-  'src/systems/iterative/workpieceStatusPhase.js',
-  'src/systems/iterative/resolveAttempt.js',
-  'src/systems/iterative/routing.js',
-  'src/systems/journalEffectSequence.js',
-  'src/systems/normalize/checkAdvantage.js',
-  'src/systems/preparedDecisionPolicy.js',
-  'src/systems/runExecutionJournal.js',
-  'src/systems/runHistoryEvidence.js',
-  'src/systems/runLifecycleState.js',
-  'src/systems/runTerms.js',
-  'src/systems/resultMacroTrust.js',
-  'src/systems/scopedDefinitionStore.js',
-  'src/systems/scopedDefinitions.js',
-  'src/systems/scopedEntityReads.js',
-  'src/systems/toolBreakageAuthority.js',
-  'src/systems/toolScope.js',
-  'src/systems/worldScopeEntityGrouping.js',
-  'src/toolBreakageRuntime.js',
-  'src/ui/presenters/additionalDicePrompt.js',
-  'src/ui/presenters/iterative/iterativeCards.js',
-  'src/ui/presenters/iterative/iterativeCounters.js',
-  'src/ui/presenters/iterative/iterativeMaterialStock.js',
-  'src/ui/presenters/iterative/iterativeMaterials.js',
-  // The material choice's roving focus.
-  'src/ui/svelte/util/focusWhenEnabled.js',
-  'src/ui/presenters/iterative/iterativeRefusalCopy.js',
-  'src/ui/presenters/iterative/iterativeRest.js',
-  'src/ui/presenters/iterative/iterativeRoutes.js',
-  'src/ui/presenters/iterative/iterativeRuleText.js',
-  'src/ui/presenters/iterative/iterativeRunPresentation.js',
-  'src/ui/presenters/iterative/iterativeRunContext.js',
-  'src/ui/presenters/iterative/iterativeStages.js',
-  'src/ui/presenters/iterative/iterativeCircumstance.js',
-  'src/ui/presenters/iterative/iterativeRunRead.js',
-  'src/ui/presenters/iterative/iterativeAttempts.js',
-  // A step start's contributions, named in "Started with".
-  'src/ui/presenters/iterative/iterativeStartParts.js',
-  'src/ui/presenters/iterative/iterativeSupply.js',
-  'src/ui/presenters/iterative/workpieceStatuses.js',
-  'src/ui/presenters/iterative/iterativeLabels.js',
-  'src/ui/presenters/iterative/iterativeVerdict.js',
-  'src/ui/presenters/runJournalActions.js',
-  'src/ui/presenters/resultKindGlyphs.js',
-  'src/ui/presenters/resultOutputRows.js',
-  'src/ui/svelte/apps/crafting/rollPrompt.js',
-  'src/ui/svelte/apps/crafting/rollPromptHost.js',
-  'src/ui/svelte/apps/crafting/rollPromptTarget.js',
-  'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
-  'src/ui/svelte/apps/manager/checks/checkBandModel.js',
-  'src/ui/svelte/apps/manager/checks/checkPreview.js',
-  'src/ui/svelte/apps/manager/checks/checkTargetStatus.js',
-  'src/ui/svelte/apps/manager/checks/countInsetModel.js',
-  'src/ui/svelte/apps/manager/checks/previewActorId.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCardModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewGoalModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewReads.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewResultsModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js',
-  'src/ui/model/macroReference.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewFocus.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewSetupModel.js',
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewRunModel.js',
-  'src/ui/presenters/checkDisplay.js',
-  'src/ui/presenters/checkEvidenceRows.js',
-  'src/ui/presenters/countEvidenceRows.js',
-  'src/ui/presenters/countDiceTiles.js',
-  'src/ui/presenters/htmlEscape.js',
-  'src/ui/presenters/worldTimeLabel.js',
-  'src/ui/svelte/apps/manager/recipe/recipeEditTabs.js',
-  // The Access and Requirements tabs' shared sub-line, and the prerequisite picks.
-  'src/ui/svelte/apps/manager/recipe/controllerSubline.js',
-  'src/ui/svelte/apps/manager/iterative/prerequisitePicks.js',
-  'src/ui/svelte/util/craftingArtResolution.js',
-  'src/ui/svelte/util/essenceTint.js',
-  'src/ui/presenters/journalRunReasons.js',
-  'src/ui/svelte/util/rollPromptOrigin.js',
-  'src/ui/theme.js',
-  'src/utils/MacroExecutor.js',
-  'src/utils/definitionIndex.js',
-  'src/utils/sourceReferenceUnion.js',
-];
+const RAW_MODULES = RECIPE_RAW;
 
 const editHarness = withKeyedI18n(
   createMountedComponentHarness({
@@ -405,8 +82,8 @@ const stepsHarness = createMountedComponentHarness({
     // (# cancelled) rather than failing it, so both lists need it independently.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
+    'src/ui/svelte/components/Popover.svelte',
+    'src/ui/svelte/components/DurationField.svelte',
     // The product's one ordered list and the row disclosure it renders. Both lists in
     // this file need them independently, for the reason stated above.
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -700,7 +377,7 @@ const INGREDIENT_MENU_ITEMS = '.manager-recipe-ingredient-menu [role="menuitem"]
 
 /** The open menu's item hooks, in order. */
 const menuHooks = (items = OR_MENU_ITEMS) =>
-  [...document.querySelectorAll(items)].map((item) => item.getAttribute('data-recipe-add'));
+  [...document.querySelectorAll(items)].map((item) => item.getAttribute('data-menu-item'));
 
 // Press `trigger`, a node or a selector on `root`, as a pointer does: its mousedown dismisses any
 // other open menu, and its click opens this one. Awaits the render.
@@ -714,16 +391,16 @@ async function openKindMenu(root, trigger) {
 // Open a kind menu from `trigger`, await its render, and choose the item hooked `itemHook`.
 async function pickKind(root, trigger, itemHook) {
   await openKindMenu(root, trigger);
-  document.querySelector(`.fabricate-action-menu-panel [data-recipe-add="${itemHook}"]`).click();
+  document.querySelector(`.fabricate-action-menu-panel [data-menu-item="${itemHook}"]`).click();
   await flushRender();
 }
 
-// A requirement's alternatives trigger: the bare row's `or…`, else the box's `Alternative` adder.
+// The box's `Alternative` adder (its members draw `and`), else the bare row's `or…`.
 function alternativeTrigger(target, groupId) {
   const group = target.querySelector(`[data-recipe-group-id="${groupId}"]`);
   return (
-    group.querySelector('.manager-recipe-or-trigger') ??
-    group.querySelector('[data-recipe-add="alternative"]')
+    group.querySelector('[data-recipe-add="alternative"]') ??
+    group.querySelector('.manager-recipe-or-trigger')
   );
 }
 
@@ -846,7 +523,6 @@ describe('RecipeEditView (mounted)', () => {
       tierField.querySelector(TIER_TRIGGER),
       'the tier trigger carries the row\u2019s own hook'
     );
-    // The name is pinned against its pre-conversion value.
     assert.equal(
       assertSelectHasResolvedName(target, TIER_TRIGGER),
       recipeText('CheckTier'),
@@ -858,9 +534,10 @@ describe('RecipeEditView (mounted)', () => {
       'tier-easy',
       'tier-hard',
     ]);
+    const dcTier = (name, dc) => `${name} (${recipeText('CheckTierDc', { dc: String(dc) })})`;
     assert.deepEqual(
       selectOptionLabels(target, TIER_TRIGGER),
-      [recipeText('CheckTierDefault'), 'Easy (DC 8)', 'Hard (DC 20)'],
+      [recipeText('CheckTierDefault'), dcTier('Easy', 8), dcTier('Hard', 20)],
       'every option label is carried verbatim from the `<option>` text it replaced'
     );
     closeSelectPanel(target, TIER_TRIGGER);
@@ -2301,7 +1978,7 @@ describe('RecipeEditView (mounted)', () => {
 
   it('removes a routed result set from its kebab', async () => {
     const { target, patches } = await checkRouted(ROUTED_RESULT_GROUPS);
-    await chooseSetCardAction(resultCard(target, 1), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 1), '[data-menu-item="remove-result-set"]');
     assert.deepEqual(
       patches.at(-1).resultGroups.map((group) => group.id),
       ['grp-a']
@@ -2812,7 +2489,7 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="iset-b"]'),
-      '[data-recipe-remove="ingredient-set"]'
+      '[data-menu-item="remove-ingredient-set"]'
     );
     await flushRender();
     assert.deepEqual(
@@ -2853,7 +2530,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="iset-a"]'),
-      '[data-recipe-remove="ingredient-set"]'
+      '[data-menu-item="remove-ingredient-set"]'
     );
     await flushRender();
     assert.deepEqual(
@@ -2872,7 +2549,7 @@ describe('RecipeEditView (mounted)', () => {
       { ...RECIPE, complex: true, resultGroups: ROUTED_RESULT_GROUPS },
       { tab: 'results', complex: true }
     );
-    await chooseSetCardAction(resultCard(target, 1), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 1), '[data-menu-item="remove-result-set"]');
     await flushRender();
     assert.deepEqual(
       current().resultGroups.map((group) => group.id),
@@ -2896,7 +2573,7 @@ describe('RecipeEditView (mounted)', () => {
         routedCheck: { tiers: TIER_OPTIONS },
       }
     );
-    await chooseSetCardAction(resultCard(target, 0), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 0), '[data-menu-item="remove-result-set"]');
     await flushRender();
     assert.ok(
       document.activeElement.matches('[data-recipe-add="result-set"]'),
@@ -3145,6 +2822,89 @@ describe('RecipeEditView (mounted)', () => {
       target.querySelector('[data-recipe-duration-trigger]'),
       'the inline per-step duration editor renders when time requirements are on'
     );
+    editHarness.remount();
+  });
+
+  it('names the Overview duration and the step row triggers by the Duration heading, and locks the Overview one while saving', async () => {
+    const overview = await editHarness.mount(identityProps({ saving: true }));
+    const group = overview.querySelector(':scope [data-recipe-section="duration"] [role="group"]');
+    assert.equal(group.getAttribute('aria-label'), recipeText('Duration'));
+    for (const button of group.querySelectorAll('button')) assert.equal(button.disabled, true);
+    editHarness.remount();
+    const steps = await editHarness.mount(
+      identityProps({
+        recipe: { ...RECIPE, steps: STEPS },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+      })
+    );
+    const trigger = steps.querySelector(
+      ':scope [data-recipe-step-id="step-1"] [data-recipe-duration-trigger]'
+    );
+    assert.ok(trigger.getAttribute('aria-label').startsWith(`${recipeText('Duration')}: `));
+    editHarness.remount();
+  });
+
+  it('routes a step’s own duration in its open body through onUpdateStep, and null at zero', async () => {
+    const updates = [];
+    const target = await editHarness.mount(
+      identityProps({
+        recipe: {
+          ...RECIPE,
+          steps: [
+            { id: 'sa', name: 'Forge', timeRequirement: { hours: 1 } },
+            { id: 'sb', name: 'Quench', timeRequirement: null },
+          ],
+        },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+        onUpdateStep: (id, patch) => {
+          updates.push([id, patch]);
+        },
+      })
+    );
+    target.querySelector('[data-sortable-disclosure="sa"]').click();
+    await flushRender();
+    const field = target.querySelector(':scope .manager-recipe-step-durations [role="group"]');
+    assert.ok(field, 'the open step draws its own duration field');
+    assert.equal(field.getAttribute('aria-label'), recipeText('Duration'));
+    assert.ok(field.querySelector('[data-recipe-duration-label]') === null, 'no compact reading');
+    const hours = (edge) =>
+      field.querySelector(`:scope [data-recipe-duration-unit="hours"] [data-stepper-${edge}]`);
+    assert.equal(hours('input').value, '1', 'the step’s own count');
+    hours('increment').click();
+    await flushRender();
+    assert.deepEqual(updates.at(-1), [
+      'sa',
+      { timeRequirement: { hours: 2, minutes: 0, days: 0, months: 0, years: 0 } },
+    ]);
+    updates.length = 0;
+    editHarness.remount();
+    const zeroing = await editHarness.mount(
+      identityProps({
+        recipe: {
+          ...RECIPE,
+          steps: [
+            { id: 'sa', name: 'Forge', timeRequirement: { hours: 1 } },
+            { id: 'sb', name: 'Quench' },
+          ],
+        },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+        onUpdateStep: (id, patch) => {
+          updates.push([id, patch]);
+        },
+      })
+    );
+    zeroing.querySelector('[data-sortable-disclosure="sa"]').click();
+    await flushRender();
+    zeroing
+      .querySelector(
+        ':scope .manager-recipe-step-durations [data-recipe-duration-unit="hours"] [data-stepper-decrement]'
+      )
+      .click();
+    await flushRender();
+    assert.deepEqual(updates, [['sa', { timeRequirement: null }]]);
     editHarness.remount();
   });
 
@@ -3583,7 +3343,7 @@ describe('RecipeEditView (mounted)', () => {
     // Duplicate the FIRST set (its card carries data-recipe-set-id="set-1").
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="set-1"]'),
-      '[data-recipe-duplicate="ingredient-set"]'
+      '[data-menu-item="duplicate-ingredient-set"]'
     );
     assert.equal(patches.length, 1, 'onUpdateRecipe invoked once');
     const nextSets = patches[0].ingredientSets;
@@ -4922,7 +4682,7 @@ describe('RecipeEditView (mounted)', () => {
     await openKindMenu(target, '[data-recipe-set-id="set-1"] [data-recipe-add="ingredient"]');
     assert.equal(patches.length, 0, 'opening the menu writes nothing');
     document
-      .querySelector('.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]')
+      .querySelector('.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]')
       .click();
     await tick();
     await settle();
@@ -5333,7 +5093,7 @@ describe('RecipeEditView (mounted)', () => {
             .querySelector('.manager-recipe-or-menu .manager-action-menu-heading')
             ?.textContent.trim(),
           items: [...document.querySelectorAll(OR_MENU_ITEMS)].map((item) => [
-            item.getAttribute('data-recipe-add'),
+            item.getAttribute('data-menu-item'),
             item.textContent.trim(),
           ]),
           converting: [...group.querySelectorAll('[data-recipe-option]')].filter((row) =>
@@ -5364,7 +5124,7 @@ describe('RecipeEditView (mounted)', () => {
         `the "or..." menu's kinds for ${named}`
       );
       assert.equal(fromRow.heading, recipeText('AcceptInstead'));
-      assert.deepEqual(fromBox, { ...fromRow, converting: 0 }, `one menu from both for ${named}`);
+      assert.deepEqual(fromBox, { ...fromRow, converting: 2 }, `one menu from both for ${named}`);
     }
   });
 
@@ -5512,7 +5272,7 @@ describe('RecipeEditView (mounted)', () => {
       'alternative-essence',
     ]) {
       assert.ok(
-        document.querySelector(`[data-recipe-add="${token}"]`),
+        document.querySelector(`[data-menu-item="${token}"]`),
         `the "or..." menu offers ${token}`
       );
     }
@@ -5540,8 +5300,8 @@ describe('RecipeEditView (mounted)', () => {
     );
     const menu = document.querySelector('.manager-recipe-or-menu [role="menu"]');
     assert.deepEqual(
-      [...menu.querySelectorAll('[data-recipe-add]')].map((option) =>
-        option.getAttribute('data-recipe-add')
+      [...menu.querySelectorAll('[data-menu-item]')].map((option) =>
+        option.getAttribute('data-menu-item')
       ),
       ['alternative-component', 'alternative-tag', 'alternative-essence', 'alternative-currency'],
       'all four kinds are flat OR alternatives, in the kind order the row select uses'
@@ -5567,8 +5327,8 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.equal(
       trigger.getAttribute('aria-label'),
-      NEUTRAL,
-      'the trigger is named for the flat Accept instead list'
+      recipeText('OrTriggerName', { word: recipeText('OrTrigger'), heading: NEUTRAL }),
+      'the trigger is named by its visible word, then the flat Accept instead list'
     );
 
     await openOrMenu(target, 'grp-1');
@@ -5612,7 +5372,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(Boolean(heading), 'the panel carries the eyebrow that names what choosing does');
     assert.equal(heading.textContent.trim(), recipeText('AcceptInstead'));
 
-    const entries = [...popover.querySelectorAll('[role="menu"] [data-recipe-add]')];
+    const entries = [...popover.querySelectorAll('[role="menu"] [data-menu-item]')];
     assert.deepEqual(
       entries.map((entry) => entry.querySelector('span').textContent.trim()),
       kindWords,
@@ -7176,7 +6936,7 @@ describe('RecipeEditView (mounted)', () => {
       { id: 'grp-2', name: 'Bonus', results: [] },
     ]);
     const second = target.querySelector('[data-recipe-result-set-id="grp-2"]');
-    await chooseSetCardAction(second, '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(second, '[data-menu-item="remove-result-set"]');
     assert.equal(patches.length, 1, 'removing a group patches the recipe once');
     assert.equal(patches[0].resultGroups.length, 1, 'the result group array shrank by one');
     assert.equal(patches[0].resultGroups[0].id, 'grp-1', 'the survivor keeps its id');
@@ -7262,7 +7022,7 @@ describe('RecipeEditView (mounted)', () => {
       await flushRender();
       const kinds = [
         ...document.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
-      ].map((entry) => entry.getAttribute('data-recipe-add'));
+      ].map((entry) => entry.getAttribute('data-menu-item'));
       editHarness.remount();
       return kinds.map((hook) => hook.replace('result-', ''));
     };
@@ -7372,7 +7132,7 @@ describe('RecipeEditView (mounted)', () => {
       await flushRender();
       const kinds = [
         ...document.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
-      ].map((entry) => entry.getAttribute('data-recipe-add'));
+      ].map((entry) => entry.getAttribute('data-menu-item'));
       assert.deepEqual(kinds, ['result-component', 'result-currency', 'result-knowledge'], path);
       editHarness.remount();
     }
@@ -7940,13 +7700,14 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
 
   /**
    * RecipeEditView cannot reach `store.updateRecipe`: the header's Save owns it. The create's only
-   * writes are `onCreateTag` and one draft patch, so every immediate writer stays unrecorded.
+   * writes are `onCreate` and one draft patch, so every immediate writer stays unrecorded.
    */
   function storeProps() {
     const store = { addTag: [], persisted: [] };
     const props = {
       itemTags: ITEM_TAGS,
-      onCreateTag: (tag) => {
+      onCreate: (kind, tag) => {
+        assert.equal(kind, 'tags', 'a tag row creates a tag');
         store.addTag.push(tag);
       },
       ...Object.fromEntries(
@@ -7968,7 +7729,7 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
     await settle();
     const panel = document.querySelector('.fabricate-picker-popover');
     await typeInto(panel.querySelector(':scope .manager-travel-popover-search input'), '  Brine ');
-    document.querySelector('[data-recipe-tag-create]').click();
+    document.querySelector('[data-popover-offer="tags"]').click();
     await flushRender();
   }
 
@@ -8041,6 +7802,46 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
     assert.deepEqual(store.addTag, ['brine']);
     assert.deepEqual(store.persisted, []);
     editHarness.remount();
+  });
+
+  it('a refused create raises the failure notice by key, once, and takes the tag back off', async () => {
+    const FAILED = 'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback';
+    const notices = [];
+    const drafts = [];
+    const { ui } = globalThis;
+    const { localize } = globalThis.game.i18n;
+    Reflect.set(globalThis, 'ui', {
+      notifications: {
+        error: (message) => {
+          notices.push(message);
+        },
+      },
+    });
+    globalThis.game.i18n.localize = (key) => `⟦${key}⟧`;
+    try {
+      const { props } = storeProps();
+      const target = await editHarness.mount(
+        identityProps({
+          recipe: { ...RECIPE, ingredientSets: [tagSet('set-1')] },
+          onUpdateRecipe: (patch) => {
+            drafts.push(patch);
+          },
+          ...props,
+          onCreate: () => Promise.reject(new Error('refused')),
+        })
+      );
+      clickTab(target, 'ingredients');
+      await flushRender();
+      await createFrom(target.querySelector('[data-recipe-section="ingredients"]'));
+      await flushRender();
+      assert.deepEqual(notices, [`⟦${FAILED}⟧`], 'the caller says so, once, by key');
+      const tagsOf = (patch) => patch.ingredientSets[0].ingredientGroups[0].options[0].match.tags;
+      assert.deepEqual(drafts.map(tagsOf), [['brine'], []], 'staged at once, then taken back off');
+    } finally {
+      globalThis.game.i18n.localize = localize;
+      Reflect.set(globalThis, 'ui', ui);
+      editHarness.remount();
+    }
   });
 });
 
@@ -8610,8 +8411,11 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
       ['ingredients', 'results', 'tools'].map((id) =>
         tabMarks(target, id).getAttribute('aria-label')
       ),
-      ['Ingredients', 'Results', 'Tools'].map(
-        (tab) => `${recipeText(`Tabs.${tab}`)}, ${managerText(`TabCounts.${tab}One`, { count: 1 })}`
+      ['Ingredients', 'Results', 'Tools'].map((tab) =>
+        managerText('TabCounts.TabNameWithCounts', {
+          label: recipeText(`Tabs.${tab}`),
+          counts: managerText(`TabCounts.${tab}One`, { count: 1 }),
+        })
       ),
       'each count tab is spoken with the unit its numeral counts'
     );
@@ -9441,7 +9245,7 @@ describe('RecipeStepsCard (mounted)', () => {
     // Scoped to the open popover: a retained collapsed body carries the same inline
     // duration steppers, so an unscoped query resolves the first one rather than this editor.
     const hoursInput = document.querySelector(
-      '.manager-recipe-duration-popover [data-recipe-duration-unit="hours"] [data-stepper-input]'
+      '[data-recipe-duration-panel] [data-recipe-duration-unit="hours"] [data-stepper-input]'
     );
     assert.ok(hoursInput, 'the duration editor exposes a typeable hours input');
     hoursInput.value = '4';
@@ -9470,7 +9274,7 @@ describe('RecipeStepsCard (mounted)', () => {
     target.querySelector('[data-recipe-duration-trigger]').click();
     await flushRender();
     const daysInput = document.querySelector(
-      '.manager-recipe-duration-popover [data-recipe-duration-unit="days"] [data-stepper-input]'
+      '[data-recipe-duration-panel] [data-recipe-duration-unit="days"] [data-stepper-input]'
     );
     daysInput.value = '0';
     daysInput.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));

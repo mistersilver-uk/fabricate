@@ -1869,7 +1869,7 @@ test('a bundle with nothing to merge is untouched, and grows no key it did not c
   assert.equal('recipes' in sparse, false, 'and no `recipes` array is invented');
 });
 
-// Registration at the save chokepoint, in a world at `1.36.0`
+// Registration at the save chokepoint, in a world at `1.36.0` or later
 
 /** `foundry.utils.parseUuid`'s `embedded` answer for the uuid spellings these fixtures use. */
 function parseUuid(uuid) {
@@ -1880,7 +1880,7 @@ function parseUuid(uuid) {
 /** A destination world that registers at the chokepoint. */
 async function registeringWorld(options) {
   const world = await destinationWorld(options);
-  world.settings.set('migrationVersion', '1.36.0');
+  world.settings.set('migrationVersion', '1.37.0');
   globalThis.foundry.utils.parseUuid = parseUuid;
   return world;
 }

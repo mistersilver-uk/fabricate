@@ -3,9 +3,10 @@
  * (`scripts/lib/newViolations.js`), proved here against a temporary git repository.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { createNodeResolver, importX } from 'eslint-plugin-import-x';
 import unicorn from 'eslint-plugin-unicorn';
@@ -14,6 +15,8 @@ import {
   compareFileFindings,
   formatAgainstBase,
   lintAgainstBase,
+  listUnformatted,
+  prettierGateArgs,
   reportGate,
   runFormatCli,
   runLintCli,
@@ -35,6 +38,7 @@ const CONFIG = [
       'unicorn/no-for-each': 'error',
     },
   },
+  { ignores: ['vendor/**'] },
 ];
 
 const EACH = 'export function each(list) {\n  list.forEach((item) => item);\n}\n';
@@ -54,7 +58,7 @@ function fixture(files) {
       eslintOptions: { overrideConfigFile: true, overrideConfig: CONFIG },
       ...options,
     });
-  const format = () => formatAgainstBase({ cwd: repo.dir, env });
+  const format = (options = {}) => formatAgainstBase({ cwd: repo.dir, env, ...options });
   return { ...repo, base, lint, format };
 }
 
@@ -82,7 +86,10 @@ test('a debted rule getting worse fails, while untouched debt is held at its cou
     assert.deepEqual(outcome.failures, [
       'debted.js: unicorn/no-for-each rose from 1 to 2 (line 2, 5)',
     ]);
-    assert.equal(outcome.findings, 3, 'both files still report, and only the worse one fails');
+    assert.equal(outcome.findings, 2, 'the untouched file runs only the rules that fail anywhere');
+    const full = await repo.lint({ narrow: false });
+    assert.deepEqual(full.failures, outcome.failures);
+    assert.equal(full.findings, 3, 'a full run reports the untouched debt and still holds it');
   }));
 
 test('the same or fewer findings pass, and a fall is reported', () =>
@@ -233,7 +240,8 @@ test('a file formatted at base, or new, must stay formatted; format debt is held
         'clean.js was Prettier-formatted at base and is not any more',
         'fresh.js is new and not Prettier-formatted',
       ]);
-      assert.equal(outcome.unformatted, 4, 'the untouched and the changed debt are both listed');
+      assert.equal(outcome.unformatted, 3, 'only the changed files are listed');
+      assert.equal((await repo.format({ narrow: false })).unformatted, 4, 'a full run lists all');
     }
   ));
 
@@ -367,4 +375,146 @@ test('the format CLI returns its exit code, writes only what regressed and rejec
   } finally {
     repo.dispose();
   }
+});
+
+test('a change to the lint configuration or the gate itself lints every file with every rule', () =>
+  withFixture(
+    { 'debted.js': EACH, 'untouched.js': EACH, 'eslint.config.js': CLEAN },
+    async (repo) => {
+      repo.write({ 'debted.js': TWICE });
+      assert.equal((await repo.lint()).findings, 2, 'narrowed while no widening path changed');
+      rmSync(path.join(repo.dir, 'eslint.config.js'));
+      assert.equal((await repo.lint()).findings, 3, 'a deleted config widens the run');
+      repo.git('checkout', '--', 'eslint.config.js');
+      for (const file of ['package.json', 'package-lock.json', 'scripts/lib/newViolations.js']) {
+        repo.write({ [file]: file.endsWith('.json') ? '{}\n' : CLEAN });
+        const outcome = await repo.lint();
+        assert.equal(outcome.findings, 3, `${file} widens the run to the untouched debt`);
+        assert.equal(outcome.failures.length, 1, outcome.failures.join('\n'));
+        rmSync(path.join(repo.dir, file));
+      }
+      const skipped = await repo.lint({ env: { RATCHET_BASE: 'none' } });
+      assert.equal(skipped.findings, 3, 'with no base every rule runs on every file');
+    }
+  ));
+
+test('a diff of Markdown, JSON, an ignored path and a deleted file fails neither gate', () =>
+  withFixture(
+    { 'a.js': CLEAN, 'gone.js': CLEAN, 'held.js': 'let  b\n', '.prettierignore': 'vendor/\n' },
+    async (repo) => {
+      repo.write({
+        'notes.md': '# Notes\n',
+        'data.json': '{ "a": 1 }\n',
+        'vendor/lib.js': 'var   x = missing\n',
+      });
+      rmSync(path.join(repo.dir, 'gone.js'));
+      const lint = await repo.lint();
+      assert.deepEqual(lint.failures, []);
+      assert.equal(lint.linted, 2, 'the unchanged files are linted, and nothing the diff named');
+      const format = await repo.format();
+      assert.deepEqual(format.failures, []);
+      assert.equal(format.unformatted, 0, 'the untouched debt is not listed');
+    }
+  ));
+
+test('a deletion alone starts no Prettier and lists nothing', () =>
+  withFixture({ 'gone.js': CLEAN, 'held.js': 'let  b\n' }, async (repo) => {
+    rmSync(path.join(repo.dir, 'gone.js'));
+    const outcome = await repo.format();
+    assert.deepEqual(outcome.failures, []);
+    assert.equal(outcome.unformatted, 0, 'a run over `.` would list the untouched debt');
+  }));
+
+test('a Prettier config change, or more files than the argv holds, lists the whole tree', () =>
+  withFixture(
+    {
+      'held.js': 'let  b\n',
+      '.prettierignore': 'vendor/\n',
+      '.prettierrc.json': '{}\n',
+      '.editorconfig': '',
+    },
+    async (repo) => {
+      repo.write({ 'fresh.js': CLEAN });
+      assert.equal((await repo.format()).unformatted, 0, 'narrowed to the one changed file');
+      repo.write({ '.prettierignore': 'build/\n' });
+      assert.equal((await repo.format()).unformatted, 1, 'a .prettierignore change widens');
+      repo.git('checkout', '--', '.prettierignore');
+      for (const [file, text] of [
+        ['.prettierrc.json', '{ "semi": true }\n'],
+        ['.editorconfig', 'root = true\n'],
+      ]) {
+        repo.write({ [file]: text });
+        assert.equal((await repo.format()).unformatted, 1, `${file} widens`);
+        repo.git('checkout', '--', file);
+      }
+      repo.write(
+        Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`many/f${i}.js`, CLEAN]))
+      );
+      assert.equal((await repo.format()).unformatted, 1, 'past the file limit the run widens');
+    }
+  ));
+
+const SVELTE_PLUGIN = fileURLToPath(import.meta.resolve('prettier-plugin-svelte'));
+
+test('a changed unformatted Svelte component fails the narrowed format gate', () =>
+  withFixture(
+    {
+      '.prettierrc.json': `${JSON.stringify({ plugins: [SVELTE_PLUGIN] })}\n`,
+      'held.js': 'let  b\n',
+    },
+    async (repo) => {
+      repo.write({ 'Card.svelte': '<script>\n  let x = 1\n</script>\n\n<div>{x}</div>\n' });
+      const outcome = await repo.format();
+      assert.deepEqual(outcome.offenders, ['Card.svelte']);
+      assert.equal(outcome.unformatted, 1, 'only the changed component was listed');
+    }
+  ));
+
+test('the format gate asks Prettier for the whole tree, or for named files it can parse', () => {
+  assert.deepEqual(prettierGateArgs(['.']), ['--list-different', '.']);
+  assert.deepEqual(prettierGateArgs(['a.js']), ['--list-different', '--ignore-unknown', 'a.js']);
+});
+
+/** Each existing fixture's base and change, for comparing the narrowed gates with full runs. */
+const SCENARIOS = [
+  [{ 'clean.js': CLEAN }, { 'clean.js': `${CLEAN}var b = 2;\nexport { b };\n` }],
+  [{ 'debted.js': EACH, 'untouched.js': EACH }, { 'debted.js': TWICE }],
+  [{ 'debted.js': TWICE }, { 'debted.js': `// reworded\n${EACH}` }],
+  [
+    { 'undef.js': 'export const a = missing;\n', 'clean.js': CLEAN },
+    { 'clean.js': 'export const = ;\n' },
+  ],
+  [{ 'used.js': CLEAN }, { 'used.js': `// eslint-disable-next-line no-var\n${CLEAN}` }],
+  [{ 'messy.js': 'export const a   =  1\n', 'held.js': 'let  b\n' }, { 'fresh.js': 'let  c\n' }],
+  [
+    { 'src/[id].js': EACH, 'b.js': EACH },
+    { 'src/[id].js': TWICE, 'vendor/x.js': 'var y\n' },
+  ],
+  [{ 'debted.js': EACH, 'gone.js': 'export const a   =  1\n' }, { 'notes.md': '#  Notes\n' }],
+];
+
+/** A gate's failures and file count, or that it threw, as Prettier does on a file it cannot parse. */
+const settle = (run) =>
+  run().then(
+    ({ failures, linted }) => ({ failures, linted }),
+    (error) => ({ threw: error.constructor.name })
+  );
+
+test('the narrowed gates fail exactly what a full run fails, linting each file once', async () => {
+  for (const [files, change] of SCENARIOS) {
+    await withFixture(files, async (repo) => {
+      repo.write(change);
+      if (files['gone.js']) rmSync(path.join(repo.dir, 'gone.js'));
+      const label = Object.keys(change).join(', ');
+      const lint = await settle(() => repo.lint());
+      assert.deepEqual(lint, await settle(() => repo.lint({ narrow: false })), label);
+      const format = await settle(() => repo.format());
+      assert.deepEqual(format, await settle(() => repo.format({ narrow: false })), label);
+    });
+  }
+});
+
+test('a Prettier run that names no file yet exits 1 fails rather than passing as clean', () => {
+  const missing = path.join(path.dirname(fileURLToPath(import.meta.url)), 'no-such-prettier.cjs');
+  assert.throws(() => listUnformatted({ bin: missing }), /exited 1/);
 });

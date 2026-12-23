@@ -131,6 +131,7 @@ const APPROVED_RECIPE_FIELD_DOMAINS = {
   outcomeRouting: ['materials-and-yield', 'resolution-config'],
   toolIds: ['resolution-config'],
   toolAlternatives: ['resolution-config'],
+  toolDisclosures: ['narrative', 'access-and-knowledge'],
   timeRequirement: ['resolution-config'],
   transferEffects: ['resolution-config'],
   checkTierId: ['resolution-config'],

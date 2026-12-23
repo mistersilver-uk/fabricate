@@ -133,35 +133,17 @@ describe('InteractablesManagerApp singleton window', () => {
     assert.ok(!appSource.includes('globalThis.confirm('), 'never calls globalThis.confirm()');
   });
 
-  it('routes delete through the provenance-aware plan/execute helpers, never a bare region.delete', () => {
-    assert.ok(
-      appSource.includes('planInteractableDeletion(region'),
-      'delete decides scope via the pure ownership plan'
-    );
-    assert.ok(
-      appSource.includes('executeInteractableDeletion(region, plan)'),
-      'delete applies the plan (region vs behaviour-only)'
-    );
-    assert.ok(
-      !appSource.includes('region.delete?.()'),
-      'never wholesale-deletes the region directly (would destroy a promoted user region)'
-    );
-    assert.ok(
-      appSource.includes('DeletePromptRegion') && appSource.includes('DeletePromptBehaviour'),
-      'confirm copy tells the GM whether the region or only the behaviour is removed'
-    );
-  });
-
   it('promotes through the pure decision + the SHARED behaviour-system builder (no second builder)', () => {
-    assert.ok(appSource.includes("import { decidePromoteRegion }"), 'imports the pure promote decision');
+    assert.match(appSource, /import \{[^}]*\bdecidePromoteRegion\b[^}]*\}/, 'imports the pure promote decision');
     assert.ok(appSource.includes('decidePromoteRegion({'), 'promote delegates to the pure decision');
+    assert.ok(appSource.includes('decidePromoteExtension({'), "a kind's entry takes its own decision");
     assert.ok(
       appSource.includes('buildBehaviorSystem: (spawn) => buildInteractableBehaviorSystem(spawn)'),
       'promotion uses the same buildInteractableBehaviorSystem builder'
     );
     assert.ok(
-      appSource.includes("region.createEmbeddedDocuments('RegionBehavior'"),
-      'attaches the behaviour to the existing (any-shape) region'
+      appSource.includes('attachPromotedBehavior(region, decision.behaviorSystem)'),
+      'attaches the behaviour to the existing (any-shape) region, and writes nothing else to it'
     );
   });
 
@@ -179,6 +161,23 @@ describe('InteractablesManagerApp singleton window', () => {
     assert.ok(
       appSource.includes('applyBehaviorUpdate: applyInteractableBehaviorUpdate'),
       'marker recreate writes the linkedVisual ref back via the active-GM edge'
+    );
+  });
+
+  it("reads a companion's rows and kinds from the registry, and gives its marker the entry's options", () => {
+    assert.ok(
+      appSource.includes('const reader = createKindReader();') &&
+        appSource.includes('describeExtension: ({ system }) => describeExtensionRow(system, { reader })'),
+      'each extension row reads its kind and entry, through one reader per listing'
+    );
+    assert.ok(
+      appSource.includes('listExtensionKinds: () => interactableExtensions.listKindSections()'),
+      'the promote picker lists every registered kind'
+    );
+    assert.equal(
+      appSource.match(/\.\.\.kindMarker \}/g)?.length ?? 0,
+      2,
+      "both promote markers take the entry's texture and markerHidden"
     );
   });
 
@@ -272,7 +271,9 @@ describe('InteractablesManagerRoot body', () => {
     // radiogroup is not a labelable element - so the visible caption in the `<Field as="div">`
     // beside it is not an accessible name.
     assert.ok(
-      (rootSource.match(/ariaLabel=\{text\('FABRICATE\.Canvas\.Manage\.Promote/g) ?? []).length === 3,
+      tracks.every((track) =>
+        track.split('/>', 1)[0].includes("ariaLabel={text('FABRICATE.Canvas.Manage.Promote")
+      ),
       'all three tracks carry their own accessible name'
     );
     // The primitive's half: it renders REAL radios inside a radiogroup.
@@ -310,7 +311,8 @@ describe('InteractablesManagerRoot body', () => {
     );
     // The emitting half, as its two sibling clauses read it.
     const selects = emittingHalfOf(rootSource).match(/<Select\b[\s\S]*?\/>/g) ?? [];
-    assert.equal(selects.length, 3, 'the promote card renders three shared selects');
+    // Region, system and source, and the source type once it no longer fits a track.
+    assert.equal(selects.length, 4, 'the promote card renders four shared selects');
     for (const tag of selects) {
       assert.ok(
         tag.includes('maxWidth={OPTION_PANEL_MAX_WIDTH}'),

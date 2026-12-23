@@ -33,9 +33,9 @@ A player who drops one gets a warning and nothing is placed.
    The tile shows the tool's or task's image, or a generic bag when it has none.
 
 Each row also has two icon buttons, for when you cannot drag.
-Hover them to see their names.
-**Place region + Tile** places at the centre of your view, exactly as a drag does.
-**Place region only (no marker)** places a region with no marker.
+Hover them to see their names, which start with **Place** and the entry's name.
+**Region + Tile** places at the centre of your view, exactly as a drag does.
+**Region only (no marker)** places a region with no marker.
 
 A region-only interactable starts with **Hidden from players** on, so players get no prompt until you turn it off in its configuration.
 Turn it off when you want an invisible trigger players can walk into.
@@ -72,6 +72,8 @@ From there you can:
 
 The panel also shows **Who can activate** and **If the marker is missing**.
 Neither changes anything, so leave them as they are.
+The panel leaves out **Who can activate** for another module's entry, because that module decides.
+Its marker shows or hides as that module says, on every scene, and stays hidden once the entry is gone.
 
 **Test as player** needs a selected token that has an actor.
 It asks for the interaction as that actor, so a token standing outside the region is refused as it would be for a player.
@@ -88,6 +90,7 @@ The three settings differ in what players see.
 | **Locked** | Shown | Visible |
 
 You always see a hidden marker yourself.
+A tile or drawing marker is hidden from players from the moment Fabricate makes it, if the interactable is hidden, disabled or not yet configured.
 Use **Locked** when players should know the thing is there but cannot use it yet.
 Its prompt appears, and pressing **Interact** is denied with "This is locked."
 
@@ -138,17 +141,23 @@ An independent supply has no depleted-image setting in its configuration.
 **Delete interactable** asks first and cannot be undone.
 If Fabricate created the region and nothing else is on it, the whole region goes.
 A region you drew yourself, or one carrying other behaviours, keeps its shape and its other behaviours.
-Choose **Delete interactable + visual** to take a tile or drawing marker with it.
-Plain **Delete interactable** leaves the marker on the scene.
+A tile or drawing marker that Fabricate made goes with the interactable, and the question says so.
+A marker you relinked, or one placed by an earlier version of Fabricate, is yours to keep.
+For one of those, choose **Delete interactable + visual** to take it too, or plain **Delete interactable** to leave it on the scene.
 A token is never deleted.
+If deleting the interactable fails, its marker stays.
+
+Deleting the region through Foundry's own controls removes only the region, so its marker stays on the scene.
 
 ## Manage the interactables on a scene
 
 Select **Manage interactables** in the same **Fabricate** group.
 The panel lists every interactable on the current scene with its type, source, state and marker.
 A source that has since been deleted shows **Unresolved**, and a row with no source yet shows **Needs configuration**.
-Each row has **Open configuration**, **Jump to region** and **Delete interactable**.
-Deleting from here leaves the marker on the scene.
+Each row has three icon buttons, named after the row, to open its configuration, jump to its region and delete it.
+Deleting from here takes a marker Fabricate made, and leaves any other marker on the scene.
+A row another module placed shows that module's kind as its type.
+If that module is off, can't be read or no longer has the entry, the row shows **Not active**, **Can't be read** or **Entry missing**, and you can still delete it.
 
 To make an interactable out of a region you already drew, of any shape, use **Promote region to interactable**.
 
@@ -163,6 +172,10 @@ A gathering task uses its default environment or asks with the dialog.
 Alt does not apply here.
 A region-only promotion is hidden from players until you turn that off.
 
+Another module that adds an interactable kind shows up as a **Source type** of its own, with its entries as the sources.
+It needs no crafting system or name, and that module decides who can see it.
+If the scene has no region yet, the card says to draw one first.
+
 ## Use an interactable (players)
 
 Walk a token you control into the region.
@@ -173,6 +186,9 @@ Leaving the region closes the prompt.
 - A Tool station opens the **Crafting** tab with the station's Tool available.
 - A gathering point opens gathering with its environment and task already chosen.
   When you close that window while your token is still inside, the prompt comes back.
+- Another module's entry shows that module's own action on the button, such as **Read Guildhall board**, and opens that module's window.
+  The module decides who sees the prompt, so a player it hides the entry from gets none.
+  It opens without a GM, and the prompt comes back when you close the window with your token still inside.
 
 A GM checks each request, so a GM must be online.
 Without one you see "A GM must be online to gather here."
@@ -201,6 +217,14 @@ The header shows **Station tool:** followed by the Tool's **Display label**, or 
   The same goes for a timed gathering run.
   Automatic completion as time passes never uses a station, so resolve those runs from the Journal while the station is active.
 
+## Copy a scene or a region
+
+When you duplicate a scene, its interactables follow the copy's own markers, so the original's markers stay as they are.
+When you paste a region, its interactables keep no marker, because a pasted region brings none with it.
+Use **Create marker** or **Relink selected** on the copy to give it one.
+A copied marker that no interactable in the new scene uses becomes an ordinary tile or drawing, so uninstall cleanup leaves it alone.
+A GM must be connected for any of this to happen.
+
 ## Before you uninstall Fabricate
 
 Interactables are stored as a Fabricate-only kind of region behaviour.
@@ -225,6 +249,7 @@ It asks you to confirm, then removes on every scene:
 - Fabricate's own tile and drawing markers
 - Fabricate's links on regions and on relinked tokens
 
+The confirm also lists how many entries of each other module's kind it removes.
 It keeps your regions, your tokens and every other region behaviour.
 An empty leftover region is harmless, and you can delete it by hand.
 

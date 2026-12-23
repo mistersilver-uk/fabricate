@@ -281,7 +281,7 @@ With none, the Adjustment applies whenever the status does.
 They read the workpiece as the session began.
 Each Adjustment restates itself as a sentence, such as "Multiplies the cost of Heat for Fire actions by 0.5."
 
-{% include screenshot.html case="manager-iterative-modifiers" caption="A status with its adjustments, each with its Effect, While rules and summary." %}
+{% include screenshot.html case="manager-iterative-modifiers" caption="The adjustments of a status, each with its Effect, its summary and its While section." %}
 
 ---
 
@@ -338,7 +338,8 @@ Select **Save recipe** when you are done, which returns you to the Recipes list.
 ### Counters, Steps and Actions
 
 The **Counters** card holds the counters the recipe uses.
-Select **+ Counter**, or **Add all** to add every counter the recipe does not use yet.
+While the recipe has no counters, select **Add all N counters** to add every counter in the system.
+After that, select **+ Counter** to add one at a time.
 Give each a **Start** value, a **Min**, a **Max** and a **Target**.
 The max and the target are optional.
 A start can be a number, or a formula whose dice roll once when the step starts.

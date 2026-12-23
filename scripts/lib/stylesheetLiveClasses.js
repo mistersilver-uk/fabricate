@@ -582,12 +582,39 @@ function matchesWildcard(name, { kind, fragment }) {
   return name.includes(fragment);
 }
 
+const emptySink = () => ({
+  literals: new Set(),
+  wildcards: [],
+  dynamic: new Set(),
+  stateOpen: new Set(),
+});
+
+/** One file's evidence in a sink of its own, harvested afresh whenever its text changes. */
+function cachedHarvest(harvests, file, source) {
+  const cached = harvests.get(file);
+  if (cached?.source === source) return cached.sink;
+  const sink = emptySink();
+  harvestFile(file, source, sink);
+  harvests.set(file, { source, sink });
+  return sink;
+}
+
+/** Add one file's evidence to `sink`, in the order harvesting it there would have. */
+function mergeSink(sink, part) {
+  for (const literal of part.literals) sink.literals.add(literal);
+  sink.wildcards.push(...part.wildcards);
+  for (const origin of part.dynamic) sink.dynamic.add(origin);
+  for (const token of part.stateOpen) sink.stateOpen.add(token);
+}
+
 /**
  * The live-class set: everything the source tree can put on an element, as a membership test.
  *
  * @param {object} [options]
  * @param {Record<string, string>} [options.sources] `{ path: text }`; defaults to the working tree.
  * @param {readonly string[]} [options.coreClasses] Rule 3's allow-list.
+ * @param {Map<string, {source: string, sink: object}>} [options.harvests] A per-file cache a caller
+ *   building many sets over overlapping sources shares, so each file's text is harvested once.
  * @returns {{
  *   has: (name: string) => boolean,
  *   hasLiteral: (name: string) => boolean,
@@ -598,10 +625,13 @@ function matchesWildcard(name, { kind, fragment }) {
  *   dynamicTokens: string[],
  * }}
  */
-export function buildLiveClassSet({ sources, coreClasses = FOUNDRY_CORE_CLASSES } = {}) {
+export function buildLiveClassSet({ sources, coreClasses = FOUNDRY_CORE_CLASSES, harvests } = {}) {
   const corpus = sources ?? collectLiveClassSources();
-  const sink = { literals: new Set(), wildcards: [], dynamic: new Set(), stateOpen: new Set() };
-  for (const [file, source] of Object.entries(corpus)) harvestFile(file, source, sink);
+  const sink = emptySink();
+  for (const [file, source] of Object.entries(corpus)) {
+    if (harvests) mergeSink(sink, cachedHarvest(harvests, file, source));
+    else harvestFile(file, source, sink);
+  }
 
   const core = new Set(coreClasses);
   const wildcards = dedupeWildcards(sink.wildcards);

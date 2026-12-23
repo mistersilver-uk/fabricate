@@ -24,6 +24,8 @@ import {
   selectOptionValues,
 } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
+import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
+import { pagerPage } from '../helpers/manager/managerLocalization.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { parseUuidDouble } from '../helpers/manager/parseUuidDouble.js';
@@ -31,19 +33,28 @@ import { choosePageSize } from '../helpers/page-size-control.js';
 import {
   labCaseSelector,
   managerComponents,
+  managerLocalizer,
   settle,
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
   settleRouteExit,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
 let mounted;
 let target;
+let mountedStore;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const MANAGER = 'FABRICATE.Admin.Manager';
+const AUTHORITY = `${MANAGER}.Tools.Authority`;
+const PARTIES_SUBTITLE = `${MANAGER}.World.Parties.Subtitle`;
+const keysIn = (node) => localizedIn(node.textContent).map(({ key }) => key);
 const {
   gatheringSubitem,
   navButton,
@@ -60,7 +71,10 @@ const { mountManager, mountWorldRulesDestination } = createManagerMounts({
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: () => {},
+  adoptStore: (store) => {
+    mountedStore = store;
+  },
+  context: managerLocalizer,
 });
 const railCounts = () => sharedRailCounts(target);
 
@@ -277,6 +291,7 @@ export function registerWorldScopeCases() {
   });
 
   it('returns to the first page and the top of the party scroller when the page size changes', async () => {
+    useKeyedCopy();
     await openLabMirrorParties();
     const parties = target.querySelector('.manager-travel-parties');
     const scroller = parties.querySelector('.manager-travel-parties-content');
@@ -288,7 +303,7 @@ export function registerWorldScopeCases() {
     flushSync();
     assert.equal(
       pagination.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 2 of 2',
+      pagerPage(2, 2),
       'precondition: the last party is on the later default-size page'
     );
     assert.equal(scroller.scrollTop, 160, 'precondition: the party scroller has moved');
@@ -300,7 +315,7 @@ export function registerWorldScopeCases() {
 
     assert.equal(
       pagination.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 1 of 1',
+      pagerPage(1, 1),
       'a page-size mutation always returns the party list to its first page'
     );
     // The load-bearing half. The walk left the pane on page TWO.
@@ -312,24 +327,14 @@ export function registerWorldScopeCases() {
   });
 
   it('renders permanent World Parties, Travel and Currency entries', async () => {
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          gatheringRealmsEnabled: true,
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([], { gatheringRealmsEnabled: true });
 
     const world = target.querySelector('[data-world-nav-section]');
     assert.ok(world, 'World always renders');
-    assert.equal(world.querySelector('#manager-world-heading').textContent.trim(), 'WORLD');
-    assert.equal(world.querySelector('#manager-world-scope').textContent.trim(), 'every system');
+    const worldText = (id) => world.querySelector(`#manager-world-${id}`).textContent.trim();
+    assert.equal(worldText('heading'), rendered(`${MANAGER}.World.Heading`));
+    assert.equal(worldText('scope'), rendered(`${MANAGER}.World.Scope`));
     assert.deepEqual(
       Array.from(world.querySelectorAll('[data-world-nav-item]')).map((item) => item.id),
       // Parties, Travel, Rules & Resources and Downtime are all permanent World entries. Currency
@@ -354,20 +359,20 @@ export function registerWorldScopeCases() {
       worldNavItem('parties').querySelector('.manager-nav-count').textContent.trim(),
       '2'
     );
-    assert.ok(!gatheringSubitem('Travel'), 'Travel is a top-level sibling, not a Gathering child');
-    assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
+    assert.ok(!target.querySelector('#manager-gathering-nav-travel'), 'not a Gathering child');
     // Every world leaf carries an explicit accessible name and its own count.
     for (const [item, label] of [
-      ['component-catalogue', 'Component catalogue'],
-      ['vocabulary', 'Tags & Categories'],
-      ['essence-catalogue', 'Essence Catalogue'],
-      ['tool-catalogue', 'Tools Catalogue'],
+      ['component-catalogue', 'Scoped.ComponentCatalogueTitle'],
+      ['vocabulary', 'Scoped.VocabularyTitle'],
+      ['essence-catalogue', 'Scoped.EssenceCatalogueTitle'],
+      ['tool-catalogue', 'Scoped.ToolCatalogueTitle'],
+      ['parties', 'Travel.Tabs.Parties'],
     ]) {
       const leaf = worldNavItem(item);
       assert.ok(Boolean(leaf), `the world rail renders the ${item} leaf`);
       assert.equal(
         leaf.getAttribute('aria-label'),
-        label,
+        rendered(`${MANAGER}.${label}`),
         `${item} needs an explicit accessible name: the collapsed rail hides its label and its ` +
           'count, so without one the button is unnamed at 56px'
       );
@@ -379,7 +384,7 @@ export function registerWorldScopeCases() {
     }
     assert.equal(
       worldTravelItem('travel').querySelector('.manager-nav-label').textContent.trim(),
-      'Realms & travel'
+      rendered(`${MANAGER}.World.TravelNav`)
     );
     // The realm count rides the parent.
     assert.equal(
@@ -421,31 +426,31 @@ export function registerWorldScopeCases() {
     );
     assert.equal(
       target.querySelector('.manager-header .manager-title').textContent.trim(),
-      'Realms'
+      rendered(`${MANAGER}.Travel.RealmsTitle`)
     );
     assert.equal(
       target.querySelector('.manager-header-actions').getAttribute('aria-label'),
-      'Realm actions'
+      rendered(`${MANAGER}.Travel.RealmsActions`)
     );
     // The INSPECTOR, not just the panel. World > Travel renders its own `manager-main`.
     assert.equal(
       target.querySelector('.manager-travel-inspector')?.getAttribute('aria-label'),
-      'Selected realm',
+      rendered(`${MANAGER}.Travel.RealmsInspector`),
       'the Realms route must render its detail pane, not only its list panel'
     );
     worldTravelItem('map').click();
     await settleRouteExit();
     assert.equal(
       target.querySelector('.manager-header .manager-title').textContent.trim(),
-      'Map Region Links'
+      rendered(`${MANAGER}.Travel.MapLinksTitle`)
     );
     assert.equal(
       target.querySelector('.manager-header-actions').getAttribute('aria-label'),
-      'Map region link actions'
+      rendered(`${MANAGER}.Travel.MapLinksActions`)
     );
     assert.equal(
       target.querySelector('.manager-travel-inspector')?.getAttribute('aria-label'),
-      'Selected map region link',
+      rendered(`${MANAGER}.Travel.MapLinksInspector`),
       'and the Map Region Links route must render its own detail pane too'
     );
     worldNavItem('parties').click();
@@ -506,6 +511,7 @@ export function registerWorldScopeCases() {
   });
 
   it('keeps World controls named and reachable in the persisted 56px rail', () => {
+    useKeyedCopy();
     mountManager(
       [],
       { gatheringRealmsEnabled: true },
@@ -513,8 +519,9 @@ export function registerWorldScopeCases() {
     );
 
     assert.ok(target.querySelector('.manager-body').classList.contains('is-rail-collapsed'));
-    assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
-    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Realms & travel');
+    const label = (item) => item.getAttribute('aria-label');
+    assert.equal(label(worldNavItem('parties')), rendered(`${MANAGER}.Travel.Tabs.Parties`));
+    assert.equal(label(worldTravelItem('travel')), rendered(`${MANAGER}.World.TravelNav`));
     assert.equal(worldNavItem('parties').tagName, 'BUTTON');
     assert.equal(worldTravelItem('travel').tagName, 'BUTTON');
   });
@@ -547,13 +554,7 @@ export function registerWorldScopeCases() {
   // The toggle states participation.
   it('flips Travel & Realms from the System Settings tile while World Travel stays put', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager(calls);
 
     assert.ok(worldTravelItem('travel'), 'World Travel is present before any system opts in');
     assert.ok(
@@ -796,6 +797,7 @@ export function registerWorldScopeCases() {
   });
 
   it('presents and operates World Parties without a selected system while withholding overrides', async () => {
+    useKeyedCopy();
     const calls = [];
     mountManager(calls, { noSystems: true });
     worldNavItem('parties').click();
@@ -809,27 +811,20 @@ export function registerWorldScopeCases() {
       !target.querySelector('.manager-main .manager-section-header'),
       'World Parties renders no second page header'
     );
-    assert.equal(
-      target.querySelector('.manager-header [data-page-kicker]').textContent.trim(),
-      'WORLD / every system'
-    );
-    assert.equal(
-      target.querySelector('.manager-header .manager-title').textContent.trim(),
-      'World Parties'
-    );
-    assert.equal(
-      target.textContent.includes('shared across every crafting system'),
-      false,
-      'the retired description sentence is gone rather than moved'
-    );
+    const header = (node) => target.querySelector(`.manager-header ${node}`).textContent.trim();
+    assert.equal(header('.manager-title'), rendered(`${MANAGER}.World.PartiesTitle`));
+    // Closed sets: the retired description and realm sentences reach neither header nor override.
+    const headerKeys = 'Breadcrumb PartiesTitle Parties.Subtitle Parties.CreateAction';
+    const worldKeys = (keys) => keys.split(' ').map((key) => `${MANAGER}.World.${key}`);
+    assert.deepEqual(keysIn(target.querySelector('.manager-header')), worldKeys(headerKeys));
     // The page header carries the computed census.
     assert.equal(
-      target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      '2 parties · 1 enabled · 1 of 2 characters assigned'
+      header('.manager-subtitle'),
+      rendered(PARTIES_SUBTITLE, { count: '2', enabled: '1', assigned: '1', total: '2' })
     );
     assert.equal(
       target.querySelector('.manager-header-actions').getAttribute('aria-label'),
-      'World party actions'
+      rendered(`${MANAGER}.World.PartiesActions`)
     );
     assert.ok(target.querySelector('.manager-travel-inspector') === null, 'no Parties inspector');
     assert.equal(
@@ -843,7 +838,10 @@ export function registerWorldScopeCases() {
     assert.equal(createButton.disabled, false);
     assert.ok(target.querySelector('[data-party-realm-override-unavailable]'));
     assert.ok(target.querySelector('[data-party-realm-evidence-unavailable]') === null);
-    assert.equal(target.textContent.includes('No current realm set for this system.'), false);
+    const unavailable = worldKeys('Parties.Override.Eyebrow PartyOverrideGatheringRequired');
+    for (const override of target.querySelectorAll('.manager-party-override')) {
+      assert.deepEqual(keysIn(override), unavailable);
+    }
 
     // Every card renders its own controls in the full-width pane.
     assert.ok(target.querySelector('.manager-party-enable-toggle') === null);
@@ -904,6 +902,7 @@ export function registerWorldScopeCases() {
   });
 
   it('counts a multi-party character once and counts only enabled parties in the World Parties subtitle', async () => {
+    useKeyedCopy();
     mountManager([], {
       noSystems: true,
       // Mira is in BOTH parties; Vale is a member of the disabled one only.
@@ -944,19 +943,13 @@ export function registerWorldScopeCases() {
 
     assert.equal(
       target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      '2 parties · 1 enabled · 2 of 2 characters assigned'
+      rendered(PARTIES_SUBTITLE, { count: '2', enabled: '1', assigned: '2', total: '2' })
     );
   });
 
   it('routes a World Parties store validation failure to the card that caused it', async () => {
-    const store = createStore([], { noSystems: true });
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager([], { noSystems: true });
+    const store = mountedStore;
     worldNavItem('parties').click();
     await tick();
     flushSync();
@@ -998,14 +991,8 @@ export function registerWorldScopeCases() {
   });
 
   it('renders a context-free World Parties rejection once above the card list', async () => {
-    const store = createStore([], { noSystems: true });
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager([], { noSystems: true });
+    const store = mountedStore;
     worldNavItem('parties').click();
     await tick();
     flushSync();
@@ -1087,7 +1074,7 @@ export function registerWorldScopeCases() {
       [
         'component-catalogue',
         'world-components',
-        'Component catalogue',
+        'ComponentCatalogueTitle',
         // `data-scoped-list` is the shell's own hook and the route token pins it to this screen
         // rather than to any scoped list, exactly as the tool row below does - so this row fails
         // if the body ever reverts to delegating.
@@ -1099,12 +1086,12 @@ export function registerWorldScopeCases() {
       [
         'vocabulary',
         'world-vocabulary',
-        'Tags & Categories',
+        'VocabularyTitle',
         '[data-vocabulary-panel="componentCategories"]',
       ],
-      ['essence-catalogue', 'world-essences', 'Essence Catalogue', '[data-scoped-list]'],
+      ['essence-catalogue', 'world-essences', 'EssenceCatalogueTitle', '[data-scoped-list]'],
       // `data-scoped-list` is the shell's own hook.
-      ['tool-catalogue', 'world-tools', 'Tools Catalogue', '[data-scoped-list="world-tools"]'],
+      ['tool-catalogue', 'world-tools', 'ToolCatalogueTitle', '[data-scoped-list="world-tools"]'],
     ];
 
     async function settleRoute() {
@@ -1116,21 +1103,17 @@ export function registerWorldScopeCases() {
     }
 
     async function mountRail() {
-      target = document.createElement('div');
-      document.body.appendChild(target);
-      mounted = mount(Component, {
-        target,
-        props: { store: createStore([]), services: { openCurrentAdmin: () => {} } },
-      });
-      flushSync();
+      mountManager([]);
       await tick();
       flushSync();
     }
 
     it('commits its own route, page hook and title from the rail — with no system selected', async () => {
+      useKeyedCopy();
       await mountRail();
       const seenPages = new Set();
-      for (const [leaf, token, title, bodySelector] of RAIL_REACHABLE_ROUTES) {
+      for (const [leaf, token, titleKey, bodySelector] of RAIL_REACHABLE_ROUTES) {
+        const title = rendered(`${MANAGER}.Scoped.${titleKey}`);
         worldNavItem(leaf).click();
         await settleRoute();
         assert.equal(
@@ -1489,7 +1472,7 @@ export function registerWorldScopeCases() {
     // resolved token cannot tell apart.
     describe('tool-breakage authority resolution', () => {
       async function openToolStudio() {
-        navButton('Tool Rules').click();
+        target.querySelector('#manager-nav-tool-rules').click();
         await tick();
         flushSync();
         const segments = target.querySelectorAll('[data-tool-authority-segment]');
@@ -1521,8 +1504,12 @@ export function registerWorldScopeCases() {
           .querySelector(`[data-tool-authority-segment="${value}"]`)
           ?.textContent?.trim();
       }
+      /** The inherit segment's keyed label: `template` filled with the token it names. */
+      const inheritLabel = (template, token) =>
+        rendered(`${AUTHORITY}Inherit${template}`, { label: rendered(`${AUTHORITY}${token}`) });
 
       it('a WORLD authority reaches the card when the system authored none', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
         });
@@ -1536,9 +1523,9 @@ export function registerWorldScopeCases() {
         // The inherit segment names the WORLD's token. This fixture is the right one
         // precisely because deriving the label off `breakageAuthority` would read the same
         // value here - so the disagreeing fixture below is what actually catches it.
-        assert.match(
+        assert.equal(
           segmentLabel('inherit'),
-          /Check-driven/,
+          inheritLabel('World', 'CheckDriven'),
           'the inherit segment names what the world actually says'
         );
         assert.deepEqual(publishedToolBreakage(store), {
@@ -1548,6 +1535,7 @@ export function registerWorldScopeCases() {
       });
 
       it('a system OVERRIDE still wins over the same world authority', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
           systemToolBreakage: { authority: 'toolSpecific' },
@@ -1560,9 +1548,9 @@ export function registerWorldScopeCases() {
         // On the fixture where the two values disagree. A label derived from
         // `breakageAuthority` renders `Tool-specific` here and is wrong; only the world's own
         // token, carried on the `scope` leg of the bundle, answers `Check-driven`.
-        assert.match(
+        assert.equal(
           segmentLabel('inherit'),
-          /Check-driven/,
+          inheritLabel('World', 'CheckDriven'),
           'the inherit segment names the WORLD token, not the resolved one'
         );
         assert.deepEqual(publishedToolBreakage(store), {
@@ -1572,6 +1560,7 @@ export function registerWorldScopeCases() {
       });
 
       it('neither scope authoring a token falls to the default, and says so', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore();
         assert.equal(
           selectedAuthority(await openToolStudio()),
@@ -1581,8 +1570,7 @@ export function registerWorldScopeCases() {
         // AND THE LABEL DOES NOT CALL IT A WORLD DEFAULT. `DEFAULT_TOOL_BREAKAGE_AUTHORITY` is
         // a shipped fallback, not a GM's choice, so copy crediting the world with it would be
         // a lie the `default` branch exists to prevent.
-        assert.match(segmentLabel('inherit'), /\(default\)/);
-        assert.doesNotMatch(segmentLabel('inherit'), /World default/);
+        assert.equal(segmentLabel('inherit'), inheritLabel('Default', 'ToolSpecific'));
         assert.deepEqual(
           publishedToolBreakage(store),
           { authority: 'toolSpecific', source: 'default' },
@@ -1985,6 +1973,7 @@ export function registerWorldScopeCases() {
       });
 
       it('offers the player characters in the `Preview as` picker, and nothing else', async () => {
+        useKeyedCopy();
         // The picker offers the player characters and `No actor`. The root reads the store's
         // published `actorOptions`, because the narrowed services bag it receives carries no
         // `getWorldActors`.
@@ -2001,18 +1990,19 @@ export function registerWorldScopeCases() {
           ],
         });
         const picker = '.fabricate-select-trigger[data-tool-preview-actor]';
+        const noActor = rendered(`${MANAGER}.Tools.Editor.PreviewNoActor`);
         assert.ok(
           Boolean(target.querySelector(picker)),
           'the world tool entry rendered no Preview as picker'
         );
         assert.equal(
           assertSelectHasResolvedName(target, picker),
-          'No actor, Preview as actor',
+          [noActor, rendered(`${MANAGER}.Tools.Editor.PreviewAsLabel`)].join(', '),
           'the kicker above it is a paragraph, so the trigger keeps its own name string'
         );
         assert.deepEqual(
           selectOptionLabels(target, picker),
-          ['No actor', 'Mira'],
+          [noActor, 'Mira'],
           'the picker must list the player character and leave the bestiary out'
         );
         // The no-actor sentinel carries the primitive's own handle for an empty value, because a
@@ -2448,6 +2438,7 @@ export function registerWorldScopeCases() {
       });
 
       it('and REFUSES a relink to an embedded Item from the entry, keeping the link', async () => {
+        useKeyedCopy();
         await openComponentCatalogue([]);
         await dropPayload({ type: 'Item', uuid: RESIN.uuid });
         assert.equal(managerView(), 'world-component-entry');
@@ -2457,8 +2448,8 @@ export function registerWorldScopeCases() {
           { zone: 'component-source' }
         );
 
-        assert.equal(refused.warn.length, 1, 'the GM is told why');
-        assert.match(refused.warn[0], /belongs to an actor/);
+        const refusal = rendered(`${MANAGER}.Scoped.Component.DropEmbeddedRefused`);
+        assert.deepEqual(refused.warn, [refusal], 'the GM is told why, once');
         const [entity] = scopeStores.component.corpus().entities;
         assert.equal(entity.registeredItemUuid, RESIN.uuid, 'and the link is unchanged');
         assert.equal(entity.name, RESIN.name);

@@ -23,6 +23,35 @@
     }
   },
   {
+    "spec": "<DurationField>",
+    "cap": "inline · core’s five units, its compact reading above",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DurationField.svelte",
+    "props": {
+      "value": { "days": 2, "hours": 4 },
+      "ariaLabel": "Brewing time"
+    }
+  },
+  {
+    "spec": "<DurationField>",
+    "cap": "popover · the chip trigger and its open panel, three units",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DurationField.svelte",
+    "fixture": "DurationFieldOpen",
+    "slot": { "width": 260, "height": 200 },
+    "note": "The act presses the trigger. A boxed slot, because the panel is the shared popover, portalled beneath its trigger.",
+    "undrawn": {
+      "days": "a unit name the row passes; the drawing draws its column headed Day",
+      "minutes": "a unit name the row passes; the drawing draws its column headed Minute"
+    },
+    "props": {
+      "value": { "hours": 6 },
+      "units": ["days", "hours", "minutes"],
+      "layout": "popover",
+      "ariaLabel": "Open for"
+    }
+  },
+  {
     "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "empty — where every row starts",
     "draws": ":scope > div",
@@ -454,21 +483,76 @@
           }
         ]
       },
-      "componentOptions": [
-        {
-          "id": "oak-haft",
-          "name": "Oak Haft"
+      "offer": {
+        "kinds": ["component", "tags", "currency"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-cube" }],
+          "tags": [
+            { "id": "hardwood", "label": "hardwood", "icon": "fas fa-tag" },
+            { "id": "seasoned", "label": "seasoned", "icon": "fas fa-tag" }
+          ],
+          "currency": [{ "id": "sp", "label": "Silver", "icon": "fa-solid fa-coins", "unit": "sp" }]
         }
-      ],
-      "itemTags": ["hardwood", "seasoned"],
-      "currencyUnits": [
-        {
-          "id": "sp",
-          "label": "Silver",
-          "abbreviation": "sp"
-        }
-      ],
+      },
       "anyOneOfHint": "the crafter picks one of these three"
+    }
+  },
+  {
+    "spec": "<ChoiceGroupAllOf>",
+    "cap": "all of — one alternative spent together",
+    "draws": "[role=\"group\"]",
+    "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+    "fixture": "ChoiceGroupAllOfRows",
+    "note": "The fixture hands the box its `row` snippet, because a snippet is not plain JSON; the surrounding choice group stays drawn.",
+    "undrawn": {
+      "Needed together": "the adder's menu heading, drawn only once its menu opens"
+    },
+    "data": {
+      "catalogue": {
+        "component": [
+          { "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-hammer" },
+          { "id": "leather-strip", "label": "Leather Strip", "icon": "fas fa-hammer" }
+        ]
+      }
+    },
+    "props": {
+      "parts": [
+        { "quantity": 1, "match": { "type": "component", "componentId": "oak-haft" } },
+        { "quantity": 1, "match": { "type": "component", "componentId": "leather-strip" } }
+      ],
+      "position": 1,
+      "hint": "needed together",
+      "kinds": ["component", "tags", "currency"],
+      "adderLabel": "Requirement",
+      "adderHeading": "Needed together"
+    }
+  },
+  {
+    "spec": "<ChoiceGroupAllOf>",
+    "cap": "all of, invalid — a row with nothing chosen",
+    "draws": "[role=\"group\"][aria-describedby]",
+    "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+    "fixture": "ChoiceGroupAllOfRows",
+    "note": "The second option only, the one the drawing edges and captions: its second part names nothing, so its search is invalid.",
+    "undrawn": {
+      "Needed together": "the adder's menu heading, drawn only once its menu opens"
+    },
+    "data": {
+      "catalogue": {
+        "component": [{ "id": "deep-sapphire", "label": "Deep Sapphire", "icon": "fas fa-hammer" }]
+      }
+    },
+    "props": {
+      "parts": [
+        { "quantity": 1, "match": { "type": "component", "componentId": "deep-sapphire" } },
+        { "quantity": 1, "match": { "type": "component", "componentId": "" } }
+      ],
+      "position": 2,
+      "hint": "needed together",
+      "kinds": ["component", "tags", "currency"],
+      "adderLabel": "Requirement",
+      "adderHeading": "Needed together"
     }
   },
   {
@@ -492,12 +576,13 @@
           }
         ]
       },
-      "componentOptions": [
-        {
-          "id": "iron-bar",
-          "name": "Iron Bar"
+      "offer": {
+        "kinds": ["component", "tags"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "iron-bar", "label": "Iron Bar", "icon": "fas fa-cube" }]
         }
-      ]
+      }
     }
   },
   {
@@ -702,6 +787,111 @@
   },
   {
     "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "A standing row on the requiring side, so the named faction's ordered levels draw its level select.",
+    "undrawn": {
+      "Level of {name}": "the level select's accessible name; the drawing draws the select alone",
+      "r-2": "the chosen level's id, which the select draws as that level's label",
+      "Initiate": "the faction's other level, listed only in the open select"
+    },
+    "props": {
+      "value": {
+        "kind": "standing",
+        "id": "f-guild",
+        "level": "r-2",
+        "quantity": 1
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "standing": [
+          {
+            "id": "f-guild",
+            "label": "Lantern Guild",
+            "icon": "fa-solid fa-handshake",
+            "levels": [
+              {
+                "id": "r-1",
+                "label": "Initiate"
+              },
+              {
+                "id": "r-2",
+                "label": "Journeyman"
+              }
+            ]
+          }
+        ]
+      },
+      "levelLabel": "Level of {name}"
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "The awarding side: a signed amount, and no level.",
+    "undrawn": {
+      "Initiate": "a level of the faction, which the awarding side never draws"
+    },
+    "props": {
+      "value": {
+        "kind": "standing",
+        "id": "f-guild",
+        "quantity": 2
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "standing": [
+          {
+            "id": "f-guild",
+            "label": "Lantern Guild",
+            "icon": "fa-solid fa-handshake",
+            "levels": [
+              {
+                "id": "r-1",
+                "label": "Initiate"
+              },
+              {
+                "id": "r-2",
+                "label": "Journeyman"
+              }
+            ]
+          }
+        ]
+      },
+      "amount": {
+        "format": "signed"
+      }
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "An activity row names a completed activity and draws no amount.",
+    "props": {
+      "value": {
+        "kind": "activity",
+        "id": "a-forage",
+        "quantity": 1
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "activity": [
+          {
+            "id": "a-forage",
+            "label": "Forage the marsh",
+            "icon": "fa-solid fa-flag-checkered"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "the kind menu — one menu, two triggers",
     "draws": ":scope > div > div > div",
     "path": "src/ui/svelte/components/PickerRow.svelte",
@@ -745,13 +935,20 @@
           }
         ]
       },
-      "componentOptions": [{ "id": "oak-haft", "name": "Oak Haft" }],
-      "itemTags": ["hardwood"],
-      "essenceOptions": [{ "id": "vitality", "name": "Vitality" }],
-      "currencyUnits": [{ "id": "gp", "label": "Gold", "abbreviation": "gp" }],
-      "currencyEnabled": true
+      "offer": {
+        "kinds": ["component", "tags", "essence", "currency"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-cube" }],
+          "tags": [{ "id": "hardwood", "label": "hardwood", "icon": "fas fa-tag" }],
+          "essence": [
+            { "id": "vitality", "label": "Vitality", "icon": "fas fa-flask-vial", "offered": true }
+          ],
+          "currency": [{ "id": "gp", "label": "Gold", "icon": "fa-solid fa-coins", "unit": "gp" }]
+        }
+      }
     },
-    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row passes both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it)."
+    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row's offer holds both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it)."
   },
   {
     "spec": "<PickerRowAmount>",
@@ -959,6 +1156,44 @@
       ]
     },
     "note": "A boxed slot, because the panel is portalled to the window beneath the token run and its Add: 386 by 363 is the least box in which it opens at the Add's left edge, unclamped and unflipped. The act opens Add and types the query, nothing more, so the footer reads 2 selected and Apply stays disabled until something is staged. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes (3.64 to 4.10:1), so the drawing inks it in `--fab-text-muted`."
+  },
+  {
+    "spec": "<SetPicker>",
+    "cap": "the session panel — a count and Done",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SetPicker.svelte",
+    "fixture": "SetPickerChooseOpen",
+    "slot": {
+      "width": 386,
+      "height": 260
+    },
+    "props": {
+      "commit": "choose",
+      "doneLabel": "Done",
+      "chosenTemplate": "{count} chosen",
+      "value": ["ada", "bo"],
+      "options": [
+        {
+          "id": "ada",
+          "label": "Ada"
+        },
+        {
+          "id": "bo",
+          "label": "Bo"
+        },
+        {
+          "id": "cy",
+          "label": "Cy"
+        }
+      ],
+      "ariaLabel": "Session members"
+    },
+    "undrawn": {
+      "{count} chosen": "a template: the footer draws it filled, as 2 chosen",
+      "ada": "an option id",
+      "bo": "an option id"
+    },
+    "note": "A boxed slot, because the panel is portalled to the window beneath its Add. The act opens Add and nothing more, so the footer reads 2 chosen beside Done. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes, so the drawing inks it in `--fab-text-muted`."
   },
   {
     "spec": "<RuleRow> <RuleSentence>",
@@ -1751,6 +1986,88 @@
       "tint": "aqua",
       "state": "met",
       "pip": "2/2"
+    }
+  },
+  {
+    "spec": "<KickerHeading>",
+    "cap": "a kicker and its hint",
+    "draws": ".k-khead",
+    "path": "src/ui/svelte/components/KickerHeading.svelte",
+    "window": "player",
+    "props": {
+      "label": "Every craft uses",
+      "hint": "Always used."
+    }
+  },
+  {
+    "spec": "<ChoiceBand>",
+    "cap": "one band — chosen, ready and short frames",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChoiceBand.svelte",
+    "window": "player",
+    "props": {
+      "label": "Choose one: Inlay",
+      "hint": "Everything in the option you pick is used.",
+      "orLabel": "or",
+      "chosenId": "0",
+      "frames": [
+        {
+          "id": "0",
+          "label": "Option 1: 2 Moonsilver. Chosen",
+          "foot": "Chosen",
+          "short": false,
+          "tiles": [
+            {
+              "key": "0-0",
+              "name": "Moonsilver",
+              "icon": "fas fa-star",
+              "tint": "lavender",
+              "pip": "4/2",
+              "short": false
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "label": "Option 2: 1 Oak haft and 1 Moonsilver. Ready",
+          "foot": "Ready",
+          "short": false,
+          "tiles": [
+            {
+              "key": "1-0",
+              "name": "Oak haft",
+              "icon": "fas fa-hammer",
+              "tint": "mist",
+              "pip": "1/1",
+              "short": false
+            },
+            {
+              "key": "1-1",
+              "name": "Moonsilver",
+              "icon": "fas fa-star",
+              "tint": "lavender",
+              "pip": "2/1",
+              "short": false
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Option 3: 3 Sinew. Need 2 more Sinew",
+          "foot": "Need 2 more Sinew",
+          "short": true,
+          "tiles": [
+            {
+              "key": "2-0",
+              "name": "Sinew",
+              "icon": "fas fa-hammer",
+              "tint": "mist",
+              "pip": "1/3",
+              "short": true
+            }
+          ]
+        }
+      ]
     }
   },
   {

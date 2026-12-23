@@ -1,14 +1,15 @@
 /**
  * Pure promote-region decision for the GM Manage Interactables panel: a chosen source
- * plus a marker mode to a behaviour `system` and an optional marker spawn request.
- * It builds the system through the SAME {@link buildInteractableBehaviorSystem} every placement
- * path uses — there is no second builder — and touches no Foundry: the app shell attaches the
- * behaviour, creates any marker, and resolves the environment before calling in.
+ * plus a marker mode to a behaviour `system` and an optional marker spawn request. A companion's
+ * entry takes its own decision, {@link decidePromoteExtension}, and every promotion attaches its
+ * behaviour through {@link attachPromotedBehavior}.
+ * The decisions build through the same builders every placement path uses and touch no Foundry.
+ * The app shell creates any marker and resolves the environment before calling in.
  */
 
 import { buildInteractableSourceUuid } from '../interactableResolution.js';
 
-import { INTERACTABLE_TYPES } from './interactableRegionFlags.js';
+import { buildExtensionBehaviorSystem, INTERACTABLE_TYPES } from './interactableRegionFlags.js';
 
 /** Supported marker kinds a promotion may request (region-only ⇒ none). */
 export const PROMOTE_MARKER_KINDS = Object.freeze(['Tile', 'Drawing']);
@@ -79,16 +80,58 @@ export function decidePromoteRegion({
     linkedVisual: regionOnly ? { mode: 'none' } : undefined,
   });
 
-  const kind = PROMOTE_MARKER_KINDS.includes(markerKind) ? markerKind : 'Tile';
-  const marker = regionOnly
-    ? null
-    : {
-        kind,
-        center:
-          center && Number.isFinite(Number(center.x)) && Number.isFinite(Number(center.y))
-            ? { x: Number(center.x), y: Number(center.y) }
-            : null,
-      };
+  return { ok: true, behaviorSystem, marker: promoteMarker({ regionOnly, markerKind, center }) };
+}
 
-  return { ok: true, behaviorSystem, marker };
+// The marker a promotion asks for at the region's shape centre, or null for region only.
+function promoteMarker({ regionOnly, markerKind, center }) {
+  if (regionOnly) return null;
+  const finite = center && Number.isFinite(Number(center.x)) && Number.isFinite(Number(center.y));
+  return {
+    kind: PROMOTE_MARKER_KINDS.includes(markerKind) ? markerKind : 'Tile',
+    center: finite ? { x: Number(center.x), y: Number(center.y) } : null,
+  };
+}
+
+/**
+ * PURE. A drawn region promoted to a companion's entry: `{ ok: false, reason: 'extension' }` when
+ * an id is blank, else `{ ok: true, behaviorSystem, marker }` as {@link decidePromoteRegion}
+ * answers. The row takes the entry's `name`, the region keeps its own, and nothing here reads
+ * the kind.
+ */
+export function decidePromoteExtension({
+  extension,
+  name = '',
+  visualMode = 'marker',
+  markerKind = 'Tile',
+  center = null,
+} = {}) {
+  const regionOnly = visualMode === 'none';
+  let behaviorSystem;
+  try {
+    behaviorSystem = buildExtensionBehaviorSystem({
+      extension,
+      name,
+      presentation: regionOnly ? { hidden: true } : undefined,
+      linkedVisual: regionOnly ? { mode: 'none' } : undefined,
+    });
+  } catch {
+    return { ok: false, reason: 'extension' };
+  }
+  return { ok: true, behaviorSystem, marker: promoteMarker({ regionOnly, markerKind, center }) };
+}
+
+/**
+ * EDGE. Attaches the promoted behaviour to the GM's own region and writes nothing else to it, so
+ * the region is never stamped as one Fabricate made. Answers the behaviour, or null. No-throw.
+ */
+export async function attachPromotedBehavior(region, behaviorSystem) {
+  try {
+    const [created] = await region.createEmbeddedDocuments('RegionBehavior', [
+      { type: 'fabricate.interactable', system: behaviorSystem },
+    ]);
+    return created ?? null;
+  } catch {
+    return null;
+  }
 }

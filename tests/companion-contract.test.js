@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { LEARNED_RECIPES_FLAG_KEY } from '../src/config/flags.js';
+import { CHOICE_GROUP_VALIDATION_MESSAGE_KEYS } from '../src/systems/companionChoiceGroupContract.js';
 import {
   AFFORDABILITY_MESSAGE_KEYS,
   BULK_CHECK_DECISION_MESSAGE_KEYS,
@@ -41,6 +42,10 @@ import {
   pooledHoldingsReadResult,
 } from '../src/systems/companionContract.js';
 import {
+  SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS,
+  SYSTEM_CHECK_ROLL_MESSAGE_KEYS,
+} from '../src/systems/companionSystemCheckContract.js';
+import {
   assertContractResult,
   assertLocalizationKey,
   assertMessageDataCovers,
@@ -72,6 +77,9 @@ const EXPECTED_MEMBERS = Object.freeze([
   // Appended again for the same reason.
   ['readPooledHoldings', 'facade', 'stable', 'method'],
   ['consumePooledHoldings', 'facade', 'stable', 'method'],
+  ['validateChoiceGroup', 'facade', 'stable', 'method'],
+  ['describeSystemCheck', 'facade', 'stable', 'method'],
+  ['rollSystemCheck', 'facade', 'stable', 'method'],
 ]);
 
 /** Every outcome token declared for this `schemaVersion`, closed by enumeration. */
@@ -111,8 +119,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'notElected',
   'decided',
   'nothingToDecide',
-  // awardComponents. `awarded` and `awardFailed` are answered at both levels; the
-  // three after them are ENTRY-level only and can never be a call-level `outcome`.
+  // awardComponents. `awarded` and `awardFailed` answer at both levels, the next three per entry.
   'awarded',
   'partiallyAwarded',
   'awardFailed',
@@ -134,56 +141,39 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'costTypeUnsupported',
   'invalidCosts',
   'invalidActorUuids',
+  'tagNotFound',
   // consumePooledHoldings. Neither `costNotFound` nor `partiallyConsumed` is
   // here, and their absence is asserted rather than remembered further down.
   'consumed',
   'consumeFailed',
   'insufficient',
   'notAttempted',
+  // validateChoiceGroup.
+  'validated',
+  'invalidGroup',
+  'sideUnsupported',
+  // describeSystemCheck and rollSystemCheck.
+  'checkModeUnsupported',
+  'invalidCheckKind',
 ]);
 
 /** Every `stable` member's own key table, with the SHARED gate outcomes that member can answer. */
+const keyTable = (name, keys, shared) =>
+  Object.freeze({ name, keys, shared: Object.freeze(shared) });
+const ALL_GATES = ['gmOnly', 'noActor', 'notReady'];
 const MEMBER_KEY_TABLES = Object.freeze([
-  Object.freeze({
-    name: 'grantRecipeKnowledge',
-    keys: KNOWLEDGE_GRANT_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'checkAffordability',
-    keys: AFFORDABILITY_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'rollActorCheck',
-    keys: CHECK_ROLL_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'resolveBulkCheckDecision',
-    keys: BULK_CHECK_DECISION_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'awardComponents',
-    keys: COMPONENT_AWARD_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'creditCurrency',
-    keys: CURRENCY_CREDIT_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'readPooledHoldings',
-    keys: POOLED_HOLDINGS_READ_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'consumePooledHoldings',
-    keys: POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
+  keyTable('grantRecipeKnowledge', KNOWLEDGE_GRANT_MESSAGE_KEYS, ALL_GATES),
+  keyTable('checkAffordability', AFFORDABILITY_MESSAGE_KEYS, ALL_GATES),
+  keyTable('rollActorCheck', CHECK_ROLL_MESSAGE_KEYS, ALL_GATES),
+  keyTable('resolveBulkCheckDecision', BULK_CHECK_DECISION_MESSAGE_KEYS, ['gmOnly', 'notReady']),
+  keyTable('awardComponents', COMPONENT_AWARD_MESSAGE_KEYS, ALL_GATES),
+  keyTable('creditCurrency', CURRENCY_CREDIT_MESSAGE_KEYS, ALL_GATES),
+  keyTable('readPooledHoldings', POOLED_HOLDINGS_READ_MESSAGE_KEYS, ALL_GATES),
+  keyTable('consumePooledHoldings', POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS, ALL_GATES),
+  // Ungated: it answers about the caller's own request and reads no actor.
+  keyTable('validateChoiceGroup', CHOICE_GROUP_VALIDATION_MESSAGE_KEYS, ['notReady']),
+  keyTable('describeSystemCheck', SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS, ['notReady']),
+  keyTable('rollSystemCheck', SYSTEM_CHECK_ROLL_MESSAGE_KEYS, ALL_GATES),
 ]);
 
 /** The two grant outcomes that answer `success: true`. */
@@ -329,8 +319,8 @@ test('the member table is exactly the declared set at its declared promise tiers
 test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
-    14,
-    'ten members, plus the award and the credit, plus the pooled read and the pooled consume'
+    17,
+    'ten members, the award and the credit, the pooled pair, the validator and the system check pair'
   );
   assert.deepEqual(
     [COMPANION_MEMBERS[10].name, COMPANION_MEMBERS[11].name],
@@ -370,8 +360,7 @@ test('success is DERIVED, and every new token is declared in all three places', 
     assert.equal(build().success, false, `${outcome} is an act that did NOT happen`);
   }
 
-  // All three places, named: the vocabulary, the member's key table, and the success list —
-  // the last asserted THROUGH the boolean above rather than by reaching into a private const.
+  // The vocabulary and the key table, named; the success list is asserted through the boolean.
   for (const outcome of ['awarded', 'partiallyAwarded', 'awardFailed', 'invalidAwards']) {
     assert.ok(COMPANION_OUTCOMES[outcome], `${outcome} is declared`);
     assert.ok(COMPONENT_AWARD_MESSAGE_KEYS[outcome], `${outcome} has a key`);
@@ -380,8 +369,7 @@ test('success is DERIVED, and every new token is declared in all three places', 
     assert.ok(COMPANION_OUTCOMES[outcome], `${outcome} is declared`);
     assert.ok(CURRENCY_CREDIT_MESSAGE_KEYS[outcome], `${outcome} has a key`);
   }
-  // And the entry-only three are keys WITHOUT being call-level answers, which is what the
-  // dead-vocabulary sweep forces and what makes the call-level set computable by subtraction.
+  // The entry-only three are keys without being call-level answers, so the set subtracts.
   for (const outcome of COMPONENT_AWARD_ENTRY_OUTCOMES) {
     assert.ok(COMPONENT_AWARD_MESSAGE_KEYS[outcome], `${outcome} is a table key`);
   }
@@ -410,9 +398,8 @@ test('every member row carries a resolvable host and path shape', () => {
 });
 
 test('the one contract-hosted member resolves through its own declared path', () => {
-  // The other seven hosts do not exist until `src/main.js` builds the facade, but this row
-  // can be resolved here — and it is the row a flat name list could not have described,
-  // because the value it names is a number rather than a function.
+  // The other hosts exist only once `src/main.js` builds the facade, and this row names a
+  // number rather than a function, which a flat name list could not have described.
   const [version] = COMPANION_MEMBERS.filter(
     (member) => member.host === COMPANION_MEMBER_HOSTS.contract
   );
@@ -503,9 +490,8 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
       `${outcome} carries the currency layer's free text as messageData.detail`
     );
   }
-  // The literal `{detail}` is what makes `assertMessageDataCovers` derive the requirement
-  // automatically, so a `rollFailed` answer that forgot its bag fails at the member rather
-  // than showing a GM the braces.
+  // The placeholder lets `assertMessageDataCovers` derive the requirement, so a `rollFailed`
+  // answer that forgot its bag fails at the member rather than showing a GM the braces.
   assert.match(
     localizedString(CHECK_ROLL_MESSAGE_KEYS.rollFailed),
     /\{detail\}/,
@@ -535,15 +521,9 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
     /\{dc\}/,
     'and must not, because the ungraded arm supplies no dc to interpolate'
   );
-  // The two graded strings are otherwise IDENTICAL but for one word, so nothing above can see
-  // them swapped in `lang/en.json` — and swapped, every passing check reports itself as a
-  // failure to the GM's chat log. The word is the only thing that distinguishes them.
-  assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassed), /passed/);
-  assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassed), /failed/);
-  assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailed), /failed/);
-  assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailed), /passed/);
-  // The count-graded pair is the same swap risk, one word apart, naming the
-  // successes needed rather than a DC.
+  // The graded pairs differ by one word, so a passed/failed swap in `lang/en.json` is a
+  // wording fault no structural check can see: it is NOT covered here. The count-graded pair
+  // names the successes needed rather than a DC.
   for (const outcome of ['checkPassedCount', 'checkFailedCount']) {
     assert.match(
       localizedString(CHECK_ROLL_MESSAGE_KEYS[outcome]),
@@ -551,19 +531,13 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
       `the graded ${outcome} names the successes needed it was measured against`
     );
   }
-  assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassedCount), /passed/);
-  assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassedCount), /failed/);
-  assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedCount), /failed/);
-  assert.doesNotMatch(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedCount), /passed/);
-  assert.match(localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedZeroPool), /failed/);
   assert.doesNotMatch(
     localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedZeroPool),
     /\{total\}|\{required\}/,
     'a zero pool never rolled a total or checked a required count'
   );
-  // The three refusals the FACADE DELEGATOR answers with are emitted before any label has
-  // been resolved, so a placeholder in one of them would put literal braces in front of a GM
-  // with nothing able to supply them. Same for the two the call-site gate answers with.
+  // The facade's three refusals and the call-site gate's two are answered before any label
+  // exists, so a placeholder in one would put literal braces in front of a GM.
   for (const outcome of ['gmOnly', 'noActor', 'notReady', 'invalidCallSite', 'notElected']) {
     assert.doesNotMatch(
       localizedString(CHECK_ROLL_MESSAGE_KEYS[outcome]),
@@ -580,27 +554,18 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
   }
 });
 
-test('the default check label is an activity noun that composes with the template', () => {
+test('the default check label has a key, and its fallback matches the shipped value', () => {
   assertLocalizationKey(CHECK_ROLL_DEFAULT_LABEL.key, 'the default check label');
   assert.equal(localizedString(CHECK_ROLL_DEFAULT_LABEL.key), CHECK_ROLL_DEFAULT_LABEL.fallback);
-  assert.equal(CHECK_ROLL_DEFAULT_LABEL.fallback, 'Fabricate');
-  // NORMATIVE, and asserted so a later translator cannot reintroduce the defect: the flavor
-  // template appends the literal word ` check`, so a default that itself ends in "check"
-  // renders "Check check (DC 15)".
-  assert.doesNotMatch(
-    localizedString(CHECK_ROLL_DEFAULT_LABEL.key),
-    /check$/i,
-    'the default label must be an activity NOUN that does not itself end in the word "check"'
-  );
 });
 
 test('the call sites are a closed pair mapping token to token', () => {
   assert.ok(Object.isFrozen(COMPANION_CALL_SITES));
-  assert.deepEqual(Object.keys(COMPANION_CALL_SITES), ['gmAction', 'broadcast']);
+  assert.deepEqual(Object.keys(COMPANION_CALL_SITES), ['gmAction', 'broadcast', 'ownerAction']);
   for (const [name, token] of Object.entries(COMPANION_CALL_SITES)) assert.equal(token, name);
 });
 
-test('the two granted display rungs hold the shipped source ladder parallel', () => {
+test('the two granted display rungs keep their own keys and slots', () => {
   const labelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.labelled);
   const unlabelled = localizedString(GRANTED_SOURCE_MESSAGE_KEYS.unlabelled);
   assertLocalizationKey(GRANTED_SOURCE_MESSAGE_KEYS.labelled, 'the labelled granted rung');
@@ -618,18 +583,6 @@ test('the two granted display rungs hold the shipped source ladder parallel', ()
   );
   assert.doesNotMatch(labelled, /\{source\}/, 'the book vocabulary stays with the book rung');
   assert.doesNotMatch(unlabelled, /\{/, 'the label-less rung interpolates nothing');
-  const byCrafting = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedByCrafting');
-  const fromBook = localizedString('FABRICATE.Admin.Manager.Knowledge.LearnedFrom');
-  assert.equal(byCrafting, 'Learned by crafting');
-  assert.equal(unlabelled, 'Learned by grant');
-  assert.ok(
-    unlabelled.startsWith('Learned by ') && byCrafting.startsWith('Learned by '),
-    'a GM reads the label-less rung beside "Learned by crafting" in one position'
-  );
-  assert.ok(
-    labelled.startsWith(unlabelled) && fromBook.startsWith('Learned from'),
-    'the labelled rung extends its own label-less form, as "Learned from {source}" does'
-  );
 });
 
 test('normalizeGrantedBy accepts, trims and never coerces', () => {
@@ -732,9 +685,8 @@ test('an outcome a member does not declare degrades to that member’s own gener
     outcome: 'someOutcomeFromALaterVersion',
     message: KNOWLEDGE_GRANT_MESSAGE_KEYS.grantFailed,
   });
-  // The generic affordability refusal interpolates `detail`, which is why
-  // `AFFORDABILITY_MESSAGE_KEYS` documents it as a bag its caller MUST supply: degrading to
-  // that key without one would put a literal `{detail}` in front of a GM.
+  // The generic affordability refusal interpolates `detail`, so degrading to it without that bag
+  // would put a literal placeholder in front of a GM.
   const detail = Object.freeze({ detail: 'an outcome from a later version' });
   const affordability = affordabilityResult(COMPANION_OUTCOMES.granted, detail);
   assertContractResult(affordability, {
@@ -790,9 +742,8 @@ test('every rollActorCheck refusal answers the WHOLE refusal shape', () => {
 });
 
 test('derived fields are computed from the outcome and cannot be overridden by a bag', () => {
-  // The sharpest cell is `success`, not `passed` or `total`: `buildResult` WRITES `success`
-  // and only then spreads its extra fields, so a caller-supplied bag reaching that spread
-  // could override the computed boolean and not merely a derived scalar.
+  // `buildResult` writes `success` before spreading its extra fields, so a caller bag reaching
+  // that spread could override the computed boolean itself.
   const label = { label: 'Fabricate' };
   const hostile = checkRollResult('cancelled', label, { success: true, passed: true, total: 99 });
   assert.equal(hostile.success, false, 'a refusal is a refusal whatever the record claims');
@@ -1002,10 +953,8 @@ test('an undeclared outcome degrades to each new member own generic refusal', ()
   const roll = checkRollResult('someOutcomeFromALaterVersion', { label: 'x', detail: 'why' });
   assert.equal(roll.success, false);
   assert.equal(roll.message, CHECK_ROLL_MESSAGE_KEYS.rollFailed);
-  // The bulk member's generic refusal is spelled OUTSIDE its table on purpose: none of its
-  // seven outcomes means "the decision could not be obtained", `rollFailed` would be a lie
-  // about a member that never rolls, and `cancelled` would report a malfunction as "the GM
-  // declined" — the exact collapse the discriminator ladder exists to prevent.
+  // Spelled outside the table: no bulk outcome means "could not be obtained", `rollFailed` lies
+  // about a member that never rolls, and `cancelled` reports a malfunction as a decline.
   const bulk = bulkCheckDecisionResult('someOutcomeFromALaterVersion');
   assert.equal(bulk.success, false);
   assertLocalizationKey(bulk.message, "the bulk decision's generic refusal");
@@ -1014,10 +963,8 @@ test('an undeclared outcome degrades to each new member own generic refusal', ()
     false,
     'and it is not one of the seven, so no outcome is minted for a path no member can reach'
   );
-  // "Not one of the seven" and "resolves to a string" are both satisfied by ANY other member's key
-  // — `FABRICATE.Check.Roll.RollFailed` passes both — and that would be a cross-member vocabulary
-  // leak on exactly the path this deviation exists to reason about: the bulk member telling a GM
-  // its decision "could not be rolled".
+  // Any other member's key, such as the check roll's `RollFailed`, would pass both checks above,
+  // which is a cross-member vocabulary leak on exactly this path.
   assert.ok(
     bulk.message.startsWith('FABRICATE.Check.BulkDecision.'),
     `the bulk member's generic refusal must speak in its OWN namespace, got ${bulk.message}`

@@ -36,7 +36,7 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard describes its head and tone', () => {
-  it('lists tone, title, note, leading and trailing after children', () => {
+  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush, ariaLabel, chips and divided after children', () => {
     assert.deepEqual(ui().describe('InspectorCard').props, {
       children: { kind: 'slot', required: false },
       tone: { kind: 'data', required: false },
@@ -44,6 +44,13 @@ describe('the published InspectorCard describes its head and tone', () => {
       note: { kind: 'text', required: false },
       leading: { kind: 'slot', required: false },
       trailing: { kind: 'slot', required: false },
+      fill: { kind: 'data', required: false },
+      footer: { kind: 'slot', required: false },
+      bodyLabel: { kind: 'data', required: false },
+      flush: { kind: 'data', required: false },
+      ariaLabel: { kind: 'data', required: false },
+      chips: { kind: 'slot', required: false },
+      divided: { kind: 'data', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
   });
@@ -156,6 +163,68 @@ describe('the published InspectorCard head', () => {
     assert.equal(button.update({ children: 'Manage', onclick: () => {} }), true);
     handle.destroy();
     assert.equal(button.update({ children: 'Manage', onclick: () => {} }), false, 'ended with it');
+  });
+});
+
+describe('the published InspectorCard chips', () => {
+  it('draws the chips slot beside the title, inside the heading, and no row without it', async () => {
+    const { handle, card } = await mountCard({ ...HEAD, chips: true });
+    const row = card().querySelector(':scope .fab-card-heading > .fab-card-title-row');
+    assert.deepEqual(
+      [...row.children].map((node) => node.className.split(' ', 1)[0]),
+      ['fab-card-title', 'fab-card-chips']
+    );
+    assert.ok(row.lastElementChild.contains(handle.slot('chips')), 'the slot is in the chips span');
+    assert.equal(handle.slot('chips').localName, 'span');
+    assert.equal(
+      [...card().querySelector(':scope .fab-card-heading').children]
+        .map((node) => node.localName)
+        .join(','),
+      'div,p',
+      'the note follows the title row'
+    );
+    assert.equal(handle.update(HEAD), true);
+    await settle();
+    assert.ok(!card().querySelector('.fab-card-title-row'), 'no row once the chips go');
+    assert.ok(
+      card().querySelector(':scope .fab-card-heading > h3.fab-card-title'),
+      'the title stays'
+    );
+    handle.destroy();
+  });
+
+  it('draws no chips without a title', async () => {
+    const { handle, card } = await mountCard({ chips: true, children: true });
+    assert.ok(!card().querySelector('.fab-card-chips, .fab-card-head'));
+    handle.destroy();
+  });
+});
+
+describe('the published InspectorCard ariaLabel', () => {
+  it('names a card with no visible title', async () => {
+    const { handle, card } = await mountCard({ ariaLabel: ' Activity limits ', children: true });
+    assert.equal(card().getAttribute('aria-label'), 'Activity limits');
+    assert.equal(handle.update({ children: true }), true);
+    await settle();
+    assert.ok(!card().hasAttribute('aria-label'), 'an update without it takes the name away');
+    handle.destroy();
+  });
+
+  it('never overrides a visible title, however it arrives', async () => {
+    const { handle, card } = await mountCard({ ...HEAD, ariaLabel: 'Something else' });
+    assert.ok(!card().hasAttribute('aria-label'), 'a title is the card’s own name');
+    assert.equal(handle.update({ ...HEAD, title: undefined, ariaLabel: 'Back again' }), true);
+    await settle();
+    assert.equal(card().getAttribute('aria-label'), 'Back again', 'named once the title goes');
+    handle.destroy();
+  });
+
+  it('draws no name for a blank or non-text value', async () => {
+    for (const ariaLabel of ['', ' '.repeat(3), 7, true, null, {}]) {
+      const { handle, card } = await mountCard({ ariaLabel, children: true });
+      assert.ok(!card().hasAttribute('aria-label'), JSON.stringify(ariaLabel));
+      handle.destroy();
+    }
   });
 });
 

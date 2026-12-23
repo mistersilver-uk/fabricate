@@ -9,6 +9,8 @@ import { afterEach, before, it } from 'node:test';
 import { flushSync, tick, unmount } from 'svelte';
 import { get } from 'svelte/store';
 
+import { localized } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 
@@ -207,6 +209,7 @@ export function registerCraftingSettingsCases() {
   it('Crafting Settings: the run memo blocks Iterative in a plain system, then Simple once it is iterative', async () => {
     let counts = {};
     await openSettings({ ...modeOf('routedByCheck'), activeRunCounts: () => counts });
+    useKeyedLocalization();
     assert.equal(blocked('iterative'), '');
     // An `updateActor` reprojection of a plain run.
     counts = { alchemy: 1 };
@@ -214,7 +217,7 @@ export function registerCraftingSettingsCases() {
     await settle();
     assert.equal(
       blocked('iterative'),
-      'Blocked until the crafting run in progress is finished or cancelled.'
+      localized('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedIntoOne')
     );
     assert.equal(blocked('simple'), '');
 
@@ -230,7 +233,7 @@ export function registerCraftingSettingsCases() {
     await settle();
     assert.equal(
       blocked('simple'),
-      'Blocked until the 2 workpieces in progress are finished or cancelled.'
+      localized('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedOutMany', { count: 2 })
     );
     assert.equal(blocked('iterative'), '');
   });

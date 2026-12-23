@@ -36,6 +36,11 @@ The **Crafting**, **Alchemy** and **Inventory** tabs show **Component sources** 
 These are the characters whose items count toward a craft.
 The selected character is always included, and you can add other characters you own.
 
+## Read about what you craft
+
+Press a component, a Tool or an item you will get on the **Crafting** tab to open a window about it.
+See [Crafting Details]({% link player-app/crafting.md %}).
+
 ## Plan a craft
 
 Queue recipes in the **Shopping List**, in the right-hand column of the **Crafting** tab, to see everything you still need to gather or buy.
@@ -43,7 +48,7 @@ See [Shopping List]({% link player-app/shopping-list.md %}).
 
 ## See what you carry
 
-The **Inventory** tab lists everything the selected character carries.
+The **Inventory** tab lists the crafting items and essences held by the selected character and the other **Component sources**.
 Filter it by **Components**, **Essences**, **Tools** or **Books & Scrolls**, and sort it by name, quantity or type.
 
 {% include screenshot.html case="player-inventory" caption="The Inventory tab." %}

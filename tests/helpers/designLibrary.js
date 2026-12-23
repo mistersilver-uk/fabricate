@@ -48,7 +48,8 @@ function distinct(values) {
  * @property {Record<string, string|null>} perNameStatus each of those names against its own
  *   `data-status-<Name>`, `null` where the block carries no attribute for it
  * @property {string[]} apiNames the leading identifier of every bold run in its "Svelte API"
- *   list, each run split on `·` and `/`; empty when the block states no API
+ *   list, each run split on `·` and `/`, an ARIA attribute such as `aria-describedby` read whole;
+ *   empty when the block states no API
  */
 
 /**
@@ -65,13 +66,16 @@ function distinct(values) {
  * @property {DesignLibraryBlock[]} blocks one record per `div.spec`, in document order
  */
 
-/** The names a block's "Svelte API" list sets in bold: `<b>title · intro</b>` yields both. */
+/**
+ * The names a block's "Svelte API" list sets in bold: `<b>title · intro</b>` yields both, and
+ * `<b>aria-describedby</b>` the attribute a component declares by that name.
+ */
 function readApiNames(block) {
   const headings = [...block.querySelectorAll(':scope .notes h5')];
   const api = headings.find((h5) => h5.textContent === 'Svelte API');
   return [...(api?.parentElement.querySelectorAll(':scope li > b') ?? [])]
     .flatMap((bold) => bold.textContent.split(/[·/]/u))
-    .map((run) => /[A-Za-z_$][\w$]*/u.exec(run)?.[0])
+    .map((run) => /aria-[a-z]+|[A-Za-z_$][\w$]*/u.exec(run)?.[0])
     .filter(Boolean);
 }
 

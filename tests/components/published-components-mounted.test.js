@@ -322,6 +322,17 @@ describe('TierTrack through the seam', () => {
     assert.equal(target.childNodes.length, 0);
   });
 
+  it('publishes progress and the bar layout, so an update moves the current tier’s fill', async () => {
+    const { target, handle } = mountTierTrack({ layout: 'bar', progress: 30 });
+    const widths = () =>
+      [...target.querySelectorAll('.fab-fill-bar-fill')].map((fill) => fill.style.width);
+    assert.deepEqual(widths(), ['100%', '100%', '30%', '0%', '0%']);
+    assert.equal(handle.update(tierProps({ layout: 'bar', progress: 90 })), true);
+    await settle();
+    assert.deepEqual(widths(), ['100%', '100%', '90%', '0%', '0%']);
+    handle.destroy();
+  });
+
   it('passes an empty tier list, which draws a named list with no tier', () => {
     const { target, handle } = mountTierTrack({ tiers: [] });
     assert.equal(target.querySelector('ol').getAttribute('aria-label'), TIER_LABELS.ariaLabel);

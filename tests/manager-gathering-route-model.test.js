@@ -10,7 +10,11 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
+const keyed = createKeyedI18n();
+const GATHERING = 'FABRICATE.Admin.Manager.Environment';
+const WORLD = 'FABRICATE.Admin.Manager.World';
 const MODULE_PATH = 'src/ui/svelte/apps/manager/gatheringRouteModel.svelte.js';
 
 const TASKS = Object.freeze([
@@ -46,7 +50,7 @@ describe('gatheringRouteModel', () => {
   });
 
   /** One model over a live view state, route and gates, with the rail's writes logged. */
-  function openModel({ viewState = viewStateFor(), system = {}, validateTask } = {}) {
+  function openModel({ viewState = viewStateFor(), system = {}, validateTask, world = null } = {}) {
     const live = new SvelteMap([
       ['viewState', viewState],
       ['system', { id: 'alchemy', features: { gathering: true }, ...system }],
@@ -56,7 +60,7 @@ describe('gatheringRouteModel', () => {
     ]);
     const railWrites = [];
     const model = createGatheringRouteModel({
-      store: () => ({ validateGatheringLibraryTask: validateTask }),
+      store: () => ({ validateGatheringLibraryTask: validateTask, gatheringWorld: () => world }),
       viewState: () => live.get('viewState'),
       view: () => live.get('view'),
       selectedSystem: () => live.get('system'),
@@ -64,7 +68,7 @@ describe('gatheringRouteModel', () => {
       canShowEnvironments: () => live.get('canShow'),
       isGatheringRoute: () => live.get('gatheringRoute'),
       navRail: () => ({ setGroupExpanded: (group, on) => railWrites.push([group, on]) }),
-      text: (_key, fallback) => fallback,
+      text: (key) => keyed.localize(key),
     });
     return { model, live, railWrites };
   }
@@ -154,8 +158,11 @@ describe('gatheringRouteModel', () => {
     const { model, live } = openModel();
     model.activeGatheringTab = 'encounters';
     flushSync();
-    assert.equal(model.gatheringTabLabel, 'Events');
-    assert.equal(model.gatheringTabPageTitle, 'Gathering events');
+    assert.equal(model.gatheringTabLabel, localized(`${GATHERING}.GatheringTabs.Encounters`));
+    assert.equal(
+      model.gatheringTabPageTitle,
+      localized(`${GATHERING}.GatheringTabs.EncountersTitle`)
+    );
     assert.equal(model.activeGatheringInspectorTab.id, 'encounters');
     assert.equal(model.isActiveGatheringChildRoute, true);
     live.set('gatheringRoute', false);
@@ -241,14 +248,16 @@ describe('gatheringRouteModel', () => {
   });
 
   // Each invalid case alone, so one error cannot stand in for another.
+  const NAME_REQUIRED = localized(`${GATHERING}.Events.NameRequired`);
+  const DROP_RATE_INVALID = localized(`${GATHERING}.Events.DropRateInvalid`);
   const EVENT_DRAFTS = [
     { draft: null, errors: [] },
     { draft: { name: 'Wolves', dropRate: 1 }, errors: [] },
     { draft: { name: 'Wolves', dropRate: 100 }, errors: [] },
-    { draft: { name: '  ', dropRate: 50 }, errors: ['Name is required.'] },
-    { draft: { name: 'Wolves', dropRate: 0 }, errors: ['Drop rate must be between 1 and 100.'] },
-    { draft: { name: 'Wolves', dropRate: 101 }, errors: ['Drop rate must be between 1 and 100.'] },
-    { draft: { name: 'Wolves', dropRate: 'x' }, errors: ['Drop rate must be between 1 and 100.'] },
+    { draft: { name: '  ', dropRate: 50 }, errors: [NAME_REQUIRED] },
+    { draft: { name: 'Wolves', dropRate: 0 }, errors: [DROP_RATE_INVALID] },
+    { draft: { name: 'Wolves', dropRate: 101 }, errors: [DROP_RATE_INVALID] },
+    { draft: { name: 'Wolves', dropRate: 'x' }, errors: [DROP_RATE_INVALID] },
   ];
   for (const { draft, errors } of EVENT_DRAFTS) {
     it(`validates the event draft ${JSON.stringify(draft)}`, () => {
@@ -300,7 +309,8 @@ describe('gatheringRouteModel', () => {
       model.gatheringTaskReferencingEnvironments({ id: 't1' }).map((entry) => entry.id),
       ['e1']
     );
-    assert.equal(model.gatheringModifierCardTitle('biome', 'event'), 'Biome modifiers');
+    assert.equal(model.gatheringModifierCardTitle('biome', 'event'),
+      localized(`${GATHERING}.Events.BiomeModifiers`));
   });
 
   // Each reason the environment draft stands in for the list's selection, and the one it does not.
@@ -337,7 +347,10 @@ describe('gatheringRouteModel', () => {
       }),
     });
     assert.equal(model.partyRealmOverridesAvailable, false);
-    assert.match(model.partyRealmOverridesUnavailableHint, /Enable Travel & Realms/);
+    assert.equal(
+      model.partyRealmOverridesUnavailableHint,
+      localized(`${WORLD}.PartyOverrideTravelRequired`)
+    );
     live.set('viewState', { ...live.get('viewState'), gatheringRealmSettings: { enabled: true } });
     flushSync();
     assert.equal(model.partyRealmOverridesAvailable, true);
@@ -346,7 +359,10 @@ describe('gatheringRouteModel', () => {
     live.set('canShow', false);
     flushSync();
     assert.equal(model.partyRealmOverridesAvailable, false);
-    assert.match(model.partyRealmOverridesUnavailableHint, /Select a crafting system with Gathering/);
+    assert.equal(
+      model.partyRealmOverridesUnavailableHint,
+      localized(`${WORLD}.PartyOverrideGatheringRequired`)
+    );
   });
 
   // An explicit `enabled` wins; without one the legacy single economy mode decides.
@@ -365,6 +381,39 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.selectedGatheringTaskStaminaEnabled, stamina);
       assert.equal(model.selectedGatheringTaskNodesEnabled, nodes);
       assert.equal(model.gatheringResolutionMode, economy.resolutionMode || 'd100');
+    });
+  }
+
+  // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
+  // world version with none stored, decides what every gathering reader sees.
+  const AT = '2.0.0';
+  const worldAt = (version) => ({
+    gatheringModeVersion: AT,
+    getSetting: (key) => (key === 'migrationVersion' ? version : null),
+  });
+  const MODE_CASES = [
+    { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
+    { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
+    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: false },
+    { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.9.0'), system: 'progressive', task: 'straight', groups: true },
+    { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
+    { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
+  ];
+  for (const { label, slice, world = null, system, task, groups } of MODE_CASES) {
+    it(`reads every gathering mode through the resolver: ${label}`, () => {
+      const tasks = [{ id: 't1', name: 'Moon herbs', resolutionMode: 'straight', resultGroups: [] }];
+      const viewState = viewStateFor({ tasks });
+      Object.assign(viewState.gatheringConfig.systems.alchemy, slice, {
+        economy: { resolutionMode: 'progressive' },
+      });
+      const { model } = openModel({ viewState, world });
+      model.selectedGatheringTaskId = 't1';
+      flushSync();
+      assert.equal(model.gatheringResolutionMode, system, 'system mode');
+      assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
+      assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
+      assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
     });
   }
 });

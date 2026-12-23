@@ -14,6 +14,7 @@ import {
   labQueryFor,
   mapChangedFilesToCases,
 } from '../scripts/lib/viewLabCases.js';
+import { VIEW_LAB_THEME_CODES } from '../scripts/lib/viewLabThemeCodes.js';
 import { FABRICATE_THEME_ATTRIBUTE } from '../src/ui/theme.js';
 
 import { setupDOM, teardownDOM } from './helpers/svelte-dom.js';
@@ -61,6 +62,10 @@ const VARIANTS = Object.freeze({
     'manager-published-tint-swatches-specimen',
   'manager-published-tint-swatches-specimen-hearth-herb':
     'manager-published-tint-swatches-specimen',
+  // The published requirement rows, adder and formula field, on the palette whose kind tones read
+  // lowest and on a light one.
+  'manager-published-picker-rows-specimen-foundry-native': 'manager-published-picker-rows-specimen',
+  'manager-published-picker-rows-specimen-hearth-herb': 'manager-published-picker-rows-specimen',
   // The published thin tracks and neutral band on the palettes where their
   // inks and track read weakest.
   'manager-published-fill-bar-bands-specimen-foundry-native':
@@ -161,13 +166,12 @@ test('an unthemed case names no palette and the page leaves the default in place
 });
 
 test('an unknown palette fails in the page and in the registry instead of falling back', () => {
-  assert.throws(
-    () => readLabTheme(new URLSearchParams({ theme: 'hearth' })),
-    /unknown Fabricate theme "hearth"/
-  );
+  assert.throws(() => readLabTheme(new URLSearchParams({ theme: 'hearth' })), {
+    code: VIEW_LAB_THEME_CODES.THEME_UNKNOWN,
+  });
   assert.throws(
     () => withThemeVariants([{ id: 'probe', label: 'Probe', themeVariants: ['hearth'] }]),
-    /case "probe": unknown Fabricate theme "hearth"/
+    { code: VIEW_LAB_THEME_CODES.THEME_UNKNOWN }
   );
 });
 

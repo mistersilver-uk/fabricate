@@ -275,7 +275,7 @@ describe('essence studio prototype fidelity', () => {
       'the ghost verb sits ON the pane, bounded by --fab-border'
     );
     const danger =
-      /\.fabricate-button\.fabricate-button\.is-danger:not\(:disabled, \.is-unavailable\),\s*\.fabricate-icon-button\.fabricate-icon-button\.is-danger:not\(:disabled\) \{([^}]*)\}/.exec(
+      /\.fabricate-button\.fabricate-button\.is-danger:not\(:disabled, \.is-unavailable\),\s*\.fabricate-icon-button\.fabricate-icon-button\.is-danger:not\(:disabled, \.is-unavailable\) \{([^}]*)\}/.exec(
         globalCss
       );
     assert.ok(danger, 'the danger role still has its resting rule');

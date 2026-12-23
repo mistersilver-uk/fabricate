@@ -4,10 +4,10 @@ import { createRawSnippet, mount } from 'svelte';
 import ActionAdjustmentRowBody from '../../../src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte';
 import ActionMenu from '../../../src/ui/svelte/components/ActionMenu.svelte';
 import ActorSelectTopBar from '../../../src/ui/svelte/apps/ActorSelectTopBar.svelte';
+import DurationField from '../../../src/ui/svelte/components/DurationField.svelte';
 import EssenceSourceSelector from '../../../src/ui/svelte/components/EssenceSourceSelector.svelte';
 import IconPicker from '../../../src/ui/svelte/components/IconPicker.svelte';
 import Modal from '../../../src/ui/svelte/components/Modal.svelte';
-import RecipeDurationEditor from '../../../src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte';
 import SearchablePopover from '../../../src/ui/svelte/components/SearchablePopover.svelte';
 import TintPickerButton from '../../../src/ui/svelte/components/TintPickerButton.svelte';
 
@@ -205,11 +205,13 @@ const COMPONENTS = {
     TintPickerButton,
     { colorToken: 'sage', ariaLabel: 'Choose a colour', allowCustom: true },
   ],
-  // The recipe duration editor, one of the callers that runs the positioning pass.
+  // The duration field's popover form, whose panel is the shared `Popover`.
   duration: [
-    RecipeDurationEditor,
+    DurationField,
     {
-      timeRequirement: { minutes: 30, hours: 2, days: 0, months: 0, years: 0 },
+      layout: 'popover',
+      ariaLabel: 'Duration',
+      value: { minutes: 30, hours: 2, days: 0, months: 0, years: 0 },
       onChange: () => {},
     },
   ],

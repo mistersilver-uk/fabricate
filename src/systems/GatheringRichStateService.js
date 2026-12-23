@@ -1,5 +1,3 @@
-import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
-import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
   laxNumberOrNull,
@@ -14,15 +12,20 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
+import { GATHERING_EVENT_VISIBILITIES, visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import { depleteNodeOnce, normalizeNodeConfig } from './gatheringNodeConfig.js';
+import { depleteNodeOnce } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
-import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
+import {
+  resolveGatheringResolution,
+  runtimeResolutionStamp,
+  runtimeTaskMode,
+  withStoredSliceMode,
+} from './gatheringResolutionMode.js';
 import {
   cloneJson,
   dropThreshold,
   nonNegativeInteger,
-  nonNegativeNumber,
   arrayOrEmpty,
   numberOrNull,
   readState,
@@ -30,9 +33,10 @@ import {
 } from './gatheringRichStateInternals.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import {
-  normalizeNullableAdjustment,
-  normalizeNullableSuccesses,
-} from './normalize/checkEvaluation.js';
+  LEGACY_DROP_SELECTION_MODES,
+  normalizeLibraryTask as normalizeLibraryTaskWith,
+  projectRuntimeTask,
+} from './gatheringTaskNormalizer.js';
 import {
   normalizeConditionIcon,
   normalizeConditionOptions,
@@ -80,14 +84,12 @@ const DEFAULT_BIOME_METADATA = Object.freeze({
   wasteland: Object.freeze({ label: 'Wasteland', icon: 'fas fa-skull', colorToken: 'mauve' }),
 });
 const DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops', 'limitedDrops']);
-const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
 const EVENT_POLICIES = new Set(['successWithEvent', 'failureWithEvent']);
 const TOOL_BREAKAGE_POLICIES = new Set(['failureOnBreak', 'successDespiteBreak']);
 const BIOME_MODIFIER_AGGREGATIONS = new Set(['cumulative', 'strongestOfEach', 'dominant']);
 const BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
 const REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
 const REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
-const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
 const CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
 // The single system-wide `dropModifierMode`, never overridden per modifier; it covers character
 // and condition (weather, time-of-day, biome) modifiers.
@@ -102,7 +104,6 @@ function resolveDropModifierMode(systemMode) {
 const ECONOMY_MODES = new Set(['none', 'stamina', 'nodes']);
 // Legacy system-level economy setting. Task resolution is selected independently.
 const GATHERING_RESOLUTION_MODES = new Set(['d100', 'progressive', 'routed']);
-const GATHERING_TASK_RESOLUTION_MODES = new Set(['straight', 'd100', 'progressive', 'routed']);
 // Stamina regeneration over world time.
 const STAMINA_REGEN_POLICIES = new Set(['none', 'overTime']);
 // Legacy stamina-regen policy mapped to `overTime`. The 1.2.0 migration rewrites stored data, but
@@ -272,6 +273,7 @@ export class GatheringRichStateService {
     const config = this._config();
     const systemId = String(system?.id || environment.craftingSystemId);
     const libraries = config.systems?.[systemId] || {};
+    const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
     const rawSystemConfig = rawConfig?.systems?.[systemId] || {};
@@ -303,7 +305,7 @@ export class GatheringRichStateService {
           )
         ),
       environment?.taskOrder
-    ).map((task) => this._libraryTaskToRuntimeTask(task, environment));
+    ).map((task) => this._libraryTaskToRuntimeTask(task, environment, stamp));
     const events = sortRecordsByOrder(
       arrayOrEmpty(libraries.events)
         .filter((event) => event?.enabled !== false)
@@ -355,25 +357,11 @@ export class GatheringRichStateService {
       eventLimit: rules.eventLimit,
       eventPolicy: rules.eventPolicy,
     };
+    const hidden = (value) => ({ value, enumerable: false, configurable: true, writable: true });
     Object.defineProperties(composed, {
-      __libraryCharacterModifiers: {
-        value: libraryCharacterModifiers,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
-      __libraryTools: {
-        value: libraryTools,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
-      __systemId: {
-        value: systemId,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
+      __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
+      __libraryTools: hidden(libraryTools),
+      __systemId: hidden(systemId),
     });
     return composed;
   }
@@ -699,7 +687,7 @@ export class GatheringRichStateService {
       awardLimit: rules.rewardLimit,
       eventPolicy: rules.eventPolicy,
     };
-    if (task?.resolutionMode !== 'd100') return empty;
+    if (runtimeTaskMode(task) !== 'd100') return empty;
     const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
@@ -806,7 +794,7 @@ export class GatheringRichStateService {
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
   taskSuccessChance(task, environment) {
-    if (task?.resolutionMode !== 'd100') return null;
+    if (runtimeTaskMode(task) !== 'd100') return null;
     const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
@@ -1054,11 +1042,7 @@ export class GatheringRichStateService {
       ),
       events: opaqueBlind
         ? arrayOrEmpty(environment?.events).map(() => ({ matched: true }))
-        : arrayOrEmpty(environment?.events).map((event) => ({
-            id: event.id,
-            name: event.name,
-            dropRate: event.dropRate,
-          })),
+        : visibleEvents(environment, viewer),
     };
   }
 
@@ -1358,42 +1342,11 @@ export class GatheringRichStateService {
     }).matches;
   }
 
-  _libraryTaskToRuntimeTask(task, environment = null) {
+  _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
-    const runtimeTask = {
-      id: normalized.id,
-      name: normalized.name,
-      description: normalized.description,
-      img: normalized.img,
-      enabled: normalized.enabled,
-      resolutionMode: normalized.resolutionMode,
-      itemSelectionMode: normalized.itemSelectionMode,
-      dropRows: normalized.dropRows.map((row) =>
-        applyDropRateAdjustment(row, rowAdjustments[row.id])
-      ),
-      staminaCost: normalized.staminaCost,
-      staminaCostModifiers: Array.isArray(normalized.staminaCostModifiers)
-        ? cloneJson(normalized.staminaCostModifiers)
-        : [],
-      gatheringModifier: normalized.gatheringModifier,
-      resultGroups: cloneJson(normalized.resultGroups),
-      // The task's own check-modifier pick must survive this third whitelist rebuild,
-      // the one the engine reads via `buildCheckModifierContext`; without it `bySubject` never
-      // works on gathering. An authored empty array is a real pick and must not inherit.
-      ...authoredCheckModifierIds(normalized.checkModifierIds),
-      // The failure outcome must reach the engine: `_applyFailureFeedback` reads
-      // `task.failureOutcome` off this object.
-      ...authoredFailureOutcome(normalized.failureOutcome),
-      // Per-task routed-check DC override.
-      dcOverride: normalized.dcOverride,
-      adjustmentOverride: normalized.adjustmentOverride,
-      successesOverride: normalized.successesOverride,
-      catalysts: [],
-      toolIds: Array.isArray(normalized.toolIds) ? [...normalized.toolIds] : [],
-    };
-    if (normalized.timeRequirement)
-      runtimeTask.timeRequirement = cloneJson(normalized.timeRequirement);
+    const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
+    const runtimeTask = projectRuntimeTask(normalized, adjustRow, stamp);
     // Nodes are per environment: use the stored runtime pool, else a read-only full seed from the
     // library config that persists on first depletion.
     if (normalized.nodes) {
@@ -1493,6 +1446,13 @@ export class GatheringRichStateService {
   /** A system's normalized economy block. */
   systemEconomy(systemId) {
     return cloneJson(this._systemEconomy(systemId));
+  }
+
+  /** The system's gathering resolution, a legacy system reading its economy's mode. */
+  gatheringResolution(system) {
+    const slice = this._config().systems?.[String(system?.id ?? '')];
+    const legacyMode = normalizeGatheringEconomy(slice?.economy ?? null).resolutionMode;
+    return resolveGatheringResolution({ slice, system, world: this, legacyMode });
   }
 
   /**
@@ -1675,7 +1635,7 @@ function normalizeGatheringConfig(raw = {}) {
     normalizeConditionId(raw?.conditions?.timeOfDay) || DEFAULT_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, config] of Object.entries(raw?.systems || {})) {
-    systems[String(systemId)] = {
+    systems[String(systemId)] = withStoredSliceMode(config, {
       rules: normalizeGatheringRules(config?.rules),
       conditions: normalizeSystemConditions(config?.conditions, {
         vocabularies,
@@ -1687,7 +1647,7 @@ function normalizeGatheringConfig(raw = {}) {
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
       // `characterModifiers` is not emitted: this allowlist rebuild retires it.
       economy: normalizeGatheringEconomy(config?.economy),
-    };
+    });
   }
   return {
     vocabularies,
@@ -1769,51 +1729,19 @@ function withSystemCurrentCondition(systems, kind, current) {
   return next;
 }
 
+const LIBRARY_TASK_HELPERS = {
+  text: stringOrFallback,
+  tagList: normalizeTagList,
+  conditionIdList: normalizeConditionIdList,
+  itemDrop: normalizeItemDrop,
+  modifierReferences: normalizeCharacterModifierReferenceList,
+  modifierProvider: normalizeModifierProvider,
+  plainObjectOrNull,
+  arrayOrEmpty,
+};
+
 function normalizeLibraryTask(task = {}) {
-  const id = stringOrFallback(task.id, `task-${normalizeTag(task.name) || 'gather'}`);
-  return {
-    id,
-    name: stringOrFallback(task.name, 'Gather'),
-    description: stringOrFallback(task.description, ''),
-    img: stringOrFallback(task.img, 'icons/svg/item-bag.svg'),
-    enabled: task.enabled !== false,
-    biomes: normalizeTagList(task.biomes),
-    weather: normalizeConditionIdList(task.weather),
-    timeOfDay: normalizeConditionIdList(task.timeOfDay),
-    itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
-      ? task.itemSelectionMode
-      : 'highestRankedDrop',
-    resolutionMode: GATHERING_TASK_RESOLUTION_MODES.has(task.resolutionMode)
-      ? task.resolutionMode
-      : 'd100',
-    resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
-    dropRows: arrayOrEmpty(task.dropRows ?? task.itemDrops).map(normalizeItemDrop),
-    staminaCost: nonNegativeNumber(task.staminaCost, 0),
-    staminaCostModifiers: normalizeCharacterModifierReferenceList(task.staminaCostModifiers),
-    gatheringModifier: normalizeModifierProvider(task.gatheringModifier ?? task.modifier),
-    timeRequirement: plainObjectOrNull(task.timeRequirement),
-    toolIds: Array.isArray(task.toolIds)
-      ? task.toolIds.map((id) => String(id ?? '').trim()).filter(Boolean)
-      : [],
-    nodes: normalizeNodeConfig(task.nodes),
-    // The task's check-modifier pick, used under `bySubject`, attached only when
-    // authored: an empty array is a pick of zero, absence inherits `defaultModifierIds`. This
-    // mirrors `_normalizeGatheringTask` in adminStore.js; both are whitelist rebuilds, so a key
-    // missing from either is dropped on save.
-    ...authoredCheckModifierIds(task.checkModifierIds),
-    // Failure feedback, which `_libraryTaskToRuntimeTask` must emit too.
-    ...authoredFailureOutcome(task.failureOutcome),
-    // Per-task routed DC override. Null and '' stay null, since `Number(null)` is 0,
-    // mirroring `_normalizeGatheringTask` in adminStore.js.
-    dcOverride: (() => {
-      const raw = task.dcOverride;
-      if ([null, undefined, ''].includes(raw)) return null;
-      const n = Number(raw);
-      return Number.isFinite(n) ? Math.trunc(n) : null;
-    })(),
-    adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
-    successesOverride: normalizeNullableSuccesses(task.successesOverride),
-  };
+  return normalizeLibraryTaskWith(task, LIBRARY_TASK_HELPERS);
 }
 
 function normalizeItemDrop(row = {}) {

@@ -8,7 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | the row's `value` | `{}` | Reads `kind`, `quantity` and `quantityFormula`; an absent or non-positive `quantity` shows as 1 and is not written back. |
-  | `amount` | `{ min, max, unit, inputProps, ariaLabel, decrementLabel, incrementLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel }` | `{}` | The stepper's bounds, a unit drawn after it, attributes added to its input beside the row's own hook, and copy that overrides this slot's own: the stepper's and its two buttons' names, the two segment words, and the toggle's and the expression's names. |
+  | `amount` | `{ min, max, unit, format, inputProps, ariaLabel, decrementLabel, incrementLabel, zeroLabel, fixedLabel, rolledLabel, modeAriaLabel, formulaAriaLabel }` | `{}` | The stepper's bounds, a unit drawn after it, attributes added to its input beside the row's own hook, and copy that overrides this slot's own: the stepper's and its two buttons' names, `{name}` filled in the first, the signed zero's message, the two segment words, and the toggle's and the expression's names. `format: 'signed'` reads `quantity` verbatim, draws a positive after a `+`, bounds it to −999…999 unless `min` / `max` say otherwise, refuses 0 by drawing it invalid with `zeroLabel`, and draws no toggle. |
   | `name` | string | `''` | The subject's name, or the kind word while unnamed: the stepper is `Quantity for {name}`, the toggle `Amount for {name}` and the expression `Rolled amount for {name}`. |
   | `rollable` | boolean | `false` | Draws the Fixed \| Rolled toggle. Only a `component` or `currency` result has a formula, so every other kind ignores it. |
   | `formula` | `{ resolve?, unresolvedLabel?, tokens?, tokensLabel?, placeholder?, hint?, fill? }` \| `null` | `null` | Supersedes `rollable`: the Fixed \| Formula toggle draws for every kind. An absent `amount.min` or `amount.max` is unbounded and the stepper shows a stored number verbatim, 0 included, and a `null` amount as "—", unset. `resolve`, `unresolvedLabel`, `tokens` and `tokensLabel` go to the expression field; `placeholder` may truncate at its 102px, so `hint` carries the full example, drawn as muted text under the Formula input and only there, and described after the reading. `fill` runs the Formula input on to the end of the host's slot, beside the toggle and on one line, instead of its fixed 102px; the host's slot must have a width to fill. |
@@ -27,28 +27,21 @@
   - Fixed ↔ Rolled moves no focus; the swapped control is the next tab stop. All pinned by
     `tests/components/picker-row-matrix-mounted.test.js`.
 -->
-<script module>
-  // Minted per instance: two rows sharing one radio `name` are one group to the browser.
-  let amountSeq = 0;
-</script>
-
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import SegmentedControl from './SegmentedControl.svelte';
   import Stepper from './Stepper.svelte';
-  import { localizeOr as text } from '../util/localizeOr.js';
   import RollDataExpressionInput from './RollDataExpressionInput.svelte';
   import { shownAmount } from './pickerRowKinds.js';
 
-  amountSeq += 1;
-  const instance = amountSeq;
-  const errorId = `fabricate-picker-row-amount-error-${instance}`;
-  const hintId = `fabricate-picker-row-amount-hint-${instance}`;
-
-  // Essence and currency count on `match.amount`, so their marker differs from the quantity's.
-  const AMOUNT_HOOKS = {
-    essence: 'data-recipe-essence-amount',
-    currency: 'data-recipe-currency-amount',
-  };
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  // Minted per mount: two rows sharing one radio `name` are one group to the browser.
+  const uid = $props.id();
+  const errorId = `fabricate-picker-row-amount-error-${uid}`;
+  const hintId = `fabricate-picker-row-amount-hint-${uid}`;
 
   let {
     value = {},
@@ -62,11 +55,23 @@
     onChange = () => {},
   } = $props();
 
+  const signed = $derived(amount.format === 'signed' && !formula);
   const verbatim = $derived(typeof value?.quantity === 'number' ? value.quantity : null);
-  const shown = $derived(formula ? verbatim : shownAmount(value?.quantity));
+  const shown = $derived(formula || signed ? verbatim : shownAmount(value?.quantity));
   const togglable = $derived(
-    formula ? !readonly : rollable && ['component', 'currency'].includes(value?.kind) && !readonly
+    formula
+      ? !readonly
+      : !signed && rollable && ['component', 'currency'].includes(value?.kind) && !readonly
   );
+  // A signed zero changes nothing, so it is drawn invalid rather than written as a quiet no-op.
+  const zeroWord = $derived(
+    amount.zeroLabel ||
+      localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.SignedAmountZero',
+        'A change of 0 does nothing; choose a gain or a loss.'
+      )
+  );
+  const problem = $derived(invalid || (signed && verbatim === 0 ? zeroWord : ''));
   const stored = $derived(typeof value?.quantityFormula === 'string' ? value.quantityFormula : '');
 
   // Whether the GM has opened Rolled on this row, and what they last typed into it.
@@ -92,11 +97,26 @@
   }
 
   const invalidAttrs = $derived(
-    invalid ? { 'aria-invalid': 'true', 'aria-describedby': errorId } : {}
+    problem ? { 'aria-invalid': 'true', 'aria-describedby': errorId } : {}
   );
-  const named = (key, fallback) => text(key, fallback).replace('{name}', name);
+  // Essence and currency count on `match.amount`, so their marker differs from the quantity's.
+  const amountHook = $derived(
+    value?.kind === 'essence'
+      ? { 'data-recipe-essence-amount': '' }
+      : value?.kind === 'currency'
+        ? { 'data-recipe-currency-amount': '' }
+        : { 'data-recipe-option-quantity': '' }
+  );
+  const stepperInput = $derived({
+    ...amountHook,
+    class: 'fab-stepper-input manager-recipe-option-quantity',
+    ...amount.inputProps,
+    ...invalidAttrs,
+  });
+  const named = (key, fallback) => localizeOr(key, fallback).replace('{name}', name);
   const stepperName = $derived(
-    amount.ariaLabel || named('FABRICATE.Admin.Manager.Recipe.QuantityFor', 'Quantity for {name}')
+    amount.ariaLabel?.replace('{name}', name) ||
+      named('FABRICATE.Admin.Manager.Recipe.QuantityFor', 'Quantity for {name}')
   );
   const hint = $derived(typeof formula?.hint === 'string' ? formula.hint.trim() : '');
   const hintShown = $derived(rolled && hint !== '');
@@ -105,13 +125,13 @@
   );
   const secondWord = $derived(
     formula
-      ? text('FABRICATE.Admin.Manager.Recipe.AmountFormula', 'Formula')
-      : text('FABRICATE.Admin.Manager.Recipe.AmountRolled', 'Rolled')
+      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AmountFormula', 'Formula')
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.AmountRolled', 'Rolled')
   );
   const modes = $derived([
     {
       value: 'fixed',
-      label: amount.fixedLabel || text('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),
+      label: amount.fixedLabel || localizeOr('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),
       disabled,
     },
     {
@@ -125,22 +145,18 @@
 {#snippet stepper()}
   <Stepper
     value={shown}
-    min={amount.min ?? (formula ? null : 1)}
-    max={amount.max ?? (formula ? null : 9999)}
-    allowUnset={Boolean(formula)}
+    min={amount.min ?? (formula ? null : signed ? -999 : 1)}
+    max={amount.max ?? (formula ? null : signed ? 999 : 9999)}
+    format={signed ? 'signed' : ''}
+    allowUnset={Boolean(formula) || signed}
     placeholder={formula ? '—' : ''}
     {disabled}
     ariaLabel={stepperName}
     decrementLabel={amount.decrementLabel ||
-      text('FABRICATE.Admin.Manager.Recipe.QuantityDecrement', 'Decrease quantity')}
+      localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityDecrement', 'Decrease quantity')}
     incrementLabel={amount.incrementLabel ||
-      text('FABRICATE.Admin.Manager.Recipe.QuantityIncrement', 'Increase quantity')}
-    inputProps={{
-      [AMOUNT_HOOKS[value?.kind] ?? 'data-recipe-option-quantity']: '',
-      class: 'fab-stepper-input manager-recipe-option-quantity',
-      ...amount.inputProps,
-      ...invalidAttrs,
-    }}
+      localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityIncrement', 'Increase quantity')}
+    inputProps={stepperInput}
     onChange={(next) => onChange({ quantity: next })}
   />
 {/snippet}
@@ -151,9 +167,9 @@
       >{amount.unit}</span
     >
   {/if}
-  {#if invalid}
+  {#if problem}
     <span id={errorId} class="manager-recipe-option-invalid" data-recipe-option-invalid
-      >{invalid}</span
+      >{problem}</span
     >
   {/if}
 {/snippet}
@@ -172,7 +188,7 @@
       options={modes}
       value={rolled ? 'rolled' : 'fixed'}
       density="inline"
-      groupName={`picker-row-amount-${instance}`}
+      groupName={`picker-row-amount-${uid}`}
       ariaLabel={amount.modeAriaLabel ||
         named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
       optionDataAttr="data-recipe-option-amount-mode"
@@ -189,7 +205,7 @@
           tokensLabel={formula.tokensLabel}
           {disabled}
           data-recipe-option-formula=""
-          aria-label={amount.formulaAriaLabel ||
+          ariaLabel={amount.formulaAriaLabel ||
             named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
           aria-invalid={invalid ? 'true' : undefined}
           aria-describedby={formulaDescription}
@@ -220,7 +236,7 @@
     options={modes}
     value={rolled ? 'rolled' : 'fixed'}
     density="inline"
-    groupName={`picker-row-amount-${instance}`}
+    groupName={`picker-row-amount-${uid}`}
     ariaLabel={amount.modeAriaLabel ||
       named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
     optionDataAttr="data-recipe-option-amount-mode"
@@ -232,9 +248,9 @@
       placeholder="1d4+1"
       {disabled}
       data-recipe-option-formula=""
-      aria-label={amount.formulaAriaLabel ||
+      ariaLabel={amount.formulaAriaLabel ||
         named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
-      title={text(
+      title={localizeOr(
         'FABRICATE.Admin.Manager.Recipe.RolledAmountHint',
         'A dice expression such as 1d4+1, rolled when the result is awarded. A missing character value counts as 0.'
       )}
@@ -246,7 +262,7 @@
     {@render stepper()}
   {/if}
   {@render notes()}
-{:else if amount.unit || invalid}
+{:else if amount.unit || problem}
   {@render stepper()}
   {@render notes()}
 {:else}

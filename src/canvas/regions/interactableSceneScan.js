@@ -3,11 +3,15 @@
  * source label, state and marker status per `fabricate.interactable` behaviour.
  * `sourceLabel` is the resolved label or `''`; a configured row that resolves nothing is
  * `sourceResolved: false` with its `sourceId`, and an unconfigured one is `sourceConfigured: false`.
+ * An Extension Interactable row carries `kind`, its kind as the injected `describeExtension` reads
+ * it, and takes its entry's name as its source label.
  * Nothing here reads `game.*` or `canvas.*` — the source-label and visual-resolution lookups are
  * INJECTED, and the live iteration edge lives in the app shell.
  */
 
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import {
+  INTERACTABLE_TYPES,
   isInteractableRegionBehavior,
   isUnconfiguredInteractable,
   readInteractableBehaviorSystem,
@@ -62,16 +66,30 @@ export function classifyMarkerStatus(system, resolved) {
   return MARKER_STATUS.MISSING;
 }
 
+const ROW_TYPES = Object.freeze([...INTERACTABLE_TYPES, EXTENSION_INTERACTABLE_TYPE]);
+
+// An extension row's kind and the entry name it shows, or no kind for a library row.
+function extensionFacts(system, describeExtension) {
+  if (system.interactableType !== EXTENSION_INTERACTABLE_TYPE) return { kind: null, label: null };
+  const kind = typeof describeExtension === 'function' ? describeExtension({ system }) : null;
+  return { kind: kind ?? null, label: kind?.entry?.name ?? '' };
+}
+
 /**
- * PURE. One display row, or null when the behaviour is not a usable `fabricate.interactable` or
- * has no resolvable ref. `resolveSourceLabel` and `resolveVisualResolved` are injected.
+ * PURE. One display row, or null when the behaviour is not a `fabricate.interactable` row Fabricate
+ * lists or has no resolvable ref. `resolveSourceLabel`, `resolveVisualResolved` and
+ * `describeExtension` are injected.
  */
-export function buildInteractableRow(behavior, { resolveSourceLabel, resolveVisualResolved } = {}) {
+export function buildInteractableRow(
+  behavior,
+  { resolveSourceLabel, resolveVisualResolved, describeExtension } = {}
+) {
   if (!isInteractableRegionBehavior(behavior)) return null;
   const system = readInteractableBehaviorSystem(behavior);
-  if (!system) return null;
+  if (!system || !ROW_TYPES.includes(system.interactableType)) return null;
   const ref = identifyRegionBehaviorRef(behavior);
   if (!ref) return null;
+  const extension = extensionFacts(system, describeExtension);
 
   const resolved =
     typeof resolveVisualResolved === 'function'
@@ -80,7 +98,8 @@ export function buildInteractableRow(behavior, { resolveSourceLabel, resolveVisu
   const markerStatus = classifyMarkerStatus(system, resolved);
 
   const rawLabel =
-    typeof resolveSourceLabel === 'function' ? resolveSourceLabel({ system, behavior }) : null;
+    extension.label ??
+    (typeof resolveSourceLabel === 'function' ? resolveSourceLabel({ system, behavior }) : null);
   const sourceLabel = typeof rawLabel === 'string' ? rawLabel.trim() : '';
   const sourceConfigured = !isUnconfiguredInteractable(system);
   const sourceId = sourceConfigured ? referenceIdOf(system) : '';
@@ -94,6 +113,7 @@ export function buildInteractableRow(behavior, { resolveSourceLabel, resolveVisu
     ref,
     name,
     interactableType: system.interactableType,
+    kind: extension.kind,
     sourceLabel,
     // A real Tool with a blank name and no linked component resolves no label, so it reads Unresolved.
     sourceResolved: sourceLabel !== '',
@@ -108,9 +128,10 @@ export function buildInteractableRow(behavior, { resolveSourceLabel, resolveVisu
   };
 }
 
-/** The type-appropriate Tool or Task id of a configured interactable, trimmed. */
+/** The type-appropriate Tool, Task or entry id of a configured interactable, trimmed. */
 function referenceIdOf(system) {
-  const id = system.interactableType === 'tool' ? system.toolId : system.taskId;
+  const ids = { tool: system.toolId, extension: system.extension?.entryId };
+  const id = system.interactableType in ids ? ids[system.interactableType] : system.taskId;
   return typeof id === 'string' ? id.trim() : '';
 }
 

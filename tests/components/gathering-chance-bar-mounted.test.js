@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -30,8 +31,17 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/gathering/ChanceBar.svelte'
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const DETAIL = 'FABRICATE.App.Gathering.Detail';
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('ChanceBar (mounted)', () => {
@@ -50,12 +60,16 @@ describe('ChanceBar (mounted)', () => {
     assert.equal(meter.getAttribute('aria-valuemin'), '0');
     assert.equal(meter.getAttribute('aria-valuemax'), '100');
     assert.ok(!meter.hasAttribute('data-gathering-event-value'), 'no event hook on the success scale');
-    assert.match(
+    assert.equal(
       meter.getAttribute('aria-label'),
-      /^FABRICATE\.App\.Gathering\.Detail\.SuccessChance:/,
+      rendered(`${DETAIL}.SuccessChance`, { x: 100 }),
       'the sentence naming the chance replaces the caption as the name'
     );
-    assert.ok(Boolean(root.querySelector('.fab-kicker')), 'the caption renders as a kicker');
+    assert.equal(
+      root.querySelector('.fab-kicker')?.textContent.trim(),
+      localized(`${DETAIL}.SuccessChanceLabel`),
+      'the caption renders as a kicker'
+    );
     assert.match(
       root.querySelector('.fab-fill-bar-fill').getAttribute('style'),
       /^width: 100%;?$/
@@ -76,6 +90,11 @@ describe('ChanceBar (mounted)', () => {
     assert.equal(meter.getAttribute('data-gathering-event-value'), '50');
     assert.ok(!meter.hasAttribute('data-gathering-success-value'), 'no success hook on the event scale');
     assert.equal(meter.getAttribute('aria-valuenow'), '50');
+    assert.equal(meter.getAttribute('aria-label'), rendered(`${DETAIL}.EventChance`, { x: 50 }));
+    assert.equal(
+      root.querySelector('.fab-kicker')?.textContent.trim(),
+      localized(`${DETAIL}.EventChanceLabel`)
+    );
   });
 
   it('reads the event scale off the risk ramp, one named fill per tier', async () => {

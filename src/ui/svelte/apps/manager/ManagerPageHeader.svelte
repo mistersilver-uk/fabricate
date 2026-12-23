@@ -110,8 +110,8 @@
 </script>
 
 {#if !isToolStudioRoute}
-  <!-- The trail row, then two blocks, always: the heading and the trailing actions. -->
-  <PageHeader class="manager-header" breadcrumbs={crumbs} kicker={header.kicker}>
+  <!-- The trail row, then two blocks, always: the heading (title and a one-line description) and the trailing actions. No kicker. -->
+  <PageHeader class="manager-header" breadcrumbs={crumbs}>
     {#snippet identity()}
       {#if header.headingVariant === 'recipe-edit'}
         <!-- The recipe editor's identity header: the recipe's own image, its name and the
@@ -260,7 +260,9 @@
         </div>
       {:else if header.headingVariant === 'default'}
         <h1 class="manager-title">{header.title}</h1>
-        {#if header.subtitle}<p class="manager-subtitle">{header.subtitle}</p>{/if}
+        {#if header.subtitle}<p class="manager-subtitle" title={header.subtitle}>
+            {header.subtitle}
+          </p>{/if}
       {/if}
       {#if currentView === 'environment-edit' && environmentDraftForDisplay}
         <div class="manager-environment-header-pills" data-environment-status-chips>
@@ -302,7 +304,7 @@
     title={text('FABRICATE.Admin.Manager.Tools.LibraryTitle', 'Tool Studio')}
     subtitle={text(
       'FABRICATE.Admin.Manager.Tools.LibrarySubtitle',
-      'Tools that recipes can require — from hand-held gear to fixed stations and places of power. Set how they break and who may wield them.'
+      'Which Tools this system uses, and where it departs from the world defaults.'
     )}
   />
 {/if}

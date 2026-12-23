@@ -10,6 +10,11 @@
  * part of this contract and may change without notice.
  */
 
+/** Crafting and salvage run hooks. */
+export const CRAFTING_HOOKS = Object.freeze({
+  RUN_COMPLETED: 'fabricate.crafting.runCompleted',
+});
+
 /** Gathering lifecycle hooks. */
 export const GATHERING_HOOKS = Object.freeze({
   ATTEMPT_COMPLETED: 'fabricate.gathering.attemptCompleted',
@@ -34,9 +39,16 @@ export const PLAYER_HOOKS = Object.freeze({
   SURFACE_TAB_CHANGED: 'fabricate.player.surfaceTabChanged',
 });
 
+/** Publication hooks: a generated module registers itself from `REGISTER_PUBLICATIONS`. */
+export const PUBLICATION_HOOKS = Object.freeze({
+  REGISTER_PUBLICATIONS: 'fabricate.registerPublications',
+});
+
 /** Aggregate of every public Fabricate hook namespace, grouped by domain. */
 export const FABRICATE_HOOKS = Object.freeze({
+  crafting: CRAFTING_HOOKS,
   gathering: GATHERING_HOOKS,
   manager: MANAGER_HOOKS,
   player: PLAYER_HOOKS,
+  publication: PUBLICATION_HOOKS,
 });

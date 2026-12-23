@@ -253,6 +253,7 @@ describe('the manager shell services bag', () => {
       services.notify.warn('warn line');
       services.notify.error('error line');
       await services.copyToClipboard('Item.hammer');
+      await services.copyReference('Item.hammer');
       await services.pickImagePath('worlds/current.webp');
       await services.confirmDialog({ title: 'gone?' });
       await services.choiceDialog({
@@ -392,6 +393,25 @@ describe('the manager shell services bag', () => {
     expectGolden('manager.download.absent', absentJournal);
   });
 
+  it('downloads bytes through the same two legs, handing the bytes over unchanged', async () => {
+    const bytes = new Uint8Array([80, 75, 3, 4]);
+    const present = buildManagerWorld();
+    const presentJournal = await withManager(constructShell, present, async ({ services }) => {
+      await services.downloadBytes(bytes, 'module.zip', 'application/zip');
+      return [...present.journal];
+    });
+    assert.deepStrictEqual(presentJournal, [['saveDataToFile', bytes, 'application/zip', 'module.zip']]);
+    assert.strictEqual(presentJournal[0][1], bytes);
+
+    const absent = buildManagerWorld({ saveDataToFile: false });
+    const absentJournal = await withManager(constructShell, absent, async ({ services }) => {
+      await services.downloadBytes(bytes, 'module.zip', 'application/zip');
+      return [...absent.journal];
+    });
+    assert.deepStrictEqual(absentJournal[0], ['Blob.construct', String(bytes), 'application/zip']);
+    assert.ok(absentJournal.some(([channel, , name]) => channel === 'document.body.insert' && name === 'module.zip'));
+  });
+
   // `globalThis.FilePicker` and `saveDataToFile` are V13 aliases that warn on every read
   // until V15 removes them, and the canonical spellings exist on V13 and V14 alike.
   it('reads neither V13 back-compat alias, even at the end of the picker ladder', async () => {
@@ -408,7 +428,8 @@ describe('the manager shell services bag', () => {
   });
 
   it('reports an import failure as a toast and a system import failure as a throw', async () => {
-    const brokenStore = { refresh: async () => { throw new Error('refresh blew up'); } };
+    const failure = 'refresh blew up';
+    const brokenStore = { refresh: async () => { throw new Error(failure); } };
     const world = buildManagerWorld();
     world.adminStore = brokenStore;
     const journal = await withManager(constructShell, world, async ({ services }) => {
@@ -416,8 +437,8 @@ describe('the manager shell services bag', () => {
       return [...world.journal];
     });
     assert.ok(
-      journal.some(([channel, message]) => channel === 'notify.error' && String(message).startsWith('Import failed')),
-      'a failing refresh inside renderImportDialog\'s try must surface as an Import failed toast'
+      journal.some(([channel, message]) => channel === 'notify.error' && String(message).includes(failure)),
+      'a failing refresh inside renderImportDialog\'s try must surface as an error toast naming it'
     );
 
     const second = buildManagerWorld({ importFile: fakeImportFile() });
@@ -425,7 +446,7 @@ describe('the manager shell services bag', () => {
     await withManager(constructShell, second, async ({ services }) => {
       await assert.rejects(
         () => services.renderSystemImportDialog(),
-        /refresh blew up/,
+        { message: failure },
         'renderSystemImportDialog refreshes outside its try, so a failing refresh throws out of the service'
       );
     });

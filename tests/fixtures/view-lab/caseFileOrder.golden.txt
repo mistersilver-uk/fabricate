@@ -17,8 +17,13 @@ scripts/lib/view-lab-cases/managerWorldTravel.js
 scripts/lib/view-lab-cases/managerSystemTools.js
 scripts/lib/view-lab-cases/managerKnowledge.js
 scripts/lib/view-lab-cases/managerSpecimens.js
+scripts/lib/view-lab-cases/publishedOptionCards.js
+scripts/lib/view-lab-cases/publishedSelectTree.js
+scripts/lib/view-lab-cases/publishedTreeTable.js
+scripts/lib/view-lab-cases/publishedStandaloneSpecimens.js
 scripts/lib/view-lab-cases/playerInventory.js
 scripts/lib/view-lab-cases/playerGatheringAndCrafting.js
+scripts/lib/view-lab-cases/playerAllOfRail.js
 scripts/lib/view-lab-cases/playerJournal.js
 scripts/lib/view-lab-cases/playerJournalIterative.js
 scripts/lib/view-lab-cases/playerJournalIterativeSupply.js
@@ -27,3 +32,6 @@ scripts/lib/view-lab-cases/canvasInteractables.js
 scripts/lib/view-lab-cases/managerRecipePreview.js
 scripts/lib/view-lab-cases/managerRecipeRoster.js
 scripts/lib/view-lab-cases/managerRecipeTools.js
+scripts/lib/view-lab-cases/managerRecipeAllOf.js
+scripts/lib/view-lab-cases/managerRecipeDisclosure.js
+scripts/lib/view-lab-cases/playerItemDetails.js

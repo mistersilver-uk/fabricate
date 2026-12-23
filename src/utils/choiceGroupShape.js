@@ -7,8 +7,26 @@
 /** Whether a result is a choice group: `alternatives` present, whatever its length. */
 export const isChoiceGroup = (result) => Array.isArray(result?.alternatives);
 
-/** What one result entry can award: a choice group's alternatives, else the entry itself. */
-export const awardedResults = (result) => (isChoiceGroup(result) ? result.alternatives : [result]);
+/** Whether a choice-group alternative is an All-of Alternative: `allOf` present, whatever its
+ *  length. */
+export const isAllOfAlternative = (alternative) => Array.isArray(alternative?.allOf);
+
+/** The result rows one choice-group alternative stands for: an All-of Alternative's rows, else the
+ *  alternative itself. */
+export const alternativeLeaves = (alternative) =>
+  isAllOfAlternative(alternative) ? alternative.allOf : [alternative];
+
+/** Every id a choice group's alternatives claim, each All-of Alternative's and its rows' included. */
+export const groupClaimedIds = (alternatives = []) =>
+  alternatives.flatMap((alternative) =>
+    isAllOfAlternative(alternative)
+      ? [alternative.id, ...alternative.allOf.map((row) => row?.id)]
+      : [alternative?.id]
+  );
+
+/** What one result entry can award: each choice-group alternative's rows, else the entry itself. */
+export const resultLeaves = (result) =>
+  isChoiceGroup(result) ? result.alternatives.flatMap(alternativeLeaves) : [result];
 
 /** Who picks a choice group's award, and how many it awards; the first of each is the default. */
 export const GROUP_CHOOSERS = Object.freeze(['playerChooses', 'rolled']);

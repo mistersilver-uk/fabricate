@@ -29,7 +29,17 @@ export const RESERVED_ON_A_CONTROL =
  */
 export const RESERVED_ON_A_TOOLTIP = /^data-locked$/;
 
-export const refuse = (message) => new TypeError(PREFIX + message);
+/** Stable `code`s a refusal carries where a caller branches on its reason. */
+export const PUBLISHED_PROP_REFUSAL_CODES = Object.freeze({
+  REQUIRED_EMPTY: 'PUBLISHED_PROP_REQUIRED_EMPTY',
+});
+
+/** The seam's refusal; `code`, when given, is one of {@link PUBLISHED_PROP_REFUSAL_CODES}. */
+export const refuse = (message, code = null) => {
+  const error = new TypeError(PREFIX + message);
+  if (code !== null) error.code = code;
+  return error;
+};
 
 /** M10: a function anywhere but as the whole value of a `callback` key, named by its top-level key. */
 const refuseFunction = (key) => refuse(`"${key}" must not hold a function`);
@@ -121,7 +131,12 @@ function copyValue(value, key) {
  */
 export const STRIPPED_ITEM_MEMBERS = Object.freeze([
   'InfoStrip.facts.props',
-  'ActionMenu.items.data',
+  'PickerRow.amount.inputProps',
+  'EditorValidationSurface.groups.dataAttrs',
+  'EditorValidationSurface.groups.rows.dataAttrs',
+  'DataTable.rows.data',
+  'LogList.entries.props',
+  'LogList.entries.outcome.props',
 ]);
 
 const STRIPPED_PATHS = Map.groupBy(
@@ -157,7 +172,27 @@ export function withoutMember(value, path) {
  * inline `color`, which no attribute spread carries and so no stripped row can name.
  */
 export const ALLOWED_ITEM_MEMBERS = Object.freeze({
+  // An item's `hook` and `title` are plain attributes, so a spread row cannot name them.
+  'ActionMenu.items': Object.freeze(['id', 'label', 'icon', 'disabled', 'danger', 'tone']),
+  // A tab's `tierGated` padlock is a premium signal, which a published component never draws.
+  'EditorTabs.tabs': Object.freeze(['id', 'icon', 'label', 'count', 'ariaLabel', 'tooltip']),
+  // A row's `action` and the names Fabricate's own callers write stay Fabricate's.
+  'EditorValidationSurface.groups': Object.freeze(['id', 'icon', 'label', 'rows']),
+  'EditorValidationSurface.groups.rows': Object.freeze([
+    'target',
+    'address',
+    'status',
+    'subject',
+    'text',
+    'viewLabel',
+  ]),
+  // An empty table's published action is its label and glyph; the press is `onEmptyAction`.
+  'DataTable.empty.action': Object.freeze(['label', 'icon']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
+  'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level', 'group']),
+  'SortableList.items': Object.freeze(['id', 'label', 'detail']),
+  // An option's `data` is spread on its row inside the panel's snippet, which no stripped row traces.
+  'SetPicker.options': Object.freeze(['id', 'label', 'meta', 'img']),
   'StageBars.stages.shares': Object.freeze(['weight', 'tone']),
 });
 
@@ -242,6 +277,7 @@ export const SHIPPED_KINDS = Object.freeze({
   data: (value, key) => copyData(value, key, new Set()),
   text: copyText,
   slot: copySlot,
+  itemSlot: copySlot,
   callback: copyCallback,
   aria: copyAria,
   value: copyValue,
@@ -275,7 +311,10 @@ function assertRequiredKey(entry, key, waivedBy, copy) {
   const missing = (waivedBy ?? []).filter((name) => !isNonBlank(copy[name]));
   if (waivedBy !== undefined && missing.length === 0) return;
   if (waivedBy === undefined || missing.length === waivedBy.length) {
-    throw refuse(`${entry.name} requires a non-empty "${key}"`);
+    throw refuse(
+      `${entry.name} requires a non-empty "${key}"`,
+      PUBLISHED_PROP_REFUSAL_CODES.REQUIRED_EMPTY
+    );
   }
   throw refuse(`${entry.name} requires a non-blank "${missing[0]}" when "${key}" is empty`);
 }
@@ -310,9 +349,18 @@ const isBareNameKey = (key, spec, named) =>
   spec.waivedBy === undefined &&
   spec.waivedWhen === undefined;
 
+/** The final display text keys, outside `NAME_KEYS`, that refuse a string of whitespace alone. */
+const BLANK_REFUSING_TEXT = new Set([
+  'Caption.text',
+  'ListState.loadingLabel',
+  'ListState.retryLabel',
+]);
+
 /** M9's refusal of a bare name key holding a blank string or a non-string. */
 function assertBareName(entry, key, spec, named, value) {
-  if (value === undefined || value === '' || !isBareNameKey(key, spec, named)) return;
+  if (value === undefined || value === '') return;
+  const blankText = BLANK_REFUSING_TEXT.has(`${entry.name}.${key}`) && typeof value === 'string';
+  if (!blankText && !isBareNameKey(key, spec, named)) return;
   if (!isNonBlank(value)) throw refuse(`${entry.name} requires a non-blank string "${key}"`);
 }
 
@@ -320,7 +368,8 @@ function assertBareName(entry, key, spec, named, value) {
  * M9 over a validated copy, in manifest order: a `required` key absent, `''` or, where a `contains`
  * key names it, whitespace alone, unless waived, or a `requiredWhen` one so while the data key it
  * names is truthy. A bare `required` name key (`ariaLabel`, `label`, `title`,
- * `legend`) also refuses a blank string and any non-string. A waived key holding a
+ * `legend`) also refuses a blank string and any non-string, and a `BLANK_REFUSING_TEXT` key a
+ * string of whitespace alone. A waived key holding a
  * blank string is dropped from the copy, so the component draws its waived form. A
  * key whose `waivedWhen` names a key holding `true` is never refused as empty.
  */
@@ -340,6 +389,71 @@ function assertRequired(entry, copy) {
     if (guard !== undefined && copy[guard]) {
       throw refuse(`${entry.name} requires a non-empty "${key}" when "${guard}" is truthy`);
     }
+  }
+}
+
+/**
+ * M24 over a `keyedBy` key's passed value: not an array, or holding an item that is not a plain
+ * object, whose `member` is not a non-empty string, or whose `member` an earlier item holds.
+ */
+function assertKeyedItems(key, value, member) {
+  if (!Array.isArray(value)) throw refuse(`"${key}" must be an array`);
+  const seen = new Set();
+  for (const [index, item] of value.entries()) {
+    const at = `${key}[${index}]`;
+    if (!hasPlainPrototype(item)) throw refuse(`"${at}" must be a plain object`);
+    const id = item[member];
+    if (typeof id !== 'string' || id === '') {
+      throw refuse(`"${at}.${member}" must be a non-empty string`);
+    }
+    if (seen.has(id)) throw refuse(`"${at}.${member}" repeats ${JSON.stringify(id)}`);
+    seen.add(id);
+  }
+}
+
+/**
+ * M24 over a validated copy: a `data` key stating `listMember` or `onlyMembers`, passed, whose value
+ * is not a plain object, whose `listMember` is not an array, which holds a member its
+ * `onlyMembers` does not list, or which holds a member `ALLOWED_ITEM_MEMBERS` reduces that is not a
+ * plain object, and a `keyedBy` key as `assertKeyedItems` refuses it.
+ */
+function assertShape(entry, copy) {
+  for (const [key, { keyedBy }] of Object.entries(entry.props)) {
+    if (keyedBy !== undefined && copy[key] !== undefined) {
+      assertKeyedItems(key, copy[key], keyedBy);
+    }
+  }
+  for (const [key, { listMember, onlyMembers }] of Object.entries(entry.props)) {
+    if ((listMember === undefined && onlyMembers === undefined) || copy[key] === undefined)
+      continue;
+    const value = copy[key];
+    if (!hasPlainPrototype(value) || Array.isArray(value)) {
+      throw refuse(`"${key}" must be a plain object`);
+    }
+    if (listMember !== undefined && !Array.isArray(value[listMember])) {
+      throw refuse(`"${key}.${listMember}" must be an array`);
+    }
+    const stray = Object.keys(value).find((name) => onlyMembers && !onlyMembers.includes(name));
+    if (stray !== undefined) throw refuse(`"${key}.${stray}" is not a member of "${key}"`);
+    assertReducedMembers(entry, key, value);
+  }
+}
+
+/** M24 over a plain-object key's members that `ALLOWED_ITEM_MEMBERS` reduces: each a plain object. */
+function assertReducedMembers(entry, key, value) {
+  for (const { path } of ALLOWED_PATHS.get(`${entry.name}.${key}`) ?? []) {
+    const member = value[path[0]];
+    if (path.length !== 1 || member === undefined || hasPlainPrototype(member)) continue;
+    throw refuse(`"${key}.${path[0]}" must be a plain object`);
+  }
+}
+
+/** M23 over a validated copy: a key passed while the key its `refusedWhen` names holds `true`. */
+function assertNotRefused(entry, copy) {
+  for (const [key, { refusedWhen }] of Object.entries(entry.props)) {
+    if (refusedWhen === undefined || copy[key] === undefined || copy[refusedWhen] !== true)
+      continue;
+    throw refuse(`"${key}" is refused when "${refusedWhen}" is true`);
   }
 }
 
@@ -385,7 +499,8 @@ function assertContains(entry, copy) {
 }
 
 /**
- * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9 and M22.
+ * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9, M24, M23
+ * and M22.
  * A `data` value in it lacks the members `STRIPPED_ITEM_MEMBERS` names, and the caller's own object
  * is never changed. Each key is configurable, so the seam can drop an absent callback key from it.
  */
@@ -402,6 +517,8 @@ export function copyProps(entry, props) {
     Object.defineProperty(copy, key, own);
   }
   assertRequired(entry, copy);
+  assertShape(entry, copy);
+  assertNotRefused(entry, copy);
   assertContains(entry, copy);
   return copy;
 }

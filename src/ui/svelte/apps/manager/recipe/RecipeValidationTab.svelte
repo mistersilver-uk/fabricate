@@ -22,6 +22,7 @@
     iterativeIssueSentence,
     iterativeProvenanceLabel,
   } from '../iterative/iterativeFaultCopy.js';
+  import { ALL_OF_ISSUE_LABELS, OPTION_IN_CHOICE } from './recipeAllOfReadiness.js';
   import {
     countRecipeReadiness,
     evaluateRecipeReadiness,
@@ -31,6 +32,8 @@
   let {
     recipe = null,
     componentTagOptions = [],
+    // The system's components ({ id, name }), which name a repeated All-of part.
+    componentOptions = [],
     routingProvider = null,
     routedOutcomeTierOptions = [],
     alchemy = null,
@@ -52,6 +55,7 @@
   const readiness = $derived(
     evaluateRecipeReadiness(recipe || {}, {
       systemComponents: componentTagOptions,
+      componentOptions,
       systemRecipes,
       routingProvider,
       routedOutcomeTierOptions,
@@ -68,6 +72,7 @@
     hasResultGroup: ['CheckResultGroup', 'Every step has at least one result set'],
     stepsNamed: ['CheckStepsNamed', 'Every step is named'],
     noDuplicateMatches: ['CheckNoDuplicateMatches', 'No duplicate component or tag matches'],
+    allOfOptionsValid: ['CheckAllOfOptionsValid', 'Every “All of” option is complete and clear'],
     noRequirementOverlap: ['CheckNoRequirementOverlap', 'No overlapping ingredient requirements'],
     routedResultGroupsRouted: [
       'CheckRoutedResultGroupsRouted',
@@ -157,12 +162,14 @@
       'IssueAlchemyResultSelection',
       'An alchemy recipe must resolve to exactly one result set before it can be enabled.',
     ],
+    ...ALL_OF_ISSUE_LABELS,
   };
 
   // Display grouping only. A check id not listed falls into "requirements".
   const CHECK_CATEGORY = {
     hasIngredientSet: 'ingredients',
     noDuplicateMatches: 'ingredients',
+    allOfOptionsValid: 'ingredients',
     noRequirementOverlap: 'ingredients',
     hasResultGroup: 'results',
     routedResultGroupsRouted: 'results',
@@ -236,6 +243,10 @@
     return text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
   }
 
+  // An option in one of several choice groups is numbered within its group.
+  const placed = (params) =>
+    params.group == null ? params : { ...params, option: fill(text(...OPTION_IN_CHOICE), params) };
+
   function issueTitle(issue) {
     if (issue.iterativeCode) {
       const sentence = iterativeIssueSentence(
@@ -257,9 +268,13 @@
         localize
       );
     }
-    const meta = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
-    const base = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
-    return issue.stepName ? `${issue.stepName}: ${base}` : base;
+    const labels = ISSUE_LABELS[issue.copy ?? issue.id] || [issue.id, issue.id];
+    const at = issue.params?.requirement != null || issue.params?.set != null;
+    const meta = at && labels[2] ? labels.slice(2) : labels;
+    const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
+    // An issue naming its place, as an All-of option does, fills its slots from `params`.
+    const base = issue.params ? fill(worded, placed(issue.params)) : worded;
+    return [issue.stepName, issue.setName, base].filter(Boolean).join(': ');
   }
 
   /**
@@ -315,7 +330,10 @@
       // knows WHICH requirement or result set a failing check is about.
       focusTarget: issue ? issue.focusTarget || '' : '',
       ...(issue?.target === 'requirements' && {
-        viewLabel: 'FABRICATE.Admin.Manager.Recipe.Validation.GoToRequirements',
+        viewLabel: text(
+          'FABRICATE.Admin.Manager.Recipe.Validation.GoToRequirements',
+          'Go to requirements'
+        ),
       }),
     }))
   );

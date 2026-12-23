@@ -18,6 +18,92 @@ export function labelSubstringFilter(options, query) {
   );
 }
 
+/** `labelSubstringFilter` that also keeps a row whose `hint` contains the query. */
+export function labelOrHintSubstringFilter(options, query) {
+  if (!query) return options;
+  return options.filter((option) =>
+    [option.label, option.hint].some((text) =>
+      String(text || '')
+        .toLowerCase()
+        .includes(query)
+    )
+  );
+}
+
+/** `labelSubstringFilter` that also keeps a row whose `meta` contains the query. */
+export function labelOrMetaSubstringFilter(options, query) {
+  if (!query) return options;
+  return options.filter((option) =>
+    [option.label, option.meta].some((text) =>
+      String(text || '')
+        .toLowerCase()
+        .includes(query)
+    )
+  );
+}
+
+/**
+ * Each option's drawn tree level and, at level 1, the label of the level-0 option above it and
+ * whether that option draws a glyph. A numeric level of 1 or more draws at 1 and any other value
+ * at 0, so the tree is two levels deep, and a nested option with no option above it draws at 0.
+ */
+export function optionTreeLevels(options) {
+  let parent = null;
+  return options.map((option) => {
+    const nested = typeof option?.level === 'number' && option.level >= 1;
+    if (nested && parent !== null) return { level: 1, ...parent };
+    parent = { parent: String(option?.label ?? ''), parentGlyph: Boolean(option?.icon) };
+    return { level: 0, parent: '', parentGlyph: false };
+  });
+}
+
+/** A label as the create row compares it: trimmed, inner whitespace collapsed, lower-cased. */
+const comparableLabel = (label) =>
+  String(label ?? '')
+    .trim()
+    .replaceAll(/\s+/g, ' ')
+    .toLowerCase();
+
+/**
+ * The query-aware `footerAction` of a select's create row: offered for a trimmed query that no
+ * option's label already names, ignoring case and runs of whitespace, and handing `onPress` that query.
+ */
+export function createRowAction({ template, labels, onPress }) {
+  const taken = new Set(labels.map(comparableLabel));
+  return {
+    template,
+    hook: 'create',
+    offer: (typed) => !taken.has(comparableLabel(typed)),
+    onActivate: ({ query }) => onPress(query),
+  };
+}
+
+/**
+ * `filter` for a tree drawn by `level`: a level-0 row the query drops is still listed above each
+ * level-1 row it keeps, as a copy marked `filterContext` and `data-filter-context`, so a child never
+ * draws under another parent.
+ */
+export function withTreeParents(filter) {
+  return (options, query) => {
+    const kept = filter(options, query);
+    if (!query) return kept;
+    const matched = new Set(kept);
+    const listed = [];
+    let parent = null;
+    for (const option of options) {
+      if (option.level !== 1) parent = { option, listed: matched.has(option) };
+      if (!matched.has(option)) continue;
+      if (option.level === 1 && parent && !parent.listed) {
+        const data = { ...parent.option.data, 'data-filter-context': '' };
+        listed.push({ ...parent.option, filterContext: true, data });
+        parent.listed = true;
+      }
+      listed.push(option);
+    }
+    return listed;
+  };
+}
+
 /**
  * The rows bucketed in declared-group order, each carrying the flat-order `offset` its first row
  * sits at; unknown-group and ungrouped rows land last in one unlabelled bucket, and an emptied
@@ -194,9 +280,10 @@ export function pickerStatus({ failed, pending, rowCount, errorText, loadingText
 }
 
 /**
- * The rows a panel lists, the total they match within and its one status: a `source`'s settled
- * answer or `options` through `filterOptions`, and no row at all while a status replaces the list,
- * so a row the panel is not showing can be neither chosen nor pointed at.
+ * The rows a panel lists, how many of them matched, the total they match within and its one status:
+ * a `source`'s settled answer or `options` through `filterOptions`, whose `filterContext` rows are
+ * listed but not matched, and no row at all while a status replaces the list, so a row the panel
+ * is not showing can be neither chosen nor pointed at.
  */
 export function listedOptions(state) {
   const { source, remote, options, error, errorText, loadingText } = state;
@@ -210,8 +297,10 @@ export function listedOptions(state) {
     errorText: error || errorText,
     loadingText,
   });
+  const listed = status?.replacesList ? [] : candidates;
   return {
-    rows: status?.replacesList ? [] : candidates,
+    rows: listed,
+    matched: listed.filter((row) => !row?.filterContext).length,
     total: sourced ? remote.total : options.length,
     status,
   };

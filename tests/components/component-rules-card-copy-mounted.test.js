@@ -16,7 +16,7 @@ let restoreI18n;
 async function openEditor(props) {
   const target = await editor.mount({
     component: { id: 'ingot', name: 'Iron Ingot', category: 'Refined', tags: [], essences: {} },
-    scope: componentScopeFor(undefined, COMPONENT_SYSTEMS),
+    scope: componentScopeFor(),
     systemId: FORGE.id,
     ...props,
   });
@@ -168,19 +168,16 @@ describe('the system Component Rules editor’s card and rail copy', () => {
     const FLAME = { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: '', quantity: 1 };
     // Alchemy overrides BOTH the world category and the world essence map.
     const overriding = () =>
-      componentScopeFor(
-        {
-          defaults: [{ id: 'ingot', category: WORLD_CATEGORY, essences: { flame: 2 } }],
-          membership: [
-            {
-              entityId: 'ingot',
-              systemId: ALCHEMY.id,
-              inherit: { category: false, essences: false },
-            },
-          ],
-        },
-        COMPONENT_SYSTEMS
-      );
+      componentScopeFor({
+        defaults: [{ id: 'ingot', category: WORLD_CATEGORY, essences: { flame: 2 } }],
+        membership: [
+          {
+            entityId: 'ingot',
+            systemId: ALCHEMY.id,
+            inherit: { category: false, essences: false },
+          },
+        ],
+      });
     const textOf = (target, selector) => target.querySelector(selector).textContent.trim();
     const sub = (section) =>
       `[data-component-edit-section="${section}"] > .manager-component-rules-card-head .manager-component-rules-card-sub`;

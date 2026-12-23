@@ -58,7 +58,7 @@ A crafting system defines:
 
 - one system-wide resolution mode (`simple`, `routedByIngredients`, `routedByCheck`, `progressive`, `alchemy`)
 - optional feature toggles
-- check behaviour (rollFormula / DC / tier configuration); there is no success/failure macro or hook layer (the only hook fired is `fabricate.ready`)
+- check behaviour (rollFormula / DC / tier configuration); there is no success/failure macro or hook layer (the lifecycle hooks Fabricate fires are `fabricate.registerPublications` and `fabricate.ready`, and change-notification hooks are specified in their capabilities)
 - requirement providers (time/currency)
 - recipe visibility mode
 - for `alchemy` systems, a system-level alchemy check mode (`alchemy.checkMode`: `none` / `simple` / `tiered`); the retired recipe-level `resultSelection.provider` is gone, and the routed crafting modes derive their routing basis from the system mode and carry no provider

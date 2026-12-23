@@ -1,0 +1,87 @@
+/**
+ * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
+ * read, and its data cells'; and the grid's column template.
+ */
+import {
+  HIDE_BELOW_RUNGS,
+  cellKind,
+  encodeIdPart,
+  hideBelowClass,
+  hideBelowOf,
+} from './dataTableCells.js';
+import { isParent } from './treeTableRows.js';
+import { ownText as own } from './treeTableWords.js';
+
+/** The ids of a table whose ids start at `stem`, drawing `drawn` with its tree at `treeColumn`. */
+export function treeTableIds(stem, drawn, treeColumn) {
+  const row = (key) => `${stem}-${encodeIdPart(key)}`;
+  const label = (key) => `${row(key)}-_`;
+  const lock = (key) => `${row(key)}-lock`;
+  const count = (key) => `${row(key)}-count`;
+  const sub = (key) => `${row(key)}-sub`;
+  // A data cell's id, so the row's description reads its compared columns after its name.
+  const cell = (key, index) => `${row(key)}-c${index}`;
+  return {
+    row,
+    label,
+    lock,
+    count,
+    sub,
+    cell,
+    /** What a row's name reads: its label, its lock's words, its child count and its note. */
+    name: (node) =>
+      [
+        label(node.id),
+        node.row.locked === true && lock(node.id),
+        isParent(node) && count(node.id),
+        own(node.row.sub) && sub(node.id),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    /** What a row's description reads: its compared cells, or nothing. */
+    description: (node) =>
+      drawn
+        .map(
+          (column, index) =>
+            index !== treeColumn && cellKind(column) !== 'actions' && cell(node.id, index)
+        )
+        .filter(Boolean)
+        .join(' ') || undefined,
+  };
+}
+
+/** A column's own `width` when it is a plain track size, else the 84px default; a width that can carry a declaration is none. */
+const trackOf = (width) => (/^[\w.%\s,()*+/-]+$/u.test(own(width)) ? own(width).trim() : '84px');
+
+/** The width of the tree column's readable minimum, below which the table scrolls instead. */
+export const TREE_COLUMN_MIN = '152px';
+
+/** The grid's column template at a table `width`: a column whose rung is above it has no track. */
+function tracksAt(drawn, treeColumn, checkable, width) {
+  return [
+    checkable ? '36px' : '',
+    ...drawn.map((column, index) => {
+      if (index === treeColumn) return `minmax(${TREE_COLUMN_MIN}, 1fr)`;
+      return hideBelowOf(column, index) > width ? '' : trackOf(column.width);
+    }),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Each column's `hideBelow` class, undefined for none, in column order. */
+export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
+
+/** The grid's templates by the rung that selects each, and `full` for a table wider than all. */
+export function gridTracksOf(drawn, treeColumn, checkable) {
+  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width);
+  const hides = drawn.some(hideBelowOf);
+  return {
+    full: rung(Infinity),
+    ...Object.fromEntries(HIDE_BELOW_RUNGS.map((at) => [at, hides ? rung(at - 1) : undefined])),
+  };
+}
+
+/** The class an end-aligned column writes: its own `align`, else a figure's end. */
+export const endClassOf = (column) =>
+  (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';

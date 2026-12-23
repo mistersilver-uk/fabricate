@@ -30,7 +30,11 @@ import {
 import { trimString as trimmed } from '../utils/scalars.js';
 
 import { evaluateIterativeReadiness } from './iterative/iterativeReadiness.js';
-import { isIncompleteByCounts, modeValidationFlags } from './recipeValidation.js';
+import {
+  isIncompleteByCounts,
+  modeValidationFlags,
+  validateAllOfAlternatives,
+} from './recipeValidation.js';
 import { ResolutionModeService } from './ResolutionModeService.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { SignatureValidator } from './SignatureValidator.js';
@@ -99,6 +103,18 @@ export function isRecipeIncomplete(recipe, raw, mode) {
   return isIncompleteByCounts(raw, mode);
 }
 
+/** The reveal sources the `alchemyGlobalNoDiscovery` message names and its escape hatch. */
+export const ALCHEMY_GLOBAL_NO_DISCOVERY_FACTS = Object.freeze({
+  revealSources: Object.freeze(['brewDiscovery', 'gmGrant']),
+  brewDiscoveryEnabled: false,
+  gmGrantRestoresVisibility: true,
+});
+
+const ALCHEMY_GLOBAL_NO_DISCOVERY = {
+  code: 'alchemyGlobalNoDiscovery',
+  facts: ALCHEMY_GLOBAL_NO_DISCOVERY_FACTS,
+};
+
 /** Headless English per code; the Validation tab localizes by `code`. */
 const READINESS_ISSUE_MESSAGES = {
   noName: 'Recipe has no name.',
@@ -131,6 +147,12 @@ const READINESS_ISSUE_MESSAGES = {
   noEventsAtDanger: 'Environment carries danger but composes no events.',
   taskNoDescription: 'A gathering task has no description.',
   locallyExcluded: 'Some tasks/events are excluded for this environment.',
+  RECIPE_ALL_OF_MODE:
+    'An “Any one of” group offers an “All of” option, which this mode cannot use.',
+  RECIPE_ALL_OF_ESSENCE_PART: 'An “All of” option holds an essence part.',
+  RECIPE_ALL_OF_NESTED_PART: 'An “All of” option holds a part that nests other options.',
+  RECIPE_RESULT_ALL_OF_MODE:
+    'A choice of rewards offers an “All of” option, which this mode cannot use.',
 };
 
 function readinessMessage(code) {
@@ -210,6 +232,11 @@ function collectRecipeIssues(system, recipes, systemComponents) {
     });
     for (const issue of recipeIssues) {
       issues.push(tagRecipeIssue(issue, projected));
+    }
+    for (const { code } of validateAllOfAlternatives(projected, mode).issues) {
+      const target = code === 'RECIPE_RESULT_ALL_OF_MODE' ? 'results' : 'ingredients';
+      const refusal = { id: code, severity: 'critical', blocks: 'enable', target };
+      issues.push(tagRecipeIssue(refusal, projected));
     }
   }
   return issues;
@@ -430,7 +457,7 @@ function collectSystemBlockers(system, recipes, components) {
         entityId: null,
         entityName: trimmed(system?.name) || system?.id || 'system',
         severity: 'warning',
-        code: 'alchemyGlobalNoDiscovery',
+        ...ALCHEMY_GLOBAL_NO_DISCOVERY,
         message:
           'Global visibility reveals alchemy recipes only through discovery by brewing or a GM grant, but "Learn a recipe when its ingredients are matched" is off; no player will see a recipe in their Known list unless a GM grants it.',
         nav: { view: 'system-overview' },

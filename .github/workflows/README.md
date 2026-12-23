@@ -39,6 +39,15 @@ File: `.github/workflows/beta.yml`
 
 Trigger: push to `main`.
 
+Beta is the only workflow that runs the unit suite after a merge to `main`.
+`ci.yml` runs on pull requests and on pushes to `release` and the hotfix lines, not on a push to `main`, so a merge runs the suite once rather than twice.
+Lint and the merge-base ratchets therefore do not run on `main`: every pull request merges up to date, and a regression a forward-port merge brings in surfaces on the next pull request's `lint`.
+No Playwright browser cache is lost with that trigger: Beta's smoke test, through `foundry-integration.yml`, and `release.yml` save it under the same key `ci.yml` restores.
+Beta's unit shards restore the Chromium cache with the step `ci.yml`'s shards use, under the same key and path, and install Chromium only on a miss, through the same bounded two-attempt install.
+They also save the Svelte compile cache under the key shape `ci.yml`'s shards restore, so a pull request starts from the entries the last merge to `main` compiled.
+Its concurrency group never cancels a run in progress.
+GitHub keeps the running beta and one pending run, replacing an older pending run with the newest, so merges that land mid-run collapse into one beta.
+
 `main` is the prerelease line, so `semantic-release` computes a `-beta.N` version for the pushed commit.
 The `-beta.N` suffix is a **privacy mechanism, not a `!` breaking-change scheme**: because a stable version does not compare as newer than its own prereleases under Foundry's version check, publishing the eventual public `v1.5.0` never offers an update to a client sitting on `1.5.0-beta.N` — the **Version scheme** requirement.
 Do not "clean up" the preid into anything Foundry orders above its GA, or the whole private cohort is offered the public build on its next update check.
@@ -253,6 +262,7 @@ A change landing on the release line must be self-contained ON THAT LINE.
 Being byte-identical to its counterpart on the prerelease line is not sufficient, because a file can be internally valid there and still depend on other content the release line does not carry.
 
 The gate that catches this is `scripts/validate-agent-bindings.mjs`, which resolves every backticked repository path in the agent skills and in the root documents, this file included, and fails when one does not exist.
+The `lint` job in `ci.yml` runs it as its first step after setting up Node, ahead of the install, so a failing lint step cannot hide a bindings failure.
 A paragraph copied verbatim from the prerelease line can therefore cite a path that arrived with later work and is absent from the release line, and the copy is refused even though its own text was reviewed and merged.
 
 Prefer prose that cites nothing, or cite only paths you have confirmed exist on the release line.
@@ -352,10 +362,27 @@ Automatic calls publish only a newly-minted tag and never overwrite an existing 
 Note that `isNewerVersion('1.3.0', '1.3.0-rc.85') === false`, so the first public `v1.3.0` is not offered to any client still installed from a legacy `-rc.N` prerelease — that is expected, and those clients rejoin the public line through Foundry's manifest-rewrite offer.
 For the same reason, **do not delete the 179 existing `v*-rc.*` prereleases**: each one's assets bake `releases/download/v<ver>/module.json`, so deleting a prerelease 404s every client installed from it.
 
+## Screenshot evidence gate
+
+Job: `check-screenshots`, one required check that runs in one of two workflows.
+
+- On `opened`, `synchronize` and `reopened` it is the final job of `.github/workflows/pr-screenshots.yml`.
+It needs every producer stage and runs whatever they concluded, in a cancelled run too, so it decides once the capture has concluded and no runner waits while frames render.
+The producer's `warm-foundry` stage runs only when the Foundry archive cache is cold.
+The render shards and the chrome verification run after a warm-up that succeeded or was skipped, never after one that failed or was cancelled, and a skipped warm-up does not count against the producer's result.
+It runs for every pull request, forks included, and decides on the body alone where the capture could not run or selected nothing.
+- On `edited` it runs in `.github/workflows/pr-screenshots-edit.yml`, a workflow that listens for `edited` alone, so a code push never posts a skipped, and therefore passing, `check-screenshots` beside the one awaiting its capture.
+That job awaits the `pr-screenshots.yml` run for the same head with `--await-capture`, so a body edit during a capture neither cancels the capture nor decides on a body the capture has yet to write.
+Its 110-minute ceiling stays above the gate's own wait, which covers the producer's summed stage timeouts; `tests/ci-workflow-semantics.test.js` pins both.
+It diagnoses a failed or cancelled `pr-screenshots.yml` run from that run's jobs, leaving out its own `check-screenshots` job, so a run that is red only because its gate failed is judged on what it published rather than reported as `capture-run-failed`.
+
+[CI behavior](../../CONTRIBUTING.md#ci-behavior) in `CONTRIBUTING.md` describes what evidence passes and the code each failure names.
+
 ## Screenshot publishing infrastructure
 
 `npm run screenshots:ui:publish` uploads UI-PR screenshots to S3 under `pr-screenshots/<pr-number>/` and embeds the public object URLs in the PR body.
 Publishing now runs only locally (via the AWS default provider chain) — the workflow that published from CI has been removed; `pr-screenshots-cleanup.yml` still deletes the objects afterwards and authenticates via GitHub OIDC.
+The cleanup pins `aws-actions/configure-aws-credentials` to the same full commit SHA as every other use in this repository.
 That cleanup uses a **dedicated, least-privilege IAM role** — deliberately separate from the module-release role, so a screenshot workflow can never write or overwrite real release artifacts.
 
 Repository variables (role ARNs and bucket names are not secrets):
@@ -394,7 +421,8 @@ Repository variables (role ARNs and bucket names are not secrets):
 
 Do not use `token.actions.githubusercontent.com:job_workflow_ref` for this job.
 GitHub emits that claim for reusable workflow jobs, while the screenshot cleanup workflow here is a normal repository workflow.
-The cleanup workflow uses `pull_request_target`, so its default `sub` is the pull-request subject (`repo:mistersilver-uk/fabricate:pull_request`) rather than the branch subject.
+The cleanup workflow runs on `pull_request` closed, so its default `sub` is the pull-request subject (`repo:mistersilver-uk/fabricate:pull_request`) rather than the branch subject.
+Its manual `workflow_dispatch` run, for a closed PR whose close-time run did not complete, carries the branch subject, so dispatch it from `main`.
 
 **IAM role permission policy** (`PublishPrScreenshots`) — `pr-screenshots/*` only, including delete for cleanup:
 

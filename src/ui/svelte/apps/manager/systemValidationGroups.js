@@ -63,17 +63,17 @@ const KIND_LABELS = {
   other: ['GroupOther', 'Other'],
 };
 
-// Per-kind deep-link verbs, as full keys. The `system` kind is the overview itself, so it has none.
+// Per-kind deep-link verbs, as full keys and their English. The `system` kind is the overview itself, so it has none.
 const KIND_LINK_LABELS = {
-  counter: 'FABRICATE.Admin.Manager.SystemOverview.LinkCounter',
-  action: 'FABRICATE.Admin.Manager.SystemOverview.LinkAction',
-  sessions: 'FABRICATE.Admin.Manager.SystemOverview.LinkSessions',
-  statusesAndAdjustments: 'FABRICATE.Admin.Manager.SystemOverview.LinkSessions',
-  recipe: 'FABRICATE.Admin.Manager.SystemOverview.LinkRecipe',
-  environment: 'FABRICATE.Admin.Manager.SystemOverview.LinkEnvironment',
-  task: 'FABRICATE.Admin.Manager.SystemOverview.LinkTask',
-  event: 'FABRICATE.Admin.Manager.SystemOverview.LinkEvent',
-  salvage: 'FABRICATE.Admin.Manager.SystemOverview.LinkSalvage',
+  counter: ['FABRICATE.Admin.Manager.SystemOverview.LinkCounter', 'Open counter'],
+  action: ['FABRICATE.Admin.Manager.SystemOverview.LinkAction', 'Open action'],
+  sessions: ['FABRICATE.Admin.Manager.SystemOverview.LinkSessions', 'Open sessions'],
+  statusesAndAdjustments: ['FABRICATE.Admin.Manager.SystemOverview.LinkSessions', 'Open sessions'],
+  recipe: ['FABRICATE.Admin.Manager.SystemOverview.LinkRecipe', 'Open recipe'],
+  environment: ['FABRICATE.Admin.Manager.SystemOverview.LinkEnvironment', 'Open environment'],
+  task: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
+  event: ['FABRICATE.Admin.Manager.SystemOverview.LinkEvent', 'Open gathering event'],
+  salvage: ['FABRICATE.Admin.Manager.SystemOverview.LinkSalvage', 'Open component'],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -104,6 +104,45 @@ const ISSUE_LABELS = {
   missingTaughtRecipe: [
     'IssueMissingTaughtRecipe',
     'A result teaches a recipe that is no longer in this system.',
+  ],
+  RECIPE_ALL_OF_MODE: [
+    'IssueAllOfMode',
+    'An “Any one of” group offers an “All of” option, which this mode cannot use.',
+  ],
+  RECIPE_ALL_OF_ESSENCE_PART: [
+    'IssueAllOfEssencePart',
+    'An “All of” option holds an essence part.',
+  ],
+  RECIPE_ALL_OF_NESTED_PART: [
+    'IssueAllOfNestedPart',
+    'An “All of” option holds a part that nests other options.',
+  ],
+  allOfPartEmpty: [
+    'IssueAllOfPartEmpty',
+    'An “All of” option has a requirement with nothing chosen.',
+  ],
+  allOfPartRepeated: ['IssueAllOfPartRepeated', 'An “All of” option lists one requirement twice.'],
+  resultAllOfPartEmpty: [
+    'IssueResultAllOfPartEmpty',
+    'A choice of rewards has an “All of” option with nothing chosen in a row.',
+  ],
+  resultAllOfTooFew: [
+    'IssueResultAllOfTooFew',
+    'A choice of rewards has an “All of” option of fewer than two results.',
+  ],
+  allOfTooLong: ['IssueAllOfTooLong', 'An “All of” option holds more than four requirements.'],
+  allOfTooFew: ['IssueAllOfTooFew', 'An “All of” option holds fewer than two requirements.'],
+  resultAllOfPartRepeated: [
+    'IssueResultAllOfPartRepeated',
+    'A choice of rewards has an “All of” option that lists one result twice.',
+  ],
+  resultAllOfTooLong: [
+    'IssueResultAllOfTooLong',
+    'A choice of rewards has an “All of” option of more than four results.',
+  ],
+  RECIPE_RESULT_ALL_OF_MODE: [
+    'IssueResultAllOfMode',
+    'A choice of rewards offers an “All of” option, which this mode cannot use.',
   ],
   choiceGroupInProgressive: [
     'IssueChoiceGroupInProgressive',
@@ -250,7 +289,7 @@ function issueRow(issue, id, system, text) {
   if (canDeepLink(issue)) {
     row.target = group;
     row.recordId = id;
-    row.viewLabel = KIND_LINK_LABELS[group];
+    row.viewLabel = text(...KIND_LINK_LABELS[group]);
   }
   return row;
 }

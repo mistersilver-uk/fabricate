@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
-import { createManagerQueries } from '../helpers/manager/managerQueries.js';
+import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createToolsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
+import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
+import { pagerPage, pagerRange } from '../helpers/manager/managerLocalization.js';
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -17,10 +19,12 @@ import {
 import {
   labCaseSelector,
   managerComponents,
+  managerLocalizer,
   settleBetweenTests,
   settleRouteExit,
   titledIconButtons,
   assertNoTitledIconButton,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
@@ -31,6 +35,12 @@ let target;
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
 const { navButton } = queries;
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const TOOLS = 'FABRICATE.Admin.Manager.Tools';
+const NAV = 'FABRICATE.Admin.Manager.Nav';
+const RESULT_COUNT = `${TOOLS}.ResultCountScoped`;
+const toolsCopy = (...keys) => keys.map((key) => rendered(`${TOOLS}.${key}`));
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerToolsCases() {
@@ -69,26 +79,19 @@ export function registerToolsCases() {
     const authorityChanges = [];
     const edits = [];
     const enabledChanges = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(ToolsBrowserViewComponent, {
-      target,
-      props: {
-        tools: [toolRouteFixture],
-        managedItemOptions: [{ id: 'c1', name: 'Iron Ore' }],
-        onSelectTool: (id) => selections.push(id),
-        onSetBreakageAuthority: (authority) => {
-          authorityChanges.push(authority);
-        },
-        onEditTool: (id) => {
-          edits.push(id);
-        },
-        onToggleToolEnabled: (id, enabled) => {
-          enabledChanges.push([id, enabled]);
-        },
+    mountToolsBrowser({
+      tools: [toolRouteFixture],
+      onSelectTool: (id) => selections.push(id),
+      onSetBreakageAuthority: (authority) => {
+        authorityChanges.push(authority);
+      },
+      onEditTool: (id) => {
+        edits.push(id);
+      },
+      onToggleToolEnabled: (id, enabled) => {
+        enabledChanges.push([id, enabled]);
       },
     });
-    flushSync();
 
     // Three bands and a list. The `create` band is absent.
     assert.deepEqual(
@@ -133,9 +136,10 @@ export function registerToolsCases() {
       target.querySelector('[data-manager-tools-search] .manager-chip') === null,
       'the bare search control does not disguise the result count as a chip'
     );
-    assert.match(
+    const one = String([toolRouteFixture].length);
+    assert.equal(
       target.querySelector('[data-tool-result-count]').textContent,
-      /1 shown .* 1 of 1 in this system/
+      rendered(RESULT_COUNT, { shown: one, member: one, world: one })
     );
     // THE THREE MEMBERSHIP SEGMENTS, which are the only route on this screen to a world Tool
     // this system has no rules for.
@@ -430,12 +434,13 @@ export function registerToolsCases() {
       },
     });
     flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    navButton('Tool Rules').click();
-    await tick();
-    flushSync();
+    const openRail = async (id) => {
+      target.querySelector(`#${id}`).click();
+      await tick();
+      flushSync();
+    };
+    await openRail('manager-nav-gathering');
+    await openRail('manager-nav-tool-rules');
     return calls;
   }
 
@@ -455,6 +460,7 @@ export function registerToolsCases() {
   }
 
   it('wires Tool library selection to the shell inspector without restoring an inline editor', async () => {
+    useKeyedCopy();
     const calls = await mountToolRoute();
 
     // The title band renders on this route.
@@ -478,12 +484,11 @@ export function registerToolsCases() {
       // group holding Recipes and Settings with Tool Rules a sibling outside it. The rail is the
       // navigation a GM clicks, and the editor's own trail has no such crumb, so the two Tool
       // screens agree with each other.
-      ['Crafting Systems', 'Alchemy', 'Tool Rules']
+      [rendered(`${NAV}.Systems`), 'Alchemy', rendered(`${NAV}.ToolRules`)]
     );
-    assert.equal(contextHeader.querySelector('.manager-title').textContent, 'Tool Studio');
-    assert.match(
-      contextHeader.querySelector('.manager-subtitle').textContent,
-      /Tools that recipes can require/
+    assert.deepEqual(
+      ['.manager-title', '.manager-subtitle'].map((node) => contextHeader.querySelector(node).textContent),
+      toolsCopy('LibraryTitle', 'LibrarySubtitle')
     );
     const rail = target.querySelector('.manager-rail');
     assert.equal(
@@ -505,7 +510,7 @@ export function registerToolsCases() {
       target.querySelector('.manager-body').classList.contains('is-rail-collapsed'),
       'the Tool library can collapse the shared rail'
     );
-    assert.equal(railToggle().getAttribute('aria-label'), 'Expand navigation rail');
+    assert.equal(railToggle().getAttribute('aria-label'), rendered(`${NAV}.ExpandRail`));
     railToggle().click();
     await tick();
     flushSync();
@@ -574,6 +579,7 @@ export function registerToolsCases() {
    * @returns {void}
    */
   function mountToolsBrowser(props) {
+    useKeyedCopy();
     target = document.createElement('div');
     // The application root the sort's panel portals into, as the manager window is in production.
     target.className = 'fabricate-manager';
@@ -585,6 +591,7 @@ export function registerToolsCases() {
         systemId: 'sys-forge',
         ...props,
       },
+      context: managerLocalizer(),
     });
     flushSync();
   }
@@ -603,9 +610,10 @@ export function registerToolsCases() {
   const assertResultCountMatchesRows = (why) => {
     const summary = target.querySelector('[data-tool-result-count]')?.textContent ?? '';
     const drawn = target.querySelectorAll('.manager-tools-row').length;
-    assert.equal(
-      Number(/^(\d+) shown/.exec(summary)?.[1]),
-      drawn,
+    const [count] = localizedIn(summary);
+    assert.deepEqual(
+      [count?.key, count?.data.shown],
+      [RESULT_COUNT, String(drawn)],
       `${why}: the result summary reads "${summary}" over ${drawn} drawn row(s)`
     );
   };
@@ -716,13 +724,13 @@ export function registerToolsCases() {
       ]),
     });
     const SORT = '[data-tool-sort-key]';
-    assert.equal(assertSelectHasResolvedName(target, SORT), 'Sort by');
+    assert.equal(assertSelectHasResolvedName(target, SORT), rendered(`${TOOLS}.SortBy`));
     assert.equal(target.querySelector(SORT).dataset.selectSize, 'inline');
     assert.ok(
       !openSelectPanel(target, SORT).classList.contains('fabricate-select-popover-ticked'),
       'two unrelated keys, so the list draws no tick column'
     );
-    assert.deepEqual(selectOptionLabels(target, SORT), ['Name', 'In this system']);
+    assert.deepEqual(selectOptionLabels(target, SORT), toolsCopy('SortName', 'FilterInSystemShort'));
     closeSelectPanel(target, SORT);
 
     target.querySelector('[data-tool-membership-option="all"] input').click();
@@ -810,7 +818,10 @@ export function registerToolsCases() {
     const browseWorld = target.querySelector('[data-tool-empty-browse-world]');
     assert.ok(Boolean(browseWorld), 'the zero state offers its near route into the world Tools');
     assert.equal(browseWorld.dataset.toolEmptyBrowseWorld, '3');
-    assert.match(browseWorld.textContent, /Show the 3 world Tools you can add/);
+    assert.equal(
+      browseWorld.textContent.trim(),
+      rendered(`${TOOLS}.EmptyBrowseWorld`, { count: String(THREE_WORLD_TOOLS.length) })
+    );
     assertResultCountMatchesRows('before the zero state button is pressed');
 
     browseWorld.click();
@@ -860,7 +871,7 @@ export function registerToolsCases() {
       [...target.querySelectorAll('[data-tool-membership-option] .manager-segment-label')].map(
         (label) => label.textContent.trim()
       ),
-      ['In this system', 'All world tools', 'Overriding'],
+      toolsCopy('FilterInSystem', 'FilterAllWorld', 'FilterOverriding'),
       'the three cohort segments name themselves without their tallies'
     );
     assert.deepEqual(
@@ -928,11 +939,8 @@ export function registerToolsCases() {
       'twelve world Tools over eight rows a page is two pages, so the bar must RENDER — ' +
         'asserting only its absence at three rows is satisfied by never rendering the slot'
     );
-    assert.equal(
-      bar.querySelector('[data-pagination-summary]').textContent.trim(),
-      'Showing 1–8 of 12'
-    );
-    assert.equal(bar.querySelector('[data-pagination-page]').textContent.trim(), 'Page 1 of 2');
+    const read = (part) => bar.querySelector(`[data-pagination-${part}]`).textContent.trim();
+    assert.deepEqual([read('summary'), read('page')], [pagerRange(1, 8, 12), pagerPage(1, 2)]);
     assertResultCountMatchesRows('on page one of a widened ghost-only cohort');
 
     // AND PAGE TWO IS REACHABLE, which is the half a rendered-but-inert bar would fail. The
@@ -1130,6 +1138,9 @@ export function registerToolsCases() {
   });
 
   it('projects configured Tool values into the compact library inspector', async () => {
+    useKeyedCopy();
+    const maxUses = 5;
+    const expression = '@prof';
     await mountToolRoute({
       storeOptions: {
         gatheringLibraryTools: [
@@ -1137,9 +1148,9 @@ export function registerToolsCases() {
             ...toolRouteFixture,
             label: "Smith's Hammer",
             description: 'A well-balanced forge hammer.',
-            breakage: { mode: 'limitedUses', maxUses: 5 },
+            breakage: { mode: 'limitedUses', maxUses },
             prerequisites: { enabled: true, ids: ['smith'], gateMode: 'usability' },
-            bonus: { enabled: true, expression: '@prof' },
+            bonus: { enabled: true, expression },
           },
         ],
         selectedSystemOverrides: {
@@ -1163,22 +1174,17 @@ export function registerToolsCases() {
     // One group heading, not four. A per-row kicker such as `BREAKAGE` over a row already reading
     // `5 uses` in bold would make the assertions match the heading and the value together. The
     // heading the panel needs is the one naming the whole group, asserted separately below.
-    assert.match(
-      inspector.querySelector('[data-tool-inspector-rule="breakage"]').textContent,
-      /5 uses/
-    );
-    assert.match(
-      inspector.querySelector('[data-tool-inspector-rule="on-break"]').textContent,
-      /destroy the item/i
-    );
-    assert.match(
-      inspector.querySelector('[data-tool-inspector-rule="prerequisites"]').textContent,
-      /1 prerequisite/
-    );
-    assert.match(
-      inspector.querySelector('[data-tool-inspector-rule="bonus"]').textContent,
-      /Adds @prof/
-    );
+    const EDITOR = `${TOOLS}.Editor`;
+    const destroy = rendered(`${EDITOR}.PreviewOnBreakActionDestroy`);
+    for (const [rule, title] of [
+      ['breakage', rendered(`${TOOLS}.SummaryUseCount`, { count: String(maxUses) })],
+      ['on-break', rendered(`${EDITOR}.PreviewOnBreakValue`, { action: destroy })],
+      ['prerequisites', rendered(`${EDITOR}.PrerequisiteOne`, { count: '1' })],
+      ['bonus', rendered(`${EDITOR}.PreviewBonusValue`, { expression })],
+    ]) {
+      const fact = inspector.querySelector(`:scope [data-tool-inspector-rule="${rule}"] strong`);
+      assert.equal(fact.textContent, title, rule);
+    }
     // Two regions, each with one heading. Each is a rail
     // section named by its heading.
     assert.deepEqual(
@@ -1187,7 +1193,7 @@ export function registerToolsCases() {
           .querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)
           ?.textContent.trim()
       ),
-      ['Effective rules here', 'Inheritance'],
+      toolsCopy('InspectorEffectiveRules', 'InspectorInheritance'),
       'one heading names the resolved rules, a second names where each of them came from'
     );
     const inheritance = inspector.querySelector('[data-tool-inspector-inheritance]');
@@ -1406,7 +1412,7 @@ export function registerToolsCases() {
       await tick();
       flushSync();
       return [...document.querySelectorAll(items)].map((item) =>
-        item.getAttribute('data-recipe-add')
+        item.getAttribute('data-menu-item')
       );
     };
     assert.deepEqual(
@@ -1559,11 +1565,9 @@ export function registerToolsCases() {
         'tool-edit',
         'a refused save keeps the GM on the editor'
       );
-      assert.ok(
-        target
-          .querySelector('[role="tab"][aria-selected="true"]')
-          .textContent.trim()
-          .startsWith('Validation'),
+      assert.equal(
+        target.querySelector('[role="tab"][aria-selected="true"]').id,
+        'tool-tab-validation',
         'and the Validation tab is selected'
       );
       assert.equal(warnings.length, 1, 'and the save-blocked warning is raised once');
@@ -1601,16 +1605,14 @@ export function registerToolsCases() {
   });
 
   it('keeps failed Save mounted and opens the recipe-style Validation surface', async () => {
+    useKeyedCopy();
     const calls = await mountToolRoute({
       storeOptions: {
         saveToolDraftResult: false,
-        saveFailureValidation: { valid: false, errors: ['Item source is required'] },
       },
     });
     await openFixtureToolEditor(calls);
-    const input = target.querySelector('[data-tool-label]');
-    input.value = 'Changed';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setInputValue(target.querySelector('[data-tool-label]'), 'Changed');
     await tick();
     target.querySelector('[data-tool-editor-save]').click();
     await Promise.resolve();
@@ -1618,18 +1620,12 @@ export function registerToolsCases() {
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'tool-edit');
-    assert.equal(
-      target
-        .querySelector('[role="tab"][aria-selected="true"]')
-        .textContent.trim()
-        .startsWith('Validation'),
-      true
-    );
+    assert.equal(target.querySelector('[role="tab"][aria-selected="true"]').id, 'tool-tab-validation');
     // THE IDENTITY FAILURE IS A ROUTED NOTICE.
     assert.ok(!target.querySelector('[data-tool-validation-check="source"]'), 'no identity check');
-    assert.match(
-      target.querySelector('[data-tool-identity-notice]').textContent,
-      /Its identity is set on the world Tool, not here/
+    assert.equal(
+      target.querySelector(':scope [data-tool-identity-notice] .manager-callout-text').textContent,
+      rendered(`${TOOLS}.Editor.IdentityMissing`)
     );
     assert.equal(
       target.querySelector('[data-editor-validation-count="blocking"]').textContent,

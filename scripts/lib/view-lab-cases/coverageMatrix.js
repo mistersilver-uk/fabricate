@@ -134,18 +134,14 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-crafting-recipe-tiers',
     label: 'Manager — Checks crafting recipe tiers',
-    // Beyond the smoke: every simple check in the fixture world authors no recipe tier, so the list is unphotographed.
+    // Beyond the smoke: the walk never opens the recipe-tier list, so it is unphotographed there.
     reaches: 'beyond',
     smokeLabels: [],
-    // The recipe-tier list's row treatment: two authored tiers rendered as sortable list rows.
+    // The recipe-tier list's row treatment: the fixture's two authored tiers rendered as sortable list rows.
     query: {},
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
-      { selector: '[data-add-tier]' },
-      { selector: '[data-add-tier]' },
-      { selector: ':nth-match([data-tier-name], 1)', fill: 'Apprentice work' },
-      { selector: ':nth-match([data-tier-name], 2)', fill: 'Masterwork' },
       { selector: '[data-tier-row]', scroll: true },
     ],
     expectView: 'checks-crafting',
@@ -169,10 +165,6 @@ export const CASES = Object.freeze([
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-crafting' },
-      { selector: '[data-add-tier]' },
-      { selector: '[data-add-tier]' },
-      { selector: ':nth-match([data-tier-name], 1)', fill: 'Apprentice work' },
-      { selector: ':nth-match([data-tier-name], 2)', fill: 'Masterwork' },
       { selector: '[data-tier-row]', scroll: true },
     ],
     expectView: 'checks-crafting',
@@ -617,6 +609,47 @@ export const CASES = Object.freeze([
     ],
     position: { width: 1024, height: 640 },
     kinds: ['player', 'extension', 'responsive'],
+    sourceMatches: PLAYER_EXTENSION_SOURCES,
+  }),
+  playerCase({
+    id: 'player-test-companion-badge',
+    label:
+      'Player app — TEST companion tab with a runtime work-count badge, on the open tab so its pip shows on the active tile',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerProviderBadge: '1' },
+    steps: [],
+    expectSelector: '[data-player-nav-badge="ext:downtime:projects"]',
+    expectAttributes: [
+      // The badge is a described image, never part of the tab's name.
+      { selector: '[data-player-nav-badge="ext:downtime:projects"]', name: 'role', value: 'img' },
+      {
+        selector: '[data-player-nav-badge="ext:downtime:projects"]',
+        name: 'aria-label',
+        value: '3 need you',
+      },
+      {
+        selector: '[data-player-nav-tab="ext:downtime:projects"]',
+        name: 'aria-describedby',
+        value: 'player-nav-tooltip-ext:downtime:projects player-nav-badge-ext:downtime:projects',
+      },
+    ],
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
+    sourceMatches: [...PLAYER_EXTENSION_SOURCES, /^src\/ui\/navTabBadgeStore\.js$/],
+  }),
+  playerCase({
+    id: 'player-test-companion-owns-actor',
+    label: 'Player app — TEST companion tab that owns the character selection',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerOwnsActor: '1' },
+    steps: [],
+    // One character selector per window: the companion's, with Core's top bar gone on this tab.
+    expectSelector:
+      '.fabricate-app-shell:not(:has(.fabricate-app-topbar)) [data-player-extension-mounted="downtime"] [data-lab-character-select]',
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
     sourceMatches: PLAYER_EXTENSION_SOURCES,
   }),
   playerCase({

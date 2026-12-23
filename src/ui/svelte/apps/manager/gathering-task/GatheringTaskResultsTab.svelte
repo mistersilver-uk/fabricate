@@ -103,7 +103,7 @@
   </div>
 {/if}
 
-{#if taskResolutionMode === 'straight'}
+{#if taskResolutionMode === 'straight' || taskResolutionMode === 'simple'}
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}

@@ -43,6 +43,7 @@ const READING_KEYS = Object.freeze([
   'systemId',
   'componentId',
   'unitId',
+  'tag',
   'requested',
   'name',
   'available',
@@ -60,6 +61,7 @@ const LEDGER_ROW_KEYS = Object.freeze([
   'systemId',
   'componentId',
   'unitId',
+  'tag',
   'requested',
   'attempted',
   'consumed',
@@ -630,7 +632,7 @@ test('every reading-level and row-level string interpolates NOTHING', () => {
 
 test('the cost axes are published as symbols, and the unserved ones are not among them', () => {
   assert.ok(Object.isFrozen(POOLED_COST_TYPES));
-  assert.deepEqual(Object.keys(POOLED_COST_TYPES), ['component', 'currency', 'tool']);
+  assert.deepEqual(Object.keys(POOLED_COST_TYPES), ['component', 'currency', 'tool', 'tag']);
   for (const [name, token] of Object.entries(POOLED_COST_TYPES)) {
     assert.equal(token, name, 'each axis maps to its own token so callers never guess');
   }
@@ -642,9 +644,8 @@ test('the cost axes are published as symbols, and the unserved ones are not amon
       `${axis} must not be published as a symbol: every call that names it is refused`
     );
   }
-  // The pair is what makes the two refusals decidable — "not yet" against "you mistyped".
-  assert.ok(POOLED_UNSERVED_COST_TYPES.includes('essence'));
-  assert.ok(POOLED_UNSERVED_COST_TYPES.includes('tag'));
+  // The list is what makes the two refusals decidable — "not yet" against "you mistyped".
+  assert.deepEqual([...POOLED_UNSERVED_COST_TYPES], ['essence'], 'tag is served on both members');
   assert.ok(Object.isFrozen(POOLED_TOOL_STATES));
   assert.deepEqual(Object.keys(POOLED_TOOL_STATES), ['present', 'damaged', 'missing']);
 });
@@ -748,10 +749,11 @@ test('a resolver that THROWS answers one unresolvable address, never an escaping
   const errors = [];
   const originalError = console.error;
   console.error = (...args) => errors.push(args);
+  const failure = new Error('not synchronous');
   try {
     const thrower = {
       resolveActor: (uuid) => {
-        if (uuid === 'Compendium.pack.Actor.x.Item.y') throw new Error('not synchronous');
+        if (uuid === 'Compendium.pack.Actor.x.Item.y') throw failure;
         return uuid === 'Actor.a' ? actorA : null;
       },
     };
@@ -766,7 +768,7 @@ test('a resolver that THROWS answers one unresolvable address, never an escaping
     // Logged rather than swallowed: a resolver that throws on a WELL-FORMED address is a defect,
     // and a silent `null` would report it as an empty party.
     assert.equal(errors.length, 2, 'every throw is reported');
-    assert.match(String(errors[0][0]), /Could not resolve the pooled holdings address/);
+    assert.equal(errors[0][1], failure, 'the report carries the thrown error');
   } finally {
     console.error = originalError;
   }

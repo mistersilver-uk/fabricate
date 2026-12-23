@@ -1,20 +1,24 @@
 /**
  * The standalone specimen's wiring, which `PublishedStandalone.svelte`
  * lays out and mounts, and `tests/components/published-standalone-root-mounted.test.js` runs the
- * View Lab cases against: the twenty-two entries that state `standaloneRoot`, each mounted into a
+ * View Lab cases against: the twenty-seven entries that state `standaloneRoot`, each mounted into a
  * target by key (the switch and the card in more than one state), the `Well` in the
  * `InspectorCard`'s slot, the `Field`'s slot holding a caption, input and hint, a closed `Modal`
  * that a published `Button`, the opener, opens through `update`, a closed `Popover` and a
- * `TintSwatches` strip with Rose checked. Every
- * word is a companion's final text, so none is localized.
+ * `TintSwatches` strip with Rose checked, a `DurationField` trigger reading 6 hours, and a column
+ * of an idle `ArmedDangerButton`, a `LogList` with its first entry selected, row actions (one
+ * unavailable), an entry's own action, a sub, chips and a glyph in its ink, a `WorldClockChip` and
+ * a `FilterBar` holding a published `SearchField`. Every word is a companion's final text, so none
+ * is localized.
  */
 
-/** The fixture's three columns of target keys, top to bottom, one column to a line. */
+/** The fixture's four columns of target keys, top to bottom, one column to a line. */
 // prettier-ignore
 export const COLUMNS = Object.freeze([
-  Object.freeze(['button', 'icon-button', 'toggle', 'toggle-switch', 'toggle-card', 'card', 'field', 'search']),
+  Object.freeze(['button', 'icon-button', 'toggle', 'toggle-switch', 'toggle-card', 'card', 'field', 'search', 'duration']),
   Object.freeze(['stepper', 'segmented', 'cards', 'tabs', 'pager', 'toggle-card-off', 'checkbox', 'disclosure', 'typeahead']),
   Object.freeze(['select', 'icon-picker', 'menu', 'opener', 'modal', 'toggle-card-bare', 'toggle-card-long', 'popover', 'swatches']),
+  Object.freeze(['danger', 'log', 'clock', 'filter']),
 ]);
 
 const DIALOG = Object.freeze({
@@ -41,6 +45,19 @@ const CARDS = Object.freeze({
       'Spend MoonpetalSilverleafEmberSaltVerdigrisAlloyCatalystResidueInfusion when this stage begins',
   },
 });
+
+/** The log's row actions: a Hide, and a Delete held unavailable with its reason. */
+const LOG_ACTIONS = Object.freeze([
+  { id: 'hide', label: 'Hide entry', icon: 'fa-eye-slash', role: 'ghost' },
+  {
+    id: 'delete',
+    label: 'Delete entry',
+    icon: 'fa-trash',
+    role: 'ghost-danger',
+    disabled: true,
+    disabledReason: 'Kept while the party shares it',
+  },
+]);
 
 /** An element named `tag` in `slot`'s document, carrying `text` and `attributes`. */
 function drawn(slot, tag, text, attributes = {}) {
@@ -92,7 +109,74 @@ export function mountStandaloneSpecimen({ mount, targets }) {
   dialog
     .slot('body')
     .append(drawn(dialog.slot('body'), 'p', 'Choose the name the whole table will read.'));
+  const filter = mount('FilterBar', {
+    target: targets.filter,
+    props: { ariaLabel: 'Filter the log', children: true },
+  });
+  const filterSearch = drawn(filter.slot('children'), 'div', '');
+  filter.slot('children').append(filterSearch);
   const handles = [
+    filter,
+    mount('SearchField', {
+      target: filterSearch,
+      props: { ariaLabel: 'Find an entry', placeholder: 'Find an entry' },
+    }),
+    mount('ArmedDangerButton', {
+      target: targets.danger,
+      props: {
+        idleLabel: 'Clear the log',
+        armedLabel: 'Confirm clearing',
+        onArm: noop,
+        onDisarm: noop,
+        onConfirm: noop,
+      },
+    }),
+    mount('LogList', {
+      target: targets.log,
+      props: {
+        ariaLabel: 'Downtime log',
+        selectedKey: 'brew',
+        onOpen: noop,
+        idStem: 'lab-standalone-log',
+        rowActions: LOG_ACTIONS,
+        onRowAction: noop,
+        entries: [
+          {
+            key: 'brew',
+            text: 'Brewed a moonpetal tonic',
+            sub: 'Aldric Vane',
+            when: 'Day 3',
+            icon: 'fa-flask',
+            ink: 'success',
+            outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
+            tag: { label: 'Group', title: 'Shared by the party', icon: 'fa-users', tone: 'info' },
+            chips: [
+              { label: '50 gp', icon: 'fa-coins', tone: 'positive' },
+              { label: 'Brewing +1', tone: 'info' },
+              { label: 'Moonpetal', struck: true, struckLabel: 'declined' },
+            ],
+            details: [
+              { text: 'They chose the silver flask.' },
+              { label: 'Cost', chips: [{ label: '2 days' }, { label: '30 gp', icon: 'fa-coins' }] },
+            ],
+          },
+          {
+            key: 'rest',
+            text: 'Rested at the east quay',
+            when: 'Day 4',
+            hidden: true,
+            actions: [
+              { id: 'hide', label: 'Show entry', icon: 'fa-eye', role: 'ghost' },
+              { id: 'reopen', label: 'Reopen' },
+            ],
+          },
+        ],
+      },
+    }),
+    mount('WorldClockChip', {
+      target: targets.clock,
+      props: { label: 'Day 4', value: 'Dusk' },
+    }),
     disclosure,
     dialog,
     mount('Popover', {
@@ -247,6 +331,10 @@ export function mountStandaloneSpecimen({ mount, targets }) {
     mount('TintSwatches', {
       target: targets.swatches,
       props: { value: 'rose', ariaLabel: 'Activity colour', onChange: noop },
+    }),
+    mount('DurationField', {
+      target: targets.duration,
+      props: { value: { hours: 6 }, layout: 'popover', ariaLabel: 'Steeping time', onChange: noop },
     }),
     mount('Typeahead', {
       target: targets.typeahead,

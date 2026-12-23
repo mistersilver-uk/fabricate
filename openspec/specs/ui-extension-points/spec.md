@@ -14,7 +14,7 @@ Every premium signal it requires — the title-bar badge, the rail chip, the pad
 
 - The GM Manager's permanent World navigation contains `Parties`, `Currency` and `Downtime` always.
 - `Parties` retains its identifiers, count, availability, route-exit behavior, CRUD, membership, travel-actor validation, realm resolution, `GatheringParty` aggregate, and `fabricate.gatheringParties` persistence unchanged, and is not gated in any way.
-- Core's Downtime fallback is a read-only four-tab preview whose ids are `tracking`, `activities`, `factions`, and `settings`.
+- Core's Downtime fallback is a read-only five-tab preview whose ids are `tracking`, `activities`, `boards`, `factions`, and `settings`, in that order.
 That list is Core's own preview CONTENT, not part of the extension contract, and no part of the registry reads it.
 - Core's preview and extension registry create, read, and write no downtime record, setting, flag, actor data, reward, world-time state, party role, assignment, mirror, or reference.
 - Fabricate publishes **two** page-session API-v1 provider registries, each surviving the `init` and `ready` API rebinding: `game.fabricate.api.managerExtensions.registerWorldNavProvider(provider)` for GM Manager surfaces, and `game.fabricate.api.playerExtensions.registerPlayerNavProvider(provider)` for player-window surfaces (see §Player Navigation Extension).
@@ -46,7 +46,7 @@ Every header action carries `fabricate-button is-size-38`.
 - **A companion drives Core's own route chrome at runtime, so a drill-down does not render its identity inside the panel.**
 Re-registering per drill-down would flash Core's preview and remount the companion, so the seam restates chrome on the live mount instead, and a companion that opens an editor does not render a back/delete/save header of its own inside the panel — a visible departure from every other Manager screen — and Core's header is what changes.
 - **`setRouteChrome(chrome)` restates the live mount's chrome and never remounts it.**
-`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork and `status` for a state indicator, so a companion learns one chrome vocabulary rather than two.
+`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork, `status` or `statuses` for state indicators and `breadcrumbs` for a trail, so a companion learns one chrome vocabulary rather than two.
 Every field is optional.
 - **A chrome update REPLACES, never merges.**
 Each call states the whole runtime chrome, a field is unset by omitting it, and the whole runtime layer is unset with `null` or `{}`, which mean the same thing.
@@ -56,6 +56,15 @@ Core resolves each field through the live mount's runtime chrome, then the activ
 A trail is a PATH, so a drill-down belongs BELOW the tab it was reached through rather than in place of it: resolving this field runtime-first left a GM inside a companion's detail reading `World > Downtime > <detail>`, with the tab absent from its own trail and nothing between the route and the leaf.
 The runtime crumb SHALL be suppressed when it equals the tab crumb, so a screen that restates its registered chrome draws one crumb rather than the same word twice.
 Every other field shadows as stated above, and `title` and `subtitle` deliberately so — a detail screen owns what the header calls it.
+- **`breadcrumbs` states the whole trail below the Downtime crumb, in place of the tab crumb and its leaf**, because a drill-down reached through other screens has a path the tab crumb cannot name.
+It is runtime-only, an array of one to five crumbs `{ label, onSelect? }`, copied and frozen, and Core SHALL draw each through the Manager's own breadcrumb as every other crumb is drawn: one with `onSelect` as a control, one without as text.
+The last crumb names the screen on show and SHALL refuse an `onSelect`.
+`breadcrumb` and `breadcrumbs` are exclusive, and an update declaring both SHALL be refused, as `icon` and `image` are.
+Core SHALL run a crumb's `onSelect` only after the live mount's `onBeforeNavigate` guard allows reason `'crumb'`, only while that mount is live and the crumb is in its chrome, and contained when it throws.
+A `navigateToTab` the action makes before it returns is part of the same press and SHALL NOT ask the guard again, and every other navigation the action causes SHALL ask it as usual.
+A press made while the guard is still answering an earlier press SHALL join that press, so one action runs once, and the crumb SHALL still be in the live chrome when the answer arrives.
+When the press removes the focused crumb and leaves focus on the document body, Core SHALL move focus to the Downtime panel, and SHALL leave it where the companion put it otherwise.
+A squeezed trail SHALL shorten its long crumbs before its short ones, and a trail that fits SHALL draw every crumb at its own width.
 - **The tab crumb SHALL return the GM to that tab's own root**, through the same re-activation the rail offers for a click on the sub-item of the tab already on screen, and for the same reason: Core neither knows the level nor could restore it, because the drill-down is inside the companion's own target.
 Core SHALL render that crumb as inert rather than as a control that does nothing when the live mount registered no re-activation handler, or when there is no runtime crumb beneath it — in the second case the tab crumb names the screen the GM is already on.
 An **empty** `actions` array is a statement that this screen has no actions and does not fall back.
@@ -68,6 +77,9 @@ Validation precedes any state change, so no update is half-applied, and the refu
 Both a provider tab and a chrome update **refuse a key they do not name** rather than ignoring it, so a mistyped field fails at the call site rather than leaving the previous value on screen with nothing to explain it.
 - **Core renders runtime chrome through its own primitives, not a second set.**
 `status` renders as the Manager's one `Chip` in the same tone Core's own editors use for staged changes, defaulting to the warning tone so a one-field `{ label }` reproduces the "Unsaved" chip exactly.
+  `statuses` is a list of the same `{ label, tone?, tooltip? }` entries, each drawn as one such chip, in order, after `status` when both are given.
+  A `statuses` that is not an array, or holds an entry that is malformed, is refused like a malformed `status`, citing the entry, and an empty list draws no chip and is the same as stating none.
+  Beside more than one chip the action cluster stops at 60% of the header width, so a long list truncates its chips and wraps the buttons rather than pushing the title out.
 `icon` or `image` — mutually exclusive — renders the same medallion identity block the recipe and component editors render, at the same size and through the same classes.
 Header artwork is runtime-only and off by default, which preserves this route's plain header while letting a drill-down look like one.
 Localization stays the companion's: Core renders the strings it is given, as it already does for `title` and `subtitle`.
@@ -76,12 +88,12 @@ Core has nothing to navigate to and cannot act on it — the drill-down lives in
 It is distinguishable from a first mount because it is a different callback and no mount occurs, which is what lets a companion pop one level rather than re-initialise.
 Core's behaviour is unchanged when no handler is registered, a throwing handler is contained, and the click is deliberately not routed through the unsaved-draft route-exit confirmation, because no route is being exited and any prompt about the companion's own unsaved work belongs inside its handler.
 - **A mounted companion may refuse the navigations that would end its mount, through `onBeforeNavigate(handler)`.**
-Core consults the live mount's registered handler before moving to another of that provider's tabs, before leaving the Downtime route, and before closing the Manager window, and proceeds only when the handler does not refuse.
+Core consults the live mount's registered handler before moving to another of that provider's tabs, before leaving the Downtime route, before closing the Manager window, and before running one of the mount's own `breadcrumbs`, and proceeds only when the handler does not refuse.
 The handler may be synchronous or asynchronous, and Core awaits a returned promise, because the answer is expected to come from a dialog.
 Only an explicit `false`, or a promise resolving to `false`, vetoes: any other return, including none at all, allows, so a handler written to OBSERVE a navigation cannot trap the GM by omitting a return.
 `onBeforeNavigate` returns an idempotent unsubscribe, Core drops the handler when the mount ends, and a call from a context whose mount has ended registers nothing — the same lifecycle `onRouteReselect` already has.
 - **Core tells the guard why, and nothing else.**
-The handler receives a frozen event whose `reason` is `'tab'`, `'route'`, or `'close'`.
+The handler receives a frozen event whose `reason` is `'tab'`, `'route'`, `'close'`, or `'crumb'`.
 The destination is deliberately withheld: Core normalizes a route after the guard has answered, so a companion deciding from a destination would be deciding from a value Core may still change, and its own tab id is already on the context it closed over.
 `reason` is the one thing it cannot derive, and the distinction is real — a draft kept for the session survives a tab or route change and does not survive the window closing.
 - **The companion is asked before Core's own route-exit and window-close guards.**
@@ -122,7 +134,7 @@ A non-string or empty id can never be a runtime question, so it is refused with 
 - Mount and cleanup faults are reported and contained; partial content is cleared, the Core preview becomes the fallback for the whole surface including its rail entries, and a later registration may mount without navigating away.
 - When a provider registers, unregisters, or re-registers with a different tab set, an active tab id the new set no longer declares falls back to that set's first tab rather than leaving an empty panel.
 - The Manager rail's Downtime children render the active tab set — the provider's tabs, or Core's fallback tabs when no provider holds the surface — from one list.
-**Core's panel tab strip belongs to Core's preview and is rendered in core-fallback mode only**, so in provider mode a tab set is rendered exactly once, as rail sub-items.
+**Core draws no panel tab strip in either mode**, so a tab set is rendered exactly once, as rail sub-items.
 Core's premium padlocks and rail note advertise Core's preview and are not rendered when a provider holds the surface.
 - The Manager title bar carries a gold `PREMIUM` badge when, and only when, at least one provider is registered on any surface id, **in either registry**.
 - The signal is a claim about the companion module rather than about Core's Downtime route, so a provider claiming a surface Core does not render lights it too, and **a companion that registers only a player-window surface lights it as well**.
@@ -135,7 +147,7 @@ A listener's return value is ignored and nothing a listener does changes what th
 - Core owns the Manager shell, GM gate, World rail/route/focus state, target, and teardown.
 - The companion owns its content, localization, authorization, domain data, persistence, and created resources, and mounts only into the supplied target.
 - A companion does not patch Manager DOM or use Foundry render hooks.
-- **Core's preview tablist**, which exists in core-fallback mode only, is labelled and uses native buttons, roving tabindex, stable tab/panel IDREFs, localized accessible names, keyboard-visible tooltips, and Left/Right/Home/End focus-and-activation.
+- **Core's preview panels are named regions in core-fallback mode**: each carries a stable panel id and takes the visible `label` of its rail sub-item as its name, as the provider-mode region does.
 - **The rail's Downtime children are not a tablist in either mode.**
 They stay native `button` elements carrying `aria-current`, and they do not take `role="tab"`, `aria-selected` or `aria-controls`: the group stays rendered after the GM navigates away, so those attributes would dangle and would announce a route-changing control as an unselected tab.
 Activation routes through the unsaved-draft route-exit confirmation whenever it navigates — re-activating the tab already on screen exits no route and is covered by the re-activation requirement above — which an automatic-activation tablist would fire on every arrow keypress.
@@ -147,7 +159,7 @@ That label element exists only while the Downtime rail group is expanded, so the
 - **A provider's `label`, `accessibleName` and `tooltip` all land on the rail sub-item**, which in provider mode is the only control naming the active screen: `label` is its visible text, `accessibleName` is its `aria-label` and therefore replaces that text as its accessible name, and `tooltip` is its native tooltip, pointer-visible rather than keyboard-visible.
 A badge's `accessibleName` follows the same rule as `label`: it is final display text, rendered verbatim, and is never treated as a lang key.
 This is newly stated for the Manager registry, which has not previously carried the verbatim rule in canonical text for any field.
-`accessibleName` and `tooltip` remain required, because Core's preview strip consumes the same two fields as an accessible name and a keyboard-visible tooltip.
+`accessibleName` and `tooltip` remain required.
 - **A provider tab may declare a badge**, `{ count, accessibleName }`, where `count` is a non-negative safe integer and `accessibleName` is a non-empty localized string.
 Both are required when a badge is present, and no other key is accepted.
 - **Core renders a badge on the Manager rail sub-item through its own record-count marker**, a bare mono numeral in the row's trailing track, in provider mode only.
@@ -169,16 +181,16 @@ While it shows it takes the parent's single trailing track, and the rail's muted
 - **The parent row is named by reference, not by an `aria-label`.**
 Its `aria-labelledby` points at the row's label and at whichever trailing mark shows — the rollup or the `PREMIUM` chip — so the name is the route name followed by that mark's name, "Downtime 5 updates" or "Downtime PREMIUM", on an expanded and on a collapsed rail alike.
 The row's `title` stays a description of the premium state and is never its name.
-- **The player navigation seam is unchanged by all of the above.**
-It gains no badge, its tab contract stays permissive, and §Player Navigation Extension's "no premium signal in any state" ruling is untouched.
+- **The player navigation seam shares the badge contract and nothing else above.**
+A provider tab MAY carry a work-count badge; the player window still carries no premium signal (no padlock, teaser, upgrade offer or subscription call to action).
+Its tab contract stays permissive, and §Player Navigation Extension states how its rail draws the badge.
 - **Entering the route in provider mode scrolls the active Downtime sub-item into view**, so the route's first visible state shows the current screen's rail item rather than none of the group; it scrolls by the smallest amount that reveals it, and repeats only when the active tab changes.
 - **Focus recovery on a provider change is mode-aware.**
-When a registration, deregistration or contained fault removes the node that held focus, and focus was inside the route's panel, Core focuses whichever element names the active tab in the mode now live: the panel region in provider mode, and Core's own tab button in core-fallback.
+When a registration, deregistration or contained fault removes the node that held focus, and focus was inside the route's panel, Core focuses whichever element names the active tab in the mode now live: the panel region, in either mode.
 It is not a tab-switch behaviour and does not fire on one.
-- **The rail is locked expanded on the Downtime route in provider mode, and the lock is display-only.**
-The predicate is the route AND provider mode together, never the route alone: core-fallback keeps its tab strip, is never stranded, and keeps its collapsible rail.
+- **The rail is locked expanded on the Downtime route, in core-fallback and provider mode alike, and the lock is display-only.**
+The predicate is the route alone: Core draws no tab strip in either mode.
 The lock exists because the 56px rail hides the navigation submenu outright, which with no tab strip leaves zero reachable tab switchers and removes them from the accessibility tree as well as from the pointer.
-It flips live when a provider registers or deregisters mid-session.
 **It never writes the GM's stored `managerRailCollapsed` client preference**; Core derives the displayed collapse state instead and restores the stored state on leaving the route.
 Under the lock both rail-collapse controls render `disabled` and `aria-disabled` with an explanatory title of their own — a sidebar-wide string, not the section-scoped one the rail groups use — and every one of their state attributes reads the displayed value rather than the stored one.
 - **The companion panel is a bare box in provider mode**, and this is the Manager counterpart of the player seam's panel contract.
@@ -190,7 +202,8 @@ It stops rescuing a companion the moment that companion absorbs its own content:
 Height alone does not remove the fallback.
 A companion that intends to own its layout should own its scroller explicitly rather than infer one from its height.
 - **The panel's block size is definite at every Manager width; its inline size is not guaranteed.**
-The World Downtime route is exempt from the shared narrow-width `.manager-body` stack, and that exemption is what keeps the host a definite-height grid rather than a content-sized one, so a later responsive change must preserve it.
+The World Downtime route is exempt from the shared narrow-width `.manager-body` stack, the content-sized column every other route takes, and that exemption is what keeps the host a definite-height grid rather than a content-sized one at every width, so a later responsive change must preserve it.
+Above 680px the rail sits beside the panel; at a Manager 680px wide or narrower the route stacks its rail above the panel too, but as its own bounded grid rather than the shared stack: the rail is a strip of at most 40% of the body's height and at most 320px, scrolling within itself, so the panel takes the Manager's whole width and the larger share of its height while its block size stays definite.
 Core enforces no minimum Manager window size and makes no no-horizontal-overflow promise for this panel — explicitly unlike the player seam, whose equivalent guarantee is stated at the player window's enforced 1024x640 floor.
 Responsive behaviour inside the target is the companion's, and a companion wanting container queries declares its own container on its own root.
 - **The Manager root is a stacking context, and that reaches into the panel.**
@@ -209,7 +222,7 @@ That absolute check is what the relative ones cannot do: a token removed from al
 The exemption carries no reader-site guard, unlike the `--fab-tag-*` family's, because the readers are in the companion repository that this repository's CI does not check out; the reciprocal assertion, that every companion read resolves against this token surface, is owned by the companion's own gate.
 The set widens only by naming a new member here and in the frozen test set together, and a companion MUST NOT assume that a `--fab-*` token this list does not name is contract.
 - **Once a companion owns the scrolling, any scroll container it creates is its own keyboard responsibility**, because the panel is no longer the nearest scrollable ancestor and its focus stop no longer scrolls anything.
-- The Patreon CTA is `https://www.patreon.com/c/mistersilver`, opens `_blank`, carries `rel="noopener noreferrer"`, uses Font Awesome-only imagery, and remains usable at narrow widths and with the Manager rail collapsed.
+- The Patreon CTA is `https://www.patreon.com/8134956/join`, opens `_blank`, carries `rel="noopener noreferrer"`, uses Font Awesome-only imagery, and remains usable at narrow widths and with the Manager rail collapsed.
 - A companion declares Fabricate in `relationships.requires`, which governs dependency availability and activation rather than ordinary-module script priority.
 - A companion attempts registration during its own `init`, uses one idempotent `Hooks.once('ready', tryRegister)` fallback only when the API is absent, retains exactly one unregister handle, and treats `tryRegister` as a no-op after success.
 
@@ -250,7 +263,17 @@ The snapshot rather than the registry is what the player window renders, and it 
 The registry keys on it, Core has no player route of its own to name a surface independently, and the two are therefore always equal — including in the hook payloads, which carry both `surfaceId` and `providerId` so the payload shape matches the Manager seam's.
 - A provider is `{ apiVersion: 1, id, tabs, mount }`.
 It declares its own tabs: any ids, at least one of them, rendered in array order.
-- Core validates tab shape only — a non-empty id unique within the set, a `label`, a Font Awesome `icon`, and optional non-empty `accessibleName` and `tooltip` — and never tab membership, count or order.
+- Core validates tab shape only — a non-empty id unique within the set, a `label`, a Font Awesome `icon`, optional non-empty `accessibleName` and `tooltip`, an optional `badge`, and an optional boolean `ownsActorSelection` — and never tab membership, count or order.
+- **A provider tab MAY carry a work-count badge, under the Manager badge contract.**
+`badge` is `{ count, accessibleName }`, validated as the Manager's is, and `game.fabricate.api.playerExtensions.setPlayerNavTabBadge(surfaceId, tabId, badge)` changes it at runtime with no mount and no remount, answering `true` or `false` and throwing on a malformed badge exactly as `setWorldNavTabBadge` does.
+It resolves through the same three layers — runtime, registered, none — and a runtime badge is scoped to the registration and dropped with its provider.
+A registered badge is frozen at registration, so a companion changes a count only through `setPlayerNavTabBadge`.
+- **The player rail draws a resolved count of 1 or more and suppresses 0**, as the Manager rollup suppresses its zero.
+- **A player badge is announced as a DESCRIPTION, never as a name.**
+The badge element is the rail's own count pip on the tab's icon well and carries `role="img"` and the badge's `accessibleName`, and the rail button points `aria-describedby` at it beside any tooltip; the button's own accessible name remains the tab's `accessibleName`, or its visible label when it supplies none.
+No badge reference is present in `aria-describedby` when no badge is rendered.
+- **One character selector per window.**
+A tab that sets `ownsActorSelection: true` draws its own character selector, and while that tab is shown Core hides its Actor selection top bar; every other tab keeps the bar.
 - **Core addresses a provider tab by a composed route key `ext:<surfaceId>:<tabId>`** rather than by its bare tab id, which is what makes a collision with a Core tab id structurally impossible without Core learning a single provider id.
 The route key is what the active-tab state, the rail button's selection attribute and the window's tab query all carry.
 The provider id and every tab id match a lowercase alphanumeric-and-hyphen charset bounded in length, because that composed key is rendered into an HTML `id`, an IDREF token list, a `data-` attribute value and a query parameter.
@@ -260,13 +283,18 @@ Core renders a provider's `label` verbatim and localizes only its own tab labels
 **`icon` is a full Font Awesome class list**, rendered verbatim, and Core prefixes the family only for its own tabs.
 - **Core reads only the documented tab fields.**
 Any other field on a provider tab is ignored, so a field Core does not validate can never reach the rendered rail.
+- A companion opens Crafting on a recipe or Gathering on a task with `show('crafting', { recipeId })` or `show('gathering', { taskId })`, under `ui-crafting-app/spec.md` §Opening On A Starting Selection.
 - A player provider **adds** tabs and never replaces Core content.
 It carries no route chrome and no header actions, because the player window has no route header, breadcrumb trail or header-action group.
 - A conflicting provider on the same surface, an unsupported version, an empty or duplicated tab set, a malformed tab, an id outside the permitted shape, or an asynchronous mount fails with a deterministic error.
 - `mount({ target, tabId, context })` is synchronous and returns a cleanup function or nothing.
 `tabId` is always the provider's own bare tab id, never the route key.
-- `context` is frozen, replaced rather than mutated, and carries `{ schemaVersion, surface: 'player', surfaceId, tabId, actorId, isGM, revision, requestRemount }` and no Core store, document or component.
-`actorId` is the shared Actor selection top bar's current selection or `null`.
+- `context` is frozen, replaced rather than mutated, and carries `{ schemaVersion, surface: 'player', surfaceId, tabId, actorId, isGM, revision, requestRemount, selectActor }` and no Core store, document or component.
+`actorId` is the window's shared Actor selection or `null`, drawn by Core's top bar or, on a tab that sets `ownsActorSelection`, by the companion.
+`selectActor(id)` writes that window-wide selection, which every tab and the top bar share, and answers `true`.
+It answers `false` and changes nothing for an actor the user may not select — one the Actor selection top bar would not list for that user, read live when it is called — and for a context whose mount has ended, as the Manager's `navigateToTab` refuses a retired mount.
+The new selection reaches the companion as `actorId` through the remount below; there is no subscription and no setter on the context.
+Core re-reads the selectable list when a world actor is created or deleted, an actor's ownership changes, or a user changes, and reselects when the selected actor leaves it, so `actorId` never names an actor the user can no longer select.
 `isGM` is presentation and never an authorization gate, **and it is true for assistant GMs as well as GMs**.
 `requestRemount()` asks Core to run the current cleanup, clear the target, and call `mount` again with a fresh context whose `revision` has advanced.
 **A new context identity is produced when and only when one of those values changes**, so a republication that leaves a surface's values unchanged — opening the window, or any other companion registering, unregistering or re-registering — does not remount a live companion.
@@ -274,7 +302,7 @@ It carries no route chrome and no header actions, because the player window has 
 Unlike the Manager seam the player window has no GM gate, so every user who can open the window sees the same tabs as every other user: two players never see different rails.
 Any GM-only, owner-only or entitlement-scoped presentation happens inside the companion's own mount, and Core renders no per-user gating hook in v1.
 - **The player window carries no premium signal in any state.**
-No badge, no padlocked entry, no teaser tab, no upgrade offer and no subscription call to action, whether or not a companion is installed.
+A provider tab MAY carry a work-count badge; the player window still carries no premium signal (no padlock, teaser, upgrade offer or subscription call to action), whether or not a companion is installed.
 A companion tab exists only while its provider is registered; Core renders no placeholder for an absent companion, so a user without the companion installed sees no indication that the surface exists.
 A Core error state for a faulted surface is diagnostic, not promotional, and names no product.
 - Core calls cleanup exactly once while the target is still connected and before a tab switch, provider change, or window close removes it.
@@ -321,9 +349,9 @@ This section is the other direction of extension: a companion renders a Fabricat
 
 - **`game.fabricate.api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.**
 - `components` is a frozen list of the published names in manifest order; a name is appended, never interleaved.
-- `describe(name)` returns a frozen `{ version, props, rest, root, overlays }`, where `props` is `{ <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required: boolean, requiredWhen?: string } }`, `rest` says whether the component takes data attributes, `root` is its required ancestor root, and `overlays` says whether it opens an overlay; it returns `null` for a name that is not published.
+- `describe(name)` returns a frozen `{ version, props, rest, root, overlays }`, where `props` is `{ <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required: boolean, requiredWhen?: string } }`, `rest` says whether the component takes data attributes, `root` is its required ancestor root, and `overlays` says whether it opens an overlay; it returns `null` for a name that is not published.
 `requiredWhen` is present only where the manifest states it, and `required` is then `false`.
-- `mount(name, { target, props = {}, onFault, overlayHost })` renders a published component into `target` and returns a frozen `{ update(props), destroy(), slot(key), value(key) }`.
+- `mount(name, { target, props = {}, onFault, overlayHost })` renders a published component into `target` and returns a frozen `{ update(props), destroy(), slot(key, id), value(key) }`.
 A companion detects `value` with `typeof handle.value === 'function'`.
 Fabricate draws a published component's elements inside `target` and attaches no shadow root of its own, so they share `target`'s root node and an id reference resolves across the mount in either direction.
 The one exception is an open overlay's panel, which is drawn in its host while it is open, as Overlays states.
@@ -357,13 +385,18 @@ It exists once Fabricate's own `init` listener has run, so a companion reads it 
 
 ### The manifest and versioning
 
-- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, contains?, itemContains?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
+- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, items?, drawnWhen?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
 `requiredWhen` names another `data` key of the same entry; the key is required while that key is truthy.
 Giving an existing key `requiredWhen` is a narrowing.
 `waivedBy` lists other `data` keys of the same entry, none `required`, on a `required` `text` or `data` key, which may then be absent or `''` while every key it lists holds a non-blank string (M9), as `Chip`'s `children` lists `icon` and `ariaLabel`; `describe` does not state it and still reports the key `required`, and giving an existing key `waivedBy` is a widening.
 `waivedWhen` names another `data` key of the same entry, neither `required` nor `requiredWhen`, on a `required` `text`, `data` or `callback` key, which may then be absent, or `''` where it is not a `callback`, while that key holds exactly `true` (M9), as `SelectionCheckbox`'s `label` and `onChange` name `decorative`; registration refuses any other `waivedWhen` with `<name> "<key>" has an unknown waivedWhen "<value>"`, `describe` does not state it and still reports the key `required`, and giving an existing key `waivedWhen` is a widening.
+`refusedWhen` names another `data` key of the same entry, neither `required` nor `requiredWhen`, on a key that is neither itself, which is then refused when it is passed while that key holds exactly `true` (M23), as `RadioCardGroup`'s `activation` names `multiple`; `describe` does not state it, and giving an existing key `refusedWhen` is a narrowing, unless the key it names is new in the same change, which refuses no call accepted before.
 `contains` names a `text` key, or a `required` `data` key, of the same entry, on a `data` key whose non-blank string must contain that key's words as one whole run (M22), and whose blank or non-string value is dropped from the props so it writes no name, the `text` key then counting white space alone as empty (M9); `describe` does not state it, and giving an existing key `contains` is a narrowing.
 `itemContains` pairs member names of a `data` key's array items as `{ <member>: <other member> }`, each item's non-blank string `<member>` having to contain the words of its `<other member>`, a string or a number held as its digits, as one whole run (M22), as `SegmentedControl`'s `options` pairs `ariaLabel` with `label`; `describe` does not state it, and giving an existing key `itemContains` is a narrowing.
+`listMember` names a member, on a `required` `data` key whose value must then be a plain object holding that member as an array (M24), as `ChoiceGroup`'s `group` names `members`.
+`onlyMembers` lists the members, on a `data` key whose passed value must then be a plain object holding no other (M24), as `ChoiceGroup`'s `offer` lists `kinds` and `catalogue`.
+`keyedBy` names a member, on a `required` `data` key whose value must then be an array of plain objects, each holding that member as a non-empty string that no other item holds (M24), as `LogList`'s `entries` names `key`.
+Registration refuses any other `listMember`, `keyedBy` or `onlyMembers` with `<name> "<key>" has an unknown <member> "<value>"`, `describe` states none of them, and giving an existing key one is a narrowing.
 `restOn` is `'control'` where the component's rest keys land on a control it draws, and is otherwise absent.
 It is not part of the described shape: a companion learns that an entry reserves rest names from that entry's group, never from `describe`.
 `tooltip` is `true` on an entry whose `restOn` is `'control'` where Fabricate writes a Foundry tooltip attribute on that control in every mount, and is otherwise absent; it reserves `data-locked` beside the names `restOn` reserves, and `describe` does not state it.
@@ -401,27 +434,35 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - The published set continues with `Typeahead`.
 - The published set continues with `Popover`.
 - The published set continues with `TintSwatches`.
+- The published set continues with `PickerRow`, `KindAdder` and `RollDataExpressionInput`.
+- The published set continues with `ChoiceGroup`.
+- The published set continues with `DurationField`.
+- The published set continues with `EditorValidationSurface`.
+- The published set continues with `DataTable` and `SetPicker`.
+- The published set continues with `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState` and `Caption`, in that order.
 - A published component's contract is exactly the keys its manifest entry lists and the accepted values stated for each in this capability or in the design-system requirement for that component; `docs/api/index.md` MUST state the same.
 - A member or value of a published key that those statements do not name is private, and changing it is not a breaking change.
 - A component may declare props it does not publish: `class`, a class under another name (`EmptyState`'s `contextClass`), a deprecated alias, a prop that takes an attribute name and a prop that carries attributes (`Stepper`'s and `SearchField`'s `inputProps`) are never published, and an alternative name source (`Meter`'s `labelId`, `InfoStrip`'s `ariaLabelledBy` and `ariaLabel`, `SearchField`'s `label` and `ariaLabelledBy`, `StageBars`' `ariaLabelledBy`) is not published at version 1; publishing one later is additive.
 - A `$bindable` prop is published only as a `value` key; an element-ref bindable (`Chip`'s, `Button`'s and `IconButton`'s `element`, and `SelectionCheckbox`'s `input`) never is.
 - A prop that would draw a control (`Chip`'s `removable`, `removeLabel`, `onRemove`, `disabled` and its element-name prop `tag`) is not published at version 1; publishing one later is additive.
-- `Notice`'s `blocking` and `evidence`, and `EmptyState`'s `field` and `fill`, are not published at version 1; publishing one later is additive.
+- `Notice`'s `blocking` and `evidence`, and `EmptyState`'s `field`, are not published at version 1; publishing one later is additive.
 - `FillBar`'s track skin is not published at version 1; publishing it later is additive.
 - `FillBar`'s gapped multi-track form is not published at version 1.
-- `EmptyState`'s `compact`, `inline` and `note` were added to its entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `EmptyState`'s `compact`, `inline`, `note` and `fill` were added to its entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Chip`'s `swatch`, `tint`, `iconOnly` and `presentation` are not published at version 1; publishing one later is additive.
 - `Button`'s anchor form (the props `tag`, `href`, `rel` and the link prop `target`) is not published at version 1; publishing one later is additive.
 - `Chip`'s `emphasis`, `icon`, `mono` and `struck` and `Button`'s `size`, `icon`, `busy` and `type` were added to entries at `version` 1: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Kicker`'s `size` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"size" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Kicker`'s `for` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"for" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `ArmedDangerButton`'s `tone`, `keepLabel`, `consequence` and `field`, and `'28'` as a value of its `size`, were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, a Fabricate that predates a key refuses it with `"<key>" is not a prop of ArmedDangerButton`, which `describe` shows by leaving the key out of `props`, and one that predates the `'28'` rung accepts it and draws the button at the 34px rung, as it draws any other `size`.
 - `Chip`'s `truncate` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates it refuses it with `"truncate" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
-- `StatBox`'s `layout` and `note` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `StatBox`'s `layout`, `frame` and `note` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `trapFocus`, `initialFocus` and `footerLayout` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `icon` and `size` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `scrim` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"scrim" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `width`, a free CSS length, is not published at version 1; publishing one later is additive.
-- `StatusToggle`'s `as`, `disabled`, `unavailable`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `as`, `disabled`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `unavailable` was added to the entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"unavailable" is not a data attribute`, which `describe` shows by leaving it out of `props`.
 - `StatusToggle`'s `semantics` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `StatusToggle`'s `label` was added to the entry at `version` 1, `ariaLabel` waiving it: every mount the entry admitted before, which passed a non-blank `ariaLabel`, is still admitted and draws the same, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"label" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SelectionCheckbox`'s `wrapper`, and so its bare form, is not published at version 1, and nor is a native `name`, `value` or `title` on its input.
@@ -433,14 +474,16 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `SearchField`'s `icon` and `onChange` are not published at version 1; publishing one later is additive.
 - `Field`'s `label` and `fieldset` hosts of `as`, and a caption of its own, are not published at version 1; publishing one later is additive.
 - `IconButton`'s `tooltip` and `children`, and its `onfocus`, `onblur` and `onkeydown` handlers, are not published at version 1; publishing one later is additive.
-- `EditorTabs`' `badges`, `annotated`, `danger`, `buttonIdStem`, `panelIdStem` and `tooltipIdStem` are not published at version 1, and so neither are its marks nor a tab's name override, description or padlock; publishing one later is additive.
-- `RadioCardGroup`'s `groupName`, `cardId`, `hint` and `legendVisible` are not published at version 1, and `optionBody` is never published, being a snippet called with arguments; publishing one of the first four later is additive.
+- `EditorTabs`' `buttonIdStem`, `panelIdStem` and `tooltipIdStem` are not published at version 1, and nor is a tab's padlock; publishing one later is additive.
+- `EditorTabs`' `badges`, `annotated`, `danger` and `fill` were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `RadioCardGroup`'s `groupName` and `cardId` are not published at version 1, and `optionBody` is never published, being a snippet called with arguments; publishing one of the first two later is additive.
+- `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
-- `Pagination`'s `showPageSize`, `multiPageOnly` and `edge` are not published at version 1; publishing one later is additive.
+- `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
 - `IconPicker`'s `disabled` and `bounds` are not published at version 1; publishing one later is additive.
 Its `triggerClass` and `triggerStyle` are never published, being a class and a style under other names, and nor are `onTriggerContextMenu` and `onTriggerKeydown`, which are called with an event.
-- `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1, and nor is an item's `tone`; publishing one later is additive.
+- `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1; publishing one later is additive.
 Its `open` is not published at version 1, and publishing it later as a `value` key is additive.
 Its `triggerClass`, `menuClass` and `triggerProps` are never published, being classes and attributes under other names, and nor is `trigger`, a snippet called with arguments.
 - `Modal`'s `onSubmit` and `width` are not published at version 1; publishing one later is additive.
@@ -448,7 +491,7 @@ A `<form>` Fabricate drew around both slots would make an untyped button the com
 Its `dialogProps` is never published, being attributes under another name, and nor is `initialFocusSelector`, being a selector.
 - `ListRow`'s `inset` and `bodyBasis`, and its `children` snippet, are not published at version 1; publishing one later is additive.
 Its `openProps` and `nameClass` are never published, being attributes and a class under other names.
-- `Select`'s `label`, `hint`, `error`, `ariaLabelledBy`, `ariaDescribedBy`, `id`, `name`, `showTick`, `minWidth`, `maxWidth`, `triggerProps`, `triggerTitle`, `readonly`, `disabled`, `invalid`, `mono` and `icon` are not published at version 1, and nor is its rest, which lands only on the root of the labelled form those first three draw; publishing one later is additive.
+- `Select`'s `label`, `hint`, `error`, `ariaLabelledBy`, `ariaDescribedBy`, `id`, `name`, `showTick`, `minWidth`, `maxWidth`, `triggerProps`, `triggerTitle`, `readonly`, `disabled` and `mono` are not published at version 1, and nor is its rest, which lands only on the root of the labelled form those first three draw; publishing one later is additive.
 - `FillBar`'s `shares` was added to its entry at `version` 1 as `{ weight, tone? }`: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"shares" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `FillBar`'s `tone`, and so a `shares` entry's and a `Meter` segment's, took the ten tag names `ember`, `butter`, `peach`, `verdant`, `mist`, `azure`, `lavender`, `rose`, `bone` and `slate` at `version` 1: a widened value set is additive, so the entry's `version` did not change, and a Fabricate that predates them draws each `neutral` and refuses nothing, which `describe` cannot show.
 - `Avatar`'s `icon`, its rungs `28` and `30`, and `Medallion`'s rungs `24`, `28`, `32`, `34`, `36` and `44` were added at `version` 1: an added optional key or accepted value is additive, so neither entry's `version` changed.
@@ -467,18 +510,23 @@ A Fabricate that predates the `Medallion` values draws the tile as unset, one th
 - `Medallion`'s `ink` took `accent` and its `text` was added to its entry at `version` 1: an added optional key or accepted value is additive, so the entry's `version` did not change.
 A Fabricate that predates `text` refuses it with `"text" is not a prop of Medallion`, which `describe` shows by leaving the key out of `props`.
 A Fabricate that predates the `ink` value `accent` draws the tile as unset and refuses nothing.
-- `ListRow`'s `markSize`, `density`, `layout`, `truncateName` and `detailAlign` were added to its entry at `version` 1 as `data` keys, with the mark rungs `28` and `34`: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a value outside each key's set draws its default, so adding a value later is additive too.
+- `ListRow`'s `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame` were added to its entry at `version` 1 as `data` keys, with the mark rungs `28` and `34`: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a value outside each key's set draws its default, so adding a value later is additive too.
 - `ListRow`'s `current` and `busy` were added to its entry at `version` 1 as `data` keys, and its `selected` draws the face without `onOpen`: an added optional key is additive, a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, and one that predates them draws no face for a `selected` without `onOpen` and refuses nothing for it.
 - `ListRow`'s `tone` took `'accent'` at `version` 1: a widened value set is additive, so the entry's `version` did not change, and a Fabricate that predates it draws the neutral row and refuses nothing, which `describe` cannot show.
   Its `trailing` holds one or more controls with no new key, so that changes no `version` either.
 - `Button`'s `size` took `'24'` and `'26'`, and `IconButton`'s `size` took `'20'` and `'22'`, at `version` 1: a widened value set is additive, so neither entry's `version` changed, and a Fabricate that predates a rung draws the default rung for it and refuses nothing, which `describe` cannot show.
+- `Button`'s `unavailable` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"unavailable" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Button`'s `ariaLabel`, `tooltip` and `pressed`, its `role` value `info`, and `Stepper`'s `decrementTooltip` and `incrementTooltip` were added at `version` 1: an added optional key or value is additive, so neither entry's `version` changed; a Fabricate that predates a key refuses it, with `"<key>" is not a data attribute` on `Button` and `"<key>" is not a prop of Stepper`, which `describe` shows by leaving the key out of `props`, and one that predates `info` draws `neutral` and refuses nothing.
 - `Button`'s and `IconButton`'s `description` was added to each entry at `version` 1 as a `data` key: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates it refuses it with `"description" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 `Button`'s component declares and writes its `aria-describedby` key itself, the companion's ids first and the description's after them, and writes no other `aria` key.
-- `Pagination`'s `landmarks` and `perPageAriaLabel` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of Pagination`, which `describe` shows by leaving the key out of `props`; a `landmarks` outside its two values draws `'both'`, so adding a value later is additive too.
-- `InspectorCard`'s `tone`, `title`, `note`, `leading` and `trailing` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
+- `Pagination`'s `landmarks`, `ruled` and `perPageAriaLabel` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of Pagination`, which `describe` shows by leaving the key out of `props`; a `landmarks` outside its two values draws `'both'`, so adding a value later is additive too.
+- `Pagination`'s `edge` and `showPage`, and `LogList`'s `layout`, were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so no entry's `version` changed.
+  A Fabricate that predates `edge` or `showPage` refuses it with `"<key>" is not a prop of Pagination`, and one that predates `layout` refuses it with `"layout" is not a data attribute`, which `describe` shows by leaving each key out of `props`.
+  A `layout` outside its two values draws `'cards'`, so adding a value later is additive too.
+- `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `chips`, `ariaLabel`, `fill`, `footer`, `flush` and `divided` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
 - `Callout`'s `actionsPlacement` and `Notice`'s `assertive` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; an `actionsPlacement` outside its two values draws `'inline'`, and an `assertive` that is not `true`, or at a tone other than `danger`, draws the polite status.
 - `StageBars`' `track` and a stage's `shares` were added at `version` 1, `track` as a `data` key and `shares` as a member of each item of `stages`: an added optional key or member is additive, so the entry's `version` did not change; a Fabricate that predates `track` refuses it with `"track" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `shares` draws each stage in its state's paint and refuses nothing, which `describe` cannot show.
+- `LinkField`'s `actions` and `onAction` were added to its entry at `version` 1 as a `data` key and a callback: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of LinkField`, which `describe` shows by leaving the key out of `props`.
 - `FillBar`'s `neutralBand` was added to its entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"neutralBand" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - A `StageBars` stage's `title` was added at `version` 1 as a member of each item of `stages`: an added optional member is additive, so the entry's `version` did not change, and a Fabricate that predates it draws no tooltip and refuses nothing, which `describe` cannot show.
 - `StatBox`'s `children` was added to its entry at `version` 1 as a content slot: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"children" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
@@ -488,19 +536,44 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `Stepper`'s `size` value `34` was added at `version` 1: an added value is additive, so the entry's `version` did not change, and a Fabricate that publishes `size` but predates the value draws it as the default rung and refuses nothing.
 - `IconPicker`'s `iconOnly` was added to its entry at `version` 1 as a `data` key, and its captioned trigger's name took the caption it draws: an added optional key and a name that only gains the visible label are additive, so the entry's `version` did not change, and a Fabricate that predates them refuses `iconOnly` with `"iconOnly" is not a prop of IconPicker`, which `describe` shows by leaving the key out of `props`, and names a captioned trigger by `ariaLabel` alone.
 - `Select`'s `fill` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"fill" is not a prop of Select`, which `describe` shows by leaving the key out of `props`.
+- `Select`'s `invalid` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"invalid" is not a prop of Select`, which `describe` shows by leaving the key out of `props`.
+- `Select`'s `icon`, `showSearch`, `searchLabel`, `searchPlaceholder`, `noMatchesHint`, `filteredCountTemplate`, `matchHint`, `createTemplate` and `onCreate`, and the `hint`, `icon`, `level` and `group` members of its `options`, were added at `version` 1: each key is optional, the two required while `showSearch` is truthy included, so the entry's `version` did not change, and a Fabricate that predates them refuses each key with `"<key>" is not a prop of Select` and draws no glyph and no indent.
+- `Button`'s `aria-haspopup` and `aria-controls` were added to its entry at `version` 1 as `aria` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `DataTable`'s `onEmptyAction` and the `action` member of its `empty` were added at `version` 1, `onEmptyAction` as a `callback` key: an added optional key or member is additive, so the entry's `version` did not change.
+  A Fabricate that predates them refuses `onEmptyAction` with `"onEmptyAction" is not a data attribute` and `empty.action` with `"empty.action" is not a member of "empty"`, so a companion detects both through `describe('DataTable').props.onEmptyAction`.
+- `DataTable`'s `'progress'` cell kind and a column's `moreTemplate` were added at `version` 1: the kind is a value of the existing `columns` key and the template a member of its items, so the entry's `version` did not change.
+  A Fabricate that predates them refuses neither and draws a `'progress'` column as a `'text'` cell, which reads "[object Object]" for a bar object.
+  `describe('DataTable')` lists the `columns` key and not its kinds, so a companion checks `describe('EditorTabs').props` for `fill`, which shipped with the cell, before it relies on the column, and draws the share in text where it is absent.
+- `LogList`'s `rowActions`, `idStem` and `onRowAction`, `onRowAction` as a `callback` key, and the `sub`, `chips` (with a chip's `struck` and `struckLabel`), `icon`, `ink`, `hidden`, `tag`, `details` and `actions` members of its `entries`, were added at `version` 1: an added optional key or member is additive, so the entry's `version` did not change.
+  A Fabricate that predates them refuses `rowActions` with `"rowActions" is not a data attribute`, and likewise `idStem` and `onRowAction`, but draws an entry's new members as nothing and refuses none of them, so a companion detects all of them through `describe('LogList').props.rowActions`.
+- `DataTable`'s `'identity'` cell kind and a column's `hideBelow` and `minWidth` were added at `version` 1: the kind is a value of the existing `columns` key and `hideBelow` and `minWidth` members of its items, so the entry's `version` did not change.
+  A Fabricate that predates them refuses none, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and gives a `minWidth` column no floor; `describe` cannot show any of them, so a companion that relies on them requires Fabricate 1.16.0 or later.
+  Before 1.16.0 a narrow table could squeeze a `'progress'` column until a percentage overran its cell.
+- `DataTable`'s `pagerShowPage` and `Notice`'s `action` and `secondAction` members `ariaLabel`, `disabled` and `disabledReason` were added at `version` 1: an added optional key or member is additive, so neither entry's `version` changed.
+  A Fabricate that predates `pagerShowPage` refuses it with `"pagerShowPage" is not a data attribute`, and one that predates the members ignores them and draws an available button named by its label.
+- `DataTable`'s column `muted` and a `'text'` cell's `sub` were added at `version` 1: a column key and a value member are additive, so the entry's `version` did not change.
+  A Fabricate that predates them refuses neither and draws the words in the usual ink and without the second line.
+- `DataTable`'s `fill`, `pagerPersistent` and `headingHidden`, a `'text'` cell's `{ text, chip }` value and the `icon` member of `empty.action` were added at `version` 1: an added optional key, value or member is additive, so the entry's `version` did not change.
+  A Fabricate that predates them refuses `fill` with `"fill" is not a data attribute`, and likewise `pagerPersistent` and `headingHidden`, draws a `{ text, chip }` cell as "[object Object]" and drops the action's `icon`, which `describe` cannot show, so a companion takes `fill` in `describe('DataTable').props` as the sign of all of them.
+- `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
+- `TierTrack`'s `progress` and the `bar` value of its `layout` were added at `version` 1: an added optional key or accepted value is additive, so the entry's `version` did not change.
+  A Fabricate that predates `progress` refuses it with `"progress" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `bar` reads the unknown `layout` as `row`.
 - An ARIA attribute is published only as an `aria` key an entry's group names.
 A state the component shows (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-disabled`), `aria-hidden`, a live-region attribute (`aria-live`, `aria-atomic`, `aria-relevant`) and a reference that re-parents content (`aria-owns`, `aria-activedescendant`, `aria-flowto`) are never published as one.
 A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `aria-controls`, `aria-haspopup` and `aria-busy` among them, are not published at version 1 unless an entry's group names the key (`StatusToggle`'s group names `aria-labelledby`); publishing one later is additive.
-- Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` and an `ActionMenu` item's `data` are not attribute channels, and the publishable subset states which members are stripped.
+- Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` is not an attribute channel, and the publishable subset states which members are stripped.
+- Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger` and `tone`, so its `hook` and `title` are never written.
 - `TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` are eager for the life of `schemaVersion: 1`.
-  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover` and `TintSwatches` were published with `load`.
+  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState`, `Caption`, `SortableList` and `LinkField` were published with `load`.
   A companion calls it for each before mounting.
 - `Rail` is lazy: only the Manager's own chunk and `load` fetch its code, and `mount` and `mountMany` refuse it with M19 until `load` has fetched its code.
 A lazy entry mounts, draws and behaves, its focus and keyboard behaviour included, exactly as it would if it were eager.
-- Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
+- Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'itemSlot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
+It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, or `listMember` and no `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, one whose `drawnWhen` is not a non-empty array of the entry's `data` keys, with one ending `<name> "<key>" has an unknown drawnWhen "<json>"`, and `items` or `drawnWhen` on any other kind with one ending `<name> "<key>" states <member> on a <kind>`.
 It refuses a `standaloneRoot` that is neither absent nor `true` with an `Error` ending `<name> has an unknown standaloneRoot "<value>"`, and one on a `root` other than `'any'` with one ending `<name> states standaloneRoot on the root "<root>"`.
 It refuses a `requiredWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, that sits on a `slot`, `aria` or `value` key, or that sits beside `required`, with an `Error` ending `<name> "<key>" has an unknown requiredWhen "<other>"`.
 It refuses a `waivedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is not `required` or not `text`, `data` or `callback`, with an `Error` ending `<name> "<key>" has an unknown waivedWhen "<other>"`.
+It refuses a `refusedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is `required` or `requiredWhen`, with an `Error` ending `<name> "<key>" has an unknown refusedWhen "<other>"`.
 It refuses a `contains` that is not a string naming a `text` key of the entry, or that sits on a key that is not `data`, with an `Error` ending `<name> "<key>" has an unknown contains "<other>"`.
 It refuses a `value` key whose `initial` is not a string, number, boolean or `null` with one ending `<name> "<key>" has an initial that is not a string, number, boolean or null`, and an entry that lists a value key's synthesised `on<Key>Change` as a key of its own with one ending `<name> "<on<Key>Change>" collides with the change callback of "<key>"`.
 It refuses a `lazy` that is not a boolean with an `Error` ending `<name> has an unknown lazy "<value>"`, a lazy entry its runtime binds to no loader or to a component with one ending `<name> is lazy, so its runtime binds a loader and no component`, and an entry that is not lazy bound to a loader with one ending `<name> is not lazy, so its runtime binds no loader`.
@@ -517,6 +590,7 @@ It refuses a `lazy` that is not a boolean with an `Error` ending `<name> has an 
 
 - A `data` key takes data (M10 to M12) and the component receives a snapshot copy.
 - A `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen`, as `Select`'s and `SegmentedControl`'s `ariaLabel`, `Modal`'s `title` and `Meter`'s `label`, refuses a value that is not a string, or is white space alone, with `<Entry> requires a non-blank string "<key>"` (M9); `''` and absence are refused as before, and the key list is read from the manifest.
+- `Caption`'s `text` and `ListState`'s `loadingLabel` and `retryLabel` refuse a string of white space alone with the same fault (M9).
 This is not a narrowing under the versioning rule: each such key's group states it as final display text naming the control, so a non-string or a string of white space alone was already outside its accepted values.
 - A `text` key takes a string.
 Fabricate draws it as plain text inside the component and never reads it as HTML; the element Fabricate wraps it in is private.
@@ -530,6 +604,13 @@ It returns `null` for an unknown key, for a content slot never requested, and af
 - The element is a `<div>`, or a `<span>` where the component draws the content slot inside phrasing content; the entry's group says which.
 It is created by `target.ownerDocument`, carries `display: contents` and no other attribute, so its children lay out as the component's own would.
 The element Fabricate holds it in is private.
+- An `itemSlot` key is an item slot: one content slot for each item of the keyed `data` key its `items` names, which the component draws in that item's place.
+Where `items` names a `data` key that states `listMember` and no `keyedBy`, the key has one host for each position of that list instead, as `ChoiceGroup`'s `memberDetail` has one for each of `group.members`, and `handle.slot(key, index)` returns the host at the whole-number `index`.
+It takes `true` and `false` as a `slot` key does, anything else is M15, and it is never `required`.
+It is drawn while it holds `true` and, where it states `drawnWhen`, a `data` key that list names is truthy, as `SortableList`'s `body` is drawn while `expandable` or `alwaysOpen` is.
+While it is drawn, `handle.slot(key, id)` returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and it returns `null` for an id the items do not hold and while the `key` is not drawn.
+An `update` that drops an item, or stops drawing the `key`, releases its element: Fabricate ends every mount inside it, detaches it and never answers it again, so an item that returns gets a new element.
+The element is a `<div>` carrying `display: contents`, created by `target.ownerDocument`, and is attached and detached as a content slot's is.
 - A child of a content slot that draws nothing still takes the host's gap.
 A host spaces a content slot's children by `gap`, except where its group states it draws them in normal flow, as `Well` and `ListRow`'s `aside` do; the companion then fills that slot with one element of its own that lays out its content.
 - Fabricate attaches the element wherever the component draws that content slot, and detaches it with its contents intact while it does not; a detached element is disconnected, and a companion's components, effects, listeners and bound values inside it keep running, though an overlay entry mounted in it closes its open panel, as Overlays states.
@@ -606,7 +687,7 @@ Fabricate's gate holds this, because the runtime does not refuse the resync's `f
 - `'fabricate'`: `target` needs a Fabricate root, a `.fabricate` ancestor that is not a standalone style root.
 Fabricate's window frames carry it (the player window, the Manager and the interactable windows), so both extension targets have it; Foundry writes an application's `classes` on the frame element, above `.window-content`.
 - `'manager'`: `target` needs a `.fabricate-manager` ancestor, the Manager's root inside its frame.
-- `ListRow` is the one entry that states `'fabricate'`, and no entry states `'manager'`; M16's ancestor refusals apply to both.
+- `ListRow`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `EditorValidationSurface`, `DataTable` and `SetPicker` are the entries that state `'fabricate'`, and no entry states `'manager'`; M16's ancestor refusals apply to both.
 - `mount` and `mountMany` decide it by class, with `target.closest`, and refuse a target outside the root with M16, `mountMany` judging each item.
 It is checked at `mount` and `mountMany` only.
 A Foundry 14 detached window's target is judged the same way.
@@ -626,7 +707,7 @@ It is removed by reference, wherever it then is; a companion's re-render that al
 - An entry whose root is `'fabricate'` or `'manager'`, mounted in a content slot of such a mount with no Fabricate root above, is refused.
 - The module sheet reaches a document's head and no shadow root, so an entry drawn under the standalone style root is refused (M16) where `target` has no Fabricate root and its root node is a shadow root; a detached target that is no shadow root's is drawn, under a standalone style root written at `mount`.
 - In a Foundry 14 detached window the module sheet is present (read in the 14.365 sources, not run), so a mount made there is drawn in the theme read from Fabricate's own document element at `mount`; a later theme change reaches a standalone style root in Fabricate's own document and none in a detached window.
-- A normal declaration in an unlayered sheet of the host's outranks the module sheet that draws such an entry at any specificity, except `transition` under reduced motion, which the module sheet states `!important`; a companion's own module sheet, one its manifest gives no `layer`, loads in `layer(modules)` beside Fabricate's, where specificity and then order decide.
+- A normal declaration in an unlayered sheet of the host's outranks the module sheet that draws such an entry at any specificity, except `transition` under reduced motion and the `background` of the selected row's first cell in a `DataTable`, which the module sheet states `!important`; a companion's own module sheet, one its manifest gives no `layer`, loads in `layer(modules)` beside Fabricate's, where specificity and then order decide.
 - A document sheet disables every control in its form when the document is not editable, so a companion mounts after `super._onRender`.
 - A Font Awesome glyph's box follows the Font Awesome the running build ships, which the admission clause does not measure.
 - An entry is drawn under the standalone style root only where its admission clause holds: mounted in a bare ApplicationV2 `.window-content`, every element it draws computes the same styles and border box as with the same props in the player window, over the core-min fixture and, where the harvest exists, Foundry 14.365's core sheet, at rest, under keyboard focus, under the pointer and under reduced motion.
@@ -637,8 +718,8 @@ The test page sets one typeface on its body so both arms compare like with like.
 Core's container rules (`.standard-form`, `.form-group`, `.form-fields`, `.form-footer`, `.dialog-buttons`) reach such a control or text input in a dialog or form sheet wherever they select a descendant or set a custom property the entry does not state, as `.standard-form button` sets `--button-size`, and a DialogV2's content is always a `.standard-form`; the admission clause does not measure them, core's `fieldset`, `legend`, radio and `textarea` rules are measured only where the harvest exists, an ApplicationV1 window is not a supported target, and Foundry 13 is unmeasured.
 The harvested arm draws under no Foundry theme class.
 - Chromium draws a search field's cancel button and a number field's spin buttons itself, in the dark colour scheme, and computes no author style for them, so the admission clause does not read them.
-- A design-system row scoped `manager-only` is not published: the rows that take a Fabricate record shape are domain-coupled, and `InspectorPanel` and the `Bulk*` rows need the Manager's scroller and `--fab-manager-inspector-*` tokens; a later issue may publish one as `root: 'manager'`.
-The rows are `BulkDeleteCard`, `BulkEditPanelShell`, `InspectorPanel`, `BulkEditSection`, `BulkSelectionToolbar`, `BulkStagingInset`, `ProgressiveStageList`, `IconFactRow`, `InlineRenameField`, `InlineVocabularyAdd`, `ModifierLibraryRow`, `RollDataExpressionInput`, `SubjectModifierPicker`, `VocabularyShell`, `VocabularyShellPanel`, `EssenceChip`, `EssenceQuantityCard`, `CompositionList`, `GatheringModifierEditor`, `RecipeResultGroupCard`, `PickerRow`, `ChoiceGroup`, `PickerRowAmount`, `KindAdder`, `RecipeResultsSection`, `ScopedEntrySystemsCard`, `CheckCharacterValueField`, `CheckOptionGroup`, `PreviewAsPicker`, `OverridePlayerSees`, `SetCard`, `RoutingOverview`, `ViewToggle` and `DropTarget`.
+- A design-system row scoped `manager-only` is not published: the rows that take a Fabricate record shape are domain-coupled, except where a published entry states that shape as its own contract, as `PickerRow`'s `value` and `ChoiceGroup`'s mapped `group` are, and `InspectorPanel` and the `Bulk*` rows need the Manager's scroller and `--fab-manager-inspector-*` tokens; a later issue may publish one as `root: 'manager'`.
+The rows are `BulkDeleteCard`, `BulkEditPanelShell`, `InspectorPanel`, `BulkEditSection`, `BulkSelectionToolbar`, `BulkStagingInset`, `ProgressiveStageList`, `IconFactRow`, `InlineRenameField`, `InlineVocabularyAdd`, `ModifierLibraryRow`, `SubjectModifierPicker`, `VocabularyShell`, `VocabularyShellPanel`, `EssenceChip`, `EssenceQuantityCard`, `CompositionList`, `GatheringModifierEditor`, `RecipeResultGroupCard`, `RecipeResultsSection`, `ScopedEntrySystemsCard`, `CheckCharacterValueField`, `CheckOptionGroup`, `PreviewAsPicker`, `OverridePlayerSees`, `SetCard`, `ChoiceGroupAllOf`, `RoutingOverview`, `ViewToggle` and `DropTarget`.
 
 ### Overlays
 
@@ -683,29 +764,31 @@ The gate also holds that the closure of an `overlays: true` entry names no `reso
 - `Modal` is the fourth: its dialog is the overlay, and its group states what it draws.
 - `Typeahead` is the fifth: its suggestion list is the overlay, and its group states what the list draws.
 - `Popover` is the sixth: its panel is the overlay, and its group states what it draws.
+- `DurationField`'s popover form opens one too: the panel its trigger opens is the overlay, and its group states what it draws.
 
 ### Interactive components
 
-- A published component draws a control only where its group says so, and each control is a native element: a `<button type="button">`, which only a `Button` whose `type` key says so draws as another type, an `<input>`, a `<select>` or a `<textarea>`.
+- A published component draws a control only where its group says so, and each control is a native element: a `<button type="button">`, which only a `Button` whose `type` key says so draws as another type, an `<input>`, a `<select>` or a `<textarea>`, except a `LogList` entry's open control, a `role="button"` element, as its group states.
 - A control never submits a `<form>` it is mounted in, except that a `Button` whose `type` is `submit` submits it as its group states, and a text-like `<input>` submits it on Enter as implicit submission does (through the form's first submit button, or alone where it is the form's only text field) and fires a bubbling `change` that a form with `submitOnChange` submits on, and a `RadioCardGroup` or `SegmentedControl` radio, or a `Pagination` page-size radio, fires a bubbling `change` on each choice that such a form submits on too; in Foundry a submit closes a DialogV2 and saves an editable document sheet.
 That exception reaches a radio and a number input too where the form has a submit button: Enter there submits the form, as on a text-like input.
 - A `reset` of the `<form>` a control is in, a `Button` whose `type` is `reset` making one, changes what it shows and reports nothing, and an `update` that passes the same value does not redraw it, so the companion resets no form a published control is in, or destroys and mounts the control again (read from Svelte 5.56 source, not run).
 - A `<button>` carries `data-keyboard-focus="true"` on itself, so Foundry runs none of its keybindings while it holds focus; an `<input>`, a `<select>` and a `<textarea>` hold them off without it.
 Where the entry's rest keys land on the control itself, `data-keyboard-focus` is refused (M13), so the companion cannot replace it.
-- A button is pressed by pointer, Enter or Space, as the platform presses a native button, and handles no other key itself unless its group names the key, as the `EditorTabs` and `TintSwatches` groups do: a `keydown` listener of the companion's above `target` still receives every key, except from a `Select` or `IconPicker` trigger, which stops each key but Tab, with or without Shift, and an `ActionMenu` trigger, which stops ArrowDown and ArrowUp, as each group states, and Foundry's keybindings stay held off as the bullet above states.
+- A button is pressed by pointer, Enter or Space, as the platform presses a native button, and handles no other key itself unless its group names the key, as the `EditorTabs`, `TintSwatches` and `ArmedDangerButton` groups do: a `keydown` listener of the companion's above `target` still receives every key, except Escape from an armed `ArmedDangerButton`, and from a `Select` or `IconPicker` trigger, which stops each key but Tab, with or without Shift, and an Escape pressed on a closed one inside a `Modal` dialog, and an `ActionMenu` trigger, which stops ArrowDown and ArrowUp, as each group states, and Foundry's keybindings stay held off as the bullet above states.
 A key pressed in an open `Modal` dialog bubbles to the dialog's host and its ancestors, never through the `Modal`'s own `target`, and Escape there stops at the dialog, and with `trapFocus` every key stops at the document, as its group states.
 A pointer press acts on release, as a `click`, never on pointer down, so a pointer that leaves the control before release cancels it.
-Enter presses on key down and again on each repeat while held, except on the `Pagination` arrow or page-size radio, or the `ActionMenu` trigger or item, Fabricate has moved focus to, as each group states, and Space on release.
+Enter presses on key down and again on each repeat while held, except on the `Pagination` arrow or page-size radio, or the `ActionMenu` trigger or item, Fabricate has moved focus to, as each group states, and Space on release, except on a `LogList` entry, which Space presses on key down, as its group states.
 In an ApplicationV1 `Dialog` Enter presses no control: that dialog takes Enter anywhere inside it and submits its default button, so a control there is pressed by pointer or Space.
 - A control consumes only the keys the platform gives its native element, and its group names any other.
-Tab moves focus as the browser does, except in an open `ActionMenu` menu, where it closes the menu and returns focus to the trigger, a published behaviour kept so a companion's Tab handling does not change, and in an open `IconPicker` list's query field, where it closes the list and moves focus on from, or back to, the trigger, as each group states, and Escape still closes a DialogV2 while a control holds focus, because a DialogV2 listens for Escape on its own element, except while a `Select` or `IconPicker` trigger holds focus, because it stops Escape, as each group states.
+Tab moves focus as the browser does, except in an open `ActionMenu` menu, where it closes the menu and returns focus to the trigger, a published behaviour kept so a companion's Tab handling does not change, and in an open `IconPicker` list's query field, or a searchable `Select` list's query field and create row, where it closes the list and moves focus on from, or back to, the trigger, as each group states, and Escape still closes a DialogV2 while a control holds focus, because a DialogV2 listens for Escape on its own element, except while a `Select` or `IconPicker` trigger holds focus, because it stops Escape, as each group states.
 In any other window Escape closes nothing while a control holds focus, because closing a window on Escape is one of the keybindings held off; an open ApplicationV1 `Dialog` still closes, because it listens for Escape on the document, unless the key is pressed in an open `Modal` dialog, which stops it at the dialog unless an expanded control there keeps it, and asks the companion to close that `Modal`, as its group states.
 An open ApplicationV1 `Dialog` in the main window takes a Tab pressed anywhere outside that `Dialog` and moves focus to its own button.
 - A control draws its own mark for keyboard focus where the entry's `root` is `'any'` and Fabricate does not draw it under the standalone style root.
   Otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the entry's group states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each group states.
   A text-like input or textarea the companion draws in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that group states, and the module's base stylesheet draws the same 1px inset ring on every other input and textarea under a Fabricate root except a checkbox, radio, range, color, file, button, submit, reset or image input, so a number, search or date input outside a `Field` takes it too.
 Where the entry's rest keys land on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused (M13): they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text the companion passes through a key its group names, or its own visible text that an `aria` key its group names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text the companion draws in its `head` slot, and a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, as each group states.
+- A control's accessible name is text the companion passes through a key its group names, or its own visible text that an `aria` key its group names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text the companion draws in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where the companion passes none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where it is passed, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each group states.
+  A `DataTable` actions header is named by Fabricate's English word where neither the column nor `actionsLabel` names it, a `DataTable` pager control by Fabricate's English words where `paginationLabels` names it not, and a `SetPicker` control by Fabricate's English words where the companion passes none of its copy, as each group states.
 Where a key carries the name, `aria-label` is refused (M13), and so is `aria-labelledby` unless the entry's group names it as an `aria` key.
 A group names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` key holding the same text, so the control is never without a name: an id list that names no element leaves the name from that key.
 - Fabricate moves no focus, except that focus moves among the tabs of one `EditorTabs` strip on a press and on the keys its group names, and the platform moves it among the radios of one `RadioCardGroup` or one `SegmentedControl` on the arrow keys, Fabricate moves it among the radios of one manual `RadioCardGroup` on the arrow keys, Home and End, and among the swatches of one `TintSwatches` on the keys its group names, and when an `update` disables or removes the `Pagination` arrow that holds focus, Fabricate moves it to that pager's other arrow or its checked page-size radio, as its group states, each never out of `target`.
@@ -751,7 +834,7 @@ Under `prefers-reduced-motion: reduce` Fabricate removes that motion inside a Fa
 - A control opens no tooltip of its own at version 1, Fabricate's or Foundry's: no key names one, and the HTML `title` attribute is not a rest key (M13).
   The one exception is `IconButton`, which shows its name as its tooltip under the pointer and keyboard focus alike, as its group states, and so do the `ActionMenu` trigger and the `Modal` close control, each of which is an `IconButton`.
   A `Button` given `tooltip` and a `Stepper` button given `decrementTooltip` or `incrementTooltip` show that hint the same way, under the pointer and keyboard focus alike, as each group states.
-  The `IconPicker` trigger and its rows are the other exception: each carries a native `title`, as its group states, and so do the name a `ListRow` button holds and each `TintSwatches` swatch.
+  The `IconPicker` trigger and its rows are the other exception: each carries a native `title`, as its group states, and so do the name a `ListRow` button holds, each `TintSwatches` swatch, each face of the single `ArmedDangerButton`, whose `title` is its name and which its confirm row's controls do not carry, and the `DurationField` trigger, whose `title` adds that a right-click clears the value, which a keyboard user does by stepping each unit to zero.
   A `SegmentedControl` option's `title` is the last: Fabricate writes it as that segment's `data-tooltip-text`, which Foundry's hover listener shows on the pointer alone, and as the radio's accessible description, as its group states.
 A Foundry tooltip attribute the companion passes through rest lands on the component's root: its tooltip stays open while the pointer is over the control and opens on pointer hover only, so it says nothing the control's name does not.
 Where the entry's rest keys land on the control itself, `data-tooltip` and every name that starts `data-tooltip-` are refused (M13), so the control shows the pointer nothing it does not show keyboard focus.
@@ -900,9 +983,11 @@ Each group states the accepted values of every key that entry publishes.
     `info` and `success` ink the figure alone, in `--fab-info-text` and `--fab-success-text`, which clear the 4.5:1 small-text floor on the box's own `--fab-bg-1` fill in every palette.
   - `layout` is `default` or `start`, a string, and defaults to `default`: `default` draws the centred serif figure over its label, and `start` draws the label over a start-aligned monospace figure.
     Any other value draws `default`.
+  - `frame` is `box` or `none`, a string, and defaults to `box`: `none` draws the figure over its label with no border, ground, corner or padding, for a card that already frames it, and it keeps the layout, every tone's ink and the note, and the `danger` tone inks without its box.
+    Any other value draws `box`.
   - `note` is optional text, final display text, drawn after the figure and label in either layout, wrapping at the box's width and never clipped; an empty `note` draws nothing.
     In the `danger` tone the note takes the danger ink and the label the secondary ink, because the muted ink falls under 4.5:1 on the danger fill over `--fab-bg-2` in four palettes; a companion inks its own small text on a danger fill `--fab-text-secondary` for the same reason.
-  - A Fabricate that predates `layout` or `note` refuses it with `"<key>" is not a data attribute`, which `describe('StatBox').props` shows; adding either is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `layout`, `frame` or `note` refuses it with `"<key>" is not a data attribute`, which `describe('StatBox').props` shows; adding either is additive, and the entry stays at `version` 1.
   - The `tone` `success` is additive at `version` 1: a Fabricate that predates it draws the figure in the `default` ink, and refuses nothing.
   - The glyph is hidden from assistive technology and the tone is colour alone, so `label` must say what the figure is and what a `danger`, `info` or `success` tone means.
   - The box has no role and adds no accessible name, and the label is not a heading.
@@ -917,9 +1002,11 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates `children` refuses it with `"children" is not a data attribute`, which `describe('StatBox').props` shows; adding it is additive, and the entry stays at `version` 1.
 - **`InfoStrip`.**
   - `label` is required and is the kicker, which names the group.
-  - `facts` is required and is `{ icon?, label?, value }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+  - `facts` is required and is `{ icon?, label?, value, prose? }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+    `prose` is `true` alone for a value that is a name or a sentence rather than a figure, and sets it in body type.
   - A fact takes no `props` member: it is a stripped member, dropped and never written (see the publishable subset).
   - `badge` is `{ label, tone }` or `null`, with `tone` one of `positive`, `warning`, `danger`, `info`, `neutral` and `accent`.
+  - `frame` is optional, `box` (the default) or `none`: `none` draws no border, ground, corner or padding and does not draw `label`, which still names the group.
 - **Tones.**
   Each component's tone set is its own and the sets are not interchangeable: `InfoStrip`'s badge says `positive` where `FillBar` and `Medallion` say `success`.
 - **Colour.**
@@ -1026,6 +1113,9 @@ Each group states the accepted values of every key that entry publishes.
   - `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
   - `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: the companion mounts a published `Medallion` there, at `size` `34` for the design system's head tile, or an `Avatar`.
     On a toned card, the companion gives the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
+  - `chips` is a content slot whose element is a `<span>`, drawn beside the title on its line, for chips that say what the card is, such as a published `Chip` for a party's standing.
+    Where the title and the chips do not fit on one line, the chips wrap beneath the title and wrap among themselves, and they never shorten the title, which keeps its width and wraps only at the head's own.
+    The chips sit after the heading in the DOM and outside it, so they are read after the title and never join its name; like `note`, they draw nothing without a `title`.
   - `trailing` is a content slot whose element is a `<span>`, drawn after the heading at the far edge of the head, for controls that act on the whole card, such as a published `Button` or `IconButton`.
     The head spaces each slot's children by `gap` and centres them on one line; where the head is too narrow to keep the leading slot and the heading 8rem wide together beside the trailing slot, the trailing slot drops beneath them, still at the far edge, the inline end, and the heading never leaves the leading slot's side.
     The trailing slot wraps its own children and never grows past the head's width, so several controls there wrap among themselves inside the card.
@@ -1037,7 +1127,35 @@ Each group states the accepted values of every key that entry publishes.
     The title's `--fab-text` ink clears 4.5:1 on every tone's fill over those four grounds in every palette, and not over `--fab-bg-3`; the note inks `--fab-text-muted` on an untoned card and `--fab-text-secondary` on a toned one, and clears 4.5:1 on the same fills over the same grounds.
     The companion's content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so the companion inks small text it draws in a toned card `--fab-text` or `--fab-text-secondary`.
     A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
-  - A Fabricate that predates `tone`, `title`, `note`, `leading` and `trailing` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+  - `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
+    Only `true` fills, so a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
+    A filled card draws the content slot's children in a body that scrolls under the head, with the same column and spacing.
+    The body is a Tab stop only while it overflows, and stays one while it holds focus.
+    While it is a stop the body is a region named by the title, with Fabricate's focus ring drawn around it on all four sides.
+  - `ariaLabel` is final display text naming a card that has no visible `title`, so the card is a region a screen reader can reach by name.
+    A `title` always wins: with one, `ariaLabel` is ignored and the heading stays the card's only name, so it never overrides a visible title.
+    A blank or non-string `ariaLabel` gives the card no name, so pass one whenever you pass no `title` and the card holds a landmark's worth of content.
+  - `bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+    A blank or non-string `bodyLabel` gives the body no name, and then it is no region.
+  - `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
+    The footer keeps its own height, and its children sit at the inline end and wrap among themselves.
+    With `false`, `undefined` or absence no host exists, and a string, a number or a function is refused as `"footer" is a slot and takes true or false`.
+    A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host.
+    A malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
+  - With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone the footer follows the body at the card's content height.
+  - `divided` is `true` or `false` and defaults to `false`.
+    Only the literal `true` draws a 1px rule in the border colour between the elements the companion draws in the content slot, with the same space above and below it and no rule before the first element or after the last.
+    It works on whatever elements are there: one element, an empty slot, and a first element that is `hidden` draw no rule where there is nothing to divide, and a child hidden with the `hidden` attribute is passed over.
+    The rule stays drawn under forced colours, in the system text colour.
+    Any other value, `'true'` and `1` included, draws the children directly in the card as before, and nothing is coerced.
+  - `flush` is `true` or `false` and defaults to `false`.
+    Only the literal `true` draws the card with no padding, so content in the content slot runs to the card's edges, as a list's card does with a divided `LogList`; any other value, `'true'` and `1` included, draws the padded card, and nothing is coerced.
+    A flush card's head keeps the card's inset, and with a body, under `fill` or a `footer`, the head, the body and the footer meet with no gap; a filled flush body that is a Tab stop draws its focus ring inside its own edge, as the card has no padding to hold it.
+    A flush card's footer keeps its 1px rule across the card's whole width and insets what the companion draws in it, except where it holds a compact `Pagination` at its `edge`: then the pager runs the card's full width at its foot and draws the one rule and its own inset, at the divided list's row inset, and the footer adds neither.
+    A list's card is `fill` and `flush` with a divided `LogList` in the content slot and an `edge` pager in the footer: the rows run to the edges and scroll between the head and the pager, and a short page leaves the pager at the foot.
+  - A Fabricate that predates `flush` refuses it with `"flush" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them.
+    Adding them is additive, and the entry stays at `version` 1.
   - A card is never nested in a card: the design system has two container levels, and the second is the published `Well`, which the companion mounts in the card's content slot.
   - The card never moves its content slot while it is requested.
 - **`EmptyState`.**
@@ -1053,8 +1171,10 @@ Each group states the accepted values of every key that entry publishes.
   - `note` is `true` or `false`: `true` releases the panel itself, with no dashed edge, corner, fill or tile, as one quiet line at a popover's own type scale reading from the left, for the inside of a popover the companion has drawn.
     Where more than one is `true`, `inline` overrides what `compact` sets and `note` overrides what `inline` sets, and what the later does not set stands: with `inline` and `note` the panel is released and its stack stays a row.
     Each composes with `filtered`, which adds the muted ink.
+  - `fill` is `true` or `false`: `true` stretches the panel to the full width and height of `target`, which must have a height of its own, and centres its content in it, for an empty state that takes the whole of a column.
+    The variant you chose keeps its appearance, and an empty message in a column that has no height of its own draws at its content's height.
     The content slot's children sit beside the hint under `inline`, and read from the left under `note`, so they are not centred there.
-    Fabricate coerces none of `compact`, `inline` and `note` to a boolean, so only `true` and `false` are in the contract: the string `'false'` draws the class.
+    Fabricate coerces none of `compact`, `inline`, `note` and `fill` to a boolean, so only `true` and `false` are in the contract: the string `'false'` draws the class.
   - `filtered` is `true` or `false`: `true` draws the plain panel, in the muted ink, with no tile or title, for filters that match nothing, which is not an absence of content, and the companion passes `hint` alone with it.
     The hint is plain text, so a search term in it takes no emphasis.
   - `children` is a content slot whose element is a `<div>`; the panel draws the content slot's children under the hint, in the column it spaces.
@@ -1077,16 +1197,24 @@ Each group states the accepted values of every key that entry publishes.
     It repaints the edge, the fill, the glyph and the title; the glyph is hidden from assistive technology, `danger` and `warning` share one and `info` and `accent` share another, so the title says the state.
     `accent` was the notice's own tone before it was published, so a Fabricate that predates its publication draws it too; it is additive at `version` 1.
   - `icon` is optional Font Awesome classes for the leading glyph, which is hidden from assistive technology; absent, the tone's own glyph is drawn.
-  - `action` is optional and is `{ label }`, drawing one button after the text; `label` is the button's whole accessible name, final display text.
+  - `action` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, drawing one button after the text; `label` is final display text and, without `ariaLabel`, the button's whole accessible name.
     An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
     The companion passes no other member: one this line does not state is private, and a function in it is M10.
+    `ariaLabel` is optional final display text that replaces the button's name and MUST contain the visible `label`, and a blank or non-string value leaves the label as the name.
+    `disabled` `true`, the boolean alone, draws the button unavailable as `Button`'s `unavailable` does: still focusable and in the tab order, marked `aria-disabled`, and a press calls nothing.
+    `disabledReason` is optional final display text, used only while `disabled` is `true`, that describes the button to assistive technology and shows as its tooltip, on hover and on keyboard focus.
   - `onAction` is an optional callback, called with no argument each time the action button is pressed.
+  - `secondAction` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, as `action` is, each member read as `action`'s, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+    As with `action`, the companion passes no other member, and a function in it is M10.
+  - `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
+  - With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
+    Beside a second action the action is the main act and takes the primary `Button`'s filled `--fab-success` face, in `--fab-on-success` ink, and the second stays plain, so the companion passes the main act of a decision as `action` and the other way out as `secondAction`, such as Approve and Return it, each `label` saying what it does; a notice with one action draws it plain, as before.
   - The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so the companion keeps it short.
   - The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
     `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
-  - The button has no disabled and no busy state at version 1, and `onAction` is called on every press, a held Enter key included.
+  - The button has no busy state, and `onAction` is called on every press of an available button, a held Enter key included.
     The companion ignores a press it is still handling and, where the wait is perceptible, says so with an `update` to `label`.
-  - Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it.
+  - Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it unless the companion passes `ariaLabel`.
   - It is a live region, `role="status"` with `aria-live="polite"`: a change to its text is announced, and most screen readers also announce one mounted with its text, though some do not, so a notice the reader must not miss also says it in `title`.
     An `update` that changes none of its text announces nothing.
     The companion mounts it when the thing happens and destroys it when it no longer holds, never as standing text.
@@ -1102,11 +1230,12 @@ Each group states the accepted values of every key that entry publishes.
     While it stays mounted, an `update` that changes its text is expected to be announced as an alert too, and an alert is read whole, so most screen readers are expected to read the whole notice again, its action's label included, on any change to its text: the companion changes its text only when the fault itself changes.
     The companion never shows two `assertive` notices at once: Fabricate arbitrates nothing between them, and a second alert interrupts the first, so where a second fault arrives the companion updates the one it has or destroys it before it mounts the next.
   - A Fabricate that predates `assertive` refuses it with `"assertive" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
   - Fabricate removes no notice on a timer, and a companion that does gives a notice that carries an action no time limit.
   - The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so the companion changes it only to report a change of state.
-  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it.
+  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` or that changes `disabled` included.
     An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does the companion moves focus first, as `### Interactive components` states.
-    The action button is the first `button` inside `target` and the dismiss control the last, so `target.querySelector('button')` reaches the action and the last of `target.querySelectorAll('button')` the dismissal.
+    The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
     In a host that replaces its content on render (DialogV2, a Handlebars part) the action button is a new element after every render: the companion notes in `_preRender` whether focus was inside `target` and, after mounting again in `_onRender`, focuses the action button.
     The keyboard ring is the accent, 2px outside each button and inside the notice's own padding, and clears 3:1 against the notice's fill on the four grounds the label clears.
   - `dismissable` is optional, `true` or `false`, and draws a dismiss control after the action.
@@ -1164,8 +1293,9 @@ Each group states the accepted values of every key that entry publishes.
     A `description` that is not a string, or is blank, writes none, and nothing is coerced.
     Fabricate draws it inside the button as an element hidden from every user, so it is never drawn, never joins the name and moves nothing, and names that element in the button's `aria-describedby`, after any ids the companion passes in `aria-describedby`.
     `description` is the hint a screen reader is given and `tooltip` the one a sighted user is shown, but while a tooltip is open Foundry describes the button by it too, so the companion gives the two different words, because a screen reader may then read both.
-    While `description` is drawn and a tooltip Foundry opened on the button is open, whichever way it opened, Fabricate writes the button's `aria-describedby` as `tooltip` followed by the companion's ids and the description's, so a screen reader is given the tooltip and then the description under keyboard focus too, and once the tooltip has closed Fabricate writes back the companion's ids and the description's, so the companion restores nothing then.
-    A `disabled` or `busy` button keeps its description; a keyboard user never reaches a disabled one, so its description never says why it is unavailable.
+    When `description` and `tooltip` are the same text, ignoring white space at either end, Fabricate leaves Foundry's `tooltip` id out of the button's `aria-describedby` and names the description alone, so a screen reader says it once; the tooltip still shows.
+    Otherwise, while `description` is drawn and a tooltip Foundry opened on the button is open, whichever way it opened, Fabricate writes the button's `aria-describedby` as `tooltip` followed by the companion's ids and the description's, so a screen reader is given the tooltip and then the description under keyboard focus too, and once the tooltip has closed Fabricate writes back the companion's ids and the description's, so the companion restores nothing then.
+    A `disabled`, `busy` or `unavailable` button keeps its description; a keyboard user never reaches a disabled one, so its description never says why it is disabled, and does reach an `unavailable` one, whose description says why.
   - `pressed` is `true`, `false` or absent, and makes the button a toggle: Fabricate writes `aria-pressed` with that value, so a screen reader announces a toggle button that is pressed or not pressed, and absence writes no attribute, so the button is no toggle.
     `true` draws the pressed face whatever the visual role, at rest and under the pointer: a solid accent tile, its label in the ink drawn on the accent.
     The pressed face differs from the keyboard ring by more than an outline, being a filled tile where the ring is an outline 2px clear of the button; against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette its label clears 4.5:1, its edge 3:1, and its fill 3:1 against the unpressed face of every role but `primary`, whose success fill it matches in lightness, so a pressed `primary` differs by hue alone.
@@ -1213,11 +1343,18 @@ Each group states the accepted values of every key that entry publishes.
     The companion gives `target` `display: flex`, as for an inline mark: the button then hugs its label, and `true` spans `target`.
     In a block `target` a `dashed` button hugs its label too, as every native button does, so only `fullWidth: true` spans `target`.
   - `disabled` is `true` or `false`.
-    `true` draws the button as unavailable whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
+    `true` draws the disabled face whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
     It is for a verb that cannot apply and whose reason the surrounding text already gives: a keyboard or screen-reader user tabs past a disabled button and is shown no tooltip, so nothing at the button can say why.
-    A verb the user is refused for a reason stays enabled, and its press answers with the reason, in a `Notice` or a notification of the companion's.
-    The unavailable label is not held to the contrast floor.
+    A verb the user is refused for a reason passes `unavailable` instead, or stays enabled and answers its press with the reason, in a `Notice` or a notification of the companion's.
+    The disabled label is not held to the contrast floor.
     The companion never passes `true` while the button holds focus, an `update` made inside `onclick` included, so a press that starts work passes `busy`, which leaves the button enabled.
+  - `unavailable` is a boolean, `false` by default.
+    Only `true` draws it, the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+    Any other value, the string `'true'` among them, leaves the button available.
+    The button keeps its place in the tab order and its focus, takes `aria-disabled="true"` and never `disabled`, is drawn in the disabled face whatever the visual role, at rest and under the pointer, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
+    The companion states why through `description`, which a keyboard or screen-reader user who reaches the button is given; an `update` that passes `true` to a focused button leaves focus on it, where a `disabled` one drops focus to the document body.
+    When the reason is drawn as visible text, as a `Caption`, the companion points `aria-describedby` at it and passes no `description` with the same words.
+    The unavailable label is not held to the contrast floor.
   - `busy` is `true` or `false`.
     `true` marks an action in flight: the button keeps its place in the tab order and its focus, takes `aria-busy="true"` and `aria-disabled="true"` and never `disabled`, is drawn dimmed under the progress cursor, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
     `busy` beside `disabled` draws the disabled face.
@@ -1253,11 +1390,15 @@ Each group states the accepted values of every key that entry publishes.
     In Foundry 13 and 14 Foundry reads the attribute nowhere and gives the region no keyboard handling.
     While the button holds focus Escape reaches no Foundry keybinding, though a dialog still closes on it as stated above; in Foundry 13 and 14, with focus in the region on an element Foundry does not count as taking keys (a link, a button outside a form, a `tabindex` container), Escape runs Foundry's dismiss, which, when no drag, menu, context menu or Tour is open, asks every Foundry window to close.
     The button draws no chevron and opens nothing itself.
+  - `aria-haspopup` is `true`, `menu`, `listbox`, `tree`, `grid` or `dialog`, and is an `aria` key: Fabricate writes it on the button.
+    It is for a button whose press opens a popup the companion draws, as a published `Popover`, and names that popup's kind, as Fabricate's own popover triggers do.
+  - `aria-controls` is an `aria` key: Fabricate writes it on the button.
+    It is the id of the region or popup the button opens, which exists in the tree that holds `target` while it is shown.
   - `aria-describedby` is an `aria` key: Fabricate writes it on the button.
     It is the id of one element of the companion's, or several ids separated by spaces, holding a hint that is visible text beside the button and that adds to the label without repeating it.
     Each id exists in the tree that holds `target` while the button is shown, and the element it names, which may be beside `target` and need not be inside it, is not `hidden`, which would still be read to a screen-reader user though a sighted user never sees it; an id that does not exist is skipped and the others are still read.
     The hint is then read to a screen-reader user who tabs to the button, before any `description`, and the button's name is still its label alone.
-    The reason a `disabled` button is unavailable does not go in its hint, because a keyboard user never reaches a disabled button: the companion keeps the button enabled and answers the press with the reason, or states the reason in the surrounding text.
+    The reason a `disabled` button is unavailable does not go in its hint, because a keyboard user never reaches a disabled button: the companion passes `unavailable` with the reason in `description`, keeps the button enabled and answers the press with the reason, or states the reason in the surrounding text.
   - Rest `data-*` attributes land on the button itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own buttons, `data-validation-focused` and `data-essence-sort-direction`, are refused (M13).
     The button therefore opens no tooltip but its `tooltip` and keeps its own cursor, so a hint goes in `tooltip`, which keyboard focus opens too, or in text beside the button.
     A hint in text beside the button is tied to it with `aria-describedby`.
@@ -1309,10 +1450,10 @@ Each group states the accepted values of every key that entry publishes.
   - `aria-describedby` is an `aria` key: Fabricate writes it on the button.
     It is the id of one element of the companion's, or several ids separated by spaces, holding a sentence that is visible text beside the switch and that says what the setting does without repeating its name.
     Each id exists in the tree that holds `target` while the switch is shown, and the element it names, which may be beside `target` and need not be inside it, is not `hidden`; an id that does not exist is skipped and the others are still read.
-  - The switch has no unavailable state at version 1.
-    A setting the user cannot change right now keeps its switch enabled.
-    Its press answers with the reason, in a `Notice` or a notification of the companion's, and `on` is passed unchanged; a setting that can never change here is not drawn as a switch.
-    A setting that is unavailable also says so in the visible text `aria-describedby` points at, so it is heard when the switch takes focus, not only after a press.
+  - `unavailable` is optional, and only `true` draws the switch that cannot be pressed right now, as a contract that has closed: the button carries `aria-disabled="true"` and the disabled face, never `disabled`, so it keeps its tab stop, its name and its description, and a press, by pointer, Enter or Space, calls nothing; any other value, `'true'` and `1` among them, draws the pressable switch, and nothing is coerced.
+    The companion says why in the visible text `aria-describedby` points at, so the reason is heard when the switch takes focus; an `update` that passes `true` to a focused switch leaves focus on it, and one that clears it makes the next press call `onclick` again.
+    A setting that can never change here is still not drawn as a switch.
+  - A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('StatusToggle').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Its track is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog.
     Foundry gives a button a minimum height of 2em of its own font size, so in a Foundry window the switch's button is 24px tall at an inherited font size of 12px or less and 2em tall above that.
     Where Foundry resizes buttons by container it follows that rule instead (2rem inside a `.standard-form` or a dialog's button row, 2.5rem for a direct child of a form footer), and the 22px track is centred in the button.
@@ -1373,7 +1514,7 @@ Each group states the accepted values of every key that entry publishes.
     Fabricate draws it in the muted ink, which clears the contrast floor, and a `placeholder` that is not text is outside the contract.
   - `format` is `signed` or `unlimited`, and absent for the plain number field.
     Either value draws a text field with the spinbutton role in place of the number field, and the field reports a number only when the user presses Enter or it loses focus, where the number field reports on every keystroke.
-    A `signed` field draws a positive number with a leading plus, as `+5`, zero as `0` and a negative number with a hyphen-minus, as `-5`, and reads an optional plus, hyphen-minus or true minus sign followed by digits with an optional decimal point, as `1.5`, `.5` or `5.`; any other text, such as `1e3` or `5%`, is not a number.
+    A `signed` field draws a positive number with a leading plus, as `+5`, zero as `0` and a negative number with the true minus sign, U+2212, as `−5`, as every other signed figure Fabricate draws, and reads an optional plus, hyphen-minus or true minus sign followed by digits with an optional decimal point, as `1.5`, `.5` or `5.`; any other text, such as `1e3` or `5%`, is not a number.
     The `signed` field asks the browser for its text keypad, `inputmode="text"`, because a decimal keypad shows no minus key on some touch devices, and an `unlimited` field asks for the decimal keypad, `inputmode="decimal"`.
     An `unlimited` field draws every number but zero as itself, with no plus, and draws `0` as the `nullLabel` words, as "No limit", for a quantity whose zero means there is none; it takes those words in any case, or `0`, as that endpoint, and reports the endpoint as `0`, never `null`.
     Without `nullLabel`, an `unlimited` field draws `0` as the number, and `allowUnset` is outside the contract.
@@ -1460,7 +1601,11 @@ Each group states the accepted values of every key that entry publishes.
     While the user types, the companion updates `countLabel` after a short pause rather than on every keystroke, so each count does not queue behind the last.
     It is neither the input's name nor its description, so a screen reader that reaches the input reads `ariaLabel` alone, and reads the count after it in reading order.
     Its muted ink clears 4.5:1 on the shell over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and not over `--fab-bg-3`, so the companion does not draw a search field over `--fab-bg-3`.
+  - `countSpokenLabel` is optional final display text, the count as a sentence, as "1 of 9 characters", for a `countLabel` too short to say it, as "1/9".
+    With both given, the region holds the spoken form as visually hidden text and hides the short count from assistive technology, so a screen reader announces the sentence and the eye sees the short count; the spoken form takes no room in the shell.
+    A spoken form with no `countLabel`, or one that is blank, draws nothing of its own, and the count is drawn as before; the companion updates both together, so the two always say the same count.
   - A Fabricate that predates `density` and `countLabel` refuses each with `"<key>" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `countSpokenLabel` refuses it with `"countSpokenLabel" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Enter in the input, outside IME composition, cancels the implicit submission of the `<form>` the input is in, so the field never submits a form, and reports nothing.
     The field has no `name`, so it adds nothing to a form's data, and a form with `submitOnChange` still submits on the bubbling `change` the input fires when it loses focus after an edit.
   - It stops the propagation of no key: every key reaches a companion's listener above `target`, the input holds Foundry's keybindings off, and Escape closes a window only where Interactive components says so.
@@ -1480,11 +1625,16 @@ Each group states the accepted values of every key that entry publishes.
 Each group states the accepted values of every key that entry publishes.
 
 - **`Select`.**
-  - It is the design system's select: a `<button>` trigger with `role="combobox"` that opens a list of options in an overlay, for one choice from a short, known set that commits as it is made.
+  - It is the design system's select: a `<button>` trigger, which carries `role="combobox"` without `showSearch`, that opens a list of options in an overlay, for one choice from a known set that commits as it is made, which may be searched, drawn as a two-level tree and offer to create the entry a query names.
     The trigger is the only focusable element inside `target`, so to return focus to the select the companion focuses `target.querySelector('button')`.
   - `options` is required and lists the choices in drawn order, each `{ value, label }`: `value` is a string or a number, unique as a string, and `label` is required final display text, the option's whole accessible name and what the trigger shows while it is chosen.
     Two options whose values are the same string, as `1` and `'1'`, cannot be drawn: `mount` and `update` accept them, and the mount faults when the list opens, so the companion passes no such pair.
-    A member other than `value` and `label` is private, and an empty `options`, which `mount` and `update` both accept, opens a list that draws nothing and says nothing, so the companion should not offer an empty select.
+    Each option may also carry `hint`, `icon`, `level` and `group`: `hint` is final display text drawn as a second line under the label and read as part of the option's name, `icon` is a Font Awesome class drawn as a glyph before the label and hidden from its name, as `fas fa-hammer`, and `level` is `0` or `1`, where `1` indents the option under the nearest option above it at `0` and describes it by that option's `label`, so a screen reader hears the parent after the option's name.
+    A numeric `level` of `1` or more draws at `1`, any other value draws at `0`, and a `1` with no option at `0` above it draws at `0`, so the list is at most two levels deep.
+    An option's `group` is final display text, and a run of options that share one is drawn under a heading of that text, each heading once, in the order the groups first appear; an option with no `group`, or one that is not text or is blank, sits under no heading and is listed after every group, wherever the companion listed it.
+    Options that share a `group` are gathered under its one heading, so the companion does not use `group` and `level` in one list: a nested option could be parted from its parent.
+    A nested option the query keeps is drawn under its own parent: when the query drops the parent, the parent is still listed above it, drawn muted and skipped by ArrowUp, ArrowDown, Home and End though a press still chooses it, and the count counts only the options the query matches.
+    Any other member is dropped from the copy Fabricate draws, and an empty `options`, which `mount` and `update` both accept, opens a list that draws nothing and says nothing, so the companion should not offer an empty select.
   - `value` is the chosen option's `value`, matched by `===`, so `25` and `'25'` differ; absent, `null`, or matching no option, the trigger shows `placeholder`, and which row the list marks for a `value` that matches none is private.
     A `value` that is neither a string, a number nor `null` is outside the contract, and what is drawn for it is private.
   - `onChange` is a required callback, called with one argument, the chosen option's `value` exactly as `options` passed it, so a number stays a number, each time the user chooses an option by pointer or by Enter, the option already chosen included.
@@ -1499,14 +1649,32 @@ Each group states the accepted values of every key that entry publishes.
     Only `true` stretches the trigger: Fabricate coerces nothing, so `'true'` or `1` draws it hugging its label.
     `fill` replaces a descendant rule of the companion's own wrapper, which names a part of the component and is outside the contract; no `width` is published, because the column's width is the companion's, on `target`.
     The filled trigger's edge is `target`'s, so a keyboard focus mark drawn outside the trigger falls outside `target`, and the companion leaves room for it there, unclipped.
+  - `icon` is optional Font Awesome classes, as `fas fa-gem`, drawn as a hidden glyph before the label in the closed trigger at every `size`; absent or blank draws none, and it is not an option's own `icon`, which draws in the list.
+    It takes classes from the sheet the running Foundry ships, so a class absent from that build draws an empty box.
+  - `invalid` is `true` or `false`, and `false` when absent: while it is truthy the trigger takes the danger edge on the `--fab-danger-soft` fill and carries `aria-invalid="true"`.
+    The select still opens and still reports a choice, and the companion draws the reason as visible text beside it.
+  - `showSearch` is `true` or `false`, and `false` when absent: a truthy value draws a query field at the top of the list, and the trigger then announces a `dialog` with `aria-haspopup` and drops `role="combobox"`, which the query field takes.
+  - `searchLabel` is final display text naming the query field, as "Search factions", and is required while `showSearch` is truthy.
+  - `searchPlaceholder` is optional final display text the empty query field shows, and is not its name.
+  - `noMatchesHint` is final display text the list shows when the query matches no option, as "No faction matches", and is required while `showSearch` is truthy.
+  - `filteredCountTemplate` is optional final display text in which `{matched}` and `{total}` are replaced by the number of options the query matches and the number `options` holds, as `{matched} of {total}`: under `showSearch` it is drawn above the list in a polite live region, so a screen reader hears the count change as the query narrows the list, and absent, no count is drawn.
+  - `matchHint` is `true` or `false`, and `false` when absent: a truthy value lets the query match an option's `hint` as well as its `label`; absent, the query matches the `label` alone, ignoring case, wherever it falls in the label.
+  - `createTemplate` is optional final display text in which `{name}` is replaced by the trimmed query, as `New faction “{name}”`, and names the create row; a template of white space alone draws no row.
+  - `onCreate` is an optional callback, called with one argument, the trimmed query as a string, each time the user presses the create row; the row is drawn under `showSearch` beside both `createTemplate` and `onCreate`, below the list, while the trimmed query is not empty and is no option's `label`, ignoring case and runs of white space.
+    The row hides on a label anywhere in the tree, so a nested option's label under one parent blocks creating another of that name from the query.
+    Creating chooses nothing and calls no `onChange`: the press closes the list and returns focus to the trigger, and to choose what was created, the companion passes it in `options` and as `value` in its `update`.
   - A press on the trigger opens the list and a second press closes it; Enter and Space press the trigger as they press any button, except that Enter while an option is active chooses it and Space inside a run of typed characters is typed.
-    While the list is closed, ArrowDown and Home open it at its first option, ArrowUp and End at its last, Alt with ArrowDown opens it with no option active, and a printable character opens it at the next option whose label starts with what has been typed.
-    While it is open, ArrowUp, ArrowDown, Home, End and a printable character move the active option, which the trigger names with `aria-activedescendant`, and Enter chooses it; focus stays on the trigger throughout, and the chosen option carries a tick and a fill.
+    Without `showSearch`, while the list is closed, ArrowDown and Home open it at its first option, ArrowUp and End at its last, Alt with ArrowDown opens it with no option active, and a printable character opens it at the next option whose label starts with what has been typed.
+    Without `showSearch`, while it is open, ArrowUp, ArrowDown, Home, End and a printable character move the active option, which the trigger names with `aria-activedescendant`, and Enter chooses it; focus stays on the trigger throughout, and the chosen option carries a tick and a fill.
     Escape and a press outside the list close it without choosing; a choice closes it and returns focus to the trigger.
-  - The trigger stops the propagation of every key but Tab, with or without Shift, pressed while it holds focus, so a companion's listener above `target` hears Tab and no other key from it, and while the trigger holds focus Foundry's Escape keybinding closes no window, an open ApplicationV1 `Dialog` included, because that dialog listens for Escape on the document, which the key never reaches.
+  - The trigger stops the propagation of every key pressed while it holds focus but Tab, with or without Shift, and an Escape on a closed trigger inside a `Modal` dialog, which that dialog takes and stops, so a companion's listener above `target` hears Tab and no other key from it, and while the trigger holds focus Foundry's Escape keybinding closes no window, an open ApplicationV1 `Dialog` included, because that dialog listens for Escape on the document, which the key never reaches.
     In a DialogV2, Escape on the trigger does not close the dialog; the companion handles Escape in its own listener on the trigger or moves focus first.
-    Tab and Shift+Tab close an open list without choosing and move focus as the browser does, and the list also closes without choosing, moving no focus, once focus moves to an element outside the trigger and the list; focus leaving the browser window, or moving between the main window and a detached one, closes nothing.
+    Without `showSearch`, Tab and Shift+Tab close an open list without choosing and move focus as the browser does.
+    The list also closes without choosing, moving no focus, once focus moves to an element outside the trigger and the list; focus leaving the browser window, or moving between the main window and a detached one, closes nothing.
     A press on the trigger does not bubble out of it as a `click`, and a press inside the open list does not bubble out of the list, so a companion's `click` listener above `target` or the `overlayHost` hears neither.
+  - Under `showSearch`, Enter and Space on the closed trigger open the list, and ArrowUp, ArrowDown, Home, End, Alt with ArrowDown and a printable character there open nothing.
+    Opening the list moves focus into the query field, which names the active option with `aria-activedescendant`; typing filters the options, ArrowUp, ArrowDown, Home, End and Enter act on the active option from the query field as they do from the trigger without `showSearch`, a printable character is typed rather than moving the active option, and Escape closes the list without choosing and returns focus to the trigger.
+  - Under `showSearch`, Tab from the query field moves focus to the create row while it is drawn, Tab from the last of the two closes the list without choosing and moves focus on from the trigger as the browser does, and Shift+Tab from the query field closes the list and returns focus to the trigger.
   - The list is the entry's overlay, so `describe('Select').overlays` is `true`, and it is drawn in the host the `overlayHost` chain picks when it opens, as Overlays states.
     An `overlayHost` the companion passes sits inside the same Fabricate window, because the list's hidden live region is clipped only under a `.fabricate` ancestor; under the standalone style root the companion passes none, and the list opens on the standalone layer.
     The list opens against the trigger, and its placement inside the host is private.
@@ -1516,7 +1684,7 @@ Each group states the accepted values of every key that entry publishes.
     The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette and against the trigger's own fill over each, at every `size`, and under forced colours it is drawn in a system colour apart from the ground.
   - An `update` keeps the trigger, so focus stays on it, and an `update` while the list is open redraws the list in place; `destroy` removes the trigger and closes the list, so where the trigger holds focus the companion moves focus first.
   - Foundry 14 gives the companion no signal when it moves a window between browser windows, and a select needs none: a list opened after the move is placed and heard in the window that then holds the trigger, as Overlays states.
-- **Private:** `Select`'s sizes beyond each rung's height and corner, its tick, chevron and colours beyond what its group states, what it draws for a member of `options` other than `value` and `label` or for a `value` outside its contract, the list's placement and width, and how Fabricate redraws a select in its own toolbars, rows, cards and dialogs.
+- **Private:** `Select`'s sizes beyond each rung's height and corner, its tick, chevron and colours beyond what its group states, what it draws for a `value` outside its contract, the indent's width, the glyph's size, the query field's and the create row's geometry, the list's placement and width, and how Fabricate redraws a select in its own toolbars, rows, cards and dialogs.
 
 ### StageBars
 
@@ -1621,6 +1789,7 @@ Each group states the accepted values of every key that entry publishes.
     The edge is the editable control's own and falls short of 3:1 on those grounds in every palette, so the face is a hint and the announced state carries the meaning: where the user must know the value cannot be edited, the companion says so in a visible caption or hint.
     The dash stays in forced-colors mode, where the system colours replace the rest.
     `readOnly` keeps what `size`, `face`, `align` and `type` write, and with `invalid` the danger edge colour and fill are drawn over the dash.
+    A glyph the companion draws in the field, as a lock beside the value, takes the quiet `--fab-text-subtle` ink while `readOnly` is `true`, so it reads as part of the locked face; it clears the 3:1 a glyph needs on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and a class of the companion's that sets its colour still wins where it is more specific.
     It never reaches a published `Stepper`, `Select` or `SearchField`, or a `<select>`, in the slot.
   - A Fabricate that predates `size`, `face`, `type` and `invalid` refuses each with `"<key>" is not a data attribute`, and `describe('Field').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
     A Fabricate that predates `align` refuses it with `"align" is not a data attribute`, so the companion checks `describe('Field').props.align` before it passes it; adding it is additive, and the entry stays at `version` 1.
@@ -1712,7 +1881,7 @@ Each group states the accepted values of every key that entry publishes.
     And `ghost-danger` the destructive verb repeated on every row, as a row's delete.
     A visual role is drawn and never announced, so a destructive role needs the verb in `ariaLabel`: "Delete Iron ingot", never "Iron ingot".
     The companion confirms a destructive press in a dialog of Foundry's before anything is written.
-  - `size` is `''`, `'20'`, `'22'`, `'24'` or `'26'`, a string, and defaults to `''`: `''` draws the default rung, and `'20'`, `'22'`, `'24'` and `'26'` a square of that many pixels at every role; what it draws for any other value is private.
+  - `size` is `''`, `'20'`, `'22'`, `'24'`, `'26'` or `'28'`, a string, and defaults to `''`: `''` draws the default rung, and `'20'`, `'22'`, `'24'`, `'26'` and `'28'` a square of that many pixels at every role; what it draws for any other value is private.
     `'20'` and `'22'` draw the button below the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8), so Fabricate widens its pointer target to 24 by 24 CSS pixels about its centre, 2px past each edge at `'20'` and 1px at `'22'`, without moving the button or anything beside it; the keyboard ring is drawn from the button's own edge, as at every rung.
     The widened target takes the pointer from whatever it overlaps, so the companion stands two such buttons at least 4px apart at either rung, which also keeps their keyboard rings from crowding, puts nothing of its own into that margin, and leaves the margin inside any edge of its own that clips, which the ring's 4px already asks.
   - `disabled` is `true` or `false`.
@@ -1741,8 +1910,8 @@ Each group states the accepted values of every key that entry publishes.
     The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and falls short against `--fab-bg-3` in two, so the companion mounts the button on one of those four grounds.
 - **`EditorTabs`.**
   - It is the design system's tab strip (`<TabBar>` in the library): a `role="tablist"` row of native `<button type="button">` tabs, one for each item of `tabs`, for moving between panels the companion draws.
-    It draws no panel, and on a tab no padlock, no description and no mark but the tab's `count`.
-  - `tabs` is required and is an array of `{ id, label, icon, count }` items, one tab each, drawn in that order.
+    It draws no panel and no padlock; a tab draws no mark but its `count` and the marks `badges` gives it, and no description but under `annotated`.
+  - `tabs` is required and is an array of `{ id, label, icon, count, ariaLabel, tooltip }` items, one tab each, drawn in that order.
     `id` is required and is an id-safe token of letters, digits, `-` and `_`, unique in the strip, as `inputs`; Fabricate builds ids from it and checks nothing about it.
     `label` is required and is final display text, the tab's visible text and its accessible name, which a `count` follows; a label of white space alone leaves the tab with no name, so the companion never passes one.
     `icon` is optional Font Awesome classes for a glyph drawn before the label, hidden from assistive technology.
@@ -1751,7 +1920,7 @@ Each group states the accepted values of every key that entry publishes.
     A `count` of 0 is drawn and named, so the companion omits `count` on a tab with nothing to count; a large count is drawn in full, in digits with no grouping, as `1250`, and never capped, up to `Number.MAX_SAFE_INTEGER`, above which a count draws nothing.
     A `count` that is not a whole number from 0 to `Number.MAX_SAFE_INTEGER`, a numeric string such as `'2'`, a negative, a fraction, `NaN` and `Infinity` among them, draws nothing, adds nothing to the name and is not refused.
     The numeral's muted ink clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, on a selected, an unselected and a hovered tab alike; under forced colours it is drawn in the system text colour, and it never marks the selection.
-    An item's other members are private and Fabricate draws nothing from them; a function in one is M10.
+    An item's `ariaLabel` and `tooltip` are read only under `annotated`, as it states; an item's other members are dropped and never drawn, as the publishable subset states, and a function in one is M10.
     Naming `count` is additive, and `EditorTabs`' `version` stays 1: before it `count` was a private member that drew nothing.
     A Fabricate that predates it draws no count and refuses none, and `describe` names no item member, so a companion puts a count a reader must have in the panel too.
   - `activeTab` is the `id` of the selected tab and defaults to `''`: that tab is drawn selected, carries `aria-selected="true"` and is the strip's one tab stop, with `tabindex="0"` where every other tab has `-1`; when it names no item no tab is selected and the first tab is the tab stop.
@@ -1763,6 +1932,23 @@ Each group states the accepted values of every key that entry publishes.
     Fabricate builds ids from it, so the companion makes it unique in the document with its module id, as `acme-reagents`.
     The companion draws each panel outside `target`, after it in document order so `Tab` moves from the tab into the panel, with `id="<idStem>-panel-<id>"`, `role="tabpanel"` and `aria-labelledby="<idStem>-tab-<id>"`, and gives it `tabindex="0"` when it holds no focusable element.
   - `activePanelOnly` is `true` or `false` and defaults to `false`: `true` writes `aria-controls` on the selected tab alone, for a companion that draws one panel at a time; with `false` every tab writes it, so every panel it names exists in the document, or a screen reader may report the relationship as broken.
+  - `badges` is a plain object keyed by tab `id`, each value one mark or an array of marks, drawn after the tab's label and its `count`, in that order; a tab it names no mark for draws none.
+    A mark is a string or a number, drawn as an `'issue'` mark of that text, or a plain object `{ vehicle, label, tone, name, suppressZero }`.
+    Its `vehicle` is `'count'`, a bare muted numeral as a tab's own `count` is drawn, `'issue'`, a filled chip in the mono face toned by `tone`, or `'dot'`, a 6px warning-filled dot; any other value, or none, draws `'issue'`.
+    Its `label` is the mark's text, a string or a number; a `'count'` or `'issue'` mark whose `label` is absent, `null` or `''` draws nothing, and so does one whose `label` is `0` unless its `suppressZero` is `false`.
+    A mark's other members are private and unsupported, `value` among them, which Fabricate's own callers write in place of `label`, so pass `label`.
+    Its `tone` is `'neutral'`, `'success'`, `'positive'`, `'warning'` or `'danger'` and colours an `'issue'` chip alone; a mark with no `tone` is `'danger'` on the tab whose `id` is `validation` and `'neutral'` on any other, and any other value draws `'neutral'`.
+    Its `name` is final display text, the mark's accessible name: a mark with no readable text, the `'dot'`, needs `name`, and a dot without one is dropped and never drawn.
+    A tab with its own `count` or a named `'count'` mark is named its label, then its own `count`, then each of its marks, joined by a comma and a space, as "Contents, 3 linked recipes": a named mark by its `name`, an unnamed `'issue'` mark toned `'danger'` or `'warning'` with a numeric `label` by its count in Fabricate's English words, as "1 blocking", and any other mark by its `label`; any other tab is named by its content, where a named mark is read as its `name` and an unnamed `'count'` or `'issue'` mark as its text.
+    On the tab whose `id` is `validation`, when a mark it carries is not named and each mark not named reads as an `'issue'` mark toned `'danger'` or `'warning'` with a numeric `label`, the tab is named its label followed by each mark in turn, a named mark by its `name` and each other by its count in Fabricate's English words, as "Validation, 2 blocking, 1 warning", so severity is not told by colour alone; a published mount has no localizer, so the companion names each mark in the world's language where those words must not be English.
+  - `annotated` is `true` or `false` and defaults to `false`: `true` reads each tab's `ariaLabel` and `tooltip`, and with `false` the strip draws neither.
+    A tab's `ariaLabel` is final display text that replaces the tab's accessible name, its `count` and its marks' names included, and contains the tab's visible `label`, which Fabricate does not check.
+    A tab's `tooltip` is final display text, its description: Fabricate draws it in `target`, after the tablist, as a `role="tooltip"` element the tab's `aria-describedby` names, and shows it while the pointer rests on the tab or on it, else while the tab holds focus, and keeps it shown for 150ms after the pointer leaves either.
+    The description is drawn above its tab, start-aligned to it and held inside `target`'s nearest positioned ancestor, so the companion positions `target`, at most `min(260px, 100%)` wide; it takes no focus, and Escape hides it until that tab is next hovered or focused.
+  - `danger` is `true` or `false` and defaults to `false`: `true` draws a tab that carries an `'issue'` mark toned `'danger'` in the danger ink, and, while it is selected, its underline in the danger rule colour.
+  - `fill` is `true` or `false` and defaults to `false`: `true` draws the strip across the full width of `target` with every tab taking an equal share of it, its content centred, and a tab's own `count` and marks keep their size.
+    A filled strip never wraps onto a further row: a label wider than its tab's share is cut with an ellipsis, and carries its full text as its `title`, so a pointer reads it.
+    `fill` changes no id, role, name, tab stop, mark or key, so a strip filled is read and moved through as one that is not, and `false` draws the strip as before.
   - The strip is horizontal and selects as focus moves: `ArrowRight` and `ArrowLeft` move focus to the next and the previous tab, wrapping at either end, `Home` to the first and `End` to the last, and then call `onSelect` with the `id` of the tab focus reached.
     Those four keys have their default prevented and still bubble to a companion's `keydown` listener above `target`; the strip handles no other key, so `ArrowUp` and `ArrowDown` move nothing, and `Enter` and `Space` press the focused tab as a native button does.
     A key pressed with `Alt`, `Ctrl` or `Meta` held is left to the platform, so `Alt+ArrowLeft` still goes back where the browser binds it.
@@ -1770,10 +1956,11 @@ Each group states the accepted values of every key that entry publishes.
   - Focus moves only among the strip's tabs, on a press and on those four keys, and never out of `target`.
     To return focus to the strip, the companion focuses `target.querySelector('[role="tab"][tabindex="0"]')`, the strip's one tab stop: the selected tab, or the first tab when `activeTab` names none.
   - An `update` keeps every tab whose `id` it keeps, so focus stays on it; one that drops the focused tab's item, and `destroy`, remove that tab, so where it holds focus the companion moves focus first.
-  - The strip adds no listener of its own to the document and stops the propagation of no key, so wherever the pointer rests, Escape reaches the companion's `keydown` listeners on its path, the document's among them.
+  - Without a shown description the strip adds no listener of its own to the document and stops the propagation of no key, so wherever the pointer rests, Escape reaches the companion's `keydown` listeners on its path, the document's among them.
+    While a description the pointer called up is shown and no tab holds focus, the strip listens on its document in the capture phase, and an Escape there hides the description and stops that key's propagation, so no `keydown` listener of the companion's receives it; an Escape pressed on a tab hides the description and still bubbles.
   - Rest `data-*` attributes land on the tablist, never on a tab.
   - Its row, its tabs and their ring come from Fabricate's module sheet, and it is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog.
-    The row wraps onto a further row when `target` is narrower than its tabs.
+    The row wraps onto a further row when `target` is narrower than its tabs, unless `fill` is `true`, which never wraps.
     An empty `tabs` draws the named tablist with no tab, so pass at least one item where the strip must be reachable.
   - The keyboard ring is the accent, 2px wide and 2px clear of the tab, so it reaches 4px beyond the tab on every side, and the companion leaves that much inside any edge of its own that clips.
     The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and falls short against `--fab-bg-3` in two, so the companion mounts the strip on one of those four grounds.
@@ -1796,7 +1983,10 @@ Each group states the accepted values of every key that entry publishes.
   - `value` is the chosen option's `value` and defaults to `''`: that option's card is drawn chosen and its radio checked, and a `value` that names no option leaves no card chosen.
   - `onChange` is a required callback, called with one argument, the chosen option's `value`, a string, when a press or a key checks a radio; it is never called for a disabled option or a disabled group, and a press on the chosen card calls nothing, because a checked radio fires no `change`.
     When `onChange` returns, or throws, Fabricate checks the radio of the mount's `value` again, so to accept a choice the companion makes the `update` that passes it from inside `onChange`, before any `await`, and the new card is drawn chosen; a choice the companion declines leaves the previous card chosen.
-  - `legend` is required and is the fieldset's name, final display text drawn visually hidden; a legend of white space alone leaves the fieldset with no name, so the companion never passes one.
+  - `legend` is required and is the fieldset's name, final display text drawn visually hidden unless `legendVisible` is `true`; a legend of white space alone leaves the fieldset with no name, so the companion never passes one.
+  - `legendVisible` is a boolean: `true` draws the legend on screen above the cards, in the muted ink, uppercase and bold, a chip gap above them, so the group's own name is its visible caption and the companion draws no caption beside it; any other value keeps the legend visually hidden.
+  - `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
+    The note joins no radio's description, so the companion states in it nothing a radio's own text must carry.
   - `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
   - `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
   - `disabled` is `true` or `false` and defaults to `false`: `true` disables every radio natively.
@@ -1806,6 +1996,17 @@ Each group states the accepted values of every key that entry publishes.
     Only the exact string `'manual'` draws a manual group, and any other value, `'Manual'` and `true` among them, draws an automatic one.
     `columns`, `layout`, `disabled` and `disabledOptions` draw and disable the same under either.
     A Fabricate that predates `activation` refuses it with `"activation" is not a data attribute`, and `describe('RadioCardGroup').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - `multiple` is `true` or `false` and defaults to `false`: `true` draws a checkbox in each card in place of the radio, the design system's selection box, for several choices among a few options, and only the exact `true` draws it.
+    Each checkbox is named by its option's `label` and described as a radio is, carries the group's private `name`, and is its own Tab stop, so the arrow keys move nothing and `Space` or a press checks or clears it.
+    `value` under `multiple` is an array of the chosen options' values, each card whose `value` it holds drawn chosen; a `value` that is not an array chooses none, and an entry naming no option is kept and draws nothing.
+    `onChange` under `multiple` is called with one argument, a new array: `value` with the pressed option's `value` appended, or with each entry of it removed, and after it returns, or throws, every checkbox is drawn as the mount's `value` says, so a change the companion declines leaves each box as it was.
+    `activation` beside `multiple` `true` is refused with `"activation" is refused when "multiple" is true` (M23).
+  - `max` is a positive whole number and is optional: under `multiple`, once `value` names `max` options or more, each counted once, every card it does not hold is disabled natively and each it holds stays enabled, so a pick is cleared before another is made; an entry naming no option, or a repeat, takes no place under the cap, and any other `max` sets no cap.
+    A `value` already naming more options than `max` is drawn as given, and no further card can be picked.
+  - `capReason` is optional final display text that joins the group description while the cap disables a card with no reason of its own; a card `disabledOptions` names draws its own reason instead, and a card the cap alone disables draws none, its box described by the group's note as well because a disabled box leaves the Tab order.
+  - `countTemplate` is optional final display text over `{picked}`, how many options `value` names, each once, and `{max}`, drawn under `multiple` with a cap as a visible note above the cards that describes the fieldset and is announced politely and whole when it changes; with no cap it draws nothing, an empty note stays in the accessibility tree hidden from view, and with neither `countTemplate` nor `capReason` the group draws no note.
+    Naming `multiple`, `max`, `capReason` and `countTemplate` is additive, and the entry stays at `version` 1; a Fabricate that predates one refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+    The box's keyboard ring is the accent, 2px wide and 2px clear of the box, and clears 3:1 on the grounds the radio's ring does.
   - In an automatic group each control is a native radio, so the group consumes no key itself: the platform's radio group moves focus to the next or the previous enabled radio on the arrow keys, wrapping at either end and skipping a disabled one, and checks it, and `Space` checks the focused radio.
     Each such check fires `change`, which calls `onChange`, and every key still bubbles to a companion's `keydown` listener above `target`.
   - In a manual group the arrow keys, Home and End move focus and choose nothing, so a companion that writes a persisted setting on each choice is told of a choice only when the user makes one.
@@ -1943,6 +2144,11 @@ Each group states the accepted values of every key that entry publishes.
   - `ariaLabel` and `navLabel` are required and are the region's name and the navigation's name, each final display text.
     Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
   - `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
+  - `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager the companion already frames, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
+  - `edge` is `true` or `false`, and `false` when absent: with `density` `'compact'`, only the literal `true` makes the bar close the companion's frame at the frame's full width, its top rule spanning the frame and the bar padding itself 8px inline and below, so the companion places it flush in the frame rather than inside the frame's own padding; at `'default'`, or with any other value, `'true'` and `1` included, it changes nothing.
+  - `showPage` is `true` or `false`, and `false` when absent: with `density` `'compact'` and more than one page, only the literal `true` draws the page-position label, as "Page 1 of 3", between the arrows, in place of its visually hidden form; at `'default'`, with one page, or with any other value, `'true'` and `1` included, it changes nothing.
+    The bar takes the width of the box the companion places it in and measures itself: under 400px wide, or 260px with no page-size control, the label goes back to its visually hidden form, still in the accessibility tree, before the range is shortened.
+    A `'compact'` bar given less width than its range, arrows and page-size control need shortens the range with an ellipsis, to no less than 60px, and then wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
     `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
     `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
     `ariaLabel` is still required there, and an empty one is refused with `Pagination requires a non-empty "ariaLabel"` (M9), though it names nothing; the companion passes the list's name, as "Recipes", so the pager still reads sensibly if a later `update` draws `'both'`.
@@ -2024,7 +2230,7 @@ Each group states the accepted values of every key that entry publishes.
     With focus on the page, the next Escape reaches Foundry, which asks every open window to close.
     Tab in the query field closes the list without choosing, moves focus to the trigger and leaves the browser to move it on from there, so focus lands where it would if the list were drawn just after the trigger, and Shift+Tab there closes the list and returns focus to the trigger.
     The list also closes without choosing, moving no focus, once focus moves to an element outside the trigger and the list; focus leaving the browser window, or moving between the main window and a detached one, closes nothing.
-  - The trigger stops the propagation of every key but Tab, with or without Shift, pressed while it holds focus, and of its own `click`, and the open list stops every `click` inside it, so a companion's listener above `target` or the `overlayHost` hears Tab and no other key; while the trigger holds focus Escape closes no window, an open ApplicationV1 `Dialog` included.
+  - The trigger stops the propagation of every key pressed while it holds focus but Tab, with or without Shift, and an Escape on a closed trigger inside a `Modal` dialog, which that dialog takes and stops, and of its own `click`, and the open list stops every `click` inside it, so a companion's listener above `target` or the `overlayHost` hears Tab and no other key; while the trigger holds focus Escape closes no window, an open ApplicationV1 `Dialog` included.
     In a DialogV2, Escape on the trigger does not close the dialog; the companion handles Escape in its own listener on the trigger or moves focus first.
     Every key pressed in the query field, Escape included, may reach a companion's listener on the `overlayHost` or above it.
   - The no-match line is a polite live region, so it is announced when a query empties the list; the picker announces nothing else.
@@ -2047,7 +2253,7 @@ Each group states the accepted values of every key that entry publishes.
 - **`ActionMenu`.**
   - It is Fabricate's overflow menu (`<Menu>` in the library): an icon-only trigger button showing Fabricate's overflow glyph, which opens a menu of commands, in an overlay, each of which `onSelect` reports as it is chosen.
     The trigger is the only focusable element inside `target`, so to return focus to the `ActionMenu` the companion focuses its trigger, `target.querySelector('button')`.
-  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger }`, of which `id` and `label` are required.
+  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger, tone }`, of which `id` and `label` are required.
     `id` is a string unique within `items`, which `onSelect` reports.
     `label` is the item's final display text and its accessible name, and it names the command, not the record, because the trigger identifies the record.
     A label too long for the menu is cut with an ellipsis, and its whole text stays its name.
@@ -2055,7 +2261,8 @@ Each group states the accepted values of every key that entry publishes.
     `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
     `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
     In `foundry-native` that ink is the window's ordinary text ink, so the item's label, not its colour, states what it does, and the companion gives a danger item an `icon`.
-    Fabricate drops an item's `data` and never writes it, and any other member is private.
+    `tone` is a requirement kind, `component`, `tag`, `currency`, `essence`, `knowledge`, `standing` or `activity`, and tints the item's glyph in that kind's colour and never its label, so it shows only on an item with an `icon`; any other value is private.
+    Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
     With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it.
     A companion with no command to offer leaves the menu unmounted.
   - `ariaLabel` is required and is final display text naming the trigger and the menu, as "Reagent actions for Flask", and it is also the trigger's tooltip, shown as the `IconButton` group states.
@@ -2094,7 +2301,7 @@ Each group states the accepted values of every key that entry publishes.
   - An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and enabled.
     `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus the companion moves focus to an element of its own first.
   - A menu opened after Foundry 14 moves the window is placed and heard in the window that then holds the trigger, its focus and arrow keys included, as Overlays states.
-- **Private:** `ActionMenu`'s glyph, its trigger, menu, item and type figures, its colours beyond what its group states, the menu's placement and width, an item's `tone`, its `manager-action-menu-*` classes and `data-action-menu-*` hooks, and how Fabricate draws a menu in its own rows, adders and kind menus.
+- **Private:** `ActionMenu`'s glyph, its trigger, menu, item and type figures, its colours beyond what its group states, the menu's placement and width, its `manager-action-menu-*` classes and `data-action-menu-*` hooks, and how Fabricate draws a menu in its own rows, adders and kind menus.
 
 ### Modal
 
@@ -2173,8 +2380,8 @@ Each group states the accepted values of every key that entry publishes.
     For a dim of another colour or strength, over another box, or with a blur, the companion passes `'none'` and draws its own layer, as the lines on its host below state.
   - Escape pressed while focus is in the dialog calls `onClose`, prevents its default and stops at the dialog, so a field the companion draws in a slot does not clear on it, Foundry's dismiss keybinding closes no window and an open ApplicationV1 `Dialog` does not close.
     Escape pressed on an element inside the dialog whose `aria-expanded` is `"true"` when the key goes down, or inside one, is left to that element: the dialog neither calls `onClose` nor stops it, so a companion's own expanded control stops the Escape it handles, or the key reaches Foundry's dismiss keybinding wherever the element then focused does not take keyboard input.
-    A companion element in a slot that stops Escape itself keeps the dialog from calling `onClose`, and so does a published entry mounted there that stops Escape, as a `Select`'s or an `IconPicker`'s trigger does, so Escape on such a trigger whose list is closed closes nothing.
-    Fabricate's own dialogs differ: there the dialog hears an Escape on a closed `Select` or `IconPicker` trigger before the trigger does, and closes.
+    A companion element in a slot that stops Escape itself keeps the dialog from calling `onClose`.
+    Escape on a `Select`'s or an `IconPicker`'s trigger there calls `onClose` when its list is closed, as on any other control and as in Fabricate's own dialogs, and closes only the list when it is open.
     Escape reaches the companion's own `keydown` listeners inside the dialog's slots before it stops.
     Escape with focus on the page, or on an element that Foundry does not treat as taking keyboard input and that is outside both the dialog and every panel that counts as inside it, reaches Foundry's dismiss keybinding, which, unless it first cancels a canvas drag or closes Foundry's main menu, a context menu or a tour, asks every open window to close, and when none closes releases the controlled objects or opens the main menu; with `closeOnOutsideClick` `true` it also calls `onClose`.
     Escape on the close control leaves the tooltip it shows under keyboard focus open until focus leaves the control or the dialog closes.
@@ -2191,7 +2398,7 @@ Each group states the accepted values of every key that entry publishes.
     The way for a companion to dim its own window is that contained host, a non-scrolling root of its own such as its studio's root that makes itself the containing block of fixed content, with `trapFocus` `true`; dimming the viewport, with no such region, is the fallback.
     The dialog's width is capped by the width of the box it is centred in, which is the region's where the region is its containing block and the browser window's otherwise.
     A region wider than the browser window draws it at the region's width, and a region 48px wide or narrower draws it with no content width.
-    Its height is capped by the browser window's height, never by the region's, so a region shorter than the dialog clips it only where the region is its containing block and clips overflow.
+    Its height is capped at 640px, and at 64px short of the height of the same box its width is capped by, so a region that is its containing block holds the whole dialog.
     Its height and placement are otherwise private.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - Its close control and its ring, and the theme its inks resolve from, come from Fabricate's module sheet, and its frame, header band and close control are drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog, its dialog on the standalone layer there.
@@ -2214,7 +2421,10 @@ Each group states the accepted values of every key that entry publishes.
   - `name` is required and is final display text, drawn as the row's name with its whole text as the name's native `title`, and with `onOpen` it opens the button's accessible name.
   - `detail` is optional final display text drawn after the name, and `''` or absence draws none.
   - `quantity` is a number or a string drawn at the row's end in tabular figures, `0` included, and `null` or absence draws none.
-    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice.
+    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice unless the companion passes `ariaLabel`.
+    `ariaLabel` is optional final display text naming the button in place of its text, so a row with `meta` says its facts once, as the description, and not again in the name.
+    It must contain `name` as one whole run, as "Open the Smithy board" for the name Smithy board, or the mount is refused with M22; a blank or non-string `ariaLabel` is dropped, so the button keeps the name its text gives it, and without `onOpen` it names nothing.
+    A Fabricate that predates `ariaLabel` refuses it with `"ariaLabel" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `art` is an image path drawn as the row's mark, with no alternative text, and `''` or absence draws `icon` instead.
   - `icon` is a Font Awesome class string drawn as the mark where there is no `art` and hidden from assistive technology, and it defaults to `'fas fa-box'`.
   - `tint` is one of `Avatar`'s tint keys, and it recolours the glyph alone, as `Medallion`'s does.
@@ -2230,7 +2440,9 @@ Each group states the accepted values of every key that entry publishes.
     Under forced colours Chromium draws each tinted fill in the system's `Canvas` at the fill's own alpha and the edge in `CanvasText`, so the tone is not seen there and the row's text carries it.
     A Fabricate that predates `'accent'` draws it as `'neutral'` and refuses nothing, which `describe('ListRow')` cannot show.
   - `muted` is `true` or `false` and defaults to `false`, and `true` dashes the row's edge and draws the name in the muted ink.
-  - `markSize` is `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+  - `markSize` is `0`, `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+    `0` draws no mark, no leading wrapper and no gap, so with `frame: 'flush'` the name starts at the row's left edge, and it draws no warning; `leading` still wins over it, and a `busy` row still shows its spinner.
+    Any other value warns and draws `22`.
     While `busy` replaces `leading`, it sizes the spinner.
     Any other value, a numeric string included, draws `22`, and Fabricate warns in the console.
   - `density` is `'dense'` or `'default'` and defaults to `'dense'`: `'default'` draws the roomier row of Fabricate's own browse lists, at a 12px by 16px inset with a 12px gap and an 11px corner, and any other value draws as `'dense'`.
@@ -2238,6 +2450,9 @@ Each group states the accepted values of every key that entry publishes.
   - `truncateName` is `true` or `false` and defaults to `false`: `true` holds the name and the detail each on one line that ends in an ellipsis where its text overflows, the whole text staying in the DOM and in a native `title`, and `false` wraps them.
     With `badges`, a truncated name keeps at least six characters' width, and narrower than that the badges wrap beneath it.
   - `detailAlign` is `'start'` or `'end'` and defaults to `'start'`, and it is read only with `truncateName`: `'end'` holds the detail at the row's trailing edge, at most 40% of the row's width, and `'start'` lets it take up to half the row after the name; any other value draws as `'start'`.
+  - `frame` is `'box'`, `'none'` or `'flush'` and defaults to `'box'`: `'none'` drops the row's own border, corner and fill, so a caller frames and divides a list of rows itself, and it keeps the row's inset, its anatomy and its ink, and a selected row its accent wash.
+    `'flush'` does the same without the row's side inset, so its name lines up with the heading of the card the companion draws it in, for rows that are not selected.
+    Both `'none'` and `'flush'` are read only by the dense, row-layout form, and any other value draws the boxed row.
   - `selected` is `true` or `false`, or absent or `null`: `true` draws the selected face, an accent edge and the active fill, and with `onOpen` writes `aria-pressed="true"` on the button, `false` writes `aria-pressed="false"` there, and absence or `null` writes no `aria-pressed`, so the button is a plain button.
     Any other value but `null` is read as `false`, and a selected danger row keeps its danger fill and takes a 1px accent edge inside its border.
     Without `onOpen` the face is drawn on the row's own box and inset, so a selected row stands the height of its neighbours, and nothing is written for it, so the face is seen and not announced: the companion says what it means in the row's text as well, in `detail` or `badges`.
@@ -2324,7 +2539,7 @@ Each group states the accepted values of every key that entry publishes.
   - `onToggle` is a required callback, called with no argument each time the switch is pressed, each repeat of a held Enter key included.
     The companion works out the new state from the `on` it last passed.
     It is not called by `mount`, `update` or `destroy`.
-  - The switch has no unavailable state at version 1, as the `StatusToggle` group states, and the card takes no `disabled`.
+  - `ToggleCard` publishes no `unavailable` at version 1, though `StatusToggle` does, and the card takes no `disabled`.
   - A card is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog, and it grows to the width of `target`.
   - It takes no rest keys, so a `data-*` key is refused (M8).
 - **Private:** `ToggleCard`'s padding, gap, corner, border and fill figures, its type figures, its colours beyond what its group and the `StatusToggle` group state, the hooks and classes Fabricate's own callers use, and how Fabricate draws a card in its own windows.
@@ -2616,6 +2831,13 @@ Each group states the accepted values of every key that entry publishes.
     Each swatch is named by its tint's text in `labels`, or else by Fabricate's own name for the tint, which is English and is not localized.
     A swatch has no text of its own, so its name is all a reader hears of it: in a world whose language is not English the companion passes `labels` for every tint it draws, in the world's language.
     An entry for a tint the strip does not draw names nothing.
+  - `form` is `'strip'` or `'button'`, defaulting to `'strip'`: `'button'` draws one 38px square button in place of the strip, filled with the chosen tint, which opens the same swatches as a panel of square tiles in rows of four.
+    A press, Enter or Space on the square opens the panel, and choosing a tile closes it, returns focus to the square and calls `onChange` with the tile's key.
+    `value`, `tints`, `labels` and `onChange` mean the same in both forms, so the companion swaps one form for the other by changing `form` alone.
+    Any other value draws the strip, because Fabricate coerces nothing.
+    The square is named by `ariaLabel`, a comma and the chosen tint's name, and by `ariaLabel` alone while `value` checks no tint.
+    The panel needs no Fabricate window around `target`: it opens on the layer over the companion's own window, dialog or popout, keeps inside that window, and takes the overlay-host rules of the other entries that open an overlay.
+    Under forced colours the square keeps its tint and its edge takes the system `Highlight` colour under the pointer.
     The strip draws no No-colour radio, because `allowNone` is not published, so once a swatch is checked the strip offers no way back to none; where its record may hold no colour, the companion draws that choice as a control of its own beside it.
   - The group is one Tab stop: Tab reaches the checked swatch, or the first swatch where none is checked, and Tab again leaves the group.
     ArrowRight and ArrowDown move focus to the next swatch and ArrowLeft and ArrowUp to the previous, wrapping at each end, along the order the swatches are drawn in and never to the row below; under `direction: rtl`, read from the focused swatch, ArrowLeft moves to the next and ArrowRight to the previous, and ArrowUp and ArrowDown keep their order.
@@ -2633,6 +2855,643 @@ Each group states the accepted values of every key that entry publishes.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TintSwatches" is not published` (M3), so the companion draws its own swatches there.
 - **Private:** `TintSwatches`' cell, gap and corner figures beyond what its group states, its classes and `data-manager-color-*` hooks, and its leading No-colour radio and the `noneLabel`, `noneChecked` and `onClear` props that draw it for Fabricate's own editors, which a mount refuses (M8).
+
+### PickerRow, KindAdder and RollDataExpressionInput
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`PickerRow`.**
+  - It is the design system's requirement row (`<PickerRow>` in the library): a lead plate, a kind select, a name field that searches the companion's catalogue until the row is named, an amount and the companion's own controls, for one subject of eight kinds, as a reward or a requirement of the companion's own.
+  - `value` is required and is the row's own value, a plain object `{ kind, id, level, tags, tagMatch, quantity, quantityFormula }`, which Fabricate's own editors store: `kind` is `'component'`, `'tags'`, `'essence'`, `'currency'`, `'tool'`, `'knowledge'`, `'standing'` or `'activity'`, `id` is the chosen catalogue entry's id or `''` while the row is unnamed, `level` is a `standing` row's level id, `tags` and `tagMatch`, `'any'` or `'all'`, are a `tags` row's, and `quantity` is a positive whole number.
+    The published value is the row's own shape, not an `{ amount, anyOf }` form, for four reasons.
+    One manifest path binds one component, mounted directly, so a reshaped value would need a wrapper component of its own.
+    Its tag policy tells all-of from any-of, which an `anyOf` boolean cannot tell from an absent one.
+    A rolled amount's formula has no `amount` equivalent, and Fabricate's own editors store this shape through one mapping, so a companion's row and Fabricate's read alike.
+    A member the row does not draw, the formula among them, is handed back unchanged in the next value.
+  - `kinds` is required and is an array of those kinds, which the kind select offers in Fabricate's kind order, the row's own `kind` always among them.
+  - `catalogue` is an object of arrays keyed by kind, each entry `{ id, label, icon, img, offered, count, unit, levels }`: the name field suggests the entries whose `offered` is not `false` and whose `label` contains the typed text, `value.id` is resolved against all of them, and an `id` none holds draws the row's missing face.
+  - `disabled` is a boolean that disables every control the row draws; the `trailing` slot is the companion's own.
+  - `invalid` is `{ amount }`, a message that marks the amount invalid and describes it.
+  - `amount` is `false`, which draws no amount, or an object of the amount's `min`, `max`, `unit` and `format`, where `format: 'signed'` draws a `standing` row's signed reward; a `knowledge`, `tool` or `activity` row never draws an amount, nor a `standing` row without `'signed'`.
+  - `removable` is a boolean, `true` by default, that draws the remove button, which calls `onRemove`.
+  - `allowAny` is a boolean that draws the `or…` kind menu after the amount, offering `kinds`, and makes `onSelect` required.
+  - `kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each kind in the kind select and the kind menu.
+  - `levelLabel` is final display text naming a `standing` row's level select, `{name}` being the subject's name; the select is drawn where the named entry holds ordered `levels: [{ id, label }]`, and it writes `value.level`.
+  - `removeLabel` is final display text naming the remove button, `{name}` being the subject's name.
+  - `amountLabels` is `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }`, final display text naming the amount and its buttons, `ariaLabel` filling `{name}`.
+  - `menuHeading` and `menuHint` are final display text, the `or…` menu's eyebrow and the trigger's tooltip; the trigger is named by its visible `or…` followed by the eyebrow, so its name holds the word it shows, as `or… Or accept`.
+  - `createTemplates` is an object of final display text keyed by kind, `{name}` being the typed name, that offers to create that name as the name list's last option while no entry's `label` matches it, and only beside `onCreate`.
+  - `labels` is an object of final display text keyed by member, `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }`, each winning over the row's own words where it is not empty; `kind` and `clear` fill `{name}`.
+    A published mount has no localizer, so where the companion passes no copy for a control the row draws Fabricate's own English words; in a world whose language is not English the companion passes every member the row draws, in the world's language.
+  - `onChange` is a required callback, called with one argument, the whole next `value`, when the user names, retypes, re-levels, tags or re-amounts the row.
+    The row draws the value last passed until the companion's `update` passes the next one, which may be after the callback returns, so a companion that refuses a change passes the old value again and says why in text of its own.
+  - `onRemove` is a callback, called with no argument, when the remove button is pressed.
+  - `onSelect` is a callback, required while `allowAny` is truthy, called with one argument, the kind chosen from the `or…` menu.
+  - `onCreate` is a callback, called with two arguments, the kind and the typed name, trimmed, when the user takes a create offer; a `tags` row offers a new tag in its tag panel, lower-cased and less one leading `#`, and hands `onChange` the next `value` holding it first.
+    Fabricate writes nothing else, so the companion adds the record to its catalogue and passes the new value itself.
+    Its return value is not read: a throw or a rejected promise is reported, and the companion keeps the tag off the row by passing the old value again.
+  - `leading` is a content slot, a `<span>` drawn first in the row's controls, before the amount, for the companion's own controls such as a Fixed or Rolled toggle, so a row reads leading controls, amount, `or…`, `trailing` and remove.
+  - `trailing` is a content slot, a `<span>` drawn before the remove button, for the companion's own controls.
+  - The kind select's slot is wide enough for the longest kind word the row offers, so a row offering `Recipe knowledge` shows it whole and rows offering the same kinds line up.
+  - `detail` is a content slot, a `<div>` drawn last inside the row's own card, for fields that belong to the row; the slot takes no box, so what the companion appends in it takes a line of its own with `flex: 1 0 100%`.
+    The row's controls, the amount, the `or…` menu, `trailing` and the remove button, wrap within the row when their width passes it, right-aligned, with the remove button last; a row whose controls fit is drawn as before.
+  - It opens overlays, the name list, the tag panel, the kind select and the menus, so `overlayHost` is honoured, as Overlays states.
+  - Its row comes from Fabricate's module sheet, rooted at `.fabricate-picker-row`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - It takes rest keys, and a `data-*` key lands on the row's root element.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PickerRow" is not published` (M3).
+- **`KindAdder`.**
+  - It is the design system's kind adder (`<KindAdder>` in the library): one dashed button that appends an empty `PickerRow` of a kind the companion offers, opening a menu of the offered kinds where it offers more than one.
+  - `kinds` is required and is an array of `PickerRow`'s kinds, listed in Fabricate's kind order: one kind draws a plain button that adds it, and more draw a menu button listing them.
+  - `label` is required and is final display text drawn as the button's visible word.
+  - `ariaLabel` is final display text naming the button, which contains `label`; absent, the visible word names it.
+  - `heading` is final display text drawn as the menu's eyebrow.
+  - `kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each menu item.
+    A published mount has no localizer, so an item the companion names not draws Fabricate's English word for its kind.
+  - `size` is `''` or `'28'`, the button's control-height rung, and defaults to `''`.
+  - `onAdd` is a required callback, called with one argument, the chosen kind, when the button is pressed with one kind offered or a menu item is chosen.
+    The companion appends its own row and moves focus to it.
+  - It opens its menu as an overlay, so `overlayHost` is honoured, as Overlays states, and its button and menu are `Button`'s dashed role and `ActionMenu`'s.
+  - `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"KindAdder" is not published` (M3).
+- **`RollDataExpressionInput`.**
+  - It is the design system's roll formula field (`<ExprInput>` in the library): a text field in the mono face that shows and writes the stored expression unchanged, with an optional row of tokens that insert a term at the caret, as a rolled reward's formula.
+  - `value` is a string, the stored expression, shown byte for byte, and `''` or absence shows an empty field.
+  - `onChange` is a required callback, called with one argument, the whole expression: on every typed edit, with the text as typed, and once for a pressed token.
+    The field changes nothing itself: it shows the value last passed, so the companion updates inside `onChange`.
+  - `ariaLabel` is required final display text naming the field.
+  - `placeholder` is final display text, the companion's example, drawn while the field is empty.
+  - `disabled` is a boolean that disables the field and every token together.
+  - `tokens` is an array of strings, the insertable terms in row order, each a single term drawn as a button beneath the field; a blank one is dropped.
+    A pressed token replaces a partial selection, and joins the end when the whole expression is selected or the caret stands inside a term, then returns focus to the field with the caret after it.
+  - `tokensLabel` is final display text naming the token group, required while `tokens` is truthy.
+  - `aria-describedby` is an `aria` key: the ids of the companion's own description of the field, which Fabricate writes on the field.
+  - `aria-invalid` is an `aria` key, `'true'` while the companion holds the expression invalid, which Fabricate writes on the field; it pairs with the hosting `Field`'s `invalid`, which draws the error face only on a control that carries it, so the companion passes `invalid` `true` and `aria-invalid` `'true'` together and removes both together, and names the visible message beneath the field in `aria-describedby`.
+  - It reads no roll data and draws no reading of what the expression resolves to, because the resolver is not published.
+  - It draws no box of its own, so the companion mounts it in the `children` slot of a `Field` mounted with `as: 'div'`, which draws the box.
+  - `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - Rest `data-*` attributes land on the field itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own controls, `data-validation-focused` and `data-essence-sort-direction`, are refused (M13).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"RollDataExpressionInput" is not published` (M3).
+- **Private:** `PickerRow`'s, `KindAdder`'s and `RollDataExpressionInput`'s figures, colours and classes beyond what their groups state, their `data-recipe-*`, `data-menu-item`, `data-popover-offer` and `data-expr-*` hooks, the row's parts and its `readonlyKinds`, `rollable`, `reward`, `clearable`, `removeHook`, `nameProps`, `removeProps`, `detail` and `class`, the adder's `hook`, `triggerHook` and `menuClass`, and the field's `resolve`, `unresolvedLabel` and `class`, which a mount refuses (M8).
+
+### ChoiceGroup
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`ChoiceGroup`.**
+  - It is the design system's choice group (`<ChoiceGroup>` in the library): one requirement or reward satisfied by any one of its members, drawn as `PickerRow`s, with the adder that appends one, over a value the companion maps from its own records.
+  - `group` is required and is the group's own value, a plain object `{ members, chooser, awardStrategy, awardCount, awardCountFormula, selectionFormula, withReplacement }`: `members` is an array of `PickerRow` values, each as `PickerRow`'s `value` states, and each may carry a `selectionRange` `{ from, to }` of whole numbers; `chooser` is `'playerChooses'` or `'rolled'`, `awardStrategy` is `'anyOne'` or `'upTo'`, `awardCount` is a positive whole number, though the editor's stepper does not go below `2`, and `awardCountFormula` a roll expression in its place, `selectionFormula` is the roll expression a `'rolled'` group selects by, and `withReplacement` is `true` where an `'upTo'` group that is `'rolled'` may award one member more than once.
+    The rows read and write the members as they are, so a member of any kind, and a member a row does not draw, is handed back unchanged; members are told apart by their place in `members`, not by their `id`, which two members may share.
+  - `offer` is required and is `{ kinds, catalogue }`: `kinds` is an array of `PickerRow`'s kinds, which every row's kind select and the adder's menu offer, and `catalogue` is `PickerRow`'s `catalogue`, which every row searches.
+    A `group` that is not a plain object, or whose `members` is not an array, and an `offer` that is not a plain object or holds any other member, are refused on `mount` and on `update` (M24), as `"group.members" must be an array` and `"offer.readonlyKinds" is not a member of "offer"`.
+  - `side` is `'ingredient'`, the default, or `'result'`.
+    On the ingredient side one member draws a bare `PickerRow` whose `or…` menu appends another, two or more draw the `Any one of` box with one adder, and none draws the adder alone, which appends the first.
+    On the result side the group is always the box, under an award header that writes `chooser`, `awardStrategy`, `awardCount`, `awardCountFormula`, `selectionFormula` and `withReplacement`, and each member of a rolled group draws a range cell that writes its `selectionRange`.
+  - `anyOneOfHint` is final display text, the note beside the ingredient box's `Any one of` pill.
+  - `orHint` is final display text, the tooltip of the bare row's `or…` trigger.
+  - `addAlternativeLabel` is final display text, the box adder's visible word, which also names it.
+  - `kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each kind in every row and in the adder's menu.
+    A published mount has no localizer, so every other word the group draws, its pill, its award header, its range cells and the copy of the rows it draws, is Fabricate's English, even in a world whose language is not English.
+    The ingredient side's card takes focus as a whole, so it is a group: the box is named by its `Any one of` pill, and one member, or none, by the word `Requirement`.
+  - `onChange` is a required callback, called with one argument, the whole next `group`, when the user edits a member, appends one, removes one while another is left, or changes a setting the award header draws.
+    An appended member is `{ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 }`, and focus moves to its name field once the companion passes it back; after a remove, focus moves to the member taking the removed one's place, else the one before.
+    The group draws the group last passed until the companion's `update` passes the next one, so a companion that refuses a change passes the old group again and says why in text of its own.
+  - `onRemove` is a callback, called with no argument, when the user removes the last member; the group writes nothing more, so the companion drops it.
+  - `memberDetail` is an item slot: `true` requests one host element for each member of `group.members`, drawn last inside that member's own `PickerRow` card, as `PickerRow`'s `detail` is, on both sides and in the bare row and the box alike; `false`, `undefined` or absence draws no host.
+    The members carry no id, so the hosts are told apart by position: `handle.slot('memberDetail', index)` returns the host of the member at `index`, and `null` for an index the members do not hold, and the host at a position stays for as long as the group has that many members.
+    The host at position `i` always sits in the row of `members[i]`, and the last host is released when the group shortens, so the companion redraws every host from the new `group.members` after an `update` that removes or adds a member.
+    The host sits in a box of Fabricate's own, which takes a full line last in the card, below the remove button and the amount, so the companion fills the host with nothing of its own that sets `flex`.
+    An All-of member, which both sides draw as a chip, has no host drawn.
+  - It opens overlays, its rows' and the adder's, and on the result side the award header's select and menus, so `overlayHost` is honoured, as Overlays states.
+  - Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ChoiceGroup" is not published` (M3).
+- **Private:** `ChoiceGroup`'s figures, colours and classes beyond what its group states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class`, which a mount refuses (M8).
+
+### DurationField
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`DurationField`.**
+  - It is the design system's duration field (`<DurationField>` in the library): one vertical stepper per calendar unit, for a span of time the companion reads in its own calendar, as a deadline or a delay.
+    It never converts a count into another unit, so what one month or one week means is the companion's.
+    It is drawn in one of two forms, which `layout` picks: the inline form draws the unit columns in `target`, and the popover form draws a trigger in `target` whose panel holds them.
+  - `value` is a plain object of whole-number counts keyed by `'years'`, `'months'`, `'weeks'`, `'days'`, `'hours'` and `'minutes'`, or `null`; a count that is absent, not a finite number or below zero draws `0`, a fractional count draws its whole part, and `null`, absence and a value whose every unit counts zero draw an empty duration.
+  - `units` is an array of those unit names, the columns drawn, always in that descending order and each once; a name outside them is dropped, and absent, not an array, or naming none of them, it draws `'years'`, `'months'`, `'days'`, `'hours'` and `'minutes'`, so `'weeks'` is drawn only where the companion names it.
+    A companion whose `value` may hold a count of a unit names that unit, because the inline form has no clear and a unit it does not draw cannot be stepped down.
+  - `layout` is `'inline'`, the default, or `'popover'`; any other value draws `'inline'`.
+  - `showLabel` is a boolean, `true` by default, that draws, in the inline form alone, a compact reading of the value above the columns in Fabricate's own abbreviations; the popover form ignores it.
+  - `emptyLabel` is final display text read while every unit counts zero: the inline form's compact reading, and the trigger's words in the popover form; absent or white space alone, the trigger reads Fabricate's English `Add duration`.
+  - `summary` is final display text read while a unit counts: the inline form's compact reading, and the trigger's visible words and its name's tail in the popover form, as `1 tenday, 6 bells`; absent or white space alone, Fabricate's English formatting of the value is drawn.
+  - `disabled` is a boolean that disables every stepper and, in the popover form, the trigger, which then opens nothing.
+  - `ariaLabel` is required final display text naming the field, as "Deadline"; a `mount` without it, or with `''`, is refused with `DurationField requires a non-empty "ariaLabel"` (M9).
+    In the inline form it names the `role="group"` element that holds the columns.
+    In the popover form it names the panel, and the trigger is named by it, a colon and the trigger's visible words, as `Deadline: 1 week, 3 days`.
+  - `unitLabels` is an object of final display text keyed by unit name, as `{ weeks: 'Tendays' }`, drawn as that unit's column heading and as its stepper's name; an entry that is absent, not a string or white space alone draws Fabricate's English word for the unit.
+    A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's right-click hint and, where `summary` is absent, the trigger's words and the compact reading are Fabricate's English even in a world whose language is not English; the companion passes `unitLabels`, `emptyLabel` and `summary` in the world's language.
+  - `onChange` is a required callback, called with one argument, the whole next value, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears the drawn units.
+    The value is `null` once every unit counts zero and no key outside the six unit names remains; otherwise every key of `value` the step did not set is handed back unchanged, and a count is never moved into another unit.
+    A right-click zeroes the drawn units alone, keeping a unit not drawn and every key outside the six, and calls nothing when no drawn unit counts.
+    It is not called by `mount`, `update` or `destroy`.
+    The field draws the value last passed until the companion's `update` passes the next one, so a companion that refuses a change passes the old value again and says why in text of its own.
+  - In the inline form each column's stepper takes the keys `Stepper`'s group states, and no element of the field takes focus of its own.
+  - In the popover form the trigger is a `<button type="button">` drawn as a chip 34px high, its words on one line ending in an ellipsis where they do not fit, stating `aria-haspopup="dialog"` and `aria-expanded`; a press, Enter or Space toggles the panel, and the panel is `Popover`'s, so focus moves into it onto its first control as it opens, Tab and Shift+Tab move among its steppers and wrap inside it, and Escape, from the panel or the trigger, or a press outside it closes it and returns focus to the trigger, as `Popover`'s group states.
+  - The panel is the entry's overlay, so `describe('DurationField').overlays` is `true`, and it is drawn in the host the `overlayHost` chain picks when it opens, as Overlays states.
+    It is drawn at the trigger, under it where it fits, at least 56px a unit and growing with its widest heading, and never wider than `Popover`'s 360px, where the columns share the width and their headings end in an ellipsis.
+  - It is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window that holds `target` in no `<form>`, because each stepper's Enter submits a form it is in, as `Stepper`'s group states.
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"DurationField" is not published` (M3), so the companion draws its own steppers there.
+- **Private:** `DurationField`'s column, gap and corner figures beyond what its group states, its compact reading and its abbreviations, the trigger's `title`, its `fabricate-duration-field*` and `manager-recipe-duration-*` classes, and its `data-recipe-duration-*` hooks.
+
+### EditorValidationSurface
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`EditorValidationSurface`.**
+  - It is the design system's validation summary (`<ValidationSummary>` in the library): a verdict and its passing, warning and blocking counts over grouped rows, one for each check the companion ran, each with a status pill and, where it routes somewhere, a View button.
+    It checks nothing itself: the companion decides every row's status and every count.
+  - `title` is final display text, the heading drawn as an `<h2>` above the verdict, and defaults to Fabricate's English `Validation`; `''` draws no heading, and with `intro` also `''` no head block.
+  - `intro` is final display text, the heading's explanation, drawn beneath it in the muted ink, and defaults to `''`, which draws none.
+  - `summary` is a plain object `{ status, icon, title, sub }`, the verdict: `status` is `'pass'`, `'warn'` or `'block'`, which picks the verdict's tone and glyph, and is `'pass'` where absent.
+    Its `icon` is Font Awesome classes for a glyph in place of its status's own, hidden from assistive technology.
+    Its `title` and `sub` are final display text, the verdict's line and the sentence beneath it.
+    Any other `status` is unsupported, and how it draws is private.
+  - `counts` is a plain object `{ passing, warnings, blocking }` of whole numbers, one count tile for each member present, drawn in that order, and defaults to all three at `0`; a member left out draws no tile, so the companion passes the counts it can answer, and a member whose value is falsy draws `0`.
+  - `countLabels` is a plain object of final display text keyed `passing`, `warnings` and `blocking`, each tile's caption; a member that is absent, not a string or `''` draws Fabricate's English `Passing`, `Warnings` or `Blocking`.
+  - `groups` is an array of `{ id, icon, label, rows }` items, one group each, drawn in that order: `id` is a string unique among the groups, `icon` is Font Awesome classes for a glyph before the group's heading, hidden from assistive technology, `label` is final display text, that heading, and `rows` is an array of the group's rows.
+    A row is `{ target, address, status, subject, text, viewLabel }`.
+    A row's `status` is `'pass'`, `'warn'` or `'block'`, drawn as the row's glyph and a pill toned positive, warning or danger that reads its status's word; any other value is unsupported, and how it draws is private.
+    A row's `subject` is final display text, the row's line, and its `text` final display text drawn beneath it in the muted ink where it is not `''`.
+    A row's `target` and `address` are data Fabricate hands back unread: a row where either is truthy draws a View button, and one with neither draws none.
+    A row's `viewLabel` is final display text, that row's View verb, in place of the `view` member of `verbLabels`.
+    In each group the `'block'` rows are drawn first, and under `issuesFirst` the `'warn'` rows after them; every other row keeps the order the companion passed.
+    A group's and a row's other members are dropped and never drawn, as the publishable subset states.
+  - `statusLabels` is a plain object of final display text keyed `pass`, `warn` and `block`, each status pill's word; a member that is absent, not a string or `''` draws Fabricate's English `Pass`, `Warning` or `Blocks enable`.
+  - `verbLabels` is a plain object of final display text `{ view, viewNamed }`: `view` is each View button's verb where its row passes no `viewLabel`, and draws Fabricate's English `View` where it is absent, not a string or `''`; `viewNamed` is the template that names each View button, in which `{action}` becomes the button's verb and `{subject}` its row's `subject`, and draws Fabricate's English `{action}: {subject}` where it is absent, not a string or `''`.
+    The companion keeps `{action}` in its template, so the button's name contains its visible verb.
+  - `issuesFirst` is `true` or `false` and defaults to `false`: `true` draws each group's `'warn'` rows above its `'pass'` rows, after its `'block'` rows, which are drawn first either way.
+  - `onSelectIssue` is a callback, called with two arguments, the row's `target` and its `address`, `undefined` where the row holds none, when the user presses a row's View button, by pointer, `Enter` or `Space`.
+    It is not called by `mount`, `update` or `destroy`, and Fabricate moves no focus, so the companion shows what the row names and moves focus there itself.
+    Without it a View button is still drawn and a press does nothing, so the companion passes it wherever a row has a `target` or an `address`.
+  - Each View button is a native `<button type="button">` whose visible text is its verb and whose name fills the `viewNamed` template, as "View: Step 2 has no ingredients"; the surface handles no key of its own, and its pills, glyphs and count tiles take no focus.
+  - A published mount has no localizer, so every word the surface draws where the companion passes none, the heading's default, the tile captions, the pills' words and each View button's verb and name, is Fabricate's English even in a world whose language is not English; the companion passes `title`, `countLabels`, `statusLabels` and `verbLabels` in the world's language.
+  - Its verdict, tiles and rows come from Fabricate's module sheet, rooted at `.fabricate-validation`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `EditorValidationSurface needs a Fabricate window ancestor` (M16).
+    The heading draws as the Manager's tab heading does under any Fabricate root, in the serif face at 1.05rem and weight 600 with no margin, and takes its ink and line height from what surrounds it.
+  - It takes no rest keys, so a `data-*` key is refused with `"<key>" is not a prop of EditorValidationSurface` (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"EditorValidationSurface" is not published` (M3), so the companion draws its own summary there.
+- **Private:** `EditorValidationSurface`'s figures, colours and glyphs beyond what its group states, its `fabricate-validation*`, `manager-recipe-val-*`, `manager-recipe-rail-*`, `manager-recipe-validation*` and `manager-recipe-tab*` classes, its `data-editor-validation-*`, `data-validation-*` and `data-check` hooks, a group's and a row's `dataAttrs`, a row's `id`, `action`, `title`, `detail`, `focusTarget` and `recordId`, and its `viewLabel`, `rowDataAttr`, `viewDataAttr`, `hookAttrs`, `countAttrs` and `class` props.
+
+#### Scenario: A published validation summary
+
+- **WHEN** a companion mounts `EditorValidationSurface` inside a Fabricate window with one group whose rows are a `'pass'` row and a `'block'` row whose `target` is `'inputs'` and whose `address` is `'iron'`, and the user presses that row's View button
+- **THEN** the `'block'` row is drawn above the `'pass'` row, and Fabricate calls `onSelectIssue` once with `'inputs'` and `'iron'`
+- **AND** a row's `dataAttrs` and `action` are dropped and never drawn, and a mount outside a Fabricate window throws M16
+
+### DataTable and SetPicker
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`DataTable`.**
+  - It is the design system's table (`<DataTable>` in the library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
+    A list whose rows are not compared column by column is a list of `ListRow`s, not a table.
+  - `columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, muted, rowHeader, sortable, width, minWidth, moreTemplate, hideBelow }`, one for each column in order.
+    `key` is the row member the column reads, unique among the columns.
+    `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
+    `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
+    `mono` `true` draws its values in the mono face.
+    `muted` `true` draws a `'text'` column's words in the muted ink, as `ListRow`'s `muted` does; only the literal `true` does, and on a selected, hovered or toned row the words take the secondary ink, where the muted ink is hard to read.
+    `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
+    `sortable` `true` draws the header as a sort button while `onSort` is passed.
+    `width` is a CSS length, the width the column prefers, which a narrow table may still narrow.
+    `minWidth` is a CSS length the column never goes below, read as `width` is: where the drawn columns' floors do not fit, the table scrolls sideways in its own box rather than crush a column; a column without `minWidth` sizes as it did before it was added.
+    While the table scrolls sideways, the caption keeps the width of its box and stays at its left edge, so the heading, the count and the companion's `search` stay in view.
+    `hideBelow` is `480`, `640`, `900` or `1024`: while the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so each drawn cell stays under its own header, and the hidden column keeps no floor.
+    Any other value, and any value on the `rowHeader` column or the first column, draws the column at every width; a hidden column's sort button and actions are out of reach at that width.
+    A table with a `hideBelow` column takes the width of the box it is placed in, not of its content, so the companion places it in a box that has a width, a block or a flex row.
+  - `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
+    A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
+    A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
+    Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
+    Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
+    A `'text'` cell also takes `{ text, chip, sub }`: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, a blank or malformed `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
+    `sub` is final display text drawn as a second line under the words, in the muted ink, and in the secondary ink on a selected, hovered or toned row; a blank or non-text `sub` draws no line.
+    A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so the companion formats the figure itself; any other value draws nothing.
+    A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and `more` is a whole number of further bars the companion does not list.
+    Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
+    Its `value` is a number from 0 to 1, drawn as that share of the track and as a whole-number percentage after it, and a value outside that range is clamped and one that is not a number reads 0.
+    Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
+    A bar's optional `tag` is `{ label, title, tone }`: `label` and `title` are final display text, and `tone` is a chip cell tone, `'neutral'` unless it is one of `'positive'`, `'warning'`, `'info'`, `'danger'` or `'accent'`.
+    It draws a `Chip` at the `list` density before the label, and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing, and the chip MUST NOT be drawn over the track at any cell width.
+    A `'progress'` column MUST NOT be narrower than its bars' chips, shortest tracks and percentages, so no percentage leaves its cell; a table too narrow for them scrolls.
+    Each bar is a compact 6px `FillBar` with `role="progressbar"`, named by `aria-labelledby` its label's own text, described by its tag's label and title when it has one, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
+    The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar the companion lists past the third; with N of 0 there is no line.
+    The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so the companion words it in the world's language.
+    A `'progress'` value's optional `empty`, final display text, MUST be drawn as one muted line, in the "+N more" line's ink, when the cell draws no bar; without it a cell with no bar is empty.
+    A `'progress'` column is not end-aligned, and a value that is not an object draws nothing.
+    Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of the mean of every bar's clamped `value`, bars past the third included, a row with no bar counting 0, and the header's `aria-sort` and `onSort` are as for any column.
+    An `'identity'` cell draws a record's name from `{ label, sub, art, icon }`: `label` and `sub` are final display text, `art` is an image path and `icon` the Font Awesome classes of a glyph, and a value that is not a plain object with a non-blank `label` draws nothing.
+    It draws a 28px tile, then `label` at weight 600 over `sub`, in the muted ink on the table's own ground and the secondary ink on a selected, hovered or toned row.
+    A long `label` or `sub` MUST NOT widen the column: each wraps onto further lines, breaking a word too long for the column, carrying its full text as its `title` and cutting nothing, before the column goes below its `minWidth`, and without one the column may narrow to the tile.
+    A portrait passes `art` and no `icon`, drawn as an `Avatar` of `art`, else of the label's initials; a record passes `icon`, drawn as a `Medallion` of `art`, else of the glyph, whose tint the cell does not set.
+    A video path, or an image that fails to load, draws the initials or the glyph in its place.
+    The tile is decoration, so `label` and `sub` are the cell's words and the initials are never read; on a `rowHeader` column of a table passed `onSelectRow`, the identity is the selection button's content, named by them.
+    Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of `label`.
+    An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+  - An action with an `icon` draws as a 28px `IconButton` whose `label` is its name and its tooltip, and one without draws as a 28px `Button` showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
+    `ariaLabel` is optional final display text naming an action: on an action without an `icon` the button still draws `label` and is named by `ariaLabel`, which MUST contain the visible `label` so a voice-control user can say what they see (WCAG 2.5.3, label in name), and on an action with an `icon` it names the button with `label` the fallback.
+    Absent, blank or non-text draws and names the action exactly as before, and an unavailable icon action's tooltip reads the same resolved name.
+    Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
+    `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
+    `disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
+    An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
+    Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
+  - An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
+    Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions in the table share an id and `#<id>` is a CSS selector as written.
+    `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
+  - `onCellAction` is a callback, called with two arguments, the row's key and the action's `id`, each as passed, when an available action is pressed.
+    A press in an actions cell, and focus entering one, never call `onSelectRow`.
+  - `rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
+    A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
+    A row's `data` member is dropped by the seam and never drawn.
+  - `rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows by its text form, `String(value)`.
+    A function is refused (M10).
+  - `heading` is required final display text, the caption's heading.
+    `count` is the figure drawn after the heading, a number or final display text, as "4 of 36 claims", defaulting to the number of rows, and with `heading` it is the table's accessible name.
+    `hint` is final display text drawn as a second caption line, which describes the table and is not part of its name.
+    `headingHidden` `true` draws neither the heading nor the count, which stay the table's accessible name; a `search` slot or a `hint` is still drawn in the caption, and with neither the caption takes no room.
+  - `sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so the companion passes `rows` in that order.
+    `onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
+    A sortable header writes `aria-sort` while `onSort` is passed, `'ascending'` or `'descending'` on the sorted column and `'none'` on every other.
+    Its glyph follows `aria-sort`: a caret up on the ascending column, a caret down on the descending one, and on every other sortable header the idle double caret, so a header not yet sorted never reads as ascending.
+  - `sortLabels` is `{ ascending, descending }`, final display text describing the order a sort button's press applies, as "Sorts A to Z", written as the button's accessible description; a member that is blank draws none.
+  - `perPage` is a whole number, the rows on a page, and the pager is drawn while it is 1 or more.
+    `page` is the zero-based index of the page shown and defaults to `0`.
+    `perPageOptions` is an array of whole numbers, the sizes offered.
+    The table draws the `rows` it is passed, so the companion passes one page's rows.
+    `total` is a number, the pager's count of every record, defaulting to `count` while that is a number and otherwise to the number of rows.
+    `onPageChange` is a callback, called with one argument, the zero-based index of the page an arrow's press reaches, as the `Pagination` group states for its own.
+    `onPerPageChange` is a callback, called with one argument, the size a page-size radio chooses, as the `Pagination` group states for its own.
+  - `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate }`, the pager's copy, each member as the `Pagination` group states for its key of that name; a blank or missing member draws Fabricate's English.
+    `pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
+    `pagerPersistent` `true` draws the pager while `perPage` is set however few rows there are, as the `Pagination` group states for `persistent`.
+    `pagerShowPage` `true` draws a compact pager's page label while there is more than one page, as the `Pagination` group states for `showPage`, and changes nothing in the default density.
+  - `fill` `true` makes the table take the height of the box it is placed in, which the companion gives a height: a block with a set height, a flex column or a grid row with one; in a box with none the table draws at its rows' height.
+    Its rows scroll inside the frame between a header row that stays at the top, on the frame's opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom, and few rows leave the frame full height with the pager at its foot.
+    The caption, when drawn, scrolls up with the rows.
+    While the rows overflow the box, the scrolling region is a Tab stop and a region named by the heading and count, drawing the focus ring inside the frame, so the keyboard scrolls it; while they fit it adds no Tab stop, so the companion wraps a filled table in no scrolling box of its own.
+    Where they come to fit while the region holds focus, it stays a stop until focus leaves it.
+    Fabricate coerces nothing to `fill`, `pagerPersistent`, `pagerShowPage` or `headingHidden`: any value but `true` reads as off.
+  - `loading` `true` draws a status line in place of the rows.
+    `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
+    `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label, icon }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search, led by the glyph whose Font Awesome classes `icon` names.
+    Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` and `icon` is dropped from the copy; an `icon` that is blank or not a string draws no glyph.
+    In a `fill` table the empty state fills the room the frame has under the caption and above the pager and `footer`; in any other table it draws at its own height.
+  - `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
+  - `selectedKey` is the key of the row drawn as selected, compared with `===`.
+    `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
+    A press on a row-header button can call it twice, once on focus and once on the press, so treat each call as idempotent.
+    Keep it to a change of state, not navigation or a new window, because focus alone calls it.
+    A row is never focusable itself, so while `onSelectRow` is passed, a `'text'` cell of a column with `rowHeader` `true` draws its words as a button, the keyboard path to selection, whose press or focus selects its row and which writes `aria-current="true"` on the selected row.
+    A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
+    The table draws the row `selectedKey` names until an `update` passes another.
+  - `actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
+  - `search` is a slot drawn in the caption beside the heading, in a `<span>`, for a query field of the companion's own.
+    `footer` is a slot drawn inside the table's frame after the rows and the pager.
+  - A published mount has no localizer, so the words Fabricate draws itself, the loading line, an actions header's name and the pager's copy a `paginationLabels` member does not pass, are Fabricate's English, even in a world whose language is not English.
+  - Its frame, rows and cells come from Fabricate's module sheet, rooted at `.fabricate-data-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - Rest `data-*` attributes land on the table's root.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"DataTable" is not published` (M3).
+- **`SetPicker`.**
+  - It is the design system's set picker (`<SetPicker>` in the library): the members of a set too large to draw inline, as a bounded run of tokens, a count of the rest and a dashed Add that opens a searchable panel choosing several, which counts the options matched of the total.
+  - `options` is required and is an array of plain objects `{ id, label, meta, img }`, the candidates in order.
+    `id` is a string or a number, unique among them, and `label` is final display text naming the option's row and its token.
+    `meta` is final display text drawn as the row's second line, and `img` is an image path drawn as the row's square avatar, its initials where `img` is empty.
+    The seam passes only those four members of each option, so any other it carries is dropped and never drawn.
+  - `value` is an array of option ids, the committed members, defaulting to `[]`, and any other value draws none; a member no option holds is drawn as its id.
+  - `commit` is `'staged'`, the default, or `'choose'`, and any other value draws `'staged'`.
+    `'staged'` buffers the panel's choices and writes them on its Apply, which writes only a change, and the panel's Clear all buffers the empty membership.
+    Escape, an outside press, the Add and focus leaving the panel discard the buffer, and Escape and Shift+Tab return focus to the button that opened the panel.
+    `'choose'` writes each choice as it is made and draws no token run, for a session whose working set the companion draws itself.
+  - `doneLabel` is final display text, and in `'choose'` a non-blank one draws a footer in the panel with a button of that name and a polite status line counting the chosen members.
+    The button closes the panel and returns focus to whatever opened it, and writes nothing, since each choice is already written.
+    `chosenTemplate` is final display text in which Fabricate replaces `{count}` with the number of chosen members, the footer's status line, and absent Fabricate's English "{count} selected" is drawn.
+    Both are ignored in `'staged'`, and `'choose'` without `doneLabel` draws no footer, a non-string value counting as blank.
+  - `matchMeta` is `true` or `false` and defaults to `false`: `true` lets the query match an option's `meta` as well as its `label`, ignoring case, and `false` matches the `label` alone.
+  - `maxTokens` is a whole number of 0 or more, the tokens drawn before the count of the rest, defaulting to `3`, and any other value draws `3`; the count is a button that opens the panel.
+  - `removableTokens` is `true` or `false` and defaults to `false`; `true` draws each token with a remove control that writes the smaller membership at once, in `'staged'` too, announced by a polite status line.
+  - `label` is required, waived by `ariaLabel`, and is final display text drawn as the token run's caption, which names the token group and the panel.
+    `ariaLabel` is final display text that names both where `label` is empty.
+  - `searchLabel` is final display text, the query field's placeholder and name.
+    `emptyLabel` is final display text, the line a panel with no candidate draws.
+    `addLabel` is final display text, the dashed Add's visible word, which names it.
+  - `moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
+    `removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
+  - `loading` `true` feeds the panel's one status line.
+    `error` is final display text, which feeds that status line and disables Apply.
+  - `onChange` is a required callback, called with one argument, the whole next membership as an array of ids: once for each Apply that changes it in `'staged'`, once for each choice in `'choose'`, and once for each token's remove.
+    The picker draws the `value` last passed until an `update` passes the next, so a change the companion declines leaves the membership drawn as it was.
+  - A published mount has no localizer, so the words Fabricate draws itself, the panel's Clear all and Apply, its count and pending lines, the status a remove announces and, where the companion passes none of its copy, the Add, the query field, the count of the rest and each token's remove control, are Fabricate's English, even in a world whose language is not English.
+  - It opens an overlay, its panel, so pass `overlayHost` where it is drawn in a dialog, as Overlays states.
+  - Its tokens and panel are drawn by Fabricate's own styles under a Fabricate root, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - Rest `data-*` attributes land on the picker's root.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SetPicker" is not published` (M3).
+- **Private:** `DataTable`'s and `SetPicker`'s figures, colours and classes beyond what their groups state, their `data-set-picker-*` hooks, the table's `cell`, `rowTone`, `rowAction` and `class`, and the picker's `source`, `trigger`, `addProps`, `ariaDescribedBy` and `class`, which a mount refuses (M8).
+
+### ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption
+
+Each group states the accepted values of every key that entry publishes.
+
+- **`ArmedDangerButton`.**
+  - It is the design system's armed danger button (`<ArmedDangerButton>` in the library): an inline two-step destructive control whose first press arms it and whose second confirms, for a removal confirmed in place rather than in a dialog.
+    It is one danger `Button`, a `<button type="button">`, the only element Fabricate draws directly in `target` while the control has no `keepLabel`, inside the standalone style root in a target with no Fabricate root, so a press never submits a form around it.
+  - `armed` is a boolean: `true` draws the armed face and any other value the idle face.
+    The button never arms itself, so the companion passes `true` from `onArm` and `false` from `onDisarm` and once `onConfirm` has run, and keeps at most one button of a list armed.
+  - `idleLabel` and `armedLabel` are required final display text, the visible words of the idle and the armed face, as "Delete" and "Confirm delete"; a `mount` without either, or with `''`, is refused with `ArmedDangerButton requires a non-empty "<key>"`.
+  - `idleIcon` and `armedIcon` are Font Awesome classes, the glyph beside each face's words, `fas fa-trash` and `fas fa-triangle-exclamation` by default.
+    An empty `idleIcon` draws the idle face with no glyph, and an empty `armedIcon` draws the default, because the armed face always carries a glyph, so it reads without colour.
+  - `idleAriaLabel` and `armedAriaLabel` are final display text naming the button in each face by its consequence, as "Delete the Iron ingot", and each must contain its face's visible words (WCAG 2.5.3); one that does not is refused with `"<key>" must contain the text of "<label>"`.
+    Absent, or white space alone, the face's visible words are its name, and the name is also the button's `title`.
+    They name the single button only: a confirm row's controls are named by their visible words, and carry no `title`.
+  - `ariaDescribedBy` is the `id` of an element of the companion's that describes the button, written as its `aria-describedby`; absent or `''`, none is written.
+  - `disabled` is a boolean: `true` writes the native `disabled` on the single button, so the button leaves the tab order and refuses a press.
+    Disabling a focused button drops its focus in Chromium and Firefox, which disarms an armed one, so the companion moves focus first.
+    In the confirm row the confirm is instead `unavailable`: it carries `aria-disabled`, stays focusable and swallows the press, so the row keeps its focus, and the row can still be put away by Escape, the keep control or focus leaving, each calling `onDisarm`.
+  - `busy` is a boolean for the companion's own write in flight: `true` draws the busy face, which writes `aria-busy` and `aria-disabled` and never `disabled`, so the button keeps focus and refuses a press, and neither Escape nor a blur disarms it.
+  - `busyLabel` is final display text, the busy face's words and its name, as "Deleting"; it is required while `busy` is truthy, and a `mount` without it is refused with `ArmedDangerButton requires a non-empty "busyLabel" when "busy" is truthy`.
+  - `size` is `''`, `'38'` or `'28'`: `'38'` stands the button among a header's 38px actions, `'28'` draws the compact rung, and any other value draws the 34px rung.
+  - `tone` is `'danger'` or `'accent'`: `'accent'` draws the confirm row's confirm as a primary `Button`, for an ending that is not destructive, and any other value reads `'danger'`.
+    An `armedIcon` left empty draws the warning triangle on a danger confirm and a check, `fa-check`, on an accent one, because a warning glyph on a confirm that destroys nothing misreads it, and a named `armedIcon` is drawn in either.
+    A control with no `keepLabel` draws the single danger button whatever `tone` says.
+  - `keepLabel` is final display text, the words of the keep control, as "Keep it".
+    Given it, the armed face is an inline confirm row instead of one button: a `role="group"` element named by the `consequence`, holding the `field` slot, a ghost keep control and the confirm, all at the 28 rung.
+    Absent or `''`, the control is the single button above, drawn exactly as before.
+    The row draws no card or well of its own: the caller sets it in its own.
+    In a narrow row the sentence wraps above the controls, and the `field` drops to its own line before the keep control and the confirm, which stay together on one line while the row can hold both and stack, the keep control first, where it cannot, so the row overflows nothing.
+  - `consequence` is final display text, the row's visible sentence saying what the confirm does, as "Give them more time, nothing else changes"; it is drawn only in the row, and names its group, so a row without one takes `armedAriaLabel` as the group's `aria-label`, and with neither it carries no `role` and is a plain element.
+  - `field` is a content slot whose element is a `<span>`, drawn in the row before the keep control, for one control the ending needs, such as a published `DurationField` you mount into `handle.slot('field')`.
+    Focus in a panel opened from the slot counts as inside the row, and an Escape that panel consumes does not disarm it.
+  - `onArm` is a required callback, called with no argument on a press of the idle face.
+  - `onConfirm` is a required callback, called with no argument on a press of the armed face.
+  - `onDisarm` is a required callback, called with no argument when Escape is pressed on the armed face, whose `keydown` stops at the button, or when the armed face loses focus; neither calls it while `busy`.
+    In the row it is also called by the keep control, and by focus leaving the row, which focus moving into a panel opened from `field` is not and focus moving from that panel to the page is.
+    Armed in place, a row put away with focus inside it returns focus to the idle face.
+    Focus moves to the row's confirm when `armed` becomes `true`, and returning it to the control that armed the row is yours.
+    No callback is called by `mount`, `update` or `destroy`, or while `disabled`, except that a disabled row's `onDisarm` is still called.
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ArmedDangerButton" is not published` (M3), so the companion confirms in a dialog of its own there.
+- **`LogList`.**
+  - It is the design system's log list (`<LogList>` in the library): a named list of past entries, as finished runs, each a line of text over its time beside an optional tile and outcome chip, which a press may open.
+    It is one `role="list"` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and each entry is a `listitem` 44px high, or taller where it draws `chips` or `details`, whose lines end in an ellipsis where they do not fit, with the whole text as each line's `title`.
+  - `ariaLabel` is required final display text naming the list, as "Finished runs"; a `mount` without it, or with `''`, is refused with `LogList requires a non-empty "ariaLabel"`.
+  - `entries` is a required array of `{ key, text, when?, sub?, art?, icon?, ink?, tone?, hidden?, outcome?, tag?, chips?, details?, actions? }`, one entry per item in its order: `key` is a required non-empty string unique in the list, `text` the entry's line, `when` its time as the companion formats it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
+    `outcome` is `{ icon, label, tone? }`, a chip drawn beside the name saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
+    `icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
+    A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
+    An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
+    `sub` is secondary text drawn before `when` on the entry's second line, ellipsized with its whole text as its `title`.
+    `chips` is an array of `{ label, icon?, tone?, struck?, struckLabel? }`, a run of chips drawn under the entry's line, each saying `label` after the glyph `icon` in the ink of its `tone`, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, the untoned chip for any other, and struck through where `struck` is `true`, as a declined reward; a chip whose `label` is blank is not drawn, and the entry grows to hold the run.
+    `struckLabel` is final screen-reader text a struck chip says after its `label`, drawn inside the chip as visually hidden text after a comma, so a chip reads "Raven ink, declined", because the strike is drawn only; it is not drawn on a chip whose `struck` is not `true`, and a detail line's chips take it too.
+    `tag` is `{ label, title?, icon?, tone? }`, a chip drawn beside the name after the outcome, as a Group mark, read as a chip of `chips` is, with `title` its plain-text hint; a blank `label` draws none.
+    `details` is an array of `{ label?, text?, chips? }`, lines drawn under the chip run, each a kicker saying `label` before a sentence `text` or a run of `chips` read as the entry's `chips` are, as a choice, a cost or a note; a line with neither `text` nor `chips` is not drawn.
+    `hidden` `true` draws the entry recessive, on the deepest ground with a dashed edge and its name in the secondary ink, every ink still clearing 4.5:1; its open control and actions still work, and the colour does not say the state, so say it in the action that reverses it, as Show.
+    `icon` and `ink` lead an entry with no `art` with a 26px tile holding the glyph `icon` in the ink `ink`, `success`, `danger`, `neutral`, `accent`, `warning` or `info`, as a `Medallion` draws it; `art` wins where both are given.
+    A chip's, an entry's and an action's `icon` is a Font Awesome glyph named without its `fas` prefix, as `fa-eye`, or its full classes, as `fas fa-eye`.
+    `actions` is the entry's own row actions, in the shape of `rowActions`, drawn in place of them, and `[]` draws none.
+  - `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
+  - `onOpen` is a callback, called with one argument, the entry as the companion passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
+    While it is passed each entry is one `role="button"` control carrying `data-keyboard-focus`, its own Tab stop, and absent, the entries are inert and take no focus.
+    It is not called by `mount`, `update` or `destroy`.
+  - `rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, the last of which a worded action draws `neutral`.
+    An item that is not a plain object, whose `id` or `label` is blank, or whose `id` repeats an earlier action's by its text form, `String(id)`, is dropped.
+    `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, keeps its Tab stop, calls nothing when pressed and is described by `disabledReason`, final display text, which an unavailable icon action's tooltip shows after its `label`.
+    Each action is also described by its entry's `text`, so a user tabbing through the actions hears whose entry they act on, and a press of an action never calls `onOpen`.
+    Keep an action's `id` when you swap its `label` or `icon`, as Hide becoming Show: the actions are keyed by `id`, so a new `id` draws a new button and focus leaves it.
+  - `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen: each action's `id` is `<idStem>-<entry key>-<action id>`, each key encoded as a `DataTable` action's is, and with none, Fabricate's own instance id is the stem.
+  - `onRowAction` is a callback, called with two arguments, the entry's `key` and the action's `id`, each as passed, when an available action is pressed; it is not called by `mount`, `update` or `destroy`.
+  - `layout` is `'cards'` or `'divided'` and defaults to `'cards'`: `'divided'` draws one flush list for a frame the companion draws around it, whose rows draw no edge, corner or fill of their own and are ruled apart by a 1px `--fab-border` line, the first row unruled.
+    A divided row leads with `icon` as a bare glyph in its `ink`, or `art` as a 22px tile, then the name with its `outcome` and `tag` chips, then `sub` in the secondary ink, and `when` at the row's far edge before its actions, with `chips` and `details` under that line; the line wraps whole parts, `sub` and `when` moving to a second line with `when` still at the far edge.
+    The glyph or tile never leaves the name's side: a name too long for the room beside it wraps there and is never cut, its chips wrapping under it, so in a column as narrow as a 480px Manager's only `sub` and `when` move to the next line.
+    A divided row keeps every state of the cards: the selected row keeps its ground and takes a 2px accent edge at its start, drawn in the reader's highlight colour under forced colours, a `danger` row the danger fill and a `hidden` row the `--fab-bg-0` ground, ruled dashed inside its bounds, with its name in the secondary ink; any other value, `'Divided'` included, draws `'cards'`.
+  - Its rest keys land on the list element, so the companion hooks the list with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so the companion draws its own list there.
+- **`WorldClockChip`.**
+  - It is the design system's world clock chip (`<WorldClockChip>` in the library): a 28px chip holding a glyph, an uppercase label and a value on one baseline, as the world's date and time.
+    It is one element, the only one Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and it takes no focus.
+  - `label` is required final display text, the chip's uppercase caption, as "World time"; a `mount` without it, or with `''`, is refused with `WorldClockChip requires a non-empty "label"`.
+  - `value` is final display text drawn after the label in the monospaced face, as a date or time the companion formats; `''` draws no value.
+  - `icon` is a Font Awesome class, `fas fa-clock` by default.
+  - `tone` is `info`, the default, or `warning`, and the glyph, the label and the value take its ink; any other value reads `info`.
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"WorldClockChip" is not published` (M3), so the companion draws its own chip there.
+- **`FilterBar`.**
+  - It is the design system's filter bar (`<FilterBar>` in the library): a bordered box on the `--fab-bg-1` ground at radius 9 that lays out the controls the companion draws in it on one row that wraps, 8px apart and inset 12px.
+    It is one `<section>` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and it takes no focus of its own.
+  - `ariaLabel` is required final display text naming the bar, as "Filter runs", because a `<section>` is a `region` landmark only while it has a name; a `mount` without it, or with `''`, is refused with `FilterBar requires a non-empty "ariaLabel"`.
+  - `children` is a content slot: the companion draws its controls there, as published `SearchField`, `Select` and `SegmentedControl` mounts, and each element it appends is one item of the bar's row.
+  - Its rest keys land on the `<section>`, so the companion hooks the bar with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"FilterBar" is not published` (M3), so the companion draws its own bar there.
+- **`ListState`.**
+  - It is the design system's list state (`<ListState>` in the library): a browse list's loading and error forms, drawn in place of the list's body beneath the list's own header, and the body the companion draws in its `children` slot when it holds neither.
+    It draws no element of its own around the body, and it draws its forms alike under any ancestor, as `Notice` does, so it writes no standalone style root.
+  - `loading` is a boolean: `true` draws the loading form, a region stating `aria-busy="true"` that holds a `role="status"` line over static skeleton rows hidden from the accessibility tree, nothing in it animating or taking focus, and it masks `error` and the body.
+  - `loadingLabel` is final display text, the status line saying what is loading, as "Loading runs"; it is required while `loading` is truthy, and a `mount` without it is refused with `ListState requires a non-empty "loadingLabel" when "loading" is truthy`.
+  - `skeletonRows` is a whole number from `1` to `6`, the skeleton rows drawn, `3` by default; any other value draws `3`.
+  - `density` is `'default'` or `'dense'`, and each skeleton row stands the height of a selectable `ListRow` at that density; any other value reads `'default'`.
+  - `error` is final display text: while it is not `''` and `loading` is not `true`, a non-blocking danger `Notice` titled with it is drawn in place of the body.
+  - `errorDetail` is final display text drawn under the error's title.
+  - `retryLabel` is final display text, the words of the error notice's action button, as "Try again"; `''` draws no action.
+  - A `loadingLabel` or `retryLabel` of white space alone is refused with `ListState requires a non-blank string "<key>"`.
+  - `onRetry` is a callback, called with no argument on each press of that action; it is required while `retryLabel` is truthy, and a `mount` without it is refused with `ListState requires a non-empty "onRetry" when "retryLabel" is truthy`.
+    Absent, the notice draws no action, and it is not called by `mount`, `update` or `destroy`.
+  - `children` is a content slot holding the list's ready body, drawn while `loading` is not `true` and `error` is `''`; its element is kept while either form is drawn, so what the companion drew in it is drawn again after.
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ListState" is not published` (M3), so the companion draws its own loading and error there.
+- **`Caption`.**
+  - It is the design system's control caption (`<Caption>` in the library): one `<p>` of muted text, 10.5px on a 1.5 line in `--fab-text-muted` with no margin, documenting the control directly above it, as what a player sees or why a press is refused, and saying nothing about the world, which a `Callout` states.
+    It is the only element Fabricate draws in `target`, it draws alike under any ancestor, so it writes no standalone style root, and it takes no focus.
+  - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
+  - `id` is the caption's own `id`, a non-blank string, so the companion's control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
+    The `id` is the companion's, so it keeps it unique in the document.
+  - `tone` is optional: `'danger'` inks the caption `--fab-danger-text`, for a message under a control that says what is wrong with it, as a name already in use, and `'warning'` inks it `--fab-warning-text`, for a consequence of the control that the user may still accept, as going over a limit; any other value, `'Danger'` and `true` among them, draws the muted caption, and nothing is coerced.
+    Each ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, where the plain `--fab-danger` does not; a caption that warns of something about the world, rather than its control, is still a `Callout` or a `Notice`.
+  - A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+    The colour is all that marks it, so the `text` states the consequence in words.
+    One that publishes `tone` but predates `'warning'` draws the muted caption for it.
+  - `icon` is optional Font Awesome classes, drawn before the text as a decorative glyph, hidden from assistive technology, in the caption's own ink and type size.
+    The text sits in its own element, so a wrapped second line aligns under the text and not the glyph, a blank or non-string value draws none and nothing is coerced, and a caption without it draws as before.
+  - A Fabricate that predates `icon` refuses it with `"icon" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it, adding it is additive, and the entry stays at `version` 1.
+  - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
+- **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8).
+  `LogList`'s row, tile and type figures beyond what its group states, its classes, and its `action` snippet, which a mount refuses (M8).
+  `WorldClockChip`'s type figures beyond what its group states, its classes and its `data-world-clock` hook.
+  `FilterBar`'s class and how Fabricate insets a bar in its own manager columns.
+  `ListState`'s skeleton figures beyond what its group states, its classes, and its `loadingProps` and `errorProps`, which a mount refuses (M8).
+  `Caption`'s class.
+
+### SortableList and LinkField
+
+- **`SortableList`.**
+  - It is the design system's ordered list (`<SortableList>` in the library): rows whose order is the meaning, each a line drawing its item's label and muted detail, which a GM reorders by the row's grip or its rocker chevrons, removes by its delete, and opens in place to a body the companion draws.
+    It is one `<ul>` element, the only element Fabricate draws directly in `target` beside a visually hidden live region that speaks each move.
+  - Its rows come from Fabricate's module sheet, rooted at `.fabricate-sortable-list`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line under it.
+    A `mount` or `update` whose `items` is not an array, or holds an item that is not a plain object, whose `id` is absent, `''` or not a string, or whose `id` an earlier item holds, is refused (M24), as `"items[1].id" repeats "prep"`; an item's other members are private.
+  - `ariaLabel` is final display text naming the list; `''` writes no name.
+  - `numbered` draws each row's position before its line, from `1`.
+  - `reorderable`, `true` by default, draws each row's grip and rocker chevrons, and `false` draws neither: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
+  - `onReorder` is a callback, called with two arguments, the moved row's index and the index it moves to, on each such move; the list does not reorder `items` itself, so the companion passes the reordered `items` back by `update`.
+    A move past either end calls nothing, and it is not called by `mount`, `update` or `destroy`.
+  - `removable` draws each row's delete.
+  - `onRemove` is a callback, called with one argument, the item as the companion passed it, on a press of its row's delete; it is required while `removable` is truthy, and a `mount` without it is refused with `SortableList requires a non-empty "onRemove" when "removable" is truthy`.
+  - `gripLabel` is a final display text template naming each grip, `{name}` filled with the row's `label`, as "Drag {name}"; `''` keeps Fabricate's own words.
+  - `removeLabel` is a final display text template naming each delete, `{name}` filled with the row's `label`, as "Drop {name}"; `''` keeps Fabricate's own words.
+  - `announcementTemplate` is the final display text template the live region speaks after a move, filled at `{name}`, `{position}` and `{total}`, as "{name} is now {position} of {total}"; `''` keeps Fabricate's own sentence.
+  - `expandable` draws each row's chevron, which opens its row's body and closes any other.
+  - `alwaysOpen` opens every body and draws no chevron.
+  - `expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, and each `update` sets it again, so one that leaves it out closes the open row: the companion that keeps the open row passes back the `id` `onToggle` reports on every `update`.
+  - `onToggle` is a callback, called with one argument, the `id` of the row a chevron's press opens, or `''` when it closes the open row; it is not called by `mount`, `update` or `destroy`.
+  - `body` is an item slot: `true` requests a host element for each item while a body is drawn, which is while `expandable` or `alwaysOpen` is truthy; with neither, or with `false`, `undefined` or absence, no body is drawn and no host exists, and it is never required.
+    `handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or while no body is drawn.
+    An item's host is the same element across a close, a reopen and a reorder, so what the companion drew in it is kept; it is released when its item leaves `items` or no body is drawn, a published mount inside it ends with it, and an item that returns, or a body drawn again, gets a new host.
+  - `row` is an item slot: `true` requests a host element for each item, which the row draws on its own line in place of the label and detail, between the number and the moves.
+    `handle.slot('row', id)` returns the host for the item whose `id` it names, and `null` for an `id` no item holds or while `row` is not `true`; `false`, `undefined` or absence draws the label and detail and no host exists.
+    An item's host is the same element across a reorder, and is released when its item leaves `items` or `row` stops being `true`; it works with `alwaysOpen` beside the body.
+    A press or a key in a control the companion draws in a host never starts a drag, moves a row or opens one, and only the row's grip arms a drag and takes the arrow keys that reorder.
+    A move speaks its sentence with the item's `label`, and focus lands on the moved row's grip.
+    The line wraps where the width is too narrow for the companion's content beside the controls, the moves and the delete staying at the row's end, inside the row and reachable.
+    Text dragged onto a field in a host drops into that field; only a row lifted by its grip is dropped as a row.
+  - Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
+    - the grip, "Reorder {name} — use the up and down arrow keys";
+    - the rocker, "Move {name} up" and "Move {name} down";
+    - the delete, "Remove {name}".
+  - Its rest keys land on the `<ul>`, so the companion hooks the list with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SortableList" is not published` (M3), so the companion draws its own list there.
+- **`LinkField`.**
+  - It is the design system's link field (`<LinkField>` in the library): a dashed prompt a GM drops a Foundry document on, which becomes a linked card naming the document once the companion passes it as `value`, with optional copy and unlink actions and, on a link whose document is gone, Relink.
+    It is one group element, the only element Fabricate draws directly in `target`.
+  - Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `value` is `{ uuid, name, img }` or `null`, the linked document as the companion resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
+  - `state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
+  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+  - `title` is final display text naming the empty prompt.
+  - `hint` is final display text, a line under the name.
+  - `subline` is final display text, drawn under `hint`.
+  - `emptyIcon` is the prompt's Font Awesome glyph, `fas fa-download` by default.
+  - `compact` draws the prompt alone, never the card.
+  - `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
+  - `disabled` dims the field, disables its actions and refuses drops.
+  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+    A drop `onDrop` receives stops at the field, so a drop handler of the companion's host, such as a sheet's own, does not see it; any other drop goes on to that handler.
+  - `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
+  - `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
+  - `onRelink` is a callback, called with no argument on a press of Relink, drawn only in `'missing'` and only while it is passed.
+  - `copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
+  - `unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
+  - `relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
+  - `actions` is an array of `{ id, label, icon?, ariaLabel? }`, extra actions drawn on a linked card only while `onAction` is passed, ahead of the copy and unlink actions so unlink keeps the trailing place.
+    `id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
+    An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
+    An entry without an `icon` is a text button showing `label`, named by `ariaLabel` where one is given.
+    The actions draw in the order given, in the card's own tab order, in a row beside the identity, centred on the card's height, before the copy and unlink buttons, which stay stacked and last.
+    In a field 234px wide or narrower everything takes its own row below the copy, and wraps onto further rows if it does not fit.
+    They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
+  - `onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
+  - Fabricate's own words for the copy, unlink and Relink actions are:
+    - copy, "Copy UUID";
+    - unlink, "Unlink";
+    - Relink, "Relink".
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so the companion draws its own drop field there.
+- **Private:** `SortableList`'s classes, its row, badge and chevron figures beyond what its group states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData`, `removeData`, `announcement`, `onReorderSettled` and `class` and its `footer` snippet, which a mount refuses (M8).
+  `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr`, which a mount refuses (M8).
+
+### TreeTable
+
+- **`TreeTable`.**
+  - It is the design system's tree table (`<TreeTable>` in the library): parent and child rows two levels deep compared down columns, a `role="treegrid"` whose parents open and close, whose rows may carry a check, and whose locked rows say so in words.
+    It is one `<div>` element, the only element Fabricate draws directly in `target`.
+  - Its rows come from Fabricate's module sheet, rooted at `.fabricate-tree-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `rows` is a required array of `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub? }`, flat and in drawn order, each row also holding its value under each column's `key`.
+  - A row whose `parentId` names another row with no parent of its own draws after that row as its child, at level 2, and any other row draws at level 1; a row that is not a plain object, or whose `id` is blank or repeats an earlier one's, is not drawn.
+  - A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
+  - `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
+    The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
+    An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
+    A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
+    The tree column and the first column never hide.
+    Any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
+    A hidden column leaves the accessibility tree, and Fabricate writes no `aria-colindex`, so the drawn columns are counted in order.
+    A hidden column's value is still read in the row's description.
+    A value that must be seen at every width belongs in the tree column's `label` or `sub`.
+    `hideBelow` measures the table's own scroll box and not the window.
+    A column `width` that holds a semicolon, a brace or a colon reads as the `84px` default.
+    A row's `sub` gives way after its name has shrunk to its floor, and is never wider than 45% of the name box.
+    A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under `200px` wide.
+    The row's accessible name still reads the count.
+    The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column.
+    At the narrowest widths the other columns keep their widths and the table scrolls sideways.
+    A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
+    A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
+  - `ariaLabel` is required final display text naming the treegrid.
+  - `expandedIds` is an array of the open parents' `id`s, and absent opens every parent.
+    The table opens and closes a parent itself and keeps that across every `update`, a new `rows` included, until one passes `expandedIds` again.
+    With it absent, a parent the viewer closed stays closed and a parent `rows` newly carries opens.
+  - `onToggle` is a callback, called with two arguments, the parent's `id` and `true` when it opens or `false` when it closes, on a press of its chevron or on Right or Left on its row; it is not called by `mount`, `update` or `destroy`.
+  - Each callback receives `id`s as text, trimmed, whatever their type in `rows`, and `selectedKey` and `checkedIds` are read the same way.
+  - `selectedKey` is the selected row's `id`, `''` by default.
+  - `onSelectRow` is a callback, called with one argument, the row's `id`, on a press of the row or on Enter on it; the table selects nothing itself, so `selectedKey` comes back by `update`, and while it is passed each row carries `aria-selected`.
+  - `checkable` draws a check column, a box at the start of each row.
+  - `checkedIds` is an array of the checked rows' `id`s.
+  - `onCheck` is a callback, called with two arguments, the row's `id` and the checked state asked for, on a press of its box or on Space on its row; the box's press never selects the row, and the box shows `checkedIds` until an `update` passes the new one.
+  - `checkLabel` is final display text naming the check column, which with each row's `label` names its box; `''` keeps Fabricate's own words.
+  - `childCountTemplate` is a final display text template for a parent's child count chip, `{count}` filled with its number of children, as "{count} children", or a pair `{ one, other }` whose `one` is drawn for a single child; `''` keeps Fabricate's own words.
+  - `lockedLabel` is final display text a locked row says beside its lock glyph; `''` keeps Fabricate's own words.
+  - `guides`, `true` by default, draws each child's guide line down from its parent's chevron, and `false` draws none.
+  - `heading` is final display text heading the table.
+  - `count` is final display text drawn on the heading line after `search`, such as "17 categories · 16 can be chosen".
+  - `search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns.
+    With `false`, `undefined` or absence no host exists, and it is never required.
+    The host is never narrower than a published `SearchField`'s own `180px`, or the heading line's width when that is less.
+    So `count` and `actions` wrap beneath the field and are never drawn over it.
+  - `actions` is a slot: `true` requests a `<span>` host after `count` at the end of the heading line, for the table's own verbs such as a New button, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+  - `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
+  - `onEmptyAction` is a callback, called with no argument on a press of that button.
+  - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
+  - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
+  - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip selects the row and drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
+    While a top-level row that may not end the top level is dragged, the header zone draws refused, and a child that may not draws no zone; with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
+    A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.
+  - `onReorder` is a callback, called with three arguments, the moved row's `id`, the `id` of the parent it lands under or `''` for the top level, and its `index` among that level's other rows, on a drop or on Alt with an arrow; the table moves nothing itself, so the new order comes back by `update`.
+    Once it does, focus follows a row the keyboard moved and the move is announced; a drop is announced at once.
+  - `reparent`, `false` by default, lets a move change level: Alt with Left takes a child to the top level after its parent, Alt with Right files a top-level row last under the top-level row above it and opens that parent, and a drop may land under another parent.
+    A row with children only ever moves at the top level.
+  - `pinLocked`, `false` by default, holds a level's locked rows at its head: no move lands before a locked sibling, and `index` counts only the unlocked rows before the landing place.
+  - `announcementTemplate` is a final display text template for a move's announcement, `{name}`, `{position}` and `{total}` filled with the row's `label` and its place among its new level's rows, and `{parent}` with the new parent's `label`; `''` keeps Fabricate's own words.
+  - `topDropHeadLabel` is a final display text template for the drop zone over the column header, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
+  - `topDropLabel` is a final display text template for the drop zone under the last row, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
+  - `topRefusedLabel` is a final display text template for the header zone while the dragged row may not end the top level, drawn refused and taking no drop, `{name}` filled with the row's `label`; `''` keeps Fabricate's own words.
+  - `gripLabel` is a final display text for each grip's tooltip; `''` keeps Fabricate's own words.
+  - `filtered` is a search: while it holds a non-blank string the table draws only the rows whose `label` holds it, ignoring case, and every child of such a parent, as one flat list in drawn order with no chevron, guide or grip, and a child's `sub` names its parent ahead of its own note.
+  - `parentTemplate` is a final display text template for that parent's name, `{parent}` filled with the parent's `label`; `''` keeps Fabricate's own words.
+  - The table is as tall as its rows; to hold it to a pane, make `target` a column flex box of that height, and its rows scroll under the heading line and the column header, which hold.
+  - An `update` that removes or hides the focused row moves focus to its parent, else to the row holding the tab stop.
+  - One row holds the tab stop: Up and Down move between rows, Home and End reach the first and the last, Right opens a closed parent or moves into an open one, Left closes an open parent or moves from a child to its parent, Space checks and Enter selects.
+    In a `reorderable` table Alt with an arrow is the move's and never reaches the page.
+  - Fabricate's own words are:
+    - the check column, "Included";
+    - a locked row, "Locked";
+    - a child count, "{count} children" and "{count} child";
+    - each chevron, "Show the children of {name}" and "Hide the children of {name}", filled with its row's `label`;
+    - a match's parent, "In {parent}";
+    - the header drop zone, "Drop here to make {name} a top-level row", and the one under the last row, "Drop here to make {name} the last top-level row";
+    - the refused header zone, "{name} is already the last top-level row";
+    - each grip's tooltip, "Drag to move";
+    - a move within a level, "Moved {name} to position {position} of {total}.";
+    - a move across levels, "Moved {name} into {parent}, position {position} of {total}." and "Moved {name} to the top level, position {position} of {total}.".
+  - Its rest keys land on the root `<div>`, so the companion hooks the table with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so the companion draws its own table there.
+- **Private:** `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class`, which a mount refuses (M8).
 
 ### The publishable subset
 
@@ -2681,7 +3540,7 @@ Every other spread fails: a whole item, an item of a collection the entry does n
 A row names `<Entry>.<key>`, then each member that holds the items below it, then the member the seam drops.
 An `{#each}` item (destructured or not), an `{@const}` alias, a snippet parameter of the entry's own file and a child component's `$props()` key are traced to the data they hold.
 A failing spread of a whole item, of an expression no rule traces or of an unpublished collection is reported with a message that no row can name it.
-The one stripped member is `InfoStrip.facts.props`.
+The stripped members are `InfoStrip.facts.props`, `PickerRow.amount.inputProps`, `EditorValidationSurface.groups.dataAttrs`, `EditorValidationSurface.groups.rows.dataAttrs`, `DataTable.rows.data`, `LogList.entries.props` and `LogList.entries.outcome.props`.
 A row fails when no published closure spreads that member, whether its key is not `data`, its entry is not published or the component stopped spreading it.
 A spread inside a snippet declared in a child component's file is not traced.
 A snippet the entry declares is traced through the `{@render}` tags of the entry's own file, and through those of a child component it is passed to by name or inside the tag.
@@ -2697,9 +3556,14 @@ A value built up by a mutation after its declaration, such as `const box = {}; O
 - **The seam drops a stripped member from a copy of every item on `mount` and on `update`.**
 It does so silently, never from the caller's object, and it tolerates a value that is not an array and an item that is `null` or a primitive.
 It also keeps only the members `ALLOWED_ITEM_MEMBERS` names for a key whose component draws a member the published form does not state: a `FillBar` share keeps `weight` and `tone`, so a `color`, `background` or any other member it carries is dropped and never drawn, and so does each share of a `StageBars` stage, a row naming the member below the key that holds those items.
+A `Select` option keeps `value`, `label`, `hint`, `icon`, `level` and `group`, so a `badge`, `disabled` or any other member it carries is dropped and never drawn.
+An `EditorTabs` tab keeps `id`, `icon`, `label`, `count`, `ariaLabel` and `tooltip`, so its `tierGated` padlock is dropped and never drawn.
+An `EditorValidationSurface` group keeps `id`, `icon`, `label` and `rows`, and each of its rows keeps `target`, `address`, `status`, `subject`, `text` and `viewLabel`, so a row's `action`, `id`, `title`, `detail`, `focusTarget` and `recordId` are dropped and never drawn.
+A `SetPicker` option keeps `id`, `label`, `meta` and `img`, so its `data` or any other member it carries is dropped and never drawn.
 It passes `undefined` for a withheld value, on `mount` and on `update`, and refuses nothing for it: `SearchField`'s `density` of `'compact'` draws the default shell.
 A function anywhere in the value is still M10, and a value that is not data is still M11.
 A dropped `aria-label` is release-noted.
+A private `disabled`, `badge` or `group` member of an item of `Select.options`, which the seam drew before `Select.options` kept only its allowed members, is no longer drawn through the seam, and is release-noted.
 
 #### Scenario: A publishable candidate that is neither published nor listed
 
@@ -2727,7 +3591,7 @@ A dropped `aria-label` is release-noted.
 - **`mount` is synchronous, renders on Fabricate's own Svelte runtime, and returns with the DOM in place.**
 Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and the seam calls `flushSync` only as the value resync: before an `on<Key>Change` delivery and once after it when the delivery changed the value, inside the user's event, never inside an effect or flush, and not once the mount has ended.
 - `mount` and `mountMany` throw only the fixed validation errors below, each message prefixed with `Fabricate | published components:` and a space, and each a `TypeError` except M1, which is an `Error`.
-- `mountMany` throws M1 to M20 and M22 where `mount` throws them for the same name and an item, except that a target a stale mount has not left empty is M6; it throws M5 also for a target that two items name, and M21 where its `items` is not an array.
+- `mountMany` throws M1 to M20 and M22 to M24 where `mount` throws them for the same name and an item, except that a target a stale mount has not left empty is M6; it throws M5 also for a target that two items name, and M21 where its `items` is not an array.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 | | Condition | Message tail |
@@ -2740,13 +3604,13 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M6 | `target` is not empty | `target must be empty` |
 | M7 | `props` is not plain: its prototype is not `null`, or its prototype's prototype is not `null` | `props must be a plain object` |
 | M8 | A key the entry does not publish | `"<key>" is not a prop of <name>` |
-| M9 | A `required` prop is absent, or `''` (or white space alone where a `contains` key names it) where the key is not a `callback`, unless it states `waivedBy` and every key that lists holds a non-blank string, or states `waivedWhen` and the key that names holds `true` (a `callback` key's `''` is still refused as not a function). Or a `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen` holds a non-string or white space alone. Or a `requiredWhen` prop is absent, or `''` where it is not a `callback`, while the key it names is truthy. With several, the first key in manifest order. Where some but not every key a `waivedBy` lists holds a non-blank string, the fault names the first that does not as `<other>` | `<name> requires a non-empty "<key>"`, or `<name> requires a non-empty "<key>" when "<other>" is truthy`, or `<name> requires a non-blank "<other>" when "<key>" is empty`, or `<name> requires a non-blank string "<key>"` |
+| M9 | A `required` prop is absent, or `''` (or white space alone where a `contains` key names it) where the key is not a `callback`, unless it states `waivedBy` and every key that lists holds a non-blank string, or states `waivedWhen` and the key that names holds `true` (a `callback` key's `''` is still refused as not a function). Or a `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen` holds a non-string or white space alone. Or `Caption`'s `text`, or `ListState`'s `loadingLabel` or `retryLabel`, holds white space alone. Or a `requiredWhen` prop is absent, or `''` where it is not a `callback`, while the key it names is truthy. With several, the first key in manifest order. Where some but not every key a `waivedBy` lists holds a non-blank string, the fault names the first that does not as `<other>` | `<name> requires a non-empty "<key>"`, or `<name> requires a non-empty "<key>" when "<other>" is truthy`, or `<name> requires a non-blank "<other>" when "<key>" is empty`, or `<name> requires a non-blank string "<key>"` |
 | M10 | A function anywhere but as the whole value of a `callback` key | `"<key>" must not hold a function` |
 | M11 | A value at any depth that is not a primitive, plain object or array | `"<key>" must be data` |
 | M12 | A cycle | `"<key>" holds a cycle` |
 | M13 | A rest key not matching `/^data-[a-z0-9-]+$/`, or not holding a string, number or boolean. Or, on an entry whose group says its rest lands on a control, `data-keyboard-focus`, `data-action`, `data-cursor`, `data-tooltip`, a name that starts `data-tooltip-`, or a name Fabricate's own stylesheet reads off its buttons, `data-validation-focused` or `data-essence-sort-direction`. Or, on such an entry whose group also says that control carries Foundry's tooltip, `data-locked`. Or an `aria` key not holding a string, number or boolean (a function is M10) | `"<key>" is not a data attribute`, `"<key>" is reserved on <name>`, or `"<key>" must be a string, number or boolean` |
 | M14 | A `text` key holding a value that is not a string (a function is M10) | `"<key>" must be a string` |
-| M15 | A `slot` key holding a value that is not a boolean (a function is M10) | `"<key>" is a slot and takes true or false` |
+| M15 | A `slot` or `itemSlot` key holding a value that is not a boolean (a function is M10) | `"<key>" is a slot and takes true or false` |
 | M16 | `target` is outside the entry's required ancestor root, where a standalone style root is no Fabricate root. Or the entry is drawn under the standalone style root, `target` has no Fabricate root and its root node is a shadow root. Checked directly after M4 | `<name> needs a Fabricate window ancestor`, or `<name> needs a Fabricate manager ancestor`, or `<name> cannot be drawn in a shadow root` |
 | M17 | A `callback` key holding a value that is not a function | `"<key>" must be a function` |
 | M18 | `overlayHost` is not `undefined`, and is not an element of `target.ownerDocument`, by `nodeType` and never `instanceof`; checked on every entry, directly after M16 | `overlayHost must be an element in the target's document` |
@@ -2754,6 +3618,8 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M20 | A `value` key holding a value that is not a string, number, boolean or `null` (a function is M10) | `"<key>" must be a string, number, boolean or null` |
 | M21 | `mountMany`'s `items` is not an array, by `Array.isArray`; checked after M3 and M19, and before any item | `items must be an array` |
 | M22 | A `data` key stating `contains` holds a non-blank string that does not contain the words and symbols of the `text` key it names as one run of whole words, compared after NFKC normalisation and case folding with punctuation and spacing dropped (`Button`'s `ariaLabel` and `children`), or an item of a `data` key stating `itemContains` holds such a member that does not contain its paired member (`SegmentedControl`'s option `ariaLabel` and `label`), `<key>` and `<other>` then naming the item as `options[<index>].ariaLabel` and `options[<index>].label`, the first such item first; checked after M9 | `"<key>" must contain the text of "<other>" ("<text>" is not in "<name>")` |
+| M23 | A key stating `refusedWhen` is passed, not `undefined`, while the key it names holds exactly `true`, checked after M9 and before M22 | `"<key>" is refused when "<other>" is true` |
+| M24 | A `data` key stating `listMember` or `onlyMembers` is passed, not `undefined`, and is not a plain object, or holds no array at its `listMember`, or holds a member its `onlyMembers` does not list, or one stating `keyedBy` is not an array, or holds an item that is not a plain object, whose `keyedBy` member is not a non-empty string, or whose member an earlier item holds, checked after M9 and before M23 | `"<key>" must be a plain object`, or `"<key>.<member>" must be an array`, or `"<key>.<member>" is not a member of "<key>"`, or `"<key>" must be an array`, or `"<key>[<index>]" must be a plain object`, or `"<key>[<index>].<member>" must be a non-empty string`, or `"<key>[<index>].<member>" repeats "<value>"` |
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 - **A target holds a mount only while its handle is live and the target still contains the mount's root.**
@@ -2763,7 +3629,7 @@ Otherwise `mount` destroys the stale entry first, then checks that the target is
 
 ### Updating and destroying
 
-- **`update(props)` is validated with M7 to M15, M17, M20 and M22 and is atomic**: when it throws, the previous props stay rendered.
+- **`update(props)` is validated with M7 to M15, M17, M20 and M22 to M24 and is atomic**: when it throws, the previous props stay rendered.
 - `update` replaces the props and never merges them, except that an omitted or `undefined` `value` key keeps its current value; any other omitted key reads `undefined` and the component's default applies, and nothing remounts.
 - `update` returns `true` once accepted, with the DOM reflecting it after the next flush, or at once under the value resync, and `false` after `destroy` or a fault.
 - `update` writes the host's props under Fabricate's `untrack`, so a call from inside a `$derived` on Fabricate's own runtime is not an unsafe mutation.
@@ -2809,11 +3675,11 @@ A nested mount's handle answers `false` from `update` from then on, and the comp
 - A companion writes no `fabricate`, `fabricate-app` or `fabricate-manager` class on an element it owns.
 - A `data-*` name Fabricate writes is private as its classes are: a companion passes only rest names that carry its own module id, because Fabricate styles some of its own elements by a `data-*` hook.
 - A published component draws only its declared content and, inside a content slot, the companion's own, draws a control only where its group says so, and adds no premium signal.
-It opens no portal, popover or dialog but the overlay its group states, and no tooltip but the ones the `IconButton`, `Button` and `Stepper` groups state, a native `title` where its own group states one, as `IconPicker`'s trigger and `StageBars`' captions do, and a `SegmentedControl` option's `data-tooltip-text`, writes nothing to `document.body` beyond what Foundry's tooltip manager writes for that tooltip, settings, flags or hooks, and nothing to `document.head` beyond Svelte's injected stylesheet, moves no focus but among the tabs of one `EditorTabs` strip, off a `Pagination` arrow that an `update` disables or removes, into and out of an `IconPicker`'s open list, and into, among the items of and out of an `ActionMenu`'s open menu, as each group states (the platform moves it among one `RadioCardGroup`'s or one `SegmentedControl`'s radios on the arrow keys, as each group states), and makes no network request except to load an image path the companion passes.
+It opens no portal, popover or dialog but the overlay its group states, and no tooltip but the ones the `IconButton`, `Button` and `Stepper` groups state and an `annotated` `EditorTabs` tab's description, a native `title` where its own group states one, as `IconPicker`'s trigger and `StageBars`' captions do, and a `SegmentedControl` option's `data-tooltip-text`, writes nothing to `document.body` beyond what Foundry's tooltip manager writes for that tooltip, settings, flags or hooks, and nothing to `document.head` beyond Svelte's injected stylesheet, moves no focus but among the tabs of one `EditorTabs` strip, off a `Pagination` arrow that an `update` disables or removes, into and out of an `IconPicker`'s open list, and into, among the items of and out of an `ActionMenu`'s open menu, as each group states (the platform moves it among one `RadioCardGroup`'s or one `SegmentedControl`'s radios on the arrow keys, as each group states), and makes no network request except to load an image path the companion passes.
 `load` is the one call that fetches code, and only a lazy entry's; `mount` and `mountMany` fetch none.
 An entry whose `overlays` is `true` opens its overlay and may write the standalone layer to `target.ownerDocument.body`, as Overlays states.
 - A published component is not a live region unless its group says it is.
-- **Caller strings are final display text**, rendered verbatim and never treated as a localization key; a published component makes no `game.i18n` call and has no default copy or accessible name but the glyph names an `IconPicker` draws and the tint names a `TintSwatches` draws where the companion passes no `labels`, as each group states, so the companion localises every string it passes first.
+- **Caller strings are final display text**, rendered verbatim and never treated as a localization key; a published component makes no `game.i18n` call and has no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where the companion passes no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where the companion passes none of their copy, the English words a `ChoiceGroup`, a `DurationField`, an `EditorTabs` `validation` tab's name and an `EditorValidationSurface` draw, and the English words a `DataTable` and a `SetPicker` draw where the companion passes none of their copy, as each group states, so the companion localises every string it passes first.
 - Tokens resolve from `:root[data-fabricate-theme]`, which Fabricate's theme sets on `documentElement`, and under the standalone style root they resolve from that element's `data-fabricate-theme`.
 - **A published component whose `root` is `'any'`, and that Fabricate does not draw under the standalone style root, states everything it needs in its own `<style>`**, and it MUST NOT depend on a `.fabricate`, `.fabricate-manager` or `.fabricate-app` ancestor, the global `.visually-hidden` utility, a `--fab-manager-*` token, `@container` on an app-root container name, or a `--font-primary` read other than as the literal-ended fallback of a `--font-body` read.
 - One Fabricate draws under the standalone style root MUST NOT depend on a `.fabricate-manager` or `.fabricate-app` ancestor or a `--fab-manager-*` token.
@@ -3072,7 +3938,7 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **WHEN** a companion mounts `EditorTabs` with `tabs`, `activeTab`, `ariaLabel`, `idStem` and `onSelect` inside a Fabricate window and the user presses ArrowRight on the selected tab
 - **THEN** focus moves to the next tab, and then Fabricate calls `onSelect` once with that tab's `id`
 - **AND** the tab is drawn selected only once the companion's `update` passes that `id` as `activeTab`, and focus stays on it
-- **AND** a mount that omits `idStem` throws M9, and one that passes `badges` throws M13
+- **AND** a mount that omits `idStem` throws M9, and one that passes `buttonIdStem` throws M13
 
 #### Scenario: A published option card group
 
@@ -3087,6 +3953,13 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** focus moves to the next enabled option's radio, which stays unchecked, and Fabricate calls nothing
 - **AND** Space or Enter on that radio, or a press on its card, calls `onChange` once with its `value`, and Enter submits no form
 - **AND** a mount that passes any other `activation` draws the automatic group, whose ArrowRight checks the radio and calls `onChange`
+
+#### Scenario: A multiple option card group picks up to its cap
+
+- **WHEN** a companion mounts `RadioCardGroup` with `multiple: true`, `max: 2`, a `value` of one option and a `countTemplate`, and the user presses an unchosen card
+- **THEN** Fabricate calls `onChange` once with `value` and that option's `value` appended
+- **AND** once the companion's `update` passes both, every unchosen card is disabled and refuses a press, each chosen card stays enabled, and the count note reads the filled template beside `capReason`
+- **AND** a mount that passes `activation` beside `multiple: true` throws M23
 
 #### Scenario: A published segmented control
 
@@ -3104,7 +3977,7 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** Fabricate calls `onPageChange` once with `2`
 - **AND** once the companion's `update` passes `pageIndex: 2`, the summary and page label show the last page, the Next arrow is disabled and focus rests on the Previous arrow
 - **AND** a repeat of that held Enter on the Previous arrow presses nothing
-- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `edge` throws M8
+- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `showPageSize` throws M8
 
 #### Scenario: A published icon picker
 
@@ -3219,7 +4092,8 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 #### Scenario: Escape on a closed picker trigger in a published dialog
 
 - **WHEN** a companion mounts `Modal` with `closeOnOutsideClick` `true`, mounts a `Select` and an `IconPicker` in its `body` slot, and presses Escape on each trigger with its list closed
-- **THEN** Fabricate calls no `onClose` and the dialog stays open
+- **THEN** Fabricate calls `onClose` once for each press
+- **AND** Escape on a trigger whose list is open closes the list alone
 - **AND** Tab in the opened `IconPicker`'s query field closes its list, calls no `onClose`, and moves focus on from its trigger inside the dialog
 
 #### Scenario: A panel left open by an update that detaches its slot

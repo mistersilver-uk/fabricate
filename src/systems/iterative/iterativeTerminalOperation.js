@@ -306,7 +306,9 @@ export async function settleJournalledAttempt(port, request) {
     });
   } catch (error) {
     if (!isDefiniteEffectRefusal(error)) throw error;
-    return refusalReply(ITERATIVE_MATERIAL_REFUSALS.short, { detail: { message: error.message } });
+    return refusalReply(ITERATIVE_MATERIAL_REFUSALS.short, {
+      detail: { message: error.message, code: error.code },
+    });
   }
   return {
     ...versionedTransitionResult(execution.run, execution.outcome),

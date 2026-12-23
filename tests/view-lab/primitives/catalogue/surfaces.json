@@ -55,6 +55,44 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "notice — reports something that just happened, or is wrong right now",
+    "draws": ".k-notice",
+    "path": "src/ui/svelte/components/Notice.svelte",
+    "props": {
+      "tone": "info",
+      "title": "Wren asks to complete Charcoal for the Forge",
+      "action": {
+        "label": "Approve"
+      },
+      "secondAction": {
+        "label": "Return it"
+      }
+    },
+    "fixture": "NoticeAction"
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "notice — reports something that just happened, or is wrong right now",
+    "draws": ".k-notice",
+    "path": "src/ui/svelte/components/Notice.svelte",
+    "props": {
+      "tone": "info",
+      "title": "Wren asks to complete Charcoal for the Forge",
+      "action": {
+        "label": "Approve",
+        "ariaLabel": "Approve Charcoal for Wren",
+        "disabled": true,
+        "disabledReason": "Saving is unavailable while this client is offline."
+      }
+    },
+    "undrawn": {
+      "Approve Charcoal for Wren": "the button's accessible name, which contains its visible label",
+      "Saving is unavailable while this client is offline.": "the unavailable button's description and hover tooltip, not drawn text"
+    },
+    "fixture": "NoticeAction"
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "info strip — states current values, read-only, mono numerals",
     "draws": ".k-strip",
     "path": "src/ui/svelte/components/InfoStrip.svelte",
@@ -246,6 +284,78 @@
         "text": "Wages & upkeep"
       }
     ]
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "filled card with a footer — the body scrolls, the footer holds the bottom edge under a rule",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "slot": { "width": 280, "height": 220 },
+    "partial": "title only, no tile",
+    "note": "The filled card in a 220px box, so its height is the box's: the footer holds the bottom edge under its rule and the body takes the room between.",
+    "props": {
+      "fill": true
+    },
+    "content": [
+      {
+        "tag": "h3",
+        "attrs": {
+          "style": "margin:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600"
+        },
+        "text": "Guild examination"
+      },
+      { "tag": "span", "attrs": { "class": "k-hint" }, "text": "1 activity filed here" }
+    ],
+    "snippets": {
+      "footer": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-ghost",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Delete Guild examination"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "filled card, body focused from the keyboard — the accent ring around the scrolling body",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "slot": { "width": 280, "height": 220 },
+    "partial": "no focus ring, which only keyboard focus on an overflowing body draws",
+    "note": "The same filled card as the unit before it: the ring needs a focused, overflowing body, which a JSON row cannot reach, so the rendered suite reads it by its drawn pixels.",
+    "props": {
+      "fill": true,
+      "bodyLabel": "Details"
+    },
+    "content": [
+      {
+        "tag": "h3",
+        "attrs": {
+          "style": "margin:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600"
+        },
+        "text": "Guild examination"
+      },
+      { "tag": "span", "attrs": { "class": "k-hint" }, "text": "1 activity filed here" }
+    ],
+    "snippets": {
+      "footer": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-ghost",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Delete Guild examination"
+        }
+      ]
+    },
+    "undrawn": { "Details": "the scrolling body's accessible name, given while it is a stop" }
   },
   {
     "spec": "<Card> <Well> <RowDisclosure>",

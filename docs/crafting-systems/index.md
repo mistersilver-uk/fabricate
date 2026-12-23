@@ -14,7 +14,7 @@ A world can hold several, such as "Alchemy", "Blacksmithing" and "Enchanting", e
 > Only GMs can create and manage crafting systems.
 
 This page covers creating a system, choosing its optional features, changing its recipe resolution mode, and the chat cards a system posts.
-Three more pages sit beneath it:
+Four more pages sit beneath it:
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -23,6 +23,7 @@ Three more pages sit beneath it:
 | [System Overview]({% link crafting-systems/system-overview.md %}) | Players cannot see or use part of a system, or you want to know whether it is ready. |
 | [Startup Cleanup]({% link crafting-systems/startup-cleanup.md %}) | You want to know what Fabricate tidies away on load, and why. |
 | [Import & Export]({% link crafting-systems/import-export.md %}) | You want to back up a system or move it to another world. |
+| [Publish as a Module]({% link crafting-systems/publish-as-module.md %}) | You want other GMs to install your systems as a Foundry module, or you are installing one. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -31,7 +32,7 @@ Three more pages sit beneath it:
 ## Create a system
 
 1. Choose **Manage Crafting Systems** in the header of the Items Directory.
-2. In the **Crafting Systems** window, choose **Create system**.
+2. In the **Crafting Systems** window, choose **Create**.
    Fabricate adds a system named "New Crafting System" and selects it in the library.
 3. Open it with its edit button.
    The **Settings** tab of **System Overview** opens.
@@ -168,8 +169,9 @@ The durations you already set are kept and apply again when you turn the switch 
 
 With **Currency** on, a recipe ingredient can offer a coin cost as an alternative to items.
 By default Fabricate uses the items when the crafter has them, and takes the coins only when no item option can be met.
-Before the craft begins it checks that the crafter can afford every cost the craft will use.
-If not, the craft stops before anything is consumed and reports that there is not enough currency.
+Before the craft is offered, Fabricate adds up every coin cost the craft will use and judges the total against the crafter's purse.
+A fixed 6 gp cost beside a chosen 6 gp option therefore needs 12 gp, and the craft is not offered at 10 gp.
+If the total is short, the craft stops before anything is consumed and the message names the requirement that is short.
 A craft also stops when the world's currency setup cannot price the cost at all.
 See [Checking your currency setup]({% link world/rules/currency.md %}#checking-your-currency-setup).
 

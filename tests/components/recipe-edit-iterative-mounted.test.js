@@ -241,7 +241,7 @@ describe('iterative recipe Overview: the Counters table', () => {
       iterative('StartFormulaName', { counter: counterName(world, 'slag') })
     );
     assert.ok(!recipeMentions(slag.textContent, 'Iterative.StartUnresolved'), 'no roll reading');
-    assert.doesNotMatch(slag.textContent, /Dice roll once|= \d/);
+    assert.ok(!slag.querySelector('.fab-picker-row-amount-hint') && !/= \d/.test(slag.textContent));
     assert.ok(!slag.querySelector('[role="group"]'), 'Start offers no tokens');
 
     await press(
@@ -722,7 +722,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
     const world = ironworks();
     const { calls } = await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
     assert.ok(Boolean($(`${STEP_CARD} [data-iterative-step-part="counters"]`)), 'Temper is locked');
-    const lock = $('[data-iterative-step-lock="temper"]');
+    const lock = $('[data-iterative-step-counter="temper"] [data-iterative-step-lock="temper"]');
     lock.focus();
     await press(lock, 'the Temper lock');
     assert.deepEqual(lastStep(calls).lockedCounterIds, []);
@@ -966,13 +966,13 @@ describe('the duration steppers outside a rest', () => {
     await mountEditor(world, await draftOf(world, 'iw-r-sword'));
     const row = stepRow('iw-sword-heat');
     assert.ok(!$('[data-recipe-step-time], .manager-recipe-step-durations'), 'no leading duration');
-    assert.doesNotMatch(target.textContent, /Add duration|Instantaneous/);
-    assert.equal(
-      row
-        .querySelector(':scope [data-iterative-step-rest] [data-recipe-duration-label]')
-        .textContent.trim(),
-      iterative('RestNone')
+    assert.ok(
+      ['AddDuration', 'Instantaneous'].every((k) => !recipeMentions(target.textContent, k))
     );
+    const rest = row.querySelector(
+      ':scope [data-iterative-step-rest] [data-recipe-duration-label]'
+    );
+    assert.equal(rest.textContent.trim(), iterative('RestNone'));
   });
 });
 

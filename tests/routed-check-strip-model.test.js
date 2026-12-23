@@ -4,7 +4,12 @@ import { describe, it } from 'node:test';
 
 import { routedCheckStripModel } from '../src/ui/svelte/apps/manager/iterative/routedCheckStripModel.js';
 
-const text = (_key, fallback) => fallback;
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const A = 'FABRICATE.Admin.Manager';
+const i18n = createKeyedI18n({ fillSlots: true });
+const text = (key) => i18n.localize(key);
+const copy = (key) => rendered(`${A}.${key}`);
 const tiers = (...names) => names.map((name, index) => ({ id: `t${index}`, name, dc: index }));
 const RELATIVE = Object.freeze({
   type: 'relative',
@@ -31,26 +36,33 @@ describe('routedCheckStripModel', () => {
           ...RELATIVE,
           evaluation: { direction, target: { source, expression: '@abilities.str.value' } },
         };
-        assert.equal(fact(routed, 'product').value, 'Add the dice');
-        assert.equal(fact(routed, 'product').detail, 'The dice are added into one total.');
+        assert.equal(fact(routed, 'product').value, copy('Checks.Count.ProductSum'));
+        assert.equal(fact(routed, 'product').detail, copy('Iterative.CheckFactSumDetail'));
         assert.equal(
           fact(routed, 'direction').value,
-          direction === 'under' ? 'Lower is better' : 'Higher is better'
+          copy(`Checks.Evaluation.Direction${direction === 'under' ? 'Under' : 'Over'}`)
         );
         assert.equal(
           fact(routed, 'direction').detail,
-          direction === 'under'
-            ? 'The total must stay at or under the target.'
-            : 'The total must meet or beat the target.'
+          copy(`Iterative.CheckFactDirection${direction === 'under' ? 'Under' : 'Over'}`)
         );
         const against = fact(routed, 'against');
-        assert.equal(against.label, 'Measured against');
-        assert.equal(against.value, source === 'fixed' ? 'Fixed difficulty' : 'Character value');
+        assert.equal(against.label, copy('Iterative.CheckFactAgainst'));
+        assert.equal(
+          against.value,
+          copy(
+            source === 'fixed'
+              ? 'Checks.Evaluation.SourceFixed'
+              : 'Checks.Evaluation.SourceAttribute'
+          )
+        );
         assert.equal(
           against.detail,
-          source === 'fixed'
-            ? 'A DC, set per action.'
-            : 'The character’s value, adjusted per action.'
+          copy(
+            source === 'fixed'
+              ? 'Iterative.CheckFactAgainstFixedDetail'
+              : 'Iterative.CheckFactAgainstAttributeDetail'
+          )
         );
       });
     }
@@ -62,17 +74,17 @@ describe('routedCheckStripModel', () => {
         ...RELATIVE,
         evaluation: { product: 'count', direction, pool: COUNT_POOL },
       };
-      assert.equal(fact(routed, 'product').value, 'Count successes');
+      assert.equal(fact(routed, 'product').value, copy('Checks.Count.ProductCount'));
       assert.equal(
         fact(routed, 'product').detail,
-        `Success on 6 or ${direction === 'under' ? 'lower' : 'higher'} on each d10.`
+        rendered(`${A}.Iterative.CheckFactCountDetail${direction === 'under' ? 'Under' : 'Over'}`, {
+          threshold: '6',
+          die: '10',
+        })
       );
-      assert.equal(
-        fact(routed, 'direction').detail,
-        'Each die is read on its own. More successes is always better.'
-      );
-      assert.equal(fact(routed, 'against').value, 'Successes needed');
-      assert.equal(fact(routed, 'against').detail, 'Set per action.');
+      assert.equal(fact(routed, 'direction').detail, copy('Iterative.CheckFactDirectionCount'));
+      assert.equal(fact(routed, 'against').value, copy('Iterative.CheckFactAgainstCount'));
+      assert.equal(fact(routed, 'against').detail, copy('Iterative.CheckFactAgainstCountDetail'));
     });
   }
 
@@ -96,10 +108,13 @@ describe('routedCheckStripModel', () => {
   it('reads a count of outcomes, one, or Pass or fail for two', () => {
     const outcomes = (...names) =>
       fact({ ...RELATIVE, relativeOutcomes: tiers(...names) }, 'outcomes');
-    assert.equal(outcomes('Only').value, '1 outcome');
-    assert.equal(outcomes('Fail', 'Pass').value, 'Pass or fail');
+    assert.equal(outcomes('Only').value, copy('Iterative.CheckFactTiersOne'));
+    assert.equal(outcomes('Fail', 'Pass').value, copy('Checks.Mode.OutcomesPassFail'));
     assert.equal(outcomes('Fail', 'Pass').passFail, true);
-    assert.equal(outcomes('A', 'B', 'C', 'D').value, '4 outcome tiers');
+    assert.equal(
+      outcomes('A', 'B', 'C', 'D').value,
+      rendered(`${A}.Iterative.CheckFactTiers`, { count: 4 })
+    );
     assert.equal(outcomes('A', 'B', 'C').passFail, false);
   });
 
@@ -125,7 +140,7 @@ describe('routedCheckStripModel', () => {
 
   it('draws no outcome line when the check has no tiers', () => {
     const outcomes = fact({ ...RELATIVE, relativeOutcomes: [] }, 'outcomes');
-    assert.equal(outcomes.value, '0 outcome tiers');
+    assert.equal(outcomes.value, rendered(`${A}.Iterative.CheckFactTiers`, { count: 0 }));
     assert.equal(outcomes.detail, '');
   });
 

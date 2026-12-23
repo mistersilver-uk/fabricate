@@ -7,7 +7,23 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+
+/** Set the harness up under the keyed stand-in for one describe, and restore both after it. */
+function keyedSuite(harness) {
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+}
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -86,8 +102,7 @@ async function openSection(target, section) {
 }
 
 describe('the check-modifier catalogue card (mounted)', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  keyedSuite(harness);
 
   // No activity authors an entry.
   for (const activity of ['crafting', 'salvage', 'gathering']) {
@@ -150,10 +165,11 @@ describe('the check-modifier catalogue card (mounted)', () => {
     const inverted = card.querySelector('[data-crafting-modifier-bounds-invalid="inverted"]');
     assert.ok(inverted, 'an inverted pair is called out where the GM authored it');
     assert.equal(inverted.dataset.craftingModifierBoundsCause, 'inverted');
-    assert.match(inverted.textContent.trim(), /minimum is above its maximum/i);
+    assert.equal(inverted.textContent.trim(), localized(`${CHECKS}.Crafting.ModifierBoundsInverted`));
 
     const huge = card.querySelector('[data-crafting-modifier-bounds-invalid="huge"]');
     assert.ok(huge, 'so is a bound the dice grammar cannot express');
+    assert.equal(huge.textContent.trim(), localized(`${CHECKS}.Crafting.ModifierBoundsUnsafe`));
     assert.equal(
       huge.dataset.craftingModifierBoundsCause,
       'unsafe',
@@ -173,11 +189,10 @@ describe('the check-modifier catalogue card (mounted)', () => {
         `[data-crafting-modifier-catalogue="${activity}"] [data-crafting-modifier-empty]`
       );
       assert.equal(empty.dataset.craftingModifierEmpty, 'linked');
-      assert.match(empty.textContent, /System settings/, `${activity}: it names where to go`);
-      assert.ok(
-        !/Add one/.test(empty.textContent),
-        `${activity}: no screen here adds one, so "Add one" would be an instruction it ` +
-          'cannot carry out'
+      assert.equal(
+        empty.textContent.trim(),
+        localized(`${CHECKS}.Crafting.ModifierCatalogueEmptyLinked`),
+        `${activity}: it names where to go, and no screen here adds one`
       );
     }
     harness.remount();
@@ -202,10 +217,10 @@ describe('the check-modifier catalogue card (mounted)', () => {
   it('gives the not-selected state one word per KIND of rule, and the two deferring rules share', async () => {
     const seen = new Map();
     for (const [policy, on, off] of [
-      ['addAll', /^Applied$/, /^Not applied$/],
-      ['highest', /^Considered$/, /^Not considered$/],
-      ['playerPicks', /^Selectable$/, /^Not selectable$/],
-      ['bySubject', /^Selectable$/, /^Not selectable$/],
+      ['addAll', localized(`${CHECKS}.Crafting.ModifierEligibilityApplied`), localized(`${CHECKS}.Crafting.ModifierEligibilityOff`)],
+      ['highest', localized(`${CHECKS}.Crafting.ModifierEligibilityConsidered`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffHighest`)],
+      ['playerPicks', localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`)],
+      ['bySubject', localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`)],
     ]) {
       harness.remount();
       const target = await mountChecks({ craftingDefaultModifierPolicy: policy });
@@ -216,8 +231,8 @@ describe('the check-modifier catalogue card (mounted)', () => {
       const notSelected = card
         .querySelector('[data-crafting-modifier-eligibility="huge"]')
         .textContent.trim();
-      assert.match(selected, on, `${policy}: the ON word`);
-      assert.match(notSelected, off, `${policy}: the OFF word answers the ON one`);
+      assert.equal(selected, on, `${policy}: the ON word`);
+      assert.equal(notSelected, off, `${policy}: the OFF word answers the ON one`);
       seen.set(policy, notSelected);
     }
     assert.equal(
@@ -241,9 +256,9 @@ describe('the check-modifier catalogue card (mounted)', () => {
     assert.equal(pill.tagName, 'BUTTON', 'a control a keyboard can reach and activate');
     assert.equal(pill.getAttribute('type'), 'button', 'never a submit inside a form-adjacent card');
     assert.equal(pill.getAttribute('aria-pressed'), 'true', 'the selected entry reads as pressed');
-    assert.match(
+    assert.equal(
       pill.getAttribute('aria-label'),
-      /Medicine — Applied/,
+      `${CATALOGUE[0].label} — ${localized(`${CHECKS}.Crafting.ModifierEligibilityApplied`)}`,
       'the pill carries the row’s accessible name, state word included — nothing else can now'
     );
     assert.ok(
@@ -359,7 +374,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
     );
     assert.equal(
       policyCard.querySelector('.manager-checks-card-title').textContent.trim(),
-      'How they combine',
+      localized(`${CHECKS}.Crafting.ModifierPolicyHeading`),
       'a sentence-case title, not an uppercase micro-label'
     );
     assert.ok(
@@ -387,16 +402,13 @@ describe('the check-modifier catalogue card (mounted)', () => {
     const policyCard = target.querySelector('[data-crafting-modifier-policy-card]');
     assert.equal(
       policyCard.querySelector('.manager-checks-card-description').textContent.trim(),
-      'Which of the named modifiers reach the check, and how they combine.'
+      localized(`${CHECKS}.Crafting.ModifierPolicyLead`)
     );
     const option = (value) =>
       policyCard.querySelector(`[data-crafting-modifier-policy-option="${value}"]`);
-    assert.match(option('addAll').textContent, /Every modifier marked applied reaches the check\./);
-    assert.match(
-      option('highest').textContent,
-      /The modifiers marked considered are compared by value and only the largest applies\./
-    );
-    assert.doesNotMatch(policyCard.textContent, /summed into the roll|largest is added/);
+    const optionText = (value) => option(value).textContent.replaceAll(/\s+/g, ' ').trim();
+    assert.equal(optionText('addAll'), `${localized(`${CHECKS}.Crafting.ModifierPolicyAddAll`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyAddAllDesc`)}`);
+    assert.equal(optionText('highest'), `${localized(`${CHECKS}.Crafting.ModifierPolicyHighest`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyHighestDesc`)}`);
     option('highest').querySelector('input').click();
     await new Promise((done) => setTimeout(done, 0));
     assert.equal(patches.at(-1)?.defaultModifierPolicy, 'highest', 'the rule is still chosen here');
@@ -423,8 +435,7 @@ describe('the check-modifier catalogue card (mounted)', () => {
 
 // ── A pressed radio card stays drawn chosen while its async save is in flight ──
 describe('the checks route’s radio cards hold a pressed choice while its save is pending', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  keyedSuite(harness);
 
   const settle = () => new Promise((done) => setTimeout(done, 0));
   /** Each save the card starts, with the hooks that settle it. */
@@ -545,8 +556,7 @@ describe('the checks route’s radio cards hold a pressed choice while its save 
 
 // ── The `WHAT ACTUALLY GETS ROLLED` chips NAME their modifiers ────────────────────────
 describe('the formula inset names each applied modifier', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  keyedSuite(harness);
 
   it('renders the catalogue entry’s LABEL in the chip, not an empty span', async () => {
     const target = await mountChecks();
@@ -585,8 +595,7 @@ describe('the formula inset names each applied modifier', () => {
 });
 
 describe('the Validation tab reads each activity’s OWN modifier context', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  keyedSuite(harness);
 
   /** The issue ids listed inside one subsystem's validation section. */
   function issuesIn(target, subsystem) {

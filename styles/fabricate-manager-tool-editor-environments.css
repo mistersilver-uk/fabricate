@@ -885,6 +885,7 @@
 }
 
 .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-copy strong {
+  color: var(--fab-text);
   font-family: var(--fab-font-serif);
   font-size: 14px;
   font-weight: 600;
@@ -906,6 +907,35 @@
   gap: var(--fab-space-1);
 }
 
+/* A caller's actions lie in a row, centred on the card's height, before the copy and unlink stack, which stays last. */
+.fabricate-link-field .manager-item-drop-zone-actions.has-extra {
+  flex-direction: row;
+  align-items: center;
+  align-self: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+}
+
+/* The copy keeps 7rem and the actions take the rest, so a wide caller action wraps its row instead of overflowing the card. */
+.fabricate-link-field.manager-item-drop-zone.is-linked:has(> .manager-item-drop-zone-actions.has-extra) {
+  grid-template-columns: 38px minmax(7rem, 1fr) minmax(0, max-content);
+}
+
+.fabricate-link-field .manager-item-drop-zone-extras {
+  min-width: 0;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--fab-space-1);
+}
+
+.fabricate-link-field .manager-item-drop-zone-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--fab-space-1);
+}
+
 /* At 260px and narrower (a 234px content box inside the zone's padding and border) the actions take their own row below the copy, so a long Relink label cannot squeeze the copy column. The copy then spans to the right padding: a container query cannot style its own container, so the zone's track list stays and the copy takes the empty third track's 12px gap as well. */
 @container fabricate-link-field (max-width: 234px) {
   .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-copy {
@@ -914,8 +944,12 @@
 
   .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-actions {
     grid-column: 2 / -1;
-    flex-direction: row;
+    flex-flow: row wrap;
     justify-content: flex-end;
+  }
+
+  .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-stack {
+    flex-flow: row wrap;
   }
 }
 
@@ -1627,6 +1661,24 @@
   border-bottom: 1px solid var(--fab-border);
 }
 
+/* A filled strip spans its container with every tab an equal share and never wraps, so a label wider than its share is cut with an ellipsis; the marks keep their size. */
+.fabricate-tabs.is-fill {
+  flex-wrap: nowrap;
+}
+
+.fabricate-tabs.is-fill > [role="tab"] {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+.fabricate-tabs.is-fill .fabricate-tabs-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* `height: auto` releases Foundry core's fixed button height, and `line-height` is stated because the font floor resets it to the host's: 12 + 20 + 12 over the 2px border is 46px in every host. */
 .fabricate-tabs .manager-editor-tab-button,
 .fabricate-tabs .manager-environment-tab-button {
@@ -1774,17 +1826,10 @@
   white-space: nowrap;
 }
 
-/* The component editor's subtitle carries document prose and is clamped like the title; the recipe editor's "<category> · <mode>" subline is a short measure and wraps whole, so 880px never cuts it. */
+/* Every identity subline is a single clamped line, like the title. */
 .fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle {
-  overflow-wrap: normal;
-}
-
-.fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle[data-recipe-edit-subline] {
-  overflow-wrap: break-word;
-}
-
-.fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle:not([data-recipe-edit-subline]) {
   overflow: hidden;
+  overflow-wrap: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

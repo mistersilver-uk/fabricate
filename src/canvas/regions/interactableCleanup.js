@@ -1,12 +1,16 @@
 /**
  * Uninstall-safe world cleanup. `data-models/spec.md` § Uninstall-safe world cleanup
  * owns why it exists and all three requirements, the Tile/Drawing-versus-Token asymmetry included.
- * The decision is PURE; {@link executeWorldInteractableCleanup} is the thin edge, no-throw per item.
+ * The decision is PURE over its row reader; {@link executeWorldInteractableCleanup} is the thin
+ * edge, no-throw per item.
  */
 
+import { escapeHtml } from '../../utils/html.js';
+import { createKindReader, describeExtensionRow } from '../interactableExtensionRows.js';
 import { buildClearLinkedVisualFlags } from '../linkedVisuals/linkedInteractableVisual.js';
 
 import { collectionToArray } from './coercion.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import { REGION_OWNERSHIP_FLAG, isFabricateOwnedRegion } from './interactableDeletion.js';
 import { isInteractableRegionBehavior, isInteractableVisual } from './interactableRegionFlags.js';
 
@@ -35,13 +39,17 @@ export function decideSceneInteractableCleanup(scene) {
 
   const regions = [];
   for (const region of collectionToArray(scene.regions)) {
-    const removeBehaviorIds = collectionToArray(region?.behaviors)
-      .filter((behavior) => isInteractableRegionBehavior(behavior))
-      .map((behavior) => docId(behavior))
-      .filter((id) => id != null);
+    const removed = collectionToArray(region?.behaviors).filter(
+      (behavior) => isInteractableRegionBehavior(behavior) && docId(behavior) != null
+    );
+    const removeBehaviorIds = removed.map((behavior) => docId(behavior));
     const clearOwnershipFlag = isFabricateOwnedRegion(region);
     if (removeBehaviorIds.length === 0 && !clearOwnershipFlag) continue;
+    const extensionSystems = removed
+      .map((behavior) => behavior?.system)
+      .filter((system) => system?.interactableType === EXTENSION_INTERACTABLE_TYPE);
     regions.push({
+      extensionSystems,
       regionId: docId(region),
       regionName: typeof region?.name === 'string' ? region.name : '',
       removeBehaviorIds,
@@ -77,8 +85,31 @@ export function decideSceneInteractableCleanup(scene) {
   };
 }
 
-/** PURE. The whole-world plan plus a summary; an empty world yields an all-zero no-op. */
-export function decideWorldInteractableCleanup(scenes) {
+/** `{ label, count }` per kind, in the order its first row is found. */
+function countKinds(plans, describeRow) {
+  const byKind = new Map();
+  for (const region of plans.flatMap((plan) => plan.regions)) {
+    for (const system of region.extensionSystems) {
+      const { providerId, kind } = system.extension ?? {};
+      const key = `${providerId}:${kind}`;
+      if (!byKind.has(key))
+        byKind.set(key, { label: String(describeRow(system)?.label ?? ''), count: 0 });
+      byKind.get(key).count += 1;
+    }
+  }
+  return [...byKind.values()];
+}
+
+function registryRowReader() {
+  const reader = createKindReader();
+  return (system) => describeExtensionRow(system, { reader });
+}
+
+/**
+ * PURE over `describeRow`. The whole-world plan plus a summary, whose `kinds` counts the
+ * Extension Interactables it removes under each kind's label; an empty world yields a no-op.
+ */
+export function decideWorldInteractableCleanup(scenes, { describeRow = registryRowReader() } = {}) {
   const plans = [];
   const summary = {
     scenesTouched: 0,
@@ -100,7 +131,21 @@ export function decideWorldInteractableCleanup(scenes) {
     summary.visualsDeleted += plan.deleteVisuals.length;
     summary.visualFlagsCleared += plan.clearVisualFlags.length;
   }
+  summary.kinds = countKinds(plans, describeRow);
   return { scenes: plans, summary };
+}
+
+/**
+ * The cleanup prompt's list of `FABRICATE.Canvas.Cleanup.Kind` lines, one per kind, with each
+ * label escaped, or `''` when there are none. `format(key, data)` localizes a line.
+ */
+export function describeCleanupKinds(kinds, format) {
+  if (!Array.isArray(kinds) || kinds.length === 0) return '';
+  const lines = kinds.map(
+    ({ label, count }) =>
+      `<li>${format('FABRICATE.Canvas.Cleanup.Kind', { count, label: escapeHtml(label) })}</li>`
+  );
+  return `<ul>${lines.join('')}</ul>`;
 }
 
 /** Has this plan anything to do? Lets the GM entry point report "nothing to clean up". */

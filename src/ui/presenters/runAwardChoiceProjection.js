@@ -12,8 +12,11 @@ import {
 } from '../../systems/choiceGroupAward.js';
 import { historyEvidenceFields } from '../../systems/runHistoryEvidence.js';
 import { STAGE_BLOCKERS } from '../../systems/stageReadiness.js';
+import { isAllOfAlternative } from '../../utils/choiceGroupShape.js';
 import { arrayOrEmpty as list } from '../../utils/scalars.js';
 
+import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
+import { failClosedVeil } from './resultIdentity.js';
 import { resultOutputRows } from './resultOutputRows.js';
 
 const IN_FLIGHT = Object.freeze(['planned', 'recoveryRequired']);
@@ -67,25 +70,56 @@ function alternativeName(member, row, { describe, unclaimable }) {
   return describe.localize('FABRICATE.App.Journal.AwardChoice.UnlearnedRecipe');
 }
 
+/** One alternative, or one row of an All-of, for the award face: named for this viewer, with its
+ *  own amount and the reason it cannot be claimed now. */
+function alternativeEntry(member, row, { describe, unclaimable }) {
+  const reason = unclaimable(member);
+  return {
+    id: member.id,
+    kind: member.kind ?? 'component',
+    name: alternativeName(member, row, { describe, unclaimable: reason }),
+    img: row?.img ?? null,
+    glyph: row?.glyph ?? null,
+    quantity: Number(member.quantity) || 1,
+    quantityFormula: member.quantityFormula ?? null,
+    amountText: row?.amountText ?? null,
+    unclaimable: reason,
+  };
+}
+
+/**
+ * An All-of Alternative for the award face: its rows each an entry of their own, its name their
+ * joined names, and its reason and `blockingName` the first blocked row's, else the settle's own
+ * answer for the whole.
+ */
+function allOfAlternative(member, row, context) {
+  const rows = member.allOf.map((part, index) =>
+    alternativeEntry(part, row?.parts?.[index], context)
+  );
+  const blocking = rows.find((entry) => entry.unclaimable);
+  return {
+    id: member.id,
+    kind: 'allOf',
+    name: allOfName(rows.map((entry) => entry.name)),
+    img: null,
+    glyph: ALL_OF_GLYPH,
+    rows,
+    unclaimable: blocking ? blocking.unclaimable : context.unclaimable(member),
+    blockingName: blocking?.name ?? null,
+  };
+}
+
 /** One owed choice for the award face: its alternatives named for this viewer, with the reason
  *  any of them cannot be claimed now. */
 function choiceModel({ stepIndex, choice }, { describe, unclaimable }) {
   const members = list(choice.alternatives);
   const rows = resultOutputRows([{ results: members }], describe);
-  const alternatives = members.map((member, index) => {
-    const reason = unclaimable(member);
-    return {
-      id: member.id,
-      kind: member.kind ?? 'component',
-      name: alternativeName(member, rows[index], { describe, unclaimable: reason }),
-      img: rows[index]?.img ?? null,
-      glyph: rows[index]?.glyph ?? null,
-      quantity: Number(member.quantity) || 1,
-      quantityFormula: member.quantityFormula ?? null,
-      amountText: rows[index]?.amountText ?? null,
-      unclaimable: reason,
-    };
-  });
+  const alternatives = members.map((member, index) =>
+    (isAllOfAlternative(member) ? allOfAlternative : alternativeEntry)(member, rows[index], {
+      describe,
+      unclaimable,
+    })
+  );
   return {
     choiceId: choice.choiceId,
     stepIndex,
@@ -130,9 +164,25 @@ export function awardChoiceFields({
   };
 }
 
+/** A pending member as the viewer may read it: a veiled one keeps its id, kind and amount. */
+function readableMember(member, veiled) {
+  if (isAllOfAlternative(member)) {
+    return { ...member, allOf: member.allOf.map((row) => readableMember(row, veiled)) };
+  }
+  if (!veiled(member)) return member;
+  const { id, kind, quantity, quantityFormula } = member;
+  return { id, kind, quantity, quantityFormula, veiled: true };
+}
+
 /** A crafting step's reward and group evidence as persisted: credits, grants, group awards and
- *  pending choices, each absent on a step that recorded none. */
-export const stepAwardEvidence = (step) => ({
-  ...historyEvidenceFields(step),
-  ...groupEvidenceFields(step),
-});
+ *  pending choices, each absent on a step that recorded none, a pending member `veiled` answers
+ *  true for read through `readableMember`. */
+export function stepAwardEvidence(step, veiled = failClosedVeil) {
+  const evidence = { ...historyEvidenceFields(step), ...groupEvidenceFields(step) };
+  if (!evidence.pendingAwardChoices) return evidence;
+  const pendingAwardChoices = evidence.pendingAwardChoices.map((choice) => ({
+    ...choice,
+    alternatives: choice.alternatives.map((member) => readableMember(member, veiled)),
+  }));
+  return { ...evidence, pendingAwardChoices };
+}

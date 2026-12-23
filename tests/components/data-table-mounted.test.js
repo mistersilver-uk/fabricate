@@ -68,7 +68,11 @@ const CALLERS = {
     onPageChange: noop,
     onPerPageChange: noop,
   }),
-  selectable: base({ selectedKey: 'r2', onSelectRow: noop, rowData: (row) => ({ id: row.id }) }),
+  selectable: base({
+    selectedKey: 'r2',
+    onSelectRow: noop,
+    rows: rowsOf(3).map((row) => ({ ...row, data: { id: row.id } })),
+  }),
   sorted: base({
     columns: [{ ...COLUMNS[0], sortable: true }, COLUMNS[1]],
     sort: { key: 'name', dir: 'asc' },
@@ -197,7 +201,7 @@ describe('DataTable', () => {
         onSelectRow: (row) => {
           picked.push(row.id);
         },
-        rowData: (row) => ({ 'data-probe-row': row.id }),
+        rows: rowsOf(3).map((row) => ({ ...row, data: { 'data-probe-row': row.id } })),
         rowAction: (node, row) => {
           acted.push([node.tagName, row.id]);
         },
@@ -254,12 +258,12 @@ describe('DataTable', () => {
 
   it('selects nothing in a table that is not selectable, and matches no row to an empty key', async () => {
     const root = await harness.mount(
-      base({ rows: [{ id: '', name: 'Blank', qty: 0 }], selectedKey: '', rowData: () => null })
+      base({ rows: [{ id: '', name: 'Blank', qty: 0, data: null }], selectedKey: '' })
     );
     const [only] = bodyRows(root);
     assert.ok(!only.classList.contains('is-selected'), 'an empty selectedKey selects no row');
     assert.ok(!root.querySelector('.fabricate-data-table').classList.contains('is-selectable'));
-    assert.equal(only.getAttributeNames().join(' '), 'class', 'a null rowData spreads nothing');
+    assert.equal(only.getAttributeNames().join(' '), 'class', 'a null row data spreads nothing');
   });
 
   it('draws a cell from its column key when no cell snippet is given, and names a header by its ariaLabel', async () => {
@@ -416,6 +420,29 @@ describe('DataTable', () => {
     assert.ok(!unpaged.querySelector('.fabricate-pagination'), 'perPage 0 draws no pager');
   });
 
+  it('names its pager by paginationLabels, keeping each default a blank one leaves', async () => {
+    const labels = { ariaLabel: 'Region', navLabel: 'Pages', perPageAriaLabel: 'Sizes' };
+    const paged = (extra) =>
+      base({ rows: rowsOf(5), count: 12, perPage: 5, perPageOptions: [5, 10], ...extra });
+    const names = (root) => [
+      root.querySelector('.fabricate-pagination').getAttribute('aria-label'),
+      root.querySelector(':scope .fabricate-pagination nav').getAttribute('aria-label'),
+      root.querySelector('[data-pagination-size]').getAttribute('aria-label'),
+    ];
+    assert.deepEqual(names(await harness.mount(paged({ paginationLabels: labels }))), [
+      labels.ariaLabel,
+      labels.navLabel,
+      labels.perPageAriaLabel,
+    ]);
+    harness.remount();
+    const defaults = names(await harness.mount(paged({})));
+    harness.remount();
+    assert.deepEqual(
+      names(await harness.mount(paged({ paginationLabels: { navLabel: '' } }))),
+      defaults
+    );
+  });
+
   it('tones a row info or danger by its rowTone, and writes nothing for any other answer', async () => {
     const tones = { r1: 'info', r2: 'danger', r3: 'warning' };
     const root = await harness.mount(base({ rowTone: (row) => tones[row.id] }));
@@ -519,5 +546,49 @@ describe('DataTable', () => {
     harness.remount();
     root = await harness.mount(base({ rows: rowsOf(7), perPage: 6, perPageOptions: [6, 12] }));
     assert.match(pagerText(root), /of 7/, 'neither count nor total: the rows passed');
+  });
+
+  it('marks an idle sortable header with its own glyph, and each direction with its caret', async () => {
+    const columns = [
+      { ...COLUMNS[0], sortable: true },
+      { ...COLUMNS[1], sortable: true },
+    ];
+    const glyphs = [];
+    const sorts = [
+      { key: 'name', dir: 'asc' },
+      { key: 'name', dir: 'desc' },
+      null,
+      { key: 'name', dir: 'sideways' },
+    ];
+    for (const sort of sorts) {
+      const root = await harness.mount(base({ columns, sort, onSort: noop }));
+      glyphs.push(
+        [...root.querySelectorAll(':scope thead th')].map((th) => [
+          th.getAttribute('aria-sort'),
+          th.querySelector('i').className,
+          th.querySelector('button').classList.contains('is-sorted'),
+        ])
+      );
+      harness.remount();
+    }
+    assert.deepEqual(glyphs, [
+      [
+        ['ascending', 'fas fa-caret-up', true],
+        ['none', 'fas fa-sort', false],
+      ],
+      [
+        ['descending', 'fas fa-caret-down', true],
+        ['none', 'fas fa-sort', false],
+      ],
+      [
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
+      ],
+      // A direction it does not know draws the idle face whole, never half of a sorted one.
+      [
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
+      ],
+    ]);
   });
 });

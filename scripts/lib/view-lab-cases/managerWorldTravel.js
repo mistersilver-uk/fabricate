@@ -112,7 +112,7 @@ export const CASES = Object.freeze([
       // `world/` has no directory regex, so each travel case claims the leaf by name or it stops
       // being photographed.
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -165,7 +165,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -191,7 +191,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -218,7 +218,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -242,7 +242,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -267,7 +267,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -292,7 +292,7 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldNav\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
       /^src\/ui\/svelte\/apps\/manager\/world\/TravelInspector\.svelte$/,
-      // And the rail that renders that leaf, since phase 3 moved it out of the root too.
+      // And the rail that renders that leaf, since it moved out of the root too.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
       /^styles\/fabricate\.css$/,
     ],
@@ -319,9 +319,8 @@ export const CASES = Object.freeze([
       // The only frame that draws the Gathering Rules rail, which lives outside the
       // root: this is the case that has to fire when its ten selects change.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringRulesInspector\.svelte$/,
-      // And the rail that picks that arm, which phase 3 moved out of the root. On a maintainer
-      // ruling this frame now asks for one when the chain changes, since it is the only case that
-      // photographs the settings arm at all.
+      // And the rail that picks that arm, which moved out of the root. Deliberately, this frame now asks for one
+      // when the chain changes, since it is the only case that photographs the settings arm at all.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
     ],
   }),
@@ -665,13 +664,14 @@ export const CASES = Object.freeze([
     ],
     expectView: 'environment-edit',
     // The open menu's Force add itself, not the section that holds it.
-    expectSelector: '.fabricate-manager .fabricate-action-menu-panel [data-action="force-include"]',
+    expectSelector:
+      '.fabricate-manager .fabricate-action-menu-panel [data-menu-item="force-include"]',
     // The panel at 11 and its items at 7, concentric with its 4px padding.
     expectLayout: {
       controls: [
         { selector: '.fabricate-action-menu-panel', styles: 'border-radius: 11px' },
         {
-          selector: '.fabricate-action-menu-panel [data-action="force-include"]',
+          selector: '.fabricate-action-menu-panel [data-menu-item="force-include"]',
           styles: 'border-radius: 7px',
         },
       ],

@@ -1,6 +1,6 @@
 /**
  * The tool-source transaction in `manager/toolSources.js`: each writer's GM gate and
- * error text, and the manager members it reaches through `io`; a later call must see replaced
+ * refusals, and the manager members it reaches through `io`; a later call must see replaced
  * members, so the bag is never cached.
  */
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], 
 globalThis.ui = { notifications: { info: () => {}, warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { gmRefusalMessages } = await import('../helpers/gmGateRefusals.js');
 
 function toolManager() {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -31,58 +32,62 @@ function hammer(uuid) {
   return source;
 }
 
-test('non-GM: each tool writer rejects with the GM-permission message naming its own action', async () => {
+/** A plain `Error`, which carries no stable code yet, whose message names every one of `ids`. */
+const refusal =
+  (...ids) =>
+  (error) =>
+    error.constructor === Error && ids.every((id) => error.message.includes(id));
+
+test('non-GM: each tool writer rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const manager = toolManager();
 
-  await assert.rejects(
-    manager.upsertTool('sysT', { label: 'Saw' }),
-    { message: 'GM permissions required: add tool from uuid' }
-  );
-  await assert.rejects(
-    manager.addToolFromUuid('sysT', 'Item.saw'),
-    { message: 'GM permissions required: add tool from uuid' }
-  );
-  await assert.rejects(manager.deleteTool('sysT', 'tool-1'), {
-    message: 'GM permissions required: delete tool',
-  });
+  const [upsert, fromUuid, remove] = await gmRefusalMessages([
+    () => manager.upsertTool('sysT', { label: 'Saw' }),
+    () => manager.addToolFromUuid('sysT', 'Item.saw'),
+    () => manager.deleteTool('sysT', 'tool-1'),
+  ]);
+  assert.equal(upsert, fromUuid, 'an upsert refuses as the add it routes through');
+  assert.notEqual(remove, fromUuid, 'a delete names its own action');
 });
 
-test('GM: each refusal carries its exact text', async () => {
+test('GM: each refusal names what it refused, and a failed rollback keeps every cause', async () => {
   globalThis.game.user.isGM = true;
   registry.set('Actor.a', { uuid: 'Actor.a', documentName: 'Actor' });
   const manager = toolManager();
 
-  await assert.rejects(manager.upsertTool('nope', {}), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteTool('nope', 'tool-1'), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(
-    manager.addToolFromUuid('sysT', 'Actor.a'),
-    { message: 'Cannot register Tool source "Actor.a": resolved document is not an Item' }
-  );
-  await assert.rejects(
-    manager.upsertTool('sysT', { label: 'Unlinked' }),
-    {
-      message:
-        'Cannot save Tool: a tool requires either a componentId or its own source references',
-    }
-  );
+  await assert.rejects(manager.upsertTool('nope', {}), refusal('nope'));
+  await assert.rejects(manager.deleteTool('nope', 'tool-1'), refusal('nope'));
+  await assert.rejects(manager.addToolFromUuid('sysT', 'Actor.a'), refusal('Actor.a'));
+  // An unlinked tool fails validation, which names no id: the refusal saves nothing.
+  await assert.rejects(manager.upsertTool('sysT', { label: 'Unlinked' }), refusal());
+  assert.deepEqual(manager.getSystem('sysT').tools, []);
 
   const source = hammer('Item.rollback');
   const update = source.update.bind(source);
+  const stampFailure = new Error('stamp failed');
+  const compensationFailure = new Error('compensation failed');
   source.update = async (patch) => {
     await update(patch);
-    throw new Error('stamp failed');
+    throw stampFailure;
   };
   manager.save = async ({ put }) => {
-    if (put.tools.length === 0) throw new Error('compensation failed');
+    if (put.tools.length === 0) throw compensationFailure;
   };
   await assert.rejects(
     manager.addToolFromUuid('sysT', source.uuid),
-    { message: 'Tool transaction failed and rollback was incomplete' }
+    (error) =>
+      error instanceof AggregateError &&
+      error.errors[0] === stampFailure &&
+      error.errors.includes(compensationFailure)
+  );
+
+  // The control: the same upsert with a source of its own is valid and saves.
+  manager.save = async () => {};
+  await manager.upsertTool('sysT', { label: 'Linked' }, { itemUuid: hammer('Item.linked').uuid });
+  assert.deepEqual(
+    manager.getSystem('sysT').tools.map((tool) => tool.label),
+    ['Linked']
   );
 });
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the option model's disclosure normalizer joins the raw module roster this suite's own mount lists
 /** The GM recipe library and its extracted inspector. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +42,7 @@ import {
 } from '../../src/ui/svelte/stores/recipeIterativeStatus.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
-import { mentions, rendered } from '../helpers/localizedCopy.js';
+import { localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { managerText, recipeHas, recipeMentions, recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { buildLabContent } from '../view-lab/world/labContent.js';
@@ -74,11 +75,10 @@ const RECIPE_RAW_MODULES = [
   // The lifted browse state's default page size, which the browse-list composable reads.
   'src/ui/model/managerBrowserViewState.js',
   'src/ui/model/recipeBrowserModel.js',
-  // The row's labelled pills, and the iterative pill rule the model reads with its closure.
+  // The row's labelled pills, the iterative pill rule the model reads, and the status table both headers read.
   'src/ui/svelte/apps/manager/recipes/recipeStatusPills.js',
   'src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js',
   'src/ui/model/iterativeRecipeIssues.js',
-  // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
   'src/systems/iterative/materialBasis.js',
@@ -101,9 +101,12 @@ const RECIPE_RAW_MODULES = [
   'src/models/match/matchTypes.js',
   'src/models/reconstructibleDefaults.js',
   'src/models/Ingredient.js',
+  'src/models/disclosure.js',
   'src/models/componentStartRules.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/Tool.js',
   'src/systems/characterLibraries.js',
   'src/systems/countEvaluation.js',
@@ -119,10 +122,9 @@ const RECIPE_RAW_MODULES = [
   'src/toolBreakageRuntime.js',
   'src/systems/checkRouting.js',
   'src/systems/craftingCheckRefusal.js',
-  // ... and the Session Supply policy readiness judges, with the flag key it writes under.
+  // ... the Session Supply policy readiness judges, with its flag key, and the shared component read seam.
   'src/systems/iterative/sessionSupply.js',
   'src/config/flags.js',
-  // ... which reads the components a material may name through the shared read seam.
   'src/systems/scopedEntityReads.js',
   'src/utils/sourceReferenceUnion.js',
   'src/systems/worldScopeEntityGrouping.js',
@@ -935,17 +937,17 @@ describe('RecipesBrowserView iterative status pills', () => {
     const nail = recipes.find((recipe) => recipe.id === 'iw-r-nail');
     const { issues } = activation.canActivateRecipe(new Recipe(nail));
     const error = new RecipeActivationError(nail.name, issues);
-    const localize = (key) => key;
     calls[0].options.onBlocked(
-      localizeRecipeActivationError(error, localize),
-      localizeRecipeActivationParts(error, localize)
+      localizeRecipeActivationError(error, localized),
+      localizeRecipeActivationParts(error, localized)
     );
     flushSync();
 
     const flash = root.querySelector('[data-recipe-flash]');
+    const NOT_READY = 'FABRICATE.Admin.Manager.RecipeActivation.IssueIterativeNotReadyOther';
     assert.equal(
       flash.querySelector('.fab-notice-detail').textContent.trim(),
-      "Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them."
+      localized(NOT_READY, { count: 2 })
     );
     assert.ok(
       Boolean(document.querySelector(viewCase.expectSelector.replace('.fabricate-manager', 'body'))),

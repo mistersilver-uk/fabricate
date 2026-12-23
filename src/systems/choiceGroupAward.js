@@ -3,7 +3,9 @@
  * rolled once per award against the crafting character and read off an ordered ladder, and a
  * player-chooser group becomes a pending choice. Pure but for the injected `Roll`.
  */
+import { normalizeDisclosure } from '../models/disclosure.js';
 import { GROUP_AWARD_STRATEGIES, GROUP_CHOOSERS, isChoiceGroup } from '../models/Result.js';
+import { alternativeLeaves, isAllOfAlternative } from '../utils/choiceGroupShape.js';
 import { trimStringOrNull } from '../utils/scalars.js';
 
 import { AWARD_ENTRIES_MAX } from './companionContract.js';
@@ -47,6 +49,16 @@ export function selectFromLadder(ladder, total) {
   );
 }
 
+/** The stable `code` of each reason a rolled group cannot draw its awards. */
+export const AWARD_DRAW_CODES = Object.freeze({
+  SELECTION_FORMULA_REQUIRED: 'AWARD_DRAW_SELECTION_FORMULA_REQUIRED',
+});
+
+const selectionFormulaRequired = () =>
+  Object.assign(new TypeError('Fabricate | A rolled choice group needs a selection formula'), {
+    code: AWARD_DRAW_CODES.SELECTION_FORMULA_REQUIRED,
+  });
+
 /**
  * A rolled group's draws for `count` awards. Without repeats each later roll reads only the
  * members not yet awarded, so a count above the members awards each once and rolls no more.
@@ -63,7 +75,7 @@ export async function drawRolledAwards(group, actor, { Roll, count }) {
       actor,
       { Roll }
     );
-    if (!rolled) throw new TypeError('Fabricate | A rolled choice group needs a selection formula');
+    if (!rolled) throw selectionFormulaRequired();
     const member = selectFromLadder(ladder, rolled.total);
     draws.push({ member, rolled, roll });
     if (!repeats) ladder = ladder.filter((entry) => entry !== member);
@@ -83,15 +95,27 @@ const MEMBER_FIELDS = Object.freeze([
   'quantity',
   'quantityFormula',
   'propertyMacroUuid',
+  'disclosure',
 ]);
 
-/** A member as a pending choice snapshots it: what it awards, never its range. */
-export const memberSnapshot = (member) =>
-  Object.fromEntries(
-    MEMBER_FIELDS.filter((key) => member?.[key] !== null && member?.[key] !== undefined).map(
-      (key) => [key, member[key]]
+const snapshotValue = (member, key) =>
+  key === 'disclosure'
+    ? normalizeDisclosure(member?.disclosure, { hideable: true })
+    : member?.[key];
+
+/** A member as a pending choice snapshots it: what it awards, never its range; an All-of
+ *  Alternative as its id and each row's snapshot. */
+export const memberSnapshot = (member) => {
+  if (isAllOfAlternative(member)) {
+    const allOf = member.allOf.filter((row) => trimStringOrNull(row?.id)).map(memberSnapshot);
+    return { id: member.id, allOf };
+  }
+  return Object.fromEntries(
+    MEMBER_FIELDS.map((key) => [key, snapshotValue(member, key)]).filter(
+      ([, value]) => value !== null && value !== undefined
     )
   );
+};
 
 /** A drawn member as the result row an Item award records, linked under its carrier's row. */
 export const memberResultRow = (member, carrier) => ({
@@ -125,13 +149,13 @@ async function awardGroup(carrier, group, context) {
   context.groupAwards.push({ choiceId: carrier.id, chooser, ...counted, selections });
   for (const draw of draws) {
     context.rolls.push(draw.roll);
-    await context.awardOne(draw.member, carrier);
+    for (const row of alternativeLeaves(draw.member)) await context.awardOne(row, carrier);
   }
 }
 
 /**
  * Award every routed result in order: a plain result through `awardOne(result, null)`, each draw of
- * a rolled group through `awardOne(member, carrier)`, and a player-chooser group into a pending
+ * a rolled group through `awardOne(row, carrier)` for each row it stands for, and a player-chooser group into a pending
  * choice. Answers the group records and every live count and selection roll, for the card.
  */
 export async function awardRoutedResults(groups, { actor, Roll, awardOne }) {
@@ -281,18 +305,42 @@ export function trimRunHistory(history, limit) {
 export const choiceCeiling = (choice) =>
   groupStrategy(choice) === 'anyOne' ? 1 : Math.min(choice.count, list(choice.alternatives).length);
 
+/** The stable `code` of each reason a set of picks cannot settle an award choice. */
+export const AWARD_PICK_CODES = Object.freeze({
+  ALREADY_SETTLED: 'AWARD_CHOICE_ALREADY_SETTLED',
+  UNKNOWN_PICK: 'AWARD_PICK_UNKNOWN',
+  DUPLICATE_PICK: 'AWARD_PICK_DUPLICATE',
+  PICK_REQUIRED: 'AWARD_PICK_REQUIRED',
+  TOO_MANY: 'AWARD_PICK_TOO_MANY',
+  UNCLAIMABLE: 'AWARD_PICK_UNCLAIMABLE',
+});
+
+/** The English rendering of each pick refusal; the one place its wording lives. */
+const AWARD_PICK_MESSAGES = Object.freeze({
+  [AWARD_PICK_CODES.ALREADY_SETTLED]: 'This award choice is already settled',
+  [AWARD_PICK_CODES.UNKNOWN_PICK]: 'A pick names no alternative of this choice',
+  [AWARD_PICK_CODES.DUPLICATE_PICK]: 'An alternative can be picked once',
+  [AWARD_PICK_CODES.PICK_REQUIRED]: 'Pick a reward to claim',
+  [AWARD_PICK_CODES.TOO_MANY]: 'Too many rewards were picked',
+  [AWARD_PICK_CODES.UNCLAIMABLE]: 'A picked reward cannot be claimed',
+});
+
+const pickRefusal = (code) => ({ code, message: AWARD_PICK_MESSAGES[code] });
+
 /**
- * Why `picks` cannot settle `choice`, or `null`. Zero picks settle only a choice with no claimable
- * member; otherwise the picks are distinct members of the snapshot, claimable, and within the ceiling.
+ * Why `picks` cannot settle `choice` as `{ code, message }`, or `null`. Zero picks settle only a
+ * choice with no claimable member; otherwise the picks are distinct members of the snapshot,
+ * claimable, and within the ceiling.
  */
-export function awardPickRefusal(choice, picks, isClaimable) {
-  if (!isUnsettledChoice(choice)) return 'This award choice is already settled';
+export function awardPickRefusalRecord(choice, picks, isClaimable) {
+  const CODES = AWARD_PICK_CODES;
+  if (!isUnsettledChoice(choice)) return pickRefusal(CODES.ALREADY_SETTLED);
   const members = new Map(list(choice.alternatives).map((member) => [member.id, member]));
-  if (picks.some((id) => !members.has(id))) return 'A pick names no alternative of this choice';
-  if (new Set(picks).size !== picks.length) return 'An alternative can be picked once';
+  if (picks.some((id) => !members.has(id))) return pickRefusal(CODES.UNKNOWN_PICK);
+  if (new Set(picks).size !== picks.length) return pickRefusal(CODES.DUPLICATE_PICK);
   const claimable = [...members.values()].filter((member) => isClaimable(member));
-  if (picks.length === 0) return claimable.length > 0 ? 'Pick a reward to claim' : null;
-  if (picks.length > choiceCeiling(choice)) return 'Too many rewards were picked';
-  if (picks.some((id) => !isClaimable(members.get(id)))) return 'A picked reward cannot be claimed';
+  if (picks.length === 0) return claimable.length > 0 ? pickRefusal(CODES.PICK_REQUIRED) : null;
+  if (picks.length > choiceCeiling(choice)) return pickRefusal(CODES.TOO_MANY);
+  if (picks.some((id) => !isClaimable(members.get(id)))) return pickRefusal(CODES.UNCLAIMABLE);
   return null;
 }

@@ -2,27 +2,48 @@
 <!--
   The requirement row's `or…` control: a dashed, text-only trigger over the shared `ActionMenu`,
   headed by the caller's eyebrow and listing `kindMenuItems(kinds)`, or appending the one kind directly when only one is offered (the Tools tab). A part of `PickerRow`, whose
-  `allowAny`, `kinds`, `disabled` and `onSelect(kind)` it receives.
+  `allowAny` or `allowAllOf`, `kinds`, `disabled` and `onSelect(kind)` it receives.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which also names the trigger, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
+  | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which the trigger's name holds after its visible word, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
+  | `word` / `kindLabels` | localized string / `{ [kind]: string }` | `''` / `{}` | The trigger's visible word, empty reading "or…", and the caller's word per kind. |
+  | `menuClass` | class string | `''` | An extra class on the panel, after `manager-recipe-or-menu`, whose item faces it keeps. |
 -->
 <script>
   import ActionMenu from './ActionMenu.svelte';
-  import { localize } from '../util/foundryBridge.js';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import { kindMenuItems } from './pickerRowKinds.js';
 
-  let { kinds = [], disabled = false, heading = '', hint = '', onSelect = () => {} } = $props();
+  let {
+    kinds = [],
+    disabled = false,
+    heading = '',
+    hint = '',
+    word = '',
+    menuClass = '',
+    kindLabels = {},
+    onSelect = () => {},
+  } = $props();
 
-  function text(key, fallback) {
-    const translated = localize(key);
-    return translated && translated !== key ? translated : fallback;
-  }
+  const text = localizeOrWith(getContext(APP_LOCALIZER));
+
+  const items = $derived(kindMenuItems(kinds, text, 'alternative', kindLabels));
 
   const eyebrow = $derived(
     heading || text('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')
+  );
+  const shown = $derived(word || text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…'));
+  // The name holds the visible word first (WCAG 2.2 success criterion 2.5.3), then the eyebrow.
+  const name = $derived(
+    text('FABRICATE.Admin.Manager.Recipe.OrTriggerName', '{word} {heading}', {
+      word: shown,
+      heading: eyebrow,
+    })
   );
 </script>
 
@@ -31,14 +52,14 @@
     type="button"
     class="manager-recipe-or-trigger"
     data-keyboard-focus="true"
-    aria-label={eyebrow}
+    aria-label={name}
     title={hint ||
       text(
         'FABRICATE.Admin.Manager.Recipe.OrTriggerHint',
         'Accept another kind of ingredient in place of this one.'
       )}
     {disabled}
-    {...attributes}><span>{text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
+    {...attributes}><span>{shown}</span></button
   >
 {/snippet}
 
@@ -47,9 +68,9 @@
   {@render orTrigger({ onclick: () => onSelect(kinds[0]) })}
 {:else}
   <ActionMenu
-    items={kindMenuItems(kinds, text)}
+    {items}
     heading={eyebrow}
-    menuClass="manager-recipe-or-menu"
+    menuClass={`manager-recipe-or-menu ${menuClass}`.trim()}
     {disabled}
     {onSelect}
   >

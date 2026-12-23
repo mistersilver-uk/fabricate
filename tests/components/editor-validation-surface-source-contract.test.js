@@ -88,7 +88,7 @@ function defineHalf({ contract, suffixed, hyphenated, half }) {
     },
     rawRemedy:
       `these components hand-roll the ${half} that ${SURFACE_PATH} owns. Render ` +
-      '`<EditorValidationSurface>` and pass the site\'s own hooks, classes, labels and counts ' +
+      "`<EditorValidationSurface>` and pass the site's own hooks, classes, labels and counts " +
       'as props — `spec.md` requires one arrangement everywhere, and a second copy of the ' +
       'markup is a second thing that can drift from it',
     valuelessRemedy:
@@ -134,8 +134,8 @@ function bagKeys(file, attributeName) {
     const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
     const expression = value?.expression;
     if (expression?.type !== 'ObjectExpression') return;
-    keys = expression.properties.map((property) =>
-      property.key?.name ?? String(property.key?.value ?? '')
+    keys = expression.properties.map(
+      (property) => property.key?.name ?? String(property.key?.value ?? '')
     );
   });
   return keys;
@@ -399,41 +399,27 @@ test("the View button's name is a translatable key, in a shared namespace, resol
     !fallback.value.startsWith('FABRICATE.Admin.Manager.Recipe.'),
     `\`viewLabel\` defaults to "${fallback.value}", under the RECIPE editor's namespace. This ` +
       'is the default name of a shared primitive on nine surfaces, eight of which are not the ' +
-      'recipe editor; a key filed under one of the nine reads as that screen\'s property.'
+      "recipe editor; a key filed under one of the nine reads as that screen's property."
   );
 
   const children = button.fragment.nodes.filter((node) => node.type !== 'Text');
   assert.equal(children.length, 1, 'the button renders exactly one expression as its name');
   assert.equal(
     source.slice(children[0].expression.start, children[0].expression.end),
-    'localize(rowVerb(row))',
-    'the button must RESOLVE its name. A key default interpolated raw is worse than the ' +
-      'English one it replaced — every one of these buttons then reads as a dotted path — and ' +
-      'the `??` is what lets one site draw two different verbs down one list ("View task" ' +
-      'beside "View event") without a second whole-surface prop.'
+    'rowVerb(row)',
+    'the button draws the RESOLVED verb: `rowVerb` localizes a key and passes final text, so a ' +
+      'key default is never drawn raw as a dotted path, and one site can draw two different ' +
+      'verbs down one list ("View task" beside "View event") without a second whole-surface prop.'
   );
 
   // AND THE ACCESSIBLE NAME CARRIES THE SUBJECT. The visible child above is a verb and nothing
-  // else, so a tab of routed rows announces as "View, button" repeated — the row's subject is in
-  // a sibling element and the `data-*` hook holds the ROUTE, which assistive technology never
-  // reads. One producer routes at eleven sites, and this is the one place a default name for
-  // every surface that renders this primitive can be installed.
+  // else, so a tab of routed rows would announce as "View, button" repeated; the row's subject is
+  // in a sibling element and the `data-*` hook holds the ROUTE, which assistive technology never
+  // reads.
   assert.equal(
-    expressionAttribute(button, 'ariaLabel', source)?.replaceAll(/\s+/gu, ' '),
-    'localize(VIEW_NAMED_LABEL, { action: localize(rowVerb(row)), subject: row.title, })',
-    "the row action must name itself by its row's title, AND by the verb it visibly renders. " +
-      '`action` is fed from the same expression as the visible child on purpose: hard-coding ' +
-      '"View" there makes the accessible name of an overriding row ("View: Gather herbs") one ' +
-      'that does not contain its visible label ("View task"), which is a WCAG 2.5.3 ' +
-      'label-in-name failure and is unreachable for a speech-input user. Composing the resolved ' +
-      'verb makes containment true by construction.'
-  );
-  // One verb per row: a row's own action in place of View, else the `??` chain.
-  assert.match(
-    source,
-    /const rowVerb = \(row\) => row\?\.action\?\.labelKey \?\? row\?\.viewLabel \?\? viewLabel;/u,
-    'the verb the button shows and names itself by is the row action, else the row override, ' +
-      'else the surface default'
+    expressionAttribute(button, 'ariaLabel', source),
+    'rowName(row)',
+    "the row action must name itself by its row's subject AND by the verb it visibly renders"
   );
   const named = constants.get('VIEW_NAMED_LABEL');
   assert.match(
@@ -570,7 +556,7 @@ test('the row pill is passed its tone, and the group label is a span Kicker besi
       toneAttribute?.value?.expression?.start,
       toneAttribute?.value?.expression?.end
     ),
-    'STATUS_TONES[row.status]',
+    'STATUS_TONES[statusOf(row)]',
     'the pill takes its tone from the frozen status map, not from a class the Chip sheet loses to'
   );
   assert.equal(kickers.length, 1, 'the group label text is one Kicker');

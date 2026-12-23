@@ -1,6 +1,5 @@
 /** The pure half of the world Component screens. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
@@ -41,13 +40,37 @@ import {
   mergeStagedEssences,
   offeredWorldComponentCategories,
 } from '../../src/ui/svelte/apps/manager/scoped/componentScoped.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
-/** The interpolating localizer these leaves take, with no localization seam in the way. */
-const phrase = (_key, fallback, data) =>
-  Object.entries(data ?? {}).reduce(
-    (copy, [token, value]) => copy.replaceAll(`{${token}}`, String(value)),
-    fallback
-  );
+/** The keyed localizer these leaves take: each key renders as a token carrying its filled slots. */
+const i18n = createKeyedI18n({ fillSlots: true });
+const phrase = (key, _fallback, data) => i18n.format(key, data);
+
+const SYSTEM = 'Forge';
+const SCOPED = 'FABRICATE.Admin.Manager.Scoped.Component';
+const COMPONENT = 'FABRICATE.Admin.Manager.Component';
+const VALIDATION = `${SCOPED}.Validation`;
+const SHARED = {
+  editor: [
+    `${COMPONENT}.SharedNoteEditorNone`,
+    `${COMPONENT}.SharedNoteEditorOne`,
+    `${COMPONENT}.SharedNoteEditor`,
+  ],
+  list: [
+    `${COMPONENT}.SharedNoteListNone`,
+    `${COMPONENT}.SharedNoteListOne`,
+    `${COMPONENT}.SharedNoteList`,
+  ],
+};
+const INHERIT_ONE = `${SCOPED}.WorldCategoryInheritOne`;
+const INHERIT_MANY = `${SCOPED}.WorldCategoryInherit`;
+const OVERRIDE_ONE = `${SCOPED}.WorldCategoryOverrideOne`;
+const OVERRIDE_MANY = `${SCOPED}.WorldCategoryOverride`;
+const WORLD_NONE = `${SCOPED}.WorldCategoryNoneNote`;
+const worldNote = (inheritKey, inheriting, members, overrideKey, overriding) =>
+  `${rendered(inheritKey, { inheriting: String(inheriting), members: String(members) })} · ` +
+  rendered(overrideKey, { overriding: String(overriding) });
+const sharedNote = (key, count) => rendered(key, { count: String(count), system: SYSTEM });
 
 /** A one-component world corpus, with the inherit switch and the world category as parameters. */
 function corpus({ inheriting, worldCategory }) {
@@ -136,31 +159,34 @@ describe('the system-scope category note branches on the WORLD VALUE first', () 
   it('states the unauthored branch whichever way the switch is set', () => {
     for (const inheriting of [true, false]) {
       const note = componentCategoryNote(
-        { worldCategory: '', inheriting, systemName: 'Forge' },
+        { worldCategory: '', inheriting, systemName: SYSTEM },
         phrase
       );
       assert.equal(note.state, 'unset');
-      assert.match(note.text, /No world category is set/);
+      assert.equal(note.text, rendered(`${SCOPED}.CatNoteUnset`));
     }
   });
 
   it('states the inheriting branch on the INFO tone, never a raw hex', () => {
     const note = componentCategoryNote(
-      { worldCategory: 'reagent', inheriting: true, systemName: 'Forge' },
+      { worldCategory: 'reagent', inheriting: true, systemName: SYSTEM },
       phrase
     );
     assert.equal(note.state, 'inherited');
     assert.equal(note.tone, 'info');
+    assert.equal(note.text, rendered(`${SCOPED}.CatNoteInherited`));
   });
 
   it('and names the world value and the system when the switch is off', () => {
     const note = componentCategoryNote(
-      { worldCategory: 'reagent', inheriting: false, systemName: 'Forge' },
+      { worldCategory: 'reagent', inheriting: false, systemName: SYSTEM },
       phrase
     );
     assert.equal(note.state, 'overridden');
-    assert.match(note.text, /reagent/);
-    assert.match(note.text, /Forge/);
+    assert.equal(
+      note.text,
+      rendered(`${SCOPED}.CatNoteOverridden`, { category: 'reagent', system: SYSTEM })
+    );
   });
 });
 
@@ -168,64 +194,31 @@ describe('the attribution sentence is clamped at zero', () => {
   // The prototype's own `system` string is unclamped, so transcribing it renders
   // `shared with -1 other systems` for a component no system has adopted.
   const noteFor = (surface, memberCount) =>
-    componentAttributionNote({ surface, memberCount, systemName: 'Forge' }, phrase);
+    componentAttributionNote({ surface, memberCount, systemName: SYSTEM }, phrase);
 
   it('states no sharing for a component held by one system, or by none', () => {
     // Every imported component starts held by one system, so this is the default.
     for (const memberCount of [1, 0]) {
-      assert.equal(
-        noteFor('list', memberCount),
-        'Name, art and description are authored in the world catalogue.'
-      );
-      assert.equal(
-        noteFor('editor', memberCount),
-        'Name, image and description are authored in the world catalogue. Everything below belongs to Forge alone.'
-      );
+      assert.equal(noteFor('list', memberCount), sharedNote(SHARED.list[0], 0));
+      assert.equal(noteFor('editor', memberCount), sharedNote(SHARED.editor[0], 0));
     }
   });
 
   it('and 2 other systems for a component three systems hold', () => {
     // The positive control: with the count above zero the clamp is invisible, which is exactly
     // why the zero fixture is the one that proves the clamp.
-    assert.match(noteFor('list', 3), /shared with 2 other systems\./);
-    assert.match(noteFor('editor', 3), /shared with 2 other systems\. .* belongs to Forge alone\./);
+    assert.equal(noteFor('list', 3), sharedNote(SHARED.list[2], 2));
+    assert.equal(noteFor('editor', 3), sharedNote(SHARED.editor[2], 2));
   });
 
   it('and pluralises the singular case rather than saying "1 other systems"', () => {
-    assert.match(noteFor('list', 2), /shared with 1 other system\./);
-    assert.match(noteFor('editor', 2), /shared with 1 other system\. .* belongs to Forge alone\./);
-  });
-
-  it('reads the same sentence from lang/en.json as from its fallback, on every surface and count', () => {
-    const lang = JSON.parse(readFileSync(new URL('../../lang/en.json', import.meta.url), 'utf8'));
-    const fill = (copy, data) =>
-      Object.entries(data ?? {}).reduce(
-        (text, [token, value]) => text.replaceAll(`{${token}}`, String(value)),
-        copy
-      );
-    const fromLang = (key, _fallback, data) =>
-      fill(
-        key.split('.').reduce((node, part) => node?.[part], lang),
-        data
-      );
-    for (const surface of ['editor', 'list', 'entry']) {
-      for (const memberCount of [0, 1, 2, 3, 5]) {
-        const args = { surface, memberCount, systemName: 'Forge' };
-        assert.equal(
-          componentAttributionNote(args, fromLang),
-          componentAttributionNote(args, phrase),
-          `${surface} at ${memberCount}`
-        );
-      }
-    }
+    assert.equal(noteFor('list', 2), sharedNote(SHARED.list[1], 1));
+    assert.equal(noteFor('editor', 2), sharedNote(SHARED.editor[1], 1));
   });
 
   it('and still counts the others past two', () => {
-    assert.match(noteFor('list', 5), /shared with 4 other systems\.$/);
-    assert.match(
-      noteFor('editor', 5),
-      /shared with 4 other systems\. .* belongs to Forge alone\.$/
-    );
+    assert.equal(noteFor('list', 5), sharedNote(SHARED.list[2], 4));
+    assert.equal(noteFor('editor', 5), sharedNote(SHARED.editor[2], 4));
   });
 
   it('and the ENTRY surface counts members rather than OTHERS, in all three branches', () => {
@@ -233,18 +226,11 @@ describe('the attribution sentence is clamped at zero', () => {
     const entryNote = (memberCount) =>
       componentAttributionNote({ surface: 'entry', memberCount }, phrase);
 
-    assert.match(entryNote(0), /No system has rules for this component yet\./);
-    assert.ok(!entryNote(0).includes('0 system'), 'the zero case is a sentence, not a count');
-
-    assert.equal(entryNote(1), 'Shared by the 1 system that has rules for this component.');
-    assert.equal(entryNote(3), 'Shared by the 3 systems that have rules for this component.');
-
+    assert.equal(entryNote(0), rendered(`${SCOPED}.SharedNoteEntryNone`));
+    assert.equal(entryNote(1), rendered(`${SCOPED}.SharedNoteEntryOne`, { count: '1' }));
     // AND IT IS NOT THE LIST SENTENCE WITH A DIFFERENT COUNT. A surface that fell through to the
     // default branch would answer `2 other systems` for three members and read plausibly.
-    assert.ok(
-      !entryNote(3).includes('other system'),
-      'the entry has no system to be "other" than'
-    );
+    assert.equal(entryNote(3), rendered(`${SCOPED}.SharedNoteEntry`, { count: '3' }));
   });
 });
 
@@ -259,61 +245,53 @@ describe('the world category note pluralises BOTH of its counts', () => {
     );
 
   it('says "1 system inherits" and "1 overrides" on the one-system record', () => {
-    assert.equal(noteFor(1, 0), '0 of 1 system inherits it · 1 overrides locally.');
-    assert.equal(noteFor(1, 1), '1 of 1 system inherits it · 0 override locally.');
+    assert.equal(noteFor(1, 0), worldNote(INHERIT_ONE, 0, 1, OVERRIDE_ONE, 1));
+    assert.equal(noteFor(1, 1), worldNote(INHERIT_ONE, 1, 1, OVERRIDE_MANY, 0));
   });
 
   it('and keeps the plural forms where they are right', () => {
     // The positive control: an implementation that simply swapped in the singular strings would
     // pass the case above and fail here.
-    assert.equal(noteFor(6, 1), '1 of 6 systems inherit it · 5 override locally.');
+    assert.equal(noteFor(6, 1), worldNote(INHERIT_MANY, 1, 6, OVERRIDE_MANY, 5));
   });
 
   it('and states the unused case as a sentence rather than as a fraction of nothing', () => {
-    assert.match(noteFor(0, 0), /No system has rules for this yet\./);
+    assert.equal(noteFor(0, 0), rendered(WORLD_NONE));
   });
 });
 
 describe('the delete note refuses while any system holds rules', () => {
-  // The in-use branch is refusal copy rather than the prototype's proceed copy, because the
-  // delete is refused.
-  it('names the systems and the control that frees them', () => {
-    const note = componentDeleteNote(['Forge', 'Alchemy'], phrase);
-    assert.equal(note.refused, true);
-    assert.equal(
-      note.text,
-      '2 systems have rules for this component, so it cannot be deleted yet. Use “Remove from ' +
-        'this system” under “Systems using this component” for each of: Forge, Alchemy.'
-    );
-    assert.equal(
-      componentDeleteNote(['Forge'], phrase).text,
-      '1 system has rules for this component, so it cannot be deleted yet. Use “Remove from ' +
-        'this system” under “Systems using this component” for Forge.'
-    );
-  });
+  // The in-use branch is refusal copy, not the prototype's proceed copy.
+  const control = {
+    remove: rendered(`${SCOPED}.Entry.RemoveFromSystem`),
+    systemsTitle: rendered(`${SCOPED}.Entry.SystemsTitle`),
+  };
 
-  it('interpolates the control names from their own keys', () => {
-    const asked = [];
-    componentDeleteNote(['Forge'], (key, fallback, data) => {
-      asked.push(key);
-      return phrase(key, fallback, data);
-    });
-    assert.ok(asked.includes('FABRICATE.Admin.Manager.Scoped.Component.Entry.RemoveFromSystem'));
-    assert.ok(asked.includes('FABRICATE.Admin.Manager.Scoped.Component.Entry.SystemsTitle'));
+  it('names the systems and the control that frees them', () => {
+    const held = [SYSTEM, 'Alchemy'];
+    const note = componentDeleteNote(held, phrase);
+    assert.equal(note.refused, true);
+    const refused = { count: String(held.length), systems: held.join(', '), ...control };
+    assert.equal(note.text, rendered(`${SCOPED}.DeleteRefused`, refused));
+    assert.equal(
+      componentDeleteNote([held[0]], phrase).text,
+      rendered(`${SCOPED}.DeleteRefusedOne`, { count: '1', systems: held[0], ...control })
+    );
   });
 
   it('lists the first three and counts the rest', () => {
-    const note = componentDeleteNote(['A', 'B', 'C', 'D', 'E'], phrase);
-    assert.match(note.text, /A, B, C and 2 more/);
+    const held = ['A', 'B', 'C', 'D', 'E'];
+    const note = componentDeleteNote(held, phrase);
+    const more = { names: held.slice(0, 3).join(', '), count: String(held.length - 3) };
+    const systems = rendered(`${SCOPED}.DeleteReachMore`, more);
+    const refused = { count: String(held.length), systems, ...control };
+    assert.equal(note.text, rendered(`${SCOPED}.DeleteRefused`, refused));
   });
 
   it('and states that no system holds it when none does', () => {
     const note = componentDeleteNote([], phrase);
     assert.equal(note.refused, false);
-    assert.equal(
-      note.text,
-      'No system holds this component, so deleting it changes no system’s rules.'
-    );
+    assert.equal(note.text, rendered(`${SCOPED}.DeleteFree`));
   });
 });
 
@@ -343,13 +321,28 @@ describe('only a system holding a row and a membership holds a component', () =>
 
   it('and the bulk notes end with the bulk panel direction', () => {
     const held = { id: 'held', name: 'Ore', systemNames: ['Forge'] };
-    assert.match(
-      componentBulkDeleteNote({ deletable: [], blocked: [held] }, phrase).text,
-      /none of them can be deleted: Ore \(Forge\)\. Use the “Remove from” direction first\.$/
+    const detail = rendered(`${SCOPED}.BulkDeleteHeldEntry`, {
+      name: held.name,
+      systems: held.systemNames.join(', '),
+    });
+    const removeFrom = rendered(`${SCOPED}.BulkRemoveFrom`);
+    assert.equal(
+      componentBulkDeleteNote({ deletable: ['x'], blocked: [] }, phrase).text,
+      rendered(`${SCOPED}.BulkDeleteNote`)
     );
-    assert.match(
+    assert.equal(
+      componentBulkDeleteNote({ deletable: [], blocked: [held] }, phrase).text,
+      rendered(`${SCOPED}.BulkDeleteAllHeld`, { detail, removeFrom })
+    );
+    assert.equal(
       componentBulkDeleteNote({ deletable: ['x'], blocked: [held] }, phrase).text,
-      /Ore \(Forge\)\. Use the “Remove from” direction first\. What is deleted/
+      rendered(`${SCOPED}.BulkDeleteSkipping`, {
+        deletable: '1',
+        count: '2',
+        skipped: '1',
+        detail,
+        removeFrom,
+      })
     );
   });
 });
@@ -358,32 +351,35 @@ describe('the catalogue row states its two reach counts as a value over a label'
   it('states the membership fraction for a component no system holds', () => {
     const row = componentRowStats({ membershipCount: 0, recipeCount: 0 }, 3, phrase);
     const systems = row.stats.find((stat) => stat.id === 'systems');
-    assert.equal(systems.value, '0/3');
-    assert.equal(systems.label, 'Systems');
+    assert.equal(systems.value, rendered(`${SCOPED}.MemberRatio`, { members: '0', systems: '3' }));
+    assert.equal(systems.label, rendered(`${SCOPED}.SystemStatLabel`));
   });
 
   it('and counts both reaches for one two systems hold', () => {
     const row = componentRowStats({ membershipCount: 2, recipeCount: 4 }, 3, phrase);
-    assert.equal(row.stats.find((stat) => stat.id === 'systems').value, '2/3');
+    assert.equal(
+      row.stats.find((stat) => stat.id === 'systems').value,
+      rendered(`${SCOPED}.MemberRatio`, { members: '2', systems: '3' })
+    );
     const recipes = row.stats.find((stat) => stat.id === 'recipes');
     assert.equal(recipes.value, '4');
-    assert.equal(recipes.label, 'Recipes');
+    assert.equal(recipes.label, rendered(`${SCOPED}.RecipeStatLabel`));
   });
 });
 
 describe('the world entry notes count MEMBERS only', () => {
   it('says no system has rules for an unadopted component', () => {
-    assert.match(
+    assert.equal(
       componentWorldCategoryNote({ membershipCount: 0, inheritCounts: { category: 0 } }, phrase),
-      /No system has rules for this yet/
+      rendered(WORLD_NONE)
     );
   });
 
   it('and splits the member count between inheriting and overriding', () => {
-    assert.match(
+    assert.equal(
       componentWorldCategoryNote({ membershipCount: 4, inheritCounts: { category: 3 } }, phrase),
       // `1 overrides` is singular: the two clauses pluralise on different counts.
-      /3 of 4 systems inherit it · 1 overrides locally/
+      worldNote(INHERIT_MANY, 3, 4, OVERRIDE_ONE, 1)
     );
   });
 
@@ -400,7 +396,8 @@ describe('the world entry notes count MEMBERS only', () => {
       phrase
     );
     // The non-member's muted list is NOT counted: it names a record the resolver never reaches.
-    assert.match(note, /2 world tags set on this record · muted in 1 system/);
+    const applied = rendered(`${SCOPED}.WorldTagsSet`, { count: '2' });
+    assert.equal(note, applied + rendered(`${SCOPED}.WorldTagsMutedOne`, { count: '1' }));
   });
 
   it('and CLAIMS NO REACH when nothing is muted, because the tags reach nothing yet', () => {
@@ -410,11 +407,7 @@ describe('the world entry notes count MEMBERS only', () => {
       { defaults: { tags: ['ore'] }, systems: [{ member: true, mutedTags: [] }] },
       phrase
     );
-    assert.equal(note, '1 world tag set on this record');
-    assert.ok(
-      !/every system/.test(note),
-      `the sentence claims no reach, and read "${note}"`
-    );
+    assert.equal(note, rendered(`${SCOPED}.WorldTagsSetOne`, { count: '1' }));
   });
 });
 
@@ -428,7 +421,7 @@ describe('the entry validation check set renders at its declared severity', () =
     worldTags: [],
     systemKnown: true,
     member: true,
-    systemName: 'Forge',
+    systemName: SYSTEM,
     resolvedCategory: '',
   };
 
@@ -458,9 +451,9 @@ describe('the entry validation check set renders at its declared severity', () =
   it('titles the two failing classification rows in the words the validation list shows', () => {
     const { groups } = componentScopeValidationPresentation(blank, phrase);
     const titles = groups.flatMap((group) => group.rows.map((row) => row.title));
-    assert.ok(titles.includes('No world category'));
-    assert.ok(titles.includes('No world tags'));
-    assert.ok(titles.includes('No source item linked'));
+    assert.ok(titles.includes(rendered(`${VALIDATION}.WorldCategoryMissing`)));
+    assert.ok(titles.includes(rendered(`${VALIDATION}.WorldTagsMissing`)));
+    assert.ok(titles.includes(rendered(`${VALIDATION}.SourceMissing`)));
   });
 
   it('RETURNS after the system-rules gate rather than reporting passes about no record', () => {
@@ -484,7 +477,7 @@ describe('the entry validation check set renders at its declared severity', () =
     const row = groups.flatMap((group) => group.rows).find((entry) => entry.id === 'systemRules');
     assert.ok(Boolean(row), 'the gate renders a row');
     assert.equal(row.status, 'warn');
-    assert.equal(row.title, 'No rules in Forge');
+    assert.equal(row.title, rendered(`${VALIDATION}.SystemRulesMissing`, { system: SYSTEM }));
     assert.ok(counts.warnings >= 1, 'it counts toward Warnings');
     assert.ok(counts.blocking >= 1, 'and the missing source still blocks on its own');
   });
@@ -509,7 +502,7 @@ describe('the entry validation check set renders at its declared severity', () =
     const row = groups.flatMap((group) => group.rows).find((entry) => entry.id === 'name');
     assert.ok(Boolean(row), 'the identity group renders a row for the name');
     assert.equal(row.status, 'block');
-    assert.equal(row.title, 'Name is empty');
+    assert.equal(row.title, rendered(`${VALIDATION}.NameMissing`));
     assert.equal(
       counts.blocking,
       1,
@@ -525,7 +518,7 @@ describe('the entry validation check set renders at its declared severity', () =
     );
     const row = groups.flatMap((group) => group.rows).find((entry) => entry.id === 'name');
     assert.equal(row.status, 'pass');
-    assert.equal(row.title, 'Name is set');
+    assert.equal(row.title, rendered(`${VALIDATION}.NameSet`));
     assert.equal(counts.blocking, 0);
   });
 
@@ -540,8 +533,11 @@ describe('the entry validation check set renders at its declared severity', () =
         .groups.flatMap((group) => group.rows)
         .find((entry) => entry.id === 'worldTags').title;
 
-    assert.equal(titleFor(['ore']), '1 world tag set');
-    assert.equal(titleFor(['ore', 'fuel']), '2 world tags set');
+    assert.equal(titleFor(['ore']), rendered(`${VALIDATION}.WorldTagsSetOne`, { count: '1' }));
+    assert.equal(
+      titleFor(['ore', 'fuel']),
+      rendered(`${VALIDATION}.WorldTagsSet`, { count: '2' })
+    );
   });
 
   it('and reports SIX passes on a complete record, so failure is discriminating', () => {
@@ -563,30 +559,26 @@ describe('the entry validation check set renders at its declared severity', () =
 describe('the inspector’s `Salvage in` heading names the system as its own node', () => {
   // The reference draws `Salvage in {{ d.sysName }}` as the caption and the name in two text
   // nodes of one line, not as one localized string.
-  const text = (_key, fallback) => fallback;
+  const SALVAGE_IN = `${COMPONENT}.SalvageIn`;
+  const text = (key) => i18n.localize(key);
+  const only = (template) => (key) => (key === SALVAGE_IN ? template : i18n.localize(key));
 
-  it('splits the shipped template into a lead, the name and an empty trail', () => {
-    assert.deepEqual(componentSalvageInLabel('Forge', text), {
-      lead: 'Salvage in ',
-      name: 'Forge',
-      trail: '',
-    });
+  it('splits the shipped template around the system token, which stays the name', () => {
+    const parts = componentSalvageInLabel(SYSTEM, text);
+    assert.equal(parts.name, SYSTEM);
+    assert.equal(parts.lead + parts.name + parts.trail, rendered(SALVAGE_IN, { system: SYSTEM }));
   });
 
   it('keeps a translation that puts the name FIRST, so the token is honoured wherever it sits', () => {
-    const leading = (_key, fallback) =>
-      _key === 'FABRICATE.Admin.Manager.Component.SalvageIn' ? '{system}: salvage' : fallback;
-    const parts = componentSalvageInLabel('Forge', leading);
-    assert.deepEqual(parts, { lead: '', name: 'Forge', trail: ': salvage' });
-    assert.equal(parts.lead + parts.name + parts.trail, 'Forge: salvage');
+    const parts = componentSalvageInLabel(SYSTEM, only('{system}: caption'));
+    assert.deepEqual(parts, { lead: '', name: SYSTEM, trail: ': caption' });
+    assert.equal(parts.lead + parts.name + parts.trail, `${SYSTEM}: caption`);
   });
 
   it('and a template with no token still draws the name, after the caption', () => {
-    const tokenless = (_key, fallback) =>
-      _key === 'FABRICATE.Admin.Manager.Component.SalvageIn' ? 'Salvage in' : fallback;
-    assert.deepEqual(componentSalvageInLabel('Forge', tokenless), {
-      lead: 'Salvage in ',
-      name: 'Forge',
+    assert.deepEqual(componentSalvageInLabel(SYSTEM, only('caption')), {
+      lead: 'caption ',
+      name: SYSTEM,
       trail: '',
     });
   });
@@ -673,25 +665,28 @@ describe('the essence inherit choice is offered exactly when the world has AUTHO
 
 describe('the system-scope essence note has the category note’s three branches', () => {
   it('is muted and `unset` when the world authored nothing', () => {
-    const note = componentEssenceNote({ worldEssences: undefined, inheriting: true, systemName: 'Forge' }, phrase);
+    const note = componentEssenceNote({ worldEssences: undefined, inheriting: true, systemName: SYSTEM }, phrase);
     assert.equal(note.state, 'unset');
     assert.equal(note.tone, 'muted');
-    assert.match(note.text, /No world essence values are set/);
+    assert.equal(note.text, rendered(`${COMPONENT}.EssencesEdit.NoteUnset`));
   });
 
   it('is info and `inherited` while the switch is on', () => {
-    const note = componentEssenceNote({ worldEssences: { flame: 2 }, inheriting: true, systemName: 'Forge' }, phrase);
+    const note = componentEssenceNote({ worldEssences: { flame: 2 }, inheriting: true, systemName: SYSTEM }, phrase);
     assert.equal(note.state, 'inherited');
     assert.equal(note.tone, 'info');
     assert.equal(note.icon, 'fas fa-earth-americas');
-    assert.match(note.text, /Following the world values/);
+    assert.equal(note.text, rendered(`${COMPONENT}.EssencesEdit.NoteInherited`));
   });
 
   it('is warning and `overridden` while the switch is off, naming the system', () => {
-    const note = componentEssenceNote({ worldEssences: {}, inheriting: false, systemName: 'Forge' }, phrase);
+    const note = componentEssenceNote({ worldEssences: {}, inheriting: false, systemName: SYSTEM }, phrase);
     assert.equal(note.state, 'overridden');
     assert.equal(note.tone, 'warning');
-    assert.match(note.text, /Overriding the world values for Forge only/);
+    assert.equal(
+      note.text,
+      rendered(`${COMPONENT}.EssencesEdit.NoteOverridden`, { system: SYSTEM })
+    );
   });
 });
 
@@ -703,19 +698,22 @@ describe('the world entry’s essence note counts inheriting and overriding memb
   });
 
   it('reads the two clauses off `inheritCounts.essences`, pluralised independently', () => {
-    assert.equal(componentWorldEssenceNote(entry(2, 3), phrase), '2 of 3 systems inherit it · 1 overrides locally.');
-    assert.equal(componentWorldEssenceNote(entry(0, 1), phrase), '0 of 1 system inherits it · 1 overrides locally.');
-    assert.equal(componentWorldEssenceNote(entry(2, 2), phrase), '2 of 2 systems inherit it · 0 override locally.');
+    const noteFor = (inherit, members) => componentWorldEssenceNote(entry(inherit, members), phrase);
+    assert.equal(noteFor(2, 3), worldNote(INHERIT_MANY, 2, 3, OVERRIDE_ONE, 1));
+    assert.equal(noteFor(0, 1), worldNote(INHERIT_ONE, 0, 1, OVERRIDE_ONE, 1));
+    assert.equal(noteFor(2, 2), worldNote(INHERIT_MANY, 2, 2, OVERRIDE_MANY, 0));
   });
 
   it('says so when no system has rules for the record', () => {
-    assert.equal(componentWorldEssenceNote(entry(0, 0), phrase), 'No system has rules for this yet.');
+    assert.equal(componentWorldEssenceNote(entry(0, 0), phrase), rendered(WORLD_NONE));
   });
 
   it('and the category note is the SAME sentence over the other section, so the two cannot drift', () => {
     const both = { membershipCount: 3, inheritCounts: { category: 1, essences: 2 } };
-    assert.equal(componentWorldCategoryNote(both, phrase), '1 of 3 systems inherit it · 2 override locally.');
-    assert.equal(componentWorldEssenceNote(both, phrase), '2 of 3 systems inherit it · 1 overrides locally.');
+    const category = componentWorldCategoryNote(both, phrase);
+    assert.equal(category, worldNote(INHERIT_MANY, 1, 3, OVERRIDE_MANY, 2));
+    const essences = componentWorldEssenceNote(both, phrase);
+    assert.equal(essences, worldNote(INHERIT_MANY, 2, 3, OVERRIDE_ONE, 1));
   });
 });
 
@@ -823,15 +821,15 @@ describe('the catalogue’s essence filter is the rules list’s, over the world
   it('is ONE lead-row descriptor with the reference’s option set', () => {
     assert.equal(filter.id, 'essence');
     assert.equal(filter.toolbarRow, 'lead');
-    assert.equal(filter.label, 'Essence');
+    assert.equal(filter.label, rendered(`${SCOPED}.FilterEssence`));
     assert.deepEqual(
       filter.options.map((option) => [option.value, option.label]),
       [
-        ['all', 'All essences'],
-        ['__any', 'Carries any essence'],
-        ['__none', 'No essences'],
-        ['flame', 'Flame'],
-        ['earth', 'Earth'],
+        ['all', rendered(`${SCOPED}.FilterEssenceAll`)],
+        ['__any', rendered(`${SCOPED}.FilterEssenceAny`)],
+        ['__none', rendered(`${SCOPED}.FilterEssenceNone`)],
+        [ESSENCES[0].id, ESSENCES[0].name],
+        [ESSENCES[1].id, ESSENCES[1].name],
       ]
     );
   });
@@ -870,12 +868,12 @@ describe('the catalogue’s category filter reads the trimmed `defaults.category
   it('is one lead-row descriptor: all, none, the vocabulary, then strays by code point', () => {
     assert.equal(filter.id, 'category');
     assert.equal(filter.toolbarRow, 'lead');
-    assert.equal(filter.label, 'Category');
+    assert.equal(filter.label, rendered(`${SCOPED}.FilterCategory`));
     assert.deepEqual(
       filter.options.map((option) => [option.value, option.label]),
       [
-        ['all', 'All categories'],
-        [COMPONENT_CATEGORY_FILTER_NONE, 'No world category'],
+        ['all', rendered(`${COMPONENT}.CategoryAll`)],
+        [COMPONENT_CATEGORY_FILTER_NONE, rendered(`${SCOPED}.NoWorldCategory`)],
         ['Raw', 'Raw'],
         ['Refined', 'Refined'],
         ['Alpha', 'Alpha'],

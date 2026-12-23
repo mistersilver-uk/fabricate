@@ -310,15 +310,10 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   // AND IT IS REALLY BEING CLIPPED.
   assert.equal(measured.sublineOverflows, true, 'the fixture subtitle is not long enough to clip');
 
-  // AND IT IS WIDTH-LIMITED, not merely clipped at whatever the row left over. One line of a
-  // long description would otherwise run the full width of everything the cluster does not
-  // take, and an ellipsis at the far right of a 1200px header is a sentence a GM has to scan
-  // across an empty row to find the end of. Asserted as a reading measure in the subtitle's own
-  // `ch`, so a type-scale change moves the pixels and not the promise.
-  assert.ok(measured.sublineCh > 0, 'the subtitle font could not be measured');
+  // AND IT IS WIDTH-LIMITED to half the header, not merely clipped at whatever the row left over.
   assert.ok(
-    measured.sublineWidth <= measured.sublineCh * 74 + 1,
-    `the subtitle runs ${Math.round(measured.sublineWidth / measured.sublineCh)}ch wide`
+    measured.sublineWidth <= measured.headerWidth / 2 + 1,
+    `the subtitle runs ${measured.sublineWidth}px in a ${measured.headerWidth}px header`
   );
 
   // AND NOTHING WRAPPED. Every action shares a top.
@@ -330,13 +325,13 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   );
 });
 
-test('the recipe editor’s subline wraps whole, and the action cluster stays on one row', async () => {
+test('the recipe editor’s subline is one clipped line, and the action cluster stays on one row', async () => {
   const measured = await measure(LONG_SUBTITLE, { sublineHook: 'data-recipe-edit-subline' });
   assert.ok(
-    measured.sublineHeight > Math.ceil(measured.sublineLine) + 1,
-    `the subline stayed on one ${measured.sublineHeight}px line`
+    measured.sublineHeight <= Math.ceil(measured.sublineLine) + 1,
+    `the subline wrapped to ${measured.sublineHeight}px`
   );
-  assert.equal(measured.sublineOverflows, false, 'nothing of the subline is cut');
+  assert.equal(measured.sublineOverflows, true, 'the long subline is clipped, not wrapped');
   assert.equal(new Set(measured.actionTops).size, 1, 'the action cluster stays on one row');
 });
 
@@ -626,6 +621,7 @@ async function measureSpecimen(specimenMarkup, { view = '', width = 1040 } = {})
           above: px(style('.manager-subtitle').marginTop),
         },
         subtitleWidth: subtitle.getBoundingClientRect().width,
+        headerWidth: box('header.fabricate-page-header').width,
         ch,
         actions: [...document.querySelectorAll('.manager-header-actions .fabricate-button')].map(
           (button) => Math.round(button.getBoundingClientRect().height)
@@ -673,10 +669,9 @@ for (const caller of SPECIMEN_CALLERS) {
         { size: 12, line: 19.2, above: 6 },
         'the subtitle is 12px/1.6'
       );
-      assert.ok(measured.ch > 0, 'the subtitle font could not be measured');
       assert.ok(
-        measured.subtitleWidth <= 74 * measured.ch + 1,
-        `the subtitle runs ${Math.round(measured.subtitleWidth / measured.ch)}ch wide`
+        measured.subtitleWidth <= measured.headerWidth / 2 + 1,
+        `the subtitle runs ${Math.round(measured.subtitleWidth)}px in a ${measured.headerWidth}px header`
       );
 
       assert.deepEqual(measured.actions, [38, 38], 'every header action stands at 38');
@@ -689,6 +684,46 @@ for (const caller of SPECIMEN_CALLERS) {
   }
 }
 
+/** Foundry 14.365 `foundry2.css`, @layer elements, "Buttons": the fixed height every button inherits. */
+const CORE_BUTTON = `@layer elements {
+  a.button, button { display: flex; align-items: center; height: 2em; min-height: 2em;
+    padding: 0 0.5rem; border: 1px solid; line-height: normal; }
+}`;
+
+/** The trail row's height for one trail, rendered by `PageHeader` itself. */
+async function trailHeight(breadcrumbs) {
+  try {
+    await pageHeaderHarness.setup();
+    const host = await pageHeaderHarness.mount({
+      class: 'manager-header',
+      breadcrumbs,
+      title: 'T',
+    });
+    const browser = await borrowBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await page.setContent(pageAround(host.innerHTML, { extraCss: CORE_BUTTON }), {
+        waitUntil: 'load',
+      });
+      return await page.evaluate(
+        () => document.querySelector('.manager-breadcrumbs').getBoundingClientRect().height
+      );
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    pageHeaderHarness.teardown();
+  }
+}
+
+test('the trail is as tall for a lone current-page span as for a button crumb beside it', async () => {
+  // A crumb is a button only where it leaves the screen, so the World root on Parties is a
+  // span while every other tab's root is a button. The row must not depend on which it holds.
+  const lone = await trailHeight([{ label: 'World' }]);
+  const mixed = await trailHeight([{ label: 'World', onSelect: () => {} }, { label: 'Economy' }]);
+  assert.equal(lone, mixed, `a span-only trail is ${lone}px, a button trail ${mixed}px`);
+});
+
 test('at a 680px manager the actions stack under the heading', async () => {
   const [caller] = SPECIMEN_CALLERS;
   const measured = await measureSpecimen(await renderSpecimen(caller, SPECIMEN_HEADINGS[0]), {
@@ -699,3 +734,58 @@ test('at a 680px manager the actions stack under the heading', async () => {
     `the actions start at ${measured.actionsTop}, above the heading's bottom at ${measured.headingBottom}`
   );
 });
+
+const CROWDED_TITLE =
+  'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines';
+const WIDE_LABEL =
+  'Save the faction and return to the whole list of factions in this world '.repeat(2);
+const CHIPS = ['warning', 'info'].map(
+  (tone, i) =>
+    `<span class="manager-chip is-${tone} is-truncated is-header" data-downtime-chrome-status>${['Person', 'Unsaved'][i]}</span>`
+);
+
+/** Boxes of the title and of each chip and button of a header crowded with chips, at one width. */
+async function measureCrowded(width) {
+  const markup = header('Training', CROWDED_TITLE)
+    .replace('class="manager-header-actions"', 'class="manager-header-actions is-crowded"')
+    .replace(/<span class="manager-chip[^]*?<\/span>/, CHIPS.join(''))
+    .replace('<span>Save faction</span>', `<span>${WIDE_LABEL}</span>`);
+  const browser = await borrowBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.setContent(pageAround(markup, { width }), { waitUntil: 'load' });
+    return await page.evaluate(() => {
+      const box = (element) => element.getBoundingClientRect().toJSON();
+      return {
+        header: box(document.querySelector('.manager-header')),
+        group: box(document.querySelector('.manager-header-actions')),
+        title: box(document.querySelector('.manager-title')),
+        actions: [...document.querySelectorAll('.manager-header-actions > *')].map((element) => ({
+          ...box(element),
+          labelRight: box(element.lastElementChild ?? element).right,
+        })),
+      };
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+const apart = (a, b) =>
+  a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+
+for (const width of [1040, 560]) {
+  test(`two chips and a long title stay readable and uncut at a ${width}px manager`, async () => {
+    const { header: page, group, title, actions } = await measureCrowded(width);
+    assert.equal(actions.length, 5, 'two chips and three buttons');
+    assert.ok(title.width >= 320, `the title keeps 320px, has ${title.width}`);
+    for (const [index, action] of actions.entries()) {
+      assert.ok(action.left >= group.left - 1 && action.right <= group.right + 1, `${index} cut`);
+      assert.ok(action.right <= page.right + 1, `${index} runs past the header`);
+      assert.ok(action.labelRight <= action.right + 1, `${index} label spills its box`);
+      assert.ok(apart(action, title), `${index} overlaps the title`);
+      for (const other of actions.slice(index + 1))
+        assert.ok(apart(action, other), `${index} overlaps`);
+    }
+  });
+}

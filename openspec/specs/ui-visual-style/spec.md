@@ -129,7 +129,7 @@ Eight bullets follow: the `FillBar` and `CollapsibleGroupHeader` ones state whic
   `primary` is the LEADING verb of its cluster — create or commit in a chrome cluster, and in an inspector rail the verb that opens the selected record — and a cluster carries at most one.
   `ghost` is the QUIET verb that changes no record — Back, Open, View, Copy — and is never its cluster's leading verb.
   `dashed` is the APPEND verb at the foot of the list it adds to, because a dashed outline reads as an empty slot waiting to be filled and a solid button does not.
-  `danger` is the DESTRUCTIVE verb: the action removes a record, or breaks a reference together with data that re-making it would not restore, and it is the role `ArmedDangerButton` fixes as an invariant.
+  `danger` is the DESTRUCTIVE verb: the action removes a record, or breaks a reference together with data that re-making it would not restore, and it is the role `ArmedDangerButton` fixes for its single button as an invariant; the confirm of its inline confirm row is `danger`, or `primary` in the `accent` tone, for an ending that is not destructive.
   `warning` is the CAUTION verb, and it destroys nothing: the action proceeds against a rule the system has already flagged, or it breaks a reference the GM can re-make exactly as it was — unlinking a source item is the worked case.
   A control that both destroys and cautions is `danger`.
   The set is CLOSED, and a per-site visual tweak travels as a PASS-THROUGH class through the appending `class` prop rather than as a new role.
@@ -147,7 +147,7 @@ Eight bullets follow: the `FillBar` and `CollapsibleGroupHeader` ones state whic
   `rel` defaults to `noreferrer` when `target` is `_blank`, because a primitive that owns the anchor shape owns its safety default too, or the conversion preserves the per-site inconsistency it exists to end.
   A `fullWidth` prop emits `is-full-width` and is deliberately NOT a role: `dashed` used to pin `width: 100%` itself, which is a statement about the CONTAINER rather than about the verb, and it stacked a four-across wrapping row into four rows.
   It publishes its rendered DOM node as a bindable `element`, spelled as `Chip.svelte` spells it because it is the same capability: `bind:this` on a component yields the INSTANCE, so a caller that must measure or focus the control has no other way to reach it, and `SearchablePopover` — which anchors its portaled panel on the trigger's bounding box — is the caller that needs it.
-  `ArmedDangerButton` is a CALLER of this component: it keeps the two-state arm/confirm machine and passes its fixed `danger` role, its rung, its in-flight flag as `busy`, its `disabled`, the `is-armed` class while it is armed and not busy, its face glyph as `icon`, its face label as `children`, its bound `element` for its `focus()` export, and its keydown and blur handlers through the props and rest spread this component already declares, so the primitive gains nothing for it.
+  `ArmedDangerButton` is a CALLER of this component: it keeps the two-state arm/confirm machine and passes its fixed `danger` role (the confirm row's confirm takes `primary` in the `accent` tone, and its keep control is `ghost`), its rung, its in-flight flag as `busy`, its `disabled`, the `is-armed` class while it is armed and not busy, its face glyph as `icon`, its face label as `children`, its bound `element` for its `focus()` export, and its keydown and blur handlers through the props and rest spread this component already declares, so the primitive gains nothing for it.
   No `.svelte` under `src/` renders a raw `class="fabricate-button"`: the primitive composes its classes in `<script>` and writes the literal nowhere, and the second family class that used to stand beside the root is retired, and its absence `tests/retired-manager-classes.test.js` holds.
   Three debts were recorded, each with a named owner and a stated reason rather than an accepted state, and the first is discharged.
   The first was nine `SearchablePopover` `triggerClass` sites, which handed a class string to a popover instead of rendering a control.
@@ -324,13 +324,14 @@ A single per-screen size override of the shared panel is a second empty-state de
 #### Modal dialogs
 
 Every centred manager modal renders through one shared modal-chrome primitive.
-The chrome is the dialog surface itself, portaled into the manager area with Escape and outside-click dismissal, and it owns exactly four things: the panel, a compact heading of a title over an optional muted subtitle, a close control aligned with the title, and a right-aligned footer rail for the dialog's actions.
+The chrome is the dialog surface itself, portaled into the manager area with Escape and outside-click dismissal, and it owns exactly four things: the panel, a compact heading of a title over an optional muted subtitle, a close control aligned with the title, and a right-aligned footer rail for the dialog's actions, led by an optional status line.
 Everything between the heading and the footer belongs to the feature and carries that feature's own scoped styling.
 Every Fabricate dialog draws that chrome in the design system's banded Modal frame.
 
 A manager modal MUST NOT be assembled from a raw HTML string handed to a Foundry dialog.
 Such a dialog inherits Foundry's page-title headings, unstyled list markup, and full-width footer button, which is a second modal design standing beside the shared one; it also cannot use any shared primitive, since a string is not a component.
 The post-import reference report and the bulk-import folder-categorization step are both import-flow modals and MUST therefore be visually indistinguishable in chrome.
+The post-import reference report and the Publish modal itemise references through one shared References table, so one meaning has one presentation.
 
 #### Yes/no confirmations
 

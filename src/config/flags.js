@@ -7,6 +7,9 @@ export const FABRICATE_FLAG_NAMESPACE = 'fabricate';
  */
 export const LEARNED_RECIPES_FLAG_KEY = 'learnedRecipes';
 
+/** `flags.fabricate.fabricate.discoveredResults`: `{ [recipeId]: { [componentId]: { discoveredAt } } }`. */
+export const DISCOVERED_RESULTS_FLAG_KEY = 'discoveredResults';
+
 /**
  * A durable-flag MAP KEY (a crafting-system id in `roles.<systemId>.componentId`, and later a
  * `toolId` / `recipeItemDefinitionId`) is interpolated into a DOTTED flag path.

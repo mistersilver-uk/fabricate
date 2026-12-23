@@ -11,11 +11,11 @@ import { getIngredientComponentId } from '../models/match/matchTypes.js';
 import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.js';
 import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
+import { alternativeLeaves, isAllOfAlternative, resultLeaves } from './choiceGroupShape.js';
+import { optionParts } from './ingredientOptionLeaves.js';
+
 /** A result's component-bearing rows: itself, or a choice group's members. */
-const resultRows = (results) =>
-  (results || []).flatMap((result) =>
-    Array.isArray(result?.alternatives) ? result.alternatives : [result]
-  );
+const resultRows = (results) => (results || []).flatMap(resultLeaves);
 
 /** Whether a recipe references the given component as an ingredient or a result. */
 export function recipeReferencesComponent(recipe, componentId) {
@@ -35,7 +35,7 @@ export function recipeReferencesComponent(recipe, componentId) {
 
   for (const set of sets) {
     for (const group of set?.ingredientGroups || []) {
-      if ((group?.options || []).some(matchesId)) return true;
+      if ((group?.options || []).flatMap(optionParts).some(matchesId)) return true;
     }
     if ((set?.ingredients || []).some(matchesId)) return true;
   }
@@ -74,6 +74,31 @@ export function recipeLostItsShape(updated, mode) {
   return !hasIngredientSets || !hasResults;
 }
 
+/** A choice-group member without its deleted rows: an All-of left with one row is that row with
+ *  the All-of's range, and a member left with none is gone. */
+function stripMember(member, isDeleted) {
+  if (!isAllOfAlternative(member)) return isDeleted(member) ? [] : [member];
+  const rows = member.allOf.filter((row) => !isDeleted(row));
+  if (rows.length === member.allOf.length) return [member];
+  if (rows.length !== 1) return rows.length === 0 ? [] : [{ ...member, allOf: rows }];
+  const { selectionRange } = member;
+  return [{ ...rows[0], ...(selectionRange && { selectionRange }) }];
+}
+
+/**
+ * A result without its deleted rows (Result requirement 8): a choice group left with one member is
+ * that member's rows again, without group settings or a range, so no All-of reaches the set's root,
+ * and one left with none is gone.
+ */
+function stripResult(result, isDeleted) {
+  if (!Array.isArray(result?.alternatives)) return isDeleted(result) ? [] : [result];
+  const members = result.alternatives.flatMap((member) => stripMember(member, isDeleted));
+  const kept = members.length === result.alternatives.length;
+  if (kept && members.every((member, i) => member === result.alternatives[i])) return [result];
+  if (members.length >= 2) return [{ ...result, alternatives: members }];
+  return members.flatMap(alternativeLeaves).map(({ selectionRange: _range, ...row }) => row);
+}
+
 /** Strip every component in the set from one recipe, in ONE pass. */
 export function stripComponentsFromRecipeJson(recipe, componentIds) {
   const ids = componentIds instanceof Set ? componentIds : new Set(componentIds || []);
@@ -81,7 +106,9 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
   const json = { ...source };
   if (ids.size === 0) return { json, changed: false };
 
-  const isDeletedOption = (ref) => ids.has(getIngredientComponentId(ref));
+  // An All-of Alternative losing one part can no longer be met as authored, so it goes whole.
+  const isDeletedOption = (ref) =>
+    optionParts(ref).some((part) => ids.has(getIngredientComponentId(part)));
   // The legacy flat rows carry a bare id pair rather than a match, and the shipped strip read them
   // directly.
   const isDeletedLegacy = (ref) => ids.has(ref?.componentId || ref?.systemItemId);
@@ -115,23 +142,15 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
           Object.keys(set.essences || {}).length > 0
       );
 
-  // A choice group loses its deleted members; one left with a single member is that member again,
-  // without group settings, and one left with none is gone (Result requirement 8).
-  const stripResult = (result) => {
-    if (!Array.isArray(result?.alternatives)) return isDeletedLegacy(result) ? [] : [result];
-    const members = result.alternatives.filter((member) => !isDeletedLegacy(member));
-    if (members.length === result.alternatives.length) return [result];
-    if (members.length < 2) return members.map(({ selectionRange: _range, ...member }) => member);
-    return [{ ...result, alternatives: members }];
-  };
-
   // Only a group this strip emptied is residue. A group that arrived empty is authored data —
   // the reserved `role: 'failure'` group, and a non-terminal step's deliberately empty group —
   // so pruning it would turn a valid recipe into one missing a step's result group.
   const stripResultGroups = (groups) =>
     (groups || []).flatMap((group) => {
       const authored = (group?.results || []).length;
-      const results = (group?.results || []).flatMap(stripResult);
+      const results = (group?.results || []).flatMap((result) =>
+        stripResult(result, isDeletedLegacy)
+      );
       if (authored > 0 && results.length === 0) return [];
       return [{ ...group, results }];
     });

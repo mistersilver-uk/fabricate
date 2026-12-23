@@ -1,0 +1,7 @@
+manager-published-tree-table-specimen
+manager-published-tree-table-search
+manager-published-tree-table-search-empty
+manager-published-tree-table-drag-into
+manager-published-tree-table-drag-after
+manager-published-tree-table-drag-end
+manager-published-tree-table-drag-refused

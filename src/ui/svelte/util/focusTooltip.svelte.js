@@ -1,7 +1,7 @@
 import { onDestroy } from 'svelte';
 
 /**
- * The keyboard-focus tooltip lifecycle `IconButton`, `Button` and `Stepper` share: written as
+ * The keyboard-focus tooltip lifecycle `IconButton`, `Button`, `Stepper` and `Notice` share: written as
  * `data-tooltip-text`, opened through the `APP_TOOLTIPS` facade only under `:focus-visible`, and
  * closed on blur, press, Escape, a changed text, disabling and unmount. Call it during component
  * init. `current(key)` answers `{ text, off, cssClass? }` for one tipped control, `cssClass` the

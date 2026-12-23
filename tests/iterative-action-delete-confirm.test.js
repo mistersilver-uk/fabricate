@@ -5,6 +5,14 @@ import { describe, it } from 'node:test';
 import { confirmActionDelete } from '../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import { actionUses } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const text = (key) => createKeyedI18n({ fillSlots: true }).localize(key);
+const DELETE = 'FABRICATE.Admin.Manager.Iterative';
+/** The dialog markup escapes the quotes in a keyed token's data. */
+const html = (copy) => copy.replaceAll('"', '&quot;');
+const line = (key, data = undefined) => html(rendered(`${DELETE}.${key}`, data));
+const list = (items) => `<ul data-iterative-delete-uses="action">${items.join('')}</ul>`;
 const LIBRARY = { actions: [{ id: 'hammer', label: 'Hammer' }] };
 const overriding = (id, name, actionId = 'hammer') => ({
   id,
@@ -18,14 +26,13 @@ const RECIPES = [
   { id: 'r-plain', name: 'Plain', iterative: { counters: [], actionDifficulty: 'kept' } },
 ];
 
-/** The dialog content a confirmation shows, with every fallback copy. */
+/** The dialog content a confirmation shows, as keyed copy. */
 async function confirmContent(uses) {
   let content = '';
   const confirmDialog = async (options) => {
     content = options.content;
     return true;
   };
-  const text = (_key, fallback) => fallback;
   const confirmed = await confirmActionDelete({
     confirmDialog,
     text,
@@ -49,9 +56,13 @@ describe('confirmActionDelete', () => {
   it('lists the recipes whose overrides name the action, and counts them', async () => {
     const { confirmed, content } = await confirmContent(actionUses(LIBRARY, RECIPES, 'hammer'));
     assert.equal(confirmed, true);
-    assert.ok(content.includes('Hammer is named in 2 places:'), content);
-    assert.ok(content.includes('<li>Blade · difficulty override</li>'), content);
-    assert.ok(content.includes('<li>Shield · difficulty override</li>'), content);
+    const override = (recipe) => `<li>${line('UseDifficultyOverride', { recipe })}</li>`;
+    assert.equal(
+      content,
+      `<p>${line('DeleteActionUsed', { name: 'Hammer', count: '2' })}</p>` +
+        list([override('Blade'), override('Shield')]) +
+        `<p>${line('DeleteActionConsequence')}</p>`
+    );
   });
 
   it('counts a Modifier that only names the action, with the used-one lead', async () => {
@@ -73,12 +84,16 @@ describe('confirmActionDelete', () => {
     assert.equal(uses.others.length, 1);
     const { confirmed, content } = await confirmContent(uses);
     assert.equal(confirmed, true);
-    assert.ok(content.includes('Hammer is named in 1 place:'), content);
-    assert.ok(content.includes('<li>Thrift · adjustment</li>'), content);
+    assert.equal(
+      content,
+      `<p>${line('DeleteActionUsedOne', { name: 'Hammer' })}</p>` +
+        list([`<li>${line('UseAdjustment', { name: 'Thrift' })}</li>`]) +
+        `<p>${line('DeleteActionConsequence')}</p>`
+    );
   });
 
   it('confirms an action no recipe overrides with the unused sentence', async () => {
     const { content } = await confirmContent(actionUses(LIBRARY, [], 'hammer'));
-    assert.equal(content, '<p>No recipe step or rule names Hammer yet.</p>');
+    assert.equal(content, `<p>${line('DeleteActionUnused', { name: 'Hammer' })}</p>`);
   });
 });

@@ -6,16 +6,19 @@
  */
 import { currencyUnitDisplayName, findCurrencyUnit } from '../../systems/currencyProfile.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
-import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
+import { isAllOfAlternative, isChoiceGroup } from '../../utils/choiceGroupShape.js';
 import {
   arrayOrEmpty as list,
   untrimmedStringOrEmpty as stringOrEmpty,
   untrimmedStringOrNull as stringOrNull,
 } from '../../utils/scalars.js';
 
+import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
+import { failClosedVeil, veiledOutputRow } from './resultIdentity.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
+const ALL_OF_REWARDS_KEY = 'FABRICATE.Labels.AllOfRewards';
 
 const kindOf = (result) => result?.kind ?? 'component';
 
@@ -39,10 +42,14 @@ const rangeSuffix = (result) => {
   return range ? `@${range.from}-${range.to}` : '';
 };
 
-/** One result's signature pair; a choice group signs its settings and its alternatives. */
+/** One result's signature pair; a choice group signs its settings and its alternatives, and an
+ *  All-of Alternative its rows and its range. */
 function signaturePair(result) {
   if (isChoiceGroup(result)) {
     return `group:${groupSettings(result)}(${sortedJoin(result.alternatives.map(signaturePair))})`;
+  }
+  if (isAllOfAlternative(result)) {
+    return `allOf(${sortedJoin(result.allOf.map(signaturePair))})${rangeSuffix(result)}`;
   }
   const kind = kindOf(result);
   const quantity = Number(result?.quantity || 1);
@@ -117,29 +124,61 @@ function rewardRow(result, { units, taughtName, localize }) {
   };
 }
 
+/** `row` with the `detailsKey` that opens `result`'s item details, where the caller keys one. */
+function withDetailsKey(row, result, context) {
+  const detailsKey = context.detailsKey?.(result) ?? null;
+  return detailsKey ? { ...row, detailsKey } : row;
+}
+
 /**
  * Flatten resolved result groups into `{ name, img, qty }` rows; a non-component row adds `kind`,
- * `glyph`, `amountText` and `reason`, so a component row is exactly the row it always was.
- * `currencyUnits()` answers the world's normalized units, read only when a currency row needs them,
- * and `taughtName(recipeId)` a taught recipe's name only where the viewer may read it.
+ * `glyph`, `amountText` and `reason`. `currencyUnits()` answers the world's normalized units, read
+ * only when a currency row needs them, and `taughtName(recipeId)` a taught recipe's name only where
+ * the viewer may read it. A component `veiled(result)` answers true for (every hidden one when the
+ * caller passes none) is its stand-in alone; `detailsKey(result)` adds the key its details open by.
  */
-export function resultOutputRows(groups, { system, currencyUnits, taughtName, localize }) {
+export function resultOutputRows(groups, context) {
+  const { system, currencyUnits, taughtName, localize, veiled = failClosedVeil } = context;
   const byId = new Map(resolvedComponentsFor(system).map((component) => [component.id, component]));
-  const context = { system, currencyUnits, taughtName, localize };
   return list(groups).flatMap((group) =>
     list(group?.results).map((result) => {
       if (isChoiceGroup(result)) return groupRow(result, context);
+      if (isAllOfAlternative(result)) return allOfRow(result, context);
       if (kindOf(result) !== 'component') {
         return rewardRow(result, { units: currencyUnits?.() ?? [], taughtName, localize });
       }
+      if (veiled(result)) return withDetailsKey(veiledOutputRow(result, localize), result, context);
       const component = result?.componentId ? byId.get(result.componentId) : null;
-      return {
+      const row = {
         name: stringOrEmpty(component?.name) || localize(UNKNOWN_COMPONENT_KEY),
         img: stringOrNull(component?.img),
         qty: Number(result?.quantity || 1),
       };
+      return withDetailsKey(row, result, context);
     })
   );
+}
+
+/** One part of an All-of named with its amount: a component its count, a credit its amount, a
+ *  recipe nothing. */
+const partWithAmount = (part) => {
+  if (part.kind === 'knowledge') return part.name;
+  return `${part.name} ${part.kind === 'currency' ? part.amountText : `×${part.qty}`}`.trim();
+};
+
+/** An All-of Alternative's row: its rows' names and amounts joined, the fixed glyph, how many
+ *  rewards it awards as its amount, and its rows as `parts`. */
+function allOfRow(result, context) {
+  const parts = resultOutputRows([{ results: result.allOf }], context);
+  return {
+    kind: 'allOf',
+    name: allOfName(parts.map(partWithAmount)),
+    img: null,
+    glyph: ALL_OF_GLYPH,
+    qty: 1,
+    amountText: context.localize(ALL_OF_REWARDS_KEY, { count: parts.length }),
+    parts,
+  };
 }
 
 /** The caption a choice group's preview reads by its chooser and strategy, as whole literal keys. */

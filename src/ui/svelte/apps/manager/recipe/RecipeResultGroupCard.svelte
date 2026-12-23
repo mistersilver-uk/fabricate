@@ -21,6 +21,9 @@
   import { localizeOr } from '../../../util/localizeOr.js';
   import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
+  // Drawn by the group's result side, handed in so it stays outside the published closure.
+  import ChoiceGroupAllOf from '../../../components/ChoiceGroupAllOf.svelte';
+  import { acceptsAllOf } from '../../../../../systems/allOfModes.js';
   import { emptyResult, fromValue } from '../../../components/pickerRowKinds.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
@@ -38,6 +41,7 @@
     complicationMacroNames,
     complicationTriggerLabels,
   } from '../complicationVocabularies.js';
+  import { hiddenResultFor } from './disclosureRows.js';
   import { defaultSetName } from './setDrafts.js';
 
   let {
@@ -71,6 +75,13 @@
     // `reservedRole` its role, `'success'` or `'failure'`, which states how the slot is produced.
     staticLabel = '',
     reservedRole = '',
+    // The system's resolution mode: a recipe under one that accepts an All-of Alternative offers
+    // `and` on a player-chooses member. `announce(message)` is the results tab's polite region.
+    resolutionMode = '',
+    announce = null,
+    // A recipe's snippet `(entry, update)` drawn after each component row's name field, which also
+    // opens a hidden result's body beneath its row; absent, nothing is drawn.
+    subjectControls = null,
     // Progressive systems award the group's results in ORDER — the award loop spends the check
     // budget down the list — so each row grows a reorder affordance. Other modes render as-is.
     progressive = false,
@@ -131,7 +142,7 @@
       label: localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveResultSet', 'Remove result set'),
       icon: 'fas fa-trash',
       danger: true,
-      data: { 'data-recipe-remove': 'result-set' },
+      hook: 'remove-result-set',
     },
   ]);
   const implicitLine = $derived.by(() => {
@@ -149,12 +160,15 @@
   });
 
   const recipeSurface = $derived(surface === 'recipe');
+  const controls = $derived(recipeSurface ? subjectControls : null);
+  const hiddenOf = $derived(controls ? hiddenResultFor : null);
   const offer = $derived(
     recipeSurface && resultKinds
       ? resultKinds
       : { kinds: ['component'], readonlyKinds: [], catalogue: componentCatalogue(componentOptions) }
   );
   const kinds = $derived(progressive ? ['component'] : offer.kinds);
+  const allowAllOf = $derived(recipeSurface && acceptsAllOf(resolutionMode));
   const componentPickerOptions = $derived(
     (componentOptions || []).map(({ id, name, img }) => ({ id, label: name, img }))
   );
@@ -187,7 +201,9 @@
     if (isChoiceGroup(results[index]) && !isChoiceGroup(nextItem)) {
       pendingFocus.arm({ at: index, selector: '.manager-recipe-or-trigger' });
     }
-    onChange({ ...group, results: results.map((item, i) => (i === index ? nextItem : item)) });
+    // A group unwrapped to its lone All-of hands back that All-of's rows, each a result of the set.
+    const next = results.flatMap((item, i) => (i === index ? [nextItem].flat() : [item]));
+    onChange({ ...group, results: next });
   }
 
   // A removed row's focus moves to the row taking its place, else the one before, else the adder.
@@ -329,6 +345,10 @@
       {macroNames}
       {triggerLabels}
       adderClass="fabricate-set-card-adder"
+      subjectControls={controls ? stageControls : null}
+      hiddenResultOf={hiddenOf
+        ? (item, index) => hiddenOf(item, (next) => updateItem(index, next))
+        : null}
       onItemChange={(item, index, value) => updateItem(index, fromValue(item, value))}
       onReorder={(from, to) => reorderItem(from, to)}
       onRemove={(item) => removeItem(results.indexOf(item))}
@@ -343,12 +363,23 @@
           group={item}
           {offer}
           reward={recipeSurface}
+          mintId={newId}
+          {allowAllOf}
+          allOfBox={ChoiceGroupAllOf}
+          subjectControls={controls}
+          hiddenResultOf={hiddenOf}
+          {announce}
           onChange={(next) => updateItem(index, next)}
           onRemove={() => removeItem(index)}
         />
       {/each}
     </div>
   {/if}
+{/snippet}
+
+<!-- A stage's controls: the same snippet a flat row gets, writing the stage through the card. -->
+{#snippet stageControls(item, index)}
+  {@render controls(item, (next) => updateItem(index, next))}
 {/snippet}
 
 <!-- The adder follows the empty message: a footer of a list that is not rendered

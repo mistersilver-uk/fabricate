@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
-import { awardedResults } from '../src/utils/choiceGroupShape.js';
+import { resultLeaves } from '../src/utils/choiceGroupShape.js';
 
 import {
   buildDemoContent,
@@ -26,7 +26,7 @@ function componentRefs(recipe) {
   const options = recipe.ingredientSets
     .flatMap((set) => set.ingredientGroups)
     .flatMap((group) => group.options);
-  const results = recipe.resultGroups.flatMap((group) => group.results).flatMap(awardedResults);
+  const results = recipe.resultGroups.flatMap((group) => group.results).flatMap(resultLeaves);
   return [...options, ...results].map((entry) => entry.componentId).filter(Boolean);
 }
 

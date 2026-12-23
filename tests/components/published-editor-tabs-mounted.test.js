@@ -5,8 +5,10 @@
  * buttons, the ids built from `idStem` that a companion's panels answer, each tab named by its
  * `label`, a press and the four keys its group names with the one `id` its `onSelect` takes, focus
  * moved first and the selection drawn only on the companion's `update`, `activePanelOnly`, every
- * refusal the entry adds, what a tab member it does not publish draws (nothing), no listener on the
- * document, and the docs section's worked strip run as written.
+ * refusal the entry adds, what a tab member it does not publish draws (nothing), no listener on
+ * the document but while a description the pointer called up is shown, and the docs section's
+ * worked strip run as written. The `badges` marks, `danger` and `annotated` are
+ * `published-editor-tabs-marks-mounted.test.js`'s.
  * Limit: happy-dom presses no button on a synthetic Enter or Space keydown, so a press is a
  * `click`, and those keys are asserted unhandled by the strip's own listener.
  */
@@ -132,6 +134,7 @@ const press = (node, key, held = {}) => {
 const FOCUS_RETURN = '[role="tab"][tabindex="0"]';
 
 const attributeOf = (nodes, name) => nodes.map((node) => node.getAttribute(name));
+
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
 
 /** The refusal `mount` throws for the strip's props with `overrides`, with nothing rendered. */
@@ -148,7 +151,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published EditorTabs', () => {
-  it('describes the six keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the ten keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('EditorTabs');
     assert.deepEqual(Object.keys(described.props), [
       'tabs',
@@ -157,7 +160,14 @@ describe('the published EditorTabs', () => {
       'ariaLabel',
       'idStem',
       'activePanelOnly',
+      'badges',
+      'annotated',
+      'danger',
+      'fill',
     ]);
+    for (const key of ['badges', 'annotated', 'danger', 'fill']) {
+      assert.deepEqual(described.props[key], { kind: 'data', required: false }, key);
+    }
     assert.deepEqual(described.props.onSelect, { kind: 'callback', required: true });
     assert.equal(described.root, 'any');
     assert.equal(described.overlays, false);
@@ -614,9 +624,6 @@ describe('the published EditorTabs and the document', () => {
 
 describe('what the published EditorTabs refuses', () => {
   for (const key of [
-    'badges',
-    'annotated',
-    'danger',
     'buttonIdStem',
     'panelIdStem',
     'tooltipIdStem',

@@ -102,6 +102,17 @@ const WIDENED = Object.freeze({
   Disclosure: { head: true, body: true, onToggle() {} },
   Typeahead: { options: [], ariaLabel: 'Find a reward', onChange() {} },
   TintSwatches: { value: 'rose', ariaLabel: 'Activity colour', onChange() {} },
+  DurationField: { value: { hours: 6 }, ariaLabel: 'Steeping time', onChange() {} },
+  ArmedDangerButton: {
+    idleLabel: 'Clear log',
+    armedLabel: 'Confirm clear',
+    onArm() {},
+    onDisarm() {},
+    onConfirm() {},
+  },
+  LogList: { ariaLabel: 'Downtime log', entries: [{ key: 'brew', text: 'Brewed a tonic' }] },
+  WorldClockChip: { label: 'Day 3', value: 'Dawn' },
+  FilterBar: { ariaLabel: 'Filter the log' },
 });
 const BUTTON = WIDENED.Button;
 /** Each slot owner a nested target sits in, with its props but the slot. */

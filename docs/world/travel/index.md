@@ -88,7 +88,7 @@ Players cannot gather there until the party is in the right realm or you change 
 
 {% include screenshot.html case="player-gathering-realm-locked" caption="A realm-locked environment in the player's environment column, listed but out of reach." %}
 
-While Travel & Realms is on, the gathering app's actor bar also shows a realm chip.
+When the selected environment's crafting system has Travel & Realms on, the gathering app's actor bar also shows a realm chip.
 It names the party's current realm, and reads **No current realm** when the party has none, which is the usual reason every environment is locked.
 See [Gathering]({% link player-app/gathering.md %}) for the rest of the player view.
 

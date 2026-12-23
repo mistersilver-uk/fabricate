@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published EditorValidationSurface joins the leaves this file mounts and the keys it refuses, as a row of each list
 /**
  * The seven published leaves, and `Kicker`, `Chip`, `Rail`, `InspectorCard`,
  * `EmptyState` and `Notice`, on Fabricate's real Svelte runtime, each through a fresh seam
@@ -21,7 +22,6 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../../src/ui/publishedComponentManifest.js';
 import { deferredLoader } from '../helpers/publishedComponentFakes.js';
 import {
@@ -42,6 +42,7 @@ import {
   standaloneRootIn,
   underSheet,
 } from '../helpers/publishedComponentModules.js';
+import { LEAF_ANCHOR, LEAVES } from '../helpers/publishedLeaves.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const REFUSAL = 'Fabricate | published components: ';
@@ -86,8 +87,7 @@ function mountLeaf(name, props) {
   return { target, handle: ui().mount(name, { target, props }) };
 }
 
-/** The anchor the popover leaf names, a companion's button kept in the document for the file. */
-const LEAF_ANCHOR = 'leaf-popover-anchor';
+/** The popover leaf's anchor, a companion's button kept in the document for the file. */
 let leafAnchor;
 
 before(async () => {
@@ -116,416 +116,6 @@ beforeEach(async () => {
 afterEach(() => {
   for (const shell of targets) shell.remove();
 });
-
-/** Two options, each its required `value` and `label`. */
-const BREAKAGE_OPTIONS = Object.freeze([
-  { value: 'breakable', label: 'Breakable' },
-  { value: 'immune', label: 'Immune' },
-]);
-const INGREDIENT_FILTERS = Object.freeze([
-  { value: 'all', label: 'All' },
-  { value: 'owned', label: 'Owned' },
-]);
-/** A pager's seven labels, each its required final text. */
-const REAGENT_PAGER_LABELS = Object.freeze({
-  ariaLabel: 'Reagent pages',
-  navLabel: 'Reagent page navigation',
-  previousLabel: 'Previous reagents page',
-  nextLabel: 'Next reagents page',
-  perPageLabel: 'Per page',
-  rangeTemplate: '{first}–{last} of {total} reagents',
-  pageTemplate: 'Page {page} of {total}',
-});
-const REAGENT_PAGER = Object.freeze({
-  totalCount: 60,
-  pageSize: 25,
-  pageSizeOptions: [10, 25, 50],
-  ...REAGENT_PAGER_LABELS,
-  onPageChange() {},
-  onPageSizeChange() {},
-});
-/** An icon picker's published keys but its trigger's name. */
-const REAGENT_ICON_PICKER = Object.freeze({
-  value: 'fas fa-flask',
-  onChange() {},
-  listLabel: 'Reagent icons',
-  searchLabel: 'Search reagent icons',
-  noMatchesText: 'No reagent icon matches.',
-});
-/** Three menu commands, the second disabled and the third a danger, each its `id`, `label` and `icon`. */
-const REAGENT_ACTIONS = Object.freeze([
-  { id: 'duplicate', label: 'Duplicate reagent', icon: 'fas fa-copy' },
-  { id: 'archive', label: 'Archive reagent', icon: 'fas fa-box-archive', disabled: true },
-  { id: 'delete', label: 'Delete reagent', icon: 'fas fa-trash', danger: true },
-]);
-/** An open dialog with its required `title`, `closeLabel` and `onClose`. */
-const MODAL_PROPS = Object.freeze({
-  open: true,
-  title: 'Rename the reagent',
-  closeLabel: 'Close',
-  onClose() {},
-});
-/** Two tabs, each its required `id` and `label`. */
-const REAGENT_TABS = Object.freeze([
-  { id: 'inputs', label: 'Inputs' },
-  { id: 'outputs', label: 'Outputs' },
-]);
-
-/** Each leaf's root, props and next, its two readings or a reader of the props, and its shell. */
-const LEAVES = Object.freeze([
-  {
-    name: 'Avatar',
-    root: '.fab-avatar',
-    props: { name: 'Mira Voss' },
-    next: { name: 'Tam Oakes' },
-    read: (root) => root.querySelector('.fab-avatar-initials').textContent,
-    drawn: ['MV', 'TO'],
-  },
-  {
-    name: 'Medallion',
-    root: '.fab-medallion',
-    props: { size: 26 },
-    next: { size: 26, icon: 'fas fa-gem' },
-    read: (root) => root.querySelector('i').classList.contains('fa-gem'),
-    drawn: [false, true],
-  },
-  {
-    name: 'FillBar',
-    root: '.fab-fill-bar',
-    props: { value: 25 },
-    next: { value: 64 },
-    read: (root) => root.querySelector('.fab-fill-bar-fill').style.width,
-    drawn: ['25%', '64%'],
-  },
-  {
-    name: 'Meter',
-    root: '.fab-meter',
-    props: { value: 1, max: 4, label: 'Stamina' },
-    next: { value: 3, max: 4, label: 'Stamina' },
-    read: (root) => root.getAttribute('aria-valuenow'),
-    drawn: ['1', '3'],
-  },
-  {
-    name: 'BandedBar',
-    root: '.fab-banded-bar',
-    props: { rows: [{ name: 'Event chance', percent: 62 }] },
-    next: { rows: [{ name: 'Event chance', percent: 20 }] },
-    read: (root) => root.querySelector('[data-banded-bar-percent]').textContent,
-    drawn: ['62%', '20%'],
-  },
-  {
-    name: 'StatBox',
-    root: '.fab-stat-box',
-    props: { value: '12', label: 'Runs' },
-    next: { value: '13', label: 'Runs' },
-    read: (root) => root.querySelector('.fab-stat-box-figure').textContent,
-    drawn: ['12', '13'],
-  },
-  {
-    name: 'InfoStrip',
-    root: '.fabricate-info-strip',
-    props: { label: 'Conditions', facts: [{ value: 'Clear' }] },
-    next: { label: 'Conditions', facts: [{ value: 'Storm' }] },
-    read: (root) => root.querySelector('.fabricate-info-strip-value').textContent,
-    drawn: (given) => given.facts[0].value,
-  },
-  {
-    name: 'Kicker',
-    root: '.fab-kicker',
-    props: { children: 'Standing' },
-    next: { children: 'Renown', tone: 'accent' },
-    read: (root) => root.textContent,
-    drawn: (given) => given.children,
-  },
-  {
-    name: 'Chip',
-    root: '.manager-chip',
-    props: { children: 'Locked', tone: 'neutral', density: 'list' },
-    next: { children: 'Open', tone: 'positive', density: 'list' },
-    read: (root) => root.textContent,
-    drawn: (given) => given.children,
-  },
-  {
-    name: 'Rail',
-    root: '.fab-rail',
-    props: { label: 'Standing' },
-    next: { label: 'Renown' },
-    read: (root) => root.querySelector('.fab-rail-label').textContent,
-    drawn: (given) => given.label,
-  },
-  {
-    name: 'InspectorCard',
-    under: 'fabricate',
-    root: '.fabricate-card',
-    props: {},
-    next: { children: true },
-    read: (root) => root.children.length,
-    drawn: [0, 1],
-  },
-  {
-    name: 'EmptyState',
-    root: '.manager-empty',
-    props: { title: 'No factions yet' },
-    next: { title: 'No standing yet' },
-    read: (root) => root.querySelector('h3').textContent,
-    drawn: (given) => given.title,
-  },
-  {
-    name: 'Notice',
-    root: '.fab-notice',
-    props: { title: 'Over the limit' },
-    next: { title: 'Back under the limit' },
-    read: (root) => root.querySelector('.fab-notice-title').textContent,
-    drawn: (given) => given.title,
-  },
-  {
-    name: 'Button',
-    under: 'fabricate',
-    root: '.fabricate-button',
-    props: { children: 'Clear filters', onclick() {} },
-    next: { children: 'Filters cleared', onclick() {} },
-    read: (root) => root.textContent,
-    drawn: (given) => given.children,
-  },
-  {
-    name: 'StatusToggle',
-    under: 'fabricate',
-    root: '.fabricate-toggle',
-    props: { on: false, label: 'Group by category', onclick() {} },
-    next: { on: true, label: 'Group by category', onclick() {} },
-    read: (root) => root.getAttribute('aria-pressed'),
-    drawn: ['false', 'true'],
-  },
-  {
-    name: 'Stepper',
-    under: 'fabricate',
-    root: '.fab-stepper',
-    props: {
-      value: 2,
-      ariaLabel: 'Days to credit',
-      decrementLabel: 'Decrease days to credit',
-      incrementLabel: 'Increase days to credit',
-      onChange() {},
-    },
-    next: {
-      value: 3,
-      ariaLabel: 'Days to credit',
-      decrementLabel: 'Decrease days to credit',
-      incrementLabel: 'Increase days to credit',
-      onChange() {},
-    },
-    read: (root) => root.querySelector('input').value,
-    drawn: ['2', '3'],
-  },
-  {
-    name: 'SearchField',
-    under: 'fabricate',
-    root: '.fabricate-search',
-    props: { ariaLabel: 'Search recipes', placeholder: 'Name or tag' },
-    next: { value: 'iron', ariaLabel: 'Search recipes', placeholder: 'Name or tag' },
-    read: (root) => root.querySelector('input').value,
-    drawn: ['', 'iron'],
-  },
-  {
-    name: 'Select',
-    under: 'fabricate',
-    root: '.fabricate-picker',
-    props: {
-      options: [
-        { value: 10, label: 'Ten rows' },
-        { value: 25, label: 'Twenty-five rows' },
-      ],
-      value: 10,
-      ariaLabel: 'Rows per page',
-      onChange() {},
-    },
-    next: {
-      options: [
-        { value: 10, label: 'Ten rows' },
-        { value: 25, label: 'Twenty-five rows' },
-      ],
-      value: 25,
-      ariaLabel: 'Rows per page',
-      onChange() {},
-    },
-    read: (root) => root.querySelector('button').textContent.trim(),
-    drawn: (given) => given.options.find(({ value }) => value === given.value).label,
-  },
-  {
-    name: 'StageBars',
-    root: '.fab-stage-bars',
-    props: { stages: [{ name: 'Gather', value: 40 }], ariaLabel: 'Forging progress' },
-    next: { stages: [{ name: 'Gather', value: 80 }], ariaLabel: 'Forging progress' },
-    read: (root) => root.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),
-    drawn: ['40', '80'],
-  },
-  {
-    name: 'Field',
-    under: 'fabricate',
-    root: '.fabricate-field',
-    props: { as: 'div', 'data-companion-field': 'name' },
-    next: { as: 'div', 'data-companion-field': 'title' },
-    read: (root) => root.getAttribute('data-companion-field'),
-    drawn: (given) => given['data-companion-field'],
-  },
-  {
-    name: 'Well',
-    under: 'fabricate',
-    root: '.fab-well',
-    props: {},
-    next: { label: 'Chosen reagents' },
-    read: (root) => root.getAttribute('aria-label'),
-    drawn: (given) => given.label ?? null,
-  },
-  {
-    name: 'Callout',
-    root: '.manager-callout',
-    props: { text: 'Salvage returns half.' },
-    next: { text: 'Salvage returns all.', tone: 'info' },
-    read: (root) => root.textContent.trim(),
-    drawn: (given) => given.text,
-  },
-  {
-    name: 'IconButton',
-    under: 'fabricate',
-    root: '.fabricate-icon-button',
-    props: { icon: 'fas fa-trash', ariaLabel: 'Remove Iron ingot', onclick() {} },
-    next: { icon: 'fas fa-trash', ariaLabel: 'Remove Ember salt', onclick() {} },
-    read: (root) => root.getAttribute('aria-label'),
-    drawn: (given) => given.ariaLabel,
-  },
-  {
-    name: 'EditorTabs',
-    under: 'fabricate',
-    root: '.fabricate-tabs',
-    props: { tabs: REAGENT_TABS, ariaLabel: 'Reagent sections', idStem: 'acme', onSelect() {} },
-    next: { tabs: REAGENT_TABS, ariaLabel: 'Reagent pages', idStem: 'acme', onSelect() {} },
-    read: (root) => root.getAttribute('aria-label'),
-    drawn: (given) => given.ariaLabel,
-  },
-  {
-    name: 'RadioCardGroup',
-    under: 'fabricate',
-    root: '.fabricate-option-cards',
-    props: { options: BREAKAGE_OPTIONS, legend: 'When it breaks', onChange() {} },
-    next: { options: BREAKAGE_OPTIONS, legend: 'Breakage', onChange() {} },
-    read: (root) => root.querySelector('legend').textContent,
-    drawn: (given) => given.legend,
-  },
-  {
-    name: 'SegmentedControl',
-    under: 'fabricate',
-    root: '.manager-segmented',
-    props: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient filter', onChange() {} },
-    next: { options: INGREDIENT_FILTERS, ariaLabel: 'Ingredient view', onChange() {} },
-    read: (root) => root.getAttribute('aria-label'),
-    drawn: (given) => given.ariaLabel,
-  },
-  {
-    name: 'Pagination',
-    under: 'fabricate',
-    root: '.fabricate-pagination',
-    props: { ...REAGENT_PAGER, pageIndex: 0 },
-    next: { ...REAGENT_PAGER, pageIndex: 1 },
-    read: (root) => root.querySelector('[data-pagination-summary]').textContent.trim(),
-    drawn: ['1–25 of 60 reagents', '26–50 of 60 reagents'],
-  },
-  {
-    name: 'IconPicker',
-    under: 'fabricate',
-    root: '.fabricate-icon-picker',
-    props: { ...REAGENT_ICON_PICKER, ariaLabel: 'Reagent icon' },
-    next: { ...REAGENT_ICON_PICKER, ariaLabel: 'Tool icon' },
-    read: (root) => root.querySelector('button').getAttribute('aria-label'),
-    drawn: (given) => `${given.ariaLabel}, Flask`,
-  },
-  {
-    name: 'ActionMenu',
-    under: 'fabricate',
-    root: '.fabricate-action-menu',
-    props: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Flask', onSelect() {} },
-    next: { items: REAGENT_ACTIONS, ariaLabel: 'Reagent actions for Salt', onSelect() {} },
-    read: (root) => root.querySelector('button').getAttribute('aria-label'),
-    drawn: (given) => given.ariaLabel,
-  },
-  {
-    name: 'Modal',
-    under: 'fabricate',
-    root: '[data-manager-modal-overlay]',
-    props: MODAL_PROPS,
-    next: { ...MODAL_PROPS, title: 'Rename the tool' },
-    read: (root) =>
-      root.ownerDocument.querySelector('[data-manager-modal]').getAttribute('aria-label'),
-    drawn: (given) => given.title,
-  },
-  {
-    name: 'ListRow',
-    under: 'fabricate',
-    root: '.fabricate-list-row',
-    props: { name: 'Iron ingot', onOpen() {} },
-    next: { name: 'Ember salt', onOpen() {} },
-    read: (root) => root.querySelector('button').textContent.trim(),
-    drawn: (given) => given.name,
-  },
-  {
-    name: 'ToggleCard',
-    under: 'fabricate',
-    root: '.fabricate-toggle-card',
-    props: { title: 'Spend when this stage begins', on: false, onToggle() {} },
-    next: { title: 'Spend when this stage begins', on: true, onToggle() {} },
-    read: (root) => root.querySelector('button').getAttribute('aria-pressed'),
-    drawn: ['false', 'true'],
-  },
-  {
-    name: 'SelectionCheckbox',
-    under: 'fabricate',
-    root: '.fab-selection-checkbox',
-    props: { checked: false, label: 'Spent', onChange() {} },
-    next: { checked: true, label: 'Spent', onChange() {} },
-    read: (root) => String(root.querySelector('input').checked),
-    drawn: ['false', 'true'],
-  },
-  {
-    name: 'Disclosure',
-    under: 'fabricate',
-    root: '.fabricate-disclosure',
-    props: { open: false, onToggle() {} },
-    next: { open: true, onToggle() {} },
-    read: (root) => root.querySelector('button').getAttribute('aria-expanded'),
-    drawn: ['false', 'true'],
-  },
-  {
-    name: 'Typeahead',
-    under: 'fabricate',
-    root: '.fabricate-typeahead-control',
-    props: { options: [], ariaLabel: 'Find a reward', onChange() {} },
-    next: { options: [], ariaLabel: 'Find a tool', onChange() {} },
-    read: (root) => root.querySelector('input').getAttribute('aria-label'),
-    drawn: (given) => given.ariaLabel,
-  },
-  {
-    name: 'Popover',
-    under: 'fabricate',
-    root: '.fabricate-popover-origin',
-    props: { open: true, anchorId: LEAF_ANCHOR, title: 'Strength', onClose() {} },
-    next: { open: true, anchorId: LEAF_ANCHOR, title: 'Wisdom', onClose() {} },
-    // The panel is drawn at the flush that finds the anchor, after `mount` returns.
-    read: (root) => {
-      flushSync();
-      return root.ownerDocument.querySelector(`#${LEAF_ANCHOR}-popover`).textContent.trim();
-    },
-    drawn: (given) => given.title,
-  },
-  {
-    name: 'TintSwatches',
-    under: 'fabricate',
-    root: '.fabricate-tint-swatches',
-    props: { value: 'rose', ariaLabel: 'Activity colour', onChange() {} },
-    next: { value: 'aqua', ariaLabel: 'Activity colour', onChange() {} },
-    read: (root) => root.querySelector('[aria-checked="true"]').dataset.managerColorToken,
-    drawn: ['rose', 'aqua'],
-  },
-]);
 
 const propsOf = (name) => LEAVES.find((leaf) => leaf.name === name).props;
 const nextOf = (name) => LEAVES.find((leaf) => leaf.name === name).next;
@@ -603,6 +193,21 @@ describe("InfoStrip's per-item props", () => {
   });
 });
 
+describe("InfoStrip's frame", () => {
+  it('reaches a companion, and can be put back', async () => {
+    const props = { label: 'Purse', facts: [{ value: '85 gp' }] };
+    const { target, handle } = mountLeaf('InfoStrip', { ...props, frame: 'none' });
+    const strip = () => target.querySelector('.fabricate-info-strip');
+    assert.equal(strip().getAttribute('aria-label'), props.label);
+    assert.ok(strip().querySelector('.fab-kicker') === null);
+    handle.update({ ...props, frame: 'box' });
+    await settle();
+    assert.equal(strip().hasAttribute('aria-label'), false);
+    assert.equal(strip().querySelector('.fab-kicker').textContent, props.label);
+    assert.deepEqual(reports, []);
+  });
+});
+
 describe('a key a leaf does not publish', () => {
   const UNPUBLISHED = [
     ['Avatar', 'class', 'is not a prop of Avatar'],
@@ -626,7 +231,6 @@ describe('a key a leaf does not publish', () => {
     ['InspectorCard', 'class', 'is not a data attribute'],
     ['EmptyState', 'contextClass', 'is not a data attribute'],
     ['EmptyState', 'field', 'is not a data attribute'],
-    ['EmptyState', 'fill', 'is not a data attribute'],
     ['Notice', 'blocking', 'is not a data attribute'],
     ['Notice', 'evidence', 'is not a data attribute'],
     ['Button', 'tag', 'is not a data attribute'],
@@ -654,13 +258,12 @@ describe('a key a leaf does not publish', () => {
     ['Callout', 'class', 'is not a data attribute'],
     ['IconButton', 'tooltip', 'is not a data attribute'],
     ['IconButton', 'class', 'is not a data attribute'],
-    ['EditorTabs', 'annotated', 'is not a data attribute'],
+    ['EditorTabs', 'tooltipIdStem', 'is not a data attribute'],
     ['EditorTabs', 'containerClass', 'is not a data attribute'],
     ['SegmentedControl', 'groupName', 'is not a data attribute'],
     ['SegmentedControl', 'class', 'is not a data attribute'],
     ['Pagination', 'showPageSize', 'is not a prop of Pagination'],
     ['Pagination', 'multiPageOnly', 'is not a prop of Pagination'],
-    ['Pagination', 'edge', 'is not a prop of Pagination'],
     ['Pagination', 'class', 'is not a prop of Pagination'],
     ...[
       'disabled',
@@ -723,6 +326,30 @@ describe('a key a leaf does not publish', () => {
       key,
       'is not a prop of TintSwatches',
     ]),
+    ...['readonlyKinds', 'rollable', 'reward', 'nameProps', 'class'].map((key) => [
+      'PickerRow',
+      key,
+      'is not a data attribute',
+    ]),
+    ...['hook', 'triggerHook', 'menuClass', 'class', 'data-x'].map((key) => [
+      'KindAdder',
+      key,
+      'is not a prop of KindAdder',
+    ]),
+    ...['resolve', 'unresolvedLabel', 'class'].map((key) => [
+      'RollDataExpressionInput',
+      key,
+      'is not a data attribute',
+    ]),
+    ...[
+      'viewLabel',
+      'rowDataAttr',
+      'viewDataAttr',
+      'hookAttrs',
+      'countAttrs',
+      'class',
+      'data-x',
+    ].map((key) => ['EditorValidationSurface', key, 'is not a prop of EditorValidationSurface']),
   ];
   for (const [name, key, refusal] of UNPUBLISHED) {
     it(`${name} refuses ${key}, and renders nothing`, () => {

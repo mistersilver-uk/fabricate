@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The player Crafting tab's requirement surface: a header with "Pick for me", the shared
-  requirement chooser over the set's slots, and the rail's own live region.
+  requirement chooser over the set's slots, a Choose one band per band group, and the rail's own
+  live region.
 
   Props:
   | prop | values | default | contract |
@@ -12,21 +13,23 @@
   | `inProgress` | boolean | `false` | True when this rail belongs to the step the engine is on; its read-only note then speaks of the run, not of another step. |
   | `announcement` | localized string | `''` | Wins over the open-chooser sentence in the live region. |
   | `panelId` | DOM id | `null` | The id the open slot's panel takes. |
-  | `choices` | craftability `ingredientChoices` | `[]` | A group's `option` entry becomes its slot's alternatives; other kinds are ignored here. |
+  | `choices` | craftability `ingredientChoices` | `[]` | A group's `option` entry becomes its band, or its slot's alternatives; other kinds are ignored here. |
 
   Snippets:
   - `chooser(slot)` — the open slot's panel content beneath its alternatives; omitted when it has none.
 
   Callbacks:
   - `onOpenSlot(slotId)` — a selectable tile was pressed; the store opens or closes it.
-  - `onChooseOption(groupId, { optionIndex })` — an alternative was pressed.
+  - `onChooseOption(groupId, { optionIndex })` — an alternative or a band's frame was pressed.
   - `onPickForMe()` — the wand was pressed.
 
   Invariants:
   - The wand lives here, not in the app footer: the rail renders inside step and routed bodies.
   - Auto-advance announces through this component's own live region, never the progressive stage
     list's reorder region, because a progressive recipe renders both at once.
-  - Pinned by `tests/components/requirement-rail-mounted.test.js`.
+  - A band group draws no slot tile, and a one-option All-of draws each part as a fixed slot.
+  - Pinned by `tests/components/requirement-rail-mounted.test.js` and, for a band,
+    `tests/components/requirement-rail-all-of-mounted.test.js`.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -34,9 +37,16 @@
   import { normalizeEssenceIcon } from '../../../util/essenceIcons.js';
   import { SLOT_KIND, SLOT_STATE } from '../../../util/requirementSlots.js';
   import { haveOfNeedText } from '../../../util/craftingQuantityReading.js';
+  import { ALL_OF_GLYPH } from '../../../../presenters/allOfLabel.js';
+  import {
+    bandChoiceAnnouncement,
+    choiceBandFrames,
+  } from '../../../../presenters/choiceBandFrames.js';
   import Button from '../../../components/Button.svelte';
+  import ChoiceBand from '../../../components/ChoiceBand.svelte';
   import RequirementChooser from '../../../components/RequirementChooser.svelte';
   import Kicker from '../../../components/Kicker.svelte';
+  import KickerHeading from '../../../components/KickerHeading.svelte';
 
   let {
     slots = [],
@@ -83,7 +93,26 @@
     return localize(key, { name: slot.name });
   }
 
+  // An All-of reads as one tile: the parts met out of the parts total, never a have/need ratio.
+  function allOfWords(entry) {
+    return { name: entry.spokenName || entry.name, met: entry.have, total: entry.need };
+  }
+
+  function allOfPip(entry) {
+    return localize('FABRICATE.App.Crafting.Slots.AllOfPartsPip', {
+      met: entry.have,
+      total: entry.need,
+    });
+  }
+
   function tileLabel(slot) {
+    if (slot.isAllOf) {
+      const key =
+        slot.state === SLOT_STATE.MET
+          ? 'FABRICATE.App.Crafting.Slots.AllOfTileMet'
+          : 'FABRICATE.App.Crafting.Slots.AllOfTileShort';
+      return localize(key, allOfWords(slot));
+    }
     if (slot.isCurrency) return currencyTileLabel(slot);
     const key = STATE_LABEL_KEYS[slot.state] ?? STATE_LABEL_KEYS[SLOT_STATE.SHORT];
     return localize(key, { name: slot.name, have: slot.have, need: slot.need });
@@ -125,6 +154,7 @@
 
   // A slot and an option share the art fields.
   function tileArt(entry) {
+    if (entry.isAllOf) return resolveCraftingArt(null, ALL_OF_GLYPH);
     if (entry.isEssence) {
       return { art: '', icon: normalizeEssenceIcon(entry.icon), tint: entry.colorToken || '' };
     }
@@ -141,7 +171,31 @@
 
   // A met alternative names its held-against-needed pair; a short one is named plainly, because
   // its shortfall is the visible sentence that describes it. The `wrapperProps` are the smoke harness's.
+  function allOfAlternativeOf(slot, choice, option) {
+    const short = option.satisfied !== true;
+    const words = allOfWords(option);
+    return {
+      ...tileArt(option),
+      id: String(option.optionIndex),
+      optionIndex: option.optionIndex,
+      name: option.name,
+      label: short
+        ? localize('FABRICATE.App.Crafting.Io.ChooseOption', { name: words.name })
+        : localize('FABRICATE.App.Crafting.Slots.AllOfTileMet', words),
+      reading: short ? localize('FABRICATE.App.Crafting.Slots.AllOfTileShort', words) : '',
+      pip: allOfPip(option),
+      short,
+      selected: option.optionIndex === choice.selectedOptionIndex && !unchosen(slot),
+      wrapperProps: {
+        class: 'crafting-alt-option',
+        'data-option-index': option.optionIndex,
+        title: option.name,
+      },
+    };
+  }
+
   function alternativeOf(slot, choice, option) {
+    if (option.isAllOf) return allOfAlternativeOf(slot, choice, option);
     const short = option.isCurrency ? option.affordable === false : option.satisfied !== true;
     const keys = option.isCurrency ? CURRENCY_LABEL_KEYS : STATE_LABEL_KEYS;
     const words = { name: option.name, have: option.have, need: option.need };
@@ -167,6 +221,11 @@
   }
 
   // A currency slot draws no pip: its `need` is a price and its `have` is always 0.
+  function slotPip(slot) {
+    if (slot.isAllOf) return allOfPip(slot);
+    return slot.isCurrency ? '' : `${slot.have}/${slot.need}`;
+  }
+
   function chooserSlot(slot) {
     return {
       ...tileArt(slot),
@@ -177,14 +236,54 @@
       name: slot.name,
       label: tileLabel(slot),
       description: slot.description,
-      pip: slot.isCurrency ? '' : `${slot.have}/${slot.need}`,
+      pip: slotPip(slot),
       affordance: disclosureText(slot),
       tileId: `fabricate-slot-${slot.key}`,
       alternatives: alternativesOf(slot),
     };
   }
 
-  const chooserSlots = $derived(items.map(chooserSlot));
+  // A one-option All-of spends every part on every craft, so each part draws as a fixed slot.
+  function partSlots(slot) {
+    return slot.parts.map((part, index) => ({
+      ...slot,
+      key: `${slot.key}:${index}`,
+      slotId: null,
+      kind: SLOT_KIND.FIXED,
+      isAllOf: false,
+      isCurrency: part?.isCurrency === true,
+      state: part?.satisfied === true ? SLOT_STATE.MET : SLOT_STATE.SHORT,
+      name: String(part?.name ?? ''),
+      description: String(part?.description ?? ''),
+      img: part?.img ?? null,
+      have: Number(part?.have) || 0,
+      need: Number(part?.need) || 0,
+      issue: '',
+    }));
+  }
+
+  const rowSlots = $derived(
+    items.flatMap((slot) => {
+      if (slot.band) return [];
+      return slot.isAllOf && !optionChoices.has(slot.groupId) ? partSlots(slot) : [slot];
+    })
+  );
+  const chooserSlots = $derived(rowSlots.map(chooserSlot));
+
+  const bands = $derived(
+    items
+      .filter((slot) => slot.band && optionChoices.has(slot.groupId))
+      .map((slot) => optionChoices.get(slot.groupId))
+  );
+  // The heading claims every row is always used, so a row that is itself a choice drops it.
+  const alwaysUsed = $derived(rowSlots.every((slot) => !optionChoices.has(slot.groupId)));
+  let bandAnnouncement = $state('');
+
+  function chooseFrame(choice, frameId) {
+    if (readOnly) return;
+    bandAnnouncement = bandChoiceAnnouncement(choice, frameId);
+    onChooseOption?.(choice.groupId, { optionIndex: Number(frameId) });
+  }
 
   // Auto-advance moves the open chooser without moving focus, so the change is spoken; naming
   // the open slot makes the text change exactly when the open chooser does.
@@ -193,6 +292,7 @@
   );
   const liveText = $derived.by(() => {
     if (announcement) return announcement;
+    if (bandAnnouncement) return bandAnnouncement;
     if (readOnly || !openSlot) return '';
     return localize('FABRICATE.App.Crafting.Slots.NowShowing', { name: openSlot.name });
   });
@@ -242,6 +342,14 @@
       </p>
     {/if}
 
+    {#if bands.length > 0 && chooserSlots.length > 0 && alwaysUsed}
+      <KickerHeading
+        label={localize('FABRICATE.App.Crafting.Band.Fixed')}
+        hint={localize('FABRICATE.App.Crafting.Band.FixedHint')}
+        data-requirement-rail-region
+      />
+    {/if}
+
     <RequirementChooser
       slots={chooserSlots}
       {openSlotId}
@@ -250,13 +358,30 @@
       ariaLabel={localize('FABRICATE.App.Crafting.Slots.Title')}
       alternativesLabel={localize('FABRICATE.App.Crafting.Io.AlternativesTitle')}
       panel={chooser}
-      onToggle={(slotId) => onOpenSlot?.(slotId)}
+      onToggle={(slotId) => {
+        bandAnnouncement = '';
+        onOpenSlot?.(slotId);
+      }}
       onChoose={(slot, alternative) =>
         onChooseOption?.(slot.slotId, { optionIndex: alternative.optionIndex })}
       data-requirement-rail-slots
     />
 
-    <p class="requirement-rail-live" role="status" aria-live="polite" data-requirement-rail-live>
+    {#each bands as choice (choice.groupId)}
+      {@const band = choiceBandFrames(choice, { artOf: tileArt, locked: readOnly })}
+      <ChoiceBand
+        frames={band.frames}
+        chosenId={band.chosenId}
+        locked={readOnly}
+        label={band.title}
+        hint={readOnly ? '' : localize('FABRICATE.App.Crafting.Band.Hint')}
+        orLabel={localize('FABRICATE.App.Crafting.Band.Or')}
+        onChange={(frameId) => chooseFrame(choice, frameId)}
+        data-requirement-band={choice.groupId}
+      />
+    {/each}
+
+    <p class="visually-hidden" role="status" aria-live="polite" data-requirement-rail-live>
       {liveText}
     </p>
   </section>
@@ -288,11 +413,5 @@
     margin: 0;
     font-size: 12px;
     color: var(--fab-warning-text);
-  }
-
-  .requirement-rail-live {
-    margin: 0;
-    font-size: 11px;
-    color: var(--fab-text-muted);
   }
 </style>

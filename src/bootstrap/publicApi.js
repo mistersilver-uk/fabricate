@@ -6,6 +6,7 @@
 import { InteractableManager } from '../canvas/InteractableManager.js';
 import {
   decideWorldInteractableCleanup,
+  describeCleanupKinds,
   executeWorldInteractableCleanup,
   planHasWork,
 } from '../canvas/regions/interactableCleanup.js';
@@ -21,6 +22,7 @@ import { CraftingRunManager } from '../systems/CraftingRunManager.js';
 import * as CraftingSystemExporter from '../systems/CraftingSystemExporter.js';
 import { CraftingSystemManager } from '../systems/CraftingSystemManager.js';
 import { CurrencyConfigStore } from '../systems/CurrencyConfigStore.js';
+import { buildSystemExport, readExportSources } from '../systems/exportSources.js';
 import { GatheringEngine } from '../systems/GatheringEngine.js';
 import { GatheringEnvironmentStore } from '../systems/GatheringEnvironmentStore.js';
 import { GatheringGateAndCheckEvaluator } from '../systems/GatheringGateAndCheckEvaluator.js';
@@ -45,6 +47,8 @@ import { publishedComponentSeam } from '../ui/publishedComponentSeam.js';
 import { openDeferredAppRethrowing } from '../utils/deferredEntryNotice.js';
 
 import { deprecate } from './gatheringRuntime.js';
+import { publicationsApi } from './publications.js';
+import { buildWorldEntityIndex } from './worldEntityIndex.js';
 
 const COMPANION_MIGRATION_DOCS =
   'https://mistersilver-uk.github.io/fabricate/api/#companion-contract';
@@ -60,6 +64,7 @@ function buildGatheringNamespace(fabricate) {
     getRealmStore: () => fabricate.getGatheringRealmStore(),
     getLocationService: () => fabricate.getGatheringLocationService(),
     getLocationForActor: (options) => fabricate.getGatheringLocationForActor(options),
+    getPartyCurrentRealms: (options) => fabricate.getGatheringPartyCurrentRealms(options),
     setPartyRealmOverride: (options) => fabricate.setGatheringPartyRealmOverride(options),
     clearPartyRealmOverride: (options) => fabricate.clearGatheringPartyRealmOverride(options),
     revealRealmForActor: (options) => fabricate.revealGatheringRealmForActor(options),
@@ -129,6 +134,8 @@ function buildApiClasses(io) {
     CompendiumImporter,
     CraftingSystemExporter,
     HOOKS: FABRICATE_HOOKS,
+    // A page-session singleton, outside `companion`, so the `ready` rebind keeps its registry.
+    publications: publicationsApi,
     // The named, versioned contract for behavioural consumption.
     companion: COMPANION_CONTRACT,
   };
@@ -155,34 +162,18 @@ function buildExportSystem(fabricate) {
     if (!systemManager || !recipeManager) throw new Error('Fabricate not initialized');
     const system = systemManager.getSystem(systemId);
     if (!system) throw new Error(`System "${systemId}" not found`);
-    const recipes = recipeManager.getRecipes({ craftingSystemId: systemId }).map((r) => r.toJSON());
     const version = game.modules?.get('fabricate')?.version || '0.0.0';
-    // Like `adminStore.exportSystem`, the full environments and `gatheringConfig`, which the
-    // exporter slices; without them the export is lossy against the import.
-    const gatheringEnvironments = fabricate.gatheringEnvironmentStore?.list?.() ?? [];
-    const gatheringConfig = getSetting(SETTING_KEYS.GATHERING_CONFIG) || {};
-    // The world slices: the system holds no copy, so an omitted
-    // slice lands its costs, realms, gates or modifiers unresolvable, and an omitted scope slice
-    // exports an empty roster, defaults and membership.
-    const currencyConfig = fabricate.currencyConfigStore?.get?.() ?? {};
-    const travelConfig = fabricate.gatheringRealmStore?.get?.() ?? {};
-    const characterLibraries = fabricate.characterLibrariesStore?.get?.() ?? {};
-    const componentScope = fabricate.getComponentScopeStore?.()?.get?.() ?? {};
-    const essenceScope = fabricate.getEssenceScopeStore?.()?.get?.() ?? {};
-    const toolScope = fabricate.getToolScopeStore?.()?.get?.() ?? {};
-    return CraftingSystemExporter.buildExportPayload(
-      system,
-      recipes,
-      version,
-      gatheringEnvironments,
-      gatheringConfig,
-      currencyConfig,
-      travelConfig,
-      characterLibraries,
-      componentScope,
-      essenceScope,
-      toolScope
-    );
+    const sources = readExportSources({
+      environments: fabricate.gatheringEnvironmentStore,
+      gatheringConfig: getSetting(SETTING_KEYS.GATHERING_CONFIG),
+      currency: fabricate.currencyConfigStore,
+      realms: fabricate.gatheringRealmStore,
+      characterLibraries: fabricate.characterLibrariesStore,
+      componentScope: fabricate.getComponentScopeStore?.(),
+      essenceScope: fabricate.getEssenceScopeStore?.(),
+      toolScope: fabricate.getToolScopeStore?.(),
+    });
+    return buildSystemExport(system, { recipeManager, version, sources }).payload;
   };
 }
 
@@ -231,18 +222,6 @@ export function bindFabricateGlobal(fabricate, io) {
   game.fabricate.cleanupInteractables = () => runInteractableWorldCleanup();
 }
 
-/**
- * The destination roster a copy-mode import matches source references against. An
- * absent store answers empty, so everything mints, which is correct for an unmigrated world.
- */
-function buildWorldEntityIndex(fabricate) {
-  return {
-    components: fabricate?.getComponentScopeStore?.()?.listEntities?.() ?? [],
-    essences: fabricate?.getEssenceScopeStore?.()?.listEntities?.() ?? [],
-    tools: fabricate?.getToolScopeStore?.()?.listEntities?.() ?? [],
-  };
-}
-
 /** The GM-invocable uninstall-safe interactable cleanup edge: no-throw, `null` when it did not run. */
 async function runInteractableWorldCleanup() {
   const t = (key, fallback, data = null) => {
@@ -287,7 +266,9 @@ async function runInteractableWorldCleanup() {
         markers: summary.visualsDeleted,
         scenes: summary.scenesTouched,
       }
-    )}</p>`,
+    )}</p>${describeCleanupKinds(summary.kinds, (key, data) =>
+      t(key, `${data.count} ${data.label}`, data)
+    )}`,
     yes: { label: t('FABRICATE.Canvas.Cleanup.Confirm', 'Remove them') },
     no: { label: t('FABRICATE.Canvas.Cleanup.Cancel', 'Cancel') },
   });

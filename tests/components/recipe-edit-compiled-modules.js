@@ -63,6 +63,10 @@ export const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte',
+  // The "What players see" controls on a line, their dialog and the modal chrome it draws.
+  'src/ui/svelte/apps/manager/recipe/DisclosureControls.svelte',
+  'src/ui/svelte/apps/manager/recipe/DisclosureDialog.svelte',
+  'src/ui/svelte/components/Modal.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeEditorTabs.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeOverviewTab.svelte',
@@ -89,8 +93,7 @@ export const RECIPE_COMPILED = [
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
   'src/ui/svelte/components/Stepper.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
+  'src/ui/svelte/components/DurationField.svelte',
   // The product's one ordered list and the row disclosure it renders: the step
   // accordion, the progressive result stage list and its complication band are all built on it.
   'src/ui/svelte/components/SortableList.svelte',

@@ -37,6 +37,8 @@ const SHARED = {
     ...CHECK_EVIDENCE_RAW_MODULES,
     'src/ui/svelte/util/craftingArtResolution.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
   ],
   rootClass: 'fabricate fabricate-app',
 };
@@ -49,6 +51,7 @@ const RESULT_BOX = 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte';
 const CHIP = 'src/ui/svelte/components/Chip.svelte';
 const CHIP_FRAME = 'src/ui/svelte/components/ChipFrame.svelte';
 const AWARD_PILL = 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte';
+const DETAILS_BUTTON = 'src/ui/svelte/components/DetailsButton.svelte';
 const SALVAGE_SUMMARY = 'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte';
 const CHECK_CARD = 'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte';
 const EVIDENCE_KEY = 'FABRICATE.Check.Evidence';
@@ -171,6 +174,7 @@ describe('RollResultBox evidence rows', () => {
       CHIP,
       CHIP_FRAME,
       AWARD_PILL,
+      DETAILS_BUTTON,
       RESULT_BOX,
     ],
     componentPath: RESULT_BOX,
@@ -498,6 +502,7 @@ describe('SalvageRollSummary evidence rows', () => {
       CHIP,
       CHIP_FRAME,
       AWARD_PILL,
+      DETAILS_BUTTON,
       SALVAGE_SUMMARY,
     ],
     componentPath: SALVAGE_SUMMARY,

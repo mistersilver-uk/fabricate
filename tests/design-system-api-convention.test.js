@@ -168,12 +168,6 @@ const EXCEPTIONS = Object.freeze([
     reason: 'a function returning one row’s attributes, where `<part>Props` names a fixed object',
   },
   {
-    component: 'DataTable',
-    name: 'rowData',
-    fault: suffixed('Data'),
-    reason: 'a function returning one row’s attributes, where `<part>Props` names a fixed object',
-  },
-  {
     component: 'PickerRowNameField',
     name: 'describedBy',
     fault: 'is a retired spelling',
@@ -202,6 +196,12 @@ const EXCEPTIONS = Object.freeze([
     name: REST,
     fault: NO_CLASS,
     reason: 'takes no `class` by design: layout stays on the caller’s wrapper, rest is for a hook',
+  },
+  {
+    component: 'KickerHeading',
+    name: REST,
+    fault: NO_CLASS,
+    reason: 'takes no `class`, as the Kicker it heads: layout stays on the caller, rest is a hook',
   },
   {
     component: 'StatBox',

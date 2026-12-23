@@ -923,7 +923,7 @@ test('manager icon buttons normalize host button defaults and keep pointer targe
   );
   const primaryIconBlock = blockFor('.fabricate-icon-button.fabricate-icon-button.is-primary');
   const primaryIconHoverBlock = blockFor(
-    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover'
+    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover'
   );
   const iconBlocks = Array.from(
     css.matchAll(/\.fabricate-icon-button\.fabricate-icon-button\s*\{[\s\S]*?\}/g)

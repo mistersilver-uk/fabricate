@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 
+import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   MARKS_AND_NOTICES_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -21,20 +23,30 @@ const harness = createMountedComponentHarness({
     'src/utils/scalars.js',
     'src/ui/svelte/util/systemDisambiguation.js',
     'src/ui/svelte/components/stepperLabels.js',
+    ...LOCALIZE_OR_RAW_MODULES,
+    'src/ui/svelte/apps/interactables/kindStatusCopy.js',
   ],
   compiledModules: [
     ...SELECT_COMPILED_MODULES,
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/Stepper.svelte',
+    'src/ui/svelte/apps/InteractableConfigKind.svelte',
     'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   rootClass: 'fabricate-interactable-config-app',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 
 test('a summary that cannot be loaded renders a danger notice titled by the unavailable key', async () => {
   const root = await harness.mount({ services: { summarize: () => null } });
@@ -49,8 +61,8 @@ test('a summary that cannot be loaded renders a danger notice titled by the unav
   assert.equal(notice.getAttribute('role'), 'status', 'the notice announces politely');
   assert.equal(
     notice.querySelector('.fab-notice-title')?.textContent.trim(),
-    'This interactable could not be loaded.',
-    "the title is the unavailable key's sentence (its English fallback, untranslated here)"
+    rendered('FABRICATE.Canvas.Interactable.Config.Unavailable'),
+    'the title is the unavailable key'
   );
   assert.ok(!root.querySelector('.manager-empty'), 'a failed load is not drawn as an empty');
   assert.ok(!root.querySelector('.fab-ic-header'), 'nothing of the loaded panel renders');

@@ -6,6 +6,10 @@
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
 <script>
+  import {
+    isGatheringRunMode,
+    isGatheringTaskMode,
+  } from '../../../../systems/gatheringTaskModes.js';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -67,11 +71,10 @@
     onRemoveToolReference = () => {},
   } = $props();
 
-  const KNOWN_RESOLUTION_MODES = new Set(['straight', 'd100', 'routed', 'progressive']);
   const taskResolutionMode = $derived(
-    KNOWN_RESOLUTION_MODES.has(resolutionMode)
+    isGatheringRunMode(resolutionMode)
       ? resolutionMode
-      : KNOWN_RESOLUTION_MODES.has(task?.resolutionMode)
+      : isGatheringTaskMode(task?.resolutionMode)
         ? task.resolutionMode
         : 'd100'
   );

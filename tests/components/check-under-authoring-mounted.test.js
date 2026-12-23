@@ -12,6 +12,22 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import {
+  BASE_HALF,
+  CRAFT_EXPRESSION,
+  IDRIN,
+  KEPT_FIELDS,
+  SERA,
+  bandList,
+  choose,
+  evaluation,
+  mountControlled,
+  readingOf,
+  statusOf,
+  attributeFields,
+  typeFormatted,
+} from '../helpers/checkUnderAuthoring.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -39,38 +55,6 @@ const progressiveHarness = createMountedComponentHarness({
   rawModules: CHECK_EDITOR_RAW_MODULES,
   compiledModules: CHECK_EDITOR_COMPILED_MODULES,
   componentPath: 'src/ui/svelte/apps/manager/checks/ProgressiveCraftingCheckEditor.svelte',
-});
-
-const IDRIN = Object.freeze({ name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } });
-const SERA = Object.freeze({ name: 'Sera', rollData: { skills: { craft: { value: 40 } } } });
-
-/** The Difficulty card's character-value fields, and what the expression field draws in them. */
-const attributeFields = (root) => root.querySelector('[data-check-attribute-fields]');
-const readingOf = (root) => attributeFields(root).querySelector('[data-expr-input-reading]');
-const statusOf = (root) => attributeFields(root).querySelector('[data-expr-input-status]');
-
-const evaluation = (overrides = {}, target = {}) =>
-  normalizeCheckEvaluation({
-    product: 'sum',
-    direction: 'under',
-    ...overrides,
-    target: {
-      source: 'attribute',
-      expression: '@skills.craft.value',
-      adjustmentKind: 'multiply',
-      baseAdjustment: null,
-      ...target,
-    },
-  });
-
-/** A record whose base adjustment is set, so a switch that resets it is visible. */
-const BASE_HALF = evaluation({}, { baseAdjustment: 0.5 });
-
-/** Fields a switch could reset, each held off its default so a reset is visible. */
-const KEPT_FIELDS = Object.freeze({
-  thresholdMode: 'exceed',
-  dcMode: 'dynamic',
-  macroUuid: 'Macro.keep',
 });
 
 /** Every inactive field is populated, so a switch that clears one is visible in the round trip. */
@@ -102,52 +86,47 @@ function routedCheck(evaluationRecord = evaluation()) {
   };
 }
 
-/** A controlled mount: every emission is fed back as the next `value`, as the route model does. */
-async function mountControlled(harness, value, props = {}) {
-  const state = { value, emitted: [] };
-  const root = await harness.mount({
-    value,
-    section: '',
-    ...props,
-    onChange: (next) => {
-      state.value = next;
-      state.emitted.push(next);
-    },
+/** Set a harness up with keyed copy, installed after setup (setup replaces `game.i18n`). */
+function useKeyedHarness(harness) {
+  let restore;
+  before(async () => {
+    await harness.setup();
+    restore = installKeyedI18n({ fillSlots: true });
   });
-  state.root = root;
-  state.act = async (fn) => {
-    fn(root);
-    await harness.setProps({ value: state.value });
-  };
-  return state;
+  after(() => {
+    restore?.();
+    harness.teardown();
+  });
 }
 
-function choose(root, attr, value) {
-  const radio = root.querySelector(`[${attr}="${value}"] input[type="radio"]`);
-  assert.ok(radio, `a radio exists for ${attr}="${value}"`);
-  radio.checked = true;
-  radio.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-}
+const EV = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+const ev = (key, data = {}) => rendered(`${EV}.${key}`, data);
+const bandLine = (label, value) => rendered('FABRICATE.Common.RangeBar.DescribedLine', { label, value });
+const orUnder = (value) => ev('RangeOrUnder', { value: String(value) });
+const orOver = (value) => ev('RangeOrOver', { value: String(value) });
+const span = (from, to) => ev('RangeBetween', { from: String(from), to: String(to) });
+const scaleUnder = (target, source = '', cmp = ev('CmpMeet')) =>
+  ev(source ? 'ScaleUnderSourced' : 'ScaleUnder', { target: String(target), source, cmp });
+const CRAFT = IDRIN.rollData.skills.craft.value;
+const IDRIN_55 = ev('ScaleSourceValue', {
+  actor: IDRIN.name,
+  expression: CRAFT_EXPRESSION,
+  value: String(CRAFT),
+});
+/** The Preview-as tier and its adjustment, as the scale sentence writes it. */
+const HARD_WORK = routedCheck().tiers[0];
+const HARD_ADJUSTMENT = `−${Math.abs(HARD_WORK.adjustment)}`;
+const SIMPLE_TIER = { id: 't', name: 'Hard', dc: 9, adjustment: -2 };
 
-/** Type into a formatted Stepper and commit with Enter, as a GM does. */
-function typeFormatted(input, text) {
-  assert.ok(input, 'the formatted input exists');
-  input.value = text;
-  input.dispatchEvent(
-    new globalThis.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-  );
-}
-
-function bandList(root, strip) {
-  const group = root.querySelector(`[${strip}] [aria-describedby]`);
-  assert.ok(group, 'the read-only strip is described by its band list');
-  const list = root.querySelector(`#${group.getAttribute('aria-describedby')}`);
-  return [...list.querySelectorAll('li')].map((item) => item.textContent.trim());
-}
+const CRAFTING = 'FABRICATE.Admin.Manager.Checks.Crafting';
+const PASS = rendered(`${CRAFTING}.OutcomeSuccess`);
+const FAIL = rendered(`${CRAFTING}.OutcomeFailure`);
+const PRESET = 'FABRICATE.Admin.Manager.Checks.Breakage';
+const SUBJECT = ev('RefusalSubject');
+const refusal = (key) => rendered(`FABRICATE.Check.TargetRefusal.${key}`, { label: SUBJECT });
 
 describe('the routed editor authors an under check losslessly', () => {
-  before(() => routedHarness.setup());
-  after(() => routedHarness.teardown());
+  useKeyedHarness(routedHarness);
   afterEach(() => routedHarness.remount());
 
   const mount = (value = routedCheck(), props = {}) =>
@@ -194,18 +173,21 @@ describe('the routed editor authors an under check losslessly', () => {
     const state = await mount();
     const label = (value) =>
       state.root.querySelector(`[data-threshold-mode-option="${value}"]`).textContent.trim();
-    assert.deepEqual([label('meet'), label('exceed')], ['At or under', 'Strictly under']);
+    assert.deepEqual(
+      [label('meet'), label('exceed')],
+      [ev('ComparisonUnderMeet'), ev('ComparisonUnderExceed')]
+    );
     await state.act((root) => choose(root, 'data-threshold-mode-option', 'exceed'));
     assert.equal(state.value.thresholdMode, 'exceed');
     assert.equal(
       state.root.querySelector('[data-check-formula-comparison]').textContent.trim(),
-      'under',
+      ev('CmpExceed'),
       'a strict comparison is the plain word, never "strictly"'
     );
-    assert.equal(bandList(state.root, 'data-outcome-band-strip')[0], 'Extreme: 10 or under');
-    assert.match(
-      state.root.querySelector('[data-outcome-band-scale]').textContent,
-      /a total under 55 succeeds\.$/
+    assert.equal(bandList(state.root, 'data-outcome-band-strip')[0], bandLine('Extreme', orUnder(10)));
+    assert.equal(
+      state.root.querySelector('[data-outcome-band-scale]').textContent.trim(),
+      scaleUnder(CRAFT, IDRIN_55, ev('CmpExceed'))
     );
   });
 
@@ -216,34 +198,42 @@ describe('the routed editor authors an under check losslessly', () => {
     await routedHarness.setProps({ value: state.value });
     assert.equal(
       state.root.querySelector('[data-outcome-band-scale]').textContent.trim(),
-      'Target 53 (Idrin @skills.craft.value 55, Hard work −2). Success sits at the low end: a total at or under 53 succeeds.'
+      scaleUnder(CRAFT + HARD_WORK.adjustment, `${IDRIN_55}, ${HARD_WORK.name} ${HARD_ADJUSTMENT}`)
     );
   });
 
   it('adds the previewed modifiers after the multiply, as the runtime routes them', async () => {
     const state = await mount(routedCheck(), { previewModifierTotal: 6 });
     assert.deepEqual(bandList(state.root, 'data-outcome-band-strip'), [
-      'Extreme: 17 or under',
-      'Hard: 18–33',
-      'Regular: 34–61',
-      'Otherwise: 62 or over',
+      bandLine('Extreme', orUnder(17)),
+      bandLine('Hard', span(18, 33)),
+      bandLine('Regular', span(34, 61)),
+      bandLine('Otherwise', orOver(62)),
     ]);
-    assert.match(
-      state.root.querySelector('[data-outcome-band-scale]').textContent,
-      /^Target 61 \(Idrin @skills\.craft\.value 55, modifiers \+6\)\./
+    assert.equal(
+      state.root.querySelector('[data-outcome-band-scale]').textContent.trim(),
+      scaleUnder(61, `${IDRIN_55}, ${ev('ScaleSourceModifiers', { total: '+6' })}`)
     );
+
+    // A fixed target reads no character, so the modifiers are all the source it can name.
+    routedHarness.remount();
+    const fixed = await mount(routedCheck(evaluation({}, { source: 'fixed' })), {
+      previewModifierTotal: 6,
+    });
+    const part = ev('ScaleSourceModifiers', { total: '+6' });
+    const includes = ev('ScaleSourceIncludes', { part });
+    const scale = fixed.root.querySelector('[data-outcome-band-scale]').textContent.trim();
+    assert.equal(scale, scaleUnder(routedCheck().dc + 6, includes));
   });
 
   it("states the under rule, naming the previewed tier's adjustment when it has one", async () => {
     const underAdd = evaluation({}, { adjustmentKind: 'add' });
-    const raw =
-      'The dice are compared raw. Every modifier that applies raises the target instead of being added to the roll';
     const rule = (root) => root.querySelector('[data-check-formula-rule]').textContent.trim();
     const state = await mount(routedCheck(underAdd));
-    assert.equal(rule(state.root), `${raw}.`);
+    assert.equal(rule(state.root), ev('UnderRule'));
     chooseSelectOption(state.root, '[data-preview-against-select]', 't-hard');
     await routedHarness.setProps({ value: state.value });
-    assert.equal(rule(state.root), `${raw}; the Hard work adjustment (−2) is applied first.`);
+    assert.equal(rule(state.root), ev('UnderRuleWithTier', { tier: HARD_WORK.name, adjustment: HARD_ADJUSTMENT }));
 
     routedHarness.remount();
     const unnamed = routedCheck(underAdd);
@@ -251,7 +241,7 @@ describe('the routed editor authors an under check losslessly', () => {
     const second = await mount(unnamed);
     chooseSelectOption(second.root, '[data-preview-against-select]', 't-hard');
     await routedHarness.setProps({ value: second.value });
-    assert.equal(rule(second.root), `${raw}; the tier's adjustment (−2) is applied first.`);
+    assert.equal(rule(second.root), ev('UnderRuleWithUnnamedTier', { adjustment: HARD_ADJUSTMENT }));
   });
 
   it('types a signed benefit offset into an outcome row', async () => {
@@ -290,11 +280,11 @@ describe('the routed editor authors an under check losslessly', () => {
     const described = () => field().getAttribute('aria-describedby').split(' ');
     const hint = state.root.querySelector('[data-check-target-expression-hint]');
     assert.ok(hint?.id, 'the syntax hint exists');
-    assert.equal(field().getAttribute('aria-label'), 'Character value', 'the field is named');
+    assert.equal(field().getAttribute('aria-label'), ev('SourceAttribute'), 'the field is named');
 
     const resolved = readingOf(state.root);
     assert.equal(resolved.dataset.exprInputReading, 'resolved');
-    assert.equal(resolved.textContent, '= 55');
+    assert.equal(resolved.textContent, `= ${CRAFT}`);
     assert.ok(
       !state.root.querySelector('[data-check-target-resolution]'),
       'a resolved value draws no line, so nothing names the actor beside it'
@@ -309,12 +299,12 @@ describe('the routed editor authors an under check losslessly', () => {
     assert.equal(state.value.evaluation.target.expression, '@skills.lore.value');
     const unresolved = readingOf(state.root);
     assert.equal(unresolved.dataset.exprInputReading, 'unresolved');
-    assert.equal(unresolved.textContent, 'Unresolved');
+    assert.equal(unresolved.textContent, ev('ReadingUnresolved'));
     const line = state.root.querySelector('[data-check-target-resolution]');
     assert.equal(line.dataset.checkTargetResolution, 'unresolved');
     assert.equal(
       line.textContent.trim(),
-      'Idrin has no value at @skills.lore.value. The check cannot resolve for them.'
+      ev('ValueUnresolved', { actor: IDRIN.name, path: '@skills.lore.value' })
     );
     assert.ok(
       !attributeFields(state.root).querySelector('[aria-live]'),
@@ -375,14 +365,17 @@ describe('the routed editor authors an under check losslessly', () => {
 
   it('states each refusal the character value meets in its own words', async () => {
     const cases = [
-      ['@skills.craft.value + @skills.nope.mod', 'Idrin has no value at @skills.nope.mod.'],
-      ['1d4 + 10', 'This check cannot roll: its target formula rolls dice'],
+      [
+        '@skills.craft.value + @skills.nope.mod',
+        ev('ValueUnresolved', { actor: IDRIN.name, path: '@skills.nope.mod' }),
+      ],
+      ['1d4 + 10', refusal('Dice')],
     ];
     for (const [expression, opening] of cases) {
       routedHarness.remount();
       const state = await mount(routedCheck(evaluation({}, { expression })));
       const line = state.root.querySelector('[data-check-target-resolution]');
-      assert.ok(line.textContent.trim().startsWith(opening), line.textContent);
+      assert.equal(line.textContent.trim(), opening);
     }
   });
 
@@ -393,11 +386,10 @@ describe('the routed editor authors an under check losslessly', () => {
     const inset = [
       ...state.root.querySelector('.manager-checks-formula-expression').children,
     ].map((node) => node.textContent.trim());
-    assert.deepEqual(inset, ['1d100', 'at or under', 'Character value', '+', 'Rune lore']);
+    assert.deepEqual(inset, ['1d100', ev('CmpMeet'), ev('SourceAttribute'), '+', 'Rune lore']);
     assert.ok(!state.root.querySelector('[data-check-target-resolution]'));
-    assert.match(
-      state.root.querySelector('[data-outcome-bands]').textContent,
-      /This check cannot roll: no target formula is set\./
+    assert.ok(
+      state.root.querySelector('[data-outcome-bands]').textContent.includes(refusal('ExpressionMissing'))
     );
   });
 
@@ -427,7 +419,7 @@ describe('the routed editor authors an under check losslessly', () => {
         legend.textContent.trim()
       );
     const state = await mount();
-    assert.deepEqual(legends(state.root), ['What the roll is measured against', 'How the adjustment is set']);
+    assert.deepEqual(legends(state.root), [ev('SourceTitle'), ev('AdjustmentSourceTitle')]);
     assert.ok(
       [...state.root.querySelectorAll('[data-check-difficulty-card] fieldset')].every((group) =>
         group.classList.contains('is-legend-visible')
@@ -435,7 +427,7 @@ describe('the routed editor authors an under check losslessly', () => {
       'both names are on screen'
     );
     await state.act((root) => choose(root, 'data-check-target-source-option', 'fixed'));
-    assert.deepEqual(legends(state.root), ['What the roll is measured against', 'How the number is set']);
+    assert.deepEqual(legends(state.root), [ev('SourceTitle'), ev('NumberSourceTitle')]);
   });
 
   it('types a base adjustment through its label', async () => {
@@ -470,7 +462,7 @@ describe('the routed editor authors an under check losslessly', () => {
     const state = await mount();
     const input = (id) => state.root.querySelector(`[data-outcome-row="${id}"] [data-outcome-adjustment]`);
     assert.equal(input('extreme').value, '×⅕');
-    assert.equal(input('other').value, 'Otherwise');
+    assert.equal(input('other').value, ev('Otherwise'));
     assert.ok(!input('other').hasAttribute('aria-valuenow'));
     await state.act(() =>
       state.root.querySelector('[data-outcome-row="hard"] [data-stepper-decrement]').click()
@@ -489,7 +481,7 @@ describe('the routed editor authors an under check losslessly', () => {
   it('takes a typed Otherwise as the null endpoint', async () => {
     const state = await mount();
     await state.act((root) =>
-      typeFormatted(root.querySelector('[data-outcome-row="hard"] [data-outcome-adjustment]'), 'Otherwise')
+      typeFormatted(root.querySelector('[data-outcome-row="hard"] [data-outcome-adjustment]'), ev('Otherwise'))
     );
     assert.equal(state.value.relativeOutcomes[1].adjustment, null);
   });
@@ -503,13 +495,11 @@ describe('the routed editor authors an under check losslessly', () => {
     const state = await mount(allOtherwise);
     assert.equal(
       state.root.querySelector('[data-outcome-head] .is-threshold').textContent.trim(),
-      'Adjustment'
+      ev('Adjustment')
     );
-    assert.match(
-      state.root.querySelector('[data-outcome-bands]').textContent,
-      /Give every tier but one a multiplier to draw the bands; the tier without one is Otherwise\./
-    );
-    assert.doesNotMatch(state.root.querySelector('[data-outcome-bands]').textContent, /gap or overlap/);
+    const bands = state.root.querySelector('[data-outcome-bands]').textContent;
+    assert.ok(bands.includes(ev('BandsMultiplyFallback')), 'the ladder is explained');
+    assert.ok(!mentions(bands, `${CRAFTING}.BandsFallback`), 'and not as a gap or overlap');
   });
 
   it('offers the situational bonus and writes the offer', async () => {
@@ -519,9 +509,8 @@ describe('the routed editor authors an under check losslessly', () => {
     await state.act(() => toggle().click());
     assert.equal(state.value.offerSituationalBonus, false);
     assert.equal(toggle().getAttribute('aria-pressed'), 'false');
-    assert.match(
-      state.root.querySelector('[data-check-prompt-options]').textContent,
-      /The prompt shows no bonus field\./
+    assert.ok(
+      state.root.querySelector('[data-check-prompt-options]').textContent.includes(ev('OfferBonusOff'))
     );
     assert.deepEqual(state.value.evaluation, routedCheck().evaluation, 'the offer is its own field');
   });
@@ -531,24 +520,24 @@ describe('the routed editor authors an under check losslessly', () => {
     const strip = state.root.querySelector('[data-outcome-band-strip]');
     assert.ok(!strip.querySelector('[role="slider"]'), 'no handle on a read-only strip');
     assert.deepEqual(bandList(state.root, 'data-outcome-band-strip'), [
-      'Extreme: 11 or under',
-      'Hard: 12–27',
-      'Regular: 28–55',
-      'Otherwise: 56 or over',
+      bandLine('Extreme', orUnder(11)),
+      bandLine('Hard', span(12, 27)),
+      bandLine('Regular', span(28, 55)),
+      bandLine('Otherwise', orOver(56)),
     ]);
     assert.ok(!state.root.querySelector('[data-outcome-band-strip-hint]'), 'no drag hint');
     const scale = state.root.querySelector('[data-outcome-band-scale]');
     assert.equal(
       scale.textContent.trim(),
-      'Target 55 (Idrin @skills.craft.value 55). Success sits at the low end: a total at or under 55 succeeds.'
+      scaleUnder(CRAFT, IDRIN_55)
     );
     assert.ok(scale.classList.contains('manager-checks-card-description'), 'the card leads with it');
-    assert.doesNotMatch(state.root.querySelector('[data-outcome-bands]').textContent, /Transition points/);
+    assert.ok(!mentions(state.root.querySelector('[data-outcome-bands]').textContent, `${CRAFTING}.BandsLead`));
   });
 
   it('charts nothing for a character value with no Preview-as actor', async () => {
     const state = await mount(routedCheck(), { previewCharacter: null });
-    assert.match(state.root.querySelector('[data-outcome-bands]').textContent, /Choose a character/);
+    assert.ok(state.root.querySelector('[data-outcome-bands]').textContent.includes(ev('BandsNeedActor')));
     assert.ok(!state.root.querySelector('[data-outcome-band-scale]'));
     assert.equal(
       state.root.querySelector('[data-check-target-resolution]').dataset.checkTargetResolution,
@@ -566,22 +555,19 @@ describe('the routed editor authors an under check losslessly', () => {
     });
     assert.ok(Math.abs(state.value.relativeOutcomes[1].adjustment - 1 / 3) < 1e-9);
     assert.deepEqual(bandList(state.root, 'data-outcome-band-strip').slice(0, 2), [
-      'Extreme: 11 or under',
-      'Hard: 12–18',
+      bandLine('Extreme', orUnder(11)),
+      bandLine('Hard', span(12, 18)),
     ]);
   });
 
   it('chooses a macro-adjusted target and keeps the linked macro', async () => {
     const state = await mount({ ...routedCheck(), macroUuid: 'Macro.adjust' });
     const option = state.root.querySelector('[data-dc-mode-option="dynamic"]');
-    assert.match(option.textContent, /returns the one to roll under/);
+    assert.ok(option.textContent.includes(ev('AdjustmentDynamicUnderDesc')));
     await state.act((root) => choose(root, 'data-dc-mode-option', 'dynamic'));
     assert.equal(state.value.dcMode, 'dynamic');
     assert.equal(state.value.macroUuid, 'Macro.adjust');
-    assert.match(
-      state.root.querySelector('[data-dynamic-dc]').textContent,
-      /target already computed from the character value, and must return the target to roll under/
-    );
+    assert.ok(state.root.querySelector('[data-dynamic-dc]').textContent.includes(ev('MacroHintUnder')));
   });
 
   it('adds a recipe tier that asks for its adjustment and keeps an off-list multiplier exact', async () => {
@@ -602,16 +588,19 @@ describe('the routed editor authors an under check losslessly', () => {
       state.root
         .querySelector('[data-outcome-row="extreme"] [data-outcome-dc]')
         .getAttribute('aria-label'),
-      'Benefit ±'
+      ev('OutcomeBenefit')
     );
     assert.equal(
       state.root.querySelector('[data-outcome-head] .is-threshold').textContent.trim(),
-      'Benefit ±',
+      ev('OutcomeBenefit'),
       'the column is named on screen'
     );
-    assert.match(
-      state.root.querySelector('[data-outcome-band-scale]').textContent,
-      /^Target 50 \(Idrin @skills\.craft\.value 55, base −5\)\. Success sits at the high end: a total of 50 or more succeeds\.$/
+    assert.equal(
+      state.root.querySelector('[data-outcome-band-scale]').textContent.trim(),
+      ev('ScaleOverMeetSourced', {
+        target: '50',
+        source: `${IDRIN_55}, ${ev('ScaleSourceBase', { adjustment: '−5' })}`,
+      })
     );
     assert.ok(!state.root.querySelector('[data-outcome-band-strip] [role="slider"]'));
   });
@@ -621,8 +610,8 @@ describe('the routed editor authors an under check losslessly', () => {
     assert.ok(state.root.querySelector('[data-outcome-row="f1"] [data-outcome-start]'));
     assert.ok(!state.root.querySelector('[data-outcome-band-strip] [role="slider"]'));
     assert.deepEqual(bandList(state.root, 'data-outcome-band-strip'), [
-      'Low: 50 or under',
-      'High: 51 or over',
+      bandLine('Low', orUnder(50)),
+      bandLine('High', orOver(51)),
     ]);
   });
 
@@ -650,7 +639,7 @@ describe('the routed editor authors an under check losslessly', () => {
     assert.ok(!root.querySelector('[data-check-formula-target]'));
     assert.equal(
       root.querySelector('[data-outcome-row="extreme"] [data-outcome-dc]').getAttribute('aria-label'),
-      'DC ±'
+      rendered(`${CRAFTING}.OutcomeDc`)
     );
     assert.equal(
       root.querySelector('.manager-checks-formula-join').textContent.trim(),
@@ -667,7 +656,10 @@ describe('the routed editor authors an under check losslessly', () => {
     assert.ok(!state.root.querySelector('[data-outcome-band-strip] [role="slider"]'), 'no handles');
     // A count's rows edit Extra successes, never the kept target's multiplier.
     const extra = state.root.querySelector('[data-outcome-row="extreme"] [data-outcome-dc]');
-    assert.equal(extra.getAttribute('aria-label'), 'Extra successes');
+    assert.equal(
+      extra.getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.Checks.Count.Bands.ExtraSuccesses')
+    );
     assert.ok(!state.root.querySelector('[data-outcome-row="extreme"] [data-outcome-adjustment]'));
     await state.act((root) => choose(root, 'data-check-direction-option', 'over'));
     assert.equal(state.value.evaluation.product, 'count', 'writes keep the authored product');
@@ -685,10 +677,10 @@ describe('the routed editor authors an under check losslessly', () => {
     assert.ok(!state.root.querySelector('[data-check-formula-target]'), 'no target chip');
     assert.ok(!state.root.querySelector('[data-check-formula-comparison]'));
     assert.deepEqual(bandList(state.root, 'data-outcome-band-strip'), [
-      'Low: 50 or under',
-      'High: 51 or over',
+      bandLine('Low', orUnder(50)),
+      bandLine('High', orOver(51)),
     ]);
-    assert.doesNotMatch(state.root.querySelector('[data-outcome-bands]').textContent, /Choose a character/);
+    assert.ok(!mentions(state.root.querySelector('[data-outcome-bands]').textContent, `${EV}.BandsNeedActor`));
 
     routedHarness.remount();
     const read = await mount({ ...routedCheck(), type: 'fixed' }, { resolutionMode: 'routedByCheck' });
@@ -697,8 +689,7 @@ describe('the routed editor authors an under check losslessly', () => {
 });
 
 describe('the simple editor draws an under target read-only', () => {
-  before(() => simpleHarness.setup());
-  after(() => simpleHarness.teardown());
+  useKeyedHarness(simpleHarness);
   afterEach(() => simpleHarness.remount());
 
   const simple = (evaluationRecord) => ({
@@ -717,8 +708,15 @@ describe('the simple editor draws an under target read-only', () => {
     const labels = [...state.root.querySelectorAll('[data-rule-row-preset]')].map((button) =>
       button.textContent.trim()
     );
-    assert.match(labels[0], /^Natural 1 on 1d20 → /, 'the editor passes its evaluation down');
-    assert.match(labels[1], /^Natural 20 on 1d20 → /);
+    const effect = (name) => rendered(`${PRESET}.PresetEffect${name}`);
+    assert.deepEqual(
+      labels,
+      [
+        rendered(`${PRESET}.PresetHigh`, { die: '1d20', face: '1', effect: effect('Success') }),
+        rendered(`${PRESET}.PresetLow`, { die: '1d20', face: '20', effect: effect('Failure') }),
+      ],
+      'the editor passes its evaluation down'
+    );
   });
 
   it('pictures an inclusive fixed under target and states it', async () => {
@@ -726,15 +724,18 @@ describe('the simple editor draws an under target read-only', () => {
     const state = await mountControlled(simpleHarness, simple(underFixed));
     assert.ok(!state.root.querySelector('[data-simple-band-strip] [role="slider"]'));
     assert.deepEqual(bandList(state.root, 'data-simple-band-strip'), [
-      'Success: 12 or under',
-      'Failure: 13 or over',
+      bandLine(PASS, orUnder(12)),
+      bandLine(FAIL, orOver(13)),
     ]);
     assert.ok(!state.root.querySelector('[data-simple-band-strip-hint]'));
     assert.equal(
       state.root.querySelector('[data-simple-band-scale]').textContent.trim(),
-      'Target 12. Success sits at the low end: a total at or under 12 succeeds.'
+      scaleUnder(12)
     );
-    assert.equal(state.root.querySelector('[data-check-formula-target]').textContent.trim(), 'Target 12');
+    assert.equal(
+      state.root.querySelector('[data-check-formula-target]').textContent.trim(),
+      ev('TargetChip', { dc: '12' })
+    );
   });
 
   it('authors a salvage-style character value with no DC source and no recipe tiers', async () => {
@@ -750,12 +751,12 @@ describe('the simple editor draws an under target read-only', () => {
     );
     assert.equal(state.value.evaluation.target.baseAdjustment, -2);
     assert.deepEqual(bandList(state.root, 'data-simple-band-strip'), [
-      'Success: 12 or under',
-      'Failure: 13 or over',
+      bandLine(PASS, orUnder(12)),
+      bandLine(FAIL, orOver(13)),
     ]);
     assert.equal(
       state.root.querySelector('[data-simple-band-scale]').textContent.trim(),
-      'Target 12. Success sits at the low end: a total at or under 12 succeeds.'
+      scaleUnder(12)
     );
   });
 
@@ -769,7 +770,7 @@ describe('the simple editor draws an under target read-only', () => {
   const kept = (evaluationRecord) => ({
     ...simple(evaluationRecord),
     ...KEPT_FIELDS,
-    tiers: [{ id: 't', name: 'Hard', dc: 9, adjustment: -2 }],
+    tiers: [SIMPLE_TIER],
     offerSituationalBonus: true,
   });
 
@@ -791,7 +792,7 @@ describe('the simple editor draws an under target read-only', () => {
     const underAdd = evaluation({}, { adjustmentKind: 'add' });
     const state = await mountControlled(simpleHarness, kept(underAdd), { previewCharacter: IDRIN });
     assert.equal(state.root.querySelector('[data-tier-row="t"] [data-tier-adjustment]').value, '−2');
-    assert.equal(readingOf(state.root).textContent, '= 55');
+    assert.equal(readingOf(state.root).textContent, `= ${CRAFT}`);
     assert.ok(!state.root.querySelector('[data-check-target-resolution]'), 'and no line beside it');
   });
 
@@ -800,16 +801,16 @@ describe('the simple editor draws an under target read-only', () => {
     const fixed = await mountControlled(simpleHarness, { ...kept(underFixed), thresholdMode: 'meet' }, {
       previewRecordId: 't',
     });
-    assert.match(fixed.root.querySelector('[data-simple-band-scale]').textContent, /^Target 9\./);
+    assert.equal(fixed.root.querySelector('[data-simple-band-scale]').textContent.trim(), scaleUnder(9));
     simpleHarness.remount();
     const underAdd = evaluation({}, { adjustmentKind: 'add' });
     const read = await mountControlled(simpleHarness, { ...kept(underAdd), thresholdMode: 'meet' }, {
       previewRecordId: 't',
       previewCharacter: IDRIN,
     });
-    assert.match(
-      read.root.querySelector('[data-simple-band-scale]').textContent,
-      /^Target 53 \(Idrin @skills\.craft\.value 55, Hard −2\)\./
+    assert.equal(
+      read.root.querySelector('[data-simple-band-scale]').textContent.trim(),
+      scaleUnder(CRAFT + SIMPLE_TIER.adjustment, `${IDRIN_55}, ${SIMPLE_TIER.name} −${Math.abs(SIMPLE_TIER.adjustment)}`)
     );
   });
 
@@ -818,16 +819,16 @@ describe('the simple editor draws an under target read-only', () => {
     const state = await mountControlled(simpleHarness, simple(underFixed));
     await state.act((root) => choose(root, 'data-threshold-mode-option', 'exceed'));
     assert.deepEqual(bandList(state.root, 'data-simple-band-strip'), [
-      'Success: 11 or under',
-      'Failure: 12 or over',
+      bandLine(PASS, orUnder(11)),
+      bandLine(FAIL, orOver(12)),
     ]);
     assert.equal(
       state.root.querySelector('[data-simple-band-scale]').textContent.trim(),
-      'Target 12. Success sits at the low end: a total under 12 succeeds.'
+      scaleUnder(12, '', ev('CmpExceed'))
     );
     assert.equal(
       state.root.querySelector('[data-check-formula-comparison]').textContent.trim(),
-      'under'
+      ev('CmpExceed')
     );
   });
 
@@ -854,8 +855,7 @@ describe('the simple editor draws an under target read-only', () => {
 });
 
 describe('a progressive check offers the axis and prompt group but no Difficulty editor', () => {
-  before(() => progressiveHarness.setup());
-  after(() => progressiveHarness.teardown());
+  useKeyedHarness(progressiveHarness);
   afterEach(() => progressiveHarness.remount());
 
   it('switches direction and back, keeping the inactive target data', async () => {
@@ -888,7 +888,7 @@ describe('a progressive check offers the axis and prompt group but no Difficulty
     assert.equal(notice?.dataset.noticeTone, 'warning');
     assert.equal(
       notice.textContent.trim(),
-      'This check cannot roll: a progressive check cannot roll under a target.'
+      refusal('ProgressiveUnder')
     );
     assert.ok(!state.root.querySelector('[data-check-direction-note]'));
   });

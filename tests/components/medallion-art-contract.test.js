@@ -14,10 +14,11 @@ const ART_RESOLVER = 'resolveCraftingArt(';
 
 /** EVERY MEDALLION RENDER SITE IN `src/`, PINNED, so no clause below can pass over nothing. */
 // The count is every `<Medallion` opening tag in `src/`; a branched pair is two.
-const MEDALLION_SITES = 70;
+// 77 with the divided `LogList`'s 22px art tile beside the card form's 26px one.
+const MEDALLION_SITES = 77;
 
 /** How many of them bind artwork at all. The rest are glyph-only and `alt` is moot for them. */
-const ART_BEARING_SITES = 50;
+const ART_BEARING_SITES = 54;
 
 /** `<Medallion …>` opening tags in `src/`, as `{ path, tag }`. */
 const TAGS = Object.entries(SOURCES).flatMap(([path, source]) =>

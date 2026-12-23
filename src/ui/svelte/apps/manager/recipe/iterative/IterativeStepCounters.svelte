@@ -17,6 +17,7 @@
 -->
 <script>
   import DataTable from '../../../../components/DataTable.svelte';
+  import { withRowData } from '../../../../util/dataTableCells.js';
   import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
@@ -115,10 +116,9 @@
       'Locked counters don’t change in this step.'
     )}
     {columns}
-    rows={sources}
+    rows={withRowData(sources, (row) => ({ 'data-iterative-step-counter': row.id }))}
     rowKey={(row) => row.id}
     {cell}
-    rowData={(row) => ({ 'data-iterative-step-counter': row.id })}
   />
 </div>
 

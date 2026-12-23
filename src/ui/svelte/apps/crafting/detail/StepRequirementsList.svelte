@@ -19,7 +19,7 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
+  import { formatTimeRequirementCompact } from '../../../util/localizedRecipeDuration.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import IoTable from './IoTable.svelte';
 
@@ -114,7 +114,9 @@
               result={null}
               idPrefix={`fabricate-req-step-${step.id ?? index}`}
               nested
+              stepId={step.id ?? ''}
               {...railFor(step)}
+              setId={step.ingredientSets?.[0]?.id ?? ''}
             />
           </div>
         </InspectorCard>

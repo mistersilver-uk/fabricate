@@ -149,11 +149,11 @@ describe('the gate is wired into CI and into npm', () => {
   it('runs the sweep as a step of the lint job', () => {
     // BOTH anchors are checked before the slice.
     const start = workflow.indexOf('\n  lint:');
-    const end = workflow.indexOf('\n  validate-bindings:');
+    const end = workflow.indexOf('\n  lint-commits:');
     assert.ok(start > -1, 'could not locate the lint job in ci.yml');
     assert.ok(
       end > start,
-      'could not locate the validate-bindings job that bounds the lint job in ci.yml — rename' +
+      'could not locate the lint-commits job that bounds the lint job in ci.yml — rename' +
         ' the anchor here rather than leaving the slice to widen to the whole workflow'
     );
 

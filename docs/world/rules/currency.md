@@ -38,7 +38,8 @@ All three strategies are available in every world, and a hint under the selector
 - **Macro** lets your own macros check and spend coins, in any game system.
   Use it when coins do not live in one numeric field and no provider covers your game system.
 
-In a game system with no provider, **Actor inventory** shows only a note pointing you to **Macro**.
+In a game system with no provider, **Actor inventory** shows a note pointing you to **Macro** in place of the **Provider** selector.
+Your coins stay listed below it.
 Switching strategy keeps the coins you have defined, but the new strategy may need more from them, so recheck the note afterward.
 
 {% include screenshot.html case="currency-actor-property" caption="The currency units under the actor data path strategy." %}

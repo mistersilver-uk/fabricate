@@ -13,6 +13,7 @@ import {
   subscribeActorRunFlagChange,
   subscribeSelectedActorRunFlagChanges,
   subscribePlayerRosterChange,
+  subscribeSelectableActorsChange,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
   RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
@@ -174,6 +175,45 @@ describe('subscribePlayerRosterChange', () => {
   });
 });
 
+describe('subscribeSelectableActorsChange', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+  });
+  afterEach(() => env.restore());
+
+  it('fires on a world actor created, deleted or re-owned and on a user change, and unsubscribes', () => {
+    let calls = 0;
+    const unsubscribe = subscribeSelectableActorsChange(() => {
+      calls += 1;
+    });
+    hooks.fire('createActor', { id: 'a2' });
+    hooks.fire('deleteActor', { id: 'a1' });
+    hooks.fire('updateActor', { id: 'a1' }, { ownership: { u1: 0 } });
+    hooks.fire('updateUser', { id: 'u1' }, { role: 4 });
+    assert.equal(calls, 4);
+    unsubscribe();
+    const names = ['createActor', 'deleteActor', 'updateActor', 'updateUser'];
+    assert.equal(
+      names.reduce((total, name) => total + hooks.count(name), 0),
+      0
+    );
+  });
+
+  it('ignores an update that leaves ownership alone, and a pack or token actor', () => {
+    let calls = 0;
+    subscribeSelectableActorsChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, { name: 'Brenna' });
+    hooks.fire('createActor', { id: 'a1', pack: 'world.heroes' });
+    hooks.fire('deleteActor', { id: 'a1', isToken: true });
+    assert.equal(calls, 0);
+  });
+});
+
 describe('subscribeCraftingDataChange', () => {
   let env;
   let hooks;
@@ -230,8 +270,12 @@ describe('subscribeCraftingDataChange', () => {
 
   it('narrows on the RECOGNISED names when a change mixes known and unknown', () => {
     const seen = [];
-    subscribeCraftingDataChange(() => seen.push('labelling-subscriber'), { domains: ['labelling'] });
-    subscribeCraftingDataChange(() => seen.push('narrative-subscriber'), { domains: ['narrative'] });
+    subscribeCraftingDataChange(() => seen.push('labelling-subscriber'), {
+      domains: ['labelling'],
+    });
+    subscribeCraftingDataChange(() => seen.push('narrative-subscriber'), {
+      domains: ['narrative'],
+    });
 
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('labelling', 'a-domain-from-a-newer-build'));
 
@@ -401,7 +445,10 @@ describe('subscribeActorRunFlagChange', () => {
     const derived = RUN_CONTAINER_FLAG_PATHS.flatMap(({ flagPath }) =>
       runContainerDiffPaths(flagPath)
     );
-    assert.ok(derived.length >= 9, `the premise: the shared module derives paths (${derived.length})`);
+    assert.ok(
+      derived.length >= 9,
+      `the premise: the shared module derives paths (${derived.length})`
+    );
     assert.deepEqual(
       [...RUN_FLAG_DIFF_PATHS].sort(),
       [...derived].sort(),
@@ -409,7 +456,7 @@ describe('subscribeActorRunFlagChange', () => {
     );
   });
 
-  it('diffs the run containers and the Session Supply flag, the run list unchanged', () => {
+  it('diffs the run containers, the Session Supply and discovered results, the run list unchanged', () => {
     const byText = (left, right) => left.localeCompare(right);
     const supply = 'flags.fabricate.fabricate.sessionSupply';
     assert.deepEqual(
@@ -419,9 +466,23 @@ describe('subscribeActorRunFlagChange', () => {
         supply,
         'flags.fabricate.fabricate.-=sessionSupply',
         'flags.fabricate.fabricate.==sessionSupply',
+        'flags.fabricate.fabricate.discoveredResults',
+        'flags.fabricate.fabricate.-=discoveredResults',
+        'flags.fabricate.fabricate.==discoveredResults',
       ].sort(byText)
     );
     assert.ok(!RUN_FLAG_DIFF_PATHS.includes(supply), 'the drift-guarded run list stays run-only');
+  });
+
+  it("fires for another client's discovery write: a new leaf, a recipe deletion and a V14 operator", () => {
+    const leaf = { discoveredAt: 1 };
+    assert.ok(firesFor('flags.fabricate.fabricate.discoveredResults.r1.c1', leaf), 'a record');
+    assert.ok(firesFor('flags.fabricate.fabricate.discoveredResults.-=r1', null), 'V13 delete');
+    assert.ok(
+      firesFor('flags.fabricate.fabricate.discoveredResults.r1', new FakeForcedDeletion()),
+      'V14 delete'
+    );
+    assert.ok(!firesFor('flags.fabricate.discoveredResults.r1.c1', leaf), 'not at the wrong depth');
   });
 
   it('fires for a supply-only write: a grant, a V13 key deletion and a V14 operator', () => {

@@ -34,6 +34,11 @@ export const STUDIO = Object.freeze({
   twoStep: 'Smoke Studio Hinge',
   plain: 'Smoke Studio Rivet',
 });
+/** Stable conditions the studio check throws, so a caller can tell them apart without wording. */
+export const STUDIO_CHECK_CODES = Object.freeze({
+  OUTLIVED_SECTION: 'STUDIO_OUTLIVED_SECTION',
+});
+
 const IMG = 'icons/commodities/metal/ingot-iron.webp';
 const M = '.fabricate-manager';
 const SETTINGS_SIZE = Object.freeze({ width: 1280, height: 1000 });
@@ -497,7 +502,9 @@ export async function assertStudioGone(page, studio) {
     };
   }, studio);
   if (left.system || left.recipes || left.items || left.copies || left.runs) {
-    throw new Error(`The studio outlived its section: ${JSON.stringify(left)}`);
+    throw Object.assign(new Error(`The studio outlived its section: ${JSON.stringify(left)}`), {
+      code: STUDIO_CHECK_CODES.OUTLIVED_SECTION,
+    });
   }
 }
 

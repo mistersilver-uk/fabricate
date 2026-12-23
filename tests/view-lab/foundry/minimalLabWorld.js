@@ -4,6 +4,8 @@
  * way `buildLabWorld()` does. The fields are exactly the `world.<field>` reads the shim makes.
  */
 
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
+
 /** Two weeks in, as the View Lab fixture uses; zero would read the same as an unset field. */
 export const MINIMAL_LAB_WORLD_TIME = 1_209_600;
 
@@ -31,9 +33,19 @@ export const MINIMAL_LAB_WORLD_FIELDS = Object.freeze([
  */
 export function createMinimalLabWorld({ i18n, seed = 20_260_601 } = {}) {
   if (typeof i18n?.localize !== 'function' || typeof i18n?.format !== 'function') {
-    throw new TypeError('createMinimalLabWorld requires a game.i18n stub with localize and format');
+    throw labError(
+      TypeError,
+      'createMinimalLabWorld requires a game.i18n stub with localize and format',
+      PRIMITIVE_LAB_ERROR_CODES.I18N_STUB_REQUIRED
+    );
   }
-  if (!Number.isFinite(seed)) throw new TypeError('createMinimalLabWorld requires a numeric seed');
+  if (!Number.isFinite(seed)) {
+    throw labError(
+      TypeError,
+      'createMinimalLabWorld requires a numeric seed',
+      PRIMITIVE_LAB_ERROR_CODES.SEED_REQUIRED
+    );
+  }
   return {
     seed,
     actorList: [],

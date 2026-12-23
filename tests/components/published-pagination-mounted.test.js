@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one added key, showPage, joins the pager's one keys list
 /**
  * The published `Pagination` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and the standalone style
@@ -6,8 +7,7 @@
  * choice with the one argument each callback takes, a declined size put back, the focus Fabricate
  * moves off an arrow an update disables, in a second document too, the held Enter it cancels there
  * and the tooltip that focus opens, the return-focus selector, what an enclosing form reads, when
- * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View
- * Lab specimens.
+ * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View Lab specimens.
  * Limit: happy-dom activates no button on a key and runs no radio arrow navigation, so a page turn
  * is a click and a size key is the platform's simulated check; the View Lab cases press the keys.
  * Limit: happy-dom does not tell a keyboard focus from a pointer one, so the tooltip clause answers
@@ -207,7 +207,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published Pagination', () => {
-  it('describes the seventeen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the twenty keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('Pagination');
     assert.deepEqual(Object.keys(described.props), [
       'totalCount',
@@ -226,12 +226,13 @@ describe('the published Pagination', () => {
       'pageTemplate',
       'density',
       'landmarks',
+      'ruled',
       'perPageAriaLabel',
+      'edge',
+      'showPage',
     ]);
     assert.deepEqual(described.props.onPageChange, { kind: 'callback', required: true });
-    assert.equal(described.root, 'any');
-    assert.equal(described.overlays, false);
-    assert.equal(described.rest, false);
+    assert.deepEqual([described.root, described.overlays, described.rest], ['any', false, false]);
   });
 
   it('draws one region, updates it in place, then leaves target empty on destroy', async () => {
@@ -666,7 +667,7 @@ describe('a page-size choice in the published Pagination', () => {
 });
 
 describe('what the published Pagination refuses', () => {
-  for (const key of ['showPageSize', 'multiPageOnly', 'edge', 'class', 'data-x']) {
+  for (const key of ['showPageSize', 'multiPageOnly', 'class', 'data-x']) {
     it(`refuses ${key}, which it does not publish (M8)`, () => {
       assertRefused({ [key]: 'x' }, `"${key}" is not a prop of Pagination`);
     });
@@ -771,13 +772,20 @@ describe('the pagination View Lab specimen cases against the DOM the fixture dra
     act(node);
   }
 
-  const assertNamesOne = (viewCase) => {
-    for (const selector of [
+  // A case may also name a pager the fixture draws under another key, which this mount leaves out.
+  const assertNamesOne = (viewCase, key) => {
+    const named = [
       viewCase.expectCenterHit,
       ...viewCase.expectLayout.controls.map((control) => control.selector),
-    ]) {
-      assert.equal(count(selector), 1, `${selector} names one element`);
-    }
+    ];
+    const drawn = named.filter(
+      (held) => !held.includes('[data-lab-pagination=') || held.includes(`"${key}"`)
+    );
+    assert.deepEqual(
+      drawn.map((selector) => count(selector)),
+      drawn.map(() => 1),
+      `${drawn.join(' | ')} each name one element`
+    );
   };
 
   const SPECIMENS = [
@@ -811,7 +819,7 @@ describe('the pagination View Lab specimen cases against the DOM the fixture dra
       await settle();
       assert.equal(count(selector), 1, 'one element after it');
       assert.ok(document.querySelector(selector) === reached(slot));
-      assertNamesOne(viewCase);
+      assertNamesOne(viewCase, key);
       handle.destroy();
     });
 

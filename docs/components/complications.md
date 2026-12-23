@@ -167,7 +167,7 @@ This saves you from remembering which component carries what.
 Each stage lists only the complications enabled for that activity, whatever **Tell the player** says, and marks the ones players are told about with a **Player** tag.
 To change one, choose the stage's **Edit** control, which opens the component the complication belongs to.
 
-{% include screenshot.html case="manager-recipe-edit-results-progressive" alt="The Results tab of the recipe editor for a progressive recipe, showing three ordered stages with the difficulty attached to each, and the read-only complications carried by two of them." caption="A recipe's progressive stages in the recipe editor, two of them carrying their component's complications read-only." %}
+{% include screenshot.html case="manager-recipe-edit-results-progressive" alt="The Results tab of the recipe editor for a progressive recipe, showing its first two ordered stages with the DC of each, and the two read-only complications carried by the second." caption="A recipe's progressive stages in the recipe editor, with the second stage listing its component's complications read-only." %}
 
 ---
 

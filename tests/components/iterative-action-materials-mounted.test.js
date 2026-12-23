@@ -9,11 +9,16 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
+import { ingredientOffer } from '../../src/ui/presenters/ingredientOffer.js';
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
 import { installKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 
-import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  managerLocalizer,
+} from './manager-mounted-shared.js';
 
 const component = (id, componentId, quantity = 1) => ({
   id,
@@ -65,8 +70,8 @@ const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-mater
 const draftMaterials = () =>
   JSON.parse(JSON.stringify(editor.ctx.route.actionDraft.materials ?? null));
 const menuItems = () =>
-  [...document.querySelectorAll('.manager-recipe-or-menu [data-recipe-add]')].map(
-    (item) => item.dataset.recipeAdd
+  [...document.querySelectorAll('.manager-recipe-or-menu [data-menu-item]')].map(
+    (item) => item.dataset.menuItem
   );
 /** Lets the pending focus, which runs as a task, land. */
 const focusSettles = async () => {
@@ -120,7 +125,7 @@ describe('Action Materials in the action editor', () => {
     const { route } = await editor.open('hammer', currencyOn());
     await press('[data-recipe-add="material"]');
     assert.deepEqual(menuItems(), ['material-component', 'material-currency']);
-    document.querySelector('[data-recipe-add="material-currency"]').click();
+    document.querySelector('[data-menu-item="material-currency"]').click();
     await focusSettles();
     assert.deepEqual(draftMaterials(), [
       {
@@ -149,7 +154,7 @@ describe('Action Materials in the action editor', () => {
     await editor.open('normalise', currencyOn());
     await press(`${MATERIAL('bed')} .manager-recipe-or-trigger`);
     assert.deepEqual(menuItems(), ['alternative-component', 'alternative-currency']);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials()[0].options.map((option) => option.id),
@@ -292,7 +297,7 @@ describe('Action Materials in the action editor', () => {
     await editor.open('normalise', currencyOn(false));
     await press(`${MATERIAL('bed')} .manager-recipe-or-trigger`);
     assert.deepEqual(menuItems(), ['alternative-component']);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials()[0].options.map((option) => [option.id, option.match.type]),
@@ -321,7 +326,7 @@ describe('Action Materials in the action editor', () => {
     await settle();
     const fuel = draftMaterials()[0];
     await press(`${MATERIAL('ash')} .manager-recipe-or-trigger`);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials().map((material) => material.options.map((option) => option.id)),
@@ -476,6 +481,7 @@ describe('the Actions browser the route draws', () => {
     mounted = mount(Route, {
       target: host,
       props: { route, currentView: 'iterative-actions', text: keyedText },
+      context: managerLocalizer(),
     });
     flushSync();
   }
@@ -520,7 +526,7 @@ describe('the Actions browser the route draws', () => {
   });
 });
 
-describe('ChoiceGroup’s kindsAllowed and orHint', () => {
+describe('ingredientOffer’s kindsAllowed and ChoiceGroup’s orHint', () => {
   let ChoiceGroup;
   let host;
   let mounted;
@@ -543,15 +549,20 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
     essenceOptions: [{ id: 'fire', name: 'Fire', icon: 'fas fa-fire' }],
     currencyUnits: WORLD_CURRENCY.units,
   };
-  function draw(props) {
+  function draw({ kindsAllowed, currencyEnabled, ...props }) {
     host?.remove();
     if (mounted) unmount(mounted);
     host = document.createElement('div');
     host.className = 'fabricate-manager';
     document.body.appendChild(host);
-    mounted = mount(ChoiceGroup, { target: host, props: { ...BASE, ...props } });
+    mounted = mount(ChoiceGroup, {
+      target: host,
+      props: { offer: ingredientOffer({ ...BASE, kindsAllowed, currencyEnabled }), ...props },
+      context: managerLocalizer(),
+    });
     flushSync();
-    return host.innerHTML;
+    // The box's pill id is unique to each mount, so a second mount is compared without it.
+    return host.innerHTML.replaceAll(/c\d+-any-one-of/g, 'cN-any-one-of');
   }
   async function offered(props) {
     draw({ group: group([component('a', 'coal')]), ...props });

@@ -1,4 +1,4 @@
-<!-- ratchet-exempt(file-size): the `measureContentWidth` prop and its pass-through are the panel's one content-width seam, which only Select opts into; the layout lives in iconPickerPopover.js, so there is no cohesive unit to extract here. -->
+<!-- ratchet-exempt(file-size): the `measureContentWidth` prop and its pass-through are the panel's one content-width seam, which only Select opts into; the layout lives in iconPickerPopover.js, so there is no cohesive unit to extract here; `footerAction`'s query-aware form is documented in this block while its drawing lives in SearchablePopoverFooterOffer.svelte. -->
 <!--
   THE app's searchable popover picker: a trigger, a portaled panel, an optional query field and a
   `role="listbox"` of options. The panel is portaled to the nearest Fabricate application root
@@ -23,7 +23,7 @@
   | `as` / `columns` / `squareTiles` | `'list'` \| `'grid'` / integer / boolean | `'list'` / `1` / `false` | The list's form, a grid's cells per row and its opt-in square tiles, emitted as `data-picker-as`/`data-picker-columns`/`data-picker-tiles` and never as an inline style, because `anchoredPopover` rewrites the list's whole `style` attribute on every measure. `columns` also re-maps the cursor, and a count outside 2–6 draws and maps one column. A square tile is text-free, its label both its `title` and its `aria-label`. |
   | `trigger` | snippet `{ attributes, open }` | `undefined` | Replaces this component's trigger button; the caller spreads `attributes` onto its own element last, names and titles the button itself, passes neither `ariaLabel` nor `triggerTitle`, and gets `triggerClass` as a declared no-op. See the spread invariant. |
   | `option` | snippet `(option)` | `undefined` | Draws the row's CONTENT while this component keeps the row ELEMENT. When supplied it is the row's SOLE content — no `Chip`, no trailing marker, no label span — because a picker's suite reads its row label with `span:last-child`. |
-  | `header` / `footer` / `keyHints` / `footerAction` | snippets / boolean / `{ label, onActivate }` or `null` | `undefined` / `false` / `null` | Caller-owned content above and below the list, and the primitive's own footer row beneath it. `header` is rendered with `(matched, total)`, because a caller counting its own `options` computes a number that cannot change while the list shrinks; `footer` with `{ close, failed, query, focusSearch }`, the dismissal a commit action ends on, whether the panel is showing an error, the raw query, and a call that focuses the query field. `keyHints` adds that row: the localized hints for the cursor's real key map, and at its end the one `footerAction`, a button whose `onActivate` is handed `{ close }`. |
+  | `header` / `footer` / `keyHints` / `footerAction` | snippets / boolean / `{ label, onActivate }` or `null` | `undefined` / `false` / `null` | Caller-owned content above and below the list, and the primitive's own footer row beneath it. `header` is rendered with `(matched, total)`, because a caller counting its own `options` computes a number that cannot change while the list shrinks; `footer` with `{ close, failed, query, focusSearch }`, the dismissal a commit action ends on, whether the panel is showing an error, the raw query, and a call that focuses the query field. `keyHints` adds that row: the localized hints for the cursor's real key map, and at its end the one plain `footerAction`, a button whose `onActivate` is handed `{ close }`. A `footerAction` of `{ template, offer(query), onActivate({ close, query, focusSearch }), keepOpen, hook, disabled }` is the query-aware form instead: a ghost button in the list area, a focus stop drawn only while `offer(query)` answers for a non-empty trimmed query, falsy to hide, `true` to name it by that query or a string naming it, and `{name}` in the caller's localized `template` is that name. The query-aware form needs `showSearch`, because it is offered by what the query holds. A press with `keepOpen` returns focus to the query and leaves the panel open; without it the panel closes after `onActivate` and focus returns to the trigger. The caller owns busy and failure states. |
   | `maxHeight` / `minWidth` / `maxWidth` | px | `0` / `240` / `340` | The panel's size band; `0` takes the layout's own value. |
   | `triggerAddMarker` / `triggerProps` / `triggerTitle` / `triggerHasPopup` | string / attribute object / string / `'dialog'` \| `'listbox'` | `''` / `{}` / `''` / `'dialog'` | Stable hooks and a native tooltip stamped on the trigger button itself rather than on a wrapper, plus what activating it opens. `triggerProps` is spread first, so it can never override this component's `type`, `onclick` or ARIA contract; and `'listbox'` is passed only with `showSearch={false}` and whenever `showSearch={false}`, both directions being refused at the source by `tests/components/searchable-popover-source-contract.test.js`, which also holds the two `trigger`-snippet refusals above. |
   | `triggerAriaDisabled` | boolean | `false` | Render `aria-disabled="true"` and refuse to open while leaving the trigger ENABLED and focusable. Not a synonym for `disabled`: several screen readers drop a `disabled` button from the tab order and `focus()` on one silently no-ops. The trade is that `aria-disabled` does not suppress the click, so `toggle()` must. |
@@ -31,7 +31,7 @@
   | `panelLabel` / `panelLabelledBy` | string / id list | `''` | The panel's name, emitted on both the `role="dialog"` and the `role="listbox"` from one derived value. A labelledby suppresses the label rather than joining it. |
   | `horizontalAlign` / `bounds` / `ignoreScrollWithin` | `'left'` \| `'right'` / selector, element or resolver / boolean | `'left'` / `pickerScrollerBounds` / `false` | Which of the panel's edges meets the trigger's, the clipping boundary it is clamped inside, and whether to drop viewport events that started INSIDE the panel, which is anchored to the trigger and moves with neither. A shared component must not name an area's own scroller, so the `bounds` default comes from `util/overlayBounds.js`. |
   | `emptyHint` / `emptyDetail` / `noMatchesHint` | localized strings | `''` / `''` / `FABRICATE.Common.Picker.NoMatches` | THE TWO EMPTINESSES ARE DIFFERENT FACTS. `emptyHint` is for a list that holds NOTHING and feeds `EmptyState`'s `title` slot, so it stays SHORT; `emptyDetail` feeds the `hint` slot and is suppressed with `emptyHint`. A filtered emptiness gets `noMatchesHint`. This is the OPPOSITE slot mapping from `VocabularyPanel`. |
-  | `filterOptions(options, query)` | function | label-substring | Replaces this component's own filter, called with the raw options and the normalized query. IT IS CALLED ON EVERY PASS, INCLUDING AN EMPTY QUERY, and the DEFAULT short-circuits rather than the seam, so a pinned resolved row is not silently dropped. It is the only place a caller can see the query, and so the only home for alias matching and ranking; it may return NEW row objects, and its result is coerced to an array. |
+  | `filterOptions(options, query)` | function | label-substring | Replaces this component's own filter, called with the raw options and the normalized query. IT IS CALLED ON EVERY PASS, INCLUDING AN EMPTY QUERY, and the DEFAULT short-circuits rather than the seam, so a pinned resolved row is not silently dropped. It is the only place a caller can see the query, and so the only home for alias matching and ranking; it may return NEW row objects, and its result is coerced to an array. A row it marks `filterContext` is listed but left out of the filtered count and skipped by the cursor, while a pointer can still choose it. |
   | `measureContentWidth({ popover })` | function | `undefined` | Opt-in. Returns `{ contentWidth }` on every layout pass; the panel width becomes `clamp(max(trigger, minWidth, contentWidth), minWidth, maxWidth)`. Only `Select` passes it. |
   | `measureListMetrics({ popover, list, search })` / `triggerOnKeydown` | functions | `undefined` | The first returns `{ rowPitch, rowGap, chromeHeight, listExtra, minUsableHeight }` on EVERY layout pass, measured from the rendered box: `listExtra` is height inside the list no pitch can see, subtracted from the budget and added back to the list, and `minUsableHeight` the room below which the panel flips. The second is a caller keydown handler COMPOSED AFTER this component's own — a prop rather than a spread key, because in the search-suppressed shape the trigger holds the key map and an overridden `onkeydown` would delete the focus model. |
   | `open` / `anchor` | bindable boolean / element or resolver | `false` / `undefined` | Bind `open` to open the picker from something other than the trigger, or to force it shut from outside. With an `anchor` the caller owns, for a control whose opening gesture belongs to another, no trigger renders and every trigger prop is a no-op: the caller binds `open` and writes the anchor's own ARIA, the panel positions against the anchor, outside-click dismissal counts it inside, and `close()` returns focus to it while it is connected. Anchor mode is the prop's presence, not its truthiness: an element-form caller initialises its binding to `null`, which renders no trigger before the element mounts. An anchor the resolver can no longer answer closes the panel, and focus then goes to the nearest `[tabindex]` container when one exists; prefer the resolver form where the anchor can unmount. |
@@ -76,7 +76,7 @@
   import { dismissPanelOnOutsideClick } from '../actions/dismissOnOutsideClick.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { computeIconPickerPopoverLayout } from '../util/iconPickerPopover.js';
-  import { activeOptionId, holderKeyIntent, plainTab, tabInto } from '../util/listboxNavigation.js';
+  import { activeOptionId, holderKeyIntent, keyExits, tabInto } from '../util/listboxNavigation.js';
   import { pickerScrollerBounds } from '../util/overlayBounds.js';
   import {
     PENDING_SOURCE,
@@ -194,6 +194,7 @@
   });
   const {
     rows: filteredOptions,
+    matched: matchedCount,
     total: totalCount,
     status,
   } = $derived(
@@ -219,7 +220,7 @@
   const typeAheadLabels = $derived(renderedOptions.map((option) => String(option.label ?? '')));
 
   function optionIsDisabled(index) {
-    return Boolean(renderedOptions[index]?.disabled);
+    return Boolean(renderedOptions[index]?.disabled || renderedOptions[index]?.filterContext);
   }
 
   const selectedIdSet = $derived(selectedOptionIds(value, multiple));
@@ -231,7 +232,7 @@
   const staysOpenOnChoose = $derived(multiple || stayOpen);
 
   const filteredCount = $derived(
-    filteredCountLabel(filteredCountTemplate, filteredOptions.length, totalCount)
+    filteredCountLabel(filteredCountTemplate, matchedCount, totalCount)
   );
 
   const emptiness = $derived(
@@ -348,7 +349,7 @@
 
   function onTriggerKeydown(event) {
     if (!showSearch) onHolderKeydown(event);
-    if (!plainTab(event)) event.stopPropagation();
+    if (!keyExits(event, open)) event.stopPropagation();
     else if (open && !event.defaultPrevented) close({ restoreFocus: false });
     triggerOnKeydown?.(event);
   }
@@ -462,9 +463,12 @@
       >{@render triggerBody()}</Chip
     >
   {:else if triggerButton}
+    <!-- `tag` and `href` restored after the spread, so a caller's attributes never draw an `<a>`. -->
     <Button
       bind:element={triggerElement}
       {...triggerAttributes}
+      tag={undefined}
+      href={undefined}
       role={triggerButton.role ?? 'neutral'}
       size={triggerButton.size ?? ''}
       fullWidth={triggerButton.fullWidth ?? false}

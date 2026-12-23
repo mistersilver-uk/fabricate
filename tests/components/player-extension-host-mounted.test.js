@@ -8,7 +8,12 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-player-ext-host-',
-  rawModules: ['src/config/hooks.js', 'src/ui/playerExtensions.js', 'src/ui/extensionRegistry.js'],
+  rawModules: [
+    'src/config/hooks.js',
+    'src/ui/playerExtensions.js',
+    'src/ui/extensionRegistry.js',
+    'src/ui/navTabBadgeStore.js',
+  ],
   compiledModules: ['src/ui/svelte/apps/PlayerExtensionHost.svelte'],
   componentPath: 'src/ui/svelte/apps/PlayerExtensionHost.svelte',
 });

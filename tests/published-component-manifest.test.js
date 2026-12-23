@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): this file pins every published entry's stripped rows, census rows and callbacks by name in one place
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
@@ -73,16 +74,19 @@ import {
 } from '../src/ui/publishedComponentProps.js';
 import { valueEntryFault } from '../src/ui/publishedComponentValues.js';
 
+import {
+  ARIA_KEY_SELECTORS,
+  BUTTON,
+  BUTTON_DATA_HOOK_RULES,
+  CHIP_LAYOUT_ANCESTORS,
+  BUTTON_FACE,
+  BUTTON_FAMILY_RULES,
+  BUTTON_UNMATCHED_RULES,
+} from './fixtures/published-components/censusRules.js';
 import { PROBE_ENTRY, PROBE_OVERLAY_ENTRY } from './fixtures/published-components/probeEntry.js';
 import { readDeclaration, templateOf } from './helpers/apiConvention.js';
-import {
-  calledName,
-  importedModules,
-  lazilyImportedModules,
-  parseModule,
-  walkNodes,
-} from './helpers/moduleAst.js';
-import { componentAstOf, moduleAstOf, sourceAstEntriesUnder } from './helpers/parsedSource.js';
+import { parseModule, walkNodes } from './helpers/moduleAst.js';
+import { componentAstOf, sourceAstEntriesUnder } from './helpers/parsedSource.js';
 import { drawnClosure, drawsNode } from './helpers/publishedClosureDrawn.js';
 import {
   BARE_BUTTON_ANCESTORS,
@@ -211,7 +215,7 @@ function renderedLocals(ast) {
   return called;
 }
 
-const SHIPPED_KINDS = new Set(['data', 'text', 'slot', 'callback', 'aria', 'value']);
+const SHIPPED_KINDS = new Set(['data', 'text', 'slot', 'itemSlot', 'callback', 'aria', 'value']);
 const VALUE_KEY = /^[a-z][A-Za-z0-9]*$/;
 const VALUE_TYPES = new Set(['string', 'number', 'boolean']);
 const SLOT_ELEMENTS = new Set(['div', 'span']);
@@ -248,6 +252,28 @@ function slotFaults(key, spec, ast, local) {
   }
   faults.push(...slotSiteFaults(ast, key, spec, local));
   return faults;
+}
+
+/**
+ * What an `itemSlot` key breaks: a stated `required`, an `items` that names no `keyedBy` (or `listMember`) `data` key
+ * of the entry, a `drawnWhen` naming any other key, and a render that does not hand the snippet
+ * its item.
+ */
+function itemSlotFaults(key, spec, entry, calls) {
+  const list = entry.props[spec.items];
+  const flags = spec.drawnWhen ?? [];
+  return [
+    ...(spec.required === undefined ? [] : [`${key} is an item slot key that states required`]),
+    ...(list?.kind === 'data' && (list.keyedBy !== undefined || list.listMember !== undefined)
+      ? []
+      : [`${key} is an item slot key whose items names no keyed data key`]),
+    ...(flags.every((flag) => entry.props[flag]?.kind === 'data')
+      ? []
+      : [`${key} is an item slot key whose drawnWhen names a key that is no data key`]),
+    ...(calls.length > 0 && calls.every(({ args }) => args >= 1)
+      ? []
+      : [`${key} is an item slot key not rendered with its item`]),
+  ];
 }
 
 /** What a key's `args` breaks: stated on a `callback` key only, as a non-negative integer. */
@@ -349,6 +375,7 @@ function declarationFaults(entry, ast) {
     const calls = rendered.get(prop.local) ?? [];
     if (spec.kind === 'text') faults.push(...textRenderFaults(key, spec, calls));
     if (spec.kind === 'slot') faults.push(...slotFaults(key, spec, ast, prop.local));
+    if (spec.kind === 'itemSlot') faults.push(...itemSlotFaults(key, spec, entry, calls));
     faults.push(...elementFaults(key, spec));
     if ((spec.kind === 'data' || spec.kind === 'value') && calls.length > 0) {
       faults.push(`${key} is a ${spec.kind} key rendered as a snippet`);
@@ -376,6 +403,7 @@ const ARIA_KEY_SUITES = Object.freeze({
   StatusToggle: 'tests/components/published-toggle-mounted.test.js',
   IconButton: 'tests/components/published-icon-button-mounted.test.js',
   SelectionCheckbox: 'tests/components/published-selection-checkbox-mounted.test.js',
+  RollDataExpressionInput: 'tests/components/published-roll-data-expression-input-mounted.test.js',
 });
 
 /**
@@ -421,6 +449,11 @@ const COMPOSED_ARIA = Object.freeze({
     heldBy:
       'tests/components/published-button-description-mounted.test.js: the published Button, description beside aria-describedby and busy',
   },
+  'src/ui/svelte/components/RollDataExpressionInput.svelte': {
+    key: 'aria-describedby',
+    heldBy:
+      'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput describes its field',
+  },
 });
 
 /** `entry`'s `aria` keys less the one its component composes. */
@@ -461,14 +494,6 @@ const PUBLISHED_CHIP_CLASSES = new Set([
   'is-truncated',
   'is-icon-only',
 ]);
-/** The manager layout classes a sheet rule reaches a chip under; no extension target sits in one. */
-const CHIP_LAYOUT_ANCESTORS = new Set([
-  'manager-tools-authority-heading',
-  'manager-recipe-steps-requirements',
-  'manager-recipe-name-row',
-  'manager-vocabulary-row',
-  'manager-component-tag-run',
-]);
 
 /**
  * What a census needs of a published root class: the classes its published keys can write beside
@@ -485,13 +510,13 @@ const CHIP = Object.freeze({
 const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
-  writable: new Set(CARD_TONES.map((tone) => `is-tone-${tone}`)),
+  writable: new Set([...CARD_TONES.map((tone) => `is-tone-${tone}`), 'is-flush']),
   ancestors: new Set(['manager-checks-rail', 'manager-inspector']),
   drawsChildren: true,
 });
 const EMPTY = Object.freeze({
   root: 'manager-empty',
-  writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note']),
+  writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note', 'is-fill']),
   ancestors: new Set([
     'manager-task-required-tools-scroll',
     'journal-detail-pane',
@@ -507,71 +532,6 @@ const NOTICE = Object.freeze({
   drawsChildren: 'caller',
 });
 
-/**
- * The published `Button`: the classes `role`, `fullWidth`, `size` and `pressed` write beside its
- * root, which `Button.svelte` is held to, and the classes under which a sheet rule redraws a button,
- * no extension target sitting in one. `disables` says a published key writes `disabled`, so
- * `:disabled` keeps no selector off the button.
- */
-const BUTTON = Object.freeze({
-  root: 'fabricate-button',
-  writable: new Set([
-    'is-primary',
-    'is-ghost',
-    'is-danger',
-    'is-dashed',
-    'is-warning-action',
-    'is-info-action',
-    'is-accent-action',
-    'is-urgent-action',
-    'is-confirm-action',
-    'is-pressed',
-    'is-unavailable',
-    'is-full-width',
-    'is-size-24',
-    'is-size-26',
-    'is-size-28',
-    'is-size-30',
-    'is-size-38',
-  ]),
-  ancestors: new Set([
-    'manager-tool-inspector-foot',
-    'manager-knowledge-reset-actions',
-    'manager-knowledge-row-actions',
-    'manager-component-entry-row-actions',
-    'manager-component-entry-danger-body',
-    'manager-drop-inspector-stack',
-    'fab-bulk-edit-dock',
-    'manager-tool-edit-actions',
-    'manager-environment-drop-adjustment-row',
-    'manager-checks-tier-add',
-    'manager-salvage-stage-add',
-    'fabricate-filter-bar',
-    'manager-vocabulary-confirm',
-    'manager-vocabulary-form-fields',
-    'manager-checks-trigger-presets',
-    'manager-task-drop-controls',
-    'manager-drop-editor-actions',
-    'manager-setup-links',
-    'fab-ic-actions',
-    'fab-ic-identity-head',
-    'fab-bulk-delete-card',
-    'fab-im-toolbar',
-    'fab-im-promote-actions',
-    'manager-import-mapping-row',
-    'manager-scoped-copy-head',
-    'manager-scoped-shared-head',
-    'manager-scoped-roster-system',
-  ]),
-  drawsChildren: 'caller',
-  disables: true,
-  // The pressed face opts out of forced colours, so its ring names CanvasText there.
-  forcedRings: Object.freeze([
-    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
-    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
-  ]),
-});
-
 /** Every selector in one sheet that names the chip root, as `{ selector, safe }`. */
 function chipSelectors(file, css) {
   const { source, ast } = templateOf(file, `<style>${css}</style>`);
@@ -585,238 +545,6 @@ const unsafeChipSelectors = (file, css) =>
   chipSelectors(file, css)
     .filter(({ safe }) => !safe)
     .map(({ selector }) => selector);
-
-/** The 47 sheet rules that draw a published button, none with a compound above its root. */
-const BUTTON_FAMILY_RULES = Object.freeze([
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-primary',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-full-width',
-  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-38',
-  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-28',
-  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-30',
-  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-24',
-  'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-26',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:disabled',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-unavailable',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus-visible',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, .is-unavailable)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover",
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, [aria-disabled='true']):hover",
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover",
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button i',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled)",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
-  // The forced-colours block repaints the same three in the reader's palette, and names the ring
-  // of a pressed or urgent button CanvasText.
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
-  "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
-]);
-/** The rule no published button can match, which fails closed: an anchor's, since `tag` is unpublished. */
-const BUTTON_UNMATCHED_RULES = Object.freeze([
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:is(a)',
-]);
-/** The sheet rule a button matches only through a `data-*` hook Fabricate writes. */
-const BUTTON_DATA_HOOK_RULES = Object.freeze([
-  'styles/fabricate-manager-library.css: .fabricate-button.fabricate-button.fabricate-button[data-essence-sort-direction]',
-]);
-
-/** The marker of a rule that draws a published `Button`'s own face, which `BUTTON_FAMILY_RULES` pins. */
-const BUTTON_FACE = 'button-face';
-/** Why a rule on a `Select` trigger or option reads no attribute a companion sets. */
-const SELECT_TRIGGER_REASON = Object.freeze({
-  reason:
-    'the published Select publishes no disabled or readonly, so its trigger takes no aria-disabled',
-});
-/**
- * Why a rule on a `ListRow` row reads the `aria-pressed` and `aria-disabled` its `selected` and
- * `busy` write.
- */
-const LIST_ROW_FACE_REASON = Object.freeze({
-  reason:
-    "the rule draws the published ListRow's own selected or hover face, which `selected` and `busy` drive as its group states",
-});
-/** Why a rule on a `Disclosure` head reads the `aria-disabled` its `disabled` key writes. */
-const DISCLOSURE_HEAD_REASON = Object.freeze({
-  reason:
-    "the rule draws the published Disclosure's own disabled face, which `disabled` writes as its group states, and the entry takes no aria key",
-});
-const SELECT_OPTION_REASON = Object.freeze({
-  reason:
-    "the published Select's options are { value, label } by contract, so no in-contract row takes aria-disabled",
-});
-
-/**
- * Every selector that reads a shipped `aria` key or a `DRIVEN_ARIA` attribute, as written, beside
- * what keeps it off a published control: a pinned ancestor above it, which no extension target
- * sits under; a class the element holding the attribute needs, which no published closure
- * spells; `BUTTON_FACE`, for a rule `BUTTON_FAMILY_RULES` pins as drawing the button; or a stated
- * `{ reason }` where a published closure spells the class.
- */
-const ARIA_KEY_SELECTORS = Object.freeze([
-  [
-    "src/ui/svelte/apps/interactables/InteractablesManagerRoot.svelte: .fab-im-toolbar :global(.fabricate-button[aria-expanded='true'])",
-    'fab-im-toolbar',
-  ],
-  [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
-    LIST_ROW_FACE_REASON,
-  ],
-  [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row.is-danger:has(> .fabricate-list-row-open[aria-pressed='true'])",
-    LIST_ROW_FACE_REASON,
-  ],
-  [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open[aria-pressed='true'])",
-    LIST_ROW_FACE_REASON,
-  ],
-  [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true']))",
-    LIST_ROW_FACE_REASON,
-  ],
-  [
-    "src/ui/svelte/apps/InteractableConfigRoot.svelte: .fab-ic-actions :global(.fabricate-button[aria-pressed='true'])",
-    'fab-ic-actions',
-  ],
-  [
-    "src/ui/svelte/apps/InteractableConfigRoot.svelte: .fab-ic-actions :global(.fabricate-button[aria-pressed='false'] .fab-ic-state-glyph)",
-    'fab-ic-actions',
-  ],
-  [
-    "src/ui/svelte/apps/manager/BulkStagingInset.svelte: :global(.fab-bulk-inset button.fab-bulk-inset-row:not([aria-pressed='true']):enabled:hover)",
-    'fab-bulk-inset-row',
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled)",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-list-primitives.css: .fabricate-list-row:not(.is-danger):has(> .fabricate-list-row-open:enabled:hover:not([aria-pressed='true'], [aria-disabled='true']))",
-    LIST_ROW_FACE_REASON,
-  ],
-  [
-    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone='success']:not([aria-disabled='true']):not(:disabled)",
-    SELECT_TRIGGER_REASON,
-  ],
-  [
-    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone='warning']:not([aria-disabled='true']):not(:disabled)",
-    SELECT_TRIGGER_REASON,
-  ],
-  [
-    "styles/fabricate-manager-recipe-editor.css: .fabricate-select .fabricate-select-trigger[data-routing-overview-tone]:not([aria-disabled='true']):not(:disabled):focus-visible",
-    SELECT_TRIGGER_REASON,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head:not([aria-disabled='true']):hover",
-    DISCLOSURE_HEAD_REASON,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true']",
-    DISCLOSURE_HEAD_REASON,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true'] > .fabricate-disclosure-chevron",
-    DISCLOSURE_HEAD_REASON,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head[aria-disabled='true']",
-    DISCLOSURE_HEAD_REASON,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
-    BUTTON_FACE,
-  ],
-  [
-    "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",
-    SELECT_TRIGGER_REASON,
-  ],
-  [
-    "styles/fabricate-select.css: .fabricate-select-option[aria-disabled='true']",
-    SELECT_OPTION_REASON,
-  ],
-  [
-    "src/ui/svelte/components/ModifierPillSelect.svelte: :global(.manager-availability-multi .manager-availability-menu-button[aria-disabled='true'])",
-    'manager-availability-menu-button',
-  ],
-  [
-    "src/ui/svelte/components/ModifierPillSelect.svelte: :global(\n    .manager-availability-multi .manager-availability-menu-button[aria-disabled='true']:hover\n  )",
-    'manager-availability-menu-button',
-  ],
-  [
-    "src/ui/svelte/components/RangeBarMarker.svelte: .fab-band-strip-marker[aria-disabled='true']",
-    'fab-band-strip-marker',
-  ],
-]);
 
 /**
  * Whether `kept` keeps one `attributeSelectors` reading off a published control: as a `pinned`
@@ -834,24 +562,45 @@ const keptOff = ({ written, above, bearers }, kept, pinned, spelled) => {
 /** The card sheet's own rules, as the census writes them. */
 const CARD_SHEET = (selector) => `styles/fabricate-manager-rail-gathering.css: ${selector}`;
 const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
+/** A divided body's gap, its rule through up to two seam hosts, and the same rule under forced colours. */
+const CARD_DIVIDED_RULES = Object.freeze([
+  '.fabricate-card > .fab-card-body.is-divided',
+  ...[0, 1].flatMap(() => [
+    '.fabricate-card > .fab-card-body.is-divided > :not ~ :not',
+    '.fabricate-card > .fab-card-body.is-divided > [style*=display: contents] > :not ~ :not',
+    '.fabricate-card > .fab-card-body.is-divided > [style*=display: contents] > [style*=display: contents] > :not ~ :not',
+  ]),
+]);
 /**
  * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
- * then each tone's edge and fill and its forced-colours edge, the head's seven rules and each
- * tone's note ink.
+ * its six flush rules, then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
+ * head's seven rules and each tone's note ink.
  */
 const CARD_FAMILY_RULES = Object.freeze(
   [
     '.fabricate-card.fabricate-card',
     '.fabricate-card.fabricate-card',
+    '.fabricate-card.fabricate-card.is-flush',
+    '.fabricate-card.fabricate-card.is-flush:has',
+    '.fabricate-card.is-flush > .fab-card-head',
+    '.fabricate-card.is-flush > .fab-card-body[tabindex]',
+    '.fabricate-card.is-flush > .fab-card-footer',
+    '.fabricate-card.is-flush > .fab-card-footer:has',
     ...CARD_TONES.map(CARD_TONED),
     ...CARD_TONES.map(CARD_TONED),
+    '.fabricate-card > .fab-card-body',
+    ...CARD_DIVIDED_RULES,
+    '.fabricate-card > .fab-card-footer',
     '.fabricate-card > .fab-card-head',
     '.fabricate-card > .fab-card-head > .fab-card-identity',
     '.fabricate-card .fab-card-identity > .fab-card-leading',
     '.fabricate-card > .fab-card-head > .fab-card-trailing',
     '.fabricate-card .fab-card-identity > .fab-card-heading',
-    '.fabricate-card .fab-card-heading > .fab-card-title',
+    '.fabricate-card .fab-card-heading .fab-card-title',
     '.fabricate-card .fab-card-heading > .fab-card-note',
+    '.fabricate-card .fab-card-heading > .fab-card-title-row',
+    '.fabricate-card .fab-card-title-row > .fab-card-title',
+    '.fabricate-card .fab-card-title-row > .fab-card-chips',
     ...CARD_TONES.map((tone) => `${CARD_TONED(tone)} .fab-card-note`),
   ].map(CARD_SHEET)
 );
@@ -1133,17 +882,36 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props and ActionMenu items data, each a member of a published data key', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs, DataTable rows data and LogList entries props and outcome props, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
-      ['InfoStrip.facts.props', 'ActionMenu.items.data']
+      [
+        'InfoStrip.facts.props',
+        'PickerRow.amount.inputProps',
+        'EditorValidationSurface.groups.dataAttrs',
+        'EditorValidationSurface.groups.rows.dataAttrs',
+        'DataTable.rows.data',
+        'LogList.entries.props',
+        'LogList.entries.outcome.props',
+      ]
     );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', spec);
     }
+  });
+
+  it('are the members the spec names, in its order', () => {
+    const spec = readFileSync(
+      resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
+      'utf8'
+    ).split('\n');
+    const sentence = spec.find((line) => line.startsWith('The stripped members are '));
+    assert.ok(sentence, 'the spec names the stripped members');
+    const named = [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
+    assert.deepEqual(named, [...STRIPPED_ITEM_MEMBERS]);
   });
 });
 
@@ -1296,105 +1064,18 @@ function drawnByAny(entries, reader = SHIPPED) {
   return (file, node) => closures.some((closure) => drawsNode(closure, file, node));
 }
 
-/** The adapter, and its specifier for a manifest path, which is relative to `src/ui/`. */
-const ADAPTER = 'src/ui/publishedComponents.svelte.js';
-const adapterSpecifierOf = (path) => `./${path.slice('src/ui/'.length)}`;
-
-/** The initialiser of the adapter's exported `const name`. */
-function adapterConstant(name) {
-  const { ast } = moduleAstOf(ADAPTER);
-  const exported = ast.body.flatMap((node) =>
-    node.type === 'ExportNamedDeclaration' && node.declaration?.kind === 'const'
-      ? node.declaration.declarations
-      : []
-  );
-  const declarator = exported.find((candidate) => candidate.id.name === name);
-  assert.ok(declarator, `the adapter exports const ${name}`);
-  return declarator.init;
-}
-
-/** Is `loader` `() => import(…).then((module) => module.default)`? */
-function resolvesDefault(loader) {
-  const call = loader.type === 'ArrowFunctionExpression' ? loader.body : null;
-  const then = call?.type === 'CallExpression' ? call.callee : null;
-  const pick = call?.arguments?.[0];
-  const parameter = pick?.params?.[0]?.name;
-  return (
-    then?.type === 'MemberExpression' &&
-    then.object.type === 'ImportExpression' &&
-    then.property.name === 'then' &&
-    call.arguments.length === 1 &&
-    pick.type === 'ArrowFunctionExpression' &&
-    pick.body.type === 'MemberExpression' &&
-    parameter !== undefined &&
-    pick.body.object.name === parameter &&
-    pick.body.property.name === 'default'
-  );
-}
-
-describe('a lazy entry, whose code load fetches', () => {
-  it('is stated by no entry before Kicker, the first published with load', () => {
-    const first = PUBLISHED_COMPONENT_MANIFEST.findIndex((entry) => entry.name === 'Kicker');
-    assert.ok(first > 0, 'Kicker is published after TierTrack');
-    const early = PUBLISHED_COMPONENT_MANIFEST.slice(0, first);
-    assert.deepEqual(
-      early.filter((entry) => Object.hasOwn(entry, 'lazy')),
-      []
-    );
-  });
-
-  it('is Rail alone, pinned by name', () => {
-    const lazy = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.lazy === true);
-    assert.deepEqual(
-      lazy.map((entry) => entry.name),
-      ['Rail']
-    );
-  });
-
-  it('is imported by the adapter through import() alone, and an eager entry statically alone', () => {
-    const { ast } = moduleAstOf(ADAPTER);
-    const statically = importedModules(ast);
-    const lazily = lazilyImportedModules(ast);
-    for (const entry of PUBLISHED_COMPONENT_MANIFEST) {
-      const specifier = adapterSpecifierOf(entry.path);
-      const lazy = entry.lazy === true;
-      assert.equal(statically.includes(specifier), !lazy, `${entry.name}: a static import`);
-      assert.equal(lazily.includes(specifier), lazy, `${entry.name}: an import()`);
-    }
-  });
-
-  it('binds each lazy path a loader that imports that path alone and resolves its default', () => {
-    const loaders = adapterConstant('LOADERS');
-    assert.equal(calledName(loaders), 'freeze');
-    const properties = loaders.arguments[0].properties;
-    const lazyPaths = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.lazy === true).map(
-      (entry) => entry.path
-    );
-    assert.deepEqual(
-      properties.map((property) => property.key.value),
-      lazyPaths
-    );
-    for (const { key, value } of properties) {
-      assert.deepEqual(lazilyImportedModules(value), [adapterSpecifierOf(key.value)], key.value);
-      assert.ok(resolvesDefault(value), `${key.value}'s loader resolves the module's default`);
-    }
-  });
-
-  it('is registered by the adapter as the exported REGISTRATION', () => {
-    const { ast } = moduleAstOf(ADAPTER);
-    const registers = [...walkNodes(ast)].filter((node) => calledName(node) === 'register');
-    assert.equal(registers.length, 1);
-    assert.deepEqual(
-      registers[0].arguments.map((argument) => argument.name),
-      ['REGISTRATION']
-    );
-    assert.equal(adapterConstant('REGISTRATION').type, 'CallExpression');
-  });
-});
+/** The library name a `designSystemPrimitives.json` row gives `path`, as `<LinkField>` reads `LinkField`. */
+const libraryNameOf = (path) =>
+  DESIGN_SYSTEM.designSystemPrimitives
+    ?.find((row) => row.path === path)
+    ?.library?.replace(/^<(.+)>$/, '$1') ?? null;
 
 describe('each entry matches its component declaration', () => {
   it('lets a component declare and write an aria key only where it composes it, pinned and held', () => {
-    assert.deepEqual(Object.keys(COMPOSED_ARIA), ['src/ui/svelte/components/Button.svelte']);
+    assert.deepEqual(Object.keys(COMPOSED_ARIA), [
+      'src/ui/svelte/components/Button.svelte',
+      'src/ui/svelte/components/RollDataExpressionInput.svelte',
+    ]);
     for (const [path, { key, heldBy }] of Object.entries(COMPOSED_ARIA)) {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);
       assert.equal(entry.props[key]?.kind, 'aria', `${key} is ${entry.name}'s aria key`);
@@ -1449,7 +1130,10 @@ describe('each entry matches its component declaration', () => {
       );
       assert.ok(['any', 'fabricate', 'manager'].includes(entry.root), 'a shipped root');
       assert.ok(Number.isInteger(entry.version) && entry.version > 0, 'a positive version');
-      assert.equal(entry.name, declaration.component);
+      assert.ok(
+        [declaration.component, libraryNameOf(entry.path)].includes(entry.name),
+        'named by its file, or by the library entry its primitive row names'
+      );
       const restPublished =
         declaration.rest !== null && !Object.hasOwn(UNPUBLISHED_REST, entry.path);
       assert.equal(entry.rest, restPublished, 'rest matches the rest declaration, or its pin');
@@ -1469,7 +1153,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges thirty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-nine focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio, its trigger and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1484,17 +1168,36 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/ActionMenu.svelte: div',
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
+      'src/ui/svelte/components/ChoiceGroupIngredient.svelte: div',
+      'src/ui/svelte/components/DataTable.svelte: button',
+      'src/ui/svelte/components/DataTable.svelte: button',
+      'src/ui/svelte/components/DataTable.svelte: div',
       'src/ui/svelte/components/Disclosure.svelte: button',
       'src/ui/svelte/components/EditorTabs.svelte: button',
       'src/ui/svelte/components/IconButton.svelte: button',
       'src/ui/svelte/components/IconPicker.svelte: button',
+      'src/ui/svelte/components/InspectorCard.svelte: div',
       'src/ui/svelte/components/ListRow.svelte: button',
+      'src/ui/svelte/components/LogList.svelte: div',
       'src/ui/svelte/components/Modal.svelte: div',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
+      'src/ui/svelte/components/Notice.svelte: button',
+      'src/ui/svelte/components/PickerRow.svelte: button',
+      'src/ui/svelte/components/PickerRowKindMenu.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: input',
+      'src/ui/svelte/components/PickerRowRangeCell.svelte: input',
+      'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
+      'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
+      'src/ui/svelte/components/PickerRowTagField.svelte: button',
       'src/ui/svelte/components/Popover.svelte: div',
       'src/ui/svelte/components/Popover.svelte: div',
       'src/ui/svelte/components/RadioCardGroup.svelte: input',
+      'src/ui/svelte/components/RollDataExpressionInput.svelte: input',
+      'src/ui/svelte/components/RowDisclosure.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: input',
@@ -1513,6 +1216,8 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Stepper.svelte: input',
       'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TintSwatches.svelte: button',
+      'src/ui/svelte/components/TintSwatches.svelte: button',
+      'src/ui/svelte/components/TreeTable.svelte: div',
       'src/ui/svelte/components/Typeahead.svelte: button',
       'tests/fixtures/published-components/PublishedProbe.svelte: button',
       'tests/fixtures/published-components/PublishedProbe.svelte: input',
@@ -1554,10 +1259,12 @@ describe('each entry matches its component declaration', () => {
       [
         'Notice.onAction: 0',
         'Notice.onDismiss: 0',
+        'Notice.onSecondAction: 0',
         'Button.onclick: 0',
         'StatusToggle.onclick: 0',
         'Stepper.onChange: 1',
         'Select.onChange: 1',
+        'Select.onCreate: 1',
         'IconButton.onclick: 0',
         'EditorTabs.onSelect: 1',
         'RadioCardGroup.onChange: 1',
@@ -1575,6 +1282,42 @@ describe('each entry matches its component declaration', () => {
         'Typeahead.onFreeText: 1',
         'Popover.onClose: 0',
         'TintSwatches.onChange: 1',
+        'PickerRow.onChange: 1',
+        'PickerRow.onRemove: 0',
+        'PickerRow.onSelect: 1',
+        'PickerRow.onCreate: 2',
+        'KindAdder.onAdd: 1',
+        'RollDataExpressionInput.onChange: 1',
+        'ChoiceGroup.onChange: 1',
+        'ChoiceGroup.onRemove: 0',
+        'DurationField.onChange: 1',
+        'EditorValidationSurface.onSelectIssue: 2',
+        'DataTable.onSort: 1',
+        'DataTable.onPageChange: 1',
+        'DataTable.onPerPageChange: 1',
+        'DataTable.onEmptyAction: 0',
+        'DataTable.onSelectRow: 1',
+        'DataTable.onCellAction: 2',
+        'SetPicker.onChange: 1',
+        'ArmedDangerButton.onArm: 0',
+        'ArmedDangerButton.onDisarm: 0',
+        'ArmedDangerButton.onConfirm: 0',
+        'LogList.onOpen: 1',
+        'LogList.onRowAction: 2',
+        'ListState.onRetry: 0',
+        'SortableList.onReorder: 2',
+        'SortableList.onRemove: 1',
+        'SortableList.onToggle: 1',
+        'LinkField.onDrop: 1',
+        'LinkField.onCopy: 1',
+        'LinkField.onUnlink: 0',
+        'LinkField.onRelink: 0',
+        'LinkField.onAction: 2',
+        'TreeTable.onToggle: 2',
+        'TreeTable.onSelectRow: 1',
+        'TreeTable.onCheck: 2',
+        'TreeTable.onEmptyAction: 0',
+        'TreeTable.onReorder: 3',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -1586,10 +1329,14 @@ describe('each entry matches its component declaration', () => {
       [
         'Button.aria-expanded',
         'Button.aria-describedby',
+        'Button.aria-haspopup',
+        'Button.aria-controls',
         'StatusToggle.aria-labelledby',
         'StatusToggle.aria-describedby',
         'IconButton.aria-expanded',
         'SelectionCheckbox.aria-describedby',
+        'RollDataExpressionInput.aria-describedby',
+        'RollDataExpressionInput.aria-invalid',
       ],
       'an aria key needs a mounted clause that reads the attribute off the control, and a group line that states its values'
     );
@@ -1635,12 +1382,16 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(
       sheetReach({ ...card, standaloneRoot: undefined }, sheet),
       [
+        'fab-card-body',
+        'fab-card-chips',
+        'fab-card-footer',
         'fab-card-head',
         'fab-card-heading',
         'fab-card-identity',
         'fab-card-leading',
         'fab-card-note',
         'fab-card-title',
+        'fab-card-title-row',
         'fab-card-trailing',
         'fabricate-card',
       ].map((name) => `src/ui/svelte/components/InspectorCard.svelte: ${name}`),
@@ -2682,7 +2433,48 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(faultsOf(withTag, entry, 'tag = label'), [PASSED('tag')]);
   });
 
+  it('passes a parent that restores the default with undefined, and a spread every tag key restates after it', () => {
+    assert.deepEqual(passedFaultsOf('<Child tag={undefined} />'), []);
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag="span" />'), []);
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag={undefined} />'), []);
+  });
+
+  it('holds a spread to restating every key the child’s tag reads, not one of them', () => {
+    const sources = (drawn) => ({
+      [CHILD]:
+        "<script>let { tag = 'span', href = '', ...rest } = $props();</script>" +
+        "<svelte:element this={href ? 'span' : tag}></svelte:element>",
+      'src/Parent.svelte': `<script>import Child from './E.svelte'; let { label } = $props();</script>${drawn}`,
+    });
+    const faultsOf = (drawn) =>
+      dynamicElementFaults(
+        Object.entries(sources(drawn)).map(([file, source]) => ({
+          file,
+          ast: templateOf(file, source).ast,
+          published: new Map(),
+        })),
+        UNKEYED
+      );
+    assert.deepEqual(faultsOf('<Child {...more} tag={undefined} href={undefined} />'), []);
+    assert.deepEqual(faultsOf('<Child {...more} tag={undefined} />'), [PASSED('a spread')]);
+    assert.deepEqual(faultsOf('<Child {...more} href={undefined} />'), [PASSED('a spread')]);
+  });
+
+  it('counts no value of two parts as a restatement, though one part is undefined', () => {
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag="{undefined}span" />'), [
+      PASSED('a spread'),
+      PASSED('tag'),
+    ]);
+  });
+
   for (const [claim, drawn, faults] of [
+    ['a spread restated before it', '<Child tag="span" {...more} />', [PASSED('a spread')]],
+    [
+      'a spread restated by an expression',
+      '<Child {...more} tag={kind} />',
+      [PASSED('a spread'), PASSED('tag')],
+    ],
+    ['the prop from an undefined-looking call', '<Child tag={undefined()} />', [PASSED('tag')]],
     ['the prop by name', '<Child tag="button" />', [PASSED('tag')]],
     ['its rest, from a file that is no entry', '<Child {...rest} />', [PASSED('a spread')]],
     ['the prop from an expression', '<Child tag={kind} />', [PASSED('tag')]],
@@ -3468,14 +3260,14 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 37 selectors: its 21 family rules, two data-hook rules, and fourteen no published card can match', () => {
+  it('names the card root in 56 selectors: its 39 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      37,
-      'the census of the card family, its tones and head, less the essences inspector’s four shared-definition rules, which a `Well` draws'
+      55,
+      'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
       PUBLISHED_COMPONENT_MANIFEST.filter(
@@ -3505,12 +3297,44 @@ describe('the module sheet and every component style against the published Inspe
         'Typeahead',
         'Popover',
         'TintSwatches',
+        'PickerRow',
+        'KindAdder',
+        'RollDataExpressionInput',
+        'ChoiceGroup',
+        'DurationField',
+        'EditorValidationSurface',
+        'DataTable',
+        'SetPicker',
+        'ArmedDangerButton',
+        'LogList',
+        'WorldClockChip',
+        'FilterBar',
+        'SortableList',
+        'LinkField',
+        'TreeTable',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
-      [['children', 'tone', 'title', 'note', 'leading', 'trailing'], 'fabricate'],
+      [
+        [
+          'children',
+          'tone',
+          'title',
+          'note',
+          'leading',
+          'trailing',
+          'fill',
+          'footer',
+          'bodyLabel',
+          'flush',
+          'ariaLabel',
+          'chips',
+          'divided',
+        ],
+        'fabricate',
+      ],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'
     );
   });
@@ -3550,17 +3374,17 @@ describe('the module sheet and every component style against the published Inspe
     });
   }
 
-  it('refuses the flush rule once a published key could write is-flush', () => {
+  it('refuses the flush rule now that the published flush writes is-flush', () => {
     const css = '.fabricate-card.fabricate-card.is-flush { padding: 0 }';
-    assert.deepEqual(
-      unsafeCardSelectors(css),
-      [],
-      'flush is unpublished, so is-flush is unwritable'
-    );
-    const flushPublished = { ...CARD, writable: new Set(['is-flush']) };
-    assert.deepEqual(unsafeOf(syntheticCensus(flushPublished, css, { spelled: SPELLED })), [
+    assert.deepEqual(unsafeCardSelectors(css), [
       'sheet.css: .fabricate-card.fabricate-card.is-flush',
     ]);
+    const flushUnpublished = { ...CARD, writable: new Set() };
+    assert.deepEqual(
+      unsafeOf(syntheticCensus(flushUnpublished, css, { spelled: SPELLED })),
+      [],
+      'a card no published key could make flush keeps the rule off'
+    );
   });
 
   it('admits a class a published closure spells once the shape calls it undrawn', () => {
@@ -3578,7 +3402,10 @@ describe('the module sheet and every component style against the published Empty
     assert.equal(selectors.length, 3, 'the census EmptyState was published on');
     assert.deepEqual(
       publishedShapeOf('EmptyState'),
-      [['icon', 'title', 'hint', 'compact', 'inline', 'note', 'filtered', 'children'], 'any'],
+      [
+        ['icon', 'title', 'hint', 'compact', 'inline', 'note', 'filtered', 'fill', 'children'],
+        'any',
+      ],
       'a published key that writes a class reopens cannotMatchPublished'
     );
   });
@@ -3615,6 +3442,7 @@ describe('the module sheet and every component style against the published Empty
     '.manager-empty.is-compact',
     '.manager-empty.is-inline',
     '.manager-empty.is-note',
+    '.manager-empty.is-fill',
     '.manager-empty.is-note > div > i',
     '.manager-empty > div > p',
     '.manager-empty .companion-way-out',
@@ -3689,6 +3517,8 @@ describe('the module sheet and every component style against the published Notic
           'dismissLabel',
           'onDismiss',
           'assertive',
+          'secondAction',
+          'onSecondAction',
         ],
         'any',
       ],
@@ -3787,10 +3617,13 @@ describe('the module sheet and every component style against the published Butto
           'onclick',
           'aria-expanded',
           'aria-describedby',
+          'aria-haspopup',
+          'aria-controls',
           'ariaLabel',
           'tooltip',
           'pressed',
           'description',
+          'unavailable',
         ],
         'fabricate',
       ],
@@ -3798,12 +3631,19 @@ describe('the module sheet and every component style against the published Butto
     );
   });
 
-  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 36 readings of any stylesheet, each kept off a published control', () => {
+  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 53 readings of any stylesheet, each kept off a published control', () => {
     const keys = PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => ariaKeysOf(entry));
     const names = [...new Set(keys)];
     assert.deepEqual(
       names,
-      ['aria-expanded', 'aria-describedby', 'aria-labelledby'],
+      [
+        'aria-expanded',
+        'aria-describedby',
+        'aria-haspopup',
+        'aria-controls',
+        'aria-labelledby',
+        'aria-invalid',
+      ],
       'the aria keys the census reads'
     );
     const reading = [...names, ...DRIVEN_ARIA].flatMap((name) =>

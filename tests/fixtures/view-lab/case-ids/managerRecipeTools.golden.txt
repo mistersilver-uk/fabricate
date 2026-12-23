@@ -1,1 +1,3 @@
 manager-recipe-edit-tools-step-hint
+manager-recipe-edit-results-group-rolled-all-of
+manager-recipes-inspector-produces-all-of

@@ -297,9 +297,8 @@ describe('gatheringBlockedReasons', () => {
           { code: 'TASK_MISCONFIGURED', data: { taskId: 't1', errors } },
           { code: 'TOOL_BLOCKED', data: { errors: ['skipped'] } }
         ]);
-        assert.deepEqual(calls, [
-          ['Fabricate | Gathering task needs configuration:', { taskId: 't1', errors: ['A <b>.', 'B.', 'C.', 'D.'] }]
-        ]);
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls[0].slice(1), [{ taskId: 't1', errors: ['A <b>.', 'B.', 'C.', 'D.'] }]);
       } finally {
         console.warn = original;
       }
@@ -318,9 +317,8 @@ describe('gatheringBlockedReasons', () => {
             data: { taskId: 't2', diagnostics: [{ code: 'MISSING_CHARACTER_MODIFIER', messageKey: null }] }
           }
         ]);
-        assert.deepEqual(calls, [
-          ['Fabricate | Gathering task needs configuration:', { taskId: 't2', errors: ['MISSING_CHARACTER_MODIFIER'] }]
-        ]);
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls[0].slice(1), [{ taskId: 't2', errors: ['MISSING_CHARACTER_MODIFIER'] }]);
       } finally {
         console.warn = original;
       }

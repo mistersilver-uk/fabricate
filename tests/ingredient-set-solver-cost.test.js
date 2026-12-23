@@ -414,11 +414,8 @@ test('an adversarial cap-hitting search is measured against its stated wall-cloc
   }
   const elapsed = performance.now() - started;
 
-  assert.deepEqual(
-    warnings.map((line) => line.split(':')[0]),
-    ['Fabricate | IngredientSet adversarial'],
-    'the cap-hit fallback must announce itself and name the set it gave up on'
-  );
+  assert.equal(warnings.length, 1, 'the cap-hit fallback must announce itself once');
+  assert.ok(warnings[0].includes(adversarialSet().id), `and name the set: ${warnings[0]}`);
 
   assert.equal(selection.success, false, 'the fixture must be genuinely unsatisfiable');
   assert.equal(
@@ -499,4 +496,60 @@ test('the ledger is never cleared wholesale during a search', () => {
   assert.equal(minted[0].size, items.length, 'the seeded ledger holds one entry per held stack');
   assert.equal(clears, 0, 'the search must not clear the ledger');
   assert.equal(iterations, 0, 'the search must not copy the ledger by iterating it');
+});
+
+/**
+ * Three contended groups, each an All-of of any wood stack and 4 gp, against a 10 gp purse. The
+ * bound is linear in the stacks, since each group enumerates its plans once; the product of the
+ * groups' alternatives runs to tens of thousands of nodes.
+ */
+const PURSE_STACKS = 30;
+const PURSE_NODE_BOUND = 8 * PURSE_STACKS;
+
+test('a joint coin shortfall fails within its node bound, whatever the item alternatives', () => {
+  const woodAndCoin = () => ({
+    allOf: [
+      { quantity: 1, match: { type: 'tags', tags: ['wood'] } },
+      { quantity: 1, match: { type: 'currency', unit: 'gp', amount: 4 } },
+    ],
+  });
+  const set = IngredientSet.fromJSON({
+    ingredientGroups: [1, 2, 3].map((n) => ({ id: `g${n}`, options: [woodAndCoin()] })),
+  });
+  const items = Array.from({ length: PURSE_STACKS }, (_unused, index) => ({
+    uuid: `wood-${index}`,
+    tags: ['wood'],
+    system: { quantity: 1 },
+  }));
+  const matcher = (option, item) => option.match?.tags?.some((tag) => item.tags.includes(tag));
+  const goldOf = (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0);
+  const options = {
+    affordCurrency: (match) => match.amount <= 10,
+    affordSpendsTogether: (spends) => goldOf(spends) <= 10,
+  };
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => {
+    warnings.push(args.join(' '));
+  };
+  let selection;
+  let alone;
+  try {
+    selection = set.resolveIngredientSelection(items, matcher, options);
+    alone = set.resolveIngredientSelection(items, matcher, {
+      affordCurrency: options.affordCurrency,
+    });
+  } finally {
+    console.warn = realWarn;
+  }
+
+  assert.equal(alone.success, true, 'each spend fits alone, so the fixture needs the purse');
+  assert.equal(selection.success, false);
+  assert.equal(selection.searchStats.capHit, false);
+  assert.ok(
+    selection.searchStats.nodes <= PURSE_NODE_BOUND,
+    `${selection.searchStats.nodes} nodes`
+  );
+  assert.equal(warnings.length, 0);
 });

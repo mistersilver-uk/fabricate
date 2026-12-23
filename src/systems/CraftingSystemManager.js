@@ -54,6 +54,8 @@ import {
   stripComponentsFromRecipes,
   stripEssenceFromSets,
 } from './manager/deleteCascades.js';
+import { assertGameMaster } from './manager/gmGate.js';
+import { sourceAlreadyClaimedError, sourceClaimedByBothError } from './manager/itemSourceCodes.js';
 import {
   addItemFromUuid,
   addItemsFromPack,
@@ -71,6 +73,7 @@ import {
   resolveStoreSeam as _resolveStoreSeam,
 } from './manager/scopeStoreSeams.js';
 import { sourceSnapshotCollaborators } from './manager/sourceSnapshotCollaborators.js';
+import { assertValidSystemId } from './manager/systemIdGuard.js';
 import { deleteTool, toolSourcesCollaborators, upsertTool } from './manager/toolSources.js';
 import {
   registerWorldScopeIdentities,
@@ -78,7 +81,7 @@ import {
   worldScopeIdentityCollaborators,
 } from './manager/worldScopeIdentitySave.js';
 import { migrateRecipeForModeChange } from './migrateRecipeForModeChange.js';
-import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { normalizeComponent } from './normalize/components.js';
 import {
   convertDiceCritsToTriggers,
@@ -345,20 +348,14 @@ export class CraftingSystemManager {
   }
 
   _assertGM(action) {
-    if (!game.user?.isGM) {
-      throw new Error(`GM permissions required: ${action}`);
-    }
+    assertGameMaster(action);
   }
 
   /** Reject a system id that cannot key a durable flag map: `roles.<systemId>.componentId` is
    * nested by `expandObject` on a dotted id and missed by the reader. Fails loudly, and the id
    * is never rewritten, because recipes, tools and gathering config reference it. */
   _assertValidSystemId(id) {
-    if (!isSafeFlagKeySegment(id)) {
-      throw new Error(
-        `Invalid crafting system id "${id}": a system id must match /^[A-Za-z0-9_-]+$/ (no dots or spaces), because it is used as a durable-flag map key.`
-      );
-    }
+    assertValidSystemId(id);
   }
 
   /** The component identity flag key `roles.<systemId>.componentId`, or `null` for an unsafe id,
@@ -1349,9 +1346,7 @@ export class CraftingSystemManager {
     if (claimedRefs.length === 0) return;
     const conflict = this._findComponentBySourceReferences(system, claimedRefs, excludeItemId);
     if (!conflict) return;
-    throw new Error(
-      `Component source reference already belongs to "${conflict.name || conflict.id}" (${conflict.id})`
-    );
+    throw sourceAlreadyClaimedError(conflict);
   }
 
   _assertUniqueComponentSourcesForSystem(system) {
@@ -1361,9 +1356,7 @@ export class CraftingSystemManager {
       for (const ref of getItemMatchUuids(component)) {
         const existing = claims.get(ref);
         if (existing && existing.id !== component.id) {
-          throw new Error(
-            `Component source reference "${ref}" is claimed by both "${existing.name || existing.id}" (${existing.id}) and "${component.name || component.id}" (${component.id})`
-          );
+          throw sourceClaimedByBothError(ref, existing, component);
         }
         claims.set(ref, component);
       }
@@ -1714,7 +1707,7 @@ export class CraftingSystemManager {
     await runGatedMutationCleanup({
       passes: [
         {
-          label: 'orphaned crafting preferences',
+          ...MUTATION_CLEANUP_PASSES.craftingPreferences,
           sweep: () =>
             cleanupStalePreferences(validSystemIds, validRecipeIds, getSetting, setSetting, {
               resolveGatheringActor: (actorId) => game.actors?.get?.(actorId) ?? null,

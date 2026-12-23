@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
 import {
   runFormulaPassFail,
   runFormulaProgressive,
@@ -17,16 +18,18 @@ import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluati
 
 const ACTOR = { getRollData: () => ({}) };
 const normalized = (pool, direction) => normalizeCheckEvaluation(countEvaluation({ direction, ...pool }));
-const cannotRoll = (label, detail) => `${label} check cannot roll: ${detail}.`;
+const cannotRoll = (label, key) => localized(`FABRICATE.Check.CountRefusal.${key}`, { label, path: null });
 const POOL_TOO_LARGE = { targetRefusal: 'pool-too-large', refusedInput: 'pool' };
 /** A player's situational `1d4`, answered without a prompt and never posted. */
 const BONUS_1D4 = { interactive: true, prompt: null, post: false, rollDecision: { bonus: '1d4' } };
 
 async function withDice(faces, body) {
   const dice = installCountDice({ faces });
+  const restoreI18n = installKeyedI18n();
   try {
     return await body(dice);
   } finally {
+    restoreI18n();
     dice.restore();
   }
 }
@@ -43,10 +46,7 @@ test('a pool above 999 dice refuses pool-too-large once it settles, before the m
       evaluation: normalized({ base: '1000' }),
     });
     assert.deepEqual([result.misconfigured, result.data], [true, POOL_TOO_LARGE]);
-    assert.equal(
-      result.message,
-      cannotRoll('Salvage', 'its dice pool is more than 999 dice once modifiers apply')
-    );
+    assert.equal(result.message, cannotRoll('Salvage', 'PoolTooLarge'));
     assert.deepEqual(dice.constructed, []);
   });
 });
@@ -96,10 +96,7 @@ test("Foundry's explosion limit refuses explode-unbounded, never a failed roll, 
       [result.misconfigured, result.data],
       [true, { targetRefusal: 'explode-unbounded', refusedInput: 'explode' }]
     );
-    assert.equal(
-      result.message,
-      cannotRoll('Salvage', 'its dice would explode past the most Foundry can roll at once')
-    );
+    assert.equal(result.message, cannotRoll('Salvage', 'ExplodeUnbounded'));
     assert.deepEqual(dice.posts, []);
   });
 });

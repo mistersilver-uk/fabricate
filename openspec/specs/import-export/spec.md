@@ -99,6 +99,8 @@ That list of ordered result difficulties is an experiment a GM types on one auth
 The strip MUST DELETE the key rather than empty it, because an absent sandbox and an authored empty one are different states and an import must not be able to tell an exported experiment from one that was never run.
 When resetting the current-condition selection, export MUST preserve the authoring overrides (`conditions.<kind>.enabled` and `conditions.<kind>.values`) and reset only `current` to defaults.
 The `runtimeStateIncluded: false` marker MUST stay honest with this boundary.
+A character's discovered results (`data-models/spec.md` § Discovered Results Flag) are actor state, so export never carries them and import never writes them.
+The `disclosure` an authored result, ingredient option or All-of part carries, and a recipe's `toolDisclosures`, are authoring data and ARE exported with the recipe.
 
 ### Migration of older exports
 
@@ -275,10 +277,25 @@ An ABSENT store seam MUST SKIP the merge rather than construct one, so an import
 **A merge MUST NOT write into a scope the destination has not already SEEDED**, judged per sub-key on `entities` and never on the aggregate form, which ORs across sub-keys.
 Any first write flips that entity type's Valid Id Basis from UNKNOWN to KNOWN across every system in the world, including systems the import never touched.
 So an import into an unmigrated world leaves its three settings ABSENT and behaves exactly as the previous schema does; the derived slices are computed and then DISCARDED, and nothing is lost, because when that world later migrates the `1.30.0` pass derives the world entities for the imported system from the in-system arrays the import did land.
-Because the destination is already seeded whenever a write happens, the merge only ever WIDENS a KNOWN basis, and widening a basis can never prune anything that was surviving.
+That recovery holds only while the world's `migrationVersion` is below `1.30.0`.
+A world at or past it never runs that pass again, and a fresh world runs every migration at its first ready while the `1.30.0` pass seeds nothing when there is nothing to lift, so its scopes stay unseeded until their first write while the Valid Id Basis is already decidable (`data-models/spec.md` -> Scoped Entity Definitions requirement 16).
+**A publication-scoped import into a world whose `migrationVersion` is at or past `1.30.0`**, compared by semantic version and never as strings, is the one exception: it MAY write into an unseeded scope whose incoming slice carries at least one record, basing that write on the store's normalized default from `get()`, and that write seeds the scope.
+An incoming slice with no record in any of its three sub-keys MUST NOT seed the scope, and a publication-scoped import into a world below `1.30.0` and any import without the `publication` option MUST still decline the unseeded scope.
+Because the destination is already seeded, or is migrated and empty, whenever a write happens, the merge only ever WIDENS a KNOWN basis or makes a decidable empty one known, and neither can prune anything that was surviving.
 A COMPONENT import is not this merge and is not bound by this rule: it brings Items into one system, registers each as a World Component, and can itself seed `fabricate.componentScope` (`data-models/spec.md` -> Scoped Entity Definitions, `### Component scope` requirement 6), after which that scope is a seeded destination for every later import here while the essence and tool scopes stay as they were.
 
 An incoming slice adding no record to any of the three layers MUST write nothing, evaluated INDEPENDENTLY for each of the two writes.
+
+**A publication-scoped import** passes `importFromPackData(packData, { publication: { moduleId, installedEntityIds } })`, where `installedEntityIds` is the Installation Record's `entities` (`data-models/spec.md` § Publication Records), either per entity type or one list applied to every type.
+An option without a non-blank `moduleId` is no option.
+An import carrying the `publication` option MUST replace entity and default records whose ids appear in its `installedEntityIds`, matched against the ids of both the `entities` and the `defaults` layer, and MUST replace the imported system's membership set.
+A replaced default is re-checked like an added one, and a replacement whose every section is declined removes the destination default.
+Any other colliding record MUST keep the destination's values, except that each incoming source-link UUID (`originItemUuid`, `registeredItemUuid`, `aliasItemUuids`) the destination lacks MUST be added: the incoming `originItemUuid` replaces the destination's `originItemUuid` when that one starts with `Compendium.<moduleId>.`, with the displaced UUID moved to `aliasItemUuids`, and every other missing UUID is appended to `aliasItemUuids`.
+This source-link merge applies to components and tools; a colliding default gets none.
+Records the destination lacks MUST be inserted and reported in `summary.worldScope.inserted` as `{ components, essences, tools }` id lists; a default inserted for an entity the destination already held is not reported, so it never makes that entity installed.
+Replacing the membership set removes every membership record of the imported system before the incoming ones are written, leaves other systems' memberships untouched, and writes only when the set changed.
+Every such change is judged on the form the store persists, independent of key and record order, so a replacement equal to the destination record is no change and an identical re-import writes no world-scope setting.
+Without the option, the merge is unchanged and the summary carries no `worldScope`.
 
 ### World-default constraint re-check on import
 
@@ -314,7 +331,7 @@ A non-GM import attempt MUST leave no partial system and no rejected writes.
 ### Reference handling
 
 Import MUST classify every cross-reference as internal or external.
-Internal references are resolvable within the payload: environment-to-task and environment-to-event identifier linkages; drop-row `componentId`; tool `componentId` and `onBreak.replacementComponentId` across both the system tools and the gathering-library tool slice; recipe ingredient-option, result, and catalyst component references including the recursive `alternatives[]` refs and the flat `ingredients`/`results` aliases at both top level and per step; component salvage result references and legacy salvage catalysts; recipe `recipeItemId`; essence `sourceComponentId`; and `recipeItemDefinitions[].recipeIds` recipe-book membership.
+Internal references are resolvable within the payload: environment-to-task and environment-to-event identifier linkages; drop-row `componentId`; tool `componentId` and `onBreak.replacementComponentId` across both the system tools and the gathering-library tool slice; recipe ingredient-option, result, and catalyst component references including the recursive `alternatives[]` refs, the parts of an All-of Alternative (`options[].allOf[]`) and the rows of an All-of Alternative (`results[].alternatives[].allOf[]`), and the flat `ingredients`/`results` aliases at both top level and per step; component salvage result references and legacy salvage catalysts; recipe `recipeItemId`; essence `sourceComponentId`; and `recipeItemDefinitions[].recipeIds` recipe-book membership.
 A broken internal reference is a data-integrity warning that MUST be kept verbatim and reported.
 This classification is unchanged by copy-mode component-id and recipe-id regeneration: after the copy transform (see Copy-mode identifier rebinding) no internal component reference and no recipe-book membership reference points at a pre-regeneration id, so a faithful copy import surfaces zero broken component references and zero broken `RECIPE_ITEM` references.
 External references point at world documents that may be absent: component `originItemUuid`, environment `sceneUuid`, realm `sceneMappings[].sceneUuid` and `sceneMappings[].sceneRegionUuid`, drop-row `itemUuid`, and macro UUIDs.
@@ -329,7 +346,7 @@ A component **complication**'s `macroUuid` is an external macro reference and MU
 It is collected by a dedicated walk rather than by the flat one-level-deep collector, for a REPORTING reason as much as a structural one: the flat collector cannot reach a nested list, and a flattened form would take the owner id and name from the complication, so the report would name a record the GM cannot open instead of the component they have to go and fix.
 Left uncollected, the uuid is never remapped and the complication runs the WRONG macro in the importing world.
 
-A `Result.propertyMacroUuid` is an external macro reference and MUST be collected, reported and remapped as one: on recipe-level and step result groups, their `alternatives[]` and the flat `results` alias on a recipe or step (read only while that owner's `resultGroups` is empty, as the model normalizes), owned by the recipe; on a component's salvage results, owned by the component.
+A `Result.propertyMacroUuid` is an external macro reference and MUST be collected, reported and remapped as one: on recipe-level and step result groups, their `alternatives[]` and the rows of an All-of Alternative, and the flat `results` alias on a recipe or step (read only while that owner's `resultGroups` is empty, as the model normalizes), owned by the recipe; on a component's salvage results, owned by the component.
 Left uncollected, the uuid is never remapped and the result runs the wrong macro in the importing world.
 
 Import MUST additionally emit five WORLD-SCOPE ENTITY kinds, each carrying the shipped `reported` disposition; the disposition vocabulary is UNCHANGED.
@@ -386,7 +403,7 @@ The guarantee the previous rule provided survives, restated accurately: two copi
 It is deliberately NOT stated as "their own sets intersect each other": because a destination entity's set may have been widened by the grouping's union, two incoming records that share no reference at all can each intersect it, and only the injectivity rule above — not the intersection relation — is what keeps them apart.
 
 Copy-mode import MUST atomically remap every within-payload reference to a rebound or minted component id.
-The remapped references are: recipe ingredient-option and result component refs including the `systemItemId` alias, the recursive `alternatives[]` refs, and the legacy flat `ingredients`/`results` aliases; `tool.componentId` in both the system and gathering-library tool slices; tool `onBreak.replacementComponentId`; essence `sourceComponentId`/`associatedSystemItemId`; component salvage result refs; gathering task/event drop-row `componentId`; and legacy `catalysts[]` component refs when present in a legacy or hand-edited payload.
+The remapped references are: recipe ingredient-option and result component refs including the `systemItemId` alias, the recursive `alternatives[]` refs, the parts of an All-of Alternative (`options[].allOf[]`) and the rows of an All-of Alternative (`results[].alternatives[].allOf[]`), and the legacy flat `ingredients`/`results` aliases; `tool.componentId` in both the system and gathering-library tool slices; tool `onBreak.replacementComponentId`; essence `sourceComponentId`/`associatedSystemItemId`; component salvage result refs; gathering task/event drop-row `componentId`; and legacy `catalysts[]` component refs when present in a legacy or hand-edited payload.
 Copy-mode import MUST also regenerate recipe identifiers, and MUST atomically remap every within-payload recipe-book membership reference (`recipeItemDefinitions[].recipeIds` entries) to the regenerated recipe id, so a copy's books resolve to the copy's recipes.
 The remap MUST be key-aware and per id class: a value at a non-reference position that coincidentally equals an id MUST NOT be rewritten by that class's remap.
 A `recipeIds[]` entry is protected from the component-id remap but IS rewritten by the recipe-id remap; an outcome or salvage-group id, or a scene or macro UUID, is rewritten by no remap.
@@ -402,6 +419,8 @@ Tool and essence identifiers are unaffected by COPY-MODE REBINDING — copy mode
 Binding is injective: a destination id already claimed by an earlier incoming Tool, or held by another incoming Tool, is not bound again, and that Tool keeps its incoming id.
 Source references are read by the registration accessor (`data-models/spec.md` -> Tool scope requirement 7), so the rebind and the destination's save chokepoint never decide one Tool differently.
 A matched incoming Tool's roster record is DROPPED rather than re-keyed, as for a component.
+A recipe's `toolDisclosures` is keyed by Tool id, so it is a remapped site of the same walk: its keys follow the Tool rebind.
+Where two keys land on one id the first is kept and the collision is REPORTED as `worldEntityCollision` on the recipe, because a second disclosure for one Tool in one recipe has no place to live.
 This is the only Tool re-key copy mode performs, and it supersedes the report-only handling of an id collision for that one case, so the collision report runs after it.
 Keep and replace modes never re-key a Tool; zero matches keep the incoming id, and a match against several world Tools keeps it and is reported as `worldEntityCollision`.
 That is a statement about REBINDING alone: the `1.34.0` upcast may MERGE two equivalent essences inside the bundle BEFORE copy mode runs, and such a merge is REPORTED rather than silent.
@@ -479,6 +498,8 @@ A bundle carrying the legacy `craftingCheck.checkModifiers`, the legacy `Craftin
 The two run in that order because it is observable: the merge reads only the system-level key, so running it first would merge an empty catalogue out of a bundle carrying only the per-check catalogue and then retire it.
 The gathering slice therefore carries NO `characterModifiers` on export, and a re-keyed entry's references inside the slice are rewritten with it.
 A legacy recipe-level `craftingModifier.policy` in a source bundle is inert and is not required to round-trip: `Recipe._normalizeCraftingModifier` drops it on read (see `data-models/spec.md` requirement 13a), and no resolver consults it.
+A `disclosure` on a result, an ingredient option or an All-of part, and a recipe's `toolDisclosures`, MUST round-trip through `export → import → export` in both keep and copy mode, and an ABSENT one MUST stay absent.
+Copy mode rewrites a `toolDisclosures` key only through the Tool rebind above, and a `disclosure` needs no remap because it names no id.
 The world `currencyConfig` slice MUST round-trip under keep mode into an UNCONFIGURED destination world — every unit, its `contains[]` breakdown, the spend strategy, the provider, and the macro set.
 Into an ALREADY-CONFIGURED destination the round trip is deliberately NOT identity, and that is the merge rule rather than a round-trip failure: a destination unit id wins over the incoming definition and the destination's scalars are left alone, so the re-export describes the destination's ladder.
 A bundle carrying the pre-`3` per-system currency block is upcast by the hoist above and is NOT required to round-trip in its legacy form.
@@ -501,10 +522,14 @@ Each iterative key on both exports MUST equal its authored value, and re-normali
 `sessionSupply`, each step's `rest`, `actionAdjustments`, `componentRules`, every `prerequisiteIds` and each ingredient option's `startingCounterRules` round-trip in keep and copy mode, an absent one stays absent, and no remap rewrites them except `componentRules[].componentId`; actors' Session Supply flags are not part of a system export.
 A copy-mode import mints a new system id, so its characters start from the policy's `start`.
 
+`CraftingSystem.exportVersion` (`data-models/spec.md` CraftingSystem requirement 38) MUST round-trip through keep-mode `export → import → export` and MUST be kept by copy-mode import, and an ABSENT value MUST stay absent.
+
 `Component.complications` MUST round-trip under keep mode in full, macro uuids included, and an ABSENT `complications` MUST stay absent — absence and an empty list are the same state by `data-models/spec.md` § Component requirement 20, so a round trip that materialized an empty array would be inventing a key the normalizer refuses to write.
 
 ## Out of Scope
 
 - Gathering parties, which remain excluded from system import/export (see `data-models/spec.md`).
 - An opt-in "include runtime state" export toggle, which is deferred; the schema is versioned so it can be added additively.
-- Cross-world document creation (scenes, macros, source items); Fabricate preserves and reports these references but does not create the referenced documents in the target world.
+- Cross-world document creation (scenes, macros, source items) by import.
+  Fabricate preserves and reports these references.
+  Shipping source Items to another world is governed by `system-publication/spec.md`.

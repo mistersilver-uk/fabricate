@@ -4,6 +4,7 @@
  * the evaluation the header Save reads; the warnings are evaluated over the draft. `text(key,
  * fallback)` is the editor's localizer, and this file is the one copy map the rows and notices share.
  */
+import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
 
 /** The groups, in the editor's tab order; Requirements runs no check, so it has none. */
 const GROUPS = [
@@ -24,7 +25,7 @@ const GROUPS = [
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
 
-const RESULT_MODES = new Set(['d100', 'straight', 'routed']);
+const RESULT_MODES = new Set(['d100', 'routed']);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
@@ -80,7 +81,7 @@ export function gatheringTaskReadiness({
       message,
     })),
   ];
-  if (resultErrors.length === 0 && RESULT_MODES.has(mode)) {
+  if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
   if (mode === 'routed') {

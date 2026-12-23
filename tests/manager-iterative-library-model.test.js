@@ -37,6 +37,8 @@ import {
   statusUses,
 } from '../src/ui/svelte/apps/manager/iterative/workpieceStatusModel.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 describe('deriveIterativeId', () => {
   it('derives a camelCase id from the label with a lower-case first character', () => {
     assert.equal(deriveIterativeId('Heat', 'counter'), 'heat');
@@ -87,7 +89,7 @@ describe('deriveIterativeId', () => {
   });
 
   it('refuses a kind it has no fallback for', () => {
-    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /no iterative id fallback/);
+    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /"recipe"/);
   });
 });
 
@@ -772,15 +774,12 @@ describe('the categories of a Crafting Action', () => {
     { categories: ['forging', 'Smelting'] },
     {},
   ];
-  const words = (_key, fallback) => fallback;
+  const words = (copyKey) => createKeyedI18n({ fillSlots: true }).localize(copyKey);
+  const copy = (name) => `FABRICATE.Admin.Manager.Iterative.Category${name}`;
 
   it('unions the actions and the draft, each name once and case-folded', () => {
-    assert.deepEqual(actionCategoryNames(actions, ['Tempering', 'fire']), [
-      'Fire',
-      'Forging',
-      'Smelting',
-      'Tempering',
-    ]);
+    const names = actionCategoryNames(actions, ['Tempering', 'fire']);
+    assert.deepEqual(names, ['Fire', 'Forging', 'Smelting', 'Tempering']);
   });
 
   it('compares names trimmed and case-folded, blanks being equal', () => {
@@ -800,13 +799,11 @@ describe('the categories of a Crafting Action', () => {
     assert.deepEqual(nearCategory(' fire ', names), { name: 'Fire', exact: true });
     assert.deepEqual(nearCategory('Forgin', names), { name: 'Forging', exact: false });
     assert.equal(nearCategory('Tempering', names), null);
-    assert.equal(describeCategoryInput('fire', names, words).blocked, true);
-    const near = describeCategoryInput('Forgin', names, words);
-    assert.deepEqual([near.blocked, near.message], [false, 'Did you mean Forging?']);
-    assert.deepEqual(describeCategoryInput('', names, words), {
-      tone: '',
-      message: '',
-      blocked: false,
-    });
+    const said = (value) => describeCategoryInput(value, names, words);
+    const fire = rendered(copy('Exists'), { name: 'Fire' });
+    assert.deepEqual(said('fire'), { tone: 'danger', blocked: true, message: fire });
+    const forging = rendered(copy('DidYouMean'), { name: 'Forging' });
+    assert.deepEqual(said('Forgin'), { tone: 'warning', blocked: false, message: forging });
+    assert.deepEqual(said(''), { tone: '', message: '', blocked: false });
   });
 });

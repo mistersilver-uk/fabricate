@@ -12,6 +12,9 @@
 // descriptor, `layoutGraph` and `filterGraph` carry it through UNCHANGED, and a graph is complete
 // only when `bound.complete` is true.
 
+import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
+
 import { DEFAULT_RECIPE_IMAGE } from './recipeImageIcons.js';
 
 // ---------------------------------------------------------------------------
@@ -51,21 +54,16 @@ export function extractComponentIds(recipe) {
   const outputIds = new Set();
 
   for (const set of recipe.ingredientSets || []) {
-    for (const group of set.ingredientGroups || []) {
-      for (const option of group.options || []) {
-        const cid = option?.match?.componentId || option?.componentId || option?.systemItemId;
-        if (cid) inputIds.add(cid);
-      }
-    }
-    // Legacy flat ingredients
-    for (const ing of set.ingredients || []) {
-      const cid = ing?.match?.componentId || ing?.componentId || ing?.systemItemId;
+    const groupOptions = (set.ingredientGroups || []).flatMap(groupParts);
+    // The legacy flat `ingredients` rows count too.
+    for (const option of [...groupOptions, ...(set.ingredients || [])]) {
+      const cid = option?.match?.componentId || option?.componentId || option?.systemItemId;
       if (cid) inputIds.add(cid);
     }
   }
 
   for (const group of recipe.resultGroups || []) {
-    for (const result of (group.results || []).flatMap((r) => r?.alternatives ?? [r])) {
+    for (const result of (group.results || []).flatMap(resultLeaves)) {
       const cid = result?.componentId || result?.systemItemId;
       if (cid) outputIds.add(cid);
     }
@@ -203,6 +201,11 @@ function _interleave(left, right) {
 /** Every scope name {@link buildBoundedRecipeGraph} accepts. */
 export const GRAPH_SCOPE_NAMES = Object.freeze(Object.keys(GRAPH_SCOPES));
 
+/** The stable `code` of each reason a bounded graph query is refused. */
+export const RECIPE_GRAPH_CODES = Object.freeze({
+  UNKNOWN_SCOPE: 'RECIPE_GRAPH_SCOPE_UNKNOWN',
+});
+
 /**
  * Choose the node set for one scope, stopping at `maxNodes`.
  *
@@ -327,8 +330,11 @@ function _linkNodeEdges(nodes, edges) {
 export function buildBoundedRecipeGraph(index, options = {}) {
   const scope = options.scope || { type: 'all' };
   if (!GRAPH_SCOPES[scope.type]) {
-    throw new Error(
-      `Unknown recipe graph scope "${scope.type}". Known scopes: ${GRAPH_SCOPE_NAMES.join(', ')}`
+    throw Object.assign(
+      new Error(
+        `Unknown recipe graph scope "${scope.type}". Known scopes: ${GRAPH_SCOPE_NAMES.join(', ')}`
+      ),
+      { code: RECIPE_GRAPH_CODES.UNKNOWN_SCOPE }
     );
   }
   const unbounded = options.unbounded === true;

@@ -93,12 +93,10 @@ const SELECTORS = Object.freeze({
     trigger: '.manager-color-picker-trigger',
     panel: '.fabricate-color-picker-popover',
   }),
-  // `RecipeDurationEditor`. Manager-only.
-  // `.fabricate-manager .manager-recipe-duration-popover`, so it is a manager surface rather than
-  // a shared primitive and there is no player-app reading to take.
+  // `DurationField`'s popover form, whose panel is the shared `Popover`'s.
   duration: Object.freeze({
     trigger: '[data-recipe-duration-trigger]',
-    panel: '.manager-recipe-duration-popover',
+    panel: '.fabricate-popover',
   }),
 });
 
@@ -360,23 +358,16 @@ describe('a portaled overlay is positioned against the host it was portaled into
     );
   });
 
-  // ── The duration editor ────────────────────────────────────────────────────────────────────
-  // `RecipeDurationEditor` positions through `anchoredPopover` like the five above, so it needs
-  // a browser reading of its own.
-  // Manager host only, and that is a measurement rather than an omission: the panel's
-  // `position: absolute` comes from `.fabricate-manager .manager-recipe-duration-popover` in
-  // `styles/fabricate.css`, so a player-app row would red at the `position` clause on the shipped
-  // tree and would be asserting that a manager surface is a shared primitive.
-  it('the duration editor lands at its trigger inside the manager', async () => {
-    const measured = await openOverlayIn({ host: 'manager', component: 'duration' });
-    assertPanelIsAtItsTrigger(measured, 'manager (RecipeDurationEditor)');
-    assert.ok(
-      measured.panelParentClass.includes('fabricate-manager'),
-      `the duration editor's panel parent is \`${measured.panelParentClass}\`, not the manager ` +
-        'root, so the portal did not land'
-    );
-    assert.deepEqual(measured.consoleErrors, [], 'the duration editor reported a missing host');
-  });
+  // ── The duration field ─────────────────────────────────────────────────────────────────────
+  // `DurationField`'s popover form opens the shared `Popover`, which positions through
+  // `anchoredPopover`, and the field is a shared primitive, so it is read under both roots.
+  for (const host of ['manager', 'app']) {
+    it(`the duration field's panel lands at its trigger inside the ${host} root`, async () => {
+      const measured = await openOverlayIn({ host, component: 'duration' });
+      assertPanelIsAtItsTrigger(measured, `${host} (DurationField)`);
+      assert.deepEqual(measured.consoleErrors, [], 'the duration field reported a missing host');
+    });
+  }
 
   // ── The overflow action menu ──────────────────────────────────────────────────
   // Everything above measures a PICKER. This measures the ACTION MENU, and it asks one question

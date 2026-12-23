@@ -27,10 +27,8 @@
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
-  import {
-    emptyIngredientOption,
-    offeredIngredientKinds,
-  } from '../../../components/pickerRowKinds.js';
+  import { emptyIngredientOption } from '../../../components/pickerRowKinds.js';
+  import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
   import { ACTION_MATERIAL_LIMIT } from '../../../../../systems/normalize/iterativeLibrary.js';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
@@ -61,11 +59,15 @@
   const materials = $derived(arrayOrEmpty(draft.materials));
   const marks = $derived(materialFaults(materials, basis));
   const listMarks = $derived(faults.filter((fault) => fault.field === 'materials'));
-  const kinds = $derived(
-    offeredIngredientKinds({ currencyUnits, currencyEnabled }).filter((kind) =>
-      MATERIAL_KINDS.includes(kind)
-    )
+  const offer = $derived(
+    ingredientOffer({
+      componentOptions,
+      currencyUnits,
+      currencyEnabled,
+      kindsAllowed: MATERIAL_KINDS,
+    })
   );
+  const kinds = $derived(offer.kinds);
   const addLabel = $derived(
     text('FABRICATE.Admin.Manager.Iterative.AddMaterial', 'Add a material')
   );
@@ -157,10 +159,7 @@
           >
             <ChoiceGroup
               group={material}
-              {componentOptions}
-              {currencyUnits}
-              {currencyEnabled}
-              kindsAllowed={MATERIAL_KINDS}
+              {offer}
               anyOneOfHint={text(
                 'FABRICATE.Admin.Manager.Iterative.MaterialAnyOneOfHint',
                 'the character uses whichever one they carry'

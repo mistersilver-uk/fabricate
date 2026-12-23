@@ -11,33 +11,48 @@ import { flushSync, mount, unmount, untrack } from 'svelte';
 import { reportPublishedLoadFailure } from './deferredChunkFailureReport.js';
 import { publishedComponentSeam } from './publishedComponentSeam.js';
 import ActionMenu from './svelte/components/ActionMenu.svelte';
+import ArmedDangerButton from './svelte/components/ArmedDangerButton.svelte';
 import Avatar from './svelte/components/Avatar.svelte';
 import BandedBar from './svelte/components/BandedBar.svelte';
 import Button from './svelte/components/Button.svelte';
 import Callout from './svelte/components/Callout.svelte';
+import Caption from './svelte/components/Caption.svelte';
 import Chip from './svelte/components/Chip.svelte';
+import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
+import DataTable from './svelte/components/DataTable.svelte';
 import Disclosure from './svelte/components/Disclosure.svelte';
+import DurationField from './svelte/components/DurationField.svelte';
 import EditorTabs from './svelte/components/EditorTabs.svelte';
+import EditorValidationSurface from './svelte/components/EditorValidationSurface.svelte';
 import EmptyState from './svelte/components/EmptyState.svelte';
 import Field from './svelte/components/Field.svelte';
 import FillBar from './svelte/components/FillBar.svelte';
+import FilterBar from './svelte/components/FilterBar.svelte';
 import IconButton from './svelte/components/IconButton.svelte';
 import IconPicker from './svelte/components/IconPicker.svelte';
 import InfoStrip from './svelte/components/InfoStrip.svelte';
 import InspectorCard from './svelte/components/InspectorCard.svelte';
+import ItemDropZone from './svelte/components/ItemDropZone.svelte';
 import Kicker from './svelte/components/Kicker.svelte';
+import KindAdder from './svelte/components/KindAdder.svelte';
 import ListRow from './svelte/components/ListRow.svelte';
+import ListState from './svelte/components/ListState.svelte';
+import LogList from './svelte/components/LogList.svelte';
 import Medallion from './svelte/components/Medallion.svelte';
 import Meter from './svelte/components/Meter.svelte';
 import Modal from './svelte/components/Modal.svelte';
 import Notice from './svelte/components/Notice.svelte';
 import Pagination from './svelte/components/Pagination.svelte';
+import PickerRow from './svelte/components/PickerRow.svelte';
 import Popover from './svelte/components/Popover.svelte';
 import RadioCardGroup from './svelte/components/RadioCardGroup.svelte';
+import RollDataExpressionInput from './svelte/components/RollDataExpressionInput.svelte';
 import SearchField from './svelte/components/SearchField.svelte';
 import SegmentedControl from './svelte/components/SegmentedControl.svelte';
 import Select from './svelte/components/Select.svelte';
 import SelectionCheckbox from './svelte/components/SelectionCheckbox.svelte';
+import SetPicker from './svelte/components/SetPicker.svelte';
+import SortableList from './svelte/components/SortableList.svelte';
 import StageBars from './svelte/components/StageBars.svelte';
 import StatBox from './svelte/components/StatBox.svelte';
 import StatusToggle from './svelte/components/StatusToggle.svelte';
@@ -45,8 +60,10 @@ import Stepper from './svelte/components/Stepper.svelte';
 import TierTrack from './svelte/components/TierTrack.svelte';
 import TintSwatches from './svelte/components/TintSwatches.svelte';
 import ToggleCard from './svelte/components/ToggleCard.svelte';
+import TreeTable from './svelte/components/TreeTable.svelte';
 import Typeahead from './svelte/components/Typeahead.svelte';
 import Well from './svelte/components/Well.svelte';
+import WorldClockChip from './svelte/components/WorldClockChip.svelte';
 import PublishedComponentHost from './svelte/published/PublishedComponentHost.svelte';
 import { APP_TOOLTIPS } from './svelte/util/appLocalizer.js';
 import { foundryTooltips } from './svelte/util/foundryTooltip.js';
@@ -90,6 +107,23 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/Typeahead.svelte': Typeahead,
   'src/ui/svelte/components/Popover.svelte': Popover,
   'src/ui/svelte/components/TintSwatches.svelte': TintSwatches,
+  'src/ui/svelte/components/PickerRow.svelte': PickerRow,
+  'src/ui/svelte/components/KindAdder.svelte': KindAdder,
+  'src/ui/svelte/components/RollDataExpressionInput.svelte': RollDataExpressionInput,
+  'src/ui/svelte/components/ChoiceGroup.svelte': ChoiceGroup,
+  'src/ui/svelte/components/DurationField.svelte': DurationField,
+  'src/ui/svelte/components/EditorValidationSurface.svelte': EditorValidationSurface,
+  'src/ui/svelte/components/DataTable.svelte': DataTable,
+  'src/ui/svelte/components/SetPicker.svelte': SetPicker,
+  'src/ui/svelte/components/ArmedDangerButton.svelte': ArmedDangerButton,
+  'src/ui/svelte/components/LogList.svelte': LogList,
+  'src/ui/svelte/components/WorldClockChip.svelte': WorldClockChip,
+  'src/ui/svelte/components/FilterBar.svelte': FilterBar,
+  'src/ui/svelte/components/ListState.svelte': ListState,
+  'src/ui/svelte/components/Caption.svelte': Caption,
+  'src/ui/svelte/components/SortableList.svelte': SortableList,
+  'src/ui/svelte/components/ItemDropZone.svelte': ItemDropZone,
+  'src/ui/svelte/components/TreeTable.svelte': TreeTable,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

@@ -150,7 +150,7 @@ const MULTI_SELECT_ADOPTERS = Object.freeze([
   'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
   // The requirement row's tag adder: each choice writes one add or one remove at
   // once, so its held tags are announced selected through `multiple` rather than `SetPicker`.
-  'src/ui/svelte/components/PickerRow.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The routing line's Assign: each choice assigns or unassigns one source at once,
   // so a set's assigned sources are announced selected through `multiple`.
   'src/ui/svelte/components/RouteSources.svelte',
@@ -256,10 +256,10 @@ test('the snippet-trigger naming route reads the element the spread lands on', (
   const snippetSites = popover.callSites.filter((site) => site.snippetSource('trigger'));
   assert.equal(
     snippetSites.length,
-    4,
-    `${snippetSites.length} call sites hand the primitive a \`trigger\` snippet; four do — ` +
-      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder " +
-      "and `RouteSources`' Assign. A different number means the route has " +
+    5,
+    `${snippetSites.length} call sites hand the primitive a \`trigger\` snippet; five do — ` +
+      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder, " +
+      "`RouteSources`' Assign and `TintSwatches`' button form. A different number means the route has " +
       'gained or lost a caller and the figures in this file need re-measuring.'
   );
   const setPickerSnippetSites = setPickerSites.filter((site) => site.snippetSource('trigger'));
@@ -609,6 +609,41 @@ test('every popover names its trigger and the panel that opens', () => {
   );
 });
 
+/**
+ * Whether a site's `triggerHasPopup` follows its own `showSearch` flag: `{flag ? 'dialog' :
+ * 'listbox'}` beside `showSearch={flag}`, as the searchable `Select` passes them.
+ */
+function followsSearchFlag(site) {
+  const declared = site.attribute('showSearch') ?? '';
+  const flag =
+    declared === '{showSearch}' ? 'showSearch' : /^showSearch=\{(\w+)\}$/.exec(declared)?.[1];
+  return (
+    Boolean(flag) &&
+    site.attribute('triggerHasPopup') === `triggerHasPopup={${flag} ? 'dialog' : 'listbox'}`
+  );
+}
+
+test('the search flag reader accepts only the popup that follows the same flag', () => {
+  const site = (attributes) =>
+    callSitesIn(
+      'flag-fixture.svelte',
+      `<SearchablePopover panelLabel="Pick" ${attributes} />`,
+      'SearchablePopover'
+    )[0];
+  assert.ok(followsSearchFlag(site("showSearch={on} triggerHasPopup={on ? 'dialog' : 'listbox'}")));
+  assert.ok(
+    followsSearchFlag(site("{showSearch} triggerHasPopup={showSearch ? 'dialog' : 'listbox'}"))
+  );
+  for (const attributes of [
+    "showSearch={on} triggerHasPopup={off ? 'dialog' : 'listbox'}",
+    "showSearch={on} triggerHasPopup={on ? 'listbox' : 'dialog'}",
+    "showSearch={false} triggerHasPopup={on ? 'dialog' : 'listbox'}",
+    'showSearch={on} triggerHasPopup="listbox"',
+  ]) {
+    assert.ok(!followsSearchFlag(site(attributes)), attributes);
+  }
+});
+
 test('a popover announcing a listbox does not render a search field', () => {
   const withPopup = popover.callSites.filter((site) => site.attribute('triggerHasPopup'));
   // The capability has to be REACHED for this clause to mean anything, and it is new.
@@ -620,8 +655,9 @@ test('a popover announcing a listbox does not render a search field', () => {
   const offenders = [];
   for (const site of popover.callSites) {
     const declared = site.attribute('triggerHasPopup');
-    // The default is `dialog`, which is truthful for a searchable panel.
-    if (!declared) continue;
+    // The default is `dialog`, which is truthful for a searchable panel; a popup that follows the
+    // site's own search flag is truthful in both of its states.
+    if (!declared || followsSearchFlag(site)) continue;
     // The two informational values, and nothing else. `aria-haspopup` also accepts `menu`,
     // `tree` and `grid`, and this primitive renders none of those — a site asking for one
     // would announce a widget that is not there, which is the same defect in a wider form.

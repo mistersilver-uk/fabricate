@@ -68,11 +68,11 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/scoped/essenceScoped.js',
     'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
     'src/ui/svelte/stores/worldScopeProjection.js',
-    // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
-    // static closure reaches the vocabulary core and the shipped counter. The harness validates
-    // this closure and names the miss, unlike the hand-rolled trees elsewhere.
+    // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its static
+    // closure reaches the vocabulary core, the shipped counter and its leaf; the harness names a miss.
     'src/systems/worldVocabulary.js',
     'src/ui/model/vocabularyUsage.js',
+    'src/utils/ingredientOptionLeaves.js',
     'src/utils/componentCategories.js',
     // The ONE implementation behind both category shims; imports nothing.
     'src/utils/categoryNormalization.js',
@@ -210,13 +210,13 @@ describe('EssenceEditView names what the On craft count counts', () => {
     assert.equal(tab.querySelector('.manager-editor-tab-count')?.textContent.trim(), '2');
     assert.equal(
       tab.getAttribute('aria-label'),
-      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 })}`
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 }) })
     );
     harness.remount();
     const single = await harness.mount(props({ showPropertyMacroUi: false }));
     assert.equal(
       single.querySelector('[data-essence-tab="oncraft"]').getAttribute('aria-label'),
-      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 })}`,
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 }) }),
       'a count of one reads in the singular'
     );
     harness.remount();

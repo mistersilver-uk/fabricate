@@ -1,6 +1,8 @@
 import { requireNonEmptyString } from '../../../../extensionRegistry.js';
 import { normalizeRouteChrome } from '../../../../managerExtensions.js';
 
+import { createNavigationGuard } from './navigationGuard.js';
+
 /**
  * The runtime side of the Manager's World navigation seam. `ui-extension-points/spec.md` →
  * "Downtime Preview and Premium Extension" is canonical for every rule below.
@@ -9,8 +11,8 @@ import { normalizeRouteChrome } from '../../../../managerExtensions.js';
  * remount, so a mutable chrome field would break the freeze and a new context would remount; the
  * context carries FUNCTIONS whose writes land here instead. All three channels are scoped to ONE
  * MOUNT and die with it, keyed on the context object Core mints per mount. That single liveness
- * rule is the whole substance of this module — which is why the navigation guard lives here too —
- * and it makes this a PLAIN LEAF whose one reactive edge is `onChange`.
+ * rule is the whole substance of this module, and it makes this a PLAIN LEAF whose one reactive edge
+ * is `onChange`.
  */
 
 /**
@@ -28,14 +30,11 @@ import { normalizeRouteChrome } from '../../../../managerExtensions.js';
  *   live guard; `undefined` means there is nothing to ask.
  * @property {(caller: object, tabId: string) => (boolean|Promise<boolean>)} navigate Move the GM to
  *   one of the live mount's own tabs. `false` from a retired mount, and from inside a pending guard.
+ * @property {(crumb: object) => (boolean|Promise<boolean>)} selectCrumb Run one crumb of the live
+ *   chrome's `breadcrumbs` once its guard allows, contained; `false` for a crumb it no longer holds.
+ *   A press made while another waits joins it and answers for that one.
  * @property {object|null} chrome The chrome Core should render, or `null` for the tab's own.
  */
-
-/**
- * The message Core logs when a guard fails. ONE constant: a synchronous throw and a rejected promise
- * are the same defect in two shapes, and a companion should not need to know which to find the line.
- */
-const GUARD_FAILURE = 'Fabricate | Downtime navigation guard failed:';
 
 /**
  * Create one Downtime route-chrome channel.
@@ -63,11 +62,8 @@ export function createRouteChromeChannel({
   let liveContext = null;
   let chrome = null;
   let reselectHandler = null;
-  let navigateHandler = null;
-  let pendingNavigation = null;
-  // Whether a guard is being asked RIGHT NOW: `pendingNavigation` is still `null` through that
-  // window, being assigned only after the handler returns.
-  let askingGuard = false;
+  // The guard's state and its answers live in `navigationGuard.js`; which mount is live stays here.
+  const guard = createNavigationGuard({ isLive: (context) => isLive(context), reportError });
 
   // Every assignment goes through here, guarded on change, so a mount that registers no handler
   // never wakes the header's readers.
@@ -92,15 +88,8 @@ export function createRouteChromeChannel({
   function release() {
     liveContext = null;
     setReselectHandler(null);
-    navigateHandler = null;
-    // A navigation awaiting the old dialog keeps its promise; the VARIABLE must not survive, or the
-    // next mount's first navigation would be answered by a prompt about a screen that is gone.
-    pendingNavigation = null;
+    guard.reset();
     publish(null);
-  }
-
-  function reportGuardFailure(error) {
-    reportError(GUARD_FAILURE, error);
   }
 
   return Object.freeze({
@@ -108,8 +97,7 @@ export function createRouteChromeChannel({
       // A fresh mount starts from the tab's REGISTERED chrome, always: carrying the old mount's
       // across would dress a list screen in an editor's title, chip and Save button.
       setReselectHandler(null);
-      navigateHandler = null;
-      pendingNavigation = null;
+      guard.reset();
       liveContext = context ?? null;
       publish(null);
     },
@@ -161,57 +149,13 @@ export function createRouteChromeChannel({
         throw new TypeError('Fabricate World navigation onBeforeNavigate requires a function');
       }
       if (!isLive(caller)) return () => {};
-      navigateHandler = handler;
-      let subscribed = true;
-      return () => {
-        if (!subscribed) return;
-        subscribed = false;
-        // Same replacement rule as `onReselect`.
-        if (navigateHandler === handler) navigateHandler = null;
-      };
+      // Same replacement rule as `onReselect`.
+      return guard.register(handler);
     },
 
-    confirmNavigation(reason) {
-      // `undefined`, deliberately NOT `true`, when there is nothing to ask: it is what lets a caller
-      // run its pre-channel path with no extra `await` or microtask.
-      if (!navigateHandler) return undefined;
-      // RE-ENTRANCY. A second navigation can arrive while the guard's dialog is open. Calling the
-      // handler again would stack a second dialog; refusing outright would be a dead click. So the
-      // pending answer is SHARED — one GM decision resolves both — as `confirmDiscardDirtyToolsDraft`
-      // already does for Core's own concurrent prompt.
-      if (pendingNavigation) return pendingNavigation;
-      let result;
-      // `finally`, not a pair of assignments: a THROWING guard must release this too, or one defect
-      // would leave `navigateToTab` refusing for the rest of the mount.
-      askingGuard = true;
-      try {
-        result = navigateHandler(Object.freeze({ reason }));
-      } catch (error) {
-        // A THROWN GUARD ALLOWS THE NAVIGATION, contained and reported. Reading a throw as a veto
-        // would let one defect trap the GM in a Manager they cannot close; allowing degrades to the
-        // behaviour that shipped before this seam existed.
-        reportGuardFailure(error);
-        return undefined;
-      } finally {
-        askingGuard = false;
-      }
-      // Only an explicit `false` vetoes — the same `=== false` reading every Core guard uses — so an
-      // observing handler cannot trap the GM by forgetting to return.
-      if (!result || typeof result.then !== 'function') return result !== false;
-      const settled = Promise.resolve(result).then(
-        (value) => value !== false,
-        (error) => {
-          // A rejection is the same defect as a throw and gets the same ruling.
-          reportGuardFailure(error);
-          return true;
-        }
-      );
-      pendingNavigation = settled;
-      settled.finally(() => {
-        if (pendingNavigation === settled) pendingNavigation = null;
-      });
-      return settled;
-    },
+    confirmNavigation: guard.confirm,
+
+    selectCrumb: (crumb) => guard.pressCrumb(crumb, liveContext, () => chrome),
 
     navigate(caller, tabId) {
       // Validated FIRST and unconditionally, for the reason `setChrome` states: a companion must not
@@ -227,7 +171,7 @@ export function createRouteChromeChannel({
       // destination. The refused shape is a `navigateToTab` inside the guard body — always-redirect
       // re-enters unbounded, and conditional redirect commits the inner route before the outer veto
       // applies. So the answer is `false`, and a redirect is asked for AFTER the answer is given.
-      if (askingGuard || pendingNavigation) return false;
+      if (guard.busy) return false;
       return onNavigate(tabId);
     },
 

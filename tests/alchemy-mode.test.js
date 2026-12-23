@@ -62,6 +62,8 @@ globalThis.fromUuid = async () => null;
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES: MODE } =
+  await import('../src/systems/resolutionModeIssueCodes.js');
 const { RecipeVisibilityService } = await import('../src/systems/RecipeVisibilityService.js');
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { getItemSourceReferences } = await import('../src/utils/sourceUuid.js');
@@ -196,9 +198,7 @@ test('CraftingSystemManager normalizes alchemy config with defaults', () => {
   const system = manager._normalizeSystem({ resolutionMode: 'alchemy', cauldron: {} });
   assert.ok(system.alchemy, 'alchemy config should be set');
   assert.equal(system.alchemy.checkMode, 'none', 'checkMode defaults to none');
-  // learnOnCraft defaults on: `global` visibility reveals a recipe only
-  // from `learnedRecipes`, which only this flag writes, so an off default made the
-  // most permissive-sounding visibility mode reveal nothing to anyone.
+  // learnOnCraft defaults on: `global` visibility reveals only `learnedRecipes`, which this writes.
   assert.equal(system.alchemy.learnOnCraft, true);
   assert.equal(system.alchemy.consumeOnFail, true);
   assert.equal(system.alchemy.showAttemptHistoryToPlayers, true);
@@ -309,7 +309,7 @@ test('ResolutionModeService.validateRecipe: alchemy recipe with no ingredient se
   const recipe = buildRecipe('r1', [], [{ id: 'rg1', name: 'group1', results: [] }]);
   const result = service.validateRecipe(recipe);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('ingredient set')));
+  assert.ok(result.issues.some(i => i.code === MODE.ALCHEMY_SET_COUNT_MIN));
 });
 
 test('ResolutionModeService.validateRecipe: alchemy recipe with more than one ingredient set is invalid', () => {
@@ -322,7 +322,7 @@ test('ResolutionModeService.validateRecipe: alchemy recipe with more than one in
   );
   const result = service.validateRecipe(recipe);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => /exactly 1 ingredient set/i.test(e)));
+  assert.ok(result.issues.some(i => i.code === MODE.ALCHEMY_SET_COUNT_EXACT));
 });
 
 test('ResolutionModeService.validateRecipe: alchemy recipe with no result groups is invalid', () => {
@@ -331,7 +331,7 @@ test('ResolutionModeService.validateRecipe: alchemy recipe with no result groups
   const recipe = buildRecipe('r1', [buildIngredientSet([buildIngredientGroup('c1')])], []);
   const result = service.validateRecipe(recipe);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('result group')));
+  assert.ok(result.issues.some(i => i.code === MODE.ALCHEMY_GROUP_COUNT_MIN));
 });
 
 test('ResolutionModeService.validateRecipe: None-mode recipe with one set + one group is valid (no provider)', () => {
@@ -387,7 +387,7 @@ test('ResolutionModeService.validateRecipe: None/Simple reject more than one SUC
   );
   const result = service.validateRecipe(recipe);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => /exactly 1 result group/i.test(e)));
+  assert.ok(result.issues.some(i => i.code === MODE.ALCHEMY_GROUP_COUNT_EXACT));
 });
 
 test('ResolutionModeService.validateRecipe: Tiered-mode recipe with multiple result groups is valid', () => {
@@ -420,7 +420,7 @@ test('ResolutionModeService.validateRecipe: alchemy recipe with explicit steps f
   };
   const result = service.validateRecipe(recipe);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('step')), 'should error about explicit steps');
+  assert.ok(result.issues.some(i => i.code === MODE.ALCHEMY_EXPLICIT_STEPS), 'explicit steps');
 });
 
 // ResolutionModeService: alchemy resolveResultGroups

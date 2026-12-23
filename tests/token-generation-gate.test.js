@@ -268,7 +268,7 @@ test('every inline target is declared only at theme root', () => {
 test('a rule is cited at the line its own selector starts on', () => {
   // The two assertions above report `file:line`, so every rule must be cited where its own
   // selector starts, not at the PREVIOUS rule's `}` — which in a Svelte file, where
-  // `maskNonStyleRegions` blanks the whole template, would be line 1 for every offence.
+  // `maskNonStyleRegions` blanks the whole template, would be the first line for every offence.
   const rules = shippedStyleRules();
   const sources = collectWorkingTreeSources([...STYLE_CORPUS_ROOTS], [...STYLE_CORPUS_EXTENSIONS]);
 

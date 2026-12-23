@@ -60,7 +60,7 @@ A copy of that item on a character sheet counts as the component, even after it 
 
 Each item you drop appears in the list.
 
-{% include screenshot.html case="manager-components-normal" caption="The Components page, with the drop zone above the library it fills." %}
+{% include screenshot.html case="manager-components-normal" caption="The Component Rules page, with the drop zone above the library it fills." %}
 
 ## Write a recipe
 

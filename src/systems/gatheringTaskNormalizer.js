@@ -1,0 +1,172 @@
+import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
+import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
+import { cloneJson, isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
+
+import { normalizeNodeConfig } from './gatheringNodeConfig.js';
+import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
+import { nonNegativeNumber } from './gatheringRichStateInternals.js';
+import { legacyTaskMode } from './gatheringTaskModes.js';
+import {
+  normalizeNullableAdjustment,
+  normalizeNullableSuccesses,
+} from './normalize/checkEvaluation.js';
+
+export const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
+
+function toolIdsOf(toolIds) {
+  return Array.isArray(toolIds) ? toolIds.map((id) => String(id ?? '').trim()).filter(Boolean) : [];
+}
+
+/** `null`, `undefined` and `''` stay null because `Number(null)` is a spurious `0` override. */
+function dcOverrideOf(raw) {
+  if ([null, undefined, ''].includes(raw)) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+/** A stored switch-off marker as `{ mode, reason }`, or null unless both are nonempty strings;
+ * while present the task is disabled. */
+function modeSwitchOffOf(raw) {
+  const nonEmpty = (value) => (typeof value === 'string' ? stringOrNull(value) : null);
+  const marker = isPlainObject(raw)
+    ? { mode: nonEmpty(raw.mode), reason: nonEmpty(raw.reason) }
+    : null;
+  return marker?.mode && marker.reason ? marker : null;
+}
+
+/** The persisted projections' `enabled` and their marker, attached only when stored. */
+function switchOffFields(task) {
+  const modeSwitchOff = modeSwitchOffOf(task.modeSwitchOff);
+  return {
+    enabled: task.enabled !== false && !modeSwitchOff,
+    ...(modeSwitchOff && { modeSwitchOff }),
+  };
+}
+
+/** Fields attached only when authored: the subject's check-modifier pick and failure feedback. */
+function authoredFields(task) {
+  return {
+    ...authoredCheckModifierIds(task.checkModifierIds),
+    ...authoredFailureOutcome(task.failureOutcome),
+  };
+}
+
+function overrideFields(task) {
+  return {
+    dcOverride: dcOverrideOf(task.dcOverride),
+    adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
+    successesOverride: normalizeNullableSuccesses(task.successesOverride),
+  };
+}
+
+/**
+ * The admin store's task projection: random fallback ids, store-side helpers from `helpers`
+ * (`img`, `tagList`, `conditionIdList`, `dropRow`, `modifierReferences`, `clonePlain`), the
+ * modifier and time requirement as plain clones, `defaultEnvironmentId`, and `nodes` only when set.
+ */
+export function normalizeStoreTask(task, randomID, helpers) {
+  const id = String(task.id || randomID());
+  const rows = task.dropRows ?? task.itemDrops;
+  const nodes = normalizeNodeConfig(task.nodes);
+  const plainClone = (value) =>
+    value && typeof value === 'object' ? helpers.clonePlain(value) : null;
+  return {
+    id,
+    name: String(task.name || 'Gather'),
+    description: String(task.description || ''),
+    img: String(task.img || helpers.img),
+    ...switchOffFields(task),
+    biomes: helpers.tagList(task.biomes),
+    weather: helpers.conditionIdList(task.weather),
+    timeOfDay: helpers.conditionIdList(task.timeOfDay),
+    itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
+    resolutionMode: legacyTaskMode(task),
+    resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
+      createId: () => randomID(),
+      fallbackPrefix: id,
+    }),
+    dropRows: (Array.isArray(rows) ? rows : []).map((row) => helpers.dropRow(row, randomID)),
+    staminaCost:
+      Number.isFinite(Number(task.staminaCost)) && Number(task.staminaCost) > 0
+        ? Number(task.staminaCost)
+        : 0,
+    staminaCostModifiers: helpers.modifierReferences(task.staminaCostModifiers, randomID),
+    gatheringModifier: plainClone(task.gatheringModifier),
+    timeRequirement: plainClone(task.timeRequirement),
+    toolIds: toolIdsOf(task.toolIds),
+    defaultEnvironmentId:
+      (typeof task.defaultEnvironmentId === 'string' ? task.defaultEnvironmentId.trim() : '') ||
+      null,
+    ...(nodes && { nodes }),
+    ...authoredFields(task),
+    ...overrideFields(task),
+  };
+}
+
+/**
+ * The runtime's library read: ids derived from names, legacy `modifier` alias and drop selection
+ * modes, `nodes` always a key, no `defaultEnvironmentId`. `helpers` carries the service-private
+ * normalizers (`text`, `conditionIdList`, `itemDrop`, `modifierReferences`, `modifierProvider`,
+ * `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
+ */
+export function normalizeLibraryTask(task, helpers) {
+  const id = helpers.text(task.id, `task-${normalizeTag(task.name) || 'gather'}`);
+  return {
+    id,
+    name: helpers.text(task.name, 'Gather'),
+    description: helpers.text(task.description, ''),
+    img: helpers.text(task.img, 'icons/svg/item-bag.svg'),
+    ...switchOffFields(task),
+    biomes: helpers.tagList(task.biomes),
+    weather: helpers.conditionIdList(task.weather),
+    timeOfDay: helpers.conditionIdList(task.timeOfDay),
+    itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
+      ? task.itemSelectionMode
+      : 'highestRankedDrop',
+    resolutionMode: legacyTaskMode(task),
+    resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
+    dropRows: helpers.arrayOrEmpty(task.dropRows ?? task.itemDrops).map(helpers.itemDrop),
+    staminaCost: nonNegativeNumber(task.staminaCost, 0),
+    staminaCostModifiers: helpers.modifierReferences(task.staminaCostModifiers),
+    gatheringModifier: helpers.modifierProvider(task.gatheringModifier ?? task.modifier),
+    timeRequirement: helpers.plainObjectOrNull(task.timeRequirement),
+    toolIds: toolIdsOf(task.toolIds),
+    nodes: normalizeNodeConfig(task.nodes),
+    ...authoredFields(task),
+    ...overrideFields(task),
+  };
+}
+
+/**
+ * The engine-facing projection of a normalized library task, without `nodes` (the caller merges
+ * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and a
+ * `stamp` from `runtimeResolutionStamp` replaces the task's mode and adds its check switch.
+ */
+export function projectRuntimeTask(normalized, mapDropRow, stamp = null) {
+  const runtimeTask = {
+    id: normalized.id,
+    name: normalized.name,
+    description: normalized.description,
+    img: normalized.img,
+    enabled: normalized.enabled,
+    resolutionMode: stamp?.resolutionMode ?? normalized.resolutionMode,
+    ...(stamp && { checkEnabled: stamp.checkEnabled }),
+    itemSelectionMode: normalized.itemSelectionMode,
+    dropRows: normalized.dropRows.map(mapDropRow),
+    staminaCost: normalized.staminaCost,
+    staminaCostModifiers: Array.isArray(normalized.staminaCostModifiers)
+      ? cloneJson(normalized.staminaCostModifiers)
+      : [],
+    gatheringModifier: normalized.gatheringModifier,
+    resultGroups: cloneJson(normalized.resultGroups),
+    ...authoredFields(normalized),
+    dcOverride: normalized.dcOverride,
+    adjustmentOverride: normalized.adjustmentOverride,
+    successesOverride: normalized.successesOverride,
+    catalysts: [],
+    toolIds: Array.isArray(normalized.toolIds) ? [...normalized.toolIds] : [],
+  };
+  if (normalized.timeRequirement)
+    runtimeTask.timeRequirement = cloneJson(normalized.timeRequirement);
+  return runtimeTask;
+}

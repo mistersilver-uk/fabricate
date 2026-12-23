@@ -28,6 +28,7 @@ import {
   TOOL_STUDIO_MODULES,
   managedItems,
   OVERRIDES_EVERYTHING,
+  failedValidation,
   props,
   tool,
   toolScope,
@@ -154,7 +155,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelectorAll('[role="tab"]').length, 3);
     assert.deepEqual(
-      [...root.querySelectorAll('[role="tab"] span:first-of-type')].map((node) => node.textContent),
+      [...root.querySelectorAll('[role="tab"] > span:first-of-type')].map((node) => node.textContent),
       ['TabBreakage', 'TabRequirements', 'TabValidation'].map((name) =>
         localized(`${EDITOR}.${name}`)
       )
@@ -711,7 +712,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelector('#tool-panel-breakage')?.getAttribute('role'), 'tabpanel');
     assert.equal(
-      buttons[2].querySelector('.manager-editor-tab-badge').getAttribute('aria-label'),
+      buttons[2].querySelector(':scope .manager-editor-tab-badge .manager-chip-name')?.textContent,
       localized(`${TOOLS}.ValidationIssue`)
     );
 
@@ -1192,7 +1193,7 @@ describe('Tool Studio editor (mounted)', () => {
     await tick();
     await settle();
     assert.equal(field.value, 'brine', 'the absent tag is typed');
-    assert.ok(!document.querySelector('[data-recipe-tag-create]'), 'and no footer offers it');
+    assert.ok(!document.querySelector('[data-popover-offer="tags"]'), 'and no footer offers it');
   });
 
   it('reads a zero for a vocabulary tag named like an Object.prototype member', async () => {
@@ -1263,7 +1264,7 @@ describe('Tool Studio editor (mounted)', () => {
 
     root.querySelector('[data-recipe-group-id="component"] .manager-recipe-or-trigger').click();
     await tick();
-    document.querySelector('[data-recipe-add="alternative-essence"]').click();
+    document.querySelector('[data-menu-item="alternative-essence"]').click();
     await tick();
     // A new alternative essence option starts unnamed.
     assert.deepEqual(patches.at(-1).repairRequirements[0].options[1].match, {
@@ -1315,7 +1316,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(patches.length, 0, 'opening the menu writes nothing');
     document
       .querySelector(
-        ':scope .manager-recipe-ingredient-menu [data-recipe-add="ingredient-component"]'
+        ':scope .manager-recipe-ingredient-menu [data-menu-item="ingredient-component"]'
       )
       .click();
     await tick();
@@ -1357,7 +1358,7 @@ describe('Tool Studio editor (mounted)', () => {
       trigger.click();
       await tick();
       return [...document.querySelectorAll(items)].map((item) =>
-        item.getAttribute('data-recipe-add')
+        item.getAttribute('data-menu-item')
       );
     };
     assert.deepEqual(
@@ -1888,10 +1889,7 @@ describe('Tool Studio editor (mounted)', () => {
       props({
         activeTab: 'validation',
         tool: invalidTool,
-        validation: {
-          valid: false,
-          errors: ['breakage.breakageChance must be an integer between 0 and 100'],
-        },
+        validation: failedValidation('BREAKAGE_CHANCE_INVALID'),
         focusValidationNonce: 1,
       })
     );
@@ -1941,8 +1939,8 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(
       root
-        .querySelector(':scope #tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector(':scope #tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       rendered(`${TOOLS}.ValidationIssues`, { count: 2 })
     );
     assert.doesNotMatch(root.textContent, /breakage\.breakageChance|breakageChance/);
@@ -1972,10 +1970,7 @@ describe('Tool Studio editor (mounted)', () => {
       props({
         activeTab: 'validation',
         tool: tool({ bonus: { enabled: true, expression: '' } }),
-        validation: {
-          valid: false,
-          errors: ['bonus.expression is required when bonus is enabled'],
-        },
+        validation: failedValidation('BONUS_EXPRESSION_REQUIRED'),
       })
     );
 
@@ -2010,13 +2005,13 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelector('[data-editor-validation-count="blocking"]').textContent, '1');
     assert.equal(
-      root.querySelector('#tool-tab-validation .manager-editor-tab-badge').textContent,
+      root.querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-spoken').textContent,
       '1'
     );
     assert.equal(
       root
-        .querySelector('#tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       localized(`${TOOLS}.ValidationIssue`)
     );
     assert.deepEqual(keysIn(root, '[data-tool-validation-check="bonus"]'), [
@@ -2033,13 +2028,13 @@ describe('Tool Studio editor (mounted)', () => {
       `${EDITOR}.ValidationAllClearSub`,
     ]);
     assert.equal(
-      validRoot.querySelector('#tool-tab-validation .manager-editor-tab-badge').textContent,
+      validRoot.querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-spoken').textContent,
       '✓'
     );
     assert.equal(
       validRoot
-        .querySelector('#tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       localized(`${EDITOR}.AllValid`)
     );
     harness.remount();
@@ -2205,7 +2200,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ bonus: { enabled: true, expression: '' } }),
-        validation: { valid: false, errors: ['bonus.expression is required'] },
+        validation: failedValidation('BONUS_EXPRESSION_REQUIRED'),
       })
     );
 
@@ -2252,7 +2247,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
-        validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
+        validation: failedValidation('BREAKAGE_FORMULA_REQUIRED'),
       })
     );
 
@@ -2271,7 +2266,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
-        validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
+        validation: failedValidation('BREAKAGE_FORMULA_REQUIRED'),
       })
     );
     await activateIssueView(root, 'breakage');
@@ -2291,7 +2286,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
   it('changes route and moves NO focus for a ROUTE-ONLY row', async () => {
     // ROUTE-ONLY IS A STATED OUTCOME.
     const root = await mountAsRoot(
-      routed({ validation: { valid: false, errors: ['breakage.mode is not recognised'] } })
+      routed({ validation: failedValidation('BREAKAGE_MODE_INVALID') })
     );
 
     const button = await activateIssueView(root, 'breakage');

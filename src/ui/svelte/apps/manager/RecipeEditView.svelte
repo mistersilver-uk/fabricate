@@ -65,8 +65,8 @@
     componentTagOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary from an ingredient tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry an ingredient row's catalogue footer names, `onCreate(kind, name)`.
+    onCreate = null,
     checkTierOptions = [],
     checkEvaluation = null,
     minSuccessTierOptions = [],
@@ -100,8 +100,7 @@
     onOpenComponent = () => {},
     macroOptions = [],
     complicationTriggerOptions = [],
-    // The system's resolution mode. Never per-recipe: the mode callout reports it on the tabs it
-    // shapes and routes to Crafting Settings, which is the only place it can change.
+    // The system's resolution mode, set only in Crafting Settings; the mode callout reports it.
     resolutionMode = 'simple',
     // The craftingEffect matrix row gating the Access and Books & Scrolls tabs; not `effect`.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
@@ -144,8 +143,7 @@
   const enabled = $derived(recipe?.enabled !== false);
   const locked = $derived(recipe?.locked === true);
 
-  // A recipe is multi-step when it carries an explicit steps array; per-step groupings replace the
-  // recipe-level sections in that mode.
+  // Multi-step: the recipe carries a steps array, whose per-step sections replace its own.
   const isMultiStep = $derived(steps.length >= 1);
 
   // Collapsed chain: a recipe still carrying authored steps while multi-step is off.
@@ -285,16 +283,13 @@
     if (!TAB_IDS.includes(activeTab)) activeTab = 'overview';
   });
 
-  // The editor's own root, so `focusValidationTarget` resolves a `data-validation-target`
-  // inside THIS editor rather than anywhere in the manager window.
+  // The editor's own root, so `focusValidationTarget` resolves targets inside THIS editor.
   let editorRoot = $state(null);
 
-  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action does
-  // not move.
+  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action keeps.
   let issueAnnouncement = $state('');
 
-  // The destination tab panel and the focus fallback for a route-only row, outside
-  // the tab chain so the reference survives the route change.
+  // The destination tab panel and the focus fallback for a route-only row, outside the tab chain.
   let tabPanel = $state(null);
 
   // Deep-link from a validation issue: switch tab, THEN move focus. THE ORDER IS THE MECHANISM —
@@ -437,9 +432,10 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            {onCreate}
             {componentTagOptions}
             {routingProvider}
+            {resolutionMode}
             onUpdateIngredientSets={writes.sets}
             onDeleteStep={deleteStepFrom('ingredients')}
             {soleStepLocked}
@@ -460,6 +456,7 @@
             {recipeOptions}
             {knowledgeObservable}
             {routingProvider}
+            {resolutionMode}
             {progressive}
             {onOpenComponent}
             {onOpenChecks}
@@ -485,6 +482,8 @@
             {toolIds}
             {toolAlternatives}
             {toolsLibrary}
+            {componentOptions}
+            {resolutionMode}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
             onChangeTools={changeTools}
@@ -519,6 +518,7 @@
           <RecipeValidationTab
             {recipe}
             {componentTagOptions}
+            {componentOptions}
             {routingProvider}
             {routedOutcomeTierOptions}
             {alchemy}

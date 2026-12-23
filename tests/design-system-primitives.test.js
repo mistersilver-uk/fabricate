@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the DurationField override key this test pins by name joins the others
 /**
  * Integrity properties over the design-system manifest and the two registries derived from it.
  */
@@ -104,26 +105,42 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/BandedBar.svelte',
   // The button, on the two journal frames whose run action bar draws its roles.
   'src/ui/svelte/components/Button.svelte',
-  // The widened standing statement, whose primitive earned its frames by re-authoring rather than
-  // by a new state.
+  // The widened standing statement, which earned its frames by re-authoring, not by a new state.
   'src/ui/svelte/components/Callout.svelte',
+  // The control caption, on the leaves specimen that mounts it through the published seam.
+  'src/ui/svelte/components/Caption.svelte',
   // The percentage slider.
   'src/ui/svelte/components/ChanceSlider.svelte',
   // The chip, on the player frame whose recipe header and rows draw it.
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/ChipFrame.svelte',
   // The requirement row family, each part on the states that draw it.
+  'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
+  'src/ui/svelte/components/ChoiceGroupAllOf.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   // One open slot's candidates, as a single-select radiogroup.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The data table, on the drop rules card and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
+  // The data table's actions cell, on the published specimen's Claims table.
+  'src/ui/svelte/components/DataTableActions.svelte',
+  // The data table's identity cell, on the published identity specimen.
+  'src/ui/svelte/components/DataTableIdentity.svelte',
+  // The data table's progress cell, on the published specimen's Tracking table.
+  'src/ui/svelte/components/DataTableProgress.svelte',
+  // The data table's status cell, on the filled specimen's empty table.
+  'src/ui/svelte/components/DataTableStatus.svelte',
+  // The openable row's button, on the crafting item-details frames.
+  'src/ui/svelte/components/DetailsButton.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
   // The disclosure card, on its published specimen and the standalone frames.
   'src/ui/svelte/components/Disclosure.svelte',
   'src/ui/svelte/components/DropTarget.svelte',
+  // The duration field, on the recipe editor's three duration surfaces and its published frames.
+  'src/ui/svelte/components/DurationField.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
@@ -141,6 +158,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/ItemDropZone.svelte',
   // The uppercase micro-label, on the converted eyebrow sites.
   'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/KickerHeading.svelte',
   'src/ui/svelte/components/KindAdder.svelte',
   'src/ui/svelte/components/ListRow.svelte',
   // A browse list's loading and error forms, on the three frames that draw them.
@@ -173,6 +191,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The anchored popover, on its specimen mounted through the seam, and on the Preview's
   // `-choose-tiers`, `-choose-own-tier` and `-many-tiers` frames.
   'src/ui/svelte/components/Popover.svelte',
@@ -189,9 +208,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/RouteSources.svelte',
   // The routing overview, on the salvage well's outcome routing.
   'src/ui/svelte/components/RoutingOverview.svelte',
-  // The product's one row disclosure. Its frame is the open step row, where
-  // `aria-expanded="true"` over a visible body is the only state in which the control is more
-  // than a chevron.
+  // The product's one row disclosure. Its frame is the open step row, where `aria-expanded="true"`
+  // over a visible body is the only state in which the control is more than a chevron.
   'src/ui/svelte/components/RowDisclosure.svelte',
   // The rule row and its sentence, on an opened trigger, presets and a drop modifier.
   'src/ui/svelte/components/RuleRow.svelte',
@@ -200,6 +218,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/RunProgress.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
+  // The picker's query-aware footer row, an internal part of the entry above, on the two tag
+  // picker frames that type a new name.
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte',
   // The picker's portaled panel, an internal part of the entry above. It
   // sorts immediately after its parent, which is the whole reason the part is named for the part
   // rather than for a new piece of vocabulary. Its entry names more frames than
@@ -209,6 +230,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/SegmentedControl.svelte',
   // The app's own select.
   'src/ui/svelte/components/Select.svelte',
+  // The select's tree level, an internal part of the entry above, on the two tree frames.
+  'src/ui/svelte/components/SelectOptionLevel.svelte',
   // The box's `sm` size has one caller — the Tool Studio's prerequisite row
   // — and neither representative frame draws it. Its override names the one frame that does.
   'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -239,6 +262,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The swatch strip, on the frames that draw the inline strip.
   'src/ui/svelte/components/TintSwatches.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
+  // The tree table, on its published specimen, which draws every state the primitive has.
+  'src/ui/svelte/components/TreeTable.svelte',
   // The typeahead, on the limits tab and each site's open list.
   'src/ui/svelte/components/Typeahead.svelte',
   // The list and grid switch, on the essence browser's list and its grid.
@@ -251,6 +276,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/XrefList.svelte',
   'src/ui/svelte/components/YieldScale.svelte',
   'src/ui/svelte/components/pickerRowKinds.js',
+  // The result All-of's edits, on the two result All-of cases.
+  'src/ui/svelte/components/resultAllOfActions.js',
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/svelte/components/resultRows.js',
   // The sheet, the one key here that is not a component path.
@@ -550,16 +577,6 @@ test('(a) the older overrides still name the frame that renders their state', ()
     ],
     [
       'src/ui/svelte/components/EditorTabs.svelte',
-      'manager-world-downtime-tracking-described',
-      'the frame that draws the premium padlock and the wide strip`s description above its own tab',
-    ],
-    [
-      'src/ui/svelte/components/EditorTabs.svelte',
-      'manager-world-downtime-narrow-settings',
-      'the frame that draws the strip wrapped, with its last tab`s description at the card`s end',
-    ],
-    [
-      'src/ui/svelte/components/EditorTabs.svelte',
       'manager-component-edit-validation',
       'the frame that draws the strip as a row of the component entry column',
     ],
@@ -731,6 +748,7 @@ test('(a) the three player-window overrides name a frame that draws the primitiv
         'player-journal-stacked',
         'manager-published-pagination-specimen',
         'manager-published-pagination-size-specimen',
+        'manager-published-log-list-divided-specimen',
         'published-standalone',
         'published-standalone-light',
         'published-standalone-in-window',
@@ -826,6 +844,10 @@ test('(a) a TierTrack change publishes its specimen mounted through the seam', (
     selected.includes('manager-published-tier-track-specimen'),
     'a TierTrack change does not select its specimen'
   );
+  assert.ok(
+    selected.includes('manager-published-tier-track-bar-specimen'),
+    'a TierTrack change does not select its bar specimen'
+  );
 });
 
 test('(a) a change to a published leaf, or a primitive it draws, selects the leaves specimen', () => {
@@ -887,7 +909,7 @@ test('(a) a Stepper change publishes its two frames, then the four specimens tha
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a Select change publishes its four frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) a Select change publishes its four frames, then the five specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/Select.svelte';
   const frames = [
     'manager-recipes-bulk-edit-check-tier',
@@ -898,6 +920,8 @@ test('(a) a Select change publishes its four frames, then the three specimens th
     'manager-published-select-layer',
     'manager-published-select-fill-specimen',
     'manager-published-select-modal-dialog',
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-select-open',
@@ -1012,6 +1036,7 @@ test('(a) an InspectorCard change publishes its frames, then the specimen of its
     'manager-world-travel-map-normal',
     'manager-world-travel-map-empty',
     'manager-published-card-tones-specimen',
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1029,8 +1054,6 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
     'manager-environment-edit-events',
     'manager-knowledge-learned-lost-copy',
     'interactables-browser-tasks',
-    'manager-world-downtime-tracking-described',
-    'manager-world-downtime-narrow-settings',
     'manager-tool-parity-05-validation-1280x720',
     'manager-tool-parity-06-breakage-900x700',
     'manager-essence-edit-validation',
@@ -1043,6 +1066,7 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
     'player-salvage',
     'player-gathering-events',
     'manager-published-tabs-specimen',
+    'manager-published-tabs-fill-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1050,7 +1074,7 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a RadioCardGroup change publishes its six frames, then the two specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
+test('(a) a RadioCardGroup change publishes its six frames, then the three specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/RadioCardGroup.svelte';
   const frames = [
     'world-tool-entry-requirements',
@@ -1061,6 +1085,7 @@ test('(a) a RadioCardGroup change publishes its six frames, then the two specime
     'fabricate-journal-lifecycle-ingredient-route',
     'manager-published-option-cards-specimen',
     'manager-published-option-cards-manual',
+    'manager-published-option-cards-multiple',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1082,7 +1107,7 @@ test('(a) a SegmentedControl change publishes its two frames, then the three spe
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a Pagination change publishes its four frames, then the three specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
+test('(a) a Pagination change publishes its four frames, then the three specimens that mount it through the seam and the frame it closes, then the three that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/Pagination.svelte';
   const frames = [
     'player-inventory',
@@ -1091,6 +1116,7 @@ test('(a) a Pagination change publishes its four frames, then the three specimen
     'player-journal-stacked',
     'manager-published-pagination-specimen',
     'manager-published-pagination-size-specimen',
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1131,11 +1157,12 @@ test('(a) a Modal change publishes its five frames, then the four specimens that
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) an ActionMenu change publishes its six frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) an ActionMenu change publishes its seven frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/ActionMenu.svelte';
   const frames = [
     'manager-environment-edit-automatic-force-add',
     'manager-systems-row-menu-open',
+    'manager-header-export-menu-open',
     'manager-recipe-edit-ingredients-or-menu',
     'manager-recipe-edit-choice-group-menu',
     'manager-recipe-edit-results-adder-menu',
@@ -1184,12 +1211,13 @@ test('(a) a ListRow change publishes a frame for every converted selectable site
   }
 });
 
-test('(a) a ListState change publishes the three list-state frames', () => {
+test('(a) a ListState change publishes the three list-state frames and the seam-mounted specimen', () => {
   const file = 'src/ui/svelte/components/ListState.svelte';
   const frames = [
     'manager-systems-loading',
     'manager-environments-load-error',
     'manager-knowledge-loading',
+    'manager-published-leaves-specimen',
   ];
   assertBroadSignalFrames(file, frames);
 });
@@ -1309,6 +1337,8 @@ const EXPRESSION_FIELD_CASES = [
   'manager-recipe-edit-results-group-failure-role',
   // An iterative counter's Start formula, which claims the amount's own override.
   'manager-recipe-edit-iterative-counters-bounds',
+  // Its specimen mounted through the published seam, which claims the adapter that imports it.
+  'manager-published-picker-rows-specimen',
 ];
 
 /**

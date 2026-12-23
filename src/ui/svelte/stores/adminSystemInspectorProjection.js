@@ -60,9 +60,9 @@ import {
 // The Books & Scrolls Type pill and the Knowledge surface's Type column read the same
 // derivation, so the two cannot drift.
 
-// Synchronous fallback projection painted immediately in refresh phase 1. The
+// Synchronous fallback projection painted immediately by the refresh's first publish. The
 // resolved name/img/type, linked `recipes[]`, and `learnedByCount` are filled in
-// asynchronously by {@link enrichRecipeItemLibrary} before the phase-2 publish.
+// asynchronously by {@link enrichRecipeItemLibrary} before the enriched publish.
 function _projectRecipeItemDefinitionSync(def) {
   const originItemUuid = def?.originItemUuid || '';
   return {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 import { recordedFoundryRoll } from './helpers/retiredPlaceholderOracle.js';
 
+const { CHECK_REFUSAL_CODES } = await import('../src/systems/checkFormulaRefusal.js');
 function getProperty(object, path) {
   if (!object || !path) return undefined;
   return String(path)
@@ -129,7 +130,7 @@ test('progressive: an unusable formula hits the required-check abort', async () 
     const result = await runCheck(engine);
     assert.equal(result.success, false, label);
     assert.equal(result.misconfigured, true, label);
-    assert.match(result.message, /progressive mode requires a configured crafting check roll formula/, label);
+    assert.equal(result.code, CHECK_REFUSAL_CODES.FORMULA_REQUIRED, label);
     assert.deepEqual(entered, [], `${label}: _runProgressiveCheck is never entered`);
   }
 });
@@ -143,7 +144,7 @@ test('routedByCheck: an unusable routed formula hits the required-check abort', 
     const result = await runCheck(engine);
     assert.equal(result.success, false, label);
     assert.equal(result.misconfigured, true, label);
-    assert.match(result.message, /routedByCheck mode requires a configured crafting check roll formula/, label);
+    assert.equal(result.code, CHECK_REFUSAL_CODES.FORMULA_REQUIRED, label);
     assert.deepEqual(entered, [], `${label}: _runRoutedCheck is never entered`);
   }
 });
@@ -316,7 +317,7 @@ for (const [alchemyCheckMode, slot] of [
       });
       assert.equal(result.success, false, 'an unrollable mandatory check never brews');
       assert.equal(result.results, null);
-      assert.match(result.message, /requires a configured/);
+      assert.equal(result.code, CHECK_REFUSAL_CODES.FORMULA_REQUIRED);
       assert.equal(ingredientItem.updateCalled, false, 'no ingredient is consumed');
       assert.equal(ingredientItem.deleteCalled, false, 'no ingredient is deleted');
       assert.equal(ingredientItem.system.quantity, 3, 'the stack is untouched');
@@ -335,8 +336,8 @@ test('the same craft() harness reaches the check on an authored formula', async 
     rollFormula: '1d20',
   });
   assert.notEqual(
-    result.message,
-    'alchemy simple check mode requires a configured crafting check roll formula',
+    result.code,
+    CHECK_REFUSAL_CODES.FORMULA_REQUIRED,
     'a rollable formula is not a misconfiguration'
   );
 });

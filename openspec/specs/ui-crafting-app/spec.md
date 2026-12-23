@@ -426,6 +426,10 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
   A count check that bought dice reads its summary `{pool}d{die} ({unbought} + {bought} bought), each {sym} {threshold}`, adds an `Additional dice` row, `{count} bought · spent {count} {resource}` (`{count} bought · spent {count}` without a resource name), and dashes the tiles of the original dice they added, marked `bought`, under the same public, non-secret gate.
   The crafting result box and the salvage roll summary state the same row and tiles, and a refused spend posts no card.
   `data.boughtDice` (`data-models/spec.md` § CraftingRunStepState) is the one part of this evidence the check data keeps, and it names no resource.
+- **A complication line names a stage by its stand-in while its hidden result was not awarded.**
+  Every client reads the card, so a stage of a recipe whose hidden result was not awarded names the stand-in (the GM's name for it, or "Unknown item") in place of the component.
+  The complication's own name and description still show, because its own visibility setting decides them.
+  An awarded item is named everywhere it is reported, chat included, because it exists; another player who reads that card still sees the stand-in in their own Crafting tab until their character makes it.
 - The card is posted only on resolved success or rolled failure — never on cancelled, misconfigured, or time-gated outcomes.
 - Posting is gated by `features.chatOutput` (default on); `ChatMessage.create` failures are non-fatal (logged only), so a chat error never aborts the craft/salvage.
 - Gathering posts its own result card under the same `features.chatOutput` toggle.
@@ -576,6 +580,20 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
 
 - The one-tab rule governs the **Crafting / Alchemy pair only**, not the rail as a whole: if only one of those two tab types exists, show that one without a tab bar for the pair.
 - If both exist, show the tab bar and default to last-used or Crafting.
+
+### Opening On A Starting Selection
+
+- `getFabricateAppClass().show('crafting', { recipeId })` opens the player window on Crafting with that recipe selected, and `show('gathering', { taskId })` with no `environmentId` opens it on Gathering with that task selected (`ui-gathering-app/spec.md` §Task Selection).
+- It holds whether the window is closed, open on another tab, or open on a companion's tab.
+- The recipe or task is resolved against the player's own listing, so one that listing does not carry — hidden, undiscovered or deleted — opens the tab exactly as a plain `show(tab)` does, reveals nothing about it, and shows no message.
+- A listed recipe is selected, and the recipe list turns to the page holding its row and scrolls the row into view at its nearest edge.
+  When the search or filters hide the row, they are cleared first, so the selected recipe always has a marked row on screen.
+  They are session state the window does not save, so clearing them changes nothing the player stored.
+  A recipe already selected is not re-selected, so its ingredient choices survive.
+- It is a starting selection, decided once against a settled listing.
+  The player may choose otherwise at once, and a later `show` without the id, leaving the tab, or closing the window drops it, so it is never restored.
+  Each `show` that names an id is a new request and applies again.
+- An id is read only on its own tab: `recipeId` on Crafting, `taskId` on Gathering.
 
 ### Crafting Tab
 
@@ -918,12 +936,20 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
+- An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
 - After a successful roll, the one row whose `ids` contain the craft result's recorded outcome
   id (`checkResult.data.outcomeId`) carries "Your roll"; a failing outcome marks no row.
 - A successful versioned stage records that id on its craft result, in the run record's
   `lastCheckResult.data` shape; a failed stage records none.
   The journal-run reply hands it on only beside a shown roll's evidence, so a secret or blind
   roll, or an initiator the evidence entitlement refuses, receives no tier.
+- **A veiled result projects its stand-in only.**
+  A result is veiled when its disclosure is hidden, the reading character has not made it through this recipe, the viewer is not a GM and the system's mode reads disclosures (`recipe-visibility/spec.md` § Results hidden until crafted).
+  A veiled row carries the stand-in name, no image, a question glyph and its quantity, and never the component's id, name, image, tags, essences, tint, complications, description or uuid in any field of the client model.
+  A veiled progressive stage keeps its difficulty and threshold, which play needs.
+  The masking sits in the one output-row projection (outputs, routes, steps, tiers, choice and All-of members, owed picks) and in the progressive stage builder, and every caller passes the viewer's reader or is masked.
+  Tiers still collapse by what they award, so a player can tell that two veiled tiers give the same thing.
+  A redacted recipe that shows results masks them as a full one does.
 
 #### Recipe List
 
@@ -991,6 +1017,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Show the outcome-tier table for `routedByCheck` recipes, with each tier's
   awarded results (success tiers only).
 - Show blocking reasons when not craftable (derived from `browseStatus`).
+  A chosen short frame of a Choose one band adds one blocking reason naming its first short part with that part's have and need, and Craft keeps its shipped enabled policy.
 - Essence requirements use the GM-authored `EssenceDefinition.icon` after canonical icon normalization for legacy set-level requirements, first-class essence ingredient tiles, and essence choices within mixed alternatives.
   Missing or unusable icons use `DEFAULT_ESSENCE_ICON`.
   An essence's authored `EssenceDefinition.colorToken` additionally tints its glyph and its pool bar through the shared `--fab-tag-*` palette, and a `null` or unrecognized token falls back to the theme accent — which is what every essence renders as today, so an unauthored system is unchanged.
@@ -1007,20 +1034,30 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A set's fixed, choice and essence requirements render in ONE rail of uniform slot tiles, replacing the separate image grid, the stacked alternatives picker, and the essence list.
   Three disconnected surfaces cannot tell a player which requirement still needs attention, which is the whole job of this area.
 - Every slot carries one of three states — **met**, **partial**, **short** — because a two-state surface renders an untouched choice and a genuinely unaffordable one identically, and marks a half-filled essence as an error.
-  A fixed requirement is met at or above its need and short below it; an unchosen choice slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
-  A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from its affordability verdict rather than from comparing a have against a need.
+  A fixed requirement is met at or above its need and short below it; an unchosen choice slot of a group that keeps its slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
+  A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from the resolver's verdict for its group.
+  Fixed currency requirements are charged before any chosen currency spend, so a joint shortfall reads on the chosen option, not on the fixed slot.
 - A currency requirement tile renders its cost in place of a have/need pip.
+- A choice group of two or more component, currency or All-of options renders as a Choose one band beneath an "Every craft uses" row of the other slots, never as a slot (`design-system` §Choose one band).
+  A band is never unchosen: it opens on the solver's default frame.
+  An All-of option is one frame with one tile per part, each tile reading the stock spare after every claim above the band over the part's need.
+  Each frame's foot states in words whether it is chosen, ready, not used, needs more of a part or uses stock claimed above.
+  A short frame stays choosable; once chosen it blocks the craft, and the refusal names its first short part with that part's own have and need.
+  A frame whose currency the purse cannot pay beside the currency claimed above it is short, and the craft refuses naming that currency part and the currency already claimed.
+  A read-only rail draws the band locked.
+  A one-option All-of group renders its parts as fixed slots.
 - A currency configuration reason renders once per rail, not per tile: the reason belongs to the world's configuration rather than to any one requirement, so repeating it per tile would assert it as a property of each.
 - At most ONE chooser is open at a time; the open slot is the rail's single point of interaction.
 - A choice slot whose chosen option is an essence keeps its own chooser: its panel shows the alternatives with the shared essence pool beneath them, so the player can switch to any other alternative at any time.
   A choice slot's caption states its alternative count whichever kind of option is chosen.
+  This and the chooser bullets below apply only to groups that keep their slot.
 - An essence alternative reports the essence the held stacks carry against its authored amount, and reads satisfied exactly when the resolver would consider that alternative fundable.
   Fundable is not funded: the slot's own ratio still reports what the pool allocation delivers.
 - A tag option matching several held stacks opens its held-stack picker in the slot's panel: the shared `ChoiceOptionList` radiogroup, one candidate per stack, each reading held against the slot's need.
   A stack held short of the need has its chip and name dimmed, with its reading at full opacity, and is still offered and described by that reading; the picker reads held stock only, so no stack is disabled; contention surfaces in the slot's verdict.
 - Focus auto-advances to the first unsatisfied slot until the player opens a slot themselves, after which the player's choice sticks.
   The remembered slot is re-validated on every read against the live slot list, falling back to the first unsatisfied slot and then to the first slot, so changing set, step or recipe can never leave a stale or absent chooser open.
-  Clicking the open slot's tile again closes the chooser instead of reopening it, and the closed choice is remembered the same scoped way: it stays closed until the player opens a slot again (including re-clicking the same tile), while changing set, step or recipe re-derives the default open slot as before.
+  For a group that keeps its slot, clicking the open slot's tile again closes the chooser instead of reopening it, and the closed choice is remembered the same scoped way: it stays closed until the player opens a slot again (including re-clicking the same tile), while changing set, step or recipe re-derives the default open slot as before.
 - Auto-advance never steals focus, and it announces through its **own** live region rather than the progressive stage list's reorder region, because a progressive recipe renders both surfaces at once.
 - The rail is a **disclosure**, not a tablist: fixed slots are not selectable, so tab semantics would promise a selection the surface does not offer.
   A choice or essence slot is a `<button>` carrying `aria-expanded` and `aria-controls` over the whole tile column, and the panel it opens is labelled back at its tile.
@@ -1028,8 +1065,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A fixed slot is `role="img"` with a label, because an `aria-label` on a non-focusable span exposes nothing.
 - Open state is drawn as an accent-soft fill plus a caption line, never as an accent ring: the app already paints an accent ring for `:focus-visible`, so a ring would make "focused" and "open" indistinguishable to a keyboard user.
   Open state and satisfaction are independent, so the open treatment sits on top of the status border rather than replacing it.
-- "Pick for me" fills the set's unmade choices and suggests an essence allocation.
+- "Pick for me" fills the set's unmade choices and tag slots and suggests an essence allocation.
+  It leaves every Choose one band on its current pick.
   It ranks a group's alternatives by whether they are satisfied, then by coverage (what is held over what is needed), then by authored order, so an essence amount is never compared against an item count.
+  An All-of option's coverage is its parts met over its parts total.
   When it switches a group onto an essence alternative, it suggests the allocation for the new selection rather than keeping the previous one.
   It lives in the rail header, scoped to the rail: the rail renders inside step and routed bodies while Craft is the recipe's identity-header primary outside the scrolling body.
   On an infeasible inventory it returns the best partial suggestion and an honest shortfall rather than throwing or looping.
@@ -1045,12 +1084,97 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The surplus is stated in words beneath the source list, one sentence per essence ("{essence}: {amount} more than required", the journal stage's own wording), and the consumption-plan panel states the same line.
 - The **consumption-plan panel** states what the craft will spend before it is spent: one row per planned item with the quantity that item contributes, plus a pending line naming the requirements still to choose.
   That "still to choose" list is joined with the platform list formatter rather than an authored separator key, so the join is correct in every locale.
+- A chosen All-of option enters the consumption plan as one row per part, each with that part's own quantity, holding and verdict, because the craft spends every part.
 - Legacy set-level essence requirements (`IngredientSet.essences`) are threshold-only and never consumed, so they cannot enter the pool.
   They keep their existing requirement-row presentation.
+- **Item details belong to the detail phase.**
+  `hydrateCraftingRecipe` adds `itemDetails: { [key]: ItemDetails }` to the model, and a row that opens carries a `detailsKey` into it; a row without one does not open.
+  The all-recipes summary carries neither, and neither does a redacted recipe or one in `alchemy` or `iterative` mode.
+  See § Item details.
+
+#### Item details
+
+A row of the Crafting tab that names a component, a Tool or a result opens a modal that says what the item is and what part it plays in this craft.
+The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What players see), and the default is the component's own description and no Item sheet.
+
+- **Which rows open.**
+
+  | Row | Opens |
+  | --- | --- |
+  | Consumption plan: component and All-of part rows | yes |
+  | Consumption plan: tag, currency and essence-carrier rows, the rail tiles and the shopping list | no |
+  | Tools table: a Tool, and each any-one-of alternative | yes |
+  | Outputs: component rows, choice members and All-of parts, in every step card | yes |
+  | Outcome-tier yields and progressive stages naming a component | yes |
+  | Ingredient-route comparison products and the Journal's owed picks | no, masked only, because each already sits in a control |
+  | Currency and recipe-knowledge results | no |
+
+- **The model.**
+  Each entry is `{ kind, veiled, discovered, name, img, tags, owned, description: { mode, paragraphs }, hint, sheetUuid? }`, and a Tool entry also carries `breakable`, a result entry its `resultId`, and an unveiled result entry its `componentId`.
+  The key is `result:<resultId>`, `ingredient:<setId>:<groupId>:<optionIndex>[:<partIndex>]` or `tool:<toolId>`, prefixed `step:<stepId>:` where the recipe has several steps; the ingredient key names its set because group ids are unique only within one.
+  Two steps may share a result id: `resultDetailsKey` answers one key for it, the entry whose component the caller names, else the last step's, and both the output rows and the discovery notice read it.
+  The `component` text is the stored component description scrubbed to one plain-text paragraph, a Tool reads its component's else its own description, and the `own` text is split into paragraphs at blank lines.
+  Nothing is enriched on the player's client.
+- **The modal.**
+  It is a dialog named "{kind}: {name}" with a subtitle naming the character and the recipe.
+  Its head is the player detail header at heading level 4: the item's art and name, what the character owns (or "None owned"), a chip for its kind, a chip for each tag and a "Discovered" chip on a hidden result the character has made.
+  It sets `trapFocus`, and Escape closes it before anything beneath it.
+- **The description.**
+  It is a region named "Description", shown only when there is something to say, and a Tab stop only when it holds text to read.
+  Mode `none` draws nothing.
+  Mode `component` over a component with no text says "This item has no description.", which is no Tab stop, and mode `own` shows the GM's paragraphs.
+- **The context section** is computed from the pressed row and the live craftability, so changing a choice cannot leave it stale.
+  An ingredient says "This craft will use" and then "{need} of your {owned}" with "{n} left after" or "None left after", or, when short, "You have {have} of {need}" or "You have none" with "{n} more needed".
+  A Tool says "This craft needs" and then "You have this" with "Not used up", or with "Can break" where its breakage can end its use, or "You don't have this" with "Needed to craft".
+  A result says "You get this from" and then "{tier} outcome", "A successful check" or, for a recipe with no check, "Crafting this recipe", with "If you choose it" on a choice member and its amount; a progressive stage states its amount too.
+- **An undiscovered result** shows its stand-in name, the question glyph, an "Undiscovered" chip and the GM's hint, or "You'll find out what this is once you've made it." where there is none.
+  It carries no owned count, tags, description, context of the real item or Item sheet, and the GM's text is not sent to the client.
+- **The Item sheet button.**
+  `sheetUuid` is the component's or Tool's registered Item, else its origin, and is sent only when the GM allowed it and the entry is not veiled.
+  The player's client resolves it with `fromUuid` inside `try`/`catch` whenever the open entry's `sheetUuid` changes, and a rejection or `null` is absence; a lookup that settles after the modal moved to another entry is dropped.
+  "Open item sheet", a ghost button, renders only while the open entry still carries that `sheetUuid` and is not veiled, the Item resolves, the user holds Observer permission on it (for a compendium Item, its pack's permission for that user) and the Item has a sheet; the permission is read before the sheet, and the GM's dialog names players by the same rule.
+  Pressing it closes the modal, returns focus to the row and calls `sheet.render(true)`, which both application generations accept.
+  Foundry still enforces its own permission, and Fabricate never raises anyone's.
+- **Keyboard and names.**
+  An openable row is named by its visible name, its state and "View details", the state in its own lower-case wording where it falls mid-sentence.
+  Rows are keyed by `detailsKey`, so focus returns to the same row after a craft re-renders it; two yields of one tier that share a key are keyed apart by position.
+  Escape, and opening the sheet, return focus to the row that opened the modal, after a reload that keeps the key too.
+  The modal closes when the selected recipe changes or vanishes, or the key does, and does not reopen when the recipe returns.
+
+##### Scenario: A player opens a shortfall
+
+- **WHEN** a player presses an ingredient row whose component they hold one of and the plan needs two
+- **THEN** the modal reads "You have 1 of 2" with "1 more needed"
+
+##### Scenario: The sheet is not offered
+
+- **WHEN** the GM did not allow the sheet, the player lacks Observer access, the Item is gone or the result is undiscovered
+- **THEN** the modal draws no "Open item sheet" button
+
+##### Scenario: A recipe with no check
+
+- **WHEN** a player opens a result of a recipe that rolls no check
+- **THEN** the context row reads "Crafting this recipe"
+
+#### Discovery in the run summary
+
+- The Run Summary shows one notice for each hidden result the last craft made for the character: "You discovered {name}", then "You knew it as “{stand-in}”." or "It was the unknown item.", and a "View details" action described "View details for {name}" that opens the item's details.
+- The notice reads only the craft reply's `discoveries`, which both result whitelists carry.
+  A secret check's reply omits them, so a secret craft shows no notice.
+  A discovery that lands otherwise, in a timed run, a pick settled in the Journal or a reply that timed out, shows no notice either.
+  The Journal names the item and the row is unveiled.
+- A notice draws once the reloaded listing has unveiled its entry, and not before.
+- The player stores reload when the selected actor's `discoveredResults` flag changes, through the run-flag subscription, so another client's discovery unveils the row without a craft on this one.
+
+##### Scenario: A craft discovers a result
+
+- **WHEN** a craft's reply carries a discovery and the listing has reloaded
+- **THEN** the Run Summary shows "You discovered {name}" with a "View details" action that opens that item's details
 
 #### Shopping List Panel
 
 - Session-scoped aggregation of materials needed for queued recipes.
+- A chosen All-of option is shopped as its parts, each merged with the other rows that name the same material.
 - Shown only on the Crafting tab.
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
@@ -1246,6 +1370,9 @@ Brokenness is about **usability, not salvageability**, and MUST NOT gate the sal
   A **Required for** entry is indexed against BOTH the Tool's own id and, when present, its linked component id, so the disclosure survives `componentId: null` on an item-sourced Tool.
   Sources, Contributing, Used by, Required for and Produced by each render through the design-system `XrefList`: dense 22px rows of one line, the role or kind as the row's trailing detail, and Sources and Contributing their `×N` quantity.
   An entry's kind is one of the closed set recipe, salvage and gathering; a recipe entry opens that recipe, and a salvage or gathering entry is not a control.
+- **A veiled result's recipe is not a "Produced by" entry.**
+  The Inventory tab's reverse index omits a recipe for a component whose only result there is veiled for the selected character, so the entry cannot name the secret.
+  It reads the live recipe and the selected character's discoveries.
 - **Used-by reverse index composition.**
   The inspector's **Used by** list MUST include every component reachable through an ingredient's matcher, not only components a recipe names directly.
   Each ingredient option's `match` is expanded through the match-handler registry (`getMatchHandler(match).expandToComponentIds` against that option's own system components), so a direct component reference expands to its own id and a tag matcher expands to every component carrying the tags.

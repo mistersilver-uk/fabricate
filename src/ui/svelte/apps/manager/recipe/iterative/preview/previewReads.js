@@ -5,9 +5,11 @@
 import { iterativeStepsOf } from '../../../../../../../models/iterativeStepConfig.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import { buildStepTerms, stateFacts } from '../../../../../../../systems/iterative/stepTerms.js';
+import { isAllOfAlternative } from '../../../../../../../utils/choiceGroupShape.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { labelReader } from '../../../../../../presenters/iterative/iterativeLabels.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
+import { resultIdentityReader } from '../../../../../../presenters/resultIdentity.js';
 import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.js';
 
 import { dryRunReadyState } from './iterativeDryRun.js';
@@ -39,9 +41,11 @@ export function previewRow(result, row, localize) {
     glyph: row.glyph ?? '',
   };
   if (base.kind === 'group') {
-    const members = arrayOrEmpty(result.alternatives).map((member, index) =>
-      previewRow(member, row.members[index], localize)
-    );
+    // An iterative set refuses an All-of Alternative, so the Preview reads none.
+    const members = arrayOrEmpty(result.alternatives)
+      .map((member, index) => [member, row.members[index]])
+      .filter(([member]) => !isAllOfAlternative(member))
+      .map(([member, memberRow]) => previewRow(member, memberRow, localize));
     const caption = groupCaption(result, row, localize);
     return {
       ...base,
@@ -59,9 +63,11 @@ export function previewRow(result, row, localize) {
   return { ...base, text: localize(K.item, { amount, name: row.name }), amount, quantity: null };
 }
 
-/** `rows(groups)`: each authored result of `groups` as a Preview row, in authored order. */
+/** `rows(groups)`: each authored result of `groups` as a Preview row, in authored order, read as
+ *  the GM reads it, so nothing is veiled. */
 export function rowReader({ system, currencyUnits, taughtName, localize }) {
-  const context = { system, currencyUnits, taughtName, localize };
+  const veiled = resultIdentityReader({ isGM: true }).forRecipe();
+  const context = { system, currencyUnits, taughtName, localize, veiled };
   const one = (result) => {
     const [row] = resultOutputRows([{ results: [result] }], context);
     return previewRow(result, row, localize);

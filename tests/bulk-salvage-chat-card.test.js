@@ -30,8 +30,16 @@ import {
   PUBLIC_BARE,
   UNDER_DATA,
   executedCheck,
-  shippedLocalize,
 } from './helpers/checkEvidenceFixtures.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const BOUGHT = 'FABRICATE.Check.BoughtDice';
+const KEYED_I18N = createKeyedI18n({ fillSlots: true });
+/** Every key as the slots-mode stand-in renders it, so a row's copy is compared by key and data. */
+const shippedLocalize = (key) => KEYED_I18N.localize(key);
+/** The card escapes the quotes inside a keyed token's data, so the expected text is escaped alike. */
+const inMarkup = (key, data) => rendered(key, data).replaceAll('"', '&quot;');
 
 /** A localizer that renders each key as a readable, greppable token. */
 const loc = (key) => `[${key.split('.').at(-1)}]`;
@@ -474,7 +482,7 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
     const rows = html.split('<li ').slice(1);
     assert.match(rows[0], /fabricate-craft-chat__item--evidence/);
     assert.match(rows[0], /data-check-evidence="target"/);
-    assert.ok(rows[0].includes('+5 under the target'));
+    assert.ok(rows[0].includes(inMarkup(`${EVIDENCE}.MarginUnder`, { margin: '+5' })));
     assert.doesNotMatch(rows[1], /evidence|__roll/, 'the gmroll subject states no total');
   });
 
@@ -500,7 +508,11 @@ describe('buildBulkSalvageChatContent: each subject states its own executed evid
       [...row.matchAll(/data-check-evidence="(\w+)"/g)].map(([, id]) => id),
       ['needed', 'margin']
     );
-    assert.ok(row.includes('DC 12, meet or beat') && row.includes('>+3<'));
+    const needed = inMarkup(`${EVIDENCE}.NeededDc`, {
+      target: '12',
+      comparison: rendered(`${EVIDENCE}.MeetOrBeat`),
+    });
+    assert.ok(row.includes(needed) && row.includes('>+3<'));
   });
 
   it('the service hands each row its own executed projection from the salvage result', async () => {
@@ -579,9 +591,23 @@ describe('bought dice on a bulk card', () => {
       shippedLocalize
     );
     const [ore, hide] = html.split('Boar Hide');
-    assert.equal(occurrences(ore, '1d8 (0 + 1 bought), each ≤ 4'), 1);
+    const summary = inMarkup(`${BOUGHT}.Summary`, {
+      pool: '1',
+      die: '8',
+      unbought: '0',
+      bought: '1',
+      symbol: '≤',
+      threshold: '4',
+    });
+    assert.equal(occurrences(ore, summary), 1);
     assert.equal(occurrences(ore, 'data-dice-tile-marks="qualified bought"'), 1);
-    assert.equal(occurrences(ore, '>1 bought · spent 1</dd>'), 1, 'no noun for an unnamed resource');
-    assert.doesNotMatch(hide, /bought|Additional dice/, 'the GM-only subject states none');
+    assert.equal(
+      occurrences(ore, `>${inMarkup(`${BOUGHT}.Spent`, { count: '1' })}</dd>`),
+      1,
+      'no noun for an unnamed resource'
+    );
+    assert.ok(!hide.includes(`⟦${BOUGHT}.`), 'the GM-only subject states none');
+    assert.ok(!hide.includes(summary), 'nor the summary the public subject carries');
+    assert.ok(!hide.includes('data-dice-tile-marks'));
   });
 });

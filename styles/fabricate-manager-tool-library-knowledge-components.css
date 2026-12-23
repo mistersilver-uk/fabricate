@@ -1696,7 +1696,7 @@
   }
 }
 
-/* === ISSUE 1371 · PARTS C AND D — THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
+/* === THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
 
 /* ── C3. The toolbar's second row ── The prototype puts the selection register, the two view controls and the count on one row. */
 .fabricate-manager .manager-component-filter-row.is-secondary {
@@ -2228,6 +2228,42 @@
   min-width: 0;
 }
 
+/* A companion's row, drawn in the seam's `display: contents` host, may hold fields that cannot shrink beside the controls, so its line alone wraps there, and the controls stay at the row's end. */
+.fabricate-sortable-list-line:has(> .fabricate-sortable-list-content > [style*='display: contents']) {
+  flex-wrap: wrap;
+}
+
+.fabricate-sortable-list-content:has(> [style*='display: contents']) {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.fabricate-sortable-list-content:has(> [style*='display: contents']) + * {
+  margin-inline-start: auto;
+}
+
+/* The published form's line, drawn when a caller passes no `row`: the record's name over its muted detail. */
+.fabricate-sortable-list-text {
+  display: grid;
+  gap: var(--fab-space-2xs);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.fabricate-sortable-list-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fab-text);
+  overflow-wrap: anywhere;
+}
+
+.fabricate-sortable-list-detail {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--fab-text-muted);
+  overflow-wrap: anywhere;
+}
+
 /* The ordinal badge, after the grip: what makes order legible once the list scrolls, which a bare mono pip beside a handle never was. */
 .fabricate-sortable-list-ordinal {
   display: grid;
@@ -2297,7 +2333,7 @@
   flex: 0 0 auto;
 }
 
-/* A collapsed body stays in the DOM (maintainer ruling, 2026-09-09) and is hidden here; `display: none` is declared explicitly because Foundry's own reset sets `display` on generic elements and the UA `[hidden]` rule loses to it. */
+/* A collapsed body stays in the DOM by design and is hidden here; `display: none` is declared explicitly because Foundry's own reset sets `display` on generic elements and the UA `[hidden]` rule loses to it. */
 .fabricate-sortable-list-body {
   flex: 1 1 auto;
   min-width: 0;

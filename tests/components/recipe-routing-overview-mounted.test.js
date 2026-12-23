@@ -40,6 +40,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/pickerRowKinds.js',
     'src/ui/svelte/components/resultRows.js',
     'src/models/Result.js',
+    'src/models/disclosure.js',
     'src/utils/rollFormulaRollability.js',
     'src/ui/presenters/recipeCurrency.js',
     'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',

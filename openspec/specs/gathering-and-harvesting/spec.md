@@ -300,7 +300,7 @@ Realm ids are STABLE and must never be re-keyed by a merge or a migration: envir
 7. Stale realm ids in environments, party overrides, or discovery flags are ignored at runtime and surfaced to GMs as repair evidence.
 8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Realms & travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
 Because one Foundry Scene Region maps to at most one realm, pointing a region at a realm both attaches it there and detaches it from wherever it was, and the store performs that as a SINGLE write: a read-modify-write loop over the realm list would lose every iteration but the last against a setting-backed store.
-`modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application (Phase 4) is not shipped.
+`modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application is not shipped.
 The `sceneMappings[].sceneRegionUuid`/`sceneUuid` fields name Foundry `RegionDocument` objects and are **not** renamed.
 
 ### Travel Configuration
@@ -395,6 +395,7 @@ That remains an AUTHORING gate on the Manager surface rather than a statement ab
 
 Current realms are resolved per `partyId` alone.
 A party is somewhere, and that is not a property of a crafting system: resolution runs regardless of which systems participate, and the per-system toggle applies only on the CONSUMPTION side, deciding whether that system's environments are gated by the resolved location.
+The party read of requirement 7 is the one exception: it resolves only while any crafting system has realms on, and it is never gated on a single system.
 Canonical source tokens: `manualOverride`, `travelActor`, `unresolved` (player-facing labels `GM override`, `Travel actor`, `No current realm`).
 
 #### Requirements
@@ -410,6 +411,15 @@ The `travelActor` source token slots between the override and unresolved branche
 6. The live `senseSceneRegions` collaborator is injected into `GatheringLocationService` in `src/bootstrap/composeServices.js`; the runtime implementation (`senseTravelMarkerRegions` in `src/gatheringBootstrapAdapters.js`) prefers V13 `TokenDocument#regions` membership with a position hit-test fallback.
 Sensing walks the travel actor's concrete tokens on **every** scene (`Actor#getDependentTokens`), never only the evaluating client's viewed canvas: a player's attempt is evaluated on the active GM's client, so the answer must not depend on which scene that GM happens to be viewing.
 The service itself stays Foundry-free, defaulting the collaborator to `() => []`.
+7. `game.fabricate.gathering.getPartyCurrentRealms({ partyId })` (facade member `getGatheringPartyCurrentRealms`) is the party read any caller may make.
+It takes no `systemId`, runs no per-system gate and writes nothing.
+It runs `resolveCurrentRealms` and answers `buildLocationSummaryForViewer`'s summary (`resolved`, `source`, `realms`, `realmIds`, `staleRealmIds`).
+A GM caller receives the summary unredacted.
+For a non-GM caller, the discovered realms are the union of `getDiscoveredRealmIds` over only the party's member actors that caller owns (`memberActorUuids` only; the Travel Actor's discoveries are not read, although requirement 6's actor path finds a party through its members or its travel actor); each member UUID resolves inside a `try`/`catch`, and a member that fails to resolve is skipped.
+That answer carries each disclosed realm's `realms[].id`, and its `realmIds` and `staleRealmIds` are empty.
+8. An unknown party answers `{ outcome: 'partyNotFound' }`, and so does a party whose `memberActorUuids` include none of the actors a non-GM caller owns (the Travel Actor is not a member and does not count); this member's answer does not tell the two apart.
+A disabled party, or a world where no crafting system has `gatheringRealmSettings.enabled`, answers `source: 'unresolved'`.
+These requirements describe this member's answer only: party and realm records are world settings that every client receives, so the member makes no secrecy claim about them.
 
 ### Environment Location Availability
 
@@ -472,7 +482,7 @@ GatheringRealmModifier = {
 ```
 
 These records normalize, validate (unique ids, known enums, finite values, stale uuids stay readable for repair), and round-trip through realm persistence and import/export.
-Fabricate resolves Scene Region mappings through shipped live token sensing, but does not yet apply realm modifiers to listing/attempt calculations (Phase 4).
+Fabricate resolves Scene Region mappings through shipped live token sensing, but does not yet apply realm modifiers to listing/attempt calculations.
 When implemented, modifiers must adjust gathering behavior only and must not rewrite source environment, task, event, drop, or component records.
 
 ## System Gathering Rules
@@ -505,7 +515,12 @@ GatheringRules = {
 1. Rules are stored under `gatheringConfig.systems[systemId].rules`.
 2. Missing rules normalize to reward mode `highestRankedDrop`, reward limit `1`, event mode `allDrops`, event limit `1`, event policy `successWithEvent`, tool breakage policy `failureOnBreak`, biome aggregation `strongestOfEach`, blind candidate gate `attemptableOnly`, reveal policy `never`, reveal scope `actor`, drop modifier mode `additive`, and event visibility `encounterChance`.
 2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
-Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset (`_resolveEventVisibility`).
+Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
+Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
+Task metadata and run evidence name a targeted environment's events only at the effective tier `full` and otherwise carry an empty list; a blind environment keeps its opaque `matched` placeholders at every tier.
+Below `full`, a listed run also omits its per-event modifier contributions, which identify events that did not fire.
+A run's evidence is recorded at the tier of the viewer who started it, as a blind run's is, so it lists no candidate events to a GM when a player started it below `full`; this is the one exception to a GM always reading `full`.
+An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
 The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It is applied uniformly and cannot be overridden per modifier.
@@ -937,6 +952,12 @@ Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
 The lifecycle does not change the shared d100 item-drop resolver or independent event rolls.
 Versioned start effects, including blind-store, reservation and economy writes, MUST carry execution-journal evidence rather than being hidden inside an unrecorded aggregate effect.
+- Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task with its Task Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events, event-selection settings and conditions.
+The run's check prompt, its validation at completion and its outcome all read that snapshot, so no edit made after start changes a run in progress.
+The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
+Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
+A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
 Versioned Journal history MUST prefer the applied createGatheredResults receipt over pre-effect planned createdResults, including failure awards; missing or opaque receipts MUST NOT establish itemized awards.
@@ -980,6 +1001,30 @@ An undefined or wrong document return, a short create, or a throw MUST NOT produ
 Each invocation owns immutable receipts captured at the write, including repeated awards onto one document, so no cumulative mutable award tag can supply a later row's or run's amount.
 - Recorded d100 rows retain their native high-roll semantics, and the resolver's status stays independent of award presence, exactly as specified above.
 
+## Gathering Resolution Mode
+
+### Requirements
+
+1. A crafting system's gathering slice may store `gatheringConfig.systems[id].resolutionMode`, one of `simple`, `d100`, `routed` and `progressive`.
+One resolver returns a system's mode, whether its gathering check is on, and the source of both.
+2. A slice that stores a valid mode is the `system` source.
+Every task of that system resolves in that mode, whatever mode the task itself authors.
+The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`, and `simple` always resolves with the check off.
+A normalized crafting system stores `enabled: false` when the flag was never set, so its check reads as off.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration version, is the `legacy` source.
+Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
+While no gathering-mode migration is registered, every world is below it.
+4. In a world at or above the gathering-mode migration version, a slice with no valid stored mode is the `system` source in `d100`.
+5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
+6. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
+A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.
+7. A task whose mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF`.
+The start gate refuses it before anything is spent, and the listing shows the same reason in place of a Start action, with the reason data a blind listing gives its other task blocks.
+8. The companion System Check reports a switched-off gathering check as `enabled: false` and refuses to roll it.
+9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
+10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
+While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
+
 ## Straight Gathering Resolution
 
 ### Requirements
@@ -990,6 +1035,8 @@ Invalid cardinality or an empty group blocks start before spending or awards.
 `Result` has no enabled field; inactive d100 rows never contribute awards.
 3. Stamina, node reservations, hazards, tools, blind storage, terminal-history ordering, chat and hooks retain their existing timing.
 Straight resolution does not introduce lifecycle version fields or change legacy automatic completion.
+4. A task in a `simple` system, which resolves with its check off, resolves exactly as a straight task does and records `simple` as its resolution mode.
+A run recorded as `straight` keeps that mode.
 
 ## D100 Gathering Resolution
 
@@ -1027,7 +1074,7 @@ Events are environment hazards rather than part of the gathering check, and one 
 15. If no events are enabled or matched, the environment is mechanically safe even when danger tags are present.
 16. Attempt history and player-facing output must redact d100 rows, events, provider diagnostics, and task identity when the environment is blind and the viewer is not allowed to inspect the underlying task.
 17. D100 resolution must write roll, roll-side modifier, threshold-side modifier, selected item rows, selected events, condition snapshot, character modifier evidence, and event policy evidence where safe to reveal.
-18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, and rules so later configuration changes do not alter completion.
+18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, rules, mode, and gathering check so later configuration changes do not alter completion.
 19. D100 resolution must preserve history-before-side-effects ordering.
 20. Existing routed and progressive task resolution modes remain valid compatibility behavior.
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
@@ -1497,7 +1544,7 @@ What they must not be able to do is **forge** it.
 2. The actor-scoped run record carries an environment-scoped blind marker in place of the resolved task id, the time gate, and the non-secret economy evidence only.
 It carries no task identity, no start-time runtime snapshot, and the **environment's** risk rather than the task's `riskOverride`.
 3. Because the marker is environment-scoped, an actor holds at most one active blind run per blind environment, and a second attempt there is blocked with the generic `DUPLICATE_ACTIVE_RUN` reason.
-4. The task is resolved **at start**, not at maturity, and is recorded with the start-time snapshot of the environment, its rules, its events, and its conditions.
+4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
 A matured blind run resolves against that snapshot, so a task edited or deleted mid-run still completes as it was when the attempt began.
 5. A blind run **reserves** its resource node at start rather than decrementing the pool.
 The reservation is provisional: it never mutates `nodeRuntime`, so no "reserved but not consumed" limbo state appears in the pool, and a run that is cancelled, cleared, or orphaned releases it with nothing to give back.
@@ -2037,7 +2084,7 @@ Where no GM is connected, matured runs stay waiting and resolve when one joins a
 1. Re-resolve the environment, task, crafting system, and actor.
 For a run persisted under the blind marker, the task and the start-time snapshot come from the world-scoped blind run record rather than the actor flag; a run whose record is gone resolves nothing and is cancelled through the missing-reference path with blind redaction, rather than resolving against an arbitrary task.
 2. If required references are missing, cancel the run and move it to history with a terminal status, with blind redaction where an opaque blind environment can still be resolved.
-3. If the task is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
+3. If the task, as its start snapshot holds it, is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
 4. Resolve completion-time condition/economy behavior from the persisted run snapshot unless the GM explicitly configured completion-time conditions.
 5. Resolve the terminal outcome:
    - routed result group
@@ -2115,9 +2162,17 @@ It complements `Integrations` (`openspec/specs/integrations/spec.md`), which gov
 1. Fabricate fires `fabricate.gathering.attemptCompleted` once per terminal gathering attempt (subject to the publishing-client rule in requirement 9), covering both success and failure and both immediate resolution and matured timed runs.
 2. The hook fires after the attempt's side effects (result creation, tool usage, failure feedback, chat output) have been committed, so subscribers observe the final, authoritative state.
 3. The completion payload is a cloned, JSON-serializable object carrying a `schemaVersion`, the `status` (`succeeded` | `failed`), the resolution origin (`initiatedBy`: `immediate` | `timed`), the world time, stable identifiers and display names for the actor, crafting system, environment, and task, the run id and status, the risk level and condition snapshot, the gathered items, the used tools, the triggered events, and the normalized check result.
+It also carries `realmIds`, the ids of the realms the character was in when the attempt was made, read from the same current-realm resolution and viewer disclosure that location eligibility uses.
+A timed attempt records them on its run when it begins, so the payload names where it began, wherever the party is when it matures.
+A secret realm the initiating viewer has not discovered is left out, as it is from that viewer's gathering view, and adding the field leaves `schemaVersion` at `1`.
+`realmIds` is `[]` when the character was in no realm, only in such hidden realms, or realms are off for the crafting system, so an empty list never hints at a secret.
+It is `null` for a stored run recorded without it, which loads unchanged, and when the realm reading throws, which never fails the attempt.
+A matured run does not read the realms again.
+It also carries `blind`, `true` when the attempt's environment is blind whoever is viewing, the redacted payload of requirement 6 included.
+A timed attempt is blind when its environment is blind as it finishes, or when its run carries the `blind:` task marker of a player's blind start, and a player's payload for such a run is redacted as requirement 6 describes.
 4. Fabricate fires `fabricate.gathering.eventTriggered` once per triggered encounter, with the event and the shared attempt context (actor, crafting system, environment, task, run, status) so a subscriber reacting to a single encounter has full context.
 5. Publication is always-on (no setting gates it), mirroring Foundry's own document hooks, and is harmless when no subscriber is registered.
-6. Published hook payloads respect blind-task redaction: for an opaque blind attempt (a non-GM viewer of a blind task) the completion payload omits the task identity, gathered items, used tools, events, and check result, and no per-encounter hook is fired.
+6. Published hook payloads respect blind-task redaction: for an opaque blind attempt (a non-GM viewer of a blind task) the completion payload omits the task identity, `realmIds`, gathered items, used tools, events, and check result, and no per-encounter hook is fired.
 7. Hook publication never throws into the gathering flow; payload construction and emission are guarded so a malformed source object or a subscriber error is caught, logged, and does not affect the attempt outcome or the response returned to the caller.
 8. The published hook names and payload shape are a public, backwards-compatible contract within a major version; the payload carries `schemaVersion` to signal future evolution.
 The payload exposes a public projection of gathered items and used tools and does not leak internal breakage diagnostics (`evidence`, `mode`).

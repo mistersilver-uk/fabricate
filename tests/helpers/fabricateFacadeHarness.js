@@ -28,8 +28,10 @@ function installFoundryShim() {
  * Install the `globalThis.fromUuidSync` the pooled preamble addresses its actors through.
  *
  * @param {Array<object>} documents Everything addressable, each carrying its own `uuid`.
+ * @param {string[]} [throwingUuids] Addresses whose resolution throws, as a malformed one does.
  */
-function installUuidResolver(documents) {
+function installUuidResolver(documents, throwingUuids = []) {
+  const throwing = new Set(throwingUuids);
   const byUuid = new Map();
   for (const document of documents) {
     if (typeof document?.uuid !== 'string' || document.uuid === '') continue;
@@ -39,7 +41,10 @@ function installUuidResolver(documents) {
       if (typeof alias === 'string' && alias !== '') byUuid.set(alias, document);
     }
   }
-  globalThis.fromUuidSync = (uuid) => byUuid.get(uuid) ?? null;
+  globalThis.fromUuidSync = (uuid) => {
+    if (throwing.has(uuid)) throw new Error(`unresolvable uuid ${uuid}`);
+    return byUuid.get(uuid) ?? null;
+  };
 }
 
 /**
@@ -51,15 +56,22 @@ function installUuidResolver(documents) {
  * @param {object} [options.learned] `{ [recipeId]: {...} }` learned-recipe flag store.
  * @param {object} [options.deadEnds] `{ [systemId]: string[] }` fizzle-key flag store.
  * @param {object} [options.owned] `{ [itemName]: quantity }` owned inventory items.
+ * @param {object} [options.discoveredRealms] `{ [realmId]: entry }` realm-discovery flag store.
  * @returns {object} A mock actor with `id`, `items`, `getFlag`, `testUserPermission`, `isOwner`.
  */
 export function makeFacadeActor(
   id,
-  { ownerUserIds = [], learned = {}, deadEnds = {}, owned = {} } = {}
+  { ownerUserIds = [], learned = {}, deadEnds = {}, owned = {}, discoveredRealms = {} } = {}
 ) {
   // setFabricateFlag persists doubly-nested (`flags.fabricate.fabricate.<key>`).
   const flags = {
-    fabricate: { fabricate: { learnedRecipes: learned, alchemyDeadEnds: deadEnds } },
+    fabricate: {
+      fabricate: {
+        learnedRecipes: learned,
+        alchemyDeadEnds: deadEnds,
+        discoveredGatheringRealms: discoveredRealms,
+      },
+    },
   };
   const items = Object.entries(owned).map(([name, quantity]) => ({ name, system: { quantity } }));
   const owners = new Set(ownerUserIds);
@@ -80,8 +92,9 @@ export function makeFacadeActor(
     name: `Actor ${id}`,
     items,
     getFlag,
-    // Foundry's per-user ownership seam the real predicate calls.
-    testUserPermission: (user, level) => level === 'OWNER' && owners.has(user?.id),
+    // Foundry's per-user ownership seam the real predicate calls; a GM owns every document.
+    testUserPermission: (user, level) =>
+      level === 'OWNER' && (user?.isGM === true || owners.has(user?.id)),
     // Foundry's `isOwner` is ownership relative to the CURRENT user.
     get isOwner() {
       return owners.has(globalThis.game?.user?.id);
@@ -129,6 +142,7 @@ export function makeDeletableFacadeActor(id, { ownerUserIds = [], documents = []
  * @param {string[]} [options.componentSourceActorIds] Persisted `LAST_COMPONENT_SOURCES`.
  * @param {Array<object>} [options.documents] Extra documents `fromUuidSync` can address — a
  * token-scoped synthetic actor, or a non-Actor document a mistyped address names.
+ * @param {string[]} [options.throwingUuids] Addresses whose `fromUuidSync` resolution throws.
  */
 export function installFacadeGame({
   user,
@@ -136,9 +150,10 @@ export function installFacadeGame({
   selectedCraftingActorId = null,
   componentSourceActorIds = [],
   documents = [],
+  throwingUuids = [],
 }) {
   installFoundryShim();
-  installUuidResolver([...actors, ...documents]);
+  installUuidResolver([...actors, ...documents], throwingUuids);
   const actorsById = new Map(actors.map((actor) => [actor.id, actor]));
   const settings = new Map([
     ['lastCraftingActor', selectedCraftingActorId ?? ''],
@@ -171,6 +186,7 @@ const SEAM_BAG_MEMBERS = Object.freeze({
   componentAwardSeams: '_componentAwardSeams',
   pooledHoldingsSeams: '_pooledHoldingsSeams',
   pooledConsumptionSeams: '_pooledConsumptionSeams',
+  systemCheckSeams: '_systemCheckSeams',
 });
 
 /**

@@ -225,6 +225,9 @@ describe('the published IconPicker icon-only trigger, rendered', () => {
         true
       );
       assert.equal((await chromiumAxState(page, button)).expanded, false);
+      const glyphOf = (s) =>
+        document.querySelector(s).querySelector(':scope .essence-icon-picker-preview i').className;
+      const start = await page.evaluate(glyphOf, button);
 
       await page.keyboard.press('Enter');
       await page.waitForSelector('.fabricate-icon-picker-popover input:focus');
@@ -232,15 +235,13 @@ describe('the published IconPicker icon-only trigger, rendered', () => {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
       await twoFrames(page);
-      const after = await page.evaluate((s) => {
-        const node = document.querySelector(s);
-        return {
-          focused: document.activeElement === node,
-          glyph: node.querySelector(':scope .essence-icon-picker-preview i').className,
-        };
-      }, button);
-      assert.equal(after.focused, true, 'a choice returns focus to the trigger');
-      assert.notEqual(after.glyph, 'fas fa-flask', 'and the update draws the chosen glyph');
+      const focused = await page.evaluate(
+        (s) => document.activeElement === document.querySelector(s),
+        button
+      );
+      assert.equal(focused, true, 'a choice returns focus to the trigger');
+      const glyph = await page.evaluate(glyphOf, button);
+      assert.ok(start && glyph !== start, `the update draws the chosen glyph over ${start}`);
       const { name, expanded } = await chromiumAxState(page, button);
       assert.deepEqual([name, expanded], ['Reagent icon', false]);
     }));

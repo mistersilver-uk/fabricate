@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the list of widened entries describe answers at the any root names each one in one place, so the duration field joins it
 /**
  * The published component seam, driven through its factory with a fake runtime: the frozen
  * descriptor, every fixed refusal, the `text` kind, replace-not-merge and atomic updates, destroy,
@@ -130,6 +131,11 @@ describe('an entry drawn under the standalone style root', () => {
     'Typeahead',
     'Popover',
     'TintSwatches',
+    'DurationField',
+    'ArmedDangerButton',
+    'LogList',
+    'WorldClockChip',
+    'FilterBar',
   ];
 
   it('describes the entry without standaloneRoot, which only its group states', () => {
@@ -1500,6 +1506,7 @@ describe('a live mount', () => {
       'onfault',
       'kinds',
       'slots',
+      'itemSlots',
       'callbacks',
       'flush',
     ]);

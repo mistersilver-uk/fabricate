@@ -6,7 +6,10 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import { measureImporters } from '../scripts/lib/componentImporters.js';
-import { selectableEssenceOptions, visibleEssenceOptions } from '../src/ui/model/essenceValidation.js';
+import {
+  selectableEssenceOptions,
+  visibleEssenceOptions,
+} from '../src/ui/model/essenceValidation.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const uiRoot = join(repoRoot, 'src/ui');
@@ -17,11 +20,8 @@ const PICKER_ROW_NAME_FIELD = 'src/ui/svelte/components/PickerRowNameField.svelt
 /** The enumerated consumers, each with the projection it applies. */
 const CONSUMERS = Object.freeze([
   ['src/ui/svelte/apps/manager/component/ComponentEssencesCard.svelte', 'visibleEssenceOptions'],
-  [
-    'src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte',
-    'visibleEssenceOptions',
-  ],
-  ['src/ui/svelte/components/ChoiceGroup.svelte', 'visibleEssenceOptions'],
+  ['src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte', 'visibleEssenceOptions'],
+  ['src/ui/presenters/ingredientOffer.js', 'visibleEssenceOptions'],
   // The world Component entry's `Essence contribution` card: the same quantity grid over the
   // world essence catalogue, whose `enabled` is the world master switch — an offer and the
   // editing surface for the world map at once.
@@ -32,8 +32,14 @@ const CONSUMERS = Object.freeze([
 const ROW_CALLERS_WITHOUT_ESSENCES = Object.freeze({
   'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte':
     'A salvage result names a component and nothing else, so its catalogue has no essence kind.',
+  'src/ui/svelte/components/ChoiceGroup.svelte':
+    "The group draws its caller's offer, whose essence catalogue `ingredientOffer.js` projects.",
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte':
+    "The group's ingredient side draws the same offer, whose essence catalogue `ingredientOffer.js` projects.",
   'src/ui/svelte/apps/manager/ProgressiveStageList.svelte':
     'A progressive stage names a component and nothing else, so its catalogue has no essence kind.',
+  'src/ui/publishedComponents.svelte.js':
+    "The published seam's adapter mounts the row for a companion with the companion's own catalogue, so the companion offers its essences and Fabricate offers none.",
 });
 
 function read(relativePath) {
@@ -61,8 +67,7 @@ test('every enumerated consumer imports AND applies its projection', () => {
 
 test('no consumer filters the essence PROP itself', () => {
   // The destructive shape, and the reason the projection exists at all.
-  const destructive =
-    /(essenceOptions|essenceDefinitions)\s*(\|\|\s*\[\])?\s*\)?\s*\.filter\s*\(/;
+  const destructive = /(essenceOptions|essenceDefinitions)\s*(\|\|\s*\[\])?\s*\)?\s*\.filter\s*\(/;
   for (const path of uiSourceFiles()) {
     assert.ok(
       !destructive.test(read(path)),
@@ -103,7 +108,10 @@ test('the consumer list is CLOSED — no unlisted file renders an essence add', 
     return ADD_MARKERS.some((marker) => marker.test(source));
   });
 
-  assert.ok(rendering.length > 0, 'the markers still match something — a vacuous scan proves nothing');
+  assert.ok(
+    rendering.length > 0,
+    'the markers still match something — a vacuous scan proves nothing'
+  );
   assert.deepEqual(
     rendering.filter(
       (path) => !listed.has(path) && path !== PICKER_ROW && path !== PICKER_ROW_NAME_FIELD

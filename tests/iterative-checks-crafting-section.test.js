@@ -2,13 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import test from 'node:test';
+import test, { afterEach, beforeEach } from 'node:test';
 
 import { iterativeLandingUnknown } from '../src/systems/iterative/checkLanding.js';
-import {
-  ITERATIVE_READINESS_MESSAGES,
-  evaluateIterativeReadiness,
-} from '../src/systems/iterative/iterativeReadiness.js';
+import { evaluateIterativeReadiness } from '../src/systems/iterative/iterativeReadiness.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import { describeCheckMode } from '../src/ui/svelte/apps/manager/checks/checkModeCallout.js';
 import { buildReadoutModel } from '../src/ui/svelte/apps/manager/checks/checkReadoutModel.js';
@@ -27,6 +24,20 @@ import {
   checkSectionIds,
   iterativeActivation,
 } from '../src/ui/svelte/apps/manager/checks/iterative/iterativeCheckSections.js';
+import { ITERATIVE_ISSUE_KEYS } from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
+
+import { createKeyedI18n, installKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const IT = 'FABRICATE.Admin.Manager.Checks.Iterative';
+const KEYED_TEXT = createKeyedI18n({ fillSlots: true });
+/** The Studio's `text` over the slot-filling keyed stand-in. */
+const keyedText = (key) => KEYED_TEXT.localize(key);
+
+let restoreCopy;
+beforeEach(() => {
+  restoreCopy = installKeyedI18n({ fillSlots: true });
+});
+afterEach(() => restoreCopy());
 
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], LANG);
@@ -64,66 +75,55 @@ test('a tier nothing names reads as unused over absent, empty and null sources',
   const unused = { actions: [], overrides: 0, checkTiers: 0 };
   assert.deepEqual(difficultyTierUsage('rough'), unused);
   assert.deepEqual(difficultyTierUsage('rough', { actions: null, recipes: null }), unused);
-  assert.equal(tierUsageText(unused), 'Not used yet');
+  assert.equal(tierUsageText(unused), rendered(`${IT}.NotUsed`));
 });
 
-/** The language's own "a, b and c", as `formatList` reads it with no world language. */
+/** The language's own "a, b and c" as `formatList` asks for it: one list token. */
 const andList = (items) =>
-  new Intl.ListFormat(undefined, { style: 'long', type: 'conjunction' }).format(items);
+  KEYED_TEXT.getListFormatter({ style: 'long', type: 'conjunction' }).format(items);
+const usedBy = (...items) => rendered(`${IT}.UsedBy`, { list: andList(items) });
+const overrides = (count) =>
+  rendered(`${IT}.${count === 1 ? 'UsageOverrideOne' : 'UsageOverrideOther'}`, { count });
+const tiers = (count) =>
+  rendered(`${IT}.${count === 1 ? 'UsageCheckTierOne' : 'UsageCheckTierOther'}`, { count });
 
 test('the usage sentence reads each of one and many, in every pairing, as one list', () => {
-  const text = (actions, overrides, checkTiers) =>
-    tierUsageText({ actions, overrides, checkTiers });
-  const used = (...items) => `Used by ${andList(items)}`;
-  assert.equal(text(['A'], 0, 0), used('A'));
-  assert.equal(text(['A', 'B'], 0, 0), used('A', 'B'));
-  assert.equal(text([], 1, 0), used('1 recipe override'));
-  assert.equal(text([], 0, 2), used('2 recipe Check tiers'));
-  assert.equal(text(['A'], 2, 0), used('A', '2 recipe overrides'));
-  assert.equal(text([], 1, 3), used('1 recipe override', '3 recipe Check tiers'));
-  assert.equal(text(['A', 'B'], 0, 1), used('A', 'B', '1 recipe Check tier'));
-  assert.equal(text(['A', 'B'], 1, 2), used('A', 'B', '1 recipe override', '2 recipe Check tiers'));
+  const text = (actions, overrideCount, checkTiers) =>
+    tierUsageText({ actions, overrides: overrideCount, checkTiers });
+  assert.equal(text(['A'], 0, 0), usedBy('A'));
+  assert.equal(text(['A', 'B'], 0, 0), usedBy('A', 'B'));
+  assert.equal(text([], 1, 0), usedBy(overrides(1)));
+  assert.equal(text([], 0, 2), usedBy(tiers(2)));
+  assert.equal(text(['A'], 2, 0), usedBy('A', overrides(2)));
+  assert.equal(text([], 1, 3), usedBy(overrides(1), tiers(3)));
+  assert.equal(text(['A', 'B'], 0, 1), usedBy('A', 'B', tiers(1)));
+  assert.equal(text(['A', 'B'], 1, 2), usedBy('A', 'B', overrides(1), tiers(2)));
 });
 
-test('every override fragment is a noun phrase, so each composition reads as English', () => {
-  const text = (actions, overrides, checkTiers) =>
-    tierUsageText({ actions, overrides, checkTiers });
-  assert.equal(text([], 2, 0), 'Used by 2 recipe overrides');
-  assert.equal(text([], 1, 0), 'Used by 1 recipe override');
-  assert.equal(
-    text(['Stoke the forge'], 1, 0),
-    `Used by ${andList(['Stoke the forge', '1 recipe override'])}`
-  );
-  assert.equal(
-    text(['A', 'B'], 2, 1),
-    `Used by ${andList(['A', 'B', '2 recipe overrides', '1 recipe Check tier'])}`
-  );
-  assert.equal(text([], 1, 2), `Used by ${andList(['1 recipe override', '2 recipe Check tiers'])}`);
-  assert.equal(text([], 0, 2), 'Used by 2 recipe Check tiers');
-  assert.equal(text(['A'], 0, 1), `Used by ${andList(['A', '1 recipe Check tier'])}`);
+test('every override fragment is a noun phrase, so each composition reads as a list item', () => {
+  const text = (actions, overrideCount, checkTiers) =>
+    tierUsageText({ actions, overrides: overrideCount, checkTiers });
+  assert.equal(text([], 2, 0), usedBy(overrides(2)));
+  assert.equal(text(['Stoke the forge'], 1, 0), usedBy('Stoke the forge', overrides(1)));
+  assert.equal(text(['A', 'B'], 2, 1), usedBy('A', 'B', overrides(2), tiers(1)));
+  assert.equal(text([], 1, 2), usedBy(overrides(1), tiers(2)));
+  assert.equal(text(['A'], 0, 1), usedBy('A', tiers(1)));
 });
 
 test('the usage list is the language’s own, never a hand join', () => {
   const asked = [];
-  // A world language, through `Reflect.set`: this test supplies the global the module reads.
-  Reflect.set(globalThis, 'game', {
-    i18n: {
-      localize: (key) => key,
-      getListFormatter: (options) => {
-        asked.push(options);
-        return { format: (items) => items.join(' ~AND~ ') };
-      },
+  // A world language: this test supplies the list formatter the module reads.
+  Object.assign(globalThis.game.i18n, {
+    getListFormatter: (options) => {
+      asked.push(options);
+      return { format: (items) => items.join(' ~AND~ ') };
     },
   });
-  try {
-    assert.equal(
-      tierUsageText({ actions: ['A', 'B'], overrides: 1, checkTiers: 0 }),
-      'Used by A ~AND~ B ~AND~ 1 recipe override'
-    );
-    assert.deepEqual(asked, [{ style: 'long', type: 'conjunction' }]);
-  } finally {
-    delete globalThis.game;
-  }
+  assert.equal(
+    tierUsageText({ actions: ['A', 'B'], overrides: 1, checkTiers: 0 }),
+    rendered(`${IT}.UsedBy`, { list: ['A', 'B', overrides(1)].join(' ~AND~ ') })
+  );
+  assert.deepEqual(asked, [{ style: 'long', type: 'conjunction' }]);
 });
 
 test('an action with no label is named by its id', () => {
@@ -135,9 +135,9 @@ test('an action with no label is named by its id', () => {
 
 test('the tiers lead names a target, not a DC, on a roll-under check', () => {
   const lead = (routed) => difficultyTierCopy({ routed: { ...ROUTED, ...routed } }).tiers.lead;
-  assert.match(lead({}), /its DC replaces the base above/);
+  assert.equal(lead({}), rendered(`${IT}.TiersLead`));
   const under = { evaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } } };
-  assert.match(lead(under), /its target replaces the base above/);
+  assert.equal(lead(under), rendered(`${IT}.TiersLeadTarget`));
 });
 
 const OUTCOME = (id, name, success, dc) => ({ id, name, dc, success, breakTools: false });
@@ -211,10 +211,10 @@ test('the Checks screen and readiness name an unknown landing on exactly the sam
 
 test('the landing blocker is readiness’s own sentence, and says where to fix it', () => {
   const { landing, blocker } = activation({ enabled: false, landingOutcomeId: 'ghost' });
-  assert.equal(landing.error, ITERATIVE_READINESS_MESSAGES.iterativeCheckLandingUnknown);
+  assert.equal(landing.error, rendered(ITERATIVE_ISSUE_KEYS.iterativeCheckLandingUnknown));
   assert.deepEqual(blocker, {
     title: landing.error,
-    detail: 'Choose a success tier under “When off, every session lands on”.',
+    detail: rendered(`${IT}.LandingBlockerDetail`, { label: rendered(`${IT}.LandingLabel`) }),
     'data-iterative-check-landing-unknown': '',
   });
 });
@@ -223,14 +223,14 @@ test('the readout, the roll and the Formula card read per session', () => {
   const { readout, rollLead, tierCopy } = activation({ enabled: true, landingOutcomeId: null });
   assert.deepEqual(readout, {
     iterative: true,
-    waitingHint: 'Roll a test check to see which outcome an action lands on at this difficulty.',
+    waitingHint: rendered(`${IT}.WaitingHint`),
   });
-  assert.match(rollLead, /^How this system turns a session into a result — /);
-  assert.equal(tierCopy.formulaLead, 'Rolled once per session by any action that rolls the check.');
+  assert.equal(rollLead, rendered(`${IT}.RollLead`));
+  assert.equal(tierCopy.formulaLead, rendered(`${IT}.FormulaLead`));
 });
 
 test('an iterative readout counts its tier, with no result set, ingredients or failure policy', () => {
-  const text = (_key, fallback) => fallback;
+  const text = keyedText;
   const plan = {
     kind: 'routed',
     formula: '1d20',
@@ -240,10 +240,10 @@ test('an iterative readout counts its tier, with no result set, ingredients or f
   const result = (success, outcome) => ({ success, outcome, data: { total: 9 } });
   const read = (input) => buildReadoutModel({ plan, recordNoun: 'action', ...input }, text);
   for (const [success, outcome, detail] of [
-    [true, 'Success', 'Counts as success'],
-    [false, 'Failure', 'Counts as failure'],
+    [true, 'Success', rendered(`${IT}.CountsSuccess`)],
+    [false, 'Failure', rendered(`${IT}.CountsFailure`)],
     // A result no outcome tier caught is no success, whatever the roll said.
-    [true, undefined, 'Counts as failure'],
+    [true, undefined, rendered(`${IT}.CountsFailure`)],
   ]) {
     const model = read({ result: result(success, outcome), iterative: true });
     assert.equal(model.card.detail, detail, String(outcome));
@@ -257,7 +257,11 @@ test('an iterative readout counts its tier, with no result set, ingredients or f
   );
   const waiting = read({ iterative: true, waitingHint: 'Per session.' }).waitingHint;
   assert.equal(waiting, 'Per session.');
-  assert.match(buildReadoutModel({ plan }, text).waitingHint, /outcome a recipe lands on/);
+  const simulator = 'FABRICATE.Admin.Manager.Checks.Simulator';
+  assert.equal(
+    buildReadoutModel({ plan }, text).waitingHint,
+    rendered(`${simulator}.WaitingHint`, { record: rendered(`${simulator}.RecordNoun`) })
+  );
 });
 
 test('the landing offers the success tiers in order, and none at all when the check has none', () => {
@@ -276,8 +280,8 @@ test('the landing offers the success tiers in order, and none at all when the ch
 test('the switch hint reads its own sentence on and off, and the activation is always optional', () => {
   const on = activation({ enabled: true, landingOutcomeId: null });
   const off = activation({ enabled: false, landingOutcomeId: null });
-  assert.match(on.hint, /roll it once per session, against their own difficulty/);
-  assert.match(off.hint, /succeeds at the outcome below, with no roll/);
+  assert.equal(on.hint, rendered(`${IT}.SwitchOnHint`));
+  assert.equal(off.hint, rendered(`${IT}.SwitchOffHint`));
   assert.deepEqual(
     [on.mode, on.optional, on.enabled, off.enabled],
     ['iterative', true, true, false]
@@ -303,20 +307,23 @@ test('the section ids drop On failure only while iterative, and keep the others 
 });
 
 test('an action noun and the off pane copy are iterative only when asked', () => {
-  const text = (_key, fallback) => fallback;
+  const text = keyedText;
+  const noun = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Action');
   for (const activity of ['crafting', 'salvage', 'gathering']) {
-    assert.equal(recordNounFor(activity, text, { iterative: true }), 'action');
-    assert.equal(recordNounPluralFor(activity, text, { iterative: true }), 'Actions');
-    assert.notEqual(recordNounFor(activity, text, { iterative: false }), 'action');
-    assert.notEqual(recordNounFor(activity, text), 'action');
+    assert.equal(recordNounFor(activity, text, { iterative: true }), noun);
+    assert.equal(
+      recordNounPluralFor(activity, text, { iterative: true }),
+      rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.ActionPlural')
+    );
+    assert.notEqual(recordNounFor(activity, text, { iterative: false }), noun);
+    assert.notEqual(recordNounFor(activity, text), noun);
   }
-  assert.equal(offCopyFor({ iterative: true }, text).title, 'The crafting check is off');
-  assert.match(
-    offCopyFor({ iterative: true }, text).hint,
-    /^The check is off, so every session succeeds\./
-  );
-  assert.equal(offCopyFor({}, text).title, 'This activity needs no check');
-  assert.equal(offCopyFor({ iterative: false }, text).title, 'This activity needs no check');
+  const iterativeOff = offCopyFor({ iterative: true }, text);
+  assert.equal(iterativeOff.title, rendered(`${IT}.OffPaneTitle`));
+  assert.equal(iterativeOff.hint, rendered(`${IT}.OffPaneHint`));
+  const sharedTitle = rendered('FABRICATE.Admin.Manager.Checks.Off.Title');
+  assert.equal(offCopyFor({}, text).title, sharedTitle);
+  assert.equal(offCopyFor({ iterative: false }, text).title, sharedTitle);
 });
 
 test('every callout fact label resolves to its own lang value, and the iterative callout keeps its icons', () => {

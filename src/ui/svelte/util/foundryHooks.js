@@ -41,6 +41,26 @@ export function subscribePlayerRosterChange(handler) {
   };
 }
 
+// Whatever can change which actors the player window's Actor selection may list: a world actor
+// created or deleted, an actor's ownership, or a user (role or character). Token and compendium
+// actors are never listed, so they are skipped.
+export function subscribeSelectableActorsChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const worldActor = (actor) => !actor?.pack && actor?.isToken !== true;
+  const listeners = {
+    createActor: (actor) => worldActor(actor) && handler(),
+    deleteActor: (actor) => worldActor(actor) && handler(),
+    updateActor: (actor, changed) =>
+      worldActor(actor) && 'ownership' in (changed || {}) && handler(),
+    updateUser: () => handler(),
+  };
+  const ids = Object.entries(listeners).map(([name, listener]) => [name, hooks.on(name, listener)]);
+  return () => {
+    for (const [name, id] of ids) hooks.off?.(name, id);
+  };
+}
+
 // Owned-item changes, for inventory-derived views. `isRelevantActor` is load-bearing: the item
 // hooks fire on every connected client, and world/sidebar items have no actor parent at all.
 // Item mutations arrive in BURSTS — crafting deletes N ingredients and creates the product — so the
@@ -246,10 +266,14 @@ const withOperatorPaths = (paths) =>
 // The run containers only, exported for the drift guard, not as a runtime surface.
 export const RUN_FLAG_DIFF_PATHS = Object.freeze(withOperatorPaths(RUN_FLAG_BASE_PATHS));
 
-// A character's Session Supply, which a GM adjustment writes with no run write.
-const SUPPLY_FLAG_BASE_PATHS = Object.freeze(['flags.fabricate.fabricate.sessionSupply']);
+// A character's Session Supply, which a GM adjustment writes with no run write, and its
+// discovered results, which an award on another client writes (the active GM's included).
+const SUPPLY_FLAG_BASE_PATHS = Object.freeze([
+  'flags.fabricate.fabricate.sessionSupply',
+  'flags.fabricate.fabricate.discoveredResults',
+]);
 
-// What a run-flag subscriber diffs: the run containers and the Session Supply.
+// What a run-flag subscriber diffs: the run containers, the Session Supply and discoveries.
 export const RUN_OR_SUPPLY_FLAG_DIFF_PATHS = Object.freeze([
   ...RUN_FLAG_DIFF_PATHS,
   ...withOperatorPaths(SUPPLY_FLAG_BASE_PATHS),

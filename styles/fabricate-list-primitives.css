@@ -62,7 +62,7 @@
 .fabricate-search.fabricate-search {
   position: relative;
   flex: 1 1 260px;
-  min-width: 180px;
+  min-width: var(--fab-search-min-width, 180px);
 }
 
 .fabricate-manager .manager-filter {
@@ -151,6 +151,19 @@
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The count's spoken form, held off the screen beside the short count it says in full; restated here because a companion's field has no Fabricate root to give it the module's utility. */
+.fabricate-search-count > .fabricate-search-count-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* The empty region stays in the tree, so a first count is announced, and gives back the gap before it. */
@@ -443,13 +456,18 @@
   border-radius: 7px;
 }
 
-/* Compact rails opt in; the default browse pager keeps its full three-part layout. */
+/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar short of room shortens its range to 60px, still a readable count, and only then wraps the page-size control, then the arrows, under it. */
 .fabricate-pagination.fabricate-pagination.is-compact {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--fab-space-2);
   padding: var(--fab-space-2) 0 0;
   background: transparent;
   font-size: 9.5px;
+}
+
+/* `ruled: false`: the caller frames the pager, so the bar draws no rule of its own. */
+.fabricate-pagination.fabricate-pagination.is-unruled {
+  border-top: 0;
 }
 
 /* A compact pager closing a pane section spans it and carries the section's inset itself (`design-system`, a compact pager closes a pane section). */
@@ -458,9 +476,42 @@
     var(--fab-section-inset, var(--fab-space-2));
 }
 
-.fabricate-pagination.is-compact .manager-pagination-summary {
-  flex: 1 1 auto;
+/* `showPage`: a compact bar draws its page label between the arrows. The bar measures itself, so the label can give way to the hidden form it had before, still in the accessibility tree, ahead of the range, which keeps its 60px, and the bar takes the width of the box it sits in. */
+.fabricate-pagination.fabricate-pagination.is-compact.has-page {
+  container: fabricate-pagination / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.fabricate-pagination.is-compact.has-page .manager-pagination-page {
   min-width: 0;
+  white-space: nowrap;
+}
+
+/* 400px holds the range, both arrows, the label and the per-page control on one row; a bar with no per-page control needs 260px. */
+@container fabricate-pagination (width < 400px) {
+  .fabricate-pagination.has-page:not(.is-page-lean) .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container fabricate-pagination (width < 260px) {
+  .fabricate-pagination.has-page .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.fabricate-pagination.is-compact .manager-pagination-summary {
+  flex: 1 1 60px;
+  min-width: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -781,12 +832,18 @@
   box-shadow: none;
 }
 
+/* `frame="flush"`: the frameless row on its card's own edges, for rows under a card's heading. */
+.fabricate-list-row.is-frameless.is-flush {
+  padding-inline: 0;
+}
+
 /* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */
 .fabricate-list-row.is-busy > .fabricate-list-row-open:enabled {
   cursor: progress;
 }
 
 /* The data table: records compared down columns, under a caption that states the heading and the count. Rooted at the class `DataTable.svelte` writes, so it paints in the manager and the player window alike; the drop rules card restates its frame through its own card class. */
+.fabricate-tree-table,
 .fabricate-data-table {
   display: flex;
   flex-direction: column;
@@ -830,6 +887,14 @@
   text-align: left;
 }
 
+/* While the table scrolls sideways its caption holds the width of the view and stays at its starting edge, so the heading, count and search stay in reach; `pinCaption` writes the view's width only then. */
+.fabricate-data-table .fabricate-data-table-caption:not(.visually-hidden) {
+  position: sticky;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: var(--fab-data-table-view, 100%);
+}
+
 .fabricate-data-table .fabricate-data-table-caption-line {
   display: flex;
   flex-wrap: wrap;
@@ -838,6 +903,7 @@
   min-width: 0;
 }
 
+.fabricate-tree-table .fabricate-tree-table-heading,
 .fabricate-data-table .fabricate-data-table-heading {
   color: var(--fab-text);
   font-family: var(--fab-font-serif);
@@ -845,6 +911,7 @@
   font-weight: 600;
 }
 
+.fabricate-tree-table .fabricate-tree-table-count,
 .fabricate-data-table .fabricate-data-table-count {
   color: var(--fab-text-muted);
   font-family: var(--fab-font-mono);
@@ -862,8 +929,10 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-head {
+  /* A `minWidth` floor on the `col` and each cell holds the whole column, padding included. */
+  box-sizing: border-box;
   padding: 0 var(--fab-space-3) var(--fab-space-2) 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   text-align: left;
   vertical-align: middle;
   font-family: var(--fab-font-mono);
@@ -875,6 +944,7 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-cell {
+  box-sizing: border-box;
   padding: var(--fab-space-2) var(--fab-space-3) var(--fab-space-2) 0;
   border-top: 1px solid var(--fab-border);
   color: var(--fab-text-secondary);
@@ -892,6 +962,17 @@
 .fabricate-data-table .fabricate-data-table-cell.is-mono {
   font-family: var(--fab-font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* `muted`: a text column's words in the quiet ink, and a value's `sub` as a second line in it; a row ground that drops the muted ink under 4.5:1 re-inks both in the table's own style block. */
+.fabricate-data-table .fabricate-data-table-cell.is-muted {
+  color: var(--fab-text-muted);
+}
+
+.fabricate-data-table .fabricate-data-table-text-sub {
+  display: block;
+  color: var(--fab-text-muted);
+  font-size: 11px;
 }
 
 .fabricate-data-table .fabricate-data-table-head.is-align-end,
@@ -920,6 +1001,24 @@
   cursor: pointer;
 }
 
+/* A selectable published table's row header: its words as a plain button, the keyboard path to selection, drawn as the cell's text. */
+.fabricate-data-table .fabricate-data-table-select {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
 .fabricate-data-table .fabricate-data-table-sort.is-sorted {
   color: var(--fab-accent);
 }
@@ -936,9 +1035,20 @@
   background: var(--fab-surface-active);
 }
 
-/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. */
+/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. The cell is a stacking context, so a panel opened from it is portaled, never drawn past it. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child {
   position: relative;
+  isolation: isolate;
+  background: var(--fab-bg-2) !important;
+}
+
+.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fab-surface-active);
 }
 
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before {
@@ -959,3 +1069,524 @@
   margin: 0;
 }
 
+/* A row's actions sit together at the cell's end; each is a 28px rung, so the row grows to hold it. */
+.fabricate-data-table .fabricate-data-table-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--fab-space-1);
+  vertical-align: middle;
+}
+
+/* Inside the frame, below the scroll container and the pager, on the pager's own band. */
+.fabricate-data-table .fabricate-data-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-2);
+  padding: var(--fab-space-2) var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+  background: var(--fab-bg-1);
+}
+
+/* An identity row header's button wraps the tile and both lines as one box, so its focus ring encloses the 28px tile rather than cutting through it. */
+.fabricate-data-table .fabricate-data-table-select:has(> .fabricate-data-table-identity) {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+/* A column's `hideBelow` rung: while the table's wrapper is narrower than it, the column's `col`, header and cells are not drawn, so the whole column leaves the layout and the accessibility tree together. Only a table with a rung makes its wrapper a size container, so every other table keeps its content width. */
+.fabricate-data-table.has-hide-below .fabricate-data-table-scroll {
+  container: fabricate-data-table / inline-size;
+}
+
+/* A size container has no content width, so a table with a rung takes the width of the box it sits in: the whole of a block, and its share of a flex row, where it would otherwise shrink to nothing. */
+.fabricate-data-table.has-hide-below {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+@container fabricate-data-table (width < 1024px) {
+  .fabricate-data-table .is-hide-below-1024 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 900px) {
+  .fabricate-data-table .is-hide-below-900 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 640px) {
+  .fabricate-data-table .is-hide-below-640 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 480px) {
+  .fabricate-data-table .is-hide-below-480 {
+    display: none;
+  }
+}
+
+/* A text cell's words with a chip after them, kept together on the cell's line. */
+.fabricate-data-table .fabricate-data-table-text-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fab-space-2);
+  vertical-align: middle;
+}
+
+/* With no caption drawn above it, the header row holds its own room, equal above and below its labels, as the caption's padding gives a drawn one above. */
+.fabricate-data-table.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ thead .fabricate-data-table-head {
+  padding-block: var(--fab-space-3);
+}
+
+/* A filled table's empty message takes the room the table has, from the frame's top to its pager. A table's own `height` leaves its caption out, so the scroll box lays the table out as a flex item, which stretches it caption and all. */
+.fabricate-data-table.is-fill .fabricate-data-table-scroll:has(.fabricate-data-table-status) {
+  display: flex;
+  flex-direction: column;
+}
+
+.fabricate-data-table.is-fill .fabricate-data-table-scroll:has(.fabricate-data-table-status) > .fabricate-data-table-table {
+  flex: 1 0 auto;
+}
+
+/* A cell's percentage height resolves against the row once the cell states a height of its own, so the cell asks for the least and the stretched row gives it the rest. */
+.fabricate-data-table.is-fill .fabricate-data-table-status {
+  height: 1px;
+}
+
+/* Nor does a status drawn in place of the rows touch the frame's top. */
+.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ tbody .fabricate-data-table-status {
+  padding-top: var(--fab-space-3);
+}
+
+/* `fill`: the table takes the height of the box it is placed in, which must have one, and its rows scroll between a header that stays at the top and the pager and footer, which stay at the bottom; few rows leave the frame full height. */
+.fabricate-data-table.is-fill {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+
+/* The scroll box takes the room the pager and footer leave; its rows keep their own height. */
+.fabricate-data-table.is-fill > .fabricate-data-table-scroll {
+  grid-area: 1 / 1;
+  overflow-y: auto;
+}
+
+/* The header row holds the frame's own opaque ground over the rows scrolled beneath it, selected and toned ones included. */
+.fabricate-data-table.fabricate-data-table.is-fill .fabricate-data-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fab-bg-2);
+}
+
+/* An overflowing filled table's scroll box is a Tab stop; its ring is drawn inside, since the frame clips what lies outside it, and as a layer of its own, since the held header row would cover the box's outline. */
+.fabricate-data-table.is-fill > .fabricate-data-table-scroll[tabindex]:focus-visible {
+  outline: none;
+}
+
+.fabricate-data-table.is-fill:has(> .fabricate-data-table-scroll[tabindex]:focus-visible)::after {
+  z-index: 2;
+  grid-area: 1 / 1;
+  border-radius: 11px 11px 0 0;
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
+  content: '';
+  pointer-events: none;
+}
+
+/* The tree table: parent and child rows compared down columns, on the data table's frame, heading and count, which are written with the data table's rules above. Rooted at the class `TreeTable.svelte` writes. */
+.fabricate-tree-table .fabricate-tree-table-head-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  padding: var(--fab-space-3);
+  border-bottom: 1px solid var(--fab-border);
+}
+
+/* The search slot is never narrower than the search field's own 180px, or the head line's whole width when that is less, so the count and actions wrap beneath it instead of drawing over it. The field's own floor is lifted, so it never overflows the slot. */
+.fabricate-tree-table .fabricate-tree-table-search {
+  --fab-search-min-width: 0px;
+
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: min(180px, 100%);
+}
+
+.fabricate-tree-table .fabricate-tree-table-search > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--fab-space-2);
+  margin-left: auto;
+}
+
+/* In a pane whose height the caller sets, the rows scroll and the heading line above holds. */
+.fabricate-tree-table .fabricate-tree-table-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter, a child's indent and its guide's axis derive from it. A reorderable table's grip leads every row before its chevron or indent, and `--fab-tree-table-grip-track`, the grip less the inset it is pulled into plus the gap after it, moves the guide's axis with the chevron. */
+.fabricate-tree-table .fabricate-tree-table-grid {
+  --fab-tree-table-lead: 22px;
+  --fab-tree-table-grip: 14px;
+  --fab-tree-table-grip-track: 0px;
+
+  min-width: 0;
+}
+
+/* The header and every row lay the same tracks: the check, the tree cell's free track, then each column's width; the header holds at the top while the rows scroll under it. */
+.fabricate-tree-table .fabricate-tree-table-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--fab-tree-table-narrow, var(--fab-tree-table-columns, 1fr));
+  align-items: stretch;
+  background: var(--fab-bg-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-column {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--fab-space-3) 0 0;
+  color: var(--fab-text-muted);
+  font-family: var(--fab-font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--fab-tree-table-narrow, var(--fab-tree-table-columns, 1fr));
+  align-items: stretch;
+  min-height: 38px;
+  border-top: 1px solid var(--fab-border);
+}
+
+.fabricate-tree-table.is-compact .fabricate-tree-table-row {
+  min-height: 30px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--fab-space-3) 0 0;
+  color: var(--fab-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.fabricate-tree-table .fabricate-tree-table-column:first-child,
+.fabricate-tree-table .fabricate-tree-table-cell:first-child {
+  padding-left: var(--fab-space-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-check {
+  justify-content: center;
+  padding-right: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-mono {
+  font-family: var(--fab-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fabricate-tree-table .fabricate-tree-table-column.is-align-end,
+.fabricate-tree-table .fabricate-tree-table-cell.is-align-end {
+  justify-content: flex-end;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-tree {
+  position: relative;
+  container: fabricate-tree-name / inline-size;
+}
+
+/* A tree cell too narrow for a readable name beside a child count draws the name and not the chip, which the row's accessible name still reads. Important, because the chip's own unlayered display rule would otherwise out-rank this layered one. */
+@container fabricate-tree-name (width < 200px) {
+  .fabricate-tree-table .fabricate-tree-table-name > .manager-chip {
+    display: none !important;
+  }
+
+  .fabricate-tree-table .fabricate-tree-table-name > .fabricate-tree-table-label {
+    min-width: 56px;
+  }
+}
+
+/* A column's `hideBelow` rung, as the data table's: while the scroll box is narrower than it the column's header and cells are not drawn, and the grid's tracks are the template written for that width, so a hidden column gives up its track. Only a table with a rung makes its scroll box a size container. */
+.fabricate-tree-table.has-hide-below .fabricate-tree-table-scroll {
+  container: fabricate-tree-table / inline-size;
+}
+
+.fabricate-tree-table.has-hide-below {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+@container fabricate-tree-table (width < 1024px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-1024, var(--fab-tree-table-columns));
+  }
+
+  .fabricate-tree-table .is-hide-below-1024 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 900px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-900, var(--fab-tree-table-columns));
+  }
+
+  .fabricate-tree-table .is-hide-below-900 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 640px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-640, var(--fab-tree-table-columns));
+  }
+
+  .fabricate-tree-table .is-hide-below-640 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 480px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-480, var(--fab-tree-table-columns));
+  }
+
+  .fabricate-tree-table .is-hide-below-480 {
+    display: none;
+  }
+}
+
+/* The tree cell's one line: chevron or gutter, glyph tile, label, lock, child count and sub; the label and the sub give way first. */
+.fabricate-tree-table .fabricate-tree-table-name {
+  display: flex;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.fabricate-tree-table .fabricate-tree-table-name > * {
+  flex: none;
+}
+
+/* A leaf's gutter holds the chevron's track, so a child's glyph stands under its parent's. */
+.fabricate-tree-table .fabricate-tree-table-gutter {
+  width: var(--fab-tree-table-lead);
+}
+
+.fabricate-tree-table .fabricate-tree-table-label {
+  /* The label gives up width long before the state word beside it, which then shrinks only once the label has none to give. */
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fab-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-muted .fabricate-tree-table-label {
+  color: var(--fab-text-secondary);
+}
+
+.fabricate-tree-table .fabricate-tree-table-lock {
+  color: var(--fab-text-subtle);
+  font-size: 10px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--fab-text-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+
+/* A child's guide: a line down from its parent's chevron, an elbow to its own tile, and on past it to the next sibling unless it is the last; the first child's line starts in its parent's row. */
+.fabricate-tree-table .fabricate-tree-table-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--fab-tree-table-grip-track) + var(--fab-tree-table-lead) / 2);
+  width: 12px;
+  border-left: 1px solid var(--fab-border-strong);
+  pointer-events: none;
+}
+
+/* Past the first cell's 8px inset, written as a literal because an offset stays off the spacing scale. */
+.fabricate-tree-table .fabricate-tree-table-cell:first-child > .fabricate-tree-table-name > .fabricate-tree-table-guide {
+  left: calc(8px + var(--fab-tree-table-grip-track) + var(--fab-tree-table-lead) / 2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide.is-first {
+  top: -50%;
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide.is-last {
+  bottom: 50%;
+  border-bottom: 1px solid var(--fab-border-strong);
+  border-bottom-left-radius: 6px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide:not(.is-last)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: 100%;
+  border-top: 1px solid var(--fab-border-strong);
+}
+
+.fabricate-tree-table.is-selectable .fabricate-tree-table-row {
+  cursor: pointer;
+}
+
+.fabricate-tree-table.is-selectable .fabricate-tree-table-row:not(.is-selected):hover {
+  background: var(--fab-surface-raised);
+}
+
+/* The selected row's 3px accent bar, an inset shadow over its edge so the row's geometry never moves. */
+.fabricate-tree-table .fabricate-tree-table-row.is-selected {
+  background: var(--fab-surface-active);
+  box-shadow: inset 3px 0 0 var(--fab-accent);
+}
+
+.fabricate-tree-table .fabricate-tree-table-row:focus-visible {
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
+}
+
+/* The grip leads a reorderable row, pulled into the space before it; a locked row keeps the empty track so every glyph stands in one column. */
+.fabricate-tree-table.is-reorderable .fabricate-tree-table-grid {
+  --fab-tree-table-grip-track: calc(var(--fab-tree-table-grip) - var(--fab-space-1) + var(--fab-space-2));
+}
+
+.fabricate-tree-table .fabricate-tree-table-grip {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  width: var(--fab-tree-table-grip);
+  margin-left: calc(var(--fab-space-1) * -1);
+  color: var(--fab-text-subtle);
+  font-size: 11px;
+  cursor: grab;
+}
+
+.fabricate-tree-table .fabricate-tree-table-grip:hover {
+  color: var(--fab-text);
+}
+
+.fabricate-tree-table .fabricate-tree-table-grip.is-fixed {
+  cursor: default;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-dragging {
+  opacity: 0.45;
+}
+
+/* Where a drop would land: the row it files under lights up, ringed by an inset outline rather than a shadow, so a selected row keeps its accent bar. */
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-into {
+  background: var(--fab-info-soft);
+  outline: 1px solid var(--fab-info);
+  outline-offset: -1px;
+}
+
+/* A line marks the edge a row would land beside: its own 2px bar, so a selected row keeps its accent bar beside it. */
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-before::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--fab-info);
+  content: '';
+  pointer-events: none;
+  top: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--fab-info);
+  content: '';
+  pointer-events: none;
+  bottom: 0;
+}
+
+/* The top-level drop zones, drawn only while a dragged row may end the top level: one over the column header, one under the last row. */
+.fabricate-tree-table .fabricate-tree-table-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fab-space-2);
+  border: 1px dashed var(--fab-border-strong);
+  border-radius: 7px;
+  color: var(--fab-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-top {
+  position: absolute;
+  inset: 1px 8px 2px;
+  background: var(--fab-bg-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-tail {
+  height: 44px;
+  margin: var(--fab-space-1) var(--fab-space-2) var(--fab-space-chip);
+}
+
+/* The header zone, drawn refused while the dragged row may not end the top level: it takes no drop. */
+.fabricate-tree-table .fabricate-tree-table-drop.is-refused {
+  color: var(--fab-text-subtle);
+  cursor: no-drop;
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-drop-end {
+  border-style: solid;
+  border-color: var(--fab-info);
+  color: var(--fab-text);
+  background: var(--fab-info-soft);
+}
+
+.fabricate-tree-table .fabricate-tree-table-empty {
+  padding: var(--fab-space-3);
+}

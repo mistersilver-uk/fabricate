@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): this gate must hold every published family in one PRIMITIVES table
 /** A shared picker must paint wherever it is mounted. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,6 +6,12 @@ import { join, relative, sep } from 'node:path';
 import test from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import {
+  classAttributesInFixture,
+  elementsWithAncestry,
+  OPTION_FACE_HOOKS,
+  scopedRuleNames,
+} from '../helpers/areaScopeFixtureMarkup.js';
 import { componentAstOf } from '../helpers/parsedSource.js';
 import { collectWorkingTreeSources, repoRoot, stripComments } from '../helpers/sourceScan.js';
 import { splitSelectorList, stripCssComments } from '../helpers/styleBlockScan.js';
@@ -30,7 +37,7 @@ const CLASS_PROPS = Object.freeze([
 ]);
 
 /**
- * Twenty-seven shared primitives, each with the namespace roots it writes and the class family it owns.
+ * Thirty-eight shared primitives, each with the namespace roots it writes and the class family it owns.
  */
 const PRIMITIVES = Object.freeze([
   Object.freeze({
@@ -786,6 +793,194 @@ const PRIMITIVES = Object.freeze([
     ownedFloor: 6,
     mirrored: Object.freeze([]),
   }),
+  Object.freeze({
+    // The requirement row with its amount and the kind adder. The row's family is rooted at its
+    // namespace root; the amount's twins for the award line and the counter cell name those hosts,
+    // so they are caller rules; the adder's own class is painted by no rule.
+    name: 'PickerRow',
+    components: Object.freeze([
+      'src/ui/svelte/components/PickerRow.svelte',
+      'src/ui/svelte/components/PickerRowAmount.svelte',
+      'src/ui/svelte/components/KindAdder.svelte',
+    ]),
+    roots: Object.freeze(['fabricate-picker-row']),
+    family: String.raw`manager-recipe-option-[\w-]+`,
+    anchors: Object.freeze([
+      'manager-recipe-option-lead',
+      'manager-recipe-option-kind',
+      'manager-recipe-option-controls',
+      'manager-recipe-option-remove',
+    ]),
+    // Measured: 9 written, 48 family selectors, 22 owned.
+    writtenFloor: 9,
+    familyFloor: 48,
+    ownedFloor: 22,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The choice group: the any-one-of box, the result side's member list, award header and range
+    // cell, rooted at the group's namespace root rather than at `.fabricate-manager`. Its own
+    // overrides of the row, button, select and field it composes, the counter cell's amount twins,
+    // the tools section's adder line and the tool repair's requirement rules are the rest.
+    name: 'ChoiceGroup',
+    components: Object.freeze([
+      'src/ui/svelte/components/ChoiceGroup.svelte',
+      // The ingredient side's sub-part, which draws the any-one-of box.
+      'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
+      'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+      'src/ui/svelte/components/PickerRowRangeCell.svelte',
+    ]),
+    roots: Object.freeze(['fabricate-choice-group']),
+    family: String.raw`manager-recipe-(?:ingredient-requirement[\w-]*|any-one-of-[\w-]+|result-group-members|award-[\w-]+|range-[\w-]+|requirement-adds)`,
+    anchors: Object.freeze([
+      'manager-recipe-ingredient-requirement',
+      'manager-recipe-any-one-of-head',
+      'manager-recipe-result-group-members',
+      'manager-recipe-award-line',
+      'manager-recipe-range-cell',
+    ]),
+    // Measured: 20 written, 48 family selectors, 17 owned.
+    writtenFloor: 18,
+    familyFloor: 44,
+    ownedFloor: 15,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The duration field: its inline column and the unit cards it and its panel draw, rooted at
+    // the field's namespace root and the panel's rather than at `.fabricate-manager`; its trigger
+    // is a Chip at its own density. The recipe Overview's header pill and an iterative rest's
+    // subgrid are its callers' rules.
+    name: 'DurationField',
+    components: Object.freeze(['src/ui/svelte/components/DurationField.svelte']),
+    roots: Object.freeze(['fabricate-duration-field', 'fabricate-duration-field-panel']),
+    family: 'manager-recipe-duration-(?:steppers|label|columns|column|column-label)',
+    anchors: Object.freeze([
+      'manager-recipe-duration-steppers',
+      'manager-recipe-duration-columns',
+      'manager-recipe-duration-column',
+    ]),
+    // Measured: 4 written, 4 family selectors, 4 owned.
+    writtenFloor: 4,
+    familyFloor: 4,
+    ownedFloor: 4,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The log list, its root composed in an array and painted by its own scoped block, so no
+    // sheet selector names its family.
+    name: 'LogList',
+    components: Object.freeze(['src/ui/svelte/components/LogList.svelte']),
+    roots: Object.freeze(['fab-log-list']),
+    family: String.raw`fab-log-list[\w-]*`,
+    anchors: Object.freeze(['fab-log-list', 'fab-log-list-item', 'fab-log-list-entry']),
+    // Measured: 9 written, 0 family selectors, 0 owned.
+    writtenFloor: 9,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The world clock chip, a Chip at its clock density whose line and parts are painted by its
+    // own scoped block, so no sheet selector names its family.
+    name: 'WorldClockChip',
+    components: Object.freeze(['src/ui/svelte/components/WorldClockChip.svelte']),
+    roots: Object.freeze(['fab-world-clock-chip']),
+    family: String.raw`fab-world-clock[\w-]*`,
+    anchors: Object.freeze(['fab-world-clock-chip', 'fab-world-clock-line']),
+    // Measured: 4 written, 0 family selectors, 0 owned.
+    writtenFloor: 4,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The expression field, its class composed in an array and painted by its own scoped block,
+    // so no sheet selector names its family.
+    name: 'RollDataExpressionInput',
+    components: Object.freeze(['src/ui/svelte/components/RollDataExpressionInput.svelte']),
+    roots: Object.freeze(['fab-expr-input']),
+    family: String.raw`fab-expr-input[\w-]*`,
+    anchors: Object.freeze(['fab-expr-input', 'fab-expr-input-row', 'fab-expr-input-tokens']),
+    // Measured: 5 written, 0 family selectors, 0 owned.
+    writtenFloor: 5,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The Choose one band, painted by its own scoped block, so no sheet selector names its family.
+    name: 'ChoiceBand',
+    components: Object.freeze(['src/ui/svelte/components/ChoiceBand.svelte']),
+    roots: Object.freeze(['fab-choice-band']),
+    family: String.raw`fab-choice-band[\w-]*`,
+    anchors: Object.freeze(['fab-choice-band', 'fab-choice-band-frame', 'fab-choice-band-foot']),
+    // Measured: 9 written, 0 family selectors, 0 owned.
+    writtenFloor: 9,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The slot tile, painted by its own scoped block.
+    name: 'SlotTile',
+    components: Object.freeze(['src/ui/svelte/components/SlotTile.svelte']),
+    roots: Object.freeze(['fab-slot-tile']),
+    family: String.raw`fab-slot-[\w-]+`,
+    anchors: Object.freeze(['fab-slot-tile', 'fab-slot-tile-shell', 'fab-slot-pip']),
+    // Measured: 6 written, 0 family selectors, 0 owned.
+    writtenFloor: 6,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The open slot's candidate radiogroup, painted by its own scoped block.
+    name: 'ChoiceOptionList',
+    components: Object.freeze(['src/ui/svelte/components/ChoiceOptionList.svelte']),
+    roots: Object.freeze(['fab-choice-option-list']),
+    family: String.raw`fab-choice-option[\w-]*`,
+    anchors: Object.freeze([
+      'fab-choice-option-list',
+      'fab-choice-option',
+      'fab-choice-option-name',
+    ]),
+    // Measured: 9 written, 0 family selectors, 0 owned.
+    writtenFloor: 9,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The crafting rail's slot chooser, its root composed in `classes`.
+    name: 'RequirementChooser',
+    components: Object.freeze(['src/ui/svelte/components/RequirementChooser.svelte']),
+    roots: Object.freeze(['fab-requirement-chooser']),
+    family: String.raw`fab-requirement-[\w-]+`,
+    anchors: Object.freeze([
+      'fab-requirement-chooser',
+      'fab-requirement-slots',
+      'fab-requirement-slot',
+    ]),
+    composesClasses: true,
+    // Measured: 10 written, 0 family selectors, 0 owned.
+    writtenFloor: 10,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // A kicker and its hint on one row, painted by its own scoped block.
+    name: 'KickerHeading',
+    components: Object.freeze(['src/ui/svelte/components/KickerHeading.svelte']),
+    roots: Object.freeze(['fab-region-heading']),
+    family: String.raw`fab-region-heading[\w-]*`,
+    anchors: Object.freeze(['fab-region-heading', 'fab-region-heading-hint']),
+    // Measured: 2 written, 0 family selectors, 0 owned.
+    writtenFloor: 2,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
 ]);
 
 const read = (file) => readFileSync(join(repoRoot, file), 'utf8');
@@ -821,13 +1016,24 @@ function markupRegion(file) {
       'Retarget the extractor rather than deleting the assertion.'
   );
   const beforeStyle = source.lastIndexOf('<style>');
-  return beforeStyle > afterScript ? source.slice(afterScript, beforeStyle) : source.slice(afterScript);
+  return beforeStyle > afterScript
+    ? source.slice(afterScript, beforeStyle)
+    : source.slice(afterScript);
 }
 
-/** Every class-attribute VALUE in a markup region — `class="..."` and `class={`...`}` alike. */
+/**
+ * Every class-attribute VALUE in a markup region — `class="..."`, `class={`...`}` and Svelte's
+ * `class={[...]}` array alike. An array's value is its string literals, whitespace-joined: an
+ * identifier or an expression in it is a class this reader cannot name, so it credits none.
+ */
 function classAttributeValues(markup) {
-  return [...markup.matchAll(/class=(?:"([^"]*)"|\{`([^`]*)`\})/g)].map(
-    (match) => match[1] ?? match[2] ?? ''
+  return [...markup.matchAll(/class=(?:"([^"]*)"|\{`([^`]*)`\}|\{\[([^\]]*)\]\})/g)].map(
+    (match) =>
+      match[1] ??
+      match[2] ??
+      [...match[3].matchAll(/'([^']*)'|"([^"]*)"/g)]
+        .map((literal) => literal[1] ?? literal[2])
+        .join(' ')
   );
 }
 
@@ -959,9 +1165,9 @@ function derivedClassPropValue(file, name) {
 function classPropValues(primitive, file, markup) {
   const values = [];
   for (const name of primitive.classProps ?? []) {
-    const found = [...markup.matchAll(new RegExp(`\\b${name}=(?:"([^"]*)"|\\{\`([^\`]*)\`\\})`, 'g'))].map(
-      (match) => match[1] ?? match[2] ?? ''
-    );
+    const found = [
+      ...markup.matchAll(new RegExp(`\\b${name}=(?:"([^"]*)"|\\{\`([^\`]*)\`\\})`, 'g')),
+    ].map((match) => match[1] ?? match[2] ?? '');
     // The SHORTHAND form is one value like the two literal forms.
     if (found.length === 0 && new RegExp(String.raw`\{${name}\}`).test(markup)) {
       const resolved = derivedClassPropValue(file, name);
@@ -1026,7 +1232,8 @@ function selectorsIn(css) {
   while (match !== null) {
     const head = match[2].trim();
     if (head.includes('.') || head.includes('[') || /^[a-zA-Z]/.test(head)) {
-      for (const selector of splitSelectorList(head)) out.push(selector.replace(/\s+/g, ' ').trim());
+      for (const selector of splitSelectorList(head))
+        out.push(selector.replace(/\s+/g, ' ').trim());
     }
     match = pattern.exec(text);
   }
@@ -1236,17 +1443,17 @@ test('the class-prop reader is what credits a caller root, and it fires', () => 
       'clause below is vacuous'
   );
   const emittedWithout = new Set(
-    [...classAttributeValues(withoutRoot), ...classPropValues(iconPicker, file, withoutRoot)]
-      .flatMap((value) => value.split(/\s+/))
+    [
+      ...classAttributeValues(withoutRoot),
+      ...classPropValues(iconPicker, file, withoutRoot),
+    ].flatMap((value) => value.split(/\s+/))
   );
   assert.ok(
     !emittedWithout.has('fabricate-icon-picker'),
     'deleting `fabricate-icon-picker` from the `pickerClass` value left the root still emitted, ' +
       'so the emission clause above would pass over a picker whose panel rules root at nothing'
   );
-  const emitted = new Set(
-    classValuesFor(iconPicker, file).flatMap((value) => value.split(/\s+/))
-  );
+  const emitted = new Set(classValuesFor(iconPicker, file).flatMap((value) => value.split(/\s+/)));
   assert.ok(
     emitted.has('fabricate-icon-picker'),
     'the unmutated reading does not find the root either, so control 1 measured a reader that ' +
@@ -1518,7 +1725,9 @@ test('the class-map reader is also what puts a PROP DEFAULT in the family, and i
   );
 
   const ownedIn = (entry, written) =>
-    pickerSelectors(written, entry).filter((selector) => isPrimitiveOwned(selector, written, entry));
+    pickerSelectors(written, entry).filter((selector) =>
+      isPrimitiveOwned(selector, written, entry)
+    );
   assert.equal(
     ownedIn(tabs, withMap).length,
     8,
@@ -1570,9 +1779,7 @@ test('two namespace roots on one element stay disjoint families', () => {
     );
 
     assert.deepEqual(
-      allSelectors().filter(
-        (selector) => namesAny(selector, host) && namesAny(selector, guest)
-      ),
+      allSelectors().filter((selector) => namesAny(selector, host) && namesAny(selector, guest)),
       [],
       `a selector names both \`${pair.host}\`s family and \`${pair.guest}\`s. The two are ` +
         'co-rooted on ONE element, and each root is an APPLICATION root by name to the other ' +
@@ -1800,7 +2007,8 @@ test('every rule a primitive owns is rooted at the primitive, not at an applicat
       rootless,
       [],
       `these selectors are ${primitive.name}'s own but are not rooted at one of its namespace ` +
-        'classes, so they either bleed page-wide or match nothing:\n  ' + rootless.join('\n  ')
+        'classes, so they either bleed page-wide or match nothing:\n  ' +
+        rootless.join('\n  ')
     );
   }
 });
@@ -1831,74 +2039,6 @@ const DETECTOR_FIXTURE_EXEMPTIONS = Object.freeze([
       'passes over a tree that could have any number.',
   }),
 ]);
-
-// A literal imperative class write: `.className =` a quoted or `${`-free backtick string, or
-// `classList.add(…)` with literal arguments only. A dynamic write is not read.
-const IMPERATIVE_CLASS_WRITE =
-  /\.className\s*=\s*(?:'([^']*)'|"([^"]*)"|`((?:[^`$]|\$(?!\{))*)`)(?!\s*\+)|classList\.add\(((?:\s*(?:'[^']*'|"[^"]*")\s*,?)+)\)/g;
-
-/** The class value each literal imperative class write in `text` sets. */
-function imperativeClassValues(text) {
-  return [...text.matchAll(IMPERATIVE_CLASS_WRITE)].map(
-    ([, single, double, template, listed]) =>
-      single ??
-      double ??
-      template ??
-      [...listed.matchAll(/'([^']*)'|"([^"]*)"/g)].map(([, one, other]) => one ?? other).join(' ')
-  );
-}
-
-/**
- * Every `class="…"` value that is on an element tag in fixture text, then the value of
- * each literal imperative class write.
- *
- * @param {string} text A JavaScript source file that contains fixture markup.
- * @returns {Array<string>} The value of every `class` attribute inside an element tag, then each
- *   imperative write's value.
- */
-function classAttributesInFixture(text) {
-  const tagged = [...text.matchAll(/<[a-zA-Z][\w-]*\b[^<>]*>/g)].flatMap((tag) =>
-    [...tag[0].matchAll(/class="([^"]*)"/g)].map((match) => match[1])
-  );
-  return [...tagged, ...imperativeClassValues(text)];
-}
-
-/**
- * Every element in a hand-written markup string, with the class names of its ancestors, then one
- * ancestor-less element per literal imperative class write.
- *
- * @param {string} text A JavaScript source file that contains fixture markup.
- * @returns {Array<{name: string, classes: string[], ancestry: string[]}>} One entry per open tag,
- *   then one per literal imperative class write.
- */
-function elementsWithAncestry(text) {
-  const VOID_ELEMENTS = new Set([
-    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track',
-    'wbr',
-  ]);
-  const out = [];
-  const stack = [];
-  const pattern = /<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g;
-  let match = pattern.exec(text);
-  while (match !== null) {
-    const [, closing, rawName, attributes, selfClosing] = match;
-    const name = rawName.toLowerCase();
-    if (closing) {
-      const open = stack.map((entry) => entry.name).lastIndexOf(name);
-      if (open !== -1) stack.length = open;
-    } else {
-      const classes = (attributes.match(/class="([^"]*)"/) ?? ['', ''])[1].split(/\s+/).filter(Boolean);
-      out.push({ name, classes, ancestry: [...stack.flatMap((entry) => entry.classes), ...classes] });
-      if (!selfClosing && !VOID_ELEMENTS.has(name)) stack.push({ name, classes });
-    }
-    match = pattern.exec(text);
-  }
-  for (const value of imperativeClassValues(text)) {
-    const classes = value.split(/\s+/).filter(Boolean);
-    out.push({ name: 'imperative', classes, ancestry: classes });
-  }
-  return out;
-}
 
 /** Each mirrored anchor a fixture class value copies, with its root and whether it lacks it. */
 function attributeOffence(primitive, value) {
@@ -2040,7 +2180,9 @@ test('hand-built fixture markup carries the namespace roots the primitive writes
   const blanked = new Map(
     Object.entries(sources).map(([file, text]) => [file, stripComments(text)])
   );
-  const exempt = new Set(DETECTOR_FIXTURE_EXEMPTIONS.map((entry) => `${entry.file}|${entry.primitive}`));
+  const exempt = new Set(
+    DETECTOR_FIXTURE_EXEMPTIONS.map((entry) => `${entry.file}|${entry.primitive}`)
+  );
   const exemptHits = new Map();
   const offenders = [];
   let attributes = 0;
@@ -2074,7 +2216,8 @@ test('hand-built fixture markup carries the namespace roots the primitive writes
     [],
     'these fixtures write a primitive’s root class without the namespace class beside it, so ' +
       'they render a copy no rule in the sheet reaches and measure a default rather than the ' +
-      'product:\n  ' + offenders.join('\n  ')
+      'product:\n  ' +
+      offenders.join('\n  ')
   );
 
   // The exemption is only earned while it is still USED, and at the count it was recorded with.
@@ -2169,7 +2312,8 @@ test('every fixture element in a picker’s family sits under one of its namespa
         ).length
       );
     }, 0);
-  const totalAcross = (read) => layoutSources.reduce((total, file) => total + familyRelevant(read(file)), 0);
+  const totalAcross = (read) =>
+    layoutSources.reduce((total, file) => total + familyRelevant(read(file)), 0);
   const rawLayoutElements = totalAcross((file) => sources[file]);
   const blankedLayoutElements = totalAcross((file) => blanked.get(file));
   assert.ok(
@@ -2188,6 +2332,40 @@ test('every fixture element in a picker’s family sits under one of its namespa
   );
 });
 
+/**
+ * The selectors of a primitive's scoped block that name an application root. Another entry's
+ * namespace class is the root of a primitive this one composes, as a token `Button` the
+ * expression field draws, so it is not an application root, as `isPrimitiveOwned` reads it in the
+ * sheet.
+ */
+const scopedGated = (selectors, primitive) =>
+  selectors.filter((selector) =>
+    classesOf(selector).some(
+      (cls) => isApplicationRoot(cls, primitive) && !isOtherPrimitiveClass(cls, primitive)
+    )
+  );
+
+test('a composed primitive’s root in a scoped block is no application root, and a real one still is', () => {
+  const field = PRIMITIVES.find(({ name }) => name === 'RollDataExpressionInput');
+  const composed = '.fab-expr-input-row :global(.fabricate-button.fab-expr-input-token)';
+  assert.deepEqual(scopedGated([composed], field), []);
+  const gatedOnes = [
+    '.fabricate-manager .fab-expr-input',
+    '.fabricate-app :global(.fabricate-button)',
+  ];
+  assert.deepEqual(scopedGated([composed, ...gatedOnes], field), gatedOnes);
+});
+
+test('the class reader reads an array value’s literals, and credits none of its expressions', () => {
+  assert.deepEqual(classAttributeValues(`<input class={['fab-expr-input', extraClass]} />`), [
+    'fab-expr-input',
+  ]);
+  assert.deepEqual(classAttributeValues(`<input class={[rootClass, "is-open"]} />`), ['is-open']);
+  const field = PRIMITIVES.find(({ name }) => name === 'RollDataExpressionInput');
+  const written = classAttributeValues(`<input class={[rootClass, extraClass]} />`).join(' ');
+  assert.ok(!written.split(/\s+/).includes(field.roots[0]), 'an unnamed root is not written');
+});
+
 test('each primitive’s own scoped styles name no application root either', () => {
   let blocks = 0;
   for (const primitive of PRIMITIVES) {
@@ -2198,9 +2376,7 @@ test('each primitive’s own scoped styles name no application root either', () 
       const styleAt = source.lastIndexOf('<style>');
       if (styleAt === -1 || styleAt < afterScript) continue;
       blocks += 1;
-      const gated = selectorsIn(source.slice(styleAt)).filter((selector) =>
-        classesOf(selector).some((cls) => isApplicationRoot(cls, primitive))
-      );
+      const gated = scopedGated(selectorsIn(source.slice(styleAt)), primitive);
 
       assert.deepEqual(
         gated,
@@ -2233,30 +2409,6 @@ test('each primitive’s own scoped styles name no application root either', () 
       'finding the real blocks and this clause examined nothing.'
   );
 });
-
-/** The data hooks the option cards' face is addressed by; a caller never selects on them. */
-const OPTION_FACE_HOOKS = /^data-(?:radio-card-(?:option|reason)|tool-choice-[\w-]+)$/;
-
-/** The classes and attributes each rule of a parsed component's scoped block names, `:global()` arguments included. */
-function scopedRuleNames(ast) {
-  const namesIn = (node, out = []) => {
-    if (Array.isArray(node)) for (const child of node) namesIn(child, out);
-    else if (node && typeof node === 'object') {
-      if (node.type === 'ClassSelector' || node.type === 'AttributeSelector') out.push(node.name);
-      for (const [key, value] of Object.entries(node)) if (key !== 'parent') namesIn(value, out);
-    }
-    return out;
-  };
-  const rules = [];
-  const walk = (nodes) => {
-    for (const node of nodes ?? []) {
-      if (node.type === 'Rule') rules.push(namesIn(node.prelude));
-      walk(node.block?.children);
-    }
-  };
-  walk(ast.css?.children);
-  return rules;
-}
 
 test('no caller’s scoped block restates the option cards’ face', () => {
   // Two callers place the group's own legend in their heading; neither paints a card.

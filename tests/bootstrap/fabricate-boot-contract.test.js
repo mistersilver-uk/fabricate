@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 import {
+  citedNames,
   installReadyRecorders,
   probeComplicationWriter,
   probeCraftCommand,
@@ -53,6 +54,7 @@ const COMPOSED_FIELDS = Object.freeze([
   'actorInventoryCoinSpender',
   'actorPropertyCoinSpender',
   'compendiumImporter',
+  'craftingHookPublisher',
   'craftingEngine',
   'journalRunCommands',
   'companionOperations',
@@ -280,13 +282,12 @@ function installKeybindingRecorder() {
   return recorder;
 }
 
-/** Exercise each deprecated alias once and return the warnings it produced, in order. */
+/** Exercise each deprecated alias once and return the names each warning cites, in order. */
 function recordDeprecationWarnings(facade) {
   const originalWarn = console.warn;
   const warnings = [];
-  console.warn = (...args) => {
-    const [first] = args;
-    if (typeof first === 'string' && first.startsWith('Fabricate: ')) warnings.push(first);
+  console.warn = (first) => {
+    warnings.push(citedNames(first));
   };
   try {
     for (const [surface, name, args] of DEPRECATED_ALIASES) {
@@ -423,6 +424,12 @@ async function measureBootContract({ init, ready, loadModule }) {
 
   const callAllLog = [];
   const originalCallAll = hooks.callAll;
+  const { socket } = globalThis.game;
+  const listen = socket.on;
+  socket.on = (event, handler) => {
+    readyRecorders.readySequence.push(`socket.on:${event}`);
+    listen(event, handler);
+  };
   hooks.callAll = function callAll(name, ...rest) {
     callAllLog.push({ name, registrationsBefore: hooks.registrations.size });
     if (name === 'fabricate.ready') readyRecorders.readySequence.push('callAll:fabricate.ready');
@@ -441,7 +448,7 @@ async function measureBootContract({ init, ready, loadModule }) {
       keysAtInitIncludeBoth:
         apiKeysAtInit.includes('companion') && apiKeysAtInit.includes('COMPANION'),
       warningsBeforeAlias,
-      warnings: [...companionWarnings],
+      warnings: companionWarnings.map(citedNames),
       lowercaseIsContractAtInit: companionAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       aliasIsContractAtInit: aliasAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       lowercaseIsContractAfterReady: companionAfterReady === COMPANION_CONTRACT_FOR_PUBLICATION,
@@ -511,6 +518,9 @@ async function measureBootContract({ init, ready, loadModule }) {
         facade.craftingEngine.salvageRunManager === facade.salvageRunManager,
       craftingEngineTookResolutionModeService:
         facade.craftingEngine.resolutionModeService === facade.resolutionModeService,
+      craftingEngineTookHookPublisher:
+        facade.craftingHookPublisher != null &&
+        facade.craftingEngine.hookPublisher === facade.craftingHookPublisher,
       craftingEngineTookComplicationWriter:
         facade.craftingEngine.complicationDeliveryWriter === facade.complicationDeliveryWriter,
       componentScopeStoreIsShared:
@@ -562,9 +572,10 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
     keysAtInitIncludeBoth: true,
     warningsBeforeAlias: 0,
     warnings: [
-      'Fabricate: game.fabricate.api.COMPANION is deprecated; use ' +
-        'game.fabricate.api.companion instead. See ' +
-        'https://mistersilver-uk.github.io/fabricate/api/#companion-contract',
+      {
+        names: ['game.fabricate.api.COMPANION', 'game.fabricate.api.companion'],
+        links: ['https://mistersilver-uk.github.io/fabricate/api/#companion-contract'],
+      },
     ],
     lowercaseIsContractAtInit: true,
     aliasIsContractAtInit: true,
@@ -636,17 +647,17 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
 
 test('the boot contract golden is not vacuous', () => {
   const golden = JSON.parse(readFileSync(GOLDEN_PATH, 'utf8'));
-  assert.equal(golden.hookEventsAtYield.length, 12);
-  assert.equal(golden.hookEventsAfterReady.length, 29);
+  assert.equal(golden.hookEventsAtYield.length, 15);
+  assert.equal(golden.hookEventsAfterReady.length, 34);
   assert.equal(golden.socketListenerCount, 1);
-  assert.equal(golden.instanceProperties.length, 48);
-  assert.equal(golden.prototypeProperties.length, 142);
-  assert.equal(golden.gatheringKeys.length, 17);
+  assert.equal(golden.instanceProperties.length, 49);
+  assert.equal(golden.prototypeProperties.length, 149);
+  assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
-  assert.equal(new Set(golden.deprecationWarnings).size, 10);
+  assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
-    48,
+    49,
     'every own property is a plain assignment'
   );
   assert.equal(
@@ -670,9 +681,13 @@ test('the boot contract golden is not vacuous', () => {
     [],
     'every reference-identity claim is positive; a regeneration must not bank a false one'
   );
-  assert.equal(golden.publicHookNames.length, 12);
+  assert.equal(golden.publicHookNames.length, 14);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
-  assert.equal(golden.readySequence.at(-1), 'callAll:fabricate.ready');
+  assert.deepEqual(
+    golden.readySequence.slice(-3),
+    ['socket.on:module.fabricate', 'craftingRuns.processWorldTime', 'callAll:fabricate.ready'],
+    'a client listens before its catch-up asks the GM, and announces ready after it'
+  );
   assert.deepEqual(
     Object.values(golden.gmGates)
       .flatMap((row) => Object.values(row))
@@ -748,7 +763,7 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationsApplied > 0);
+  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

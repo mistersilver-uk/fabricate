@@ -1,6 +1,6 @@
 /**
  * Drives a mounted `SetCard`'s kebab: open it, and choose the portalled item a caller
- * stamped with `hook`, a selector such as `[data-recipe-remove="result-set"]`.
+ * stamped with `hook`, a selector such as `[data-menu-item="remove-result-set"]`.
  */
 import assert from 'node:assert/strict';
 

@@ -48,7 +48,7 @@
         inline
         icon="fa-hourglass-half"
         label={localize('FABRICATE.App.Journal.History.PausedFor')}
-        value={formatDurationHMS(run.pausedDurationSeconds)}
+        value={formatDurationHMS(run.pausedDurationSeconds, localize)}
       />
     {/if}
   </div>

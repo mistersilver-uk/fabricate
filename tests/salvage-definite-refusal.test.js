@@ -81,11 +81,15 @@ test('a refused salvage leaves no run, names the item, and the next salvage succ
   const refused = await probe.salvage();
   assert.equal(refused.success, false);
   assert.equal(refused.refused, true);
-  assert.match(refused.message, /^Could not consume "Iron Ore": the write left the item unchanged/);
+  assert.ok(refused.message.includes(ore.name), 'the refusal names the item');
   assert.equal(refused.salvageRun, null);
   assert.deepEqual(activeRuns(probe), [], 'the run this call created was discarded');
   assert.equal(ore.system.quantity, 3);
-  assert.equal(logged.length, 1, 'the refusal was logged with its cause');
+  assert.deepEqual(
+    logged.map(([, error]) => error?.code),
+    ['HISTORY_EFFECT_REFUSED'],
+    'logged with its cause'
+  );
 
   const retried = await probe.salvage();
   assert.equal(retried.success, true, retried.message);
@@ -164,10 +168,9 @@ test('a path-guard refusal of the consumption is prefixed with the salvaged comp
   stubRoll(17, [{ number: 1, faces: 20, total: 17 }]);
   const refused = await probe.salvage();
   assert.equal(refused.refused, true);
-  assert.match(
-    refused.message,
-    /^Could not salvage "Iron Ore": The configured item stack-quantity/
-  );
+  for (const named of [ore.name, pathRefusal().message]) {
+    assert.ok(refused.message.includes(named), named);
+  }
   assert.deepEqual(activeRuns(probe), []);
   assert.equal(ore.system.quantity, 3);
 });

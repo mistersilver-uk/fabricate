@@ -29,6 +29,7 @@ player-journal-routed-bands-count-unordered
 player-journal-roll-line-count
 player-journal-roll-line-routed-count
 fabricate-journal-lifecycle-stale-choice
+fabricate-journal-lifecycle-waiting-coin-claimed-above
 fabricate-journal-blind-run
 fabricate-journal-blind-run-gm
 fabricate-journal-lifecycle-ready-single
@@ -150,6 +151,10 @@ player-journal-award-choice-hearth-herb
 player-journal-award-choice-ceiling
 player-journal-award-choice-narrow
 player-journal-award-choice-forfeit
+player-journal-award-choice-all-of
+player-journal-award-choice-all-of-narrow
+player-journal-award-choice-all-of-blocked
+player-journal-award-choice-all-of-ceiling
 player-journal-list-award-pending
 player-journal-list-award-pending-ended-early
 player-journal-award-choice-history

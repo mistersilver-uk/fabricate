@@ -2,9 +2,12 @@
  * The shared component-, tool- and essence-reference walk: one enumeration of
  * every position in the persisted corpus naming such an id, shared by the `1.30.0` migration and
  * copy-mode import. KEY-AWARE and IDEMPOTENT given the disjoint-image map
- * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id alone.
+ * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id and a
+ * recipe's Tool disclosure keys alone.
  */
 
+import { alternativeLeaves } from '../utils/choiceGroupShape.js';
+import { optionLeaves } from '../utils/ingredientOptionLeaves.js';
 import { isPlainObject } from '../utils/scalars.js';
 
 import { rewriteIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
@@ -35,16 +38,22 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   // --- recipes[] ---
   'recipes[].toolIds[]',
   'recipes[].toolAlternatives[].toolIds[]',
+  // The one tool key-position site: a recipe's per-Tool disclosures.
+  'recipes[].toolDisclosures{}',
   'recipes[].ingredientSets[].toolIds[]',
   'recipes[].ingredientSets[].toolAlternatives[].toolIds[]',
   'recipes[].ingredientSets[].ingredientGroups[].options[].componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
   'recipes[].ingredientSets[].ingredientGroups[].options[].alternatives[].match.componentId',
+  'recipes[].ingredientSets[].ingredientGroups[].options[].allOf[].componentId',
+  'recipes[].ingredientSets[].ingredientGroups[].options[].allOf[].match.componentId',
   'recipes[].resultGroups[].results[].componentId',
   'recipes[].resultGroups[].results[].systemItemId',
   'recipes[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].resultGroups[].results[].alternatives[].systemItemId',
+  'recipes[].resultGroups[].results[].alternatives[].allOf[].componentId',
+  'recipes[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   'recipes[].steps[].toolIds[]',
   'recipes[].steps[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolIds[]',
@@ -53,10 +62,14 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].match.componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].alternatives[].componentId',
   'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].alternatives[].match.componentId',
+  'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].allOf[].componentId',
+  'recipes[].steps[].ingredientSets[].ingredientGroups[].options[].allOf[].match.componentId',
   'recipes[].steps[].resultGroups[].results[].componentId',
   'recipes[].steps[].resultGroups[].results[].systemItemId',
   'recipes[].steps[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].steps[].resultGroups[].results[].alternatives[].systemItemId',
+  'recipes[].steps[].resultGroups[].results[].alternatives[].allOf[].componentId',
+  'recipes[].steps[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   // --- gatheringConfig ---
   'gatheringConfig.systems.*.tasks[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].dropRows[].componentId',
@@ -222,23 +235,21 @@ function rewriteToolIds(container, remapTool) {
 }
 
 /**
- * Rewrite one ingredient, catalyst or repair-option reference in place, recursing through
- * `alternatives`. The essence match folds in here so the two legs cannot drift; `amount` is a
+ * Rewrite one ingredient, catalyst or repair-option reference in place, every one of its option
+ * leaves included. The essence match folds in here so the two legs cannot drift; `amount` is a
  * quantity the rewrite must never touch.
  */
 function rewriteIngredientRef(ref, { remapComponent = identity, remapEssence = identity } = {}) {
-  if (!isPlainObject(ref)) return;
-  if (isPlainObject(ref.match)) {
-    if ('componentId' in ref.match) ref.match.componentId = remapComponent(ref.match.componentId);
-    if ('systemItemId' in ref.match) {
-      ref.match.systemItemId = remapComponent(ref.match.systemItemId);
+  for (const leaf of optionLeaves(ref)) {
+    if (!isPlainObject(leaf)) continue;
+    const { match } = leaf;
+    if (isPlainObject(match)) {
+      if ('componentId' in match) match.componentId = remapComponent(match.componentId);
+      if ('systemItemId' in match) match.systemItemId = remapComponent(match.systemItemId);
+      if ('essenceId' in match) match.essenceId = remapEssence(match.essenceId);
     }
-    if ('essenceId' in ref.match) ref.match.essenceId = remapEssence(ref.match.essenceId);
-  }
-  if ('componentId' in ref) ref.componentId = remapComponent(ref.componentId);
-  if ('systemItemId' in ref) ref.systemItemId = remapComponent(ref.systemItemId);
-  for (const alternative of arrayOf(ref.alternatives)) {
-    rewriteIngredientRef(alternative, { remapComponent, remapEssence });
+    if ('componentId' in leaf) leaf.componentId = remapComponent(leaf.componentId);
+    if ('systemItemId' in leaf) leaf.systemItemId = remapComponent(leaf.systemItemId);
   }
 }
 
@@ -277,7 +288,9 @@ function rewriteResultRef(result, remapComponent) {
   if (!isPlainObject(result)) return;
   if ('componentId' in result) result.componentId = remapComponent(result.componentId);
   if ('systemItemId' in result) result.systemItemId = remapComponent(result.systemItemId);
-  for (const member of arrayOf(result.alternatives)) rewriteResultRef(member, remapComponent);
+  for (const member of arrayOf(result.alternatives).flatMap(alternativeLeaves)) {
+    rewriteResultRef(member, remapComponent);
+  }
 }
 
 function rewriteResultGroups(resultGroups, remapComponent) {
@@ -307,10 +320,31 @@ function rewriteIngredientSet(
   rewriteEssenceQuantityMap(set, { remapEssence });
 }
 
-/** Rewrite every reference one RECIPE carries, in place. */
+/**
+ * Re-key `recipe.toolDisclosures` through `remapTool`, through a `Map` so `__proto__` stays an own
+ * key; a key landing on one already taken keeps the first and calls `onToolKeyCollision(recipe, id)`.
+ */
+function rewriteToolDisclosureKeys(recipe, remapTool, onToolKeyCollision) {
+  if (!isPlainObject(recipe.toolDisclosures)) return;
+  const rekeyed = new Map();
+  for (const [toolId, disclosure] of Object.entries(recipe.toolDisclosures)) {
+    const mapped = remapTool(toolId);
+    const key = typeof mapped === 'string' && mapped.trim() ? mapped : toolId;
+    if (rekeyed.has(key)) onToolKeyCollision?.(recipe, key);
+    else rekeyed.set(key, disclosure);
+  }
+  recipe.toolDisclosures = Object.fromEntries(rekeyed);
+}
+
+/** Rewrite every reference one RECIPE carries, in place; see {@link rewriteToolDisclosureKeys}. */
 export function rewriteRecipeReferences(
   recipe,
-  { remapComponent = identity, remapTool = identity, remapEssence = identity } = {}
+  {
+    remapComponent = identity,
+    remapTool = identity,
+    remapEssence = identity,
+    onToolKeyCollision = null,
+  } = {}
 ) {
   if (!isPlainObject(recipe)) return;
   const remappers = { remapComponent, remapTool, remapEssence };
@@ -325,6 +359,7 @@ export function rewriteRecipeReferences(
   for (const result of arrayOf(recipe.results)) rewriteResultRef(result, remapComponent);
   for (const catalyst of arrayOf(recipe.catalysts)) rewriteIngredientRef(catalyst, refRemappers);
   rewriteToolIds(recipe, remapTool);
+  rewriteToolDisclosureKeys(recipe, remapTool, onToolKeyCollision);
   for (const step of arrayOf(recipe.steps)) {
     if (!isPlainObject(step)) continue;
     for (const set of arrayOf(step.ingredientSets)) {

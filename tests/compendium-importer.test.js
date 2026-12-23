@@ -22,7 +22,7 @@ globalThis.fromUuid = async () => null; // default: uuid not found
 
 // Module import
 
-const { CompendiumImporter, createDefaultProgressReporter } = await import(
+const { COMPENDIUM_IMPORT_CODES, CompendiumImporter, createDefaultProgressReporter } = await import(
   '../src/systems/CompendiumImporter.js'
 );
 
@@ -494,66 +494,66 @@ test('batch import suppresses per-recipe update notifications when overwriting r
   );
 });
 
+// The spies record every write made before `createSystem`, so a refusal can prove none landed.
+function makeDropRejectionFixture(dropRow) {
+  const writes = [];
+  const rosterStore = {
+    isSeeded: () => true,
+    get: () => ({ entities: [], defaults: {}, membership: {} }),
+    save() { writes.push('world-scope roster'); },
+  };
+  const createdSystems = [];
+  const importer = new CompendiumImporter(
+    makeMockSystemManager({ createdSystems }),
+    makeMockRecipeManager(),
+    {
+      getSetting: () => undefined,
+      setSetting(key) { writes.push(`setting ${key}`); },
+      componentScopeStore: rosterStore,
+      essenceScopeStore: rosterStore,
+      toolScopeStore: rosterStore,
+    }
+  );
+  const tasks = [{ id: 'task-ore', name: 'Mine Ore', dropRows: [dropRow] }];
+  const packData = makePackData({
+    characterLibraries: { modifiers: [{ id: 'mod-1', name: 'Stamina' }] },
+    componentScope: { entities: [{ id: 'comp-world', name: 'World Ore' }] },
+    system: {
+      ...makePackData().system, gatheringConfig: { systems: { 'test-system': { tasks } } } },
+  });
+  return { importer, packData, writes, createdSystems };
+}
+
+function assertNothingPersisted({ writes, createdSystems }) {
+  assert.deepEqual(createdSystems, [], 'no system created');
+  assert.deepEqual(writes, [], 'no setting or world-scope roster written');
+}
+
 test('import rejects gathering task drops with unknown component ids before persisting the system', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-
-  const createdSystems = [];
-  const systemManager = makeMockSystemManager({ createdSystems });
-  const recipeManager = makeMockRecipeManager();
-  const importer = new CompendiumImporter(systemManager, recipeManager);
-  const packData = makePackData({
-    recipes: [],
-    system: {
-      ...makePackData({ recipes: [] }).system,
-      gatheringConfig: {
-        systems: {
-          'test-system': {
-            tasks: [{
-              id: 'task-ore',
-              name: 'Mine Ore',
-              dropRows: [{ id: 'drop-stale', name: 'Missing Reward', componentId: 'missing-component', quantity: 1, dropRate: 50 }]
-            }]
-          }
-        }
-      }
-    }
+  const fixture = makeDropRejectionFixture({
+    id: 'drop-stale', name: 'Missing Reward', componentId: 'missing-component',
+    quantity: 1, dropRate: 50,
   });
-
-  await assert.rejects(
-    () => importer.importFromPackData(packData),
-    /unknown componentId "missing-component"/
-  );
-  assert.equal(createdSystems.length, 0);
+  await assert.rejects(() => fixture.importer.importFromPackData(fixture.packData), {
+    code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    issues: [{ code: 'UNKNOWN_COMPONENT', systemId: 'test-system', task: 'Mine Ore',
+      row: 'Missing Reward', componentId: 'missing-component' }]
+  });
+  assertNothingPersisted(fixture);
 });
 
 test('import rejects gathering task drops with unresolved item UUIDs', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-
-  const systemManager = makeMockSystemManager();
-  const recipeManager = makeMockRecipeManager();
-  const importer = new CompendiumImporter(systemManager, recipeManager);
-  const packData = makePackData({
-    recipes: [],
-    system: {
-      ...makePackData({ recipes: [] }).system,
-      gatheringConfig: {
-        systems: {
-          'test-system': {
-            tasks: [{
-              id: 'task-ore',
-              name: 'Mine Ore',
-              dropRows: [{ id: 'drop-item', name: 'Lost Reward', itemUuid: 'Item.missing', quantity: 1, dropRate: 50 }]
-            }]
-          }
-        }
-      }
-    }
+  const fixture = makeDropRejectionFixture({
+    id: 'drop-item', name: 'Lost Reward', itemUuid: 'Item.missing', quantity: 1, dropRate: 50,
   });
-
-  await assert.rejects(
-    () => importer.importFromPackData(packData),
-    /itemUuid "Item\.missing" does not resolve to an Item/
-  );
+  await assert.rejects(() => fixture.importer.importFromPackData(fixture.packData), {
+    code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    issues: [{ code: 'ITEM_UUID_NOT_AN_ITEM', systemId: 'test-system', task: 'Mine Ore',
+      row: 'Lost Reward', itemUuid: 'Item.missing' }]
+  });
+  assertNothingPersisted(fixture);
 });
 
 test('import accepts gathering task drops with valid component or item UUID targets', async () => {
@@ -599,10 +599,7 @@ test('invalid pack data (missing system) throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData({ recipes: [] }),
-    (err) => {
-      assert.ok(err.message.includes('system'), 'Error should mention "system"');
-      return true;
-    }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT }
   );
 });
 
@@ -613,10 +610,7 @@ test('null pack data throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData(null),
-    (err) => {
-      assert.ok(err.message.includes('Invalid pack data'), 'Error should mention invalid pack data');
-      return true;
-    }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT }
   );
 });
 
@@ -699,7 +693,9 @@ test('a non-GM import fails fast before any world-scope write', async () => {
     isGM: () => false,
   });
 
-  await assert.rejects(() => importer.importFromPackData(makePackData()), /Only a GM can import/);
+  await assert.rejects(() => importer.importFromPackData(makePackData()), {
+    code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
+  });
   assert.equal(createdSystems.length, 0, 'no system created');
   assert.equal(store._all().length, 0, 'no environments written');
   assert.equal(settings._map.size, 0, 'no gatheringConfig written');
@@ -1148,7 +1144,7 @@ test('import emits progress at phase boundaries, ticks through recipes, and comp
     'every emitted pct stays within [0, 1]'
   );
   assert.ok(
-    updates.some((u) => u.phase === 'recipes' && /Importing recipes/.test(u.message)),
+    updates.some((u) => u.phase === 'recipes' && u.pct > 0 && u.pct < 1),
     'the recipe phase emits at least one interim tick'
   );
   assert.equal(saveCalls.length, 1, 'the recipe batch is flushed once');
@@ -1387,7 +1383,7 @@ test('a nonzero run where every recipe is skipped writes nothing (imported=0 gat
   resetGame();
   globalThis.fromUuid = async () => null;
 
-  // A NEW system (so the run reaches Phase 4) but both recipes already exist and
+  // A NEW system (so the run reaches the recipe import) but both recipes already exist and
   // overwriteExisting is false — every recipe is skipped, so imported stays 0 and the
   // `imported > 0` gate must suppress the batch save exactly as the unbatched path did.
   const saveCalls = [];
@@ -1583,7 +1579,7 @@ test('an existing system imported WITHOUT overwrite never enters the prune path 
 
   const summary = await importer.importFromPackData(makePackData(), { overwriteExisting: false });
 
-  assert.equal(summary.system.skipped, true, 'the existing system is skipped before Phase 4');
+  assert.equal(summary.system.skipped, true, 'the existing system is skipped before the recipe import');
   assert.equal(summary.recipes.pruned, 0);
   assert.equal(getRecipesCalls.length, 0, 'the other false-limb of the prune gate also never enumerates');
   assert.equal(deletedRecipeIds.length, 0);

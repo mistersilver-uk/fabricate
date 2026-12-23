@@ -16,6 +16,8 @@
   | `perPageAriaLabel` | resolved string | `''` | The page-size radiogroup's name in place of the caption, which stays drawn; blank, the caption names it. |
   | `rangeTemplate` / `pageTemplate` | resolved templates | `''` | The summary over `{first}` `{last}` `{total}` and the page label over `{page}` `{total}`; whoever supplies a template, it is filled here. |
   | `density` | `'default'` \| `'compact'` | `'default'` | `compact` keeps a browse rail's bar on one row: its page-size control takes SegmentedControl's `inline` rung (the default bar takes the default rung), the "Per page" caption stays visible, and the full page sentence stays in the accessibility tree. |
+  | `ruled` | boolean | `true` | Only the literal `false` takes the bar's top rule off, for a pager whose caller already frames it; nothing else about the bar changes, at either density. |
+  | `showPage` | boolean | `false` | With `compact`, only the literal `true` draws the page label ("Page 1 of 3") between the arrows while there is more than one page. A bar too narrow for it takes the label back to the hidden form it has without this prop, still in the accessibility tree, before the range shortens, and the range is always kept. Nothing changes without it, and the default density always draws the label. |
   | `edge` | boolean | `false` | With `compact`, the bar closes a pane section: its rule spans the section and it pads itself by `--fab-section-inset` (`--fab-space-2` by default) inline and below. |
 
   Invariants:
@@ -70,6 +72,8 @@
     pageTemplate = '',
     density = 'default',
     edge = false,
+    showPage = false,
+    ruled = true,
   } = $props();
 
   const localize = getContext(APP_LOCALIZER);
@@ -92,6 +96,7 @@
     persistent || holdOpen || (multiPageOnly ? totalPages > 1 : totalCount > minPageSize)
   );
   const showNav = $derived(persistent || totalPages > 1);
+  const pageShown = $derived(compact && showPage === true && totalPages > 1);
 
   function previousPage() {
     const next = Math.max(0, Math.min(totalPages - 1, pageIndex - 1));
@@ -178,6 +183,7 @@
       .sort((a, b) => a - b)
       .map((n) => ({ value: n, label: String(n) }))
   );
+  const sizeShown = $derived(showPageSize && sizeOptions.length > 1);
 </script>
 
 {#if showPagination}
@@ -185,7 +191,10 @@
     bind:this={bar}
     class="fabricate-pagination"
     class:is-compact={compact}
-    class:is-edge={compact && edge}
+    class:is-edge={compact && edge === true}
+    class:has-page={pageShown}
+    class:is-page-lean={pageShown && !sizeShown}
+    class:is-unruled={ruled === false}
     data-pagination-compact={compact || undefined}
     onfocusin={() => (holdOpen = true)}
     onfocusout={(event) => {
@@ -218,7 +227,7 @@
         />
         <span
           class="manager-pagination-page"
-          class:manager-pagination-hidden={compact}
+          class:manager-pagination-hidden={compact && !pageShown}
           data-pagination-page
         >
           {fill(
@@ -236,7 +245,7 @@
         />
       </nav>
     {/if}
-    {#if showPageSize && sizeOptions.length > 1}
+    {#if sizeShown}
       <span class="manager-pagination-size">
         <span id={captionId}
           >{perPageLabel || copy('FABRICATE.Admin.Manager.Pagination.PerPage', 'Per page')}</span

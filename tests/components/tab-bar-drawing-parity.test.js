@@ -279,7 +279,7 @@ function drawsATab(selector) {
   );
 }
 
-/** The rules beside the family that may draw a tab: danger, under both vocabularies, the font floor and focus. */
+/** The rules beside the family that may draw a tab: danger, under both vocabularies, the font floor, focus and `fill`'s equal share. */
 const BESIDE_THE_FAMILY = Object.freeze([
   `${COMPONENT} .${DEFAULT_BUTTON}.is-danger`,
   `${COMPONENT} .${DEFAULT_BUTTON}.is-danger.is-active`,
@@ -288,6 +288,7 @@ const BESIDE_THE_FAMILY = Object.freeze([
   `${SHEET} .${ROOT} button`,
   `${SHEET} .${ROOT} button:focus`,
   `${SHEET} .${ROOT} button:focus-visible`,
+  `${SHEET} .${ROOT}.is-fill > [role="tab"]`,
 ]);
 
 const FORCED_COLOURS = rules.filter(

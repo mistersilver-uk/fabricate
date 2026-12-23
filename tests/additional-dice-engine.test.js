@@ -353,11 +353,11 @@ for (const site of ['fromPolicy', 'evaluate']) {
     await withDice([], async (dice) => {
       const owner = site === 'fromPolicy' ? dice.CountRoll : dice.CountRoll.prototype;
       owner[site] = () => {
-        throw new Error('boom');
+        throw new Error(`thrown by ${site}`);
       };
       const result = await passFail(actor, paidEvaluation(), { additionalDice: 1 });
       assert.deepEqual([result.misconfigured, result.outcome], [true, null]);
-      assert.equal(result.message, 'Crafting check roll failed: boom');
+      assert.ok(result.message.includes(`thrown by ${site}`), 'it carries the thrown error');
       assert.deepEqual(result.data.boughtDice, { count: 1, source: 'path' });
       assert.deepEqual(result.additionalDiceNotice, { dice: 1, label: 'Momentum', source: 'path' });
       assert.deepEqual(writes, [1], 'nothing refunds');

@@ -1,6 +1,6 @@
 /**
  * The module sheet and every component style against the published `IconButton`: the
- * 40 selectors that name its root class, which of them a published icon button can match, where
+ * 43 selectors that name its root class, which of them a published icon button can match, where
  * those sit and what they draw, the bare `button` rules it also takes, the `data-*` names they
  * read, and the classes its file spells on the root.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, reads no
@@ -53,7 +53,10 @@ const ICON_BUTTON = Object.freeze({
     'is-size-22',
     'is-size-24',
     'is-size-26',
+    'is-size-28',
   ]),
+  /** The classes `unavailable` and `pressed` write, which no published key reaches, so their rules never draw one. */
+  unwritten: new Set(['is-unavailable', 'is-pressed']),
   ancestors: new Set([
     'fabricate-pagination',
     'manager-vocabulary-row',
@@ -66,25 +69,27 @@ const ICON_BUTTON = Object.freeze({
   disables: true,
 });
 
-/** The twenty-five sheet rules that draw a published icon button, each with nothing above its root's compound. */
+/** The twenty-seven sheet rules that draw a published icon button, each with nothing above its root's compound. */
 const ICON_BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost',
-  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:not(:disabled):hover',
+  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:not(:disabled, .is-unavailable):hover',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:focus-visible',
-  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled)',
-  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled):hover',
+  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:is(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable):hover',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button:disabled',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button:not(:disabled):hover',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled):hover',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button:not(:disabled, .is-unavailable):hover',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-size-24',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-size-26',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.is-size-28',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.fabricate-icon-button.is-size-20',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button.fabricate-icon-button.fabricate-icon-button.is-size-22',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-icon-button:where(.is-size-20, .is-size-22)',
@@ -114,14 +119,14 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published IconButton', () => {
-  // The 40: the twenty-five family rules; eight on a class a Fabricate caller writes on the button,
+  // The 46: the twenty-seven family rules; twelve on a class a Fabricate caller writes on the button,
   // which no published key writes; and seven under a pinned ancestor, one of them in a component.
-  it('reaches a published icon button through its twenty-five family rules, of 40 that name its root', () => {
+  it('reaches a published icon button through its twenty-seven family rules, of 46 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...ICON_BUTTON_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 40, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 46, 'the census of every selector naming the root');
     const inPartials = shipped.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 36, 'the partials were read');
+    assert.equal(inPartials, 42, 'the partials were read');
     assert.deepEqual(
       staleAncestors(ICON_BUTTON, shipped, publishedManagerClasses()),
       [],
@@ -176,8 +181,8 @@ describe('the module sheet and every component style against the published IconB
     );
     assert.deepEqual(
       [...new Set(tokens)].filter((token) => onRoot.has(token)).sort(byName),
-      [ICON_BUTTON.root, ...ICON_BUTTON.writable].sort(byName),
-      'a class the file spells that a rule names on the root is writable'
+      [ICON_BUTTON.root, ...ICON_BUTTON.writable, ...ICON_BUTTON.unwritten].sort(byName),
+      'a class the file spells that a rule names on the root is writable, or is written by no published key'
     );
   });
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the view mounts with the manager root's localizer, as every manager tree does, so the tab names and the ordered list's words read through it; the cases that read them live in this file
 /**
  * Checks › Crafting for an iterative system, mounted over the real Checks route model
  * and iterative library section, and the routed, simple and progressive screens' regions, roles,
@@ -26,9 +27,15 @@ import {
   assertPreviewRecordCaptions,
 } from '../helpers/select-control.js';
 
-import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  managerLocalizer,
+  managerModule,
+} from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/checks/ChecksView.svelte';
+const TAB_NAME = 'FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts';
 const MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 
 let View;
@@ -46,7 +53,7 @@ async function mountView(props) {
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(View, { target, props });
+  mounted = mount(View, { target, props, context: managerLocalizer() });
   await settle();
   return target;
 }
@@ -681,10 +688,10 @@ describe('Checks › Crafting, iterative', () => {
       assert.equal(
         outcomes?.getAttribute('aria-label') ?? null,
         counted
-          ? `${copyOf('Sections.Outcomes')}, ${rendered(
-              'FABRICATE.Admin.Manager.TabCounts.OutcomesOther',
-              { count: TIERS }
-            )}`
+          ? rendered(TAB_NAME, {
+              counts: rendered('FABRICATE.Admin.Manager.TabCounts.OutcomesOther', { count: TIERS }),
+              label: copyOf('Sections.Outcomes'),
+            })
           : null
       );
       assert.equal(
@@ -704,7 +711,10 @@ describe('Checks › Crafting, iterative', () => {
     const tab = $('[data-checks-section-button="outcomes"]');
     assert.equal(
       tab.getAttribute('aria-label'),
-      `${copyOf('Sections.Outcomes')}, ${rendered('FABRICATE.Admin.Manager.TabCounts.OutcomesOne', { count: 1 })}`
+      rendered(TAB_NAME, {
+        counts: rendered('FABRICATE.Admin.Manager.TabCounts.OutcomesOne', { count: 1 }),
+        label: copyOf('Sections.Outcomes'),
+      })
     );
     assert.equal(text($('[data-checks-section-count="outcomes"]')), '1');
   });

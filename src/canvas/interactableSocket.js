@@ -8,6 +8,7 @@
 
 import { trimString } from '../utils/scalars.js';
 
+import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
 import { mayApplyNonGmBehaviorUpdate } from './regions/interactableRegionFlags.js';
 
 export const INTERACTABLE_SOCKET = 'module.fabricate';
@@ -80,10 +81,14 @@ export function validateVisualDeletePayload(payload) {
   };
 }
 
-/** Validate a player-to-GM activation request: action, target identity, requesting user. */
+/**
+ * Validate a player-to-GM activation request: action, target identity, requesting user. An
+ * Extension Interactable never activates through the GM, so its request is refused.
+ */
 export function validateActivatePayload(payload) {
   if (!payload || typeof payload !== 'object') return null;
   if (payload.action !== INTERACTABLE_ACTIVATE) return null;
+  if (payload.interactableType === EXTENSION_INTERACTABLE_TYPE) return null;
   const sceneId = trimString(payload.sceneId);
   const regionId = trimString(payload.regionId);
   const behaviorId = trimString(payload.behaviorId);

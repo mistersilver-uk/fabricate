@@ -1,8 +1,9 @@
 /**
- * The published `Pagination`'s `landmarks` and `perPageAriaLabel` on Fabricate's real
+ * The published `Pagination`'s `landmarks`, `perPageAriaLabel` and `edge` on Fabricate's real
  * Svelte runtime, under a Fabricate window root: `'nav'` leaves the root unnamed, so the nav is the
- * pager's one landmark, every other value draws both, and `perPageAriaLabel` names the page-size
- * radiogroup in place of the caption it must contain (M22), the caption still drawn.
+ * pager's one landmark, every other value draws both; `perPageAriaLabel` names the page-size
+ * radiogroup in place of the caption it must contain (M22), the caption still drawn; and a compact
+ * pager's literal `edge: true` closes its frame, any other pairing drawing the bar as before.
  * Limit: happy-dom computes no role or name, so
  * `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks in Chromium.
  */
@@ -200,5 +201,49 @@ describe('the published Pagination, perPageAriaLabel', () => {
         { kind: 'data', required: false },
       ]
     );
+  });
+});
+
+describe('the published Pagination, edge', () => {
+  it('closes a frame at full width with a compact `edge`, and only with both', async () => {
+    const edged = mountPager({ density: 'compact', edge: true });
+    await settle();
+    assert.ok(edged.bar().classList.contains('is-edge'), 'a compact edge pager closes the frame');
+    for (const overrides of [{ edge: true }, { density: 'compact', edge: 'true' }, {}]) {
+      const other = mountPager(overrides);
+      await settle();
+      assert.ok(!other.bar().classList.contains('is-edge'), JSON.stringify(overrides));
+    }
+  });
+});
+
+describe('the published Pagination, showPage', () => {
+  const labelIn = (pager) => pager.bar().querySelector('[data-pagination-page]');
+  const hidden = (pager) => labelIn(pager).classList.contains('manager-pagination-hidden');
+
+  it('draws a compact bar’s page label for the literal true over more than one page', async () => {
+    const shown = mountPager({ density: 'compact', showPage: true });
+    await settle();
+    assert.ok(!hidden(shown), 'the label is drawn');
+    assert.equal(labelIn(shown).textContent.trim(), 'Page 1 of 3');
+    assert.ok(shown.bar().classList.contains('has-page'));
+    assert.ok(!shown.bar().classList.contains('is-page-lean'), 'with the per-page control');
+    const lean = mountPager({ density: 'compact', showPage: true, pageSizeOptions: [25] });
+    await settle();
+    assert.ok(lean.bar().classList.contains('is-page-lean'), 'without the per-page control');
+  });
+
+  it('keeps the label hidden for any other pairing, and with one page', async () => {
+    const cases = [
+      { density: 'compact' },
+      { density: 'compact', showPage: 'true' },
+      { density: 'compact', showPage: true, totalCount: 10, persistent: true },
+    ];
+    for (const overrides of cases) {
+      const other = mountPager(overrides);
+      await settle();
+      assert.ok(hidden(other), JSON.stringify(overrides));
+      assert.ok(!other.bar().classList.contains('has-page'), JSON.stringify(overrides));
+    }
   });
 });

@@ -3,9 +3,19 @@
  * `data-models/spec.md` § Region-level ownership & provenance-aware deletion owns all three rules:
  * the stamp at create, delete-only-what-Fabricate-added, and unknown provenance read as promoted.
  * The decision is PURE; {@link executeInteractableDeletion} is the thin edge that applies a plan.
+ * {@link executeInteractableRemoval} adds the marker step: a marker Fabricate made goes only after
+ * the plan's delete succeeded.
  */
 
-import { INTERACTABLE_BEHAVIOR_SUBTYPE } from './interactableRegionFlags.js';
+import { resolveLinkedVisual } from '../linkedVisuals/linkedInteractableVisual.js';
+
+import {
+  INTERACTABLE_BEHAVIOR_SUBTYPE,
+  markerNamesAnother,
+  markerNamesBehavior,
+  readInteractableBehaviorSystem,
+  visualLinkRoundTrips,
+} from './interactableRegionFlags.js';
 
 /** The region-level ownership flag key under `flags.fabricate`. */
 export const REGION_OWNERSHIP_FLAG = 'interactableRegion';
@@ -122,4 +132,66 @@ export async function executeInteractableDeletion(region, plan) {
     }
   }
   return true;
+}
+
+/**
+ * PURE. May a Fabricate delete take this marker? Only a Tile or Drawing stamped `madeMarker` whose
+ * link to `behavior` round-trips and whose flags name it. A Token, a marker the GM relinked, or the
+ * original's marker reached from a copied region never qualifies.
+ */
+export function isRemovableMadeMarker(doc, documentName, behavior) {
+  if (documentName !== 'Tile' && documentName !== 'Drawing') return false;
+  if (doc?.flags?.fabricate?.madeMarker !== true) return false;
+  return visualLinkRoundTrips(doc, behavior) && markerNamesBehavior(doc, behavior);
+}
+
+/** EDGE. Is the linked marker another interactable's, as a copied region's is? No-throw. */
+export function markerBelongsElsewhere(behavior, { scene } = {}) {
+  try {
+    const doc = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), { scene })?.doc;
+    return markerNamesAnother(doc, behavior);
+  } catch {
+    return false;
+  }
+}
+
+/** EDGE. The made marker of `behavior`, read before anything is deleted, else null. No-throw. */
+export function findMadeMarker(behavior, { scene } = {}) {
+  try {
+    const resolved = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), { scene });
+    return isRemovableMadeMarker(resolved?.doc, resolved?.documentName, behavior)
+      ? resolved.doc
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * EDGE. Applies the plan, then deletes `madeMarker` only when that delete succeeded, so a failure
+ * leaves the marker linked. Answers `{ removed, markerRemoved }` and never throws.
+ */
+export async function executeInteractableRemoval(region, plan, { madeMarker = null } = {}) {
+  let removed;
+  try {
+    removed = (await executeInteractableDeletion(region, plan)) === true;
+  } catch {
+    removed = false;
+  }
+  if (!removed || typeof madeMarker?.delete !== 'function') {
+    return { removed, markerRemoved: false };
+  }
+  try {
+    await madeMarker.delete();
+    return { removed, markerRemoved: true };
+  } catch {
+    // A marker left behind is harmless, and the GM can delete it by hand.
+    return { removed, markerRemoved: false };
+  }
+}
+
+/** PURE. The confirm copy's key suffix: region or behaviour, with or without its made marker. */
+export function deletionPromptSuffix(plan, madeMarker) {
+  const scope = plan?.scope === 'region' ? 'DeletePromptRegion' : 'DeletePromptBehaviour';
+  return madeMarker ? `${scope}Marker` : scope;
 }

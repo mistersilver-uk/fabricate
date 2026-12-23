@@ -9,7 +9,10 @@ import { resolvedComponentsFor, resolvedToolsFor } from '../systems/scopedEntity
 import { getFabricateAppClass, getInteractionPromptAppClass } from '../ui/appFactory.js';
 
 import { promptDropEnvironment } from './environmentDialog.js';
+import { interactWithExtension, refreshExtensionPrompt } from './extensionInteract.js';
+import { createExtensionMarkerSync } from './extensionMarkerSync.js';
 import { buildInteractableDragPayload } from './interactableDragPayload.js';
+import { interactableExtensions } from './interactableExtensions.js';
 import {
   denialMessage,
   openGrant as openGrantLocally,
@@ -27,7 +30,11 @@ import {
   tokenInsideRegion,
   viewCenterFrom,
 } from './interactablePredicates.js';
-import { classifyInteractableDrop, parseInteractableSourceUuid } from './interactableResolution.js';
+import {
+  classifyInteractableDrop,
+  isExtensionDrop,
+  parseInteractableSourceUuid,
+} from './interactableResolution.js';
 import { INTERACTABLE_SOCKET } from './interactableSocket.js';
 import {
   buildRegionSpawnRequest as buildSpawnRequest,
@@ -99,6 +106,28 @@ function promptCollaborators(manager) {
         isInteractableBehavior: isInteractableRegionBehavior,
       }),
     promptForTokenInsideRegion: (token) => manager._promptForTokenInsideRegion(token),
+    describeExtensionPrompt: (ids, ctx) => interactableExtensions.describePrompt(ids, ctx),
+    pressExtension: (args) => manager._interactExtension(args),
+    trackExtensionPrompt: (shown) => {
+      manager._extensionPrompt = shown;
+    },
+    trackedExtensionPrompt: () => manager._extensionPrompt,
+  };
+}
+
+/** What pressing or refreshing an Extension Interactable's prompt reads, over the prompt seams. */
+function extensionCollaborators(manager) {
+  const grant = manager._grantDeps;
+  return {
+    ...manager._promptDeps,
+    resolveBehavior: (ref) => manager._resolveBehavior(ref),
+    worldTime: () => grant.worldTime(),
+    canControlActor: (...args) => grant.canControlActor(...args),
+    tokenInside: (behavior, actorId) => grant.tokenInside(behavior, actorId),
+    notifyWarn: (message) => grant.notifyWarn(message),
+    localize: (key) => grant.localize(key) ?? key,
+    onClose: (args) => manager._repromptAfterInteractableClose(args),
+    interactExtension: (ids, ctx) => interactableExtensions.interact(ids, ctx),
   };
 }
 
@@ -140,6 +169,16 @@ class InteractableManager {
     this._spawnDeps = spawnCollaborators(this);
     this._promptDeps = promptCollaborators(this);
     this._grantDeps = grantCollaborators(this);
+    this._extensionDeps = extensionCollaborators(this);
+    this._extensionMarkers = createExtensionMarkerSync({
+      scenes: () => globalThis.game?.scenes,
+      isActiveGM: () => {
+        const active = globalThis.game?.users?.activeGM;
+        return Boolean(active) && globalThis.game?.user?.id === active.id;
+      },
+      update: (scene, documentName, updates) =>
+        scene.updateEmbeddedDocuments(documentName, updates),
+    });
     // Bind hook bodies once so they can be added/removed by identity.
     this._onDrop = this._onDrop.bind(this);
     this._onControlToken = this._onControlToken.bind(this);
@@ -154,7 +193,40 @@ class InteractableManager {
       // A token already inside a region on scene load never fires `tokenEnter`; control does.
       hooks.on('controlToken', this._onControlToken);
     }
+    this._subscribeExtensionPrompt();
     this._registered = true;
+  }
+
+  /**
+   * Keep a showing Extension Interactable prompt true to its row and kind: re-read it when a kind
+   * refreshes or (un)registers, the canvas changes scene, or a behaviour changes.
+   * All but a changed behaviour also reconcile the markers. Answers the unsubscribe.
+   */
+  _subscribeExtensionPrompt() {
+    const prompt = (scope) => this._refreshExtensionPrompt(scope);
+    const all = () => prompt({});
+    const refresh = (scope) => {
+      prompt(scope);
+      this._extensionMarkers.schedule(scope);
+    };
+    const kinds = () => {
+      all();
+      this._extensionMarkers.schedule({});
+    };
+    const hooks = globalThis.Hooks;
+    // No delete hook: a native delete is left to Foundry, and a press on a gone row opens nothing.
+    const handlers = { canvasReady: kinds, updateRegionBehavior: all };
+    const ids = hooks?.on
+      ? Object.entries(handlers).map(([name, handler]) => [name, hooks.on(name, handler)])
+      : [];
+    const stops = [
+      interactableExtensions.subscribeRefresh(refresh),
+      interactableExtensions.subscribeKinds(kinds),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+      for (const [name, id] of ids) hooks.off?.(name, id);
+    };
   }
 
   /** Register "Fabricate: interact here" from `init`, as core refuses it later. Idempotent. */
@@ -178,19 +250,20 @@ class InteractableManager {
 
   /** `dropCanvasData`: false suppresses Foundry's drop (GM-only); undefined lets it through. */
   _onDrop(_canvas, data) {
+    const isGM = globalThis.game?.user?.isGM === true;
+    // A player's drop of a kind's entry is refused before its companion is asked for entries.
+    if (!isGM && isExtensionDrop(data)) return this._refuseDrop();
     const classification = classifyInteractableDrop(data, this._resolutionDeps());
     if (!classification) return; // not ours — let Foundry handle it.
-    if (globalThis.game?.user?.isGM !== true) {
-      globalThis.ui?.notifications?.warn?.(
-        globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
-          'Only a GM can place Fabricate interactables on the canvas.'
-      );
-      return false; // recognized, but spawning is GM-only.
-    }
+    if (!isGM) return this._refuseDrop();
 
     const point = dropPoint(data);
     // The browser's "Region only" action sets `visualMode:'none'`; a drag defaults to 'marker'.
     const visualMode = data?.fabricate?.visualMode === 'none' ? 'none' : 'marker';
+    if (classification.interactableType === 'extension') {
+      void this._spawnExtension({ classification, point, visualMode });
+      return false;
+    }
     if (classification.interactableType !== 'gatheringTask') {
       const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
       void this._spawnInteractableRegion(spawnRequest);
@@ -202,6 +275,15 @@ class InteractableManager {
       data?.altKey === true || globalThis.game?.keyboard?.isModifierActive?.('Alt') === true;
     void this._spawnGatheringTask({ classification, point, forceDialog, visualMode });
     return false; // suppress Foundry's default item-drop handling.
+  }
+
+  /** A recognized drop from a player: spawning is GM-only, so warn and suppress Foundry's drop. */
+  _refuseDrop() {
+    globalThis.ui?.notifications?.warn?.(
+      globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
+        'Only a GM can place Fabricate interactables on the canvas.'
+    );
+    return false;
   }
 
   /** Click-to-place a11y fallback: the same payload through {@link _onDrop} at the view centre. */
@@ -220,6 +302,19 @@ class InteractableManager {
   }
   async _spawnInteractableRegion(spawnRequest) {
     return spawnRegion(spawnRequest, this._spawnDeps);
+  }
+  /** An Interactable Kind's entry: no environment step, and the GM is told where it went. */
+  async _spawnExtension({ classification, point, visualMode }) {
+    const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
+    const regionDoc = await this._spawnInteractableRegion(spawnRequest);
+    if (!regionDoc) return null;
+    const i18n = globalThis.game?.i18n;
+    const data = { name: classification.entry.name, scene: regionDoc.parent?.name ?? '' };
+    const key = spawnRequest.tile?.hidden
+      ? 'FABRICATE.Canvas.Interactable.ExtensionPlacedHidden'
+      : 'FABRICATE.Canvas.Interactable.ExtensionPlaced';
+    globalThis.ui?.notifications?.info?.(i18n?.format?.(key, data) ?? key);
+    return regionDoc;
   }
 
   onRegionEnter(event, behavior) {
@@ -241,6 +336,12 @@ class InteractableManager {
   }
   _repromptAfterInteractableClose(args = {}) {
     repromptAfterClose(args, this._promptDeps);
+  }
+  _interactExtension(args = {}) {
+    return interactWithExtension(args, this._extensionDeps);
+  }
+  _refreshExtensionPrompt(scope = {}) {
+    refreshExtensionPrompt(scope, this._extensionDeps);
   }
 
   _requestActivation(behavior, ctx = {}) {
@@ -345,6 +446,7 @@ class InteractableManager {
       getComponents: ({ systemId }) => resolvedComponentsFor(systemManager?.getSystem?.(systemId)),
       getTask: ({ systemId, taskId }) =>
         this._readLibraryTasks(systemId).find((task) => task?.id === taskId) ?? null,
+      getExtensionEntry: (ids) => interactableExtensions.findEntry(ids),
       resolveItemUuidToTool: (uuid) =>
         resolveItemUuidToTool(uuid, {
           resolveItem: (id) => globalThis.fromUuidSync?.(id) ?? null,
@@ -360,6 +462,7 @@ class InteractableManager {
 
   _registered = false;
   _keybindingRegistered = false;
+  _extensionPrompt = null;
 }
 
 /** The shared singleton, exposed as a static so callers use `InteractableManager.instance`. */

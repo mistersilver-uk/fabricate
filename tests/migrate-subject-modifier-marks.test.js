@@ -103,7 +103,7 @@ test('1.33.0 seeds an empty bySubject mark with the union of what its recipes pi
 test('1.33.0 leaves every recipe rolling exactly what it rolled before the bound existed', () => {
   const before = { defaultModifierPolicy: 'bySubject', defaultModifierIds: [] };
   const picks = ['herb', 'med'];
-  // The PRE-1608 reading of the same data: the mark defaulted, it did not bound.
+  // The pre-upgrade reading of the same data: the mark defaulted, it did not bound.
   const preUpgrade = ['herb', 'med'];
   assert.deepEqual(
     rolled(before, picks),
@@ -396,7 +396,7 @@ test('the runner applies 1.33.0 across all three settings and bumps the version'
   const result = await runner.run();
 
   assert.equal(result.aborted, false);
-  assert.equal(store.get('migrationVersion'), '1.36.0');
+  assert.equal(store.get('migrationVersion'), '1.37.0');
   const migrated = store.get('craftingSystems')[0];
   assert.deepEqual(migrated.craftingCheck.defaultModifierIds, ['med']);
   assert.deepEqual(migrated.salvageCraftingCheck.defaultModifierIds, ['alch']);
@@ -411,7 +411,7 @@ test('the runner applies 1.33.0 across all three settings and bumps the version'
 
 test('the runner does not re-run 1.33.0 once the world is at that version', async () => {
   const store = new Map([
-    ['migrationVersion', '1.36.0'],
+    ['migrationVersion', '1.37.0'],
     ['craftingSystems', [system()]],
     ['recipes', [recipe('r-1', ['med'])]],
     ['gatheringConfig', gatheringConfig([])],

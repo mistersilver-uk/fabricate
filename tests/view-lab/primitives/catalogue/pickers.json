@@ -228,6 +228,30 @@
   },
   {
     "spec": "<LinkField>",
+    "cap": "linked, with a host action",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ItemDropZone.svelte",
+    "undrawn": {
+      "Open sheet": "the host action’s accessible name; the drawing draws its glyph alone",
+      "Copy UUID": "the copy action’s accessible name; the drawing draws its glyph alone",
+      "Unlink": "the unlink action’s accessible name; the drawing draws its glyph alone"
+    },
+    "props": {
+      "value": { "uuid": "Actor.kR3nQ8sT1vW2xY4z", "name": "Marn the Quartermaster" },
+      "emptyIcon": "fas fa-user",
+      "copyLabel": "Copy UUID",
+      "unlinkLabel": "Unlink"
+    },
+    "fixture": "LinkFieldActions",
+    "data": {
+      "copy": true,
+      "hostActions": [
+        { "id": "sheet", "label": "Open sheet", "icon": "fas fa-up-right-from-square" }
+      ]
+    }
+  },
+  {
+    "spec": "<LinkField>",
     "cap": "missing",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/ItemDropZone.svelte",
@@ -468,6 +492,79 @@
     }
   },
   {
+    "spec": "<SearchPopover>",
+    "cap": "create row — a query-aware footer",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SearchablePopover.svelte",
+    "fixture": "SearchPopoverCreateRow",
+    "slot": {
+      "width": 300,
+      "height": 260
+    },
+    "note": "The act opens the panel and types a query no entry matches, so the footer offers its create row beneath the list's empty note. A boxed slot, because the panel is portaled to the window; the box is the list form's, and the trigger sits 16px in for the same reason.",
+    "undrawn": {
+      "Choose a component": "the trigger's and the panel's accessible name; the drawing draws no name",
+      "Search components": "the query field's name and placeholder; the drawing shows the field holding a query",
+      "Pick": "the trigger's caption; the drawing draws no trigger",
+      "Anvil": "an option's label; the typed query matches none, so the list draws its empty note",
+      "Beaker": "an option's label; the typed query matches none, so the list draws its empty note",
+      "{matched} of {total}": "the count's template; the drawing shows it filled, “0 of 2”",
+      "New component “{name}”": "the create row's template; the drawing shows it filled with the query"
+    },
+    "data": {
+      "typed": "Cauldron",
+      "template": "New component “{name}”"
+    },
+    "props": {
+      "triggerButton": {
+        "role": "neutral"
+      },
+      "triggerProps": {
+        "style": "margin-left: 16px"
+      },
+      "triggerLabel": "Pick",
+      "ariaLabel": "Choose a component",
+      "panelLabel": "Choose a component",
+      "searchLabel": "Search components",
+      "searchPlaceholder": "Search components",
+      "showFilteredCount": true,
+      "filteredCountTemplate": "{matched} of {total}",
+      "options": [
+        {
+          "id": "anvil",
+          "label": "Anvil",
+          "icon": "fas fa-hammer"
+        },
+        {
+          "id": "beaker",
+          "label": "Beaker",
+          "icon": "fas fa-flask"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<SearchPopover>",
+    "cap": "create row — the footer part alone",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SearchablePopoverFooterOffer.svelte",
+    "fixture": "SearchPopoverFooterOfferRow",
+    "slot": {
+      "width": 300,
+      "height": 60
+    },
+    "note": "The part standing alone, without the panel around it, so its hairline and ghost button are drawn as the panel draws them under the list; the fixture offers it for the typed query and supplies the callbacks a row's plain props cannot carry.",
+    "undrawn": {
+      "New component “{name}”": "the create row's template; the drawing shows it filled with the query"
+    },
+    "data": {
+      "template": "New component “{name}”"
+    },
+    "props": {
+      "query": "Cauldron"
+    }
+  },
+  {
     "spec": "<TintPicker> <Menu>",
     "cap": "popover — shipped",
     "draws": ":scope > div",
@@ -541,6 +638,23 @@
     "props": {
       "value": "rose",
       "ariaLabel": "Activity colour"
+    }
+  },
+  {
+    "spec": "<TintSwatches>",
+    "cap": "colour square — Azure chosen, the button form",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TintSwatches.svelte",
+    "inset": 4,
+    "note": "The button form at rest: one 38px square filled with the chosen tint; its panel is the picker's grid form, which the Lab holds as its own row.",
+    "undrawn": {
+      "Colour": "the button's accessible name with the chosen tint's, Colour, Azure; the drawing names no control",
+      "azure": "the chosen tint's key, which the drawing draws as the square's fill"
+    },
+    "props": {
+      "value": "azure",
+      "ariaLabel": "Colour",
+      "form": "button"
     }
   },
   {

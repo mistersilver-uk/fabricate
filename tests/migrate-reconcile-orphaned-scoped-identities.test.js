@@ -9,6 +9,7 @@ import { reconcileOrphanedScopedIdentities } from '../src/migration/reconcileOrp
 import { membershipKey } from '../src/systems/scopedDefinitions.js';
 import { buildScopedIdentityReconcileNotice } from '../src/systems/scopedIdentityReconcileNotice.js';
 
+import { localized } from './helpers/localizedCopy.js';
 import { parseUuidDouble } from './helpers/manager/parseUuidDouble.js';
 import { detailLine, dispatchMigrationSummary } from './helpers/migrationPassDriver.js';
 
@@ -325,7 +326,7 @@ test('the runner captures the report into the summary, never persists it, and a 
   const summary = await runner.run();
   assert.deepEqual(ids(summary.scopedIdentityReconcileReport.created), ['sys-a/fire']);
   assert.deepEqual(writes, ['essenceScope', 'migrationVersion']);
-  assert.equal(store.get('migrationVersion'), '1.36.0');
+  assert.equal(store.get('migrationVersion'), '1.37.0');
   assert.ok(!JSON.stringify([...store.values()]).includes('_scopedIdentityReconcileReport'));
 
   store.set('migrationVersion', '1.35.0');
@@ -408,10 +409,13 @@ test('the toast counts and the console detail names every entry', () => {
     assert.ok(!notice.message.includes(name), `${name} is not in the toast`);
     assert.ok(notice.detail.includes(name), `${name} is in the detail`);
   }
-  assert.match(notice.message, /2 essence\(s\) look like the same essence/);
-  assert.match(
-    notice.detail,
-    /2 essence\(s\) look like the same essence in more than one system and were kept separate: Twin Iron \(sys-a, sys-b\)\. Review them under World › Essences\./
+  const key = 'FABRICATE.Migration.ScopedIdentityReconcile.EquivalentEssenceCandidates';
+  const keyedNotice = buildScopedIdentityReconcileNotice(fullReport(), localized);
+  assert.ok(keyedNotice.message.includes(localized(key, { count: 2 })));
+  assert.ok(
+    keyedNotice.detail.includes(
+      localized(`${key}Detail`, { count: 2, names: 'Twin Iron (sys-a, sys-b)' })
+    )
   );
 });
 

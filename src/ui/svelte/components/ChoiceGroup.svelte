@@ -2,37 +2,53 @@
 <!--
   The choice group: one requirement inside a set (the data model's `ingredientGroup`), satisfied by
   ANY one of its alternatives. Two or more render 8px apart, with no separator, inside the
-  `Any one of` box, whose member rows draw no convert control; a single alternative renders as a
-  bare `PickerRow allowAny`. It emits a shallow-updated copy via `onChange(nextGroup)` and is
-  dropped entirely via `onRemove()`.
+  `Any one of` box, whose member rows draw no `or…` (a member may offer `and`, which makes it an
+  All-of Alternative); a single alternative renders as a bare `PickerRow allowAny`. It
+  emits a shallow-updated copy via `onChange(nextGroup)` and is dropped entirely via `onRemove()`.
+  The ingredient side is `ChoiceGroupIngredient.svelte`, handed every prop the result side does not
+  read.
 
   The bare row's `or…` and the box's one `Alternative` adder open the same kind menu, one heading
   per side over one subset in one order, and both append an OR alternative for the row's own field
   to name. Their wording is `openspec/specs/ui-entity-editors/spec.md` → "Adding a requirement, and
   adding an alternative".
 
-  `side="result"` draws the result-side form: `group` is one result entry and `offer`
-  its set's `{ kinds, readonlyKinds, catalogue }`. A flat result is a bare row, whose `or…` converts
-  it on a `reward` set; a choice group is the box under `ChoiceGroupAwardHeader`, its rolled members
-  carrying `PickerRowRangeCell`, and a member removed down to one unwraps it (`resultGroupEdits.js`).
+  `offer` is the consume side's `{ kinds, readonlyKinds, catalogue }` (a recipe's ingredients, or
+  a companion's requirements), which `src/ui/presenters/ingredientOffer.js` builds from a system's
+  records, or a result set's on the result side; the group reads no record and no host itself.
+
+  `side="result"` draws the result-side form: `group` is one result entry. A flat result is a bare
+  row, whose `or…` converts it on a `reward` set; a choice group is the box under
+  `ChoiceGroupAwardHeader`, its rolled members carrying `PickerRowRangeCell`, and a member removed
+  down to one unwraps it (`resultGroupEdits.js`). A player-chooses member may offer `and`; an All-of
+  member is `allOfBox`'s, its range in its header, else, mapped or unboxed, a removable chip.
+
+  The mapped form, the published one: a `group` holding `members`, each a `PickerRow` value which
+  may carry a `selectionRange`, beside the optional `chooser`, `awardStrategy`, `awardCount` and
+  `awardCountFormula` (and `selectionFormula` and `withReplacement`, which the header writes). Its
+  rows read and write the values as they are, so a member of any kind round-trips unchanged; a
+  removed member leaves the group a group, and the last one calls `onRemove()`. On the result side
+  it is always the box; on the ingredient side one member is the bare row, and none draws the adder
+  alone, so the first member is added as any other.
+
+  Copy: `anyOneOfHint`, `orHint`, `addAlternativeLabel` and `kindLabels` are the caller's own words,
+  each winning over the localized one where non-empty; every other word localizes through the
+  `APP_LOCALIZER` context, and a mount with none draws the English.
 -->
 <script>
-  // The add-new essence offer reaches a row as its catalogue's `offered` flag. `essenceOptions`
-  // itself stays unfiltered, because `hasEssences` gates the whole essence match type on it.
-  import { visibleEssenceOptions } from '../../model/essenceValidation.js';
-  import { normalizeEssenceIcon } from '../util/essenceIcons.js';
-  import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
+  import Chip from './Chip.svelte';
+  import { ALL_OF_GLYPH, joinAllOfNames } from '../../presenters/allOfJoin.js';
+  import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
-  import {
-    emptyIngredientOption,
-    fromValue,
-    offeredIngredientKinds,
-    subjectName,
-    toValue,
-  } from './pickerRowKinds.js';
+  import ChoiceGroupIngredient from './ChoiceGroupIngredient.svelte';
+  import { allOfPartKinds, fromValue, subjectName, toValue } from './pickerRowKinds.js';
   import { isChoiceGroup, rangeProblems } from '../../../utils/choiceGroupShape.js';
-  import { localizeOr } from '../util/localizeOr.js';
+  import { announceAfterFocusMove } from '../util/announceAfterFocus.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
   import ChoiceGroupAwardHeader from './ChoiceGroupAwardHeader.svelte';
   import PickerRowRangeCell from './PickerRowRangeCell.svelte';
@@ -40,377 +56,445 @@
     chooserOf,
     convertToGroup,
     keepingRange,
+    withAllOfRowAt,
     withAlternative,
     withRange,
     withoutAlternative,
   } from './resultGroupEdits.js';
-  import { resultAmountInvalid, uniqueRowKeys } from './resultRows.js';
+  import { resultAllOfActions } from './resultAllOfActions.js';
+  import {
+    rangeProblemText,
+    resultAmountInvalid,
+    resultPartInvalid,
+    uniqueRowKeys,
+  } from './resultRows.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   let {
     group = {},
-    componentOptions = [],
-    itemTags = [],
-    // A tag row's new-tag footer, `PickerRow`'s `onCreateTag`; `null` draws none.
-    onCreateTag = null,
-    // `{ [tag]: number }` of components carrying each tag exactly; `null` draws no counts.
-    tagComponentCounts = null,
-    currencyUnits = [],
-    // Whether the system's currency feature is enabled. Preset units are seeded even for a
-    // disabled system, so the add-affordances gate on this flag and not on unit presence.
-    currencyEnabled = true,
-    // The system's essences ({ id, name, icon }); non-empty unlocks the essence OR alternative.
-    essenceOptions = [],
-    // WHAT THE `Any one of` PILL'S NOTE SAYS: a Tool's REPAIR set is a different sentence about
+    // The consume side's offer on the ingredient side, a result set's on the result side.
+    offer = { kinds: ['component'], readonlyKinds: [], catalogue: {} },
+    // A tag row's new-tag footer, `PickerRow`'s `onCreate(kind, name)` and `createTemplates`; `null` draws none.
+    onCreate = null,
+    createTemplates = {},
+    // What the `Any one of` pill's note says: a Tool's repair set is a different sentence about
     // the same shape, and this note is the only place the two differ. Empty falls through to the
     // recipe editor's own copy, so every other call site is byte-identical.
     anyOneOfHint = '',
-    // An allow-list intersected with the kinds the ingredient form offers, and the bare row's `or…`
-    // tooltip; `null` and `''` keep what every other caller offers and says.
-    kindsAllowed = null,
-    // The system's library Tools ({ id, name, img }); non-empty or not, it unlocks the `tool` kind.
-    toolOptions = null,
+    // The bare row's `or…` tooltip; empty keeps the ingredient side's.
     orHint = '',
-    // The result-side form: its set's `{ kinds, readonlyKinds, catalogue }`, and whether its rows
-    // are a recipe's rewards, which open their bodies and convert into a choice group.
+    // The box adder's word and accessible name; empty keeps `Alternative`.
+    addAlternativeLabel = '',
+    // The caller's own word per kind, for every row and the adder's menu.
+    kindLabels = {},
+    // The result-side form, and whether its rows are a recipe's rewards, which open their bodies
+    // and convert into a choice group.
     side = 'ingredient',
-    offer = { kinds: ['component'], readonlyKinds: [], catalogue: {} },
     reward = false,
+    // A recipe result's draft-id mint, `() => id`, which its conversion and its added members take;
+    // the mapped form and the ingredient side mint none.
+    mintId = null,
     // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
     optionDetail = null,
+    // A snippet `(index)` drawn last inside each member's own `PickerRow` card, the published form's
+    // `memberDetail` item slot, whose host is the one for that position of the group's members; it
+    // draws on both sides, and absent, nothing is drawn.
+    memberDetail = null,
+    // Unpublished: whether a member row offers `and`, which makes it an All-of Alternative, and
+    // `announce(message)`, which speaks into the editor's polite region.
+    allowAllOf = false,
+    announce = null,
+    // Unpublished: the component that draws an All-of option.
+    allOfBox = null,
+    // Unpublished: a snippet `(entry, update)` drawn right after each row's name field, flat, member
+    // or All-of part, and `hiddenResultOf(entry, update)`, a result's `{ name, hint, onChange }` or
+    // `null`; `update(nextEntry)` replaces that entry. Absent, nothing is drawn.
+    subjectControls = null,
+    hiddenResultOf = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
 
-  // THE CONTROL HALF of the validation row action. A duplicate-alternative, duplicate-requirement
-  // or requirement-overlap issue is about THIS requirement rather than one field inside it, so the
-  // card is the destination and `recipeReadiness.js` addresses it as `ingredient-group-<id>` — the
-  // same literal written on both sides rather than imported, because sharing it would put the
-  // producer in the closure of the four suites that mount this card. The pair is held together
-  // BEHAVIOURALLY instead: `recipe-validation-tab.test.js` reads the address the producer hands
-  // the row action and `recipe-edit-mounted.test.js` resolves it onto this element.
-  //
-  // An un-normalized group carries no id, so it gets no address and the producer emits a
-  // route-only issue; `undefined` removes the attribute rather than writing a matchable empty.
-  const validationTarget = $derived(group?.id ? `ingredient-group-${group.id}` : undefined);
+  // The mapped form's members are row values already; the recipe forms map their records.
+  const mapped = $derived(Array.isArray(group?.members));
+  const listKey = $derived(mapped ? 'members' : 'alternatives');
+  const valueOf = (entry) => (mapped ? entry : toValue(entry));
+  const written = (entry, value) => keepingRange(entry, mapped ? value : fromValue(entry, value));
+  const blankOf = (kind) => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
+  const withEntries = (entries) => ({ ...group, [listKey]: entries });
 
-  const options = $derived(Array.isArray(group?.options) ? group.options : []);
-  const hasAlternatives = $derived(options.length >= 2);
+  const { kinds, readonlyKinds, catalogue } = $derived(offer);
+  const partKinds = $derived(allOfPartKinds(kinds));
+  const allOfBoxed = $derived(Boolean(allOfBox) && !mapped);
 
-  // What every row of this requirement may offer and name: the kinds the kind menu offers, the
-  // currency read-only face once its feature is off, and one catalogue per kind.
-  const kinds = $derived(
-    [
-      ...offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled }),
-      ...(toolOptions ? ['tool'] : []),
-    ].filter((kind) => !kindsAllowed || kindsAllowed.includes(kind))
-  );
-  const readonlyKinds = $derived(currencyEnabled ? [] : ['currency']);
-  const catalogue = $derived.by(() => {
-    const offered = new Set(visibleEssenceOptions(essenceOptions).map((essence) => essence.id));
-    return {
-      component: (componentOptions || []).map((item) => ({
-        id: item.id,
-        label: item.name,
-        img: item.img,
-        icon: 'fas fa-cube',
-      })),
-      tags: (itemTags || []).map((tag) => ({
-        id: tag,
-        label: tag,
-        icon: 'fas fa-tag',
-        ...(tagComponentCounts && {
-          count: Object.hasOwn(tagComponentCounts, tag) ? tagComponentCounts[tag] : 0,
-        }),
-      })),
-      essence: (essenceOptions || []).map((essence) => ({
-        id: essence.id,
-        label: essence.name,
-        icon: normalizeEssenceIcon(essence.icon || 'fas fa-flask-vial'),
-        offered: offered.has(essence.id),
-      })),
-      tool: (toolOptions || []).map((tool) => ({
-        id: tool.id,
-        label: tool.name,
-        img: tool.img,
-        icon: 'fas fa-screwdriver-wrench',
-        offered: tool.offered !== false,
-      })),
-      currency: (currencyUnits || []).map((unit) => ({
-        id: unit.id,
-        label: currencyUnitLabel(currencyUnits, unit.id),
-        icon: currencyUnitIcon(currencyUnits, unit.id),
-        unit: unit.abbreviation || '',
-      })),
-    };
-  });
-
-  // The kind menu's one heading per side, shared by the bare row's `or…` and the box's adder.
+  // The result side's kind menu heading, shared by the bare row's `or…` and the box's adder.
   const menuHeading = $derived(
-    side === 'result'
-      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
-      : localizeOr('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')
+    localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
   );
 
-  function updateOption(index, nextOption) {
-    onChange({
-      ...group,
-      options: options.map((option, i) => (i === index ? nextOption : option)),
-    });
-  }
+  // The ingredient side's and the award header's edits, each handed on whole.
+  const changeIngredient = (next) => onChange(next);
+  const removeIngredient = () => onRemove();
+  const changeSettings = (next) => onChange(next);
 
-  // Removing the LAST alternative drops the whole requirement.
-  function removeOption(index) {
-    if (options.length <= 1) {
-      onRemove();
-      return;
-    }
-    onChange({ ...group, options: options.filter((_, i) => i !== index) });
-  }
-
-  // Choosing a kind appends an alternative carrying its kind and no value, and focus moves to its
-  // name field once the caller hands that entry back; a removed member's moves to the member taking
-  // its place, else the one before. The next group that does not hold the entry disarms the focus,
-  // so a refused write never moves it.
+  // Choosing a kind appends a member carrying its kind and no value, and focus moves to its name
+  // field once the caller hands that entry back; a removed member's moves to the member taking
+  // its place, else the one before. `part` addresses a row inside the All-of at `at`, and
+  // `message` is said once focus has moved. The next group that does not hold the request disarms
+  // it, so a refused write never moves focus.
   let root = $state(null);
   const pendingFocus = createPendingFocus();
   const NAME_FIELD = '[data-recipe-option-search], [data-recipe-add-tag]';
   const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled])';
-  const focusOn = (at, entry, selector = NAME_FIELD) => pendingFocus.arm({ at, entry, selector });
+  const OPTION_NODES = ':scope > .manager-recipe-result-group-members > [data-recipe-option]';
+  const focusOn = (request) => pendingFocus.arm({ selector: NAME_FIELD, ...request });
 
-  // Whether `entries[at]` is `entry`: the same id where it carries one (a result member), else the
-  // same unnamed subject (an id-less ingredient option).
-  function holds(entries, at, entry) {
+  // Whether `entries` holds the request: an All-of with a row at `part`, else `entry` at `at`, by
+  // its id where it carries one (a recipe member), else by its subject (a mapped member).
+  function holds(entries, { at, part, entry }) {
     const arrived = entries[at];
     if (!arrived) return false;
-    if (entry.id) return arrived.id === entry.id;
-    const [now, then] = [toValue(arrived), toValue(entry)];
+    if (part != null) return isAllOfOption(arrived) && arrived.allOf.length > part;
+    if (!mapped && entry.id) return arrived.id === entry.id;
+    const [now, then] = [valueOf(arrived), valueOf(entry)];
     return now.kind === then.kind && now.id === then.id && String(now.tags) === String(then.tags);
   }
 
-  function selectKind(type) {
-    const option = emptyIngredientOption(type);
-    focusOn(options.length, option);
-    onChange({ ...group, options: [...options, option] });
-  }
-
-  const members = $derived(isChoiceGroup(group) ? group.alternatives : []);
-  const memberKeys = $derived(uniqueRowKeys(members));
+  // The result side's box: a recipe's choice group, or any mapped group.
+  const boxed = $derived(mapped || isChoiceGroup(group));
+  const members = $derived(boxed ? group[listKey] : []);
+  // A recipe's alternatives key by their own minted id, a repeat taking a suffix. A mapped member's
+  // `id` names its subject, which its own edits set and clear, so mapped rows key by a held list
+  // instead: one key per position, kept in step with the group's own append and remove, so a row
+  // survives its own edit and a sibling's removal. A caller handing back a list of another length
+  // keeps the leading keys and mints for the rest.
+  let heldKeys = [];
+  let nextKey = 0;
+  let pendingKeys = null;
+  const mintKey = () => `member-${nextKey++}`;
+  const memberKeys = $derived.by(() => {
+    if (!mapped) return uniqueRowKeys(members);
+    const count = members.length;
+    if (heldKeys.length !== count) {
+      const arrived = pendingKeys?.length === count ? pendingKeys : heldKeys;
+      heldKeys = Array.from({ length: count }, (_, i) => arrived[i] ?? mintKey());
+    }
+    pendingKeys = null;
+    return heldKeys;
+  });
 
   // Runs once per group the caller hands back.
   $effect(() => {
-    const entries = side === 'result' ? members : options;
-    pendingFocus.settle(
-      ({ at, entry }) => holds(entries, at, entry),
-      ({ at, selector }) => {
-        const row = root?.querySelectorAll('[data-recipe-option]')[at];
-        row?.querySelector(selector)?.focus();
-      }
-    );
+    const entries = members;
+    pendingFocus.settle((request) => holds(entries, request), moveFocus);
   });
+
+  function moveFocus({ at, part, selector, message }) {
+    announceAfterFocusMove(
+      () => {
+        const option = root?.querySelectorAll(OPTION_NODES)[at];
+        const row =
+          part == null ? option : option?.querySelectorAll('[data-recipe-all-of-part]')[part];
+        const control = row?.querySelector(selector);
+        control?.focus();
+        return control && control.ownerDocument.activeElement === control ? control : null;
+      },
+      (focused) => focused && message && announce?.(message)
+    );
+  }
 
   const rolled = $derived(chooserOf(group) === 'rolled');
   // The ladder's problems as of the last committed bound: a bound being typed keeps the ones
   // stated before it, so a half-typed number does not flash an overlap.
   let held = $state(null);
   const problems = $derived(held ?? (rolled ? rangeProblems(members) : []));
-  // An alternative is named as its row names itself: its subject, else its kind's word.
-  const nameOf = (entry) => subjectName(toValue(entry), offer.catalogue, localizeOr);
+  // An alternative is named as its row names itself: its subject, else its kind's word, and an
+  // All-of, never read through `toValue`, as its rows' names joined in `form`, a tag row by its tags.
+  const nameOf = (entry, form = 'visible') =>
+    isAllOfOption(entry)
+      ? joinAllOfNames(entry.allOf.map(partName), localizeOr, form)
+      : subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
+  const partName = (row) => valueOf(row).tags?.join(', ') || nameOf(row);
 
-  const RANGE_PROBLEMS = {
-    fraction: [
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeFraction',
-      'Its range must run between whole numbers.',
-    ],
-    inverted: [
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeInverted',
-      'Its lowest roll is above its highest.',
-    ],
-  };
+  const problemText = (problem) =>
+    rangeProblemText(problem, localizeOr, (index) => nameOf(members[index]));
 
-  function problemText(problem) {
-    const [key, fallback] = RANGE_PROBLEMS[problem?.code] ?? [];
-    if (key) return localizeOr(key, fallback);
-    if (problem?.code !== 'overlap') return '';
-    return localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeOverlap',
-      'Its range overlaps the range of {name}.',
-      { name: nameOf(members[problem.with]) }
-    );
-  }
-
-  // The bare row's `or…` keeps the row's id as the group's, so this instance and its pending
-  // focus survive the conversion.
+  // The bare row's `or…` keeps its id as the group's, so this instance and its focus survive.
   function convert(kind) {
-    const next = convertToGroup(group, kind);
-    focusOn(1, next.alternatives[1]);
+    const next = convertToGroup(group, kind, mintId(), mintId());
+    focusOn({ at: 1, entry: next.alternatives[1] });
     onChange(next);
   }
 
-  function addMember(kind) {
-    const next = withAlternative(group, kind);
-    focusOn(members.length, next.alternatives[members.length]);
-    onChange(next);
+  // The box with a blank member of `kind` appended, focus armed on its name field.
+  function withMemberOf(kind) {
+    const next = mapped
+      ? withEntries([...members, blankOf(kind)])
+      : withAlternative(group, kind, mintId());
+    if (mapped) pendingKeys = [...memberKeys, mintKey()];
+    focusOn({ at: members.length, entry: next[listKey][members.length] });
+    return next;
+  }
+
+  // The box adder's kind.
+  function addAlternative(kind) {
+    onChange(withMemberOf(kind));
   }
 
   function updateMember(index, next) {
-    onChange({ ...group, alternatives: members.map((m, i) => (i === index ? next : m)) });
+    onChange(withEntries(members.map((m, i) => (i === index ? next : m))));
   }
 
-  // One left unwraps, and the card moves focus to the survivor; none left drops the group.
+  // A result row's own edit: a member's, kept in the box with its range, or the bare row's.
+  function changeResult(index, entry, value) {
+    if (index < 0) onChange(fromValue(entry, value));
+    else onChange(withEntries(members.map((m, i) => (i === index ? written(entry, value) : m))));
+  }
+
+  // A recipe group of one left unwraps and a mapped one stays a group; focus moves to the member in
+  // the removed one's place, else the one before; none left, or the bare row's remove, drops it.
   function removeMember(index) {
-    const next = withoutAlternative(group, index);
-    if (isChoiceGroup(next)) {
-      const at = Math.min(index, next.alternatives.length - 1);
-      focusOn(at, next.alternatives[at], FIRST_CONTROL);
+    if (index < 0) {
+      onRemove();
+      return;
+    }
+    const rest = members.filter((_, i) => i !== index);
+    if (mapped) pendingKeys = memberKeys.filter((_, i) => i !== index);
+    const next = mapped ? rest.length > 0 && withEntries(rest) : withoutAlternative(group, index);
+    const kept = next && next[listKey];
+    if (Array.isArray(kept)) {
+      const at = Math.min(index, kept.length - 1);
+      focusOn({ at, entry: kept[at], selector: FIRST_CONTROL });
     }
     if (next) onChange(next);
     else onRemove();
   }
+
+  const allOf = resultAllOfActions({
+    group: () => group,
+    mintId: () => mintId(),
+    translate: localizeOr,
+    nameOf,
+    first: FIRST_CONTROL,
+  });
+  // An All-of edit's next group, its focus request armed.
+  const armed = ({ next, focus }) => (focusOn(focus), next);
+
+  function convertMember(index, kind) {
+    onChange(armed(allOf.convert(index, kind)));
+  }
+
+  function appendRow(index, kind) {
+    onChange(armed(allOf.append(index, kind)));
+  }
+
+  function changeRow(index, rowIndex, part, value) {
+    onChange(withAllOfRowAt(group, index, rowIndex, fromValue(part, value)));
+  }
+
+  function removeRow(index, rowIndex) {
+    onChange(armed(allOf.removeRow(index, rowIndex)));
+  }
+
+  function ungroupMember(index) {
+    onChange(armed(allOf.ungroup(index)));
+  }
 </script>
 
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). -->
+<!-- A rolled member's range cell, named by its spoken name. -->
+{#snippet rangeCell(entry, index)}
+  <PickerRowRangeCell
+    range={entry?.selectionRange}
+    name={nameOf(entry, 'spoken')}
+    problem={problemText(problems[index])}
+    onChange={(range) => {
+      held ??= problems;
+      updateMember(index, withRange(entry, range));
+    }}
+    onCommit={() => (held = null)}
+  />
+{/snippet}
+
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); an All-of
+     member is the caller's box, or the chip, keeping its range cell either way. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
-  {#snippet rangeTrailing()}
-    <PickerRowRangeCell
-      range={entry?.selectionRange}
-      name={nameOf(entry)}
-      problem={problemText(problems[index])}
-      onChange={(range) => {
-        held ??= problems;
-        updateMember(index, withRange(entry, range));
-      }}
-      onCommit={() => (held = null)}
+  {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
+  {#snippet subject(update)}{@render subjectControls(entry, update)}{/snippet}
+  {#snippet memberHost()}{#key index}<div class="manager-recipe-member-detail">
+        {@render memberDetail(index)}
+      </div>{/key}{/snippet}
+  {#if isAllOfOption(entry) && allOfBoxed}
+    {@render resultAllOf(entry, index, rangeTrailing)}
+  {:else if isAllOfOption(entry)}
+    <div class="manager-recipe-all-of-member" data-recipe-option data-recipe-result-member>
+      {@render allOfRow(entry, index)}
+      {#if rolled}{@render rangeTrailing()}{/if}
+    </div>
+  {:else}
+    <PickerRow
+      value={valueOf(entry)}
+      {kinds}
+      {catalogue}
+      {readonlyKinds}
+      {kindLabels}
+      rollable
+      {reward}
+      clearable={false}
+      removeHook={member ? 'result-alternative' : 'result-item'}
+      invalid={resultAmountInvalid(entry, localizeOr)}
+      class={reward ? 'is-result is-reward' : 'is-result'}
+      data-recipe-result-member={member ? '' : undefined}
+      data-recipe-result-item={member ? undefined : ''}
+      allowAny={reward && !member}
+      allowAllOf={member && allowAllOf && !mapped && !rolled}
+      {menuHeading}
+      menuHint={localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
+        'Offer another reward in place of this one.'
+      )}
+      trailing={member && rolled ? rangeTrailing : null}
+      detail={member && memberDetail ? memberHost : null}
+      subjectControls={subjectControls ? subject : null}
+      subjectUpdate={(next) => changeResult(index, next, valueOf(next))}
+      hiddenOf={hiddenResultOf ? (update) => hiddenResultOf(entry, update) : null}
+      onSelect={(kind) => (member ? convertMember(index, kind) : convert(kind))}
+      onChange={(value) => changeResult(index, entry, value)}
+      onRemove={() => removeMember(index)}
+    />
+  {/if}
+{/snippet}
+
+<!-- An All-of member drawn by the caller's box: its rows offer neither convert control, and a
+     rolled group's range cell sits in its header. -->
+{#snippet resultAllOf(entry, index, range)}
+  {#snippet row(part, rowIndex, empty, captionId)}
+    {#snippet partSubject(update)}{@render subjectControls(part, update)}{/snippet}
+    <PickerRow
+      subjectControls={subjectControls ? partSubject : null}
+      subjectUpdate={(next) => changeRow(index, rowIndex, next, valueOf(next))}
+      hiddenOf={hiddenResultOf ? (update) => hiddenResultOf(part, update) : null}
+      value={valueOf(part)}
+      kinds={partKinds}
+      {catalogue}
+      {readonlyKinds}
+      {kindLabels}
+      rollable
+      {reward}
+      clearable={false}
+      removeHook="result-alternative"
+      invalid={resultPartInvalid(part, localizeOr, empty, captionId)}
+      class={reward ? 'is-result is-reward' : 'is-result'}
+      onChange={(value) => changeRow(index, rowIndex, part, value)}
+      onRemove={() => removeRow(index, rowIndex)}
     />
   {/snippet}
-  <PickerRow
-    value={toValue(entry)}
-    kinds={offer.kinds}
-    catalogue={offer.catalogue}
-    readonlyKinds={offer.readonlyKinds}
-    rollable
-    {reward}
-    clearable={false}
-    removeHook={member ? 'result-alternative' : 'result-item'}
-    invalid={resultAmountInvalid(entry, localizeOr)}
-    class={reward ? 'is-result is-reward' : 'is-result'}
-    data-recipe-result-member={member ? '' : undefined}
-    data-recipe-result-item={member ? undefined : ''}
-    allowAny={reward && !member}
-    {menuHeading}
-    menuHint={localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
-      'Offer another reward in place of this one.'
+  {@const AllOfBox = allOfBox}
+  {@const n = index + 1}
+  <AllOfBox
+    parts={entry.allOf}
+    position={n}
+    side="result"
+    validationTarget={group?.id ? `result-choice-${group.id}-option-${n}` : undefined}
+    label={localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultGroupLabel',
+      'Option {n}: all of {count} results',
+      { n, count: entry.allOf.length }
     )}
-    trailing={member && rolled ? rangeTrailing : null}
-    onSelect={convert}
-    onChange={(value) =>
-      member
-        ? updateMember(index, keepingRange(entry, fromValue(entry, value)))
-        : onChange(fromValue(entry, value))}
-    onRemove={() => (member ? removeMember(index) : onRemove())}
+    hint={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.ResultHint', 'awarded together')}
+    kinds={allowAllOf ? partKinds : []}
+    adderLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.ResultAdder', 'Result')}
+    adderName={localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultAdderNamed',
+      'Add a result to option {n}',
+      { n }
+    )}
+    adderHeading={localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultAdderHeading',
+      'Awarded together'
+    )}
+    {row}
+    headerTrailing={rolled ? range : null}
+    onAppend={(kind) => appendRow(index, kind)}
+    onUngroup={() => ungroupMember(index)}
+    onRemove={() => removeMember(index)}
   />
 {/snippet}
 
 <!-- The box's one adder, over the kind menu the bare row's `or…` opens. -->
-{#snippet alternativeAdder(adderKinds, onAdd)}
+{#snippet alternativeAdder()}
   <div class="manager-recipe-requirement-adds">
     <KindAdder
-      kinds={adderKinds}
-      label={localizeOr('FABRICATE.Admin.Manager.Recipe.AlternativeAdder', 'Alternative')}
-      ariaLabel={localizeOr(
-        'FABRICATE.Admin.Manager.Recipe.AddAnAlternative',
-        'Add an alternative'
-      )}
+      {kinds}
+      label={addAlternativeLabel ||
+        localizeOr('FABRICATE.Admin.Manager.Recipe.AlternativeAdder', 'Alternative')}
+      ariaLabel={addAlternativeLabel ||
+        localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')}
+      {kindLabels}
       heading={menuHeading}
       hook="alternative"
       triggerHook="alternative"
       menuClass="manager-recipe-or-menu"
       size="28"
-      {onAdd}
+      onAdd={addAlternative}
     />
   </div>
 {/snippet}
 
-{#if side === 'result' && !isChoiceGroup(group)}
+<!-- The read-only row of an All-of member without the box, removable and nothing else. -->
+{#snippet allOfRow(entry, index)}
+  {@const name = nameOf(entry)}
+  <Chip
+    tone="neutral"
+    density="row"
+    icon={ALL_OF_GLYPH}
+    truncate
+    title={name}
+    removable
+    removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
+      name,
+    })}
+    onRemove={() => removeMember(index)}
+    data-recipe-all-of-row
+  >
+    {name}
+  </Chip>
+{/snippet}
+
+{#if side === 'result' && !boxed}
   {@render resultRow(group, -1)}
 {:else if side === 'result'}
   <div
     bind:this={root}
-    class="manager-recipe-ingredient-requirement has-alternatives is-result-group"
+    class="fabricate-choice-group manager-recipe-ingredient-requirement has-alternatives is-result-group"
     data-recipe-result-group={group.id || ''}
   >
-    <ChoiceGroupAwardHeader {group} {onChange} />
+    <ChoiceGroupAwardHeader {group} onChange={changeSettings} />
     <div class="manager-recipe-ingredient-requirement-options manager-recipe-result-group-members">
       {#each members as entry, index (memberKeys[index])}
         {@render resultRow(entry, index)}
       {/each}
     </div>
-    {@render alternativeAdder(offer.kinds, addMember)}
+    {@render alternativeAdder()}
   </div>
 {:else}
-  <div
-    bind:this={root}
-    class="manager-recipe-ingredient-requirement"
-    class:has-alternatives={hasAlternatives}
-    data-recipe-group
-    data-recipe-group-id={group?.id || ''}
-    data-validation-target={validationTarget}
-    tabindex="-1"
-    data-keyboard-focus="true"
-  >
-    {#if hasAlternatives}
-      <!-- ANY ONE OF box: an accent-bordered container with a header pill and hint. -->
-      <div class="manager-recipe-any-one-of-head">
-        <span class="manager-recipe-any-one-of-pill" data-recipe-any-one-of>
-          <i class="fas fa-code-branch" aria-hidden="true"></i>
-          <span>{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span>
-        </span>
-        <span class="manager-recipe-any-one-of-hint manager-muted"
-          >{anyOneOfHint ||
-            localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.AnyOneOfHint',
-              'crafter picks a component or a tagged item'
-            )}</span
-        >
-      </div>
-      <div class="manager-recipe-ingredient-requirement-options">
-        {#each options as option, index (index)}
-          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          <PickerRow
-            detail={optionDetail ? detailOf : null}
-            value={toValue(option)}
-            {kinds}
-            {catalogue}
-            {readonlyKinds}
-            {onCreateTag}
-            onChange={(value) => updateOption(index, fromValue(option, value))}
-            onRemove={() => removeOption(index)}
-          />
-        {/each}
-      </div>
-      {@render alternativeAdder(kinds, selectKind)}
-    {:else}
-      <!-- Bare requirement: a single row with the "or…" menu inline at its right end. -->
-      <div class="manager-recipe-ingredient-requirement-options">
-        {#each options as option, index (index)}
-          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          <PickerRow
-            detail={optionDetail ? detailOf : null}
-            value={toValue(option)}
-            {kinds}
-            {catalogue}
-            {readonlyKinds}
-            {onCreateTag}
-            allowAny
-            {menuHeading}
-            menuHint={orHint}
-            onSelect={selectKind}
-            onChange={(value) => updateOption(index, fromValue(option, value))}
-            onRemove={() => removeOption(index)}
-          />
-        {/each}
-      </div>
-    {/if}
-  </div>
+  <ChoiceGroupIngredient
+    {group}
+    {offer}
+    {onCreate}
+    {createTemplates}
+    {anyOneOfHint}
+    {orHint}
+    {addAlternativeLabel}
+    {kindLabels}
+    {optionDetail}
+    {memberDetail}
+    {allowAllOf}
+    {announce}
+    {allOfBox}
+    {subjectControls}
+    onChange={changeIngredient}
+    onRemove={removeIngredient}
+  />
 {/if}

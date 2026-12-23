@@ -579,7 +579,7 @@ export const CASES = Object.freeze([
       { selector: '[data-world-tool-entry-tab="breakage"]' },
       { selector: '[data-tool-repair-requirements]', scroll: true },
       { selector: '[data-tool-repair-requirements] [data-recipe-add="ingredient"]' },
-      { selector: '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]' },
+      { selector: '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]' },
       { selector: '[data-tool-repair-requirements] [data-recipe-add="ingredient"]', scroll: true },
     ],
     expectView: 'world-tool-entry',

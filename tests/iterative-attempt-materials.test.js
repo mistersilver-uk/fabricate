@@ -264,3 +264,38 @@ describe('materialIngredientSet', () => {
     assert.equal(open.success, true, 'an Item with no uuid is never excluded by another');
   });
 });
+
+describe('the purse an attempt’s materials share', () => {
+  it('reads a material not covered when a joint coin shortfall lands on an earlier material', async () => {
+    const { resolveAttemptMaterials } =
+      await import('../src/systems/iterative/attemptMaterialEffects.js');
+    const silverOf = (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0);
+    const port = {
+      materials: {
+        currencySeams: () => ({ getCurrencyConfig: () => ({ units: [{ id: 'sp' }] }) }),
+        select: (_sources, set, _recipe, _actor, _resolve, optionOverrides) =>
+          set.resolveIngredientSelection([], null, {
+            affordCurrency: (match) => match.amount <= 10,
+            affordSpendsTogether: (spends) => silverOf(spends) <= 10,
+            optionOverrides,
+          }),
+      },
+      recipes: { system: () => ({ requirements: { currency: { enabled: true } } }) },
+    };
+    const purse = { id: 'purse', options: [currency('six', 6), currency('eight', 8)] };
+    const toll = { id: 'toll', options: [currency('toll-six', 6)] };
+
+    const resolved = await resolveAttemptMaterials(port, {
+      action: actionWith(purse, toll),
+      materialChoices: [],
+      componentSourceActors: [],
+      actor: {},
+      recipe: {},
+      prepared: { executionRecipe: {}, resolveComponent: () => null },
+      tools: [],
+    });
+
+    assert.equal(resolved.refusal?.reason, ITERATIVE_MATERIAL_REFUSALS.short);
+    assert.equal(resolved.refusal.detail.materialId, toll.id);
+  });
+});

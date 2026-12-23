@@ -589,14 +589,19 @@ function makeTollManager() {
 }
 
 
-function tollDescriptions(manager, craftingActor, sourceActors) {
+function tollRows(manager, craftingActor, sourceActors) {
   const aggregate = aggregateShoppingList(
     [{ recipeId: 'r-toll', quantity: 1 }],
     manager,
     sourceActors,
     { craftingActor }
   );
-  return aggregate.ingredients.map((ingredient) => ingredient.description);
+  return aggregate.ingredients.map((entry) => [
+    entry.isCurrency,
+    entry.totalNeed,
+    entry.missing,
+    entry.description.includes(String(entry.totalNeed)),
+  ]);
 }
 
 describe('aggregateShoppingList currency affordability', () => {
@@ -605,8 +610,8 @@ describe('aggregateShoppingList currency affordability', () => {
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
 
     assert.deepEqual(
-      tollDescriptions(manager, rich, [{ id: 'bag', items: [] }, rich]),
-      ['100 gp'],
+      tollRows(manager, rich, [{ id: 'bag', items: [] }, rich]),
+      [[true, 100, 0, true]],
       'the coin settles the group, so nothing has to be bought'
     );
   });
@@ -616,8 +621,8 @@ describe('aggregateShoppingList currency affordability', () => {
     const poor = makePurseActor({ id: 'poor', gp: 3 });
 
     assert.deepEqual(
-      tollDescriptions(manager, poor, [{ id: 'bag', items: [] }, poor]),
-      ['2x specific item'],
+      tollRows(manager, poor, [{ id: 'bag', items: [] }, poor]),
+      [[false, 2, 2, true]],
       'with no coin and no plank the player is told to buy planks'
     );
   });
@@ -628,7 +633,7 @@ describe('aggregateShoppingList currency affordability', () => {
     const manager = makeTollManager();
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
 
-    assert.deepEqual(tollDescriptions(manager, null, [rich]), ['2x specific item']);
+    assert.deepEqual(tollRows(manager, null, [rich]), [[false, 2, 2, true]]);
   });
 
   it('forwards the crafting actor down the evaluateCraftability fallback too', () => {
@@ -642,16 +647,8 @@ describe('aggregateShoppingList currency affordability', () => {
         manager.evaluateCraftability(actors, recipe, options),
     };
 
-    const aggregate = aggregateShoppingList(
-      [{ recipeId: 'r-toll', quantity: 1 }],
-      legacy,
-      [{ id: 'bag', items: [] }, rich],
-      { craftingActor: rich }
-    );
-    assert.deepEqual(
-      aggregate.ingredients.map((ingredient) => ingredient.description),
-      ['100 gp']
-    );
+    const rows = tollRows(legacy, rich, [{ id: 'bag', items: [] }, rich]);
+    assert.deepEqual(rows, [[true, 100, 0, true]]);
   });
 });
 

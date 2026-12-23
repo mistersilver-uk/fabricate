@@ -874,7 +874,7 @@ Capabilities:
   The two carrier numbers are counts of DISTINCT carriers, so neither exceeds what the cascade will touch.
   A carrier number of zero is omitted rather than stated as zero; the essence count always renders, because the impact statement is what the armed confirmation is paired with and a card stating nothing has lost that pairing.
 - The set delete uses the two-step armed confirmation rather than a modal dialog.
-  This is a deliberate exception to the reserved-for-bulk-actions dialog rule, taken on an explicit maintainer decision, and it is paired with the impact statement above.
+  This is a deliberate exception to the reserved-for-bulk-actions dialog rule, and it is paired with the impact statement above.
 - Manager source-state language is `linked`, `missing`, `stale`, and `none`; stale source evidence must remain readable until the GM clears or repairs it.
 - A disabled essence is withheld from every ADD-NEW offer list and from nothing else.
   Wherever it is already referenced — a component quantity, a recipe ingredient option — it stays rendered, marked, and clearable, because the surface that authored a value must remain the surface that can remove it.

@@ -5,6 +5,20 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { IMPLIED_MODULES } from '../helpers/impliedComponentModules.js';
+import {
+  arraysOf,
+  arraysOfFile,
+  importedArraysOf,
+  compilesTree,
+  factoryBodiesIn,
+  literalsIn,
+  pathsOfBody,
+  SCOPE_HELPER,
+  scopedSharedPaths,
+  spreadPathsOf,
+  truncatedRostersIn,
+} from '../helpers/mountedRosterReader.js';
 import { stripComments } from '../helpers/sourceScan.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +40,8 @@ const SHARED_PRIMITIVES = [
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
   // The manager's one chip. This is the sharpest case yet.
   'src/ui/svelte/components/Chip.svelte',
+  // The world date chip: the Downtime preview's board and the player journal both draw it.
+  'src/ui/svelte/components/WorldClockChip.svelte',
   // The manager's one multi-select toolbar and one bulk-edit chrome.
   'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',
@@ -175,6 +191,9 @@ const SHARED_PRIMITIVES = [
   // The routed ladder: crafting's routed tiers and salvage's routed body draw it, and
   // the recipe-item preview carries that salvage body into the manager tree.
   'src/ui/svelte/components/OutcomeLadder.svelte',
+  // The openable row identity: the crafting detail's rows and the ladder's yield draw it, and the
+  // ladder is the salvage body's too.
+  'src/ui/svelte/components/DetailsButton.svelte',
   // The dense row: the yield scale, the recipe list and the Journal draw it.
   'src/ui/svelte/components/ListRow.svelte',
   // The single-choice candidates: the crafting stack picker and the Journal's action
@@ -206,6 +225,12 @@ const ADJUDICATED_NON_MEMBERS = Object.freeze([
   // `Chip`'s root frame: the mounted harness compiles it beside `Chip`, so no suite
   // names it and none can hang on its absence.
   'src/ui/svelte/components/ChipFrame.svelte',
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte', // compiled beside its panel
+  'src/ui/svelte/components/SelectOptionLevel.svelte', // compiled beside its select
+  'src/ui/svelte/components/DataTableProgress.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableIdentity.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableActions.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableStatus.svelte', // compiled beside its table
 ]);
 
 test('a component adjudicated OUT of the shared set is really out of it, and really exists', () => {
@@ -228,51 +253,18 @@ const SVELTE_IMPORT = /import\s+\w+\s+from\s+'([^']+\.svelte)'/g;
 // A suite declares its temp tree in a `writeCompiledSvelte(…)` argument or a `compiledModules`
 // array, roster name or shorthand. A spread is followed one level into the file declaring it, and
 // a call on a roster (`NAME.filter(…)`) is not read. Each `compiledModules` key is its own roster.
+// A `compiledExtras` key adds the scope helper's shared tier and the harness's `componentPath`.
 const WRITE_COMPILED = /writeCompiledSvelte\(\s*([^)]*?)\s*\)/g;
-const COMPILED_MODULES = /compiledModules\s*:\s*\[([\s\S]*?)\]/g;
-const COMPILED_MODULES_NAME = /compiledModules\s*:\s*([A-Za-z_$][\w$]*)\s*(?=[,}]|$)/gm;
-const COMPILED_MODULES_SHORTHAND = /[{,]\s*compiledModules\s*(?=[,}]|$)/gm;
-const SPREAD = /\.\.\.(\w+)/g;
-const LOCAL_ARRAY = /const\s+(\w+)\s*=\s*\[([^\]]*)\]/g;
-const EXPORTED_ROSTER = /export\s+const\s+(\w+)\s*=\s*Object\.freeze\(\[([^\]]*)\]/g;
-const NAMED_IMPORT = /import\s*\{([^}]*)\}\s*from\s*'(\.[^']+)'/g;
+const COMPILED_MODULES = /compiled(Modules|Extras)\s*:\s*\[([\s\S]*?)\]/g;
+const COMPILED_MODULES_NAME = /compiled(Modules|Extras)\s*:\s*([A-Za-z_$][\w$]*)\s*(?=[,}]|$)/gm;
+const COMPILED_MODULES_SHORTHAND = /[{,]\s*compiled(Modules|Extras)\s*(?=[,}]|$)/gm;
 // A template-literal compile inside a loop: writeCompiledSvelte(`prefix/${part}.svelte`).
 const TEMPLATE_COMPILE = /^`([^`$]*)\$\{(\w+)\}([^`]*)`$/;
 // The SAME compile loop with no template at all.
 const BARE_LOOP_COMPILE = /^(\w+)$/;
-// Deliberately path-SHAPED rather than `'([^']+)'`. These lists are heavily commented and the
-// comments contain apostrophes ("the manager's ONE chip"), which desynchronise naive quote
-// pairing and make it read prose as module paths. Requiring no whitespace inside the quotes
-// means a stray apostrophe pair can never match, because the text between two of them always
-// spans words.
-const QUOTED = /'([\w./@-]+)'/g;
-
-const literalsIn = (body) => [...body.matchAll(QUOTED)].map(([, value]) => value);
-
-// A bare identifier element of a roster body: alone between `[`, `,` or a line start and `,` or the
-// body's end, so `...NAME`, `NAME(…)` and `NAME.x` are not elements.
-const BARE_ELEMENT = /(?:^|[,[])\s*([A-Za-z_$][\w$]*)\s*(?=,|$)/g;
-const withoutComments = (text) =>
-  text.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '');
-
-/** The path each bare identifier in a body names, when `text` binds it once to a path literal. */
-function constPathsIn(body, text) {
-  const paths = [];
-  for (const [, name] of withoutComments(body).matchAll(BARE_ELEMENT)) {
-    const declaration = new RegExp(
-      String.raw`const\s+${name.replaceAll('$', String.raw`\$`)}\s*=\s*(?:'([\w./@-]+)'\s*;)?`,
-      'g'
-    );
-    const declared = [...text.matchAll(declaration)];
-    if (declared.length === 1 && declared[0][1]) paths.push(declared[0][1]);
-  }
-  return paths;
-}
-
-const pathsOfBody = (body, text) => [...literalsIn(body), ...constPathsIn(body, text)];
 
 /**
- * One roster per `compiledModules` occurrence, tagged with the line of its key, plus one hand-rolled
+ * One roster per `compiledModules` or `compiledExtras` occurrence, tagged with the line of its key, plus one hand-rolled
  * roster holding every `writeCompiledSvelte(` region, because a hand-rolled suite builds one tree.
  */
 function rostersOf(suite, suitePath) {
@@ -309,16 +301,27 @@ function rostersOf(suite, suitePath) {
     return [...pathsOfBody(region, suite), ...spreadPathsOf(region, arrays, suite, suitePath)];
   };
 
-  const keyed = (line, region) => ({ line, paths: pathsOfRegion(region) });
+  // An `Extras` roster is the scope helper's shared tier, the `componentPath` nearest above it
+  // (or the suite's own const) and the extras themselves.
+  const keyed = (index, key, region) => {
+    const own = pathsOfRegion(region);
+    const line = lineOf(index);
+    if (key === 'Modules') return { line, paths: own, key };
+    const before = suite
+      .slice(0, index)
+      .match(/componentPath\s*:\s*([^,\n]+)(?![\s\S]*componentPath\s*:)/);
+    const component = pathsOfBody(before ? before[1] : 'componentPath', suite);
+    return { line, paths: [...scopedSharedPaths(), ...component, ...own], key };
+  };
   const rosters = [
-    ...[...suite.matchAll(COMPILED_MODULES)].map(({ index, 1: body }) =>
-      keyed(lineOf(index), body)
+    ...[...suite.matchAll(COMPILED_MODULES)].map(({ index, 1: key, 2: body }) =>
+      keyed(index, key, body)
     ),
-    ...[...suite.matchAll(COMPILED_MODULES_NAME)].map(({ index, 1: name }) =>
-      keyed(lineOf(index), rosterRegion(name))
+    ...[...suite.matchAll(COMPILED_MODULES_NAME)].map(({ index, 1: key, 2: name }) =>
+      keyed(index, key, rosterRegion(name))
     ),
-    ...[...suite.matchAll(COMPILED_MODULES_SHORTHAND)].map(({ index, 0: matched }) =>
-      keyed(lineOf(index + matched.indexOf('compiledModules')), rosterRegion('compiledModules'))
+    ...[...suite.matchAll(COMPILED_MODULES_SHORTHAND)].map(({ index, 0: matched, 1: key }) =>
+      keyed(index + matched.indexOf('compiled'), key, rosterRegion(`compiled${key}`))
     ),
   ];
 
@@ -332,59 +335,6 @@ function rostersOf(suite, suitePath) {
 /** The set of component paths a suite actually COMPILES into its temp tree. */
 const compiledPathsOf = (suite, suitePath) =>
   rostersOf(suite, suitePath).flatMap(({ paths }) => paths);
-
-/** The paths each `...NAME` in a region resolves to, plus those of NAME's own spreads. */
-function spreadPathsOf(region, arrays, suite, suitePath) {
-  const textOf = (file) => (file === suitePath ? suite : readFileSync(file, 'utf8'));
-  const paths = [];
-  for (const [, spread] of region.matchAll(SPREAD)) {
-    const array = arrays.get(spread);
-    if (!array) continue;
-    paths.push(...pathsOfBody(array.body, textOf(array.file)));
-    const scope = array.file === suitePath ? arrays : arraysOfFile(array.file);
-    for (const [, nested] of array.body.matchAll(SPREAD)) {
-      const inner = scope.get(nested);
-      if (inner) paths.push(...pathsOfBody(inner.body, textOf(inner.file)));
-    }
-  }
-  return paths;
-}
-
-/** A file's arrays by local name: the frozen rosters it imports and the arrays it declares. */
-function arraysOf(source, file) {
-  const declaredIn = (pattern) =>
-    [...source.matchAll(pattern)].map(([, name, body]) => [name, { body, file }]);
-  return new Map([
-    ...importedArraysOf(source, file),
-    ...declaredIn(LOCAL_ARRAY),
-    ...declaredIn(EXPORTED_ROSTER),
-  ]);
-}
-
-const arraysOfFile = (file) => arraysOf(readFileSync(file, 'utf8'), file);
-
-/** The frozen rosters a file imports, keyed by local name and resolved relative to that file. */
-function importedArraysOf(source, fromFile) {
-  const pairs = [];
-  for (const [, names, specifier] of source.matchAll(NAMED_IMPORT)) {
-    const resolved = resolve(repoRoot, dirname(fromFile), specifier);
-    if (!existsSync(resolved)) continue;
-    const declared = new Map(
-      [...readFileSync(resolved, 'utf8').matchAll(EXPORTED_ROSTER)].map(([, name, body]) => [
-        name,
-        { body, file: resolved },
-      ])
-    );
-    for (const raw of names.split(',')) {
-      const name = raw
-        .trim()
-        .split(/\s+as\s+/)
-        .at(-1);
-      if (declared.has(name)) pairs.push([name, declared.get(name)]);
-    }
-  }
-  return pairs;
-}
 
 function repoPathsUnder(directory, extension) {
   return readdirSync(resolve(repoRoot, directory), { recursive: true, withFileTypes: true })
@@ -420,17 +370,28 @@ function closureOf(componentPath, seen = new Set()) {
 
 const closures = new Map(componentPaths.map((path) => [path, closureOf(path)]));
 
+// Factories that build their own `compiledExtras` in a helper: a calling suite is checked against it.
+const ROSTER_FACTORIES = Object.freeze({ createWorldComponentCatalogueHarness: SCOPE_HELPER });
+
+/** The `compiledExtras` rosters of each listed factory a suite calls, from the factory's own body. */
+const factoryRostersOf = (suite) =>
+  factoryBodiesIn(suite, ROSTER_FACTORIES).flatMap(({ body, file }) =>
+    rostersOf(body, file).filter(({ key }) => key === 'Extras')
+  );
+
 /** What one suite's temp trees name, and each shared primitive a tree renders without naming. */
 function gapsIn(suitePath, suite) {
-  const rosters = rostersOf(suite, suitePath);
+  const rosters = [...rostersOf(suite, suitePath), ...factoryRostersOf(suite)];
   const compiled = new Set(rosters.flatMap(({ paths }) => paths));
   const named = componentPaths.filter((path) => compiled.has(path));
   const gaps = rosters.flatMap(({ line, paths }) => {
     const own = componentPaths.filter((path) => paths.includes(path));
+    // The harness compiles a listed component's implied modules beside it, so those are named too.
+    const supplied = new Set([...own, ...own.flatMap((path) => IMPLIED_MODULES.get(path) ?? [])]);
     const where = line === null ? '' : ` (the roster at line ${line})`;
     return SHARED_PRIMITIVES.filter(
       (primitive) =>
-        !own.includes(primitive) && own.some((path) => closures.get(path).has(primitive))
+        !supplied.has(primitive) && own.some((path) => closures.get(path).has(primitive))
     ).map(
       (primitive) =>
         `${suitePath} mounts a tree that renders ${primitive} but never compiles it${where}`
@@ -440,7 +401,7 @@ function gapsIn(suitePath, suite) {
 }
 
 /** Below this many suites resolving a component, the reader has stopped seeing its rosters. */
-const RESOLVED_SUITE_FLOOR = 185;
+const RESOLVED_SUITE_FLOOR = 190;
 /** Below this many multi-line rosters across the resolved helpers, the capture check went blind. */
 const ROSTER_FLOOR = 40;
 
@@ -450,7 +411,7 @@ test('every hand-rolled mount harness names the shared primitives its tree rende
   for (const suitePath of repoPathsUnder('tests', '.test.js')) {
     const suite = readRepoFile(suitePath);
     // A suite that compiles nothing cannot hang on a missing component. Matched as a CALL.
-    if (!suite.includes('writeCompiledSvelte(') && !suite.includes('compiledModules')) continue;
+    if (!compilesTree(suite)) continue;
     const { named, gaps: suiteGaps } = gapsIn(suitePath, suite);
     if (named.length > 0) resolved += 1;
     gaps.push(...suiteGaps);
@@ -486,6 +447,23 @@ test('a roster passed by name or shorthand is read as a spread, and a call on it
   assert.deepEqual(call.named, [], 'a call on a roster stays unread, as the harness test needs');
 });
 
+test('a primitive the harness compiles beside a listed component is named, and no other is', () => {
+  const CHECKBOX = SHARED_PRIMITIVES.find((path) => path.endsWith('/SelectionCheckbox.svelte'));
+  const [implying, unimplying] = ['RadioCardGroup', 'BulkSelectionToolbar'].map((name) =>
+    componentPaths.find((path) => path.endsWith(`/${name}.svelte`))
+  );
+  assert.ok(IMPLIED_MODULES.get(implying).includes(CHECKBOX), 'the implying component names it');
+  assert.ok(closures.get(unimplying).has(CHECKBOX), 'the other component renders it too');
+  const gapsOf = (path) =>
+    gapsIn(SYNTHETIC_SUITE, `h({ compiledModules: ['${path}'] });`).gaps.filter((gap) =>
+      gap.includes(CHECKBOX)
+    );
+  assert.deepEqual(gapsOf(implying), []);
+  assert.deepEqual(gapsOf(unimplying), [
+    `${SYNTHETIC_SUITE} mounts a tree that renders ${CHECKBOX} but never compiles it (the roster at line 1)`,
+  ]);
+});
+
 const [BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD] = [
   'Button',
   'ArmedDangerButton',
@@ -496,6 +474,48 @@ const gapFor = (primitive, line) =>
   `${SYNTHETIC_SUITE} mounts a tree that renders ${primitive} but never compiles it` +
   (line === undefined ? '' : ` (the roster at line ${line})`);
 const quoted = (...paths) => paths.map((path) => `'${path}'`).join(', ');
+
+test('a compiledExtras roster is the shared scope tier plus componentPath plus the extras', () => {
+  const extras = (...paths) =>
+    gapsIn(
+      SYNTHETIC_SUITE,
+      `h({ componentPath: '${INSPECTOR_CARD}', compiledExtras: [${quoted(...paths)}] });`
+    );
+  assert.deepEqual(extras(BULK_DELETE_CARD).gaps, [gapFor(ARMED_DANGER_BUTTON, 1)]);
+  assert.deepEqual(extras(BULK_DELETE_CARD, ARMED_DANGER_BUTTON).gaps, []);
+  // Select is only in the shared tier, so a tree rendering it through the extras is not a gap.
+  assert.deepEqual(extras(SELECT_HOST).gaps, []);
+  assert.ok(extras(SELECT_HOST).named.includes(INSPECTOR_CARD), 'componentPath is compiled');
+});
+
+test('each suite that builds a compiledExtras tree has its own component in a roster the guard reads', () => {
+  const own = {
+    'component-add-from-catalogue-mounted': 'scoped/ComponentAddFromCatalogueDialog',
+    'essence-chip-mounted': 'components/ComponentBrowserInspector',
+    'world-component-catalogue-mounted': 'scoped/WorldComponentCataloguePage',
+    'component-browser-inspector-mounted': 'components/ComponentBrowserInspector',
+    'world-component-entry-mounted': 'scoped/WorldComponentEntryPage',
+    'world-component-entry-frame-rendered': 'scoped/WorldComponentEntryPage',
+  };
+  for (const [name, component] of Object.entries(own)) {
+    const suitePath = `tests/components/${name}.test.js`;
+    const { named } = gapsIn(suitePath, readRepoFile(suitePath));
+    const path = `src/ui/svelte/apps/manager/${component}.svelte`;
+    assert.deepEqual(
+      named.filter((name) => name === path),
+      [path],
+      `${suitePath} names ${path}`
+    );
+  }
+  // The catalogue's tree is built inside the factory, which any calling suite is checked against.
+  const call = gapsIn(SYNTHETIC_SUITE, 'createWorldComponentCatalogueHarness({});');
+  const page = 'src/ui/svelte/apps/manager/scoped/WorldComponentCataloguePage.svelte';
+  assert.deepEqual(
+    call.named.filter((name) => name === page),
+    [page]
+  );
+  assert.deepEqual(call.gaps, []);
+});
 
 test('a harness roster is checked on its own, so another harness cannot hide its omission', () => {
   const both = syntheticSuite(
@@ -586,7 +606,7 @@ function unreadableSuites(corpus) {
   const unreadable = [];
   for (const [suitePath, suite] of Object.entries(corpus)) {
     // The same CALL form as the guard above.
-    if (!suite.includes('writeCompiledSvelte(') && !suite.includes('compiledModules')) continue;
+    if (!compilesTree(suite)) continue;
     // This file resolves no component of its own: its strings are fixtures for the guard above.
     if (suitePath === SELF_SUITE) continue;
     // Both factories carry their own closure, and a suite that only mentions them in prose has none.
@@ -691,6 +711,7 @@ const ROSTER_HELPERS = Object.freeze([
   'tests/helpers/componentEditViewModules.js',
   'tests/helpers/rollPromptHarnessModules.js',
   'tests/helpers/componentScopeMountModules.js',
+  'tests/helpers/worldComponentEntryModules.js',
 ]);
 
 /** Every file a compiling suite's imported rosters are declared in, at either spread level. */
@@ -698,56 +719,13 @@ function rosterSources() {
   const sources = new Set();
   for (const suitePath of repoPathsUnder('tests', '.test.js')) {
     const suite = readRepoFile(suitePath);
-    if (!suite.includes('writeCompiledSvelte(') && !suite.includes('compiledModules')) continue;
+    if (!compilesTree(suite)) continue;
     for (const [, { file }] of importedArraysOf(suite, suitePath)) {
       sources.add(file);
       for (const [, nested] of arraysOfFile(file)) sources.add(nested.file);
     }
   }
   return [...sources].map((file) => relative(repoRoot, file).replaceAll('\\', '/'));
-}
-
-/** How many multi-line rosters a helper exports, and each the reader captures short. */
-function truncatedRostersIn(sourcePath) {
-  const source = readRepoFile(sourcePath);
-  const rosterNames = [...source.matchAll(/^export const (\w+) = Object\.freeze\(\[$/gm)].map(
-    ([, name]) => name
-  );
-
-  // Ground truth is one quoted path per line inside the declaration.
-  const declaredPathsOf = (name) => {
-    const start = source.indexOf(`export const ${name} = Object.freeze([`);
-    const end = source.indexOf('\n]);', start);
-    assert.ok(end > start, `${name} is a frozen array literal closed by ']);'`);
-    return [...source.slice(start, end).matchAll(/^\s*'([\w./@-]+)',?\s*$/gm)].map(([, p]) => p);
-  };
-
-  // The real reader, driven through a synthetic file beside the helper that imports every roster.
-  const resolved = new Map(
-    importedArraysOf(
-      `import { ${rosterNames.join(', ')} } from './${posix.basename(sourcePath)}';`,
-      sourcePath
-    )
-  );
-
-  const truncated = [];
-  for (const name of rosterNames) {
-    const declared = declaredPathsOf(name);
-    const roster = resolved.get(name);
-    if (roster === undefined) {
-      truncated.push(`${sourcePath}: ${name} was not resolved by importedArraysOf at all`);
-      continue;
-    }
-    const captured = literalsIn(roster.body);
-    const missing = declared.filter((path) => !captured.includes(path));
-    if (missing.length > 0) {
-      truncated.push(
-        `${sourcePath}: ${name} resolves ${captured.length} of ${declared.length} paths; ` +
-          `a bracket character in its comments truncated the capture before ${missing.join(', ')}`
-      );
-    }
-  }
-  return { rosters: rosterNames.length, truncated };
 }
 
 test('every exported roster the guard reader resolves through is captured whole', () => {

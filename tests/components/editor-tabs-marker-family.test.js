@@ -49,8 +49,12 @@ function marksOn(button) {
     chip: node.classList.contains('manager-chip'),
     count: node.classList.contains('manager-editor-tab-count'),
     dot: node.classList.contains('manager-editor-tab-dot'),
-    text: node.textContent.trim(),
-    name: node.getAttribute('aria-label'),
+    // A named chip speaks its name from a hidden span beside its label, which it hides.
+    text: (node.querySelector(':scope > [aria-hidden="true"]') ?? node).textContent.trim(),
+    name:
+      node.getAttribute('aria-label') ??
+      node.querySelector('.manager-chip-name')?.textContent ??
+      null,
     role: node.getAttribute('role'),
   }));
 }

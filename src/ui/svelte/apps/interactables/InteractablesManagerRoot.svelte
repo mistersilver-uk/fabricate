@@ -6,20 +6,19 @@
   behind the shell):
 
     1. LIST — every `fabricate.interactable` on the current scene as a row with
-       name, type (tool / gathering task), source label, state (enabled / locked /
-       consumed), and marker status (Tile / Drawing / Token / region-only /
-       missing). Each row offers: open rich config, jump to region, delete (delete
-       routed through services.confirmDialog → DialogV2.confirm at the shell edge).
+       name, type (tool, gathering task or a companion's kind), source label, state
+       and marker status. Each row offers open config, jump and delete, each named for the row.
 
-    2. PROMOTE — pick an existing drawn region of ANY shape and a Tool / Gathering
-       Task source, then build the behaviour via the SHARED builder and attach it
-       to that region (with an optional Tile/Drawing marker, or region-only).
+    2. PROMOTE — pick an existing drawn region of ANY shape and a Tool, Gathering
+       Task or kind entry source, and attach its behaviour to that region (with an
+       optional Tile/Drawing marker, or region-only).
 
   All decisions (scan → rows, promote → spawn request) are pure helpers in the
   shell; this component is the thin view that renders them and calls the seams.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
+  import { localizeOr } from '../../util/localizeOr.js';
   import {
     buildSystemLabelMap,
     systemDisplayLabel,
@@ -33,22 +32,23 @@
   import Select from '../../components/Select.svelte';
   import SegmentedControl from '../../components/SegmentedControl.svelte';
   import InteractableRowChips from './InteractableRowChips.svelte';
+  import {
+    kindForSourceType,
+    kindPromoteSource,
+    kindSources,
+    markerOptions,
+    regionOptions,
+    sourceOptions,
+    sourceTypeFitsTrack,
+    sourceTypeOptions as buildSourceTypeOptions,
+  } from './promoteKindSources.js';
 
   let { services = null } = $props();
 
   /**
-   * The widest an option panel in this window may open, in px.
-   *
-   * An option list is never narrower than the control it drops from. The shared select's
-   * `form` rung caps its panel at 340px — the primitive's own band — and the rule below gives
-   * these three triggers the promote card's full column, so without this the panel would hang
-   * short under every one of them.
-   *
-   * The number is this window's declared width rather than the trigger's measured one, which
-   * says the thing the cap is for: in this window the cap never binds, and the trigger's own box
-   * decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth,
-   * maxWidth)` and floors `maxWidth` at the available viewport width, so raising it cannot push
-   * a panel off screen. The config panel states the same constant for the same reason.
+   * The widest an option panel in this window may open, in px: this window's declared width, so
+   * the cap never binds and each full-column trigger's own box decides, as in the config panel.
+   * `iconPickerPopover` floors it at the available viewport width.
    */
   const OPTION_PANEL_MAX_WIDTH = 560;
 
@@ -95,8 +95,10 @@
   // appends a short id disambiguator only to colliding names.
   const systemLabels = $derived(buildSystemLabelMap(systems));
 
-  // 'tool' | 'gatheringTask'
+  // 'tool' | 'gatheringTask' | a kind's source type
   let sourceType = $state('tool');
+  const kinds = $derived(services?.listExtensionKinds?.() ?? []);
+  const pickedKind = $derived(kindForSourceType(sourceType, kinds));
 
   // True when a system has a selectable source of the CURRENT source type, so the
   // default selection prefers a source-bearing system over an empty same-named
@@ -128,76 +130,23 @@
     return services?.listRegions?.() ?? [];
   });
 
-  const sources = $derived(
-    sourceType === 'tool'
+  const sources = $derived.by(() => {
+    if (pickedKind) return kindSources(pickedKind);
+    return sourceType === 'tool'
       ? (services?.listToolsForSystem?.(selectedSystemId) ?? [])
-      : (services?.listTasksForSystem?.(selectedSystemId) ?? [])
-  );
+      : (services?.listTasksForSystem?.(selectedSystemId) ?? []);
+  });
 
-  // The shared select's option vocabulary. `Select` takes an `options` array rather than
-  // `<option>` children, so each list is built here from the window's own sources. The region
-  // list keeps its leading empty row rather than
-  // expressing it as the component's `placeholder`: it is a real selectable row, because
-  // clearing the region is how a GM abandons a half-built promotion, and a placeholder is only
-  // ever shown.
-  const regionSelectOptions = $derived([
-    {
-      value: '',
-      label: text('FABRICATE.Canvas.Manage.PromoteRegionPlaceholder', 'Choose a region…'),
-    },
-    ...regions.map((region) => ({
-      value: region.id,
-      label:
-        (region.name || region.id) +
-        (region.hasInteractable
-          ? ' (' +
-            text('FABRICATE.Canvas.Manage.RegionAlreadyInteractable', 'already an interactable') +
-            ')'
-          : ''),
-    })),
-  ]);
+  const regionSelectOptions = $derived(regionOptions(regions, text));
 
   const systemSelectOptions = $derived(
     systems.map((system) => ({ value: system.id, label: systemDisplayLabel(system, systemLabels) }))
   );
 
-  // The empty-system row is CONDITIONAL here, exactly as the native `<select>`'s `{#if
-  // sources.length === 0}` option was: it is a report that this system has nothing to offer,
-  // not a way to choose nothing.
-  const sourceSelectOptions = $derived(
-    sources.length === 0
-      ? [
-          {
-            value: '',
-            label: text('FABRICATE.Canvas.Manage.PromoteNoSources', 'No sources in this system.'),
-          },
-        ]
-      : sources.map((source) => ({ value: source.id, label: source.name }))
-  );
-
-  const sourceTypeOptions = $derived([
-    { value: 'tool', label: text('FABRICATE.Canvas.Manage.TypeTool', 'Tool') },
-    {
-      value: 'gatheringTask',
-      label: text('FABRICATE.Canvas.Manage.TypeGatheringTask', 'Gathering task'),
-    },
-  ]);
-
-  const visualModeOptions = $derived([
-    {
-      value: 'marker',
-      label: text('FABRICATE.Canvas.Manage.PromoteMarkerVisible', 'Visible marker'),
-    },
-    {
-      value: 'none',
-      label: text('FABRICATE.Canvas.Manage.PromoteMarkerNone', 'Region only (no marker)'),
-    },
-  ]);
-
-  const markerKindOptions = $derived([
-    { value: 'Tile', label: text('FABRICATE.Canvas.Manage.MarkerTile', 'Tile') },
-    { value: 'Drawing', label: text('FABRICATE.Canvas.Manage.MarkerDrawing', 'Drawing') },
-  ]);
+  const sourceSelectOptions = $derived(sourceOptions(sources, pickedKind, text));
+  const sourceTypeOptions = $derived(buildSourceTypeOptions(kinds, text));
+  const visualModeOptions = markerOptions(text).visualMode;
+  const markerKindOptions = markerOptions(text).markerKind;
 
   // Reset the picked source when the system or the type changes so we never carry
   // a stale reference across systems.
@@ -211,18 +160,22 @@
   });
 
   const canPromote = $derived(
-    Boolean(selectedRegionId) && Boolean(selectedReferenceId) && Boolean(selectedSystemId)
+    Boolean(selectedRegionId) &&
+      Boolean(selectedReferenceId) &&
+      (Boolean(selectedSystemId) || Boolean(pickedKind))
   );
 
   async function confirmPromote() {
     if (!canPromote) return;
     const ok = await services?.promote?.({
       regionId: selectedRegionId,
-      source: {
-        interactableType: sourceType,
-        systemId: selectedSystemId,
-        referenceId: selectedReferenceId,
-      },
+      source: pickedKind
+        ? kindPromoteSource(pickedKind, selectedReferenceId)
+        : {
+            interactableType: sourceType,
+            systemId: selectedSystemId,
+            referenceId: selectedReferenceId,
+          },
       name: promoteName,
       visualMode,
       markerKind,
@@ -248,10 +201,7 @@
   </header>
 
   <div class="fab-im-toolbar">
-    <!-- The open state rides `aria-expanded`, not a class. `Button`'s role vocabulary is about
-         what a verb means, not about whether its disclosure is open, so the accent edge is
-         drawn below against the attribute that already announces the state — a hook that cannot
-         drift from the behaviour it describes. -->
+    <!-- The open state rides `aria-expanded`, and the accent edge below is drawn against it. -->
     <Button
       aria-expanded={showPromote}
       onclick={() => (showPromote = !showPromote)}
@@ -265,15 +215,20 @@
   {#if showPromote}
     <InspectorCard
       class="fab-im-promote"
-      aria-label={text('FABRICATE.Canvas.Manage.PromoteToggle', 'Promote region to interactable')}
+      ariaLabel={text('FABRICATE.Canvas.Manage.PromoteToggle', 'Promote region to interactable')}
       data-interactable-manager-promote=""
     >
       <p class="fab-im-promote-hint">
         {text(
           'FABRICATE.Canvas.Manage.PromoteHint',
-          'Pick a region you already drew (any shape) and a Tool or Gathering Task source. The region becomes a working interactable.'
+          'Pick a region you already drew (any shape) and what it opens: a tool, a gathering task or an entry from another module.'
         )}
       </p>
+      {#if regions.length === 0}
+        <p class="fab-im-promote-hint" data-interactable-manager-no-regions="">
+          {text('FABRICATE.Canvas.Manage.PromoteNoRegions', 'Draw a region on this scene first.')}
+        </p>
+      {/if}
 
       <Select
         label={text('FABRICATE.Canvas.Manage.PromoteRegion', 'Region')}
@@ -284,43 +239,45 @@
         triggerProps={{ 'data-interactable-manager-region': '' }}
       />
 
-      <Select
-        label={text('FABRICATE.Canvas.Manage.PromoteSystem', 'Crafting system')}
-        value={selectedSystemId}
-        options={systemSelectOptions}
-        onChange={(next) => (selectedSystemId = next)}
-        maxWidth={OPTION_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-interactable-manager-system': '' }}
-      />
-
-      <!-- The three radio fieldsets are segmented tracks. Each is a closed set of two named
-           alternatives with no sentence to explain either, which the library routes to
-           `Segmented` rather than to the option-card group — that entry's own canonical spec
-           requires a description per option, "one sentence, always present", and none of these
-           three has one.
-
-           `<Field as="div">` supplies the visible caption. The control names itself through
-           `ariaLabel`, so the field is a `div` rather than a `label`: a
-           `<label>` around a radiogroup names nothing, because a radiogroup is not a labelable
-           element.
-
-           The `name` attributes are carried across byte for byte — `fab-im-source-type`,
-           `fab-im-visual-mode`, `fab-im-marker-kind` — because they are DOM group identities
-           rather than class names, and renaming them would move the Foundry smoke's own radio
-           locator for no gain. -->
-      <Field as="div">
-        <span>{text('FABRICATE.Canvas.Manage.PromoteSourceType', 'Source type')}</span>
-        <SegmentedControl
-          options={sourceTypeOptions}
-          value={sourceType}
-          onChange={(next) => (sourceType = next)}
-          groupName="fab-im-source-type"
-          ariaLabel={text('FABRICATE.Canvas.Manage.PromoteSourceType', 'Source type')}
-          fill
-          data-interactable-manager-source-type
-          optionDataAttr="data-interactable-manager-source-type-option"
+      {#if !pickedKind}
+        <Select
+          label={text('FABRICATE.Canvas.Manage.PromoteSystem', 'Crafting system')}
+          value={selectedSystemId}
+          options={systemSelectOptions}
+          onChange={(next) => (selectedSystemId = next)}
+          maxWidth={OPTION_PANEL_MAX_WIDTH}
+          triggerProps={{ 'data-interactable-manager-system': '' }}
         />
-      </Field>
+      {/if}
+
+      <!-- The three radio fieldsets are segmented tracks of short named alternatives. The control
+           names itself through `ariaLabel`, so the field is a `div`: a `<label>` names no
+           radiogroup. The `name`s stay as they are, since the Foundry smoke locates by them. -->
+      <!-- Past three source types, or with a long label, the type is a select rather than a track. -->
+      {#if sourceTypeFitsTrack(sourceTypeOptions)}
+        <Field as="div">
+          <span>{text('FABRICATE.Canvas.Manage.PromoteSourceType', 'Source type')}</span>
+          <SegmentedControl
+            options={sourceTypeOptions}
+            value={sourceType}
+            onChange={(next) => (sourceType = next)}
+            groupName="fab-im-source-type"
+            ariaLabel={text('FABRICATE.Canvas.Manage.PromoteSourceType', 'Source type')}
+            fill
+            data-interactable-manager-source-type
+            optionDataAttr="data-interactable-manager-source-type-option"
+          />
+        </Field>
+      {:else}
+        <Select
+          label={text('FABRICATE.Canvas.Manage.PromoteSourceType', 'Source type')}
+          value={sourceType}
+          options={sourceTypeOptions}
+          onChange={(next) => (sourceType = next)}
+          maxWidth={OPTION_PANEL_MAX_WIDTH}
+          triggerProps={{ 'data-interactable-manager-source-type': '' }}
+        />
+      {/if}
 
       <Select
         label={text('FABRICATE.Canvas.Manage.PromoteSource', 'Source')}
@@ -328,21 +285,25 @@
         options={sourceSelectOptions}
         onChange={(next) => (selectedReferenceId = next)}
         maxWidth={OPTION_PANEL_MAX_WIDTH}
+        triggerTitle={sources.find((source) => source.id === selectedReferenceId)?.name ?? ''}
         triggerProps={{ 'data-interactable-manager-source': '' }}
       />
 
-      <Field as="label">
-        <span>{text('FABRICATE.Canvas.Manage.PromoteName', 'Name (optional)')}</span>
-        <input
-          type="text"
-          bind:value={promoteName}
-          placeholder={text(
-            'FABRICATE.Canvas.Manage.PromoteNamePlaceholder',
-            'Defaults to the source name'
-          )}
-          data-interactable-manager-name
-        />
-      </Field>
+      <!-- A kind's entry names its own row, so it has no crafting system and no name to give. -->
+      {#if !pickedKind}
+        <Field as="label">
+          <span>{text('FABRICATE.Canvas.Manage.PromoteName', 'Name (optional)')}</span>
+          <input
+            type="text"
+            bind:value={promoteName}
+            placeholder={text(
+              'FABRICATE.Canvas.Manage.PromoteNamePlaceholder',
+              'Defaults to the source name'
+            )}
+            data-interactable-manager-name
+          />
+        </Field>
+      {/if}
 
       <Field as="div">
         <span>{text('FABRICATE.Canvas.Manage.PromoteMarker', 'Marker')}</span>
@@ -405,35 +366,42 @@
     {:else}
       <ul class="fab-im-list">
         {#each rows as row (row.ref.regionId + '.' + row.ref.behaviorId)}
+          {@const name =
+            row.name ||
+            text('FABRICATE.Canvas.Interactable.Config.Untitled', 'Untitled interactable')}
           <li class="fab-im-row">
             <div class="fab-im-row-main">
-              <span class="fab-im-row-name"
-                >{row.name ||
-                  text(
-                    'FABRICATE.Canvas.Interactable.Config.Untitled',
-                    'Untitled interactable'
-                  )}</span
-              >
+              <span class="fab-im-row-name">{name}</span>
               <div class="fab-im-row-meta">
                 <InteractableRowChips {row} />
               </div>
             </div>
             <div class="fab-im-row-actions">
               <IconButton
-                ariaLabel={text('FABRICATE.Canvas.Manage.OpenConfig', 'Open configuration')}
+                ariaLabel={localizeOr(
+                  'FABRICATE.Canvas.Manage.OpenConfigFor',
+                  'Open configuration for {name}',
+                  { name }
+                )}
                 onclick={() => openConfig(row.ref)}
                 data-interactable-manager-open-config=""
                 icon="fas fa-sliders"
               />
               <IconButton
-                ariaLabel={text('FABRICATE.Canvas.Manage.JumpToRegion', 'Jump to region')}
+                ariaLabel={localizeOr(
+                  'FABRICATE.Canvas.Manage.JumpToRegionFor',
+                  'Jump to the region of {name}',
+                  { name }
+                )}
                 onclick={() => jump(row.ref)}
                 data-interactable-manager-jump=""
                 icon="fas fa-location-crosshairs"
               />
               <IconButton
                 role="danger"
-                ariaLabel={text('FABRICATE.Canvas.Manage.Delete', 'Delete interactable')}
+                ariaLabel={localizeOr('FABRICATE.Canvas.Manage.DeleteFor', 'Delete {name}', {
+                  name,
+                })}
                 onclick={() => remove(row.ref)}
                 data-interactable-manager-delete=""
                 icon="fas fa-trash"

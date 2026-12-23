@@ -3,11 +3,13 @@
  * owed choice blocks the next stage, and the `award-choice`, `settle-choice` and `post-chat`
  * operation the executor's award-choice lane runs on an active or terminal run.
  */
+import { alternativeLeaves, isAllOfAlternative } from '../utils/choiceGroupShape.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 import { arrayOrEmpty as list } from '../utils/scalars.js';
 
 import {
-  awardPickRefusal,
+  AWARD_PICK_CODES,
+  awardPickRefusalRecord,
   groupEvidenceFields,
   isUnsettledChoice,
   memberResultRow,
@@ -16,6 +18,7 @@ import {
 } from './choiceGroupAward.js';
 import { isRecipeKnown } from './companionKnowledgeGrant.js';
 import { CraftingLifecycleExecutor } from './CraftingLifecycleExecutor.js';
+import { createDiscoveryTracker, discoveryFields } from './discoveredResults.js';
 import { iterativeMacroFacts } from './iterative/iterativeMacroContext.js';
 import {
   applyRewardPlan,
@@ -60,11 +63,12 @@ const PRE_PLAN_CODES = new Set([
   'STALE_RUN_REVISION',
   'LEGACY_RUN',
   'RUN_NOT_FOUND',
+  ...Object.values(AWARD_PICK_CODES),
 ]);
 
-function refusal(message) {
+function refusal(message, code = REFUSED) {
   const error = new Error(message);
-  error.code = REFUSED;
+  error.code = code;
   return error;
 }
 
@@ -88,9 +92,18 @@ function knowledgeUnclaimableReason(member, { actor, recipe, seams }) {
 /**
  * Why an alternative cannot be claimed now, or `null`, judged against the live world at settle
  * time: its component or Item gone, a credit the world writer would refuse, or a taught recipe
- * gone, unobservable or already known, because picking that would write nothing.
+ * gone, unobservable or already known, because picking that would write nothing. An All-of
+ * Alternative answers its first unclaimable row's reason, and one with no rows `other`.
  */
 export function memberUnclaimableReason(member, context) {
+  if (isAllOfAlternative(member)) {
+    if (member.allOf.length === 0) return 'other';
+    for (const row of member.allOf) {
+      const reason = memberUnclaimableReason(row, context);
+      if (reason !== null) return reason;
+    }
+    return null;
+  }
   const kind = member?.kind ?? 'component';
   if (kind === 'knowledge') return knowledgeUnclaimableReason(member, context);
   if (kind === 'currency') return currencyCreditBlocker(member.unit, context);
@@ -204,6 +217,7 @@ export class AwardChoiceSettler {
     const { runManager, consumeExecutionGrant } = this;
     const executor = new CraftingLifecycleExecutor({ runManager, consumeExecutionGrant });
     const chosen = list(picks).map(String);
+    const progress = { written: false };
     try {
       const execution = await executor.settleAwardChoice({
         actor,
@@ -211,13 +225,17 @@ export class AwardChoiceSettler {
         expectedRevision,
         requestId,
         executionGrant,
-        operation: ({ run }) => this._operation({ actor, run, requestId, choiceId, picks: chosen }),
+        operation: ({ run }) =>
+          this._operation({ actor, run, requestId, choiceId, picks: chosen, progress }),
       });
       return versionedTransitionResult(execution.run, execution.outcome);
     } catch (error) {
       if (error?.code === 'AUTHORITY_UNAVAILABLE') return authorityUnavailableResult();
-      if (error?.code === REFUSED || PRE_PLAN_CODES.has(error?.code)) {
-        return versionedFailure(error.message);
+      // A pre-plan code refuses only while nothing was written. Once an effect has applied, the
+      // same code (a commit persist refused after the awards landed) must not read as "no change".
+      const prePlan = PRE_PLAN_CODES.has(error?.code) && !progress.written;
+      if (error?.code === REFUSED || prePlan) {
+        return { ...versionedFailure(error.message), code: error.code };
       }
       throw error;
     }
@@ -255,10 +273,13 @@ export class AwardChoiceSettler {
    * resume runs the plan it persisted, with no claim check. Until `award-choice` has started,
    * every pick is resolved here, so it only writes.
    */
-  async _operation({ actor, run, requestId, choiceId, picks }) {
+  async _operation({ actor, run, requestId, choiceId, picks, progress }) {
     const journal = run.awardChoiceJournal;
     const planned = journal?.status === 'planned';
     const resuming = planned && journal.requestId === String(requestId ?? '').trim();
+    if (resuming && list(journal.effects).some((effect) => effect?.phase === 'applied')) {
+      progress.written = true;
+    }
     if (planned && !resuming) throw refusal(SETTLE_IN_PROGRESS);
     const located = locateChoice(run, choiceId, resuming ? journal.intent?.stepIndex : null);
     if (!located) throw refusal('There is no such award choice on this run');
@@ -266,7 +287,18 @@ export class AwardChoiceSettler {
     const recipe = this._recipeOf(run);
     const members = picks.map((id) => list(choice.alternatives).find((entry) => entry.id === id));
     const outcome = picks.length > 0 ? 'awarded' : 'forfeited';
-    const settle = { actor, run, recipe, stepIndex, choice, picks, members, outcome, state: {} };
+    const settle = {
+      actor,
+      run,
+      recipe,
+      stepIndex,
+      choice,
+      picks,
+      members,
+      outcome,
+      state: {},
+      progress,
+    };
     if (!resuming) this._refuseUnpreparedPicks(settle);
     const award = journal?.effects?.find((effect) => effect.effectId === AWARD_CHOICE_EFFECT_ID);
     if (!resuming || award?.phase === 'planned') {
@@ -284,15 +316,16 @@ export class AwardChoiceSettler {
         createdResultUuids: list(settle.state.receipt?.createdResults)
           .map((record) => record.itemUuid)
           .filter(Boolean),
+        ...discoveryFields(settle.state.items?.discoveries),
       }),
     };
   }
 
   /** The pick rules, then the craft-time pre-flight over the picks: either refuses the settle. */
   _refuseUnpreparedPicks({ actor, recipe, choice, picks, members }) {
-    const reason = awardPickRefusal(choice, picks, this._claimable(actor, recipe));
-    if (reason) throw refusal(reason);
-    const groups = [{ results: members }];
+    const refused = awardPickRefusalRecord(choice, picks, this._claimable(actor, recipe));
+    if (refused) throw refusal(refused.message, refused.code);
+    const groups = [{ results: members.flatMap(alternativeLeaves) }];
     const errors = [
       ...rewardRefusals(this.seams)(groups, { actor, recipe }),
       ...rolledAmountRefusals(groups, diceEngine(), actor?.getRollData?.() ?? {}),
@@ -300,13 +333,13 @@ export class AwardChoiceSettler {
     if (errors.length > 0) throw refusal(errors.join(', '));
   }
 
-  /** Every pick's amount and reward plan, resolved once; a roll that cannot total refuses. */
+  /** Every picked row's amount and reward plan, resolved once; a roll that cannot total refuses. */
   async _resolve({ actor, recipe, choice, members }) {
     const Roll = diceEngine();
     const carrier = { id: choice.choiceId, resultRowId: choice.resultRowId };
     const resolved = { rows: [], plan: [] };
     try {
-      for (const member of members) {
+      for (const member of members.flatMap(alternativeLeaves)) {
         if (isRewardResult(member)) {
           const options = { Roll, seams: this.seams, carrier };
           resolved.plan.push((await planReward(member, actor, recipe, options)).entry);
@@ -322,7 +355,7 @@ export class AwardChoiceSettler {
   }
 
   /** `award-choice` writes the picks, `settle-choice` records them on the step, `post-chat` posts. */
-  _effects({ actor, run, recipe, stepIndex, choice, picks, state, outcome }) {
+  _effects({ actor, run, recipe, stepIndex, choice, picks, state, outcome, progress }) {
     const { choiceId } = choice;
     return [
       {
@@ -330,6 +363,7 @@ export class AwardChoiceSettler {
         kind: 'awardChoice',
         planned: { choiceId, picks },
         apply: async () => {
+          progress.written = true;
           state.items = await this._awardPicks(state.resolved, { actor, recipe, run, stepIndex });
           state.receipt = {
             createdResults: awardReceipts(state.items),
@@ -372,18 +406,23 @@ export class AwardChoiceSettler {
   /** The resolved picks written: their Items, then their credits and grants. */
   async _awardPicks({ rows, plan }, { actor, recipe, run, stepIndex }) {
     const receiptCollector = createItemReceiptCollector();
+    const discovery = createDiscoveryTracker(receiptCollector);
     const macro = { iterative: iterativeMacroFacts(run.steps?.[stepIndex]?.iterative) };
     const items = [];
     try {
       for (const row of rows) {
         const options = { receiptCollector, macro };
+        discovery.begin(row);
         const item = await this.awardComponent(actor, markRunRecord(row), recipe, options);
         if (item && !items.includes(item)) items.push(item);
       }
     } catch (error) {
       throw receiptCollector.failure(error);
+    } finally {
+      // The picks are snapshots of the run's terms, so `hidden` is read as the run started.
+      await discovery.record(actor, recipe);
     }
-    attachAwardReceipts(items, receiptCollector.snapshot());
+    discovery.attach(attachAwardReceipts(items, receiptCollector.snapshot()));
     const context = { actor, recipe, runId: run.id, seams: this.seams };
     const rewards = await applyRewardPlan(plan, { ...context, effectId: AWARD_CHOICE_EFFECT_ID });
     return attachRewardAwards(items, rewards);

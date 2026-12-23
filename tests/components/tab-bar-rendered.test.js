@@ -203,7 +203,7 @@ function readStrips(entryHeading) {
       count: readCount(button.querySelector('.manager-editor-tab-count')),
       lock: lock ? getComputedStyle(lock).color : null,
       badges: [...button.querySelectorAll('.manager-chip, .k-badge')].map((badge) => ({
-        text: badge.textContent.trim(),
+        text: (badge.querySelector(':scope > .manager-chip-spoken') ?? badge).textContent.trim(),
         ...readBadge(badge),
       })),
     };

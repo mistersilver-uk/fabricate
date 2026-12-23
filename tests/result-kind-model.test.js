@@ -8,7 +8,7 @@ import test from 'node:test';
 Object.assign(globalThis, { foundry: { utils: { randomID: () => 'minted' } } });
 Object.assign(globalThis, { game: { time: { worldTime: 0 } } });
 
-const { Result } = await import('../src/models/Result.js');
+const { Result, RESULT_ISSUE_CODES: CODES } = await import('../src/models/Result.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { gatheringResultAmountErrors } = await import('../src/systems/gatheringResultGroups.js');
 const { normalizeSalvageResult } = await import('../src/systems/normalize/salvage.js');
@@ -99,17 +99,59 @@ test('every kind round-trips its own fields and omits the rest', () => {
   assert.ok(!('unit' in new Result(knowledge()).toJSON()), 'an absent unit is omitted');
 });
 
+test('the Result issue code table keeps its literal values', () => {
+  assert.deepEqual(
+    { ...CODES },
+    {
+      KIND_UNKNOWN: 'RESULT_KIND_UNKNOWN',
+      COMPONENT_MISSING: 'RESULT_COMPONENT_MISSING',
+      CURRENCY_UNIT_MISSING: 'RESULT_CURRENCY_UNIT_MISSING',
+      KNOWLEDGE_RECIPE_MISSING: 'RESULT_KNOWLEDGE_RECIPE_MISSING',
+      KNOWLEDGE_AMOUNT_ROLLED: 'RESULT_KNOWLEDGE_AMOUNT_ROLLED',
+      LABEL_NOT_CURRENCY: 'RESULT_LABEL_NOT_CURRENCY',
+      MACRO_NOT_COMPONENT: 'RESULT_MACRO_NOT_COMPONENT',
+      QUANTITY_NOT_POSITIVE: 'RESULT_QUANTITY_NOT_POSITIVE',
+      FORMULA_UNROLLABLE: 'RESULT_FORMULA_UNROLLABLE',
+      FORMULA_NEVER_POSITIVE: 'RESULT_FORMULA_NEVER_POSITIVE',
+      MACRO_UUID_INVALID: 'RESULT_MACRO_UUID_INVALID',
+      GROUP_TOO_FEW: 'RESULT_GROUP_TOO_FEW',
+      GROUP_DUPLICATE_IDS: 'RESULT_GROUP_DUPLICATE_IDS',
+      ALTERNATIVE_NESTED: 'RESULT_ALTERNATIVE_NESTED',
+      ALL_OF_AT_ROOT: 'RESULT_ALL_OF_AT_ROOT',
+      ALL_OF_TOO_FEW: 'RESULT_ALL_OF_TOO_FEW',
+      CHOOSER_UNKNOWN: 'RESULT_CHOOSER_UNKNOWN',
+      AWARD_STRATEGY_UNKNOWN: 'RESULT_AWARD_STRATEGY_UNKNOWN',
+      COUNT_NOT_WHOLE: 'RESULT_COUNT_NOT_WHOLE',
+      COUNT_AMBIGUOUS: 'RESULT_COUNT_AMBIGUOUS',
+      SELECTION_FORMULA_MISSING: 'RESULT_SELECTION_FORMULA_MISSING',
+      LADDER_UNRANGED: 'RESULT_LADDER_UNRANGED',
+      LADDER_FRACTION: 'RESULT_LADDER_FRACTION',
+      LADDER_INVERTED: 'RESULT_LADDER_INVERTED',
+      LADDER_OVERLAP: 'RESULT_LADDER_OVERLAP',
+    }
+  );
+});
+
 test('Result.validate requires each kind its own subject and refuses misplaced fields', () => {
-  const errors = (payload) => new Result(payload).validate().errors;
-  assert.deepEqual(errors(currency()), []);
-  assert.deepEqual(errors(knowledge()), []);
-  assert.match(errors(currency({ unit: '' })).join(','), /must name a unit/);
-  assert.match(errors(knowledge({ recipeId: null })).join(','), /must name a recipe/);
-  assert.match(errors(knowledge({ quantityFormula: '1d4' })).join(','), /cannot roll an amount/);
-  assert.match(errors(knowledge({ label: 'x' })).join(','), /Only a currency result/);
-  assert.match(errors(currency({ propertyMacroUuid: 'Macro.m' })).join(','), /property macro/);
-  assert.match(errors({ id: 'a', kind: 'activity', quantity: 1 }).join(','), /"activity" is not/);
-  assert.match(errors({ id: 'a', quantity: 1 }).join(','), /componentId or itemUuid/);
+  const codes = (payload) => new Result(payload).validate().issues.map((issue) => issue.code);
+  assert.deepEqual(codes(currency()), []);
+  assert.deepEqual(codes(knowledge()), []);
+  assert.deepEqual(codes(currency({ unit: '' })), [CODES.CURRENCY_UNIT_MISSING]);
+  assert.deepEqual(codes(knowledge({ recipeId: null })), [CODES.KNOWLEDGE_RECIPE_MISSING]);
+  assert.deepEqual(codes(knowledge({ quantityFormula: '1d4' })), [CODES.KNOWLEDGE_AMOUNT_ROLLED]);
+  assert.deepEqual(codes(knowledge({ label: 'x' })), [CODES.LABEL_NOT_CURRENCY]);
+  assert.deepEqual(codes(currency({ propertyMacroUuid: 'Macro.m' })), [CODES.MACRO_NOT_COMPONENT]);
+  const unknown = new Result({ id: 'a', kind: 'activity', quantity: 1 }).validate();
+  assert.deepEqual(
+    unknown.issues.map(({ code, params }) => ({ code, params })),
+    [{ code: CODES.KIND_UNKNOWN, params: { kind: 'activity' } }]
+  );
+  assert.deepEqual(codes({ id: 'a', quantity: 1 }), [CODES.COMPONENT_MISSING]);
+  const several = new Result(knowledge({ recipeId: null, label: 'x', quantity: -1 })).validate();
+  assert.deepEqual(
+    several.errors,
+    several.issues.map((issue) => issue.message)
+  );
 });
 
 test('replace mode keeps every kind, copy mode remaps a taught recipe', async () => {
@@ -152,14 +194,13 @@ test('replace mode keeps every kind, copy mode remaps a taught recipe', async ()
 });
 
 test('a raw gathering or salvage payload carrying another kind is refused', () => {
-  const groups = (result) => [{ id: 'g', results: [result] }];
-  assert.deepEqual(gatheringResultAmountErrors(groups({ id: 'r', componentId: 'ore' }), null), []);
-  assert.deepEqual(gatheringResultAmountErrors(groups(currency()), null), [
-    'Gathering result must award a component',
-  ]);
-  assert.deepEqual(gatheringResultAmountErrors(groups({ id: 'r', alternatives: [] }), null), [
-    'Gathering result cannot be a choice group',
-  ]);
+  const errorsOf = (result) => gatheringResultAmountErrors([{ id: 'g', results: [result] }], null);
+  assert.deepEqual(errorsOf({ id: 'r', componentId: 'ore' }), []);
+  const [notComponent, ...moreKind] = errorsOf(currency());
+  const [choiceGroup, ...moreGroup] = errorsOf({ id: 'r', alternatives: [] });
+  assert.deepEqual([moreKind, moreGroup], [[], []], 'one refusal each');
+  assert.notEqual(notComponent, choiceGroup, 'another kind and a choice group read differently');
+  assert.deepEqual(errorsOf(currency({ alternatives: [] })), [notComponent, choiceGroup]);
 
   assert.equal(normalizeSalvageResult({ id: 'r', componentId: 'ore' })?.componentId, 'ore');
   assert.equal(normalizeSalvageResult(currency()), null, 'a currency salvage row never enters');
@@ -188,7 +229,10 @@ test('a progressive result group refuses a non-component kind', () => {
   assert.equal(service.validateRecipe(recipe([{ id: 'r', componentId: 'ore' }])).valid, true);
   for (const reward of [currency(), knowledge()]) {
     const result = service.validateRecipe(recipe([{ id: 'r', componentId: 'ore' }, reward]));
-    assert.deepEqual(result.errors, ['Progressive result 2 must award a component']);
+    assert.deepEqual(
+      result.issues.map(({ code, params }) => ({ code, params })),
+      [{ code: 'RECIPE_PROGRESSIVE_RESULT_NOT_COMPONENT', params: { result: 2 } }]
+    );
   }
 });
 
@@ -213,8 +257,11 @@ test('a recipe and salvage result store the property macro uuid trimmed, blank a
     assert.deepEqual(stored(input), [expected, expected], JSON.stringify(input));
   }
   assert.deepEqual(stored(42), [42, 42], 'a non-string is kept for validation to refuse');
-  const { errors } = new Result({ id: 'r', componentId: 'ore', propertyMacroUuid: 42 }).validate();
-  assert.deepEqual(errors, ['Property macro UUID must be a string or null']);
+  const { issues } = new Result({ id: 'r', componentId: 'ore', propertyMacroUuid: 42 }).validate();
+  assert.deepEqual(
+    issues.map((issue) => issue.code),
+    [CODES.MACRO_UUID_INVALID]
+  );
   assert.deepEqual(
     new Result({ id: 'r', componentId: 'ore', propertyMacroUuid: ' Macro.x ' }).validate().errors,
     []

@@ -259,7 +259,7 @@ test('startAttempt resolves a fully guarded immediate task into terminal history
     craftingSystemId: 'system-a',
     environmentId: 'env-a',
     taskId: 'task-a',
-    userId: viewer.id
+    userId: viewer.id, realmIds: []
   });
   assert.equal(calls.createTerminalRun[0][2], 'succeeded');
   assert.deepEqual(calls.createTerminalRun[0][3].createdResults, []);
@@ -790,19 +790,19 @@ test('startAttempt rejects timed task with missing tools before waiting run crea
 
 test('startAttempt rejects task misconfiguration after tools but before run writes', async () => {
   const calls = {};
-  const engine = makeEngine({
-    // No system routed roll formula → the routed task is misconfigured.
-    systems: [systemWithoutRoutedCheck()],
-    calls
-  });
+  // No system routed roll formula → the routed task is misconfigured.
+  const engine = makeEngine({ systems: [systemWithoutRoutedCheck()], calls });
 
   const result = await engine.startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
 
   assert.equal(result.accepted, false);
   assert.deepEqual(codes(result), ['TASK_MISCONFIGURED']);
-  assert.deepEqual(result.blockedReasons[0].data.errors, ['Routed gathering task requires a system-level gathering check roll formula']);
+  assert.equal(result.blockedReasons[0].data.taskId, 'task-a');
+  assert.equal(result.blockedReasons[0].data.errors.length, 1, 'the missing routed check is the one finding');
   assert.deepEqual(calls.validate, []);
   assertNoRunMutation(calls);
+  const control = makeEngine().startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
+  assert.equal((await control).accepted, true, 'the same task starts once the system has its routed check');
 });
 
 test('startAttempt rejects a rolled result amount that can never award anything', async () => {
@@ -817,7 +817,7 @@ test('startAttempt rejects a rolled result amount that can never award anything'
     const refused = await start('1d4 - 10');
     assert.equal(refused.accepted, false);
     assert.deepEqual(codes(refused), ['TASK_MISCONFIGURED']);
-    assert.deepEqual(refused.blockedReasons[0].data.errors, ['Gathering result quantity formula can never award a positive amount']);
+    assert.equal(refused.blockedReasons[0].data.errors.length, 1, 'the formula is the one finding');
     assert.equal((await start('1d4+1')).accepted, true, 'a rollable amount starts');
   });
 });

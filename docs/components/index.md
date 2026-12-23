@@ -123,6 +123,8 @@ The **Edit shared identity** link opens the component's catalogue entry, which a
 
 {% include screenshot.html case="manager-components-essence-chips" caption="A system's Component Rules, with each component's essences as chips." %}
 
+{% include screenshot.html case="manager-component-edit-normal" caption="A component's rules in one crafting system." %}
+
 ### Category
 
 Pick a **Category** to group the component in this system's list.
@@ -215,8 +217,6 @@ An item that belongs to an actor, such as one on a character sheet, cannot be dr
 This does not add the component to any crafting system, which you do from the entry or from **Add from catalogue**.
 
 ### Edit a catalogue entry
-
-{% include screenshot.html case="manager-component-edit-normal" caption="A component's catalogue entry." %}
 
 A component linked to an item shows its name and description read-only, because they refresh from the item.
 Only a component with no linked item takes a typed **Name** and **Description**.

@@ -5,6 +5,7 @@ import { get, writable } from 'svelte/store';
 
 import { iterativeLibraryEntry } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { failedValidation } from '../toolStudioFixtures.js';
 
 /**
  * A copy of `card` carrying the projection's non-enumerable `hydrate()` seam, recording its own id
@@ -37,7 +38,7 @@ function taskValidation(result) {
   return { valid, errors, nameErrors, resultErrors };
 }
 
-// The provider declares its OWN tab set, so `ids` is a parameter rather than a copy of Core's four.
+// The provider declares its OWN tab set, so `ids` is a parameter rather than a copy of Core's tab list.
 function downtimeProvider({
   prefix = 'Companion',
   ids = ['tracking', 'activities', 'factions', 'settings'],
@@ -1816,10 +1817,7 @@ function createStore(calls = [], options = {}) {
         toolDraftBaseline: null,
         toolDraftSystemId: systemId,
         toolDraftDirty: true,
-        toolDraftValidation: options.toolDraftValidation || {
-          valid: false,
-          errors: ['Item source is required'],
-        },
+        toolDraftValidation: options.toolDraftValidation || failedValidation('SOURCE_REQUIRED'),
       }));
       return created;
     },
@@ -1930,10 +1928,7 @@ function createStore(calls = [], options = {}) {
       if (options.saveToolDraftResult === false) {
         viewState.update((state) => ({
           ...state,
-          toolDraftValidation: options.saveFailureValidation || {
-            valid: false,
-            errors: ['Item source is required'],
-          },
+          toolDraftValidation: options.saveFailureValidation || failedValidation('SOURCE_REQUIRED'),
           toolDraftSaveError: options.toolDraftSaveError || 'invalid',
         }));
         return false;

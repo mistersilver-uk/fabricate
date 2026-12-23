@@ -320,6 +320,10 @@
     flex-wrap: wrap;
   }
 
+  .fabricate-page-header .manager-header-actions.is-crowded {
+    max-width: none;
+  }
+
   .fabricate-manager .manager-task-card-header {
     align-items: stretch;
     flex-direction: column;
@@ -354,6 +358,22 @@
   .fabricate-manager .manager-edit-card-heading {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  /* Downtime gives up its side rail here, stacking it above the workspace as every stacked route's rail is, so a companion's board has the Manager's whole width; the workspace keeps its bounded row, so the board keeps its own scroller. The strip takes at most 40% of the body, so the board always has the larger share. */
+  .fabricate-manager[data-manager-view="world-downtime"] .manager-body,
+  .fabricate-manager[data-manager-view="world-downtime"] .manager-body.is-rail-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: fit-content(40%) minmax(0, 1fr);
+  }
+
+  /* The stacked-rail cap, rule and scroller, over the side-rail reset that lifts them. */
+  .fabricate-manager[data-manager-view="world-downtime"] .manager-body > .manager-rail {
+    min-height: 0;
+    max-height: 320px;
+    overflow: hidden auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--fab-border);
   }
 
 }

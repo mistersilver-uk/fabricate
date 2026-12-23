@@ -15,7 +15,12 @@ import {
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
+import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
+import { localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -54,6 +59,8 @@ const harness = createMountedComponentHarness({
     'src/utils/progressiveStageComplications.js',
     'src/utils/complicationPlan.js',
     'src/utils/componentComplications.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
   ],
   runeModules: [
     'src/ui/svelte/stores/browseListing.svelte.js',
@@ -118,6 +125,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkReport.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
     'src/ui/svelte/apps/inventory/InventoryView.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   // The production host is the player window. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application
@@ -186,8 +194,22 @@ function progressiveSalvageRow(stageIds = ['s1', 's2']) {
       results: [],
       awardMode: 'equal',
       stages: [
-        { id: stageIds[0], componentId: 'c2', name: 'Iron Shard', img: null, difficulty: 2, threshold: 2 },
-        { id: stageIds[1], componentId: 'c3', name: 'Slag', img: null, difficulty: 3, threshold: 5 },
+        {
+          id: stageIds[0],
+          componentId: 'c2',
+          name: 'Iron Shard',
+          img: null,
+          difficulty: 2,
+          threshold: 2,
+        },
+        {
+          id: stageIds[1],
+          componentId: 'c3',
+          name: 'Slag',
+          img: null,
+          difficulty: 3,
+          threshold: 5,
+        },
       ],
     },
   };
@@ -231,7 +253,11 @@ function makeServices(overrides = {}) {
     salvageComponent: async () => {
       // The engine consumed the only copy: the salvage row leaves the listing.
       rows = [otherRow()];
-      return { success: true, results: [{ name: 'Iron Shard', img: null }], message: 'Salvaged Iron Ore' };
+      return {
+        success: true,
+        results: [{ name: 'Iron Shard', img: null }],
+        message: 'Salvaged Iron Ore',
+      };
     },
     notify: () => {},
     craftingSources: { load: () => {}, setCraftingActor: () => {}, selectedSourceIds: [] },
@@ -249,20 +275,22 @@ async function settle() {
   flushSync();
 }
 
+const keyed = createKeyedHarness(harness);
+
 describe('InventoryView — salvage reload keeps the tab and reads the remaining honestly', () => {
   before(async () => {
-    await harness.setup();
+    await keyed.setup();
     ({ createInventoryStore } = await harness.loadRuneModule(
       'src/ui/svelte/stores/inventoryStore.svelte.js'
     ));
   });
-  after(harness.teardown);
+  after(keyed.teardown);
   afterEach(harness.remount);
 
   it('stays on Salvage after the roll and shows a depleted, no-"Salvage again" ribbon', async () => {
     const services = makeServices();
     services.inventory = createInventoryStore({ services });
-    const target = await harness.mount({ services });
+    const target = await keyed.mount({ services });
     await settle();
 
     // Select the salvageable component and open its Salvage tab.
@@ -305,14 +333,17 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     // Defect 3: the header reads "None remaining", not a stale "1 total".
     const total = target.querySelector('.inventory-detail-total');
     assert.ok(total, 'the header total line renders');
-    assert.match(total.textContent, /TotalDepleted/, 'the depleted total key, not a count');
-    assert.doesNotMatch(total.textContent, /Total:/, 'never the stale counted "N total"');
+    assert.equal(
+      total.textContent.trim(),
+      localized('FABRICATE.App.Inventory.Detail.TotalDepleted'),
+      'the depleted total, never the stale counted "N total"'
+    );
   });
 
   it('reopens Salvage on a REMOUNT while a result is held (survives a dialog-driven remount)', async () => {
     const services = makeServices();
     services.inventory = createInventoryStore({ services });
-    let target = await harness.mount({ services });
+    let target = await keyed.mount({ services });
     await settle();
 
     services.inventory.select('sys:c1');
@@ -327,7 +358,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
 
     // Fresh component tree, same store: the remount a dialog drives.
     harness.remount();
-    target = await harness.mount({ services });
+    target = await keyed.mount({ services });
     await settle();
 
     const salvageTab = target.querySelector('[data-inventory-detail-tab="salvage"]');
@@ -357,7 +388,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
   async function mountWithInspectedRow() {
     const services = makeServices();
     services.inventory = createInventoryStore({ services });
-    const target = await harness.mount({ services });
+    const target = await keyed.mount({ services });
     await settle();
     services.inventory.select('sys:c1');
     await settle();
@@ -465,7 +496,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
   /** Mount over a real store holding the PROGRESSIVE row, with its Salvage tab open. */
   async function mountWithProgressiveSalvage(services) {
     services.inventory = createInventoryStore({ services });
-    const target = await harness.mount({ services });
+    const target = await keyed.mount({ services });
     await settle();
     services.inventory.select('sys:c1');
     await settle();
@@ -474,7 +505,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     return target;
   }
 
-  it('Reset is ENABLED only once the rendered order is the player\'s own', async () => {
+  it("Reset is ENABLED only once the rendered order is the player's own", async () => {
     const services = makeServices({ rows: [progressiveSalvageRow(), otherRow()] });
     const target = await mountWithProgressiveSalvage(services);
 
@@ -536,7 +567,7 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
 
     assert.equal(
       regionAfterList(target).textContent.trim(),
-      'FABRICATE.App.Inventory.Salvage.StageOrderResetAnnouncement',
+      localized('FABRICATE.App.Inventory.Salvage.StageOrderResetAnnouncement'),
       'the rows change under a keyboard user with no other signal'
     );
   });
@@ -577,8 +608,11 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     );
     assert.equal(
       regionAfterList(target).textContent.trim(),
-      'FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement:' +
-        '{"name":"Iron Shard","position":"2","total":"2"}',
+      rendered('FABRICATE.Admin.Manager.ListErgonomics.ReorderedAnnouncement', {
+        name: progressiveSalvageRow().salvage.stages[0].name,
+        position: 2,
+        total: 2,
+      }),
       'the region after the list carries the shared sentence'
     );
     assert.deepEqual(writes, [], 'a key move is the burst the debounce coalesces');
@@ -600,7 +634,13 @@ describe('InventoryView — salvage reload keeps the tab and reads the remaining
     const row = progressiveSalvageRow();
     const second = progressiveSalvageRow(['s5', 's6']).salvage;
     row.systems = [
-      { systemId: 'sys', systemName: 'One', componentId: 'c1', salvage: row.salvage, ownedQuantity: 1 },
+      {
+        systemId: 'sys',
+        systemName: 'One',
+        componentId: 'c1',
+        salvage: row.salvage,
+        ownedQuantity: 1,
+      },
       { systemId: 'sys2', systemName: 'Two', componentId: 'c1', salvage: second, ownedQuantity: 1 },
     ];
     const services = makeServices({

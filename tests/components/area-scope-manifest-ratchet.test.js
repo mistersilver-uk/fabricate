@@ -28,6 +28,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/StageNav.svelte',
   'src/ui/svelte/components/YieldScale.svelte',
   'src/ui/svelte/components/OutcomeLadder.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
   'src/ui/svelte/components/ArmedDangerButton.svelte',
   'src/ui/svelte/components/Avatar.svelte',
   'src/ui/svelte/components/Callout.svelte',
@@ -60,12 +61,9 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
   'src/ui/svelte/components/Well.svelte',
-  'src/ui/svelte/components/SlotTile.svelte',
-  'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/components/Meter.svelte',
   'src/ui/svelte/components/BandedBar.svelte',
   'src/ui/svelte/components/SetPicker.svelte',
-  'src/ui/svelte/components/RequirementChooser.svelte',
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/ArtPicker.svelte',
   'src/ui/svelte/components/Rail.svelte',
@@ -74,8 +72,8 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/RuleSentence.svelte',
 ]);
 
-/** Below this the list is truncated rather than short; the suite lists 27 primitives. */
-const ENTRY_FLOOR = 25;
+/** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */
+const ENTRY_FLOOR = 44;
 
 /**
  * @param {string} source the area-scope suite's text

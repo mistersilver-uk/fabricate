@@ -83,25 +83,35 @@ function resolveTextFixture(source, state, field) {
   return resolved;
 }
 
+/** Whether a `gh` call reads a run's jobs rather than the workflow-runs list. */
+export function isJobsQuery(args) {
+  return args[0] === 'api' && String(args[1]).split('?', 1)[0].split('/').at(-1) === 'jobs';
+}
+
 /**
- * A fake `gh` runner covering the three calls the gate makes: the workflow-runs list, the live body
- * read, and the live head read.
+ * A fake `gh` runner covering the calls the gate makes: the workflow-runs list, a concluded run's
+ * jobs, the live body read, and the live head read.
  *
  * @param {object} [fixture] The scripted responses.
  * @param {object[]|Function} [fixture.runs] The `workflow_runs` array per poll.
  * @param {string|Function} [fixture.body] The live body per read.
  * @param {string|Function} [fixture.headOid] The live head SHA.
  * @param {string} [fixture.headOidFails] When set, the head read fails with this text as its stderr.
+ * @param {object[]} [fixture.jobs] The concluded run's jobs; when absent, the jobs read fails.
  * @returns {{runGh: Function, calls: string[][], state: {runListCalls: number, bodyReads: number}}}
  * The runner, its call log, and its counters.
  */
-export function makeGhFake({ runs = [], body = '', headOid = '', headOidFails } = {}) {
+export function makeGhFake({ runs = [], body = '', headOid = '', headOidFails, jobs } = {}) {
   const calls = [];
   const state = { runListCalls: 0, bodyReads: 0 };
   const ok = (stdout) => ({ status: 0, stdout, stderr: '' });
 
   const runGh = (args) => {
     calls.push([...args]);
+    if (isJobsQuery(args)) {
+      if (jobs === undefined) return { status: 1, stdout: '', stderr: 'HTTP 404: Not Found' };
+      return ok(JSON.stringify({ total_count: jobs.length, jobs }));
+    }
     if (args[0] === 'api') {
       const workflowRuns = resolveFixture(runs, state) ?? [];
       state.runListCalls += 1;

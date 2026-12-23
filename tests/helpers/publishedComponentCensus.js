@@ -381,13 +381,17 @@ export function spelledStrings(file, reader) {
   return strings;
 }
 
-/** Every whitespace-separated token a published closure spells, the probe's included. */
+let spelledTokens;
+/**
+ * Every whitespace-separated token a published closure spells, the probe's included, as a fresh
+ * set over one walk of the shipped closures per process.
+ */
 export function publishedTokens() {
-  const tokens = [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY]
+  spelledTokens ??= [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY]
     .flatMap((entry) => [...importClosure(entry.path, SHIPPED)])
     .flatMap((file) => spelledStrings(file, SHIPPED))
     .flatMap((text) => text.split(/\s+/));
-  return new Set(tokens);
+  return new Set(spelledTokens);
 }
 
 /** Every `manager-` class token a published closure spells, the probe's included. */

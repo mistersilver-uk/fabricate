@@ -567,7 +567,7 @@ Fabricate uses [ESLint](https://eslint.org/) (flat config in `eslint.config.js`)
 All of these run as a **required CI check** (`lint` job in `.github/workflows/ci.yml`).
 
 ```bash
-npm run lint           # ESLint over the whole repository, compared with the base commit (what CI runs)
+npm run lint           # ESLint against the base commit: every rule on changed files, absolute rules elsewhere (what CI runs)
 npm run lint:fix       # …and auto-fix the rules your change made worse
 npm run lint:svelte    # ESLint over every src/**/*.svelte (what CI runs)
 npm run lint:svelte:warnings  # Svelte COMPILER warnings, every component (what CI runs)
@@ -579,7 +579,8 @@ npm run lint:md        # markdownlint over all Markdown (what CI runs)
 npm run lint:md:fix    # …and auto-fix (splits prose to one sentence per line)
 ```
 
-ESLint and Prettier run over the whole repository (`scripts/lint.mjs` and `scripts/format-check.mjs`), and fail on what a change makes worse against the base commit — see [Reading a ratchet failure](#reading-a-ratchet-failure).
+ESLint and Prettier (`scripts/lint.mjs` and `scripts/format-check.mjs`) fail on what a change makes worse against the base commit — see [Reading a ratchet failure](#reading-a-ratchet-failure).
+With a base, ESLint runs every rule on the changed files and only the absolute rules on the rest of the tree, and Prettier checks only the changed files, because no other file can change the verdict; a change to the lint, format or gate configuration widens both back to the whole repository.
 Prettier additionally formats every `*.svelte` file under `src/` — `prettier-plugin-svelte` is registered in `.prettierrc.json` (Prettier 3 does not auto-load plugins, so the devDependency alone is not enough) and `format:check` covers `src/**/*.svelte`, so a component that is new, or was formatted at base, fails CI when it is not formatted.
 `npm run lint:svelte` runs the same base comparison over every `*.svelte` file under `src/` alone, so a component's script and markup are held to their base findings exactly as the `.js` around them under `src/ui/**` is, and a `ratchet-exempt(lint)` marker counts in both.
 That gate polices suppressions in both directions: `svelte/no-unused-svelte-ignore` is active, so a `svelte-ignore` comment that no longer suppresses anything is itself a lint failure and must be removed once it stops being needed.
@@ -598,7 +599,7 @@ So a change that repeats a component's markup — the same field pair written fo
 They used to enumerate about eighty paths each, so a new file was linted by nothing until somebody remembered to add it, which is the trap that let a new BUG and a new VULNERABILITY reach SonarCloud in issue 933.
 The not-yet-clean files are held at the base commit's findings rather than listed: a changed file fails on a `(file, rule)` count above its base content's, and every rule stays armed on it — deliberately not an `ignores` entry, which would take the file out of ESLint's reach entirely, `no-undef` included, while the linted-file count went up.
 Formatting debt is held the same way: a file Prettier-clean at base, or new, must stay clean.
-`npm run lint` compares with `RATCHET_BASE` when it is set and with the merge base of `origin/main` otherwise, so run `git fetch origin main` if it names code you did not touch; it runs as a step of the `lint` CI job rather than from `npm test`, because it lints the whole tree.
+`npm run lint` compares with `RATCHET_BASE` when it is set and with the merge base of `origin/main` otherwise, so run `git fetch origin main` if it names code you did not touch; it runs as a step of the `lint` CI job rather than from `npm test`, because it still reads the whole tree for the absolute rules.
 `tests/new-violations.test.js` proves both comparisons against a temporary repository, including that `no-undef` and a parse error fail at any count.
 When you bring a file to green there is nothing to update, because the comparison reports the fall; widen nothing else in the same PR, since reformatting counts as new code and surfaces pre-existing Sonar findings.
 The `scripts/**` debt stays for a measured reason: the Foundry smoke harness alone accounted for 844 of the roughly one thousand ESLint findings there when the glob landed, and it pins its Phase D0 selectors by class, index and button text with no unit coverage, so clearing it is a large triage against the least-covered file here rather than a tidy-up.
@@ -656,6 +657,7 @@ The Svelte components' scoped `<style>` blocks are not linted here (they compile
 ### The gate is a glob, and the debt is the base commit
 
 `npm run lint` runs ESLint and `npm run format:check` runs Prettier over `.`, the whole repository, as of issue #1660.
+With a base they then narrow to the work that can change the verdict: every rule on the changed files and the absolute rules elsewhere, and Prettier on the changed files alone.
 
 They used to enumerate about eighty paths each.
 Linting had been introduced path by path so each step landed green, and the cost of that was a gate that could only be widened by hand: a file left off the list was linted by nothing, and the miss surfaced at SonarCloud after push rather than at any local gate (issue #933).
@@ -671,7 +673,7 @@ So the debt only shrinks: a finding fixed in a file lowers the base the next cha
 - `npm run lint` fails `no-undef` and a parse error at any count, and excuses a regression only where a `// ratchet-exempt(lint): <reason>` comment sits on the finding's line or in the comment lines right above it; an empty reason fails.
   The cross-file import rules (`import-x/named`, `no-unresolved`, `namespace`, `default`, `export` and `no-cycle`) fail at any count too, since they report in a file the change did not touch.
   A marker excuses only a finding new against the base, so marking one the base already had makes no room for another.
-  It is a step of the `lint` CI job rather than a unit test because it lints the whole tree, and more than a minute of CPU-bound work does not belong in the unit-test job.
+  It is a step of the `lint` CI job rather than a unit test because it reads the whole tree for the absolute rules, and more than a minute of CPU-bound work does not belong in the unit-test job.
 - `tests/lint-coverage.test.js` asserts `no-undef` is armed in every part of the tree and pins both ignore lists.
 - Formatting debt is held by `npm run format:check` (`scripts/format-check.mjs`) the same way, and `npm run format` formats exactly the files it fails.
 
@@ -843,12 +845,18 @@ Selection is targeted, and no single changed file selects the whole registry: a 
 A changed file that is neither a render file nor a lab input, such as an engine module, selects exactly the cases whose `sourceMatches` name it, and never a representative set, surface coverage or the fallback frame.
 It never arms `check-screenshots`, but its cases are still rendered and published, so an engine fix shipped alone carries the frames it changes as evidence the gate does not demand.
 A detailed state is captured when the files that govern it change; if you need one alongside such a change, name its case id in the run rather than widening the selection.
+In CI the capture renders a bounded part of that selection, at most 60 cases (`scripts/lib/viewLabBudget.js`).
+It keeps every case of a changed file that selects at most twelve, then one case per surface for a product file that selects more, then the surface coverage of a lab input, each in registry order, and truncates the rest.
+A `.js` product file whose patch changes only comments and blank lines selects nothing there, though a missing patch always selects, and a capture whose budget would be empty keeps the first selected case.
+The managed screenshot block states how many selected cases the capture left out.
+Apply the `screenshots-full` label, then push or re-run the workflow, to render every selected case; the label is read when the capture selects, and applying it starts no run of its own.
+The bound limits what is rendered, not what `check-screenshots` judges against, and nothing local is bounded: `npm run screenshots:ui:plan` and `node scripts/view-lab-screenshots.mjs apps` are unchanged.
 Measured at a 155-frame registry: ~5.6s per frame locally (14 min for that whole corpus), a five-case subset in 36s, one case in 22s — against ~31s per frame for the smoke's `screenshots` profile.
 The per-frame rate is the durable figure; the whole-corpus total scales with the registry.
 Those are serial figures.
 Cases now render concurrently, `VIEW_LAB_CONCURRENCY` at a time (by default the machine's core count, at most 8), each in its own browser context, and the frames, the manifest's order and the distinct-evidence check do not depend on which render finishes first.
 The speed-up is about twofold rather than proportional to the workers, because Chromium's software GPU process saturates the CPU: 59 cases took 367s serially and 186s six at a time on a six-core machine.
-In CI the selection is also split across runners: `.github/workflows/pr-screenshots.yml` renders up to twelve shards of about thirty cases each side by side (`scripts/lib/viewLabShards.js`), keeps every `distinctEvidenceGroup` on one shard, verifies the harvested chrome once in a job beside them, fills a cold Foundry archive cache once before any of them start, and merges and publishes once.
+In CI the rendered part is also split across runners: `.github/workflows/pr-screenshots.yml` renders up to twelve shards of about thirty cases each side by side (`scripts/lib/viewLabShards.js`), keeps every `distinctEvidenceGroup` on one shard, verifies the harvested chrome once in a job beside them, fills a cold Foundry archive cache once before any of them start, and merges and publishes once.
 An unknown case id aborts in a second naming the id, so a typo costs nothing.
 Browse the result at `ui-screenshot-artifact/apps/index.html`, which groups frames by screen and offers a multi-tag filter; `npm run viewlab:index` regenerates it.
 It needs a one-off `npm run viewlab:chrome:harvest` first, which extracts Foundry's real window chrome from the release archive `npm run test:foundry:up` already caches; nothing harvested is ever committed.
@@ -883,14 +891,14 @@ See the "Foundry integration (smoke) tests" section in `CONTRIBUTING.md`.
 
 UI changes must include screenshot evidence in the PR body.
 The CI `check-screenshots` job enforces this with `scripts/ui-pr-screenshot-evidence.mjs`: the body must contain a **Screenshots** heading (any ATX level, normally `##`) with at least one image beneath it.
-A frame the View Lab capture job published automatically must additionally match this PR's own head commit and one of the changed views, and the check waits for that job to conclude before deciding — see "CI behavior" below.
+A frame the View Lab capture job published automatically must additionally match this PR's own head commit and one of the changed views, and the check decides only once that job has concluded — see "CI behavior" below.
 The View Lab `capture` job is the normal producer and the smoke-harness/S3 workflow below covers views outside the case registry, but any image under a Screenshots heading that a person put there directly — including a drag-and-dropped GitHub attachment — still satisfies the check outright, with no matching applied.
 
 Evidence is always a FULL APPLICATION WINDOW — never a component on a blank page.
 The evidence must DEMONSTRATE the change, not merely clear the gate: at least one published frame must show the changed state itself, and when that state is not reachable by the existing capture walk in `scripts/foundry-smoke/scenarios/` or by a registry case, the branch adds one that reaches it rather than publishing an unrelated frame.
 A View Lab case that navigates must declare `expectView`; the capture asserts the app reached that route and fails rather than screenshotting whichever screen it landed on.
 The `check-screenshots` gate cannot be self-satisfied: there is no `SCREENSHOTS_NEEDED:` bypass.
-It also awaits the `capture` job in `pr-screenshots.yml` for this PR's own head SHA before deciding, then re-reads the live PR body those frames were published into, so a first push does not fail on a body the producer has not written yet.
+It decides only after the `capture` job in `pr-screenshots.yml` has concluded for this PR's own head SHA, on the live PR body those frames were published into, so a first push does not fail on a body the producer has not written yet.
 An explicit issue-specific maintainer instruction may replace automated screenshot production, but it leaves agent visual approval pending and does not itself satisfy or waive `check-screenshots`; qualifying maintainer-provided evidence or the maintainer label is still required.
 
 - For UI-touching PRs, the `Screenshots` section must embed at least one image (markdown `![alt](url)` or `<img>`) beneath the heading — the CI check looks for exactly that. `npm run screenshots:ui:publish -- --pr <number>` produces real smoke-harness screenshots (S3-hosted under `pr-screenshots/<number>/`) and embeds them automatically, but a drag-and-dropped GitHub attachment under the heading works too.
@@ -988,11 +996,14 @@ Smoke fixture data should use Foundry core or dnd5e non-SVG raster icon paths di
 
 ### CI behavior
 
-CI runs only the lightweight `check` (no smoke run on the runner).
-For a same-repository PR, it first awaits the `capture` job in `pr-screenshots.yml` for this PR's own head SHA, because that job is the automatic producer of screenshot evidence and used to publish its frames only after this check had already decided, reddening a PR's first push through no fault of the change.
-A fork PR has no such producer to wait for — `pr-screenshots.yml` never runs on untrusted head code — so the check decides immediately on whatever the body already carries, which is also the only path open to a fork's author.
-It likewise decides immediately, without waiting, whenever the body already carries evidence sufficient to satisfy the gate for this head.
-Once it has waited (or decided it need not), it re-reads the live PR body, the changed files, and the labels, then passes when the body has a **Screenshots** heading whose section contains at least one image that satisfies the rules below.
+CI runs only the lightweight `check` (no smoke run on the runner), as the required `check-screenshots` job, which runs in one of two places.
+On a push (`opened`, `synchronize` or `reopened`) it is the final job of `pr-screenshots.yml`, which starts once the `capture` job and every stage before it have concluded, so no runner waits while frames render.
+It reads the live PR body, the changed files, and the labels at that point, after the capture has published into the body.
+When the body carries no satisfying evidence, it names what the producer did: a failed stage is `capture-run-failed`, a cancelled one is `capture-cancelled` unless a newer head has superseded it, and a capture that concluded or was skipped without publishing is `capture-published-nothing`.
+A fork PR has no producer — `pr-screenshots.yml` never runs its capture on untrusted head code — and neither has a PR whose changed files select no View Lab case, so the check decides on whatever the body already carries, which is also the only path open to a fork's author.
+On a body edit (`edited`) the job runs in `pr-screenshots-edit.yml` instead, a workflow no code push triggers, so a push never posts a skipped and therefore passing `check-screenshots`.
+It awaits the `pr-screenshots.yml` run for this PR's own head SHA, unless the body already carries evidence sufficient to satisfy the gate for this head, then re-reads the live PR body, the changed files, and the labels.
+Either way it passes when the body has a **Screenshots** heading whose section contains at least one image that satisfies the rules below.
 
 - The heading match is case-insensitive, accepts any ATX level (`#`–`######`) and the singular form (`## Screenshot`).
 - The section runs from the heading to the next heading of the same or higher level, so an image under a *different* later heading does not count.
@@ -1007,6 +1018,15 @@ The publisher and the check find managed blocks alike: a marker counts only on a
 A block with no end marker runs to the next start marker or to the next `#` or `##` heading after its own Screenshots heading; a setext or indented heading does not end it.
 The publisher replaces the first block and deletes every later one, keeping any text between them, and the check masks every block, so no frame in a block counts as hand-supplied.
 An image in a Screenshots section that is NOT inside that managed block satisfies the check outright, with no matching applied — that is what keeps the maintainer-pasted path and the fork path working, since a drag-and-dropped GitHub attachment carries no case id and no head SHA.
+
+A push that changes nothing a frame can depict renders nothing again.
+Each capture writes `<prefix>/<pr>/<head-sha>/published.json` beside its frames, after every frame has uploaded, recording the commit they rendered from, the cases it published and the run that rendered each one.
+On the next push `select` reads the head the managed block's frames carry, fetches that record over the public bucket URL, fetches the rendered commit and diffs it against the new merge commit.
+When every changed path is markdown (`**/*.md`), a specification (`openspec/**`), agent guidance (`.agents/**`, `.claude/**`) or a test outside `tests/view-lab/` that the lab does not import, the selected cases that were published before carry forward and only the rest render.
+Other files under `docs/` render again, because the lab draws its images.
+The `capture` job downloads the carried frames, fails if any is missing, and publishes them under the new head with a note linking the run that rendered them, so the check matches them exactly as it matches a rendered frame.
+Any other changed path, a missing or unreadable record, a failed fetch of the rendered commit, or a carried frame no longer in the bucket renders every selected case.
+Only the `capture` job writes the record, so a local `screenshots:ui:publish` never seeds a carry.
 
 A failing check names which problem it is, via a distinct `::error::<code>` prefix: `no-screenshots-section`, `capture-run-not-found`, `capture-run-failed`, `capture-published-nothing`, `no-frames-for-this-head`, `no-frames-for-changed-views`, `capture-cancelled`, `capture-did-not-conclude`, or `pull-request-read-failed`.
 The last of these fires when the check cannot re-read the live PR body after the producer concludes, for example on a rate limit or a transient error from the API.

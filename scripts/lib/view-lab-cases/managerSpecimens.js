@@ -1,39 +1,13 @@
+// ratchet-exempt(file-size): the published EditorValidationSurface specimen and the published DataTable and SetPicker specimen are one new case each, kept beside the published ChoiceGroup and DurationField specimens they pair with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
  * depicts a state no GM can reach today, so each label says so; it is not a smoke counterpart.
  */
 
-import { ANCHORED_POPOVER_SOURCES, INSPECTOR_PANEL_PATTERN } from './caseConstants.js';
-import { managerCase, playerCase } from './caseFactories.js';
-
-/**
- * The seam, its lazy loading, its prop kinds, its callbacks, its values, its overlay chain, its
- * standalone style root, its manifest, its adapter and its host: each redraws what it mounts.
- */
-const PUBLISHED_SEAM_SOURCES = Object.freeze([
-  /^src\/ui\/publishedComponentSeam\.js$/,
-  /^src\/ui\/publishedComponentLoading\.js$/,
-  /^src\/ui\/publishedComponentProps\.js$/,
-  /^src\/ui\/publishedComponentCallbacks\.js$/,
-  /^src\/ui\/publishedComponentValues\.js$/,
-  /^src\/ui\/publishedComponentOverlays\.js$/,
-  /^src\/ui\/publishedComponentStandaloneRoot\.js$/,
-  /^src\/ui\/publishedComponentManifest\.js$/,
-  /^src\/ui\/publishedComponents\.svelte\.js$/,
-  /^src\/ui\/svelte\/published\/PublishedComponentHost\.svelte$/,
-]);
-
-/** The seam's own sources, and the standalone layer's host, for a case that draws on that layer. */
-const STANDALONE_LAYER_SOURCES = Object.freeze([
-  ...PUBLISHED_SEAM_SOURCES,
-  /^src\/ui\/svelte\/util\/overlayHost\.js$/,
-]);
-/** And the positioning seam, for a case that opens an anchored panel there. */
-const OPEN_PANEL_SOURCES = Object.freeze([
-  ...STANDALONE_LAYER_SOURCES,
-  ...ANCHORED_POPOVER_SOURCES,
-]);
+import { INSPECTOR_PANEL_PATTERN } from './caseConstants.js';
+import { managerCase } from './caseFactories.js';
+import { OPEN_PANEL_SOURCES, PUBLISHED_SEAM_SOURCES } from './publishedStandaloneSpecimens.js';
 
 /** The leaves fixture mounts two empty panels, so a selector says which: the hero, or the filtered. */
 const HERO_PANEL = '.manager-empty:not(.is-filtered)';
@@ -57,10 +31,13 @@ const LEAVES_GROUND = [
   HERO_PANEL,
   '.fab-notice',
   FILTERED_PANEL,
+  '.fabricate-list-state[aria-busy="true"]',
+  '.fab-notice [data-notice-action]',
+  'p.fabricate-caption',
 ].reduce((ground, root) => `${ground}:has(> section > div > ${root})`, 'div');
 
 /** How many mounts `tests/view-lab/fixtures/PublishedLeaves.svelte` makes, one section each. */
-const LEAF_MOUNTS = 40;
+const LEAF_MOUNTS = 46;
 
 /** Each mount that fixture makes inside another's content slot, as host, host root and nested names. */
 const NESTED_LEAF_MOUNTS = Object.freeze([
@@ -538,27 +515,11 @@ const TABS_PANEL = `${TABS_GROUND} > [data-lab-tabs-panel]`;
 /** Sized to the fixture's 360px ground, its strip and its one panel. */
 const TABS_WINDOW = Object.freeze({ width: 480, height: 240 });
 
-/**
- * The option cards fixture's ground and the group's target, its fieldset and legend, and the
- * Breakable and Immune cards and their radios, by value.
- */
-const CARDS_GROUND = '[data-lab-option-cards]';
-const CARDS_TARGET = `${CARDS_GROUND} > [data-lab-option-cards-target]`;
-const CARDS_FIELDSET = `${CARDS_TARGET} > fieldset`;
-const CARDS_LEGEND = `${CARDS_FIELDSET} > legend`;
-const optionCard = (value) => `${CARDS_FIELDSET} [data-radio-card-option="${value}"]`;
-/** A card selector made relative to `CARDS_GROUND`, for a `:has()` hung off the ground. */
-const within = (selector) => `> ${selector.slice(CARDS_GROUND.length + 3)}`;
-const optionRadio = (value) => `${optionCard(value)} input[type="radio"]`;
-/** The manual group's ground, target and fieldset beneath it, and a card and radio. */
-const MANUAL_GROUND = '[data-lab-option-cards-manual]';
-const MANUAL_TARGET = `${MANUAL_GROUND} > [data-lab-option-cards-manual-target]`;
-const MANUAL_FIELDSET = `${MANUAL_TARGET} > fieldset`;
-const manualCard = (value) => `${MANUAL_FIELDSET} [data-radio-card-option="${value}"]`;
-const manualRadio = (value) => `${manualCard(value)} input[type="radio"]`;
-
-/** Sized to the fixture's two 420px grounds, each of two rows of cards, one above the other. */
-const CARDS_WINDOW = Object.freeze({ width: 540, height: 600 });
+/** The filled tabs fixture's ground and a strip's target by its key, wide and narrow. */
+const TABS_FILL_GROUND = '[data-lab-tabs-fill]';
+const TABS_FILL_TARGET = (key) => `${TABS_FILL_GROUND} > [data-lab-tabs-fill-target="${key}"]`;
+/** Sized to the fixture's 480px ground and its two strips. */
+const TABS_FILL_WINDOW = Object.freeze({ width: 560, height: 260 });
 
 /** The segmented fixture's filter ground and target, and a filter segment and its radio, by value. */
 const SEGMENTED_GROUND = '[data-lab-segmented-ground="filter"]';
@@ -929,8 +890,8 @@ const BROWSE_PREVIOUS = `${pagerGround('browse')} [data-pagination-prev]`;
 const compactSegment = (value) =>
   `${pagerGround('compact')} label.manager-segment:has(> input[value="${value}"])`;
 
-/** Sized to the fixture's two 600px grounds, one above the other. */
-const PAGER_WINDOW = Object.freeze({ width: 720, height: 240 });
+/** Sized to the fixture's two 600px grounds and its 240px, 440px and 320px ones, one above another. */
+const PAGER_WINDOW = Object.freeze({ width: 720, height: 560 });
 
 /** The icon picker fixture's ground, which is also its overlay host, its target, trigger and list. */
 const ICON_GROUND = '[data-lab-icon-picker]';
@@ -1008,6 +969,85 @@ const SWATCHES_KEYS = Object.freeze(['checked', 'subset', 'unchecked', 'keyboard
 
 /** Sized to the fixture's 380px ground and its four strips, two of them two rows high. */
 const SWATCHES_WINDOW = Object.freeze({ width: 520, height: 520 });
+const PICKER_ROWS_GROUND = '[data-lab-picker-rows-ground]';
+const PICKER_ROW = (key) => `${PICKER_ROWS_GROUND} > [data-lab-picker-row="${key}"]`;
+const PICKER_ROW_KEYS = Object.freeze([
+  'component',
+  'standing-level',
+  'standing-signed',
+  'activity',
+  'tags',
+  'adder',
+  'formula',
+]);
+const PICKER_ROWS_WINDOW = Object.freeze({ width: 640, height: 640 });
+/** The duration fixture's ground, a field's target by its key, and the open popover's columns. */
+const DURATION_GROUND = '[data-lab-duration-fields-ground]';
+const DURATION_FIELD = (key) => `${DURATION_GROUND} > [data-lab-duration-field="${key}"]`;
+const DURATION_KEYS = Object.freeze(['inline', 'weeks', 'popover']);
+const DURATION_PANEL = '.fabricate-popover [data-recipe-duration-panel]';
+/** The 420px ground, its two inline fields and the trigger with its panel open beneath it. */
+const DURATION_WINDOW = Object.freeze({ width: 560, height: 640 });
+const CHOICE_GROUPS_GROUND = '[data-lab-choice-groups-ground]';
+const CHOICE_GROUP = (key) => `${CHOICE_GROUPS_GROUND} > [data-lab-choice-group="${key}"]`;
+const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled', 'fault']);
+const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 1260, height: 880 });
+/** The validation fixture's ground and its one target. */
+const VALIDATION_GROUND = '[data-lab-validation-ground]';
+const VALIDATION_TARGET = `${VALIDATION_GROUND} > [data-lab-validation-surface]`;
+const VALIDATION_WINDOW = Object.freeze({ width: 640, height: 720 });
+/** The table fixture's ground and a target by its key, the table and the picker. */
+const DATA_TABLES_GROUND = '[data-lab-data-tables-ground]';
+const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table="${key}"]`;
+/** The 640px ground: the three-row table, the progress table and the picker's token run. */
+const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 760 });
+
+/** The identity table fixture's ground and a copy by its column width. */
+const IDENTITY_GROUND = '[data-lab-data-table-identity]';
+const IDENTITY_COPY = (width) =>
+  `${IDENTITY_GROUND} > [data-lab-data-table-identity-width="${width}"]`;
+/** Sized to the fixture's 1760px row and its three rows of copies. */
+const IDENTITY_WINDOW = Object.freeze({ width: 1820, height: 1000 });
+/** A copy's row-header selection button, by the row's place in the body. */
+const IDENTITY_BUTTON = (width, row) =>
+  `${IDENTITY_COPY(width)} tbody tr:nth-child(${row}) th[scope="row"] > button`;
+
+/** The filled table fixture's ground and a box by its key. */
+const FILL_GROUND = '[data-lab-data-table-fill]';
+const FILL_BOX = (key) => `${FILL_GROUND} > [data-lab-data-table-fill-box="${key}"]`;
+/** Sized to the fixture's 1236px grid of two rows of 380px boxes. */
+const FILL_WINDOW = Object.freeze({ width: 1300, height: 900 });
+
+/** The divided log list fixture's frame and a target by its key. */
+const DIVIDED_FRAME = '[data-lab-log-list-divided]';
+const DIVIDED_TARGET = (key) => `${DIVIDED_FRAME} > [data-lab-log-list-divided-target="${key}"]`;
+
+/** One divided log list case: the fixture's frame in a window `width` wide. */
+const dividedLogListCase = (width, label) =>
+  managerCase({
+    id: `manager-published-log-list-divided-specimen${width === 1280 ? '' : `-${width}`}`,
+    label,
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-log-list-divided' },
+    // The divided list in a filled flush card, and the pager closing the card at its foot.
+    expectSelector: `${DIVIDED_TARGET('card')} > .fabricate-card.is-fill.is-flush:has(.fab-log-list.is-divided) > .fab-card-footer .fabricate-pagination.is-edge`,
+    expectContained: [
+      { container: DIVIDED_FRAME, target: DIVIDED_TARGET('card') },
+      { container: '.window-content', target: DIVIDED_FRAME },
+    ],
+    position: Object.freeze({ width, height: 640 }),
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  });
+
+/** The published ordered fields fixture's ground and a target by its key. */
+const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
+const ORDERED_FIELD = (key) => `${ORDERED_FIELDS_GROUND} > [data-lab-ordered-field="${key}"]`;
+const ORDERED_FIELD_KEYS = Object.freeze(['sortable', 'link', 'table', 'stepper']);
+/** Two 380px columns: the open list and the missing link over the empty table and the stepper. */
+const ORDERED_FIELDS_WINDOW = Object.freeze({ width: 920, height: 640 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -1024,118 +1064,12 @@ const TYPEAHEAD_ROW = (position) => `${TYPEAHEAD_LIST} [role="option"]:nth-child
 /** Two 320px columns and their gap, padded, and tall enough for an open list below a field. */
 const TYPEAHEAD_WINDOW = Object.freeze({ width: 760, height: 560 });
 
-/**
- * The standalone fixture's ground, its three columns, one target by key, the style root the seam
- * writes in it, and the player window's root.
- */
-const STANDALONE_GROUND = '[data-lab-standalone-ground]';
-const STANDALONE_COLUMNS = Object.freeze(
-  [1, 2, 3].map((column) => `${STANDALONE_GROUND} > [data-lab-standalone-column="${column}"]`)
-);
-const STANDALONE_TARGET = (key) => `[data-lab-standalone-target="${key}"]`;
-const STANDALONE_ROOT = '.fabricate.fabricate-standalone-root';
-const FABRICATE_WINDOW = '.fabricate.fabricate-app';
-
-/**
- * What each target draws, column by column: the controls and the toggle cards' switches, the
- * companion's line in the card's well, its input in the field's slot and the search input; then the
- * stepper's input, the chosen segment, the chosen card, the selected tab, the pager's page-size
- * control, a card's switch, a ticked checkbox's box, an open disclosure's head and the typeahead's
- * input; then the select's, the icon picker's and the action menu's triggers, the opener, the
- * closed dialog's `null`, which draws nothing in its target, two more cards' switches, the
- * closed popover's hidden element and the swatch strip's checked swatch.
- */
-const STANDALONE_DRAWN = Object.freeze([
-  Object.freeze({
-    button: '.fabricate-button',
-    'icon-button': '.fabricate-icon-button',
-    toggle: '.manager-status-toggle-track',
-    'toggle-switch': '.manager-status-toggle-track',
-    'toggle-card': '.fabricate-toggle-card .manager-status-toggle-track',
-    card: '.fabricate-card .fab-well p',
-    field: '.fabricate-field input[type="text"]',
-    search: '.fabricate-search input[type="search"]',
-  }),
-  Object.freeze({
-    stepper: '.fab-stepper input[type="number"]',
-    segmented: '.manager-segmented .manager-segment.is-active',
-    cards: '.fabricate-option-cards .manager-resolution-option.is-active',
-    tabs: '.fabricate-tabs [role="tab"][aria-selected="true"]',
-    pager: '.fabricate-pagination [data-pagination-size]',
-    'toggle-card-off': '.fabricate-toggle-card .manager-status-toggle-track',
-    checkbox: '.fab-selection-checkbox .fab-selection-check.is-checked',
-    disclosure: '.fabricate-disclosure.is-open .fabricate-disclosure-head',
-    typeahead: '.fabricate-typeahead-control .fabricate-search input[type="search"]',
-  }),
-  Object.freeze({
-    select: '.fabricate-select .fabricate-select-trigger',
-    'icon-picker': '.fabricate-icon-picker .essence-icon-picker-trigger',
-    menu: '.fabricate-action-menu .fabricate-icon-button',
-    opener: '.fabricate-button',
-    modal: null,
-    'toggle-card-bare': '.fabricate-toggle-card .manager-status-toggle-track',
-    'toggle-card-long': '.fabricate-toggle-card .manager-status-toggle-track',
-    popover: '.fabricate-popover-origin[hidden]',
-    swatches: '.fabricate-tint-swatches [role="radio"][aria-checked="true"]',
-  }),
-]);
-/** Each drawing `within` its target, and each target that draws nothing `closed`. */
-const holdingDrawn = (within, closed) =>
-  STANDALONE_DRAWN.flatMap((column, index) =>
-    Object.entries(column).map(([key, drawn]) => {
-      const target = `> [data-lab-standalone-column="${index + 1}"] > ${STANDALONE_TARGET(key)}`;
-      return drawn ? `:has(${target}${within}${drawn})` : `:has(${target}${closed})`;
-    })
-  ).join('');
-
-/** A drawing directly under the style root the seam wrote in its target. */
-const UNDER_STANDALONE_ROOT = ` > ${STANDALONE_ROOT} `;
-
-/**
- * A ground with no `.fabricate` on it or above it, so none above a target, holding each drawing
- * directly under the style root the seam wrote in its target, the closed dialog's root empty, and
- * none inside the card or the field, so the well mounted in the card's slot and the field's own
- * content wrote none.
- */
-const STANDALONE_BARE = `${STANDALONE_GROUND}:not(.fabricate, .fabricate *)${holdingDrawn(UNDER_STANDALONE_ROOT, ` > ${STANDALONE_ROOT}:empty`)}:not(:has(.fabricate-card ${STANDALONE_ROOT})):not(:has(.fabricate-field ${STANDALONE_ROOT}))`;
-
-/** The same ground under the player window's Fabricate root, with no style root written in it. */
-const STANDALONE_IN_WINDOW = `${FABRICATE_WINDOW} ${STANDALONE_GROUND}:not(:has(${STANDALONE_ROOT}))${holdingDrawn(' ', ':empty')}`;
-
-/**
- * Wide enough for the three columns, and tall enough for the longest: the second column's nine
- * targets measured 629px against a 602px content area at 640, so 760 leaves its content
- * about 90px of headroom, under the viewport's 1002px ceiling.
- */
-const STANDALONE_WINDOW = Object.freeze({ width: 1200, height: 760 });
-
-/** The standalone layer's panel, in the container the seam mounts there, of the class `panel`. */
-const STANDALONE_LAYER_PANEL = (panel) =>
-  `body > .fabricate.fabricate-standalone-overlay > div > ${panel}`;
-
-/** The trigger `part` drawn under the style root in the target `key`, while it is expanded. */
-const EXPANDED_UNDER_ROOT = (key, part) =>
-  `${STANDALONE_TARGET(key)} > ${STANDALONE_ROOT} ${part}[aria-expanded="true"]`;
-
-/** Each column inside the window's content, so a column the window clips fails the capture. */
-const STANDALONE_CONTAINMENT = Object.freeze(
-  STANDALONE_COLUMNS.map((target) => ({ container: '.window-content', target }))
-);
-
-/** A case in the classless companion frame; the light one differs from the dark by the page's colour scheme alone. */
-const standaloneCase = (entry) => ({
-  app: 'fabricate-standalone-companion',
-  publish: true,
-  reaches: 'beyond',
-  smokeLabels: [],
-  steps: [],
-  expectSelector: STANDALONE_BARE,
-  expectContained: STANDALONE_CONTAINMENT,
-  position: STANDALONE_WINDOW,
-  kinds: ['standalone', 'specimen'],
-  sourceMatches: STANDALONE_LAYER_SOURCES,
-  ...entry,
-});
+/** The published armed danger row fixture's ground and a row by its key. */
+const ARMED_ROWS_GROUND = '[data-lab-armed-row-ground]';
+const ARMED_ROW = (key) => `${ARMED_ROWS_GROUND} > [data-lab-armed-row="${key}"]`;
+const ARMED_ROW_KEYS = Object.freeze(['idle', 'fail', 'award', 'busy', 'extend', 'narrow']);
+/** One 520px column of six rows, and room for the duration panel below the last. */
+const ARMED_ROWS_WINDOW = Object.freeze({ width: 640, height: 480 });
 
 export const CASES = Object.freeze([
   managerCase({
@@ -1170,9 +1104,24 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
+    id: 'manager-published-tier-track-bar-specimen',
+    label:
+      'Specimen, mounted through the published seam — Tier track, bar layout: a friendly ladder of four tiers in equal columns, the neutral base tier full, the positive second part-filled with a bold caption, the last two empty, and the distance remaining beneath; then a hostile descending ladder whose current tier is part-filled and whose reached tier below it is full, both in the danger tone. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
+    // Beyond the smoke: no Fabricate screen renders it; a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-tier-track-bar' },
+    steps: [],
+    expectSelector:
+      '.fab-tier-track.is-bar > ol[role="list"][aria-label] > li[aria-current="step"] [role="progressbar"] .fab-fill-bar',
+    kinds: ['manager', 'specimen'],
+    // `TierTrack.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
     id: 'manager-published-leaves-specimen',
     label:
-      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
+      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge, and a link field linked to Iron ingot with its art and an unlink action; then, in the first cell, an unavailable Offer the set button drawn in the disabled face over the caption that describes it, one muted 10.5px line reading A set is offered to players once its activity is published; then, each on the lighter ground, a list state loading the projects, its status line over two skeleton rows, and one whose danger notice reads The projects could not load over its detail with a Try again action, and a numbered, reorderable, removable sortable list of two stages, Draw the billet over its muted 2 hours detail and Fold and quench, each with its grip, rocker and delete; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
     // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
     reaches: 'beyond',
     smokeLabels: [],
@@ -1280,11 +1229,22 @@ export const CASES = Object.freeze([
           styles: 'color: var(--fab-text); background-color: var(--fab-surface-soft)',
         },
         {
-          selector: '.fab-notice',
+          selector: '.fab-notice.is-warning',
           styles: 'display: flex; background-color: var(--fab-warning-soft)',
         },
-        { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-        { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+        {
+          selector: '.fab-notice.is-warning .fab-notice-title',
+          styles: 'color: var(--fab-warning-text)',
+        },
+        {
+          selector: '.fab-notice.is-warning .fab-notice-detail',
+          styles: 'color: var(--fab-text-secondary)',
+        },
+        // The list state's error notice, in the danger ink.
+        {
+          selector: '.fab-notice:not(.is-warning) .fab-notice-title',
+          styles: 'color: var(--fab-danger-text)',
+        },
         {
           selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
           styles:
@@ -1296,9 +1256,9 @@ export const CASES = Object.freeze([
         },
       ],
     },
-    // Sized to the fixture's 880px ground and the height of its rows, with room for the next mount;
-    // `expectContained` holds the ground inside `.window-content`.
-    position: { width: 1024, height: 860 },
+    // Sized to the fixture's 1168px ground of four cells a row and the height of its rows, with
+    // room for the next mount; `expectContained` holds the ground inside `.window-content`.
+    position: { width: 1280, height: 960 },
     kinds: ['manager', 'specimen'],
     // Every component mounted here is a broad signal, routed here by its override: the seven
     // leaves, then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and
@@ -1444,7 +1404,7 @@ export const CASES = Object.freeze([
     steps: [{ selector: `${DISMISSAL('accent')} [data-notice-action]`, press: 'Tab' }],
     // Keyboard focus on the dismiss control the action precedes, which exists only once Tab has
     // moved it there.
-    expectSelector: `${DISMISSAL('accent')} [data-notice-action] ~ [data-notice-dismiss]:focus-visible`,
+    expectSelector: `${DISMISSAL('accent')} :has(> [data-notice-action]) ~ [data-notice-dismiss]:focus-visible`,
     expectCenterHit: `${DISMISSAL('accent')} [data-notice-dismiss]`,
     expectContained: CONTROLS_CONTAINMENT,
     expectLayout: {
@@ -2567,92 +2527,26 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
-    id: 'manager-published-option-cards-specimen',
+    id: 'manager-published-tabs-fill-specimen',
     label:
-      'Specimen, mounted through the published seam — one option card group of three cards, Breakable with a hammer chip, an accent Default badge beside its title, the description The check may break it. and the example line A failed check can snap the blade. beneath it, Immune with a lock chip and Limited uses with an hourglass chip, disabled with its reason Coming soon, in two tracks across a 420px column on the --fab-bg-2 ground, its legend When the tool breaks visually hidden, after one step: ArrowRight pressed on the checked Breakable radio, which the platform moved to the next enabled radio, Immune, and checked, so Fabricate called onChange, whose update drew Immune chosen. So the Immune card carries the accent border over its surface-soft ground and its radio the accent keyboard ring, 2px wide with 2px of ground between ring and radio, and Breakable is drawn at rest',
-    // Beyond the smoke: a companion mounts it through `api.ui` and is told of each choice.
+      'Specimen, mounted through the published seam — two tab strips mounted with fill on a 480px column of the window’s --fab-bg-1 ground, each tab taking an equal share of its strip. The wide strip, the whole column, holds Characters with a count of 4, Group projects, selected, with a count of 2, and History, each a third of the strip with its label centred and read in full. The narrow strip, 240px of the column, holds Party, Group projects, selected, with a count of 3, and Log, again a third each, and Group projects is wider than its share, so its label is cut with an ellipsis and carries its full words as a title while its count keeps its 10.5px size and Party and Log read in full. Every tab is 46px tall over the strip’s 1px rule, and the selected one is in the accent ink over its 2px accent underline. The frame cannot show the title text, which the mounted suites read',
+    // Beyond the smoke: a companion mounts it through `api.ui` with `fill`.
     reaches: 'beyond',
     smokeLabels: [],
-    query: { specimen: 'published-option-cards' },
-    steps: [{ selector: optionRadio('breakable'), press: 'ArrowRight' }],
-    // The reached card chosen by the companion's own update, its radio checked and keyboard-focused,
-    // and the fixture's echo of the value, which only `onChange` writes.
-    expectSelector:
-      `${CARDS_GROUND}[data-lab-option-cards-chosen="immune"]` +
-      `:has(${within(optionCard('immune'))}.is-active input[type="radio"]:checked:focus-visible)` +
-      `:has(${within(optionCard('breakable'))} [data-radio-card-badge]:text-is("Default"))` +
-      `:has(${within(optionCard('breakable'))} [data-radio-card-example]:text-is("A failed check can snap the blade."))`,
-    expectCenterHit: optionCard('immune'),
+    query: { specimen: 'published-tabs-fill' },
+    steps: [],
+    // The narrow strip's cut label, which only a filled strip writes: its title.
+    expectSelector: `${TABS_FILL_TARGET('narrow')} > [role="tablist"].is-fill > [role="tab"] > span[title]`,
     expectContained: [
-      { container: CARDS_GROUND, target: CARDS_TARGET },
-      { container: '.window-content', target: CARDS_GROUND },
+      ...['wide', 'narrow'].map((key) => ({
+        container: TABS_FILL_GROUND,
+        target: TABS_FILL_TARGET(key),
+      })),
+      { container: '.window-content', target: TABS_FILL_GROUND },
     ],
-    expectLayout: {
-      controls: [
-        // The reached radio's ring, the chosen card's border, and the legend held off the screen;
-        // the chosen ground is a `::before` no card-level probe reads. The ring's colour is read
-        // off the sheet (`published-radio-card-group-census.test.js`), because a probe inside a
-        // void `<input>` resolves no `var()`.
-        {
-          selector: `${optionRadio('immune')}:focus-visible`,
-          styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
-        },
-        {
-          selector: optionCard('immune'),
-          styles:
-            'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-accent-border)',
-        },
-        {
-          selector: CARDS_LEGEND,
-          styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
-        },
-      ],
-    },
-    position: CARDS_WINDOW,
+    position: TABS_FILL_WINDOW,
     kinds: ['manager', 'specimen'],
-    // `RadioCardGroup.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
-    sourceMatches: PUBLISHED_SEAM_SOURCES,
-  }),
-  managerCase({
-    id: 'manager-published-option-cards-manual',
-    label:
-      'Specimen, mounted through the published seam — the same option card group of Breakable, with its accent Default badge and its example line A failed check can snap the blade., Immune and Limited uses, disabled with its reason Coming soon, mounted beneath the first with activation manual, after one step: ArrowRight pressed on its checked Breakable radio, which Fabricate held from the platform and moved focus alone to the next enabled radio, Immune, so nothing was chosen and onChange was not called. So the Immune card stays at rest, its radio unchecked with the accent keyboard ring, 2px wide with 2px of ground between ring and radio, while Breakable keeps the accent border, the surface-soft ground and the 4px radio edge of the choice',
-    // Beyond the smoke: a companion mounts it through `api.ui` and is told only of a choice.
-    reaches: 'beyond',
-    smokeLabels: [],
-    query: { specimen: 'published-option-cards' },
-    steps: [{ selector: manualRadio('breakable'), press: 'ArrowRight' }],
-    // Focus on the unchecked Immune radio, Breakable still chosen, and no echo, which only
-    // `onChange` writes.
-    expectSelector:
-      '[data-lab-option-cards-manual]:not([data-lab-option-cards-manual-chosen]) > [data-lab-option-cards-manual-target] > fieldset:has([data-radio-card-option="breakable"].is-active input[type="radio"]:checked) [data-radio-card-option="immune"]:not(.is-active) input[type="radio"]:not(:checked):focus-visible',
-    expectCenterHit: manualCard('immune'),
-    expectContained: [
-      { container: MANUAL_GROUND, target: MANUAL_TARGET },
-      { container: '.window-content', target: MANUAL_GROUND },
-    ],
-    expectLayout: {
-      controls: [
-        // The reached radio's ring and the chosen radio's 4px edge: two shapes, so focus is told
-        // from the choice without colour.
-        {
-          selector: `${manualRadio('immune')}:focus-visible`,
-          styles: 'outline-style: solid; outline-width: 2px; outline-offset: 2px',
-        },
-        {
-          selector: `${manualRadio('breakable')}:checked`,
-          styles: 'border-top-style: solid; border-top-width: 4px',
-        },
-        {
-          selector: manualCard('breakable'),
-          styles:
-            'border-top-style: solid; border-top-width: 1px; border-top-color: var(--fab-accent-border)',
-        },
-      ],
-    },
-    position: CARDS_WINDOW,
-    kinds: ['manager', 'specimen'],
-    // `RadioCardGroup.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    // `EditorTabs.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
@@ -3317,7 +3211,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-pagination-size-specimen',
     label:
-      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment',
+      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next. Under those, the same rail with showPage on a 440px column, whose page label Page 1 of 4 shows between its arrows on the one row, and on a 320px column, which takes the label back to its hidden form and keeps its whole range',
     // Beyond the smoke: a companion mounts it through `api.ui` and is told of each size chosen.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3330,6 +3224,13 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: pagerGround('compact'), target: pagerTarget('compact') },
       { container: '.window-content', target: pagerGround('compact') },
+      {
+        container: pagerGround('narrow'),
+        target: `${pagerTarget('narrow')} .manager-pagination-size`,
+      },
+      { container: '.window-content', target: pagerGround('narrow') },
+      { container: pagerGround('paged'), target: pagerTarget('paged') },
+      { container: pagerGround('pagedNarrow'), target: pagerTarget('pagedNarrow') },
     ],
     expectLayout: {
       controls: [
@@ -3341,6 +3242,15 @@ export const CASES = Object.freeze([
         {
           selector: `${pagerGround('compact')} [data-pagination-page]`,
           styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
+        },
+        // `showPage`: drawn in flow with room, held off the screen again on the narrower column.
+        {
+          selector: `${pagerGround('paged')} [data-pagination-page]`,
+          styles: 'position: static; clip-path: none',
+        },
+        {
+          selector: `${pagerGround('pagedNarrow')} [data-pagination-page]`,
+          styles: 'position: absolute; clip-path: inset(50%)',
         },
       ],
     },
@@ -3876,82 +3786,223 @@ export const CASES = Object.freeze([
     // foundry-native, the palette whose checked ring reads lowest on a tint; hearth-herb, a light one.
     themeVariants: ['foundry-native', 'hearth-herb'],
   }),
-  standaloneCase({
-    id: 'published-standalone',
+  managerCase({
+    id: 'manager-published-duration-field-specimen',
     label:
-      'Specimen, mounted through the published seam — the twenty-two entries that state a standalone style root, each in a target of its own under a classless window frame with no Fabricate root above it, in three 360px columns on a --fab-bg-1 ground the companion paints, because the style root paints none: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring. The seam wrote one style root in each of the twenty-six targets, the closed dialog’s empty, and none for the well in the card or the field’s content; the ink is the root’s and the typeface is the window’s own. The frame is the evidence for the dark page; the measured equality with the in-window frame is the rendered suite’s',
-    // Beyond the smoke: a companion mounts them through `api.ui` into a target with no Fabricate root.
-    query: { specimen: 'published-standalone' },
-  }),
-  standaloneCase({
-    id: 'published-standalone-light',
-    label:
-      'Specimen, mounted through the published seam — the same twenty-two entries and three columns, in Foundry’s light application theme, so the window is light around the --fab-bg-1 ground: the style root states the dark scheme and the Fabricate ink for the content, and the companion’s line of text in the well’s slot, its caption and hint in the field’s slot read in that ink on the dark ground, and the card descriptions and the pager’s summary on their own fills',
-    // Beyond the smoke: Foundry’s light theme is a condition the smoke never walks.
-    query: { specimen: 'published-standalone', colorScheme: 'light' },
-  }),
-  standaloneCase({
-    id: 'published-standalone-select-open',
-    label:
-      'Specimen, mounted through the published seam — the same twenty-two entries in the classless companion frame, after one step: a press on the Method select at the top of the third column, whose target has no Fabricate root, so its trigger is drawn under the style root and its list opened on the standalone layer over the window. The list reads Forge, ticked and filled as the chosen row, then Brew and By hand, below the trigger; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
-    // Beyond the smoke: a companion opens a select it mounted through `api.ui`.
-    query: { specimen: 'published-standalone' },
-    steps: [{ selector: `${STANDALONE_TARGET('select')} .fabricate-select-trigger` }],
-    expectSelector: `body:has(${EXPANDED_UNDER_ROOT('select', '.fabricate-select-trigger')}) > .fabricate.fabricate-standalone-overlay > div > .fabricate-select-popover [data-popover-option="forge"][aria-selected="true"]`,
-    expectCenterHit: `${STANDALONE_LAYER_PANEL('.fabricate-select-popover')} [data-popover-option="brew"]`,
-    sourceMatches: OPEN_PANEL_SOURCES,
-  }),
-  standaloneCase({
-    id: 'published-standalone-icon-picker-open',
-    label:
-      'Specimen, mounted through the published seam — the same twenty-two entries in the classless companion frame, after one step: Enter pressed on the Tonic icon picker in the third column, whose target has no Fabricate root, so its list opened on the standalone layer over the window with focus in its query field, which shows the accent border and the placeholder hidden while it holds focus. The flask row is pinned first and selected, above the vocabulary’s first glyphs; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
-    // Beyond the smoke: a companion opens an icon picker it mounted through `api.ui`.
-    query: { specimen: 'published-standalone' },
-    steps: [
-      {
-        selector: `${STANDALONE_TARGET('icon-picker')} .essence-icon-picker-trigger`,
-        press: 'Enter',
-      },
-    ],
-    expectSelector: `body:has(${EXPANDED_UNDER_ROOT('icon-picker', '.essence-icon-picker-trigger')}) > .fabricate.fabricate-standalone-overlay > div > .fabricate-icon-picker-popover .essence-icon-picker-option.pinned[aria-selected="true"]`,
-    expectCenterHit: `${STANDALONE_LAYER_PANEL('.fabricate-icon-picker-popover')} .essence-icon-picker-option.pinned`,
-    sourceMatches: OPEN_PANEL_SOURCES,
-  }),
-  standaloneCase({
-    id: 'published-standalone-action-menu-open',
-    label:
-      'Specimen, mounted through the published seam — the same twenty-two entries in the classless companion frame, after one step: Enter pressed on the Tonic actions trigger in the third column, whose target has no Fabricate root, so its menu opened on the standalone layer over the window, lined up with the trigger’s start edge, with focus on Duplicate tonic, which takes the raised fill and the 1px accent ring inside its edge. Archive tonic is dimmed and Delete tonic is in the danger ink; the frame is the evidence that the layer draws the menu where it was measured, and the measured equality with the player window’s menu is the rendered suite’s',
-    // Beyond the smoke: a companion opens an action menu it mounted through `api.ui`.
-    query: { specimen: 'published-standalone' },
-    steps: [{ selector: `${STANDALONE_TARGET('menu')} .fabricate-icon-button`, press: 'Enter' }],
-    expectSelector: `body:has(${EXPANDED_UNDER_ROOT('menu', '.fabricate-icon-button')}) > .fabricate.fabricate-standalone-overlay > div > .fabricate-action-menu-panel button.manager-action-menu-item[data-action-menu-focused]`,
-    expectCenterHit: `${STANDALONE_LAYER_PANEL('.fabricate-action-menu-panel')} button.manager-action-menu-item.is-danger`,
-    sourceMatches: OPEN_PANEL_SOURCES,
-  }),
-  standaloneCase({
-    id: 'published-standalone-modal-open',
-    label:
-      'Specimen, mounted through the published seam — the same twenty-two entries in the classless companion frame, after one step: a press on the companion’s Rename the tonic opener, a published Button whose callback passed open true to the Modal mounted closed below it, whose target has no Fabricate root, so its dialog opened on the standalone layer, centred in the viewport above the window. The dialog’s header band reads Rename the tonic over Shown to every player beside its close glyph, and its body the companion’s line Choose the name the whole table will read; the frame is the evidence that the layer draws it, and the measured equality with the player window’s dialog is the rendered suite’s',
-    // Beyond the smoke: a companion opens a dialog it mounted through `api.ui`.
-    query: { specimen: 'published-standalone' },
-    steps: [{ selector: `${STANDALONE_TARGET('opener')} .fabricate-button` }],
-    expectSelector: `body:has(${STANDALONE_TARGET('modal')} > ${STANDALONE_ROOT}) > .fabricate.fabricate-standalone-overlay > div > .fabricate-modal[aria-label="Rename the tonic"] .manager-modal-body p`,
-    expectCenterHit: `${STANDALONE_LAYER_PANEL('.fabricate-modal')} [data-manager-modal-close]`,
-    sourceMatches: STANDALONE_LAYER_SOURCES,
-  }),
-  playerCase({
-    id: 'published-standalone-in-window',
-    label:
-      'Specimen, mounted through the published seam — the twenty-two entries that state a standalone style root, each in a target of its own under the player window’s Fabricate root, as the reference for the two frames beside it, in three 360px columns on a --fab-bg-1 ground: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring. The seam wrote no style root, because the window is one; the frame shows what each draws in the window',
-    // Beyond the smoke: a companion mounts them through `api.ui` into a target with a Fabricate root.
+      "Specimen, mounted through the published seam — three duration fields in a 420px column on the window's --fab-bg-1 ground, each a published DurationField whose value the companion holds, after one step: the third field's trigger pressed, which opened its panel. Reading top to bottom: the Brewing time field inline, its five unit cards Year, Month, Day, Hour and Minute in equal columns 8px apart, each a 1px --fab-border card at radius 9 on --fab-surface-soft holding a vertical stepper, under its compact reading 2 day 4 hr; the Deadline field inline with the four units the companion chose and named itself, Moons, Tendays, Days and Bells, reading its own summary 1 tenday, 3 days; and the Open for trigger, a 34px chip at the action density reading the summary 1 tenday, 6 hours, with the shared popover open beneath it holding all six unit cards, Tendays at 1 and Hour at 6, in equal columns whose labels end in an ellipsis where they do not fit. The frame cannot show the group and dialog names, the focus the open moved into the panel, or the value each edit hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
-    query: { specimen: 'published-standalone' },
+    query: { specimen: 'published-duration-fields' },
+    steps: [{ selector: `${DURATION_FIELD('popover')} [data-recipe-duration-trigger]` }],
+    // The popover's panel open, holding its Hour card, beside the two inline fields' columns.
+    expectSelector: `body:has(${DURATION_FIELD('weeks')} [data-recipe-duration-unit="weeks"]) ${DURATION_PANEL} [data-recipe-duration-unit="hours"]`,
+    expectContained: [
+      ...DURATION_KEYS.map((key) => ({ container: DURATION_GROUND, target: DURATION_FIELD(key) })),
+      { container: '.window-content', target: DURATION_GROUND },
+    ],
+    position: DURATION_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `DurationField.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-picker-rows-specimen',
+    label:
+      "Specimen, mounted through the published seam — five requirement rows, a kind adder and a roll formula field in a 560px column on the window's --fab-bg-1 ground, each in a 540px target, each row a published PickerRow whose value the companion holds. Reading top to bottom: a component row naming Iron ingot with an amount of three; a standing row naming Lantern Guild with its level select reading Journeyman; a standing row on its awarding side, naming Lantern Guild with the signed amount +2 and no level; an activity row naming Forage the marsh with no amount; a tag row holding the herb and rare chips beside its any-of control; the dashed Add a requirement button, which opens a menu of its two kinds; and, in a published Field's box, the Reward formula field in the mono face reading 1d4 + @prof above its two tokens, @prof and @abilities.wis.mod. Each row leads with its kind's tone plate and ends with its remove button; a row wider than its 540px target wraps, as the design system's row does, so the standing row's remove button sits on a line of its own under its plate and the tag row's amount and remove button sit on a second line under its plate. The frame cannot show the accessible names, the open menus and lists, or the caret a token press leaves, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-picker-rows' },
     steps: [],
-    expectSelector: STANDALONE_IN_WINDOW,
-    expectContained: STANDALONE_CONTAINMENT,
-    position: STANDALONE_WINDOW,
-    kinds: ['standalone', 'specimen'],
-    sourceMatches: STANDALONE_LAYER_SOURCES,
+    // Every target the fixture's effect filled: the level select, the signed amount and the field.
+    expectSelector: `${PICKER_ROWS_GROUND}:has(> [data-lab-picker-row="standing-level"] .fabricate-picker-row):has(> [data-lab-picker-row="standing-signed"] .fabricate-picker-row):has(> [data-lab-picker-row="adder"] .manager-recipe-kind-adder) > [data-lab-picker-row="formula"] input.fab-expr-input`,
+    expectContained: [
+      ...PICKER_ROW_KEYS.map((key) => ({ container: PICKER_ROWS_GROUND, target: PICKER_ROW(key) })),
+      { container: '.window-content', target: PICKER_ROWS_GROUND },
+    ],
+    position: PICKER_ROWS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+    // foundry-native, the palette whose kind tones read lowest on a plate; hearth-herb, a light one.
+    themeVariants: ['foundry-native', 'hearth-herb'],
+  }),
+  managerCase({
+    id: 'manager-published-data-table-specimen',
+    label:
+      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the Tracking table's Work column is a progress cell: Wren's row stacks three compact bars, Tend the Herb Garden at 25%, Forge blades for the guild caravan at 50% and Map the valley at 100%, each a label, a 6px track and its mono percentage, the middle one led by an info-toned list-density GROUP chip before its label, then a muted +2 more line, and Idrin's row holds one bar, Rest at 80%, and Quill's row, with nothing underway, reads Nothing underway as one muted line. Its Guild column is muted text: Wren's cell reads Ashfall Company over a second line, Since the thaw, and Idrin's reads Brinemoor Watch, both in the muted ink, and Quill's is empty. Below that the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-tables' },
+    steps: [],
+    // The unavailable action in the toned row, beside the picker's token run.
+    expectSelector: `body:has(${DATA_TABLE_TARGET('picker')} .fabricate-set-picker) ${DATA_TABLE_TARGET('table')} .fabricate-data-table-row.is-tone-danger .fabricate-data-table-actions > .fabricate-icon-button.is-unavailable`,
+    expectContained: [
+      ...['table', 'tracking', 'picker'].map((key) => ({
+        container: DATA_TABLES_GROUND,
+        target: DATA_TABLE_TARGET(key),
+      })),
+      { container: '.window-content', target: DATA_TABLES_GROUND },
+    ],
+    position: DATA_TABLES_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-data-table-identity-specimen',
+    label:
+      "Specimen, mounted through the published seam — one Characters table six times on the window's --fab-bg-1 ground, in columns 1060px wide, then 960 and 760px side by side, then 600, 440 and 360px side by side. Its row header is an identity cell with a 240px floor, each a plain selection button: Wren Ashdown, a 28px round portrait of a cave mouth, with Ashfall Company in muted ink under the name at weight 600; Idrin Vale, a 28px square record tile with a wizard's hat glyph over No party, the selected row with its accent bar and No party in the secondary ink; Quill, whose art names a missing file, a round tile reading QU with no line under it; and Orrin Halloway of the Brindle Road Wardens, Keeper of Lanterns, on the danger row's soft ground with its danger bar, the name and its long second line each cut with an ellipsis inside the column. The 1060px copy draws every column: Party, Underway, a mono figure at the column's end, Awaiting, Last seen and the State chip, Needs you on the warning tone, Underway untoned, Idle neutral and Missing on the danger tone. Each narrower copy draws one column fewer: the 960px copy drops Party, the 760px copy Underway too, the 600px copy Awaiting too and the 440px copy Last seen too, so it draws Character and State alone. The 360px copy, too narrow for the two floors, keeps both and scrolls sideways, its State column cut at the copy's right edge. After two steps: Tab from Idrin Vale's button in the 1060px copy, so Quill's button carries the keyboard ring around its tile and name and its row is selected; and the pointer resting on Wren Ashdown's row in the 960px copy, drawn in the hover ground with its second line in the secondary ink. The frame cannot show the accessibility tree, which drops each hidden header and its cells together, nor the presses; the mounted and rendered suites read all three",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-table-identity' },
+    steps: [
+      { selector: IDENTITY_BUTTON(1060, 2), press: 'Tab' },
+      { selector: `${IDENTITY_COPY(960)} tbody tr:nth-child(1)`, hover: true },
+    ],
+    // The narrowest copy's identity row header, inside a table that has stopped drawing its rungs.
+    expectSelector: `${IDENTITY_COPY(360)} .fabricate-data-table.has-hide-below th[scope="row"] > button [data-data-table-identity]`,
+    expectContained: [
+      ...[1060, 960, 760, 600, 440, 360].map((width) => ({
+        container: IDENTITY_GROUND,
+        target: IDENTITY_COPY(width),
+      })),
+      { container: '.window-content', target: IDENTITY_GROUND },
+    ],
+    // Every copy's drawn headers share one line, and the 360px copy keeps its Character column's
+    // 240px floor, so it scrolls sideways.
+    expectLayout: {
+      containerSelector: IDENTITY_GROUND,
+      oneLineRows: `${IDENTITY_GROUND} thead tr`,
+      minInlineSize: { selector: `${IDENTITY_COPY(360)} thead th:first-child`, pixels: 240 },
+    },
+    position: IDENTITY_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-data-table-fill-specimen',
+    label:
+      "Specimen, mounted through the published seam — four Characters tables on the window's --fab-bg-1 ground, each in a box 600px wide and 380px tall, two by two. The three filled tables draw no caption, their heading and count hidden, and open on a header row, Character, Underway and Awaiting action, with 12px of room above its labels and 12px below; the unfilled one draws its Characters 4 heading over a header row set close beneath it. Top left, three rows fill the box: Akra 1, Brannoc 2 and Sela 3, each a 28px initials portrait over The Ashen Company or No party, with Reported done on the info tone in Brannoc's Awaiting cell, then empty frame down to the pager pinned at the box's foot, reading Showing 1–3 of 3 and Page 1 of 1, its arrows disabled, with the 10, 25 and 50 page sizes and 50 chosen. Top right, forty rows scrolled halfway: the header row stays at the top on the frame's own opaque ground with rows passing beneath it, Idrin 20 the selected row with its accent bar, and some rows on the info or danger soft ground with their bars; every fourth row's Underway reads 3 with an At limit chip on the warning tone beside it; the pager stays at the box's foot reading Showing 1–40 of 40. The scrolling region carries the keyboard's accent ring inside the frame. Bottom left, an unfilled table of four rows at its own height, Tomas 4's Underway reading 3 with the At limit chip after it on the same line. Bottom right, a filled table with no row: the empty panel, No character matches with its hint, and a Clear search button led by an xmark glyph, the pager still at the foot reading Showing 0–0 of 0. The frame cannot show the region's name, the tab stop the scrolling region gives up when its rows fit, or the scroll itself, which the mounted and rendered suites read",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-table-fill' },
+    // Keys move focus into the long table's scrolling region, so it draws the keyboard's ring.
+    steps: [
+      {
+        selector: `${FILL_BOX('many')} .fabricate-data-table-scroll[tabindex]`,
+        press: 'ArrowRight',
+      },
+    ],
+    // The long table, scrolled halfway, holding its Tab stop.
+    expectSelector: `${FILL_BOX('many')} .fabricate-data-table.is-fill > .fabricate-data-table-scroll[tabindex="0"][data-lab-scrolled]`,
+    expectContained: [
+      ...['few', 'many', 'chip', 'empty'].map((key) => ({
+        container: FILL_GROUND,
+        target: FILL_BOX(key),
+      })),
+      { container: '.window-content', target: FILL_GROUND },
+    ],
+    position: FILL_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  dividedLogListCase(
+    1280,
+    "Specimen, mounted through the published seam — a companion's History in a published card that is fill and flush, 440px tall: the card's 1px border at radius 11 on --fab-bg-2, holding a divided log list of five ended pieces of work that runs to the card's edges and, at the card's foot, a compact pager at its edge, its rule spanning the card. The rows draw no card each, ruled apart by one hairline, the first unruled. Each row leads with a bare outcome glyph in its ink, a green check, a red cross or a grey walking figure, then the name in bold, any outcome or Group chip beside it, then the person in the secondary ink, and the date in mono at the row's far edge just before its eye-slash Hide button, or the eye Show button on the hidden row. Under the line: The Apothecary's Standing Order's 60 gp reward chip; Charcoal for the Forge on its danger fill with a Failed chip and a REASON line; Rebuild the Tavern on the darkest ground, its name secondary, a Group chip, a Raven feather reward and a struck Raven ink; Tend the Herb Garden's long name with its Medicinal herbs chip; Clear the Old Well with a Given up chip. The page is short, so blank card lies between the last row and the pager, which reads Showing 1–5 of 9 with its arrows and the 5, 10 and 25 sizes. The frame cannot show the spoken declined after the struck chip"
+  ),
+  dividedLogListCase(
+    480,
+    "Specimen, mounted through the published seam — the same filled flush card in a 480px window. The rows still run to the card's edges, ruled apart; where a name and its chips leave no room, the person and the date drop onto a second line: Tend the Herb Garden's long name wraps beside its check, and Wren of the Long Road sits under it with Day 6 at the far edge beside the Hide button. Nothing spills past the card, and the pager stays at its foot"
+  ),
+  dividedLogListCase(
+    260,
+    "Specimen, mounted through the published seam — the same card in a 260px window, a column as narrow as a 480px Manager's. Every glyph stays beside its name, each name wraps there and is never cut, its chips wrap under it, and only the person and the date move to the next line. The rows overflow the card's body, so they scroll under the pager, which stays at the card's foot with its rule across the full width, its range, arrows and sizes wrapping inside it"
+  ),
+  managerCase({
+    id: 'manager-published-ordered-fields-specimen',
+    label:
+      "Specimen, mounted through the published seam — four published components in two 380px columns on the window's --fab-bg-1 ground. Top left, a numbered sortable list named Forging stages of three rows, each with its grip, rocker, chevron and delete: Draw the billet over its muted 2 hours at the forge detail, open, its body holding the companion's own paragraph about heating the bar, which wraps inside the row; Fold and quench over Oil, then brine; and Temper the blade, both closed. Top right, a link field in its missing face, on the danger ground with its alert glyph, naming Lost ingot over its uuid and the hint The linked item no longer exists, with Relink the ingot and its unlink action. Bottom left, a table captioned Claims with no rows, drawing the empty panel's glyph, No claims match. and its hint over a centred neutral Clear the search button. Bottom right, a signed stepper reading −3 with the true minus. The frame cannot show the names, the press each hands back or the drop each field takes, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-ordered-fields' },
+    steps: [],
+    // Every target the fixture's effect filled: the open body's note, the missing field, the empty action and the stepper.
+    expectSelector: `${ORDERED_FIELDS_GROUND}:has(> [data-lab-ordered-field="sortable"] [data-lab-ordered-note="draw"]):has(> [data-lab-ordered-field="link"] [data-item-drop-zone-relink]):has(> [data-lab-ordered-field="table"] .manager-empty button) > [data-lab-ordered-field="stepper"] input[role="spinbutton"]`,
+    expectContained: [
+      ...ORDERED_FIELD_KEYS.map((key) => ({
+        container: ORDERED_FIELDS_GROUND,
+        target: ORDERED_FIELD(key),
+      })),
+      { container: '.window-content', target: ORDERED_FIELDS_GROUND },
+    ],
+    position: ORDERED_FIELDS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-choice-groups-specimen',
+    label:
+      "Specimen, mounted through the published seam — four choice groups in two columns on the window's --fab-bg-1 ground, the ingredient side left and the result side right, each in a 580px target, each a published ChoiceGroup whose mapped group the companion holds. Reading the left column top to bottom: the accent-bordered Any one of box on the ingredient side, its pill beside the companion's hint, the smith uses whichever one is to hand, over a component row naming Iron ingot with an amount of two and a tool row, its kind select reading the companion's word Implement, naming Tongs with no amount, then the dashed Another adder; a bare ingredient row naming Coal with an amount of three and its or… trigger at its end. Then the right column: the result-side box under its award header, Any one of chosen, Rolled chosen and the selection formula 1d6, over an Iron ingot member whose range reads 1 to 3 and a Coal member of two whose range reads 4 to 6, each range after a divider at the row's end, then the dashed Alternative adder; and below it a second result-side box set to Up to N of with a count of two, Unique and Rolled, its selection formula 1d6 + marked invalid with its problem beneath and the help line saying it awards up to 2 of these, over an Iron ingot member whose range reads 1 to 4 and a Coal member whose range reads 3 to 6, both ranges marked invalid with the overlap stated under each. The frame cannot show the accessible names, the open menus and lists, or the focus an appended member takes, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-choice-groups' },
+    steps: [],
+    // Every target the fixture's effect filled: the box, the bare row, the rolled box's ranges and the fault box's invalid formula.
+    expectSelector: `${CHOICE_GROUPS_GROUND}:has(> [data-lab-choice-group="box"] .fabricate-choice-group.has-alternatives):has(> [data-lab-choice-group="bare"] .fabricate-choice-group .fabricate-picker-row):has(> [data-lab-choice-group="rolled"] .fabricate-choice-group.is-result-group [data-recipe-range-cell]) > [data-lab-choice-group="fault"] .fabricate-choice-group [data-recipe-group-selection][aria-invalid="true"]`,
+    expectContained: [
+      ...CHOICE_GROUP_KEYS.map((key) => ({
+        container: CHOICE_GROUPS_GROUND,
+        target: CHOICE_GROUP(key),
+      })),
+      { container: '.window-content', target: CHOICE_GROUPS_GROUND },
+    ],
+    position: CHOICE_GROUPS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-validation-surface-specimen',
+    label:
+      "Specimen, mounted through the published seam — one validation summary in a 540px target on a 560px column of the window's --fab-bg-1 ground, a published EditorValidationSurface whose words the companion passes. Reading top to bottom: the companion's heading Reagent checks and its intro in the muted ink; the blocked verdict, its danger medallion beside the line Not ready to brew and the sentence beneath it, then three count tiles captioned in the companion's words, Ready 1, Notes 1 and Blockers 1; then the Inputs group under its kicker, its blocking row, Iron filings have no source, drawn first with its detail in the muted ink, the companion's verb Open and the Blocks enable pill in Fabricate's English, above its passing row, Every input names a reagent, which draws no button; then the Outputs group, its warning row Slag has no use carrying the row's own verb Fix and the Warning pill. The frame cannot show each button's name, the verb and the row's subject, or the target and address a press hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-validation-surface' },
+    steps: [],
+    // The surface the fixture's effect drew, its blocking row ranked first in the Inputs group.
+    expectSelector: `${VALIDATION_TARGET} .fabricate-validation [data-validation-group="inputs"] .manager-recipe-val-row.is-block:first-child`,
+    expectContained: [
+      { container: VALIDATION_GROUND, target: VALIDATION_TARGET },
+      { container: '.window-content', target: VALIDATION_GROUND },
+    ],
+    position: VALIDATION_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `EditorValidationSurface.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-armed-danger-row-specimen',
+    label:
+      "Specimen, mounted through the published seam — six states of one published ArmedDangerButton in one 520px column on the window's --fab-bg-2 ground. Idle, first: the single danger button, Fail, with its trash glyph, at rest with a keep label stated, which draws no row until it is armed. Then, each armed with a keep label and so drawn as a confirm row at the 28 rung. Fail: a muted consequence sentence, the ghost Keep it and a danger Confirm failure with its cross glyph. Award: the same, with an accent Confirm award in the primary fill and a trophy glyph. Busy: the fail row mid-write, its confirm reading Failing with a spinner and Keep it dimmed, nothing able to disarm it. Extend: the sentence Give them more time, then a duration chip reading 2 days from a published DurationField in the row's field slot, Keep it, and an accent Extend with a clock glyph. The same Extend sits again in a 240px well, where the duration chip drops to its own line above Keep it and Extend, which stay together and hold the focus ring. The frame cannot show the focus rules, the disarms or the open duration panel, which the mounted suite reads",
+    // Beyond the smoke: a companion mounts it through `api.ui`, in states no one screen draws together.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-armed-danger-row' },
+    steps: [],
+    // Every row the fixture's effect drew, the last holding the field's trigger.
+    expectSelector: `${ARMED_ROWS_GROUND}:has(> [data-lab-armed-row="idle"] button[data-armed="false"]):has(> [data-lab-armed-row="busy"] .fab-armed-row [aria-busy="true"]):has(> [data-lab-armed-row="fail"] .fab-armed-row .is-danger):has(> [data-lab-armed-row="award"] .fab-armed-row .is-primary):has(> [data-lab-armed-row="extend"] .fab-armed-row [data-recipe-duration-trigger]) > [data-lab-armed-row="narrow"] .fab-armed-row [data-recipe-duration-trigger]`,
+    expectContained: [
+      ...ARMED_ROW_KEYS.map((key) => ({ container: ARMED_ROWS_GROUND, target: ARMED_ROW(key) })),
+      { container: '.window-content', target: ARMED_ROWS_GROUND },
+    ],
+    position: ARMED_ROWS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `ArmedDangerButton.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
 ]);

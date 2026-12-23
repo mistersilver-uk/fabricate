@@ -4,8 +4,12 @@
  * set holds once one is added. Recipe results, gathering task results and salvage share them; only
  * a recipe's result set offers kinds beyond `component` (`recipeResultKinds`).
  */
-import { normalizeQuantityFormula, quantityFormulaErrors } from '../../../models/Result.js';
-import { diceEngine, maximisedTotal } from '../../../utils/rollFormulaRollability.js';
+import {
+  diceEngine,
+  maximisedTotal,
+  normalizeQuantityFormula,
+  quantityFormulaErrors,
+} from '../../../utils/rollFormulaRollability.js';
 import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
 
 import { KIND_META, shownAmount } from './pickerRowKinds.js';
@@ -68,6 +72,16 @@ export function formulaFloorProblem(quantityFormula) {
   if (quantityFormulaErrors(formula, diceEngine()).length === 0) return null;
   return maximisedTotal(formula) === null ? 'unrollable' : 'neverPositive';
 }
+
+/**
+ * `PickerRow`'s `invalid` for an All-of part: `resultAmountInvalid`'s, its name field's when
+ * `empty`, and `ariaDescribedBy`, the id of the caption that says why.
+ */
+export const resultPartInvalid = (result, text, empty, ariaDescribedBy = '') => ({
+  ...resultAmountInvalid(result, text),
+  name: empty,
+  ariaDescribedBy,
+});
 
 /**
  * `PickerRow`'s `invalid` for `result`: its amount's floor error in `text`'s words, a fixed
@@ -134,5 +148,28 @@ export function withAddedResult(results, componentId, id) {
   if (index === -1) return [...results, { id, componentId, quantity: 1 }];
   return results.map((result, i) =>
     i === index ? { ...result, quantity: Math.min(9999, shownAmount(result.quantity) + 1) } : result
+  );
+}
+
+const RANGE_PROBLEMS = {
+  fraction: [
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeFraction',
+    'Its range must run between whole numbers.',
+  ],
+  inverted: [
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeInverted',
+    'Its lowest roll is above its highest.',
+  ],
+};
+
+/** The sentence for one rolled-range problem, `nameAt(index)` naming the member an overlap meets; `''` for none. */
+export function rangeProblemText(problem, text, nameAt) {
+  const [key, fallback] = RANGE_PROBLEMS[problem?.code] ?? [];
+  if (key) return text(key, fallback);
+  if (problem?.code !== 'overlap') return '';
+  return text(
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeOverlap',
+    'Its range overlaps the range of {name}.',
+    { name: nameAt(problem.with) }
   );
 }

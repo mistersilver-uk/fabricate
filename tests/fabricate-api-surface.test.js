@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -11,7 +12,7 @@ import { resolve } from 'node:path';
 import { Fabricate } from '../src/bootstrap/Fabricate.js';
 import { createJournalCommandsForFabricate } from '../src/bootstrap/journalOperations.js';
 import { bindFabricateGlobal, buildMacroApi } from '../src/bootstrap/publicApi.js';
-import { MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
+import { CRAFTING_HOOKS, MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 import { GatheringPartyStore } from '../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../src/systems/GatheringRealmStore.js';
@@ -53,6 +54,7 @@ const PUBLIC_MEMBERS = Object.freeze([
   member('getGatheringRealmStore', 0),
   member('getGatheringLocationService', 0),
   member('getGatheringLocationForActor', 0),
+  member('getGatheringPartyCurrentRealms', 0),
   member('setGatheringPartyRealmOverride', 0),
   member('clearGatheringPartyRealmOverride', 0),
   member('revealGatheringRealmForActor', 0),
@@ -92,6 +94,7 @@ const PUBLIC_MEMBERS = Object.freeze([
     'getPartyStore',
     'getRealmStore',
     'getLocationForActor',
+    'getPartyCurrentRealms',
     'setPartyRealmOverride',
     'revealRealmForActor'
   ),
@@ -116,6 +119,7 @@ describe('the public member table matches the golden a real boot is held to', ()
 
 describe('every public hook is namespaced, published on the API, and documented', () => {
   for (const [domain, namespace] of [
+    ['crafting', CRAFTING_HOOKS],
     ['manager', MANAGER_HOOKS],
     ['player', PLAYER_HOOKS],
   ]) {
@@ -220,6 +224,14 @@ function specifiedComponentGroups() {
     'Typeahead',
     'Popover',
     'TintSwatches',
+    'PickerRow, KindAdder and RollDataExpressionInput',
+    'ChoiceGroup',
+    'DurationField',
+    'EditorValidationSurface',
+    'DataTable and SetPicker',
+    'ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption',
+    'SortableList and LinkField',
+    'TreeTable',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -249,7 +261,9 @@ const KINDS_A_GROUP_STATES = new Set(['callback', 'aria']);
 
 /** The names `text` spells between `open` and `close` marks, in order. */
 const spelledBetween = (text, open, close = open) =>
-  [...(text ?? '').matchAll(new RegExp(`${open}([a-z-]+)${close}`, 'gu'))].map(([, name]) => name);
+  [...(text ?? '').matchAll(new RegExp(`${open}([A-Za-z-]+)${close}`, 'gu'))].map(
+    ([, name]) => name
+  );
 
 /** The lines of `text` that `key` opens, alone or as "`a` and `b`", past a list marker. */
 function linesOpenedBy(text, key) {
@@ -324,6 +338,23 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'Typeahead',
       'Popover',
       'TintSwatches',
+      'PickerRow',
+      'KindAdder',
+      'RollDataExpressionInput',
+      'ChoiceGroup',
+      'DurationField',
+      'EditorValidationSurface',
+      'DataTable',
+      'SetPicker',
+      'ArmedDangerButton',
+      'LogList',
+      'WorldClockChip',
+      'FilterBar',
+      'ListState',
+      'Caption',
+      'SortableList',
+      'LinkField',
+      'TreeTable',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -342,6 +373,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           reachedLabel: required,
           aheadLabel: required,
           hint: optional,
+          progress: optional,
         },
         rest: true,
         root: 'any',
@@ -423,6 +455,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           icon: optional,
           tone: optional,
           layout: optional,
+          frame: optional,
           note: optional,
           children: slot,
         },
@@ -432,7 +465,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       InfoStrip: {
         version: 1,
-        props: { label: required, facts: required, badge: optional },
+        props: { label: required, facts: required, badge: optional, frame: optional },
         rest: true,
         root: 'any',
         overlays: false,
@@ -483,6 +516,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           note: { kind: 'text', required: false },
           leading: slot,
           trailing: slot,
+          fill: optional,
+          footer: slot,
+          bodyLabel: optional,
+          flush: optional,
+          ariaLabel: optional,
+          chips: slot,
+          divided: optional,
         },
         rest: true,
         root: 'any',
@@ -498,6 +538,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           inline: optional,
           note: optional,
           filtered: optional,
+          fill: optional,
           children: slot,
         },
         rest: true,
@@ -517,6 +558,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           dismissLabel: { kind: 'data', required: false, requiredWhen: 'dismissable' },
           onDismiss: { kind: 'callback', required: false, requiredWhen: 'dismissable' },
           assertive: optional,
+          secondAction: optional,
+          onSecondAction: { kind: 'callback', required: false },
         },
         rest: true,
         root: 'any',
@@ -536,10 +579,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onclick: { kind: 'callback', required: true },
           'aria-expanded': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
+          'aria-haspopup': { kind: 'aria', required: false },
+          'aria-controls': { kind: 'aria', required: false },
           ariaLabel: optional,
           tooltip: optional,
           pressed: optional,
           description: optional,
+          unavailable: optional,
         },
         rest: true,
         root: 'any',
@@ -555,6 +601,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           'aria-labelledby': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
           label: { kind: 'text', required: true },
+          unavailable: optional,
         },
         rest: true,
         root: 'any',
@@ -596,6 +643,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           density: optional,
           countLabel: { kind: 'text', required: false },
+          countSpokenLabel: optional,
         },
         rest: true,
         root: 'any',
@@ -611,6 +659,16 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           placeholder: optional,
           size: optional,
           fill: optional,
+          icon: optional,
+          invalid: optional,
+          showSearch: optional,
+          searchLabel: { kind: 'data', required: false, requiredWhen: 'showSearch' },
+          searchPlaceholder: optional,
+          noMatchesHint: { kind: 'data', required: false, requiredWhen: 'showSearch' },
+          filteredCountTemplate: optional,
+          matchHint: optional,
+          createTemplate: optional,
+          onCreate: { kind: 'callback', required: false },
         },
         rest: false,
         root: 'any',
@@ -693,6 +751,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           idStem: required,
           activePanelOnly: optional,
+          badges: optional,
+          annotated: optional,
+          danger: optional,
+          fill: optional,
         },
         rest: true,
         root: 'any',
@@ -710,6 +772,12 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           disabled: optional,
           disabledOptions: optional,
           activation: optional,
+          multiple: optional,
+          max: optional,
+          capReason: optional,
+          countTemplate: optional,
+          legendVisible: optional,
+          hint: optional,
         },
         rest: true,
         root: 'any',
@@ -752,7 +820,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           pageTemplate: required,
           density: optional,
           landmarks: optional,
+          ruled: optional,
           perPageAriaLabel: optional,
+          edge: optional,
+          showPage: optional,
         },
         rest: false,
         root: 'any',
@@ -835,6 +906,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           detailAlign: optional,
           current: optional,
           busy: optional,
+          frame: optional,
+          ariaLabel: optional,
         },
         rest: true,
         root: 'fabricate',
@@ -933,9 +1006,391 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           tints: optional,
           labels: optional,
+          form: optional,
         },
         rest: false,
         root: 'any',
+        overlays: true,
+      },
+      PickerRow: {
+        version: 1,
+        props: {
+          value: required,
+          kinds: required,
+          ...Object.fromEntries(
+            [
+              'catalogue',
+              'disabled',
+              'invalid',
+              'amount',
+              'removable',
+              'allowAny',
+              'kindLabels',
+              'levelLabel',
+              'removeLabel',
+              'amountLabels',
+              'menuHeading',
+              'menuHint',
+              'createTemplates',
+              'labels',
+            ].map((key) => [key, optional])
+          ),
+          onChange: { kind: 'callback', required: true },
+          onRemove: { kind: 'callback', required: false },
+          onSelect: { kind: 'callback', required: false, requiredWhen: 'allowAny' },
+          onCreate: { kind: 'callback', required: false },
+          trailing: slot,
+          detail: slot,
+          leading: slot,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: true,
+      },
+      KindAdder: {
+        version: 1,
+        props: {
+          kinds: required,
+          label: required,
+          ariaLabel: optional,
+          heading: optional,
+          kindLabels: optional,
+          size: optional,
+          onAdd: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: true,
+      },
+      RollDataExpressionInput: {
+        version: 1,
+        props: {
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          placeholder: optional,
+          disabled: optional,
+          tokens: optional,
+          tokensLabel: { kind: 'data', required: false, requiredWhen: 'tokens' },
+          'aria-describedby': { kind: 'aria', required: false },
+          'aria-invalid': { kind: 'aria', required: false },
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      ChoiceGroup: {
+        version: 1,
+        props: {
+          group: required,
+          offer: required,
+          ...Object.fromEntries(
+            ['side', 'anyOneOfHint', 'orHint', 'addAlternativeLabel', 'kindLabels'].map((key) => [
+              key,
+              optional,
+            ])
+          ),
+          onChange: { kind: 'callback', required: true },
+          onRemove: { kind: 'callback', required: false },
+          memberDetail: { kind: 'itemSlot', required: false },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: true,
+      },
+      DurationField: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            ['value', 'units', 'layout', 'showLabel', 'emptyLabel', 'summary', 'disabled'].map(
+              (key) => [key, optional]
+            )
+          ),
+          ariaLabel: required,
+          unitLabels: optional,
+          onChange: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
+        overlays: true,
+      },
+      EditorValidationSurface: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            [
+              'title',
+              'intro',
+              'summary',
+              'counts',
+              'countLabels',
+              'groups',
+              'statusLabels',
+              'verbLabels',
+              'issuesFirst',
+            ].map((key) => [key, optional])
+          ),
+          onSelectIssue: { kind: 'callback', required: false },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: false,
+      },
+      DataTable: {
+        version: 1,
+        props: {
+          columns: required,
+          rows: required,
+          rowKey: required,
+          heading: required,
+          headingHidden: optional,
+          ...Object.fromEntries(
+            ['count', 'total', 'hint', 'fill', 'sort'].map((key) => [key, optional])
+          ),
+          onSort: { kind: 'callback', required: false },
+          sortLabels: optional,
+          page: optional,
+          perPage: optional,
+          perPageOptions: optional,
+          onPageChange: { kind: 'callback', required: false },
+          onPerPageChange: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            [
+              'paginationLabels',
+              'pagerDensity',
+              'pagerPersistent',
+              'pagerShowPage',
+              'loading',
+              'error',
+              'empty',
+            ].map((key) => [key, optional])
+          ),
+          onEmptyAction: { kind: 'callback', required: false },
+          selectedKey: optional,
+          onSelectRow: { kind: 'callback', required: false },
+          idStem: optional,
+          onCellAction: { kind: 'callback', required: false },
+          actionsLabel: optional,
+          search: slot,
+          footer: slot,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      SetPicker: {
+        version: 1,
+        props: {
+          value: optional,
+          options: required,
+          ...Object.fromEntries(
+            [
+              'commit',
+              'maxTokens',
+              'removableTokens',
+              'doneLabel',
+              'chosenTemplate',
+              'matchMeta',
+            ].map((key) => [key, optional])
+          ),
+          label: required,
+          ...Object.fromEntries(
+            [
+              'ariaLabel',
+              'searchLabel',
+              'emptyLabel',
+              'addLabel',
+              'moreTemplate',
+              'removeTemplate',
+              'loading',
+              'error',
+            ].map((key) => [key, optional])
+          ),
+          onChange: { kind: 'callback', required: true },
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: true,
+      },
+      ArmedDangerButton: {
+        version: 1,
+        props: {
+          armed: optional,
+          idleLabel: required,
+          armedLabel: required,
+          ...Object.fromEntries(
+            ['idleIcon', 'armedIcon', 'idleAriaLabel', 'armedAriaLabel', 'ariaDescribedBy'].map(
+              (key) => [key, optional]
+            )
+          ),
+          disabled: optional,
+          busy: optional,
+          busyLabel: { kind: 'data', required: false, requiredWhen: 'busy' },
+          size: optional,
+          tone: optional,
+          keepLabel: optional,
+          consequence: optional,
+          field: { kind: 'slot', required: false },
+          onArm: { kind: 'callback', required: true },
+          onDisarm: { kind: 'callback', required: true },
+          onConfirm: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      LogList: {
+        version: 1,
+        props: {
+          ariaLabel: required,
+          entries: required,
+          selectedKey: optional,
+          onOpen: { kind: 'callback', required: false },
+          rowActions: optional,
+          idStem: optional,
+          onRowAction: { kind: 'callback', required: false },
+          layout: optional,
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      WorldClockChip: {
+        version: 1,
+        props: { label: required, value: optional, icon: optional, tone: optional },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      FilterBar: {
+        version: 1,
+        props: { ariaLabel: required, children: slot },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      ListState: {
+        version: 1,
+        props: {
+          loading: optional,
+          loadingLabel: { kind: 'data', required: false, requiredWhen: 'loading' },
+          ...Object.fromEntries(
+            ['skeletonRows', 'density', 'error', 'errorDetail', 'retryLabel'].map((key) => [
+              key,
+              optional,
+            ])
+          ),
+          onRetry: { kind: 'callback', required: false, requiredWhen: 'retryLabel' },
+          children: slot,
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      Caption: {
+        version: 1,
+        props: { text: required, id: optional, tone: optional, icon: optional },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      SortableList: {
+        version: 1,
+        props: {
+          items: required,
+          ...Object.fromEntries(
+            ['ariaLabel', 'numbered', 'removable', 'reorderable'].map((key) => [key, optional])
+          ),
+          onReorder: { kind: 'callback', required: false },
+          onRemove: { kind: 'callback', required: false, requiredWhen: 'removable' },
+          ...Object.fromEntries(
+            ['gripLabel', 'removeLabel', 'announcementTemplate', 'expandable', 'alwaysOpen'].map(
+              (key) => [key, optional]
+            )
+          ),
+          expandedId: optional,
+          onToggle: { kind: 'callback', required: false },
+          body: { kind: 'itemSlot', required: false },
+          row: { kind: 'itemSlot', required: false },
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      LinkField: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            [
+              'value',
+              'state',
+              'documentType',
+              'title',
+              'hint',
+              'subline',
+              'emptyIcon',
+              'compact',
+              'showUuid',
+              'disabled',
+              'copyLabel',
+              'unlinkLabel',
+              'relinkLabel',
+              'actions',
+            ].map((key) => [key, optional])
+          ),
+          ...Object.fromEntries(
+            ['onDrop', 'onCopy', 'onUnlink', 'onRelink', 'onAction'].map((key) => [
+              key,
+              { kind: 'callback', required: false },
+            ])
+          ),
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: false,
+      },
+      TreeTable: {
+        version: 1,
+        props: {
+          rows: required,
+          columns: optional,
+          ariaLabel: required,
+          expandedIds: optional,
+          onToggle: { kind: 'callback', required: false },
+          selectedKey: optional,
+          onSelectRow: { kind: 'callback', required: false },
+          checkable: optional,
+          checkedIds: optional,
+          onCheck: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            ['checkLabel', 'childCountTemplate', 'lockedLabel', 'guides', 'heading', 'count'].map(
+              (key) => [key, optional]
+            )
+          ),
+          empty: optional,
+          onEmptyAction: { kind: 'callback', required: false },
+          idStem: optional,
+          density: optional,
+          reorderable: optional,
+          onReorder: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            [
+              'reparent',
+              'pinLocked',
+              'announcementTemplate',
+              'gripLabel',
+              'topDropHeadLabel',
+              'topDropLabel',
+              'topRefusedLabel',
+              'filtered',
+              'parentTemplate',
+            ].map((key) => [key, optional])
+          ),
+          search: slot,
+          actions: slot,
+        },
+        rest: true,
+        root: 'fabricate',
         overlays: false,
       },
     });
@@ -1076,7 +1531,9 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
 
   it('spells the shipped prop kinds alike in the kinds table, the spec and the docs', () => {
     const kinds = Object.keys(SHIPPED_KINDS);
-    const shapes = [...SPECIFIED.matchAll(/\{ kind: ('[a-z]+'(?: \| '[a-z]+')+), required/gu)];
+    const shapes = [
+      ...SPECIFIED.matchAll(/\{ kind: ('[A-Za-z]+'(?: \| '[A-Za-z]+')+), required/gu),
+    ];
     assert.deepEqual(
       shapes.map(([, union]) => spelledBetween(union, "'")),
       [kinds, kinds],
@@ -1092,13 +1549,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     assert.deepEqual(spelledBetween(sentence, '`'), kinds, 'the docs’ kinds sentence');
   });
 
-  it('holds the gate’s never-published ARIA names to the line of the spec and of the docs that spells them', () => {
-    const stating = (text) =>
-      text.split('\n').filter((line) => line.endsWith(' are never published as one.'));
-    const lines = stating(SPECIFIED);
-    assert.equal(lines.length, 1, 'one spec line says what is never an aria key');
-    assert.deepEqual(spelledBetween(lines[0], '`'), [...NEVER_ARIA]);
-    assert.deepEqual(stating(DOCUMENTED), lines, 'and the docs spell the same line');
+  it('spells the gate’s never-published ARIA names together in the spec and in the docs', () => {
+    const spelling = (text) =>
+      text.split('\n').filter((line) => NEVER_ARIA.every((name) => line.includes(`\`${name}\``)));
+    for (const text of [SPECIFIED, DOCUMENTED]) {
+      const spelled = spelling(text).map((line) => spelledBetween(line, '`'));
+      assert.deepEqual(spelled, [[...NEVER_ARIA]], 'one line spells every never-published key');
+    }
   });
 
   it('states the reserved rest names, their refusal and an aria key’s in the spec’s M13 row and the docs’ mounting section', () => {
@@ -1211,6 +1668,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     ['getPartyStore', 'getGatheringPartyStore'],
     ['getRealmStore', 'getGatheringRealmStore'],
     ['getLocationForActor', 'getGatheringLocationForActor'],
+    ['getPartyCurrentRealms', 'getGatheringPartyCurrentRealms'],
     ['setPartyRealmOverride', 'setGatheringPartyRealmOverride'],
     ['revealRealmForActor', 'revealGatheringRealmForActor'],
   ];

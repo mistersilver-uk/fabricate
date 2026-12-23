@@ -1,6 +1,9 @@
 /**
  * System scope: a multi-step recipe's Tools tab, whose per-step tool lists each open under a
- * step-scoped Tools kicker and the hint naming the "or…" control.
+ * step-scoped Tools kicker and the hint naming the "or…" control. Then, under
+ * `reward-group-all-of`, Bend Horseshoe's d6 draw between a smith's kit, two ingots with the guild
+ * bounty, and a lone ingot: the editor's All-of member carrying its range cell in its header, and
+ * the inspector's one Produces row for the kit under its glyph.
  */
 
 import { managerCase } from './caseFactories.js';
@@ -13,6 +16,39 @@ const SOURCES = Object.freeze([
 /** Every step's own tool section, never the recipe-level one above the steps. */
 const STEP_TOOLS =
   '[data-recipe-tab="tools"] [data-recipe-section^="step-"][data-recipe-section$="tools"]';
+
+const QUERY = Object.freeze({ system: 'lab-smithing', resultRowState: 'reward-group-all-of' });
+const LABEL_SOURCE = /^src\/ui\/presenters\/allOfLabel\.js$/;
+const KIT_GROUP = '[data-recipe-result-group="sm-r-horseshoe-kit-draw"]';
+
+const EDITOR_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\//,
+  LABEL_SOURCE,
+]);
+
+/**
+ * The editor's Results tab over the draw, at the default size; the 1024x640 frame is
+ * `manager-recipe-edit-results-all-of-rolled`.
+ */
+const EDITOR_CASE = managerCase({
+  id: 'manager-recipe-edit-results-group-rolled-all-of',
+  label: 'Manager — Recipe edit results, an All-of reward drawn by roll',
+  smokeLabels: [],
+  reaches: 'beyond',
+  query: QUERY,
+  steps: [
+    'Crafting',
+    { selector: '[data-recipe-edit="sm-r-horseshoe"]' },
+    { selector: '#recipe-tab-results' },
+    { selector: KIT_GROUP, scroll: true },
+  ],
+  expectView: 'recipe-edit',
+  expectSelector: `${KIT_GROUP} [data-recipe-all-of] .choice-group-all-of-head [data-recipe-range="to"]`,
+  expectNoHorizontalOverflow: KIT_GROUP,
+  kinds: ['manager', 'recipes'],
+  sourceMatches: EDITOR_SOURCES,
+});
 
 export const CASES = Object.freeze([
   managerCase({
@@ -33,5 +69,29 @@ export const CASES = Object.freeze([
     expectVisible: `:nth-match(${STEP_TOOLS}, 1) [data-recipe-tools-hint]`,
     kinds: ['manager', 'recipes'],
     sourceMatches: SOURCES,
+  }),
+  EDITOR_CASE,
+  managerCase({
+    id: 'manager-recipes-inspector-produces-all-of',
+    label: 'Manager — Recipes inspector Produces an All-of reward drawn by roll',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: QUERY,
+    steps: [
+      'Crafting',
+      { selector: '.manager-recipe-row[data-recipe-id="sm-r-horseshoe"] .manager-recipe-identity' },
+    ],
+    expectView: 'recipes',
+    expectSelector:
+      '[data-recipe-inspector] [data-recipe-produces-choice] [data-recipe-produces-kind="allOf"] i.fa-layer-group',
+    expectContained: [
+      { container: '[data-recipe-inspector]', target: '[data-recipe-produces-choice]' },
+    ],
+    kinds: ['manager', 'recipes'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/recipes\/Recipe(?:BrowserInspector|ProduceRow)\.svelte$/,
+      /^src\/ui\/model\/recipeBrowserModel\.js$/,
+      LABEL_SOURCE,
+    ],
   }),
 ]);

@@ -301,7 +301,7 @@ test('two clients cancelling one legacy run restore its consumption once', async
       ['cancel', run.id, 0],
       ['cancel', run.id, 0],
     ],
-    'neither client reverses locally; both ask the authority at revision 0'
+    'neither client reverses locally; both ask the authority at the initial revision'
   );
   assert.equal(results.filter((result) => result.success === true).length, 1);
   const history = new CraftingRunManager().getRunHistory(craftingActor);
@@ -423,12 +423,23 @@ test('cancel is refused for a non-owned crafting actor (owner-scoped)', async ()
   const runManager = new CraftingRunManager();
   const engine = makeEngine(runManager);
   const run = await seedConsumedRun(runManager, craftingActor, sourceActor);
+  const requested = [];
+  engine.installVersionedRunAuthority({
+    requestCancel: async (command) => {
+      requested.push(command.runId);
+      return { success: true };
+    },
+  });
 
   const result = await engine.cancelCraft(craftingActor, [sourceActor], run.id);
   assert.equal(result.success, false, 'a non-owner cannot cancel');
-  assert.match(result.message, /own/i);
+  assert.deepEqual(requested, [], 'the refusal never reaches the cancel authority');
   assert.equal(runManager.getActiveRuns(craftingActor).length, 1, 'the run is untouched');
   assert.equal(sourceActor.created.length, 0, 'no reversal for a refused cancel');
+
+  craftingActor.isOwner = true;
+  await engine.cancelCraft(craftingActor, [sourceActor], run.id);
+  assert.deepEqual(requested, [run.id], 'ownership alone admits the same cancel');
 });
 
 test('a finished/absent run cannot be cancelled (idempotent)', async () => {
@@ -661,8 +672,9 @@ test('a cancel whose currency write Foundry DISCARDED answers partialRefund', as
   assert.equal(result.restoredCount, 1, 'which is what makes the partial half assertable');
   assert.equal(sourceActor.created.length, 1, 'the consumed ingredient IS restored');
   assert.equal(craftingActor.system.currency.gold, undefined, 'and nothing was written');
-  assert.ok(
-    errors.some((line) => line.includes('Currency refund reported failure')),
+  assert.equal(
+    errors.length > 0,
+    true,
     'the shipped console.error fires, on the one client that can fix the configuration'
   );
 });

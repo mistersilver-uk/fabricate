@@ -13,7 +13,11 @@ import { writable } from 'svelte/store';
 import { resolveCharacterPrerequisiteLibrary } from '../../src/systems/characterLibraries.js';
 import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
-import { managerComponent, managerModule } from '../components/manager-mounted-shared.js';
+import {
+  managerComponent,
+  managerLocalizer,
+  managerModule,
+} from '../components/manager-mounted-shared.js';
 
 import { shippedString } from './manager/managerLocalization.js';
 
@@ -119,7 +123,11 @@ export function createActionEditorHarness(defaults, { text = shippedText } = {})
       target = document.createElement('div');
       target.className = 'fabricate-manager';
       document.body.appendChild(target);
-      mounted = mount(View, { target, props: { route: ctx.route, text } });
+      mounted = mount(View, {
+        target,
+        props: { route: ctx.route, text },
+        context: managerLocalizer(),
+      });
       await settle();
       return ctx;
     },

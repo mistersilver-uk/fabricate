@@ -1,8 +1,9 @@
 /**
  * The module sheet and every component style against the published `EditorTabs`: the 18 selectors
  * that name its root class, which of them a published strip can match (a tab's `count` reaches the
- * record-count rule), where those sit and what they draw, the bare `button` rules its tabs also
- * take, and the classes its file spells on the root and on a tab.
+ * record-count rule, a `badges` dot the dot rule and an `annotated` description its two rules),
+ * where those sit and what they draw, the bare `button` rules its tabs also take, and the classes
+ * its file spells on the root and on a tab.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, reads no
  * rule that styles the glyph by the classes `icon` writes without naming the root, and takes on
  * trust that no extension target sits under one of `STRIP.ancestors` or inside the tablist, which
@@ -38,36 +39,43 @@ import {
 
 /**
  * The published strip's root: the container class its default writes beside it, no ancestor a
- * Fabricate rule redraws it under, and the classes its file spells that no published key draws,
- * the dot, the issue chip, the padlock and the descriptions, which props it does not publish draw.
+ * Fabricate rule redraws it under, and the class its file spells that no published key draws, the
+ * padlock, which the tab's `tierGated` draws and the seam drops.
  */
 const STRIP = Object.freeze({
   root: 'fabricate-tabs',
-  writable: new Set(['manager-editor-tabs']),
+  writable: new Set(['manager-editor-tabs', 'is-fill']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
-  undrawn: new Set([
-    'manager-editor-tab-dot',
-    'manager-editor-tab-badge',
-    'manager-editor-tab-lock',
-    'fabricate-tabs-tooltip',
-  ]),
+  undrawn: new Set(['manager-editor-tab-lock']),
 });
 
-/** A published tab: its default class and the state class `activeTab` writes. */
+/**
+ * A published tab: its default class and the state class `activeTab` writes; `danger`'s `is-danger`
+ * is drawn by the strip's own scoped rules, which name no root.
+ */
 const TAB = Object.freeze({ writable: new Set(['manager-editor-tab-button', 'is-active']) });
 
-/** The eight sheet rules that draw a published strip, each with nothing above its root's compound. */
+/**
+ * The fourteen sheet rules that draw a published strip, each with nothing above its root's compound:
+ * the strip's eleven, a `badges` dot's, and an `annotated` tab's description, at rest and shown.
+ */
 const STRIP_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-tabs button',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.manager-editor-tabs',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill > [role="tab"]',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill .fabricate-tabs-label',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button:hover',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button.is-active',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs button:focus',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs button:focus-visible',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-tabs .manager-editor-tab-count',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-tabs .manager-editor-tab-dot',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs ~ .fabricate-tabs-tooltip',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs ~ .fabricate-tabs-tooltip.is-described',
 ]);
 
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
@@ -82,13 +90,13 @@ const shippedBareButtons = () =>
   everyStylesheet().flatMap(([file, css]) => bareButtonSelectors(file, css, TAB, TAB_ANCESTORS));
 
 describe('the module sheet and every component style against the published EditorTabs', () => {
-  // The 18: the eight family rules, a tab's count among them; four on the environment vocabulary a
-  // Fabricate caller passes, which no published key writes; and six on a mark, the padlock or a
-  // description.
-  it('reaches a published strip through its eight family rules, of 18 that name its root', () => {
+  // The 21: the fourteen family rules, a tab's count, a dot, a description and `fill` among them; four on the
+  // environment vocabulary a Fabricate caller passes, which no published key writes; and three on
+  // the padlock, which the seam drops.
+  it('reaches a published strip through its fourteen family rules, of 21 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...STRIP_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 18, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 21, 'the census of every selector naming the root');
     assert.deepEqual(
       staleAncestors(STRIP, shipped, publishedManagerClasses()),
       [],
@@ -96,7 +104,21 @@ describe('the module sheet and every component style against the published Edito
     );
     assert.deepEqual(
       [Object.keys(entryNamed('EditorTabs').props), gatedRoot(entryNamed('EditorTabs'))],
-      [['tabs', 'activeTab', 'onSelect', 'ariaLabel', 'idStem', 'activePanelOnly'], 'fabricate'],
+      [
+        [
+          'tabs',
+          'activeTab',
+          'onSelect',
+          'ariaLabel',
+          'idStem',
+          'activePanelOnly',
+          'badges',
+          'annotated',
+          'danger',
+          'fill',
+        ],
+        'fabricate',
+      ],
       'a published mark, padlock, description, class or wider root reopens the census'
     );
   });
@@ -163,9 +185,7 @@ describe('the editor tabs census, synthetic', () => {
 
   for (const [claim, selector] of [
     ['a container class no published key writes', '.fabricate-tabs.manager-environment-tabs'],
-    ['a mark below a tab', '.fabricate-tabs .manager-editor-tab-dot'],
     ['the padlock below a tab', '.fabricate-tabs .manager-editor-tab-lock'],
-    ['a description beside the strip', '.fabricate-tabs ~ .fabricate-tabs-tooltip'],
     ['a classed child no closure spells', '.fabricate-tabs .manager-unspelled'],
   ]) {
     it(`admits a selector that needs ${claim}`, () => {
@@ -181,6 +201,7 @@ describe('the editor tabs census, synthetic', () => {
     '.fabricate-tabs button',
     '.fabricate-tabs > button > i',
     '.fabricate-tabs[data-x]',
+    '.fabricate-tabs ~ .fabricate-tabs-tooltip',
   ]) {
     it(`refuses ${selector}, which nothing keeps off a published strip`, () => {
       assert.deepEqual(reachingIn(`${selector} { gap: 0 }`), [`sheet.css: ${selector}`]);

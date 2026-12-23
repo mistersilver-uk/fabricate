@@ -116,7 +116,10 @@ describe('the module sheet and every component style against the published Searc
     const entry = entryNamed('SearchField');
     assert.deepEqual(
       [Object.keys(entry.props), gatedRoot(entry)],
-      [['value', 'placeholder', 'ariaLabel', 'density', 'countLabel'], 'fabricate'],
+      [
+        ['value', 'placeholder', 'ariaLabel', 'density', 'countLabel', 'countSpokenLabel'],
+        'fabricate',
+      ],
       'a published label, class or wider root, or a density the seam does not withhold compact from, reopens the census'
     );
   });

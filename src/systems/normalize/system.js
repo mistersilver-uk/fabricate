@@ -5,6 +5,7 @@
  */
 import { deriveToolSourceFromComponents } from '../../migration/migrateToolsToFirstClass.js';
 import { normalizeCategoryIconMap } from '../../utils/categoryIcons.js';
+import { isExportVersion } from '../../utils/exportVersion.js';
 import { normalizeCharacterPrerequisiteList } from '../characterPrerequisites.js';
 import { normalizeGatheringRealmSettings } from '../gatheringRealms.js';
 import { normalizeModifierLibrary } from '../modifierLibrary.js';
@@ -130,6 +131,8 @@ function systemAuthoringFields(system, parts) {
     id: systemId,
     name: system.name || 'New Crafting System',
     description: system.description || '',
+    // Absence-preserving with no default: an absent or invalid value persists no key.
+    ...(isExportVersion(system.exportVersion) && { exportVersion: system.exportVersion }),
     enabled: system.enabled !== false,
     resolutionMode: _normalizeResolutionMode(system.resolutionMode),
     features,

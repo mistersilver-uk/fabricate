@@ -3,6 +3,7 @@
  * Iterative Attempts): the one selection an attempt's materials resolve to, refused with nothing
  * spent when the sources or the purse cannot cover it, and the journal effects that use it up.
  */
+import { entrySpendsCurrency } from '../../utils/ingredientOptionLeaves.js';
 import { arrayOrEmpty, cloneJson } from '../../utils/scalars.js';
 import { affordsCurrencySpends, checkCurrencySpends } from '../currencyAffordance.js';
 import {
@@ -49,10 +50,12 @@ function coverOf(port, context) {
   return (material, option, picks) => {
     const index = material.options.indexOf(option);
     const selection = selectionOf(port, context, [...picks, { material, option, index }]);
-    const missing = arrayOrEmpty(selection.missingGroups).find(
-      (entry) => entry?.group?.id === material.id
-    );
+    const entries = arrayOrEmpty(selection.missingGroups);
+    const missing = entries.find((entry) => entry?.group?.id === material.id);
     if (missing) return { covers: false, held: Number(missing.have) || 0 };
+    // A joint currency shortfall may be reported on an earlier material, and still leaves this
+    // one's currency unpaid.
+    if (entries.some(entrySpendsCurrency)) return { covers: false, held: 0 };
     const seams = port.materials.currencySeams();
     const spends = selection.currencySpends;
     if (!affordsCurrencySpends(actor, prepared.executionRecipe, spends, seams)) {

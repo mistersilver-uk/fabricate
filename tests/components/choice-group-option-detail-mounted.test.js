@@ -1,63 +1,19 @@
-/** `ChoiceGroup`'s `optionDetail`: drawn last inside each ingredient-side row's card, and absent, no change. */
+/** `ChoiceGroup`'s `optionDetail`, its All-of option, and a result All-of member drawn without the box. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createRawSnippet } from 'svelte';
 
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+import { joinAllOfNames } from '../../src/ui/presenters/allOfJoin.js';
+import { ingredientOffer } from '../../src/ui/presenters/ingredientOffer.js';
+import { localizeOrWith } from '../../src/ui/svelte/util/localizeOrWith.js';
+import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
-import {
-  CHOICE_GROUP_COMPILED_MODULES,
-  CHOICE_GROUP_RAW_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
 
-const repoRoot = resolve(import.meta.dirname, '../..');
-const GROUP = 'src/ui/svelte/components/ChoiceGroup.svelte';
 const BASELINE = resolve(import.meta.dirname, '../fixtures/choiceGroupBaseline.json');
 
-const harness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-choice-group-detail-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    ...CHOICE_GROUP_RAW_MODULES,
-    'src/ui/model/essenceValidation.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/typeaheadPanel.js',
-    'src/ui/svelte/util/actionMenuLayout.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-  ],
-  runeModules: ['src/ui/svelte/util/typeaheadCombobox.svelte.js'],
-  compiledModules: [
-    ...CHOICE_GROUP_COMPILED_MODULES,
-    'src/ui/svelte/components/ActionMenu.svelte',
-    'src/ui/svelte/components/EmptyState.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/components/PickerRowKindMenu.svelte',
-    'src/ui/svelte/components/PickerRowNameField.svelte',
-    'src/ui/svelte/components/PickerRowRewardBody.svelte',
-    'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    'src/ui/svelte/components/Select.svelte',
-    'src/ui/svelte/components/PickerRow.svelte',
-    GROUP,
-  ],
-  componentPath: GROUP,
-});
+const harness = choiceGroupHarness('fabricate-choice-group-detail-');
 
 const component = (componentId) => ({ quantity: 1, match: { type: 'component', componentId } });
 const tags = { quantity: 1, match: { type: 'tags', tags: ['hardwood'], tagMatch: 'any' } };
@@ -67,11 +23,13 @@ const COMPONENTS = [
 ];
 
 const FORMS = {
-  bare: { group: { id: 'g1', options: [component('ore')] }, componentOptions: COMPONENTS },
+  bare: {
+    group: { id: 'g1', options: [component('ore')] },
+    offer: ingredientOffer({ componentOptions: COMPONENTS }),
+  },
   box: {
     group: { id: 'g2', options: [component('ore'), tags, component('coal')] },
-    componentOptions: COMPONENTS,
-    itemTags: ['hardwood'],
+    offer: ingredientOffer({ componentOptions: COMPONENTS, itemTags: ['hardwood'] }),
   },
 };
 
@@ -114,4 +72,289 @@ describe('ChoiceGroup with optionDetail', () => {
       assert.equal(details[0].textContent, 'ore');
     });
   }
+});
+
+describe('ChoiceGroup over an All-of option', () => {
+  // The recipe editor's All-of box, which the group's ingredient side is handed rather than imports.
+  let allOfBox;
+  before(async () => {
+    await harness.setup();
+    ({ default: allOfBox } = await harness.loadRuneModule(
+      'src/ui/svelte/components/ChoiceGroupAllOf.svelte'
+    ));
+  });
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const bundle = { allOf: [component('ore'), component('coal')] };
+  const group = { id: 'g3', options: [component('ore'), bundle, tags] };
+  const offer = FORMS.box.offer;
+
+  const OPTION_NODES =
+    ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]';
+  const AND = '[data-recipe-option] .manager-recipe-or-trigger';
+  const visibleJoin = (names) => joinAllOfNames(names, localizeOrWith(undefined));
+
+  it('draws the All-of as a removable chip without the box it is handed', async () => {
+    const changes = [];
+    const root = await harness.mount({
+      group,
+      offer,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    assert.equal(root.querySelectorAll('[data-recipe-all-of]').length, 0);
+    const options = root.querySelectorAll(OPTION_NODES);
+    assert.equal(options.length, 3, 'one option node each, the chip among them');
+    const chip = options[1].querySelector('[data-recipe-all-of-row]');
+    assert.ok(chip, 'the chip sits in the All-of’s authored place');
+    assert.equal(chip.textContent.trim(), visibleJoin(COMPONENTS.map(({ name }) => name)));
+    chip.querySelector('button').click();
+    assert.deepEqual(changes.at(-1), { ...group, options: [component('ore'), tags] });
+  });
+
+  it('hands back a group, never the parts’ list, when the sibling goes without the box', async () => {
+    const changes = [];
+    const pair = { id: 'g4', options: [component('ore'), bundle] };
+    const root = await harness.mount({
+      group: pair,
+      offer,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    const [sibling] = root.querySelectorAll(OPTION_NODES);
+    sibling.querySelector('[data-recipe-remove="alternative"]').click();
+    const next = changes.at(-1);
+    assert.ok(!Array.isArray(next), 'the group is kept');
+    assert.deepEqual(next, { ...pair, options: [bundle] });
+  });
+
+  it('draws the All-of as one group of its parts’ rows beside the other options', async () => {
+    const root = await harness.mount({
+      group,
+      offer,
+      allOfBox,
+    });
+    const box = root.querySelector('[data-recipe-all-of]');
+
+    assert.ok(box, 'the All-of has its own group');
+    assert.equal(box.getAttribute('role'), 'group');
+    const options = root.querySelectorAll(
+      ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]'
+    );
+    assert.equal(options.length, 3, 'one option each, the All-of among them');
+    assert.ok(options[1] === box, 'in its authored place');
+    const parts = [...box.querySelectorAll('[data-recipe-all-of-part]')];
+    assert.equal(parts.length, bundle.allOf.length);
+    for (const part of parts) {
+      assert.ok(part.querySelector('.fabricate-picker-row'), 'each part is a picker row');
+    }
+  });
+
+  it('draws a mapped group’s All-of member as the removable chip, never the box', async () => {
+    const iron = { kind: 'component', id: 'ore', tags: [], tagMatch: 'any', quantity: 1 };
+    const changes = [];
+    const mappedGroup = { members: [{ allOf: [iron, iron] }, iron] };
+    const root = await harness.mount({
+      group: mappedGroup,
+      offer,
+      allOfBox,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    assert.equal(root.querySelectorAll('[data-recipe-all-of]').length, 0);
+    const options = root.querySelectorAll(OPTION_NODES);
+    assert.equal(options.length, 2);
+    const chip = options[0].querySelector('[data-recipe-all-of-row]');
+    assert.equal(chip.textContent.trim(), visibleJoin([COMPONENTS[0].name, COMPONENTS[0].name]));
+    chip.querySelector('button').click();
+    assert.deepEqual(changes.at(-1), { members: [iron] });
+  });
+
+  it('offers and on a recipe-form row alone, never on a mapped group’s', async () => {
+    const iron = { kind: 'component', id: 'ore', tags: [], tagMatch: 'any', quantity: 1 };
+    const coal = { ...iron, id: 'coal' };
+    const recipeRoot = await harness.mount({
+      group: { id: 'g5', options: [component('ore'), component('coal')] },
+      offer,
+      allowAllOf: true,
+      allOfBox,
+    });
+    assert.equal(recipeRoot.querySelectorAll(AND).length, 2, 'the recipe form offers and');
+    harness.remount();
+    const root = await harness.mount({
+      group: { members: [iron, coal] },
+      offer,
+      allowAllOf: true,
+      allOfBox,
+    });
+    assert.equal(root.querySelectorAll(OPTION_NODES).length, 2);
+    assert.equal(root.querySelectorAll(AND).length, 0);
+  });
+
+  it('keeps the All-of untouched when a sibling row is edited', async () => {
+    const changes = [];
+    const root = await harness.mount({
+      group,
+      offer,
+      allOfBox,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    const input = root.querySelector(
+      ':scope [data-recipe-option] input[data-recipe-option-quantity]'
+    );
+    input.value = '3';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    const [next] = changes.slice(-1);
+    assert.ok(next, 'the edit was emitted');
+    assert.equal(next.options.length, 3);
+    assert.ok(next.options[1] === bundle, 'the All-of is the same object, not a rebuilt row');
+  });
+
+  it('removes only the All-of from its own remove button', async () => {
+    const changes = [];
+    const root = await harness.mount({
+      group,
+      offer,
+      allOfBox,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    root.querySelector(':scope [data-recipe-all-of] [data-recipe-remove="all-of"]').click();
+
+    assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
+  });
+});
+
+describe('ChoiceGroup over a result All-of member without the box', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const offer = {
+    kinds: ['component'],
+    readonlyKinds: [],
+    catalogue: {
+      component: COMPONENTS.map(({ id, name }) => ({ id, label: name, icon: 'fas fa-cube' })),
+    },
+  };
+  const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+  const bundle = {
+    id: 'kit',
+    allOf: [row('k1', 'ore'), row('k2', 'coal')],
+    selectionRange: { from: 1, to: 3 },
+  };
+  const group = {
+    id: 'loot',
+    chooser: 'rolled',
+    selectionFormula: '1d6',
+    alternatives: [bundle, { ...row('g', 'ore'), selectionRange: { from: 4, to: 6 } }],
+  };
+  const mount = (changes) =>
+    harness.mount({
+      side: 'result',
+      group,
+      offer,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+
+  it('draws the All-of as one read-only member that keeps its range cell', async () => {
+    const root = await mount([]);
+    const member = root.querySelector('[data-recipe-all-of-row]')?.parentElement;
+    assert.ok(member?.hasAttribute('data-recipe-result-member'), 'the All-of is a member row');
+    assert.equal(member.querySelectorAll('input[data-recipe-range]').length, 2);
+    assert.equal(member.querySelectorAll('input:not([data-recipe-range])').length, 0);
+    assert.equal(root.querySelectorAll('[data-recipe-result-member]').length, 2);
+  });
+
+  it('writes a typed range onto the All-of alone', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    const member = root.querySelector('[data-recipe-all-of-row]').parentElement;
+    const input = member.querySelector('input[data-recipe-range="to"]');
+    input.value = '2';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const [kit, sibling] = changes.at(-1).alternatives;
+    assert.deepEqual(kit.selectionRange, { from: 1, to: 2 });
+    assert.ok(kit.allOf === bundle.allOf, 'its rows are untouched');
+    assert.ok(sibling === group.alternatives[1]);
+  });
+
+  it('removing the sibling hands back the All-of rows, never an All-of', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    const members = root.querySelectorAll('[data-recipe-result-member]');
+    members[1].querySelector('[data-recipe-remove="result-alternative"]').click();
+    assert.deepEqual(changes.at(-1), bundle.allOf);
+  });
+
+  it('removes the All-of as a whole from its chip, leaving the sibling without its range', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    root.querySelector(':scope [data-recipe-all-of-row] button').click();
+    const { selectionRange, ...sibling } = group.alternatives[1];
+    assert.ok(selectionRange, 'the sibling carried a range before');
+    assert.deepEqual(changes.at(-1), sibling);
+  });
+
+  it('draws a mapped group’s All-of member as the removable chip', async () => {
+    const iron = { kind: 'component', id: 'ore', tags: [], tagMatch: 'any', quantity: 1 };
+    const changes = [];
+    const root = await harness.mount({
+      side: 'result',
+      group: { members: [{ allOf: [iron, iron] }, iron] },
+      offer,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
+    const members = root.querySelectorAll('[data-recipe-result-member]');
+    assert.equal(members.length, 2);
+    const chip = members[0].querySelector('[data-recipe-all-of-row]');
+    assert.ok(chip, 'the All-of member is the chip');
+    assert.equal(root.querySelectorAll('[data-recipe-all-of-row]').length, 1);
+    chip.querySelector('button').click();
+    assert.ok(changes.length > 0, 'its remove hands back the group');
+  });
+
+  it('joins the chip’s name through the root’s localizer', async () => {
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const localize = (key) => (key === 'FABRICATE.Labels.AllOfJoin' ? '{left} & {right}' : key);
+    const root = await harness.mount(
+      { side: 'result', group, offer, onChange() {} },
+      { context: new Map([[APP_LOCALIZER, localize]]) }
+    );
+    const chip = root.querySelector('[data-recipe-all-of-row]');
+    assert.equal(chip.textContent.trim(), COMPONENTS.map(({ name }) => name).join(' & '));
+  });
+
+  it('names the chip by its rows and its range fields by their spoken join', async () => {
+    const root = await mount([]);
+    const names = COMPONENTS.map(({ name }) => name);
+    // A mount with no `APP_LOCALIZER` joins through the localizer-less fallback.
+    const [visible, spokenJoin] = ['visible', 'spoken'].map((form) =>
+      joinAllOfNames(names, localizeOrWith(undefined), form)
+    );
+    const chip = root.querySelector('[data-recipe-all-of-row]');
+    assert.equal(chip.textContent.trim(), visible);
+    const fields = [
+      ...chip.parentElement.querySelectorAll(':scope [data-recipe-range-cell] label'),
+    ];
+    assert.equal(fields.length, 2);
+    for (const field of fields) {
+      const spoken = field.querySelector('.visually-hidden').textContent;
+      assert.ok(spoken.includes(spokenJoin), 'the field speaks the "and" join');
+      assert.ok(!spoken.includes(visible), 'never the visible "+" join');
+    }
+  });
 });

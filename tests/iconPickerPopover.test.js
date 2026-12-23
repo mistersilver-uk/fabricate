@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { computeIconPickerPopoverLayout } from '../src/ui/svelte/util/iconPickerPopover.js';
+import {
+  computeIconPickerPopoverLayout,
+  measureWidestOptionLabel,
+} from '../src/ui/svelte/util/iconPickerPopover.js';
 
 test('icon picker popover right-aligns with the trigger when viewport space is available', () => {
   const layout = computeIconPickerPopoverLayout(
@@ -218,4 +221,51 @@ test('contentWidth grows the panel past the trigger and clamps at maxWidth', () 
   assert.equal(width(150), 200, 'content below the trigger changes nothing');
   assert.equal(width(280), 280, 'content above the trigger grows the panel');
   assert.equal(width(900), 320, 'content above the ceiling clamps to maxWidth');
+});
+
+/** A 200px panel holding one label: `label` is its own stub, and `ownerDocument` measures ranges or not. */
+function panelWith(label) {
+  return {
+    querySelectorAll: () => [label],
+    getBoundingClientRect: () => ({ width: 200 }),
+  };
+}
+
+/** A label whose text is `textWidth` wide in a `boxWidth` box, measured through a stub range. */
+function rangedLabel(textWidth, boxWidth) {
+  const ownerDocument = {
+    createRange: () => ({
+      selectNodeContents() {},
+      getBoundingClientRect: () => ({ width: textWidth }),
+    }),
+  };
+  return { ownerDocument, getBoundingClientRect: () => ({ width: boxWidth }) };
+}
+
+test('a label measured by range grows the panel by its unrounded shortfall', () => {
+  const { contentWidth } = measureWidestOptionLabel({
+    popover: panelWith(rangedLabel(63.2, 19.56)),
+  });
+  assert.equal(contentWidth, Math.ceil(200 + 63.2 - 19.56));
+});
+
+test('a half-pixel shortfall, above the clip tolerance, still grows the panel', () => {
+  const { contentWidth } = measureWidestOptionLabel({
+    popover: panelWith(rangedLabel(60.5, 60)),
+  });
+  assert.equal(contentWidth, Math.ceil(200 + 0.5));
+});
+
+test('a range shortfall within the clip tolerance grows nothing', () => {
+  const { contentWidth } = measureWidestOptionLabel({
+    popover: panelWith(rangedLabel(60.005, 60)),
+  });
+  assert.equal(contentWidth, 0);
+});
+
+test('a document that measures no range falls back to the scroll and client widths', () => {
+  const label = { ownerDocument: {}, scrollWidth: 150, clientWidth: 100 };
+  assert.equal(measureWidestOptionLabel({ popover: panelWith(label) }).contentWidth, 250);
+  const fits = { ownerDocument: {}, scrollWidth: 100, clientWidth: 100 };
+  assert.equal(measureWidestOptionLabel({ popover: panelWith(fits) }).contentWidth, 0);
 });

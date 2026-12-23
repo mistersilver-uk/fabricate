@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { ITEM_SOURCE_ERROR_CODES } from '../src/systems/manager/itemSourceCodes.js';
+
 import { parseUuidDouble } from './helpers/manager/parseUuidDouble.js';
 
 let minted = 0;
@@ -727,6 +729,7 @@ describe('a row the craftingSystems setting does not hold is never registered', 
 });
 
 describe('a run that fails part-way', () => {
+  const NON_ITEM = { code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT };
   /** Three pack Items, the third of which resolves to an Actor and so throws mid-run. */
   function failingDocuments() {
     const documents = ['ash', 'salt', 'bad'].map((id) => packItem(REAGENT_PACK, id));
@@ -738,10 +741,7 @@ describe('a run that fails part-way', () => {
     it(`a ${route} writes each setting once, for the rows it persisted, and rejects as before`, async () => {
       const { manager, events, entityIds, corpus } = world();
 
-      await assert.rejects(
-        () => run(manager, FORGE, failingDocuments()),
-        /Cannot add non-Item document/
-      );
+      await assert.rejects(() => run(manager, FORGE, failingDocuments()), NON_ITEM);
 
       assert.deepEqual(events, ['craftingSystems', 'componentScope']);
       assert.equal(corpus.componentIdsAtWrite[0].length, 2);
@@ -752,10 +752,7 @@ describe('a run that fails part-way', () => {
       const { manager, settings, events } = world();
       settings.rejectNext(new Error('the server refused the scope write'));
 
-      await assert.rejects(
-        () => run(manager, FORGE, failingDocuments()),
-        /Cannot add non-Item document/
-      );
+      await assert.rejects(() => run(manager, FORGE, failingDocuments()), NON_ITEM);
       assert.deepEqual(events, ['craftingSystems']);
     });
   }

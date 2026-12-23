@@ -11,8 +11,12 @@ import { parsedTemplates, walkElements } from './helpers/svelteTemplateScan.js';
 
 const RAW_DROP_ATTRIBUTES = new Set(['ondrop', 'ondragover']);
 
-// The one list reorder: `SortableList` is the shared primitive, and every ordered list renders it.
-const ALLOWED = new Set(['src/ui/svelte/components/SortableList.svelte']);
+// The list reorders: `SortableList` is the shared flat primitive, and every ordered list renders
+// it; `TreeTable` is the shared tree, whose rows and top-level zones take a moved row.
+const ALLOWED = new Set([
+  'src/ui/svelte/components/SortableList.svelte',
+  'src/ui/svelte/components/TreeTable.svelte',
+]);
 
 /** Every `{file, name, line}` raw drop attribute the scanned templates carry. */
 function rawDropAttributes(templates) {

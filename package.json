@@ -40,7 +40,7 @@
     "lab:parity": "node scripts/primitive-lab-parity.mjs",
     "lab:capture": "node scripts/primitive-lab-capture.mjs",
     "test": "node --conditions=browser --test --test-timeout=300000 \"tests/**/*.test.js\"",
-    "test:shard": "node --conditions=browser --test --test-timeout=300000 --test-shard=$UNIT_TEST_SHARD \"tests/**/*.test.js\"",
+    "test:shard": "node --conditions=browser --test --test-timeout=300000 --test-shard=$UNIT_TEST_SHARD --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/lib/testFileTimings.mjs --test-reporter-destination=stderr \"tests/**/*.test.js\"",
     "test:foundry:install": "playwright install chromium --with-deps",
     "test:foundry:up": "node scripts/foundry-test-up.mjs",
     "test:foundry:run": "node scripts/foundry-test-run.mjs",
@@ -101,7 +101,7 @@
     "stylelint-no-unsupported-browser-features": "^8.1.1",
     "svelte": "^5.0.0",
     "svelte-eslint-parser": "^1.8.0",
-    "vite": "^8.3.5"
+    "vite": "^8.4.4"
   },
   "private": true,
   "keywords": [

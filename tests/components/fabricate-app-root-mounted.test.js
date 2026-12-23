@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the sessions chip is drawn only by the root's Journal top bar, so its case and the supply it mounts with sit beside the world-clock case; most of the rise is prettier formatting the base's unformatted source
+// ratchet-exempt(file-size): the player seam's rail, badge, fault and actor-selection cases share one mounted host and its fixtures
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -17,322 +17,15 @@ import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js
 import { deriveExtensionSurfaces, resolveActiveTab } from '../../src/ui/playerNavModel.js';
 import { supplyOf } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { durationToSeconds } from '../../src/ui/presenters/runJournalActions.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
-import {
-  ADDITIONAL_DICE_NOTICE_RAW_MODULES,
-  CHECK_EVIDENCE_RAW_MODULES,
-  CHECK_TARGET_RAW_MODULES,
-  ITERATIVE_CRAFTING_FACE_RAW_MODULES,
-  MARKS_AND_NOTICES_COMPILED_MODULES,
-  PLAYER_APP_COMPILED_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  PAGINATION_COMPILED_MODULES,
-  SELECT_COMPILED_MODULES,
-  STATUS_TONE_RAW_MODULES,
-  WORKPIECE_VIEW_COMPILED_MODULES,
-  WORKPIECE_VIEW_RAW_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
+import { FABRICATE_APP_ROOT_HARNESS } from '../helpers/fabricateAppRootModules.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-app-root-',
-  // Built by RUNNING the suite and reading the harness's thrown "add it to the named list"
-  // message, never by guessing: `validateMountedComponentDependencies` walks the whole static
-  // import closure and names the importer chain, the specifier and the target list.
-  rawModules: [
-    // The Workpiece view an active iterative run draws.
-    ...WORKPIECE_VIEW_RAW_MODULES,
-    // The iterative recipe's Crafting-tab face and the formula display the builder delegates to.
-    ...ITERATIVE_CRAFTING_FACE_RAW_MODULES,
-    'src/ui/svelte/util/rollPromptOrigin.js',
-    // A candidate and its slot tile keep focus across a pending command.
-    'src/ui/svelte/util/focusWhenEnabled.js',
-    // The salvage action's state the inspector header and panel share.
-    'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
-    // The one tone map the converted status pills read at a dynamic site.
-    ...STATUS_TONE_RAW_MODULES,
-    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    'src/config/flags.js',
-    'src/config/hooks.js',
-    'src/config/stackQuantityPathPresets.js',
-    'src/gatheringImageDefaults.js',
-    'src/ui/presenters/CraftingListingBuilder.js',
-    'src/ui/presenters/resultOutputRows.js',
-    // A reward row's glyph and its unit's display name, and the choice-group shape.
-    'src/ui/presenters/resultKindGlyphs.js',
-    'src/utils/choiceGroupShape.js',
-    'src/systems/currencyProfile.js',
-    'src/utils/randomId.js',
-    'src/config/currencyPresets.js',
-    // The check card's roll-under or character-value target line.
-    'src/ui/presenters/checkDescriptor.js',
-    // A count card's successes needed, read as the engine reads it.
-    'src/systems/countCheck.js',
-    'src/systems/craftingCheckRefusal.js',
-    'src/ui/presenters/heldToolBonus.js',
-    ...CHECK_TARGET_RAW_MODULES,
-    'src/systems/countEvaluation.js',
-    'src/systems/characterLibraries.js',
-    'src/systems/checkModifierResolver.js',
-    'src/systems/checkModifierRouter.js',
-    'src/ui/presenters/craftingBrowseStatus.js',
-    'src/systems/foundryCalendar.js',
-    'src/systems/inventorySnapshot.js',
-    'src/utils/itemEssences.js',
-    // The shared salvage-failure fallback literal, read by SalvageRollSummary.
-    'src/systems/salvageMessages.js',
-    // The listing builder and the inventory snapshot enter
-    // through the SHARED READ SEAM rather than reading `system.components` directly, and
-    // these seven are that seam's whole closure. Same mechanical rule as everything else in
-    // this list: drop one and this suite HANGS (`# cancelled`) rather than fails.
-    'src/systems/scopedEntityReads.js',
-    'src/systems/componentScope.js',
-    'src/systems/essenceScope.js',
-    'src/systems/toolScope.js',
-    'src/systems/scopedDefinitions.js',
-    'src/systems/SettingsBackedStore.js',
-    'src/systems/scopedDefinitionStore.js',
-    'src/utils/scalars.js',
-    'src/systems/worldScopeEntityGrouping.js',
-    'src/systems/invalidationDomains.js',
-    'src/systems/itemStackQuantity.js',
-    'src/systems/passInventorySnapshot.js',
-    'src/systems/salvageCheckUsability.js',
-    'src/systems/stepRecipeView.js',
-    'src/models/toolAlternatives.js',
-    'src/ui/presenters/summaryProjection.js',
-    'src/ui/presenters/summaryToolPresence.js',
-    'src/systems/toolCheckBonus.js',
-    'src/ui/extensionRegistry.js',
-    'src/ui/playerExtensions.js',
-    'src/ui/playerNavModel.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // `ActorSelectTopBar`'s picker is a `<SearchablePopover>`.
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
-    'src/ui/svelte/apps/gathering/scopedSelection.js',
-    'src/ui/svelte/apps/gathering/selectionDefault.js',
-    'src/ui/presenters/runStageAnchor.js',
-    'src/ui/svelte/apps/journal/journalRunStatus.js',
-    'src/ui/svelte/apps/journal/historyPresentation.js',
-    'src/ui/svelte/apps/journal/runStateNotice.js',
-    // The award face's rows.
-    'src/ui/presenters/awardChoiceRows.js',
-    'src/ui/svelte/apps/journal/runDetailPresentation.js',
-    'src/ui/svelte/apps/journal/stageHeading.js',
-    'src/ui/svelte/apps/journal/runRecovery.js',
-    'src/systems/runLifecycleState.js',
-    // The run kinds the journal store filters by and its kind filter counts.
-    'src/ui/svelte/util/journalRunKinds.js',
-    'src/ui/svelte/util/craftingImageDefaults.js',
-    'src/ui/svelte/util/craftingArtResolution.js',
-    'src/ui/svelte/util/craftingRecipeStatus.js',
-    'src/ui/svelte/util/essenceIcons.js',
-    'src/ui/svelte/util/essenceTint.js',
-    'src/ui/svelte/util/foundryIconVocabulary.js',
-    'src/ui/svelte/util/foundryIconCatalogue.js',
-    'src/ui/svelte/util/foundryIconCatalogue.json',
-    'src/ui/svelte/util/formatDuration.js',
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    ...CHECK_EVIDENCE_RAW_MODULES,
-    // The player stores and GatheringView word additional-dice notices through it.
-    ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
-    // The shared authority-refusal wording the Journal panels and stores read.
-    'src/ui/presenters/journalRunReasons.js',
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/util/gatheringConditionIcons.js',
-    'src/ui/svelte/util/gatheringFormat.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/ui/svelte/util/ingredientOptionStatus.js',
-    'src/ui/svelte/util/recipeDuration.js',
-    'src/ui/svelte/util/bookRecipeBrowse.js',
-    'src/ui/svelte/util/disclosurePhrase.js',
-    'src/ui/svelte/util/recipeItemAccessBadge.js',
-    'src/ui/svelte/util/requirementSlots.js',
-    'src/ui/svelte/apps/crafting/detail/essenceOvershoot.js',
-    'src/ui/svelte/util/sceneImages.js',
-    'src/ui/svelte/apps/gathering/linkedSceneImage.js',
-    'src/ui/presenters/worldTimeLabel.js',
-    'src/utils/checkModifierPicks.js',
-    // The player complication projection. Reached TWICE from this tree:
-    'src/utils/complicationPlan.js',
-    'src/utils/componentCategories.js',
-    // The ONE implementation behind both category shims; imports nothing.
-    'src/utils/categoryNormalization.js',
-    'src/utils/componentComplications.js',
-    'src/utils/craftingCheckExpression.js',
-    'src/utils/definitionIndex.js',
-    'src/utils/objectPath.js',
-    'src/utils/progressiveStageComplications.js',
-    'src/utils/progressiveStageThresholds.js',
-    'src/utils/recipeCategories.js',
-    'src/utils/rollExpressionAverage.js',
-    'src/utils/rollFormulaRollability.js',
-    'src/utils/sourceReferenceUnion.js',
-    'src/utils/sourceUuid.js',
-  ],
-  compiledModules: [
-    ...WORKPIECE_VIEW_COMPILED_MODULES,
-    // The player window's own shared roster, spread rather than listed.
-    ...PLAYER_APP_COMPILED_MODULES,
-    'src/ui/svelte/apps/PlayerExtensionHost.svelte',
-    'src/ui/svelte/apps/alchemy/AlchemyDisciplineChooser.svelte',
-    'src/ui/svelte/apps/alchemy/AlchemyView.svelte',
-    'src/ui/svelte/apps/alchemy/ComponentInventoryColumn.svelte',
-    'src/ui/svelte/apps/alchemy/EssenceChips.svelte',
-    'src/ui/svelte/apps/alchemy/KnownRecipesColumn.svelte',
-    'src/ui/svelte/apps/alchemy/Workbench.svelte',
-    'src/ui/svelte/apps/crafting/ComponentSourcesBar.svelte',
-    // Its sources picker.
-    'src/ui/svelte/components/SetPicker.svelte',
-    'src/ui/svelte/apps/crafting/CraftButton.svelte',
-    'src/ui/svelte/apps/crafting/CraftingView.svelte',
-    'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
-    'src/ui/svelte/apps/crafting/RecipeDetail.svelte',
-    'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
-    'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
-    'src/ui/svelte/apps/crafting/RunSummaryPanel.svelte',
-    'src/ui/svelte/apps/crafting/ShoppingList.svelte',
-    'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
-    'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte',
-    'src/ui/svelte/apps/crafting/detail/EssenceContribution.svelte',
-    'src/ui/svelte/apps/crafting/detail/EssencePoolPanel.svelte',
-    'src/ui/svelte/apps/crafting/detail/IngredientOptionSelector.svelte',
-    'src/ui/svelte/apps/crafting/detail/IngredientRoutedBody.svelte',
-    'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
-    'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
-    'src/ui/svelte/components/DataTable.svelte',
-    'src/ui/svelte/apps/crafting/detail/OutcomeTierTable.svelte',
-    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
-    'src/ui/svelte/apps/crafting/detail/ProgressiveBody.svelte',
-    'src/ui/svelte/apps/crafting/detail/IterativeRecipeBody.svelte',
-    'src/ui/svelte/components/SortableList.svelte',
-    'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
-    'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
-    // The shared complication summary row and the two leaves it renders.
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    // The shared `<Select>`'s whole compiled closure.
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
-    'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte',
-    'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte',
-    'src/ui/svelte/apps/crafting/detail/RoutedByCheckBody.svelte',
-    'src/ui/svelte/apps/crafting/detail/SimpleRecipeBody.svelte',
-    'src/ui/svelte/apps/crafting/detail/StepRequirementsList.svelte',
-    'src/ui/svelte/components/BandedBar.svelte',
-    'src/ui/svelte/apps/gathering/ChanceBar.svelte',
-    'src/ui/svelte/apps/gathering/EnvironmentCard.svelte',
-    'src/ui/svelte/apps/gathering/GatheringDetail.svelte',
-    'src/ui/svelte/apps/gathering/GatheringDetailTabs.svelte',
-    'src/ui/svelte/components/EditorTabs.svelte',
-    'src/ui/svelte/apps/gathering/GatheringDropModifiers.svelte',
-    'src/ui/svelte/apps/gathering/GatheringEnvironmentList.svelte',
-    'src/ui/svelte/apps/gathering/GatheringEventDetail.svelte',
-    'src/ui/svelte/apps/gathering/GatheringEventRow.svelte',
-    'src/ui/svelte/apps/gathering/GatheringEventsPanel.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTaskDetail.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTaskRequirements.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTaskRow.svelte',
-    'src/ui/svelte/apps/gathering/GatheringTasksPanel.svelte',
-    'src/ui/svelte/apps/gathering/GatheringView.svelte',
-    'src/ui/svelte/apps/gathering/LinkedScene.svelte',
-    'src/ui/svelte/apps/inventory/InventoryDetail.svelte',
-    'src/ui/svelte/apps/inventory/InventoryFilters.svelte',
-    'src/ui/svelte/apps/inventory/InventoryGrid.svelte',
-    'src/ui/svelte/apps/inventory/InventoryItemCard.svelte',
-    'src/ui/svelte/apps/inventory/InventoryView.svelte',
-    'src/ui/svelte/apps/inventory/bulk/InventoryBulkComplicationGroup.svelte',
-    'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
-    'src/ui/svelte/apps/inventory/bulk/InventoryBulkReport.svelte',
-    'src/ui/svelte/apps/inventory/bulk/InventoryBulkRow.svelte',
-    'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte',
-    // The inspector's cross-reference lists.
-    'src/ui/svelte/components/XrefList.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventoryDetailPager.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
-    'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageMisconfiguredBody.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageProgressiveBody.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
-    'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
-    'src/ui/svelte/components/DiceTiles.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageRoutedBody.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageSimpleBody.svelte',
-    'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte',
-    'src/ui/svelte/apps/journal/AboutThisRun.svelte',
-    'src/ui/svelte/apps/journal/ActionsPanel.svelte',
-    'src/ui/svelte/apps/journal/ActiveRunsList.svelte',
-    'src/ui/svelte/apps/journal/HistoryList.svelte',
-    'src/ui/svelte/components/LogList.svelte',
-    'src/ui/svelte/apps/journal/JournalCard.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
-    'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    'src/ui/svelte/apps/journal/JournalTopBarChips.svelte',
-    'src/ui/svelte/apps/journal/JournalTips.svelte',
-    'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/apps/journal/JournalView.svelte',
-    'src/ui/svelte/apps/journal/RecentResults.svelte',
-    'src/ui/svelte/apps/journal/RunCard.svelte',
-    'src/ui/svelte/apps/journal/RunDetail.svelte',
-    'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte',
-    'src/ui/svelte/apps/journal/RunSummary.svelte',
-    'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
-    'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
-    'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
-    'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',
-    'src/ui/svelte/apps/journal/ThisRun.svelte',
-    'src/ui/svelte/apps/journal/StepDetails.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/apps/journal/StepTimeline.svelte',
-    'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
-    'src/ui/svelte/apps/journal/WhatToExpect.svelte',
-    'src/ui/svelte/apps/ActorSelectTopBar.svelte',
-    'src/ui/svelte/components/SearchField.svelte',
-    'src/ui/svelte/components/RunActionBar.svelte',
-    'src/ui/svelte/components/SlotTile.svelte',
-    'src/ui/svelte/components/ChoiceOptionList.svelte',
-    'src/ui/svelte/components/SlotRow.svelte',
-    'src/ui/svelte/components/EssencePool.svelte',
-    'src/ui/svelte/components/RunProgress.svelte',
-    'src/ui/svelte/components/StageBars.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/StageNav.svelte',
-    'src/ui/svelte/components/StageCard.svelte',
-    'src/ui/svelte/components/ListRow.svelte',
-    'src/ui/svelte/components/YieldScale.svelte',
-    'src/ui/svelte/components/OutcomeLadder.svelte',
-    'src/ui/svelte/components/WorldClockChip.svelte',
-    'src/ui/svelte/components/FillBar.svelte',
-    ...PAGINATION_COMPILED_MODULES,
-    'src/ui/svelte/components/IconButton.svelte',
-    ...MARKS_AND_NOTICES_COMPILED_MODULES,
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/apps/FabricateAppRoot.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/FabricateAppRoot.svelte',
+  ...FABRICATE_APP_ROOT_HARNESS,
 });
 
 const DEFAULT_TAB = 'crafting';
@@ -363,7 +56,7 @@ const TIMED_SUPPLY = Object.freeze(
  * @param {object} [options] Fixture behaviour.
  * @returns {object} `{ provider, calls }`.
  */
-function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
+function makeProvider({ id = 'downtime', throwOnMount = false, ownsActorSelection } = {}) {
   // `cleanups` records `connected` because that is the whole guarantee.
   const calls = { mounts: [], cleanups: [] };
   const provider = {
@@ -378,7 +71,7 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
         tooltip: 'Plan downtime activities',
         count: 12,
       },
-      { id: 'ledger', label: 'Ledger', icon: 'fas fa-scroll' },
+      { id: 'ledger', label: 'Ledger', icon: 'fas fa-scroll', ownsActorSelection },
     ],
     mount({ target, tabId, context }) {
       calls.mounts.push({ tabId, context });
@@ -397,7 +90,7 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
 }
 
 /** The shared player services the shell reads; `sessionSupplies` are the Journal listing's. */
-function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
+function fakeServices({ selectedActorId = '', sessionSupplies = [], selectScopedActor } = {}) {
   return {
     actorBar: {
       selectedActorId,
@@ -409,7 +102,7 @@ function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
       selectedActor: null,
       loadSelectableActors: () => {},
       refreshConditions: () => {},
-      selectScopedActor: () => {},
+      selectScopedActor: selectScopedActor ?? (() => false),
       selectActor: () => {},
     },
     journal: {
@@ -427,6 +120,13 @@ function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
 function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
   let activeTab = initialTab;
   let selectedActorId = '';
+  // The bar's owner-scoped list, as `actorBarStore.selectScopedActor` reads it.
+  const ownedActorIds = ['actor-7'];
+  const selectScopedActor = (actorId) => {
+    if (!ownedActorIds.includes(actorId)) return false;
+    selectedActorId = actorId;
+    return true;
+  };
   return {
     get activeTab() {
       return activeTab;
@@ -442,9 +142,10 @@ function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
         onSelectTab: (tab) => {
           activeTab = tab;
         },
-        services: fakeServices({ selectedActorId, sessionSupplies }),
+        services: fakeServices({ selectedActorId, sessionSupplies, selectScopedActor }),
         // The gate is stated OPEN in this suite throughout.
         extensionSurfaces: deriveExtensionSurfaces(registry),
+        extensionNavTabBadges: registry.allNavTabBadges(),
         playerExtensions: registry,
       };
     },
@@ -479,9 +180,14 @@ function focusedNavTab(root) {
  * @param {object} [options] Scenario inputs.
  * @returns {Promise<object>} `{ registry, provider, calls, host, root, unregister }`.
  */
-async function mountOnCompanionTab({ id = 'downtime', tabId = 'board', emitHook = () => {} } = {}) {
+async function mountOnCompanionTab({
+  id = 'downtime',
+  tabId = 'board',
+  emitHook = () => {},
+  ownsActorSelection,
+} = {}) {
   const registry = createPlayerExtensionsRegistry({ emitHook });
-  const { provider, calls } = makeProvider({ id });
+  const { provider, calls } = makeProvider({ id, ownsActorSelection });
   const unregister = registry.publicApi.registerPlayerNavProvider(provider);
   const host = makeHost(registry, `ext:${id}:${tabId}`);
   const root = await harness.mount(host.props());
@@ -1214,6 +920,11 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
             loads.push(['crafting', ...args]);
           },
         },
+        inventory: {
+          reloadOnDocumentChange: () => {
+            loads.push(['inventory']);
+          },
+        },
       });
       const fire = (id) => hooks.callAll('updateActor', { id }, runFlag);
       loads.length = 0;
@@ -1221,7 +932,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       assert.deepEqual(loads, [['journal', true]]);
       loads.length = 0;
       fire('actor-C');
-      assert.deepEqual(loads, [['crafting', true]]);
+      assert.deepEqual(loads, [['crafting', true], ['inventory']]);
       loads.length = 0;
       craftingActor = 'actor-Z';
       journalActor = 'actor-C';
@@ -1527,5 +1238,152 @@ describe('FabricateAppRoot companion context stability (mounted)', () => {
       true,
       'and the companion sees the promotion rather than the context it was first given'
     );
+  });
+});
+
+describe('FabricateAppRoot companion badge and actor selection (mounted)', () => {
+  const BADGE_ID = 'player-nav-badge-ext:downtime:board';
+  const NEED_YOU = Object.freeze({ count: 3, accessibleName: '3 need you' });
+
+  it('draws a runtime badge as a described role=img count, with no remount', async () => {
+    const { registry, provider, calls, host, root } = await mountOnCompanionTab({
+      tabId: 'ledger',
+    });
+    assert.equal(registry.publicApi.setPlayerNavTabBadge('downtime', 'board', NEED_YOU), true);
+    await harness.setProps(host.props());
+
+    const badge = root.querySelector('[data-player-nav-badge="ext:downtime:board"]');
+    assert.ok(Boolean(badge), 'the badge is drawn on its rail tab');
+    assert.ok(badge.classList.contains('fabricate-app-nav-count'), 'through the rail count pip');
+    assert.equal(badge.textContent, String(NEED_YOU.count));
+    assert.equal(badge.getAttribute('role'), 'img');
+    assert.equal(badge.getAttribute('aria-label'), NEED_YOU.accessibleName);
+    assert.equal(badge.id, BADGE_ID);
+    const button = railButton(root, 'ext:downtime:board');
+    assert.equal(
+      button.getAttribute('aria-describedby'),
+      `player-nav-tooltip-ext:downtime:board ${BADGE_ID}`,
+      'the badge describes the tab beside its tooltip'
+    );
+    assert.equal(
+      button.getAttribute('aria-label'),
+      provider.tabs[0].accessibleName,
+      'and never names it'
+    );
+    assert.equal(calls.mounts.length, 1, 'a badge never remounts the live companion');
+    assert.deepEqual(calls.cleanups, []);
+  });
+
+  it('suppresses a count of 0 and drops the description with it', async () => {
+    const { registry, host, root } = await mountOnCompanionTab();
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'board', { ...NEED_YOU, count: 0 });
+    await harness.setProps(host.props());
+
+    assert.ok(!root.querySelector('[data-player-nav-badge]'), 'a zero draws no badge');
+    assert.equal(
+      railButton(root, 'ext:downtime:board').getAttribute('aria-describedby'),
+      'player-nav-tooltip-ext:downtime:board'
+    );
+  });
+
+  it('names a badged tab with no accessibleName by its visible label', async () => {
+    const { registry, provider, host, root } = await mountOnCompanionTab();
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'ledger', NEED_YOU);
+    await harness.setProps(host.props());
+
+    const ledger = railButton(root, 'ext:downtime:ledger');
+    assert.equal(
+      ledger.getAttribute('aria-label'),
+      provider.tabs[1].label,
+      'the badge stays out of the name'
+    );
+    assert.equal(ledger.getAttribute('aria-describedby'), 'player-nav-badge-ext:downtime:ledger');
+  });
+
+  it('hides the Actor selection top bar only while a tab that owns the selection is shown', async () => {
+    const { host, root } = await mountOnCompanionTab({ tabId: 'ledger', ownsActorSelection: true });
+    assert.ok(!root.querySelector('.fabricate-app-topbar'), 'one character selector per window');
+
+    host.props().onSelectTab('ext:downtime:board');
+    await harness.setProps(host.props());
+    assert.ok(Boolean(root.querySelector('.fabricate-app-topbar')), 'a sibling tab keeps the bar');
+  });
+
+  it('lets the companion select an owned actor, which reaches it through the remount', async () => {
+    const { calls, host } = await mountOnCompanionTab();
+    const { selectActor } = calls.mounts[0].context;
+
+    assert.equal(selectActor('stranger'), false, 'an actor the user may not select is refused');
+    assert.equal(selectActor(42), false, 'and so is a non-string id');
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.length, 1, 'a refusal changes nothing');
+
+    assert.equal(selectActor('actor-7'), true);
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.at(-1).context.actorId, 'actor-7');
+    assert.equal(calls.mounts.length, 2, 'through the existing remount');
+  });
+
+  it('refuses selectActor from a context whose mount has ended', async () => {
+    const { calls, host } = await mountOnCompanionTab();
+    const retired = calls.mounts[0].context.selectActor;
+
+    host.props().onSelectTab('ext:downtime:ledger');
+    await harness.setProps(host.props());
+    assert.equal(retired('actor-7'), false, 'a retired mount selects nobody');
+    assert.equal(calls.mounts.at(-1).context.selectActor('actor-7'), true, 'the live one can');
+
+    host.props().onSelectTab('crafting');
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.at(-1).context.selectActor('actor-7'), false, 'nor after cleanup');
+  });
+
+  it('refuses selectActor once the window has disposed the shell', async () => {
+    const { calls } = await mountOnCompanionTab();
+    const { selectActor } = calls.mounts[0].context;
+    harness.component.disposePlayerProvidersBeforeRemoval();
+    assert.equal(selectActor('actor-7'), false, 'a closing window selects nobody');
+  });
+
+  it('selects through the real store during the companion first mount', async () => {
+    const { createActorBarStore } = await harness.loadRuneModule(
+      'src/ui/svelte/stores/actorBarStore.svelte.js'
+    );
+    const owned = [
+      { id: 'a1', name: 'Aria', img: null },
+      { id: 'a2', name: 'Borin', img: null },
+    ];
+    let persisted = 'a1';
+    const actorBar = createActorBarStore({
+      services: {
+        listSelectableActors: () => owned,
+        getSelectedActorId: () => persisted,
+        setSelectedActorId: (id) => {
+          persisted = id;
+        },
+        getGatheringConditions: () => null,
+      },
+    });
+    const answers = [];
+    const mounts = [];
+    const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
+    registry.publicApi.registerPlayerNavProvider({
+      apiVersion: 1,
+      id: 'downtime',
+      tabs: [{ id: 'board', label: 'Board', icon: 'fas fa-b' }],
+      mount({ context }) {
+        mounts.push(context.actorId);
+        answers.push(context.selectActor('stranger'), context.selectActor('a2'));
+      },
+    });
+    const host = makeHost(registry, 'ext:downtime:board');
+    const props = () => ({ ...host.props(), services: { ...host.props().services, actorBar } });
+    await harness.mount(props());
+    await harness.setProps(props());
+
+    assert.deepEqual(answers.slice(0, 2), [false, true], 'refused, then selected, on first mount');
+    assert.equal(actorBar.selectedActorId, 'a2', 'the real store holds the selection');
+    assert.equal(persisted, 'a2', 'and persisted it');
+    assert.deepEqual(mounts, ['a1', 'a2'], 'the companion is remounted once with the new actor');
   });
 });

@@ -57,7 +57,7 @@ describe('the Premium crafting-icons advert model', () => {
   });
 
   it('links to the Patreon call to action the Downtime route already uses', () => {
-    assert.equal(PREMIUM_PATREON_URL, 'https://www.patreon.com/c/mistersilver');
+    assert.equal(PREMIUM_PATREON_URL, 'https://www.patreon.com/8134956/join');
   });
 });
 

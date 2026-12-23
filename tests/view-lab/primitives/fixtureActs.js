@@ -6,6 +6,8 @@
  */
 import { flushSync, tick } from 'svelte';
 
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
+
 /** The key names an act presses. */
 export const KEYS = Object.freeze({ ARROW_DOWN: 'ArrowDown', ARROW_UP: 'ArrowUp' });
 
@@ -58,7 +60,13 @@ export async function waitFor(predicate, description, limitMs = 2000) {
   }, limitMs);
   try {
     while (!predicate()) {
-      if (expired) throw new Error(`timed out waiting for ${description}`);
+      if (expired) {
+        throw labError(
+          Error,
+          `timed out waiting for ${description}`,
+          PRIMITIVE_LAB_ERROR_CODES.WAIT_TIMED_OUT
+        );
+      }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       await settle();
     }

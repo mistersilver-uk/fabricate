@@ -109,7 +109,8 @@ test('B2: a forged terms system id cannot credit currency the live system has sw
     },
   });
   assert.equal(gold, 1, 'no credit landed');
-  assert.match(executed.error?.message ?? '', /award-rewards" requires recovery/);
+  assert.equal(executed.error?.code, 'RECOVERY_REQUIRED');
+  assert.ok(executed.error.message.includes('"award-rewards"'), 'it names the stalled effect');
   assert.notEqual(record.status, 'succeeded');
 });
 
@@ -152,10 +153,7 @@ test('B3: a forged terms system id cannot teach a recipe of another crafting sys
     },
   });
   assert.notEqual(executed.success, true, 'the second stage did not begin');
-  assert.match(
-    executed.message ?? executed.error?.message ?? '',
-    /Knowledge reward recipe "taught" is not in this crafting system/
-  );
+  assert.ok((executed.message ?? executed.error?.message ?? '').includes('"taught"'));
   assert.equal(record.steps[1].preparedConsumption ?? null, null);
 });
 
@@ -265,7 +263,8 @@ test('a live recipe re-homed to another system mid-run awards nothing and needs 
       recipe.craftingSystemId = 'other-system';
     },
   });
-  assert.match(executed.error?.message ?? '', /award-results" requires recovery/);
+  assert.equal(executed.error?.code, 'RECOVERY_REQUIRED');
+  assert.ok(executed.error.message.includes('"award-results"'), 'it names the stalled effect');
   assert.equal(items, 0, 'nothing was awarded');
   assert.equal(record.executionJournal.status, 'recoveryRequired');
 });
@@ -416,6 +415,116 @@ test('B2 award choice: a forged terms system with currency off cannot block the 
   assert.equal(gold, 7, 'the pending choice settled under the live system gate');
 });
 
+test('a settle whose commit is refused after the award landed is not reported as a no-change refusal', async () => {
+  const outcome = await runWithForgedSystem({
+    forge: false,
+    prepare: ({ steps }) => {
+      withReward(steps, { ...choiceCoin, id: 'plain' });
+      withReward(steps, pickGroup({ alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] }));
+    },
+    around: async ({ execute, engine, actor, runId, manager }) => {
+      await execute();
+      const live = manager();
+      const updateExecutionJournal = live.updateExecutionJournal.bind(live);
+      live.updateExecutionJournal = (actorArg, id, transition, options) => {
+        const transitions = Array.isArray(transition) ? transition : [transition];
+        if (transitions.some((entry) => entry?.type === 'commit')) {
+          throw Object.assign(new Error('The run revision is stale'), {
+            code: 'STALE_RUN_REVISION',
+          });
+        }
+        return updateExecutionJournal(actorArg, id, transition, options);
+      };
+      return engine
+        .settleAwardChoice({
+          actor,
+          runId,
+          expectedRevision: live.getRun(actor, runId).runRevision,
+          requestId: 'choose',
+          executionGrant: CHOOSE,
+          choiceId: 'pick',
+          picks: ['coin'],
+        })
+        .then(
+          (result) => ({ result }),
+          (error) => ({ error })
+        );
+    },
+  });
+  const { result, error } = outcome.executed;
+  assert.ok(
+    error,
+    `a refusal after an applied award must propagate, not report no change: ${JSON.stringify(result)}`
+  );
+  assert.equal(error.code, 'STALE_RUN_REVISION');
+  assert.equal(outcome.gold, 7, 'the award landed before the commit was refused');
+});
+
+test('a settle after an earlier committed settle still answers a pre-write stale refusal as no change', async () => {
+  const outcome = await runWithForgedSystem({
+    forge: false,
+    prepare: ({ steps }) => {
+      withReward(
+        steps,
+        pickGroup({ id: 'pick', alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] })
+      );
+      withReward(
+        steps,
+        pickGroup({
+          id: 'pick2',
+          alternatives: [
+            { ...choiceCoin, id: 'c3' },
+            { ...choiceCoin, id: 'c4' },
+          ],
+        })
+      );
+    },
+    around: async ({ execute, engine, actor, runId, manager }) => {
+      await execute();
+      const first = await engine.settleAwardChoice({
+        actor,
+        runId,
+        expectedRevision: manager().getRun(actor, runId).runRevision,
+        requestId: 'choose-1',
+        executionGrant: CHOOSE,
+        choiceId: 'pick',
+        picks: ['coin'],
+      });
+      assert.equal(first.success, true);
+      assert.equal(manager().getRun(actor, runId).awardChoiceJournal?.status, 'committed');
+      const live = manager();
+      const updateExecutionJournal = live.updateExecutionJournal.bind(live);
+      live.updateExecutionJournal = (actorArg, id, transition, options) => {
+        const transitions = Array.isArray(transition) ? transition : [transition];
+        if (transitions.some((entry) => entry?.type === 'plan')) {
+          throw Object.assign(new Error('The run revision is stale'), {
+            code: 'STALE_RUN_REVISION',
+          });
+        }
+        return updateExecutionJournal(actorArg, id, transition, options);
+      };
+      return engine
+        .settleAwardChoice({
+          actor,
+          runId,
+          expectedRevision: live.getRun(actor, runId).runRevision,
+          requestId: 'choose-2',
+          executionGrant: CHOOSE,
+          choiceId: 'pick2',
+          picks: ['c3'],
+        })
+        .then(
+          (result) => ({ result }),
+          (error) => ({ error })
+        );
+    },
+  });
+  const { result, error } = outcome.executed;
+  assert.equal(error, undefined, `a refusal before any write must not throw: ${error?.code}`);
+  assert.equal(result.success, false);
+  assert.equal(outcome.gold, 4, 'only the first settle credited');
+});
+
 /** A resting iterative run whose coin award is gated by the live currency toggle, terms forged. */
 async function restSettled({ liveCurrency }) {
   const world = iterativeCommandWorld({ steps: 1, rest: COOLING, currency: true });
@@ -453,6 +562,6 @@ test('a rest settled by world time credits when the live system has currency on'
 test('a rest settled by world time awards under the live system, not the forged terms id', async () => {
   const { reply, credited } = await restSettled({ liveCurrency: false });
   assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
-  assert.match(reply.message, /award-rewards" requires recovery/);
+  assert.ok(reply.message.includes('"award-rewards"'), 'it names the stalled effect');
   assert.equal(credited, 0, 'no credit landed');
 });

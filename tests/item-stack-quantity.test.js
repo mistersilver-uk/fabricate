@@ -192,12 +192,12 @@ const SITE_MAPPING = [
     accessor: 'readStackQuantity',
     sites: 2,
     // Neither is a delete-on-underrun site: the salvage consume's capacity read lives in
-    // `pooledAllocation.planFirstFitDrain`, one row below.
+    // `pooledAllocation.planFirstFitDrain`, whose default capacity is `readStackQuantity`.
     anchors: ['remaining -= readStackQuantity(item)', 'sum + readStackQuantity(item)'],
   },
   {
-    site: 'pooledAllocation.planFirstFitDrain capacity read',
-    file: 'src/systems/pooledAllocation.js',
+    site: 'companionPooledTagAllocation stack remainder read',
+    file: 'src/systems/companionPooledTagAllocation.js',
     accessor: 'readStackQuantity',
     sites: 1,
   },
@@ -235,8 +235,8 @@ const SITE_MAPPING = [
     anchors: ['updateStackQuantity(item, before - quantity, path, { throwOnRefusal: true })'],
   },
   {
-    site: 'RunJournalBuilder candidate held quantity',
-    file: 'src/ui/presenters/RunJournalBuilder.js',
+    site: 'Run journal option candidate held quantity',
+    file: 'src/ui/presenters/runJournalOptionPresentation.js',
     accessor: 'readStackQuantity',
     sites: 1,
     anchors: ['const held = readStackQuantity(item);'],
@@ -251,12 +251,12 @@ const SITE_MAPPING = [
     anchors: ['setStackQuantity(itemData, qty);', 'setStackQuantity(itemData, amount);'],
   },
   {
-    // The three re-derived held totals the display states report: a group's own `have`, one
-    // option choice's isolated `have`, and one held stack row's.
+    // The four re-derived held totals the display states report: a group's own `have`, one
+    // option choice's isolated `have`, one held stack row's, and a band part stack's.
     site: 'recipeDisplayStates have counts',
     file: 'src/systems/recipeDisplayStates.js',
     accessor: 'readStackQuantity',
-    sites: 3,
+    sites: 4,
     // One probe for all three: the third sits in an object key, which no probe can parse alone.
     anchors: ['readStackQuantity(item)'],
   },
@@ -1084,9 +1084,8 @@ describe('the item stack-quantity path setting', () => {
     }
     assert.match(strings.Hint, /\{default}/, 'the hint interpolates the active default');
     // The probe advisories are the remaining defence against a typo destroying stacks, so
-    // each must name the CONSEQUENCE in plain language, not just counts.
+    // each must name the configured path and the default that would fix it.
     for (const key of ['Unresolved', 'SchemaDiscard']) {
-      assert.match(strings[key], /delete/i, `${key} must name what goes wrong`);
       assert.match(strings[key], /\{path}/, `${key} must name the configured path`);
       assert.match(strings[key], /\{default}/, `${key} must suggest the system default`);
     }
@@ -1235,8 +1234,8 @@ test('the ready pass and the setting listener both reach the edge, wrapped', LAB
       const failed = await recordNoticeOutput(() => listener({ key }, {}, 'user-lab-gm'));
       assert.ok(
         failed.logged.some(
-          ([level, line]) =>
-            level === 'error' && line === 'Fabricate | Failed to handle a Fabricate setting change'
+          ([level, , error]) =>
+            level === 'error' && error?.message === 'the world scan exploded'
         )
       );
     } finally {

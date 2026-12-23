@@ -33,6 +33,8 @@ const ROUTED_BAND = (tier, tone, ink) => ({
   styles: `font-size: 10px; border-width: 0; color: var(${ink})`,
 });
 
+const JOURNAL_COIN_BAND = '[data-journal-stage-band="rw-set-coin-claimed-g2"]';
+
 export const CASES = Object.freeze([
   playerCase({
     id: 'player-alchemy-chooser',
@@ -167,13 +169,13 @@ export const CASES = Object.freeze([
     reaches: 'exact',
     query: { tab: 'journal' },
     steps: [],
-    // The Finished list's time is the mono log line, muted on a failed entry too.
+    // The Finished list's time is the mono log line, in secondary ink on a failed entry to clear the danger fill.
     expectLayout: {
       controls: [
         {
           selector: '[data-history-run-id="lab-run-failed"] .fab-log-list-when',
           styles:
-            'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-muted)',
+            'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-secondary)',
         },
         {
           selector: '.fab-log-list-entry:has([data-history-run-id="lab-run-failed"])',
@@ -693,6 +695,36 @@ export const CASES = Object.freeze([
       ' i.fa-regular.fa-circle:not(.fas):not(.fa-solid)',
     kinds: ['player', 'journal'],
     sourceMatches: [JOURNAL_SOURCES, /^src\/ui\/svelte\/stores\/journalStore/],
+  }),
+  // A coin band opened on 10 gp, met, its 30 gp frame short beside the 30 gp fee above it, and
+  // that frame described by its "used above" detail.
+  playerCase({
+    id: 'fabricate-journal-lifecycle-waiting-coin-claimed-above',
+    label: 'Player Journal — waiting coin claimed above',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'journal', journalCaseState: 'waiting-coin-claimed-above' },
+    steps: [
+      { selector: '[data-run-id="lab-v1-waiting-coin-claimed-above"]', scroll: true },
+      { selector: JOURNAL_COIN_BAND, scroll: true },
+    ],
+    expectTab: 'journal',
+    expectSelector: `[data-journal-detail][data-run-key*="lab-v1-waiting-coin-claimed-above"]${[
+      '[data-choice-band-frame="0"][data-frame-state="short"][aria-checked="false"][aria-describedby]',
+      '[data-choice-band-frame="1"][data-frame-state="ready"][aria-checked="true"]',
+    ]
+      .map((frame) => `:has(${JOURNAL_COIN_BAND} ${frame})`)
+      .join('')}`,
+    expectContained: [
+      { container: JOURNAL_COIN_BAND, target: `${JOURNAL_COIN_BAND} [data-choice-band-frame]` },
+    ],
+    kinds: ['player', 'journal'],
+    sourceMatches: [
+      JOURNAL_SOURCES,
+      /^src\/ui\/svelte\/stores\/journalStore/,
+      /^src\/ui\/presenters\/(?:RunJournalBuilder|runJournalChoiceAvailability|runJournalOptionPresentation|choiceBandFrames)\.js$/,
+      /^src\/systems\/recipeBandDisplay\.js$/,
+    ],
   }),
   ...journalBlindRunCases(),
   ...journalLifecycleCases(),

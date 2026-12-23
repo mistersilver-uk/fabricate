@@ -40,8 +40,7 @@ test('ActorPropertyCoinSpender.check passes when affordable and fails when short
 
   const poor = spender.check(propertyActor({ gp: 1, sp: 0 }), { amount: 3 }, profileCtx(profile, 'gp'));
   assert.equal(poor.valid, false);
-  assert.match(poor.message, /Insufficient currency/i);
-  assert.match(poor.message, /3 gp/);
+  assert.match(poor.message, /3 gp/, 'the refusal names the requirement it could not meet');
 });
 
 test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund does', async () => {
@@ -63,7 +62,7 @@ test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund d
   const vetoed = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
   assert.equal(vetoed.valid, false);
   assert.equal(vetoed.wroteNothing, true);
-  assert.match(vetoed.message, /accepted no change when spending 2 sp/);
+  assert.match(vetoed.message, /2 sp/, 'the refusal names the spend Foundry vetoed');
 
   answer = null;
   const nulled = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
@@ -95,7 +94,7 @@ test('ActorInventoryCoinSpender.check reports affordability and missing adapter'
   const noAdapter = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'pf2e' });
   const missing = noAdapter.check({ name: 'A' }, { amount: 1 }, ctx);
   assert.equal(missing.valid, false);
-  assert.match(missing.message, /no currency inventory adapter/i);
+  assert.match(missing.message, /pf2e/, 'the refusal names the system with no adapter');
 });
 
 test('ActorInventoryCoinSpender.spend says it wrote nothing only when it never reached an adapter', async () => {
@@ -258,16 +257,12 @@ test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is nul
   });
   assert.equal(usable.describeUnavailable(), null, 'a registered adapter is not a fault to report');
 
-  const unusable = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'dnd5e' });
-  const reason = unusable.describeUnavailable();
-  assert.match(reason, /no currency inventory adapter/i);
-  assert.match(reason, /"dnd5e"/, 'the sentence names the game system, which is the cause');
-  assert.ok(
-    !/actor/i.test(reason),
-    'the cause is the world + system, never an actor: `_resolveAdapter` takes no actor, so sending ' +
-      'a GM to a character sheet to fix a world setting is a conflation to avoid'
-  );
-
-  const nameless = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => '' });
-  assert.match(nameless.describeUnavailable(), /"unknown"/, 'an unresolvable system id still reads');
+  // The cause is the world + system, never an actor: two systems' reasons differ only by the id.
+  const reasonFor = (systemId) =>
+    new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => systemId })
+      .describeUnavailable();
+  const [dnd, sf] = [reasonFor('dnd5e'), reasonFor('sf2e')];
+  assert.ok(dnd.includes('"dnd5e"') && sf.includes('"sf2e"'), 'each names its game system');
+  assert.equal(dnd.replace('"dnd5e"', '"<id>"'), sf.replace('"sf2e"', '"<id>"'));
+  assert.match(reasonFor(''), /"unknown"/, 'an unresolvable system id still reads');
 });

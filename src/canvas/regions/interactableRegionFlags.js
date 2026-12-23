@@ -9,6 +9,15 @@ import { normalizeNodeConfig } from '../../systems/gatheringNodeConfig.js';
 import { trimStringOrNull as stringOrNull } from '../../utils/scalars.js';
 
 import { numberOrNull } from './coercion.js';
+import {
+  EXTENSION_EMPTY_LIBRARY_FIELDS,
+  EXTENSION_INTERACTABLE_TYPE,
+  EXTENSION_SOURCE_UUID,
+  EXTENSION_SYSTEM_ID,
+  buildExtensionSchemaField,
+  hasEveryExtensionId,
+  readExtensionIds,
+} from './extensionInteractableIdentity.js';
 
 export const INTERACTABLE_BEHAVIOR_SUBTYPE = 'fabricate.interactable';
 
@@ -17,7 +26,12 @@ export const INTERACTABLE_BEHAVIOR_SUBTYPE = 'fabricate.interactable';
 export const UNCONFIGURED_SOURCE_UUID = 'Fabricate.unconfigured.tool';
 export const UNCONFIGURED_SYSTEM_ID = 'unconfigured';
 
+// The library kinds. The schema's `choices` also admits a companion's Extension Interactable.
 export const INTERACTABLE_TYPES = Object.freeze(['tool', 'gatheringTask']);
+export const BEHAVIOR_TYPE_CHOICES = Object.freeze([
+  ...INTERACTABLE_TYPES,
+  EXTENSION_INTERACTABLE_TYPE,
+]);
 export const LINKED_VISUAL_DOCUMENT_NAMES = Object.freeze(['Tile', 'Drawing', 'Token']);
 export const LINKED_VISUAL_MODES = Object.freeze(['marker', 'none']);
 export const LINKED_VISUAL_MISSING_POLICIES = Object.freeze(['ignore', 'warn', 'recreate']);
@@ -43,8 +57,9 @@ export function buildInteractableBehaviorSchema(fields) {
       // Native "+ Add Behavior" instantiates with an empty `system`; the `initial` keeps the
       // DataModel valid. A real Fabricate placement always supplies a value.
       initial: 'tool',
-      choices: [...INTERACTABLE_TYPES],
+      choices: [...BEHAVIOR_TYPE_CHOICES],
     }),
+    extension: buildExtensionSchemaField(fields),
 
     taskNodeLink: new StringField({
       required: true,
@@ -168,21 +183,19 @@ export function buildInteractableBehaviorSystem(spawnRequest = {}) {
     environmentId: interactableType === 'gatheringTask' ? stringOrNull(environmentId) : null,
     taskNodeLink: resolvedTaskNodeLink,
     node: resolvedTaskNodeLink === 'unlinked' ? scopedNode : null,
+    ...buildFreshBehaviorFields({ name, presentation, linkedVisual }),
+  };
+}
+
+/** The name, presentation, linked visual and fresh state every new behaviour `system` carries. */
+function buildFreshBehaviorFields({ name, presentation, linkedVisual }) {
+  return {
     name: coerceString(name),
     presentation: {
       promptText: stringOrNull(presentation?.promptText),
       hidden: presentation?.hidden === true,
     },
-    linkedVisual: {
-      uuid: stringOrNull(linkedVisual?.uuid),
-      documentName: LINKED_VISUAL_DOCUMENT_NAMES.includes(linkedVisual?.documentName)
-        ? linkedVisual.documentName
-        : null,
-      mode: LINKED_VISUAL_MODES.includes(linkedVisual?.mode) ? linkedVisual.mode : 'marker',
-      missingPolicy: LINKED_VISUAL_MISSING_POLICIES.includes(linkedVisual?.missingPolicy)
-        ? linkedVisual.missingPolicy
-        : 'warn',
-    },
+    linkedVisual: readLinkedVisualConfig(linkedVisual ?? {}),
     state: {
       enabled: true,
       consumed: false,
@@ -197,26 +210,61 @@ export function buildInteractableBehaviorSystem(spawnRequest = {}) {
   };
 }
 
+/** PURE. A new Extension Interactable's `system`. Throws unless all three extension ids are set. */
+export function buildExtensionBehaviorSystem({ extension, name, presentation, linkedVisual } = {}) {
+  const ids = readExtensionIds(extension);
+  if (!hasEveryExtensionId(ids)) {
+    throw new Error('buildExtensionBehaviorSystem requires providerId, kind and entryId');
+  }
+  return {
+    interactableType: EXTENSION_INTERACTABLE_TYPE,
+    extension: ids,
+    sourceUuid: EXTENSION_SOURCE_UUID,
+    systemId: EXTENSION_SYSTEM_ID,
+    ...EXTENSION_EMPTY_LIBRARY_FIELDS,
+    ...buildFreshBehaviorFields({ name, presentation, linkedVisual }),
+  };
+}
+
+function readLinkedVisualConfig(linkedVisual) {
+  return {
+    uuid: stringOrNull(linkedVisual.uuid),
+    documentName: LINKED_VISUAL_DOCUMENT_NAMES.includes(linkedVisual.documentName)
+      ? linkedVisual.documentName
+      : null,
+    mode: LINKED_VISUAL_MODES.includes(linkedVisual.mode) ? linkedVisual.mode : 'marker',
+    missingPolicy: LINKED_VISUAL_MISSING_POLICIES.includes(linkedVisual.missingPolicy)
+      ? linkedVisual.missingPolicy
+      : 'warn',
+  };
+}
+
 /** A normalized view of a behaviour `system`, or null when it is not a `fabricate.interactable`. */
 export function readInteractableBehaviorSystem(behavior) {
   if (!isInteractableRegionBehavior(behavior)) return null;
   const system = behavior?.system && typeof behavior.system === 'object' ? behavior.system : {};
 
-  const interactableType = INTERACTABLE_TYPES.includes(system.interactableType)
+  const interactableType = BEHAVIOR_TYPE_CHOICES.includes(system.interactableType)
     ? system.interactableType
     : null;
   if (!interactableType) return null;
+  if (interactableType === EXTENSION_INTERACTABLE_TYPE) return readExtensionView(system);
+  return readLibraryView(system, interactableType);
+}
 
-  const presentation =
-    system.presentation && typeof system.presentation === 'object' ? system.presentation : {};
-  const linkedVisual =
-    system.linkedVisual && typeof system.linkedVisual === 'object' ? system.linkedVisual : {};
-  const state = system.state && typeof system.state === 'object' ? system.state : {};
-  const uses = state.uses && typeof state.uses === 'object' ? state.uses : {};
-  const cooldown = state.cooldown && typeof state.cooldown === 'object' ? state.cooldown : {};
-  const activation =
-    system.activation && typeof system.activation === 'object' ? system.activation : {};
+/** An Extension Interactable's view: its ids come from `extension` alone, never a library id. */
+function readExtensionView(system) {
+  return {
+    interactableType: EXTENSION_INTERACTABLE_TYPE,
+    extension: readExtensionIds(system.extension),
+    sourceUuid: coerceString(system.sourceUuid),
+    systemId: coerceString(system.systemId),
+    ...EXTENSION_EMPTY_LIBRARY_FIELDS,
+    ...readSharedFields(system),
+  };
+}
 
+function readLibraryView(system, interactableType) {
   // A link claiming 'unlinked' whose node does not normalize DOWNGRADES to 'linked', so a
   // malformed pool never strands the interactable on one that does not exist.
   const scopedNode =
@@ -234,21 +282,28 @@ export function readInteractableBehaviorSystem(behavior) {
     environmentId: stringOrNull(system.environmentId),
     taskNodeLink,
     node: scopedNode,
+    ...readSharedFields(system),
+  };
+}
+
+/** The name, presentation, linked visual, state and activation of a stored `system`, normalized. */
+function readSharedFields(system) {
+  const presentation =
+    system.presentation && typeof system.presentation === 'object' ? system.presentation : {};
+  const linkedVisual =
+    system.linkedVisual && typeof system.linkedVisual === 'object' ? system.linkedVisual : {};
+  const state = system.state && typeof system.state === 'object' ? system.state : {};
+  const uses = state.uses && typeof state.uses === 'object' ? state.uses : {};
+  const cooldown = state.cooldown && typeof state.cooldown === 'object' ? state.cooldown : {};
+  const activation =
+    system.activation && typeof system.activation === 'object' ? system.activation : {};
+  return {
     name: coerceString(system.name),
     presentation: {
       promptText: stringOrNull(presentation.promptText),
       hidden: presentation.hidden === true,
     },
-    linkedVisual: {
-      uuid: stringOrNull(linkedVisual.uuid),
-      documentName: LINKED_VISUAL_DOCUMENT_NAMES.includes(linkedVisual.documentName)
-        ? linkedVisual.documentName
-        : null,
-      mode: LINKED_VISUAL_MODES.includes(linkedVisual.mode) ? linkedVisual.mode : 'marker',
-      missingPolicy: LINKED_VISUAL_MISSING_POLICIES.includes(linkedVisual.missingPolicy)
-        ? linkedVisual.missingPolicy
-        : 'warn',
-    },
+    linkedVisual: readLinkedVisualConfig(linkedVisual),
     state: {
       enabled: state.enabled !== false,
       consumed: state.consumed === true,
@@ -289,17 +344,21 @@ export function isUnconfiguredInteractable(system) {
   const systemId = coerceString(system.systemId);
   if (!systemId || systemId === UNCONFIGURED_SYSTEM_ID) return true;
 
-  const interactableType = system.interactableType;
-  if (interactableType === 'tool') {
-    if (!coerceString(system.toolId)) return true;
-  } else if (interactableType === 'gatheringTask') {
-    if (!coerceString(system.taskId)) return true;
-  } else {
-    // An unknown or missing type can never be a fully-configured interactable.
-    return true;
+  switch (system.interactableType) {
+    case 'tool': {
+      return !coerceString(system.toolId);
+    }
+    case 'gatheringTask': {
+      return !coerceString(system.taskId);
+    }
+    case EXTENSION_INTERACTABLE_TYPE: {
+      return !hasEveryExtensionId(readExtensionIds(system.extension));
+    }
+    default: {
+      // An unknown or missing type can never be a fully-configured interactable.
+      return true;
+    }
   }
-
-  return false;
 }
 
 /** PURE. The reverse `flags.fabricate` fragment pointing a linked visual back at its owner. */
@@ -328,23 +387,42 @@ export function readLinkedVisualRef(doc) {
   return { regionUuid, behaviorId };
 }
 
+/**
+ * PURE. Do the marker's own flags name THIS behaviour? A pasted region or a duplicated scene keeps
+ * its forward link to the original's marker, whose flags still name the original.
+ */
+export function markerNamesBehavior(doc, behavior) {
+  const ref = readLinkedVisualRef(doc);
+  return (
+    ref !== null &&
+    ref.regionUuid === behavior?.parent?.uuid &&
+    ref.behaviorId === (behavior?.id ?? behavior?._id)
+  );
+}
+
+/** PURE. Do the marker's own flags name a behaviour other than this one? */
+export function markerNamesAnother(doc, behavior) {
+  return readLinkedVisualRef(doc) !== null && !markerNamesBehavior(doc, behavior);
+}
+
 /** Does this document carry a well-formed reverse flag? Never enough alone to authorize a write. */
 export function isInteractableVisual(doc) {
   return readLinkedVisualRef(doc) !== null;
 }
 
-// The EXACT leaf paths the relink stamp may write, mirroring `buildLinkedVisualFlags`.
+// The EXACT leaf paths the relink stamp may write: `buildLinkedVisualFlags`, and `madeMarker: null`.
 const INTERACTABLE_VISUAL_STAMP_PATHS = Object.freeze([
   'flags.fabricate.isInteractableVisual',
   'flags.fabricate.linkedRegionUuid',
   'flags.fabricate.linkedBehaviorId',
+  'flags.fabricate.madeMarker',
 ]);
 
 /**
  * PURE. Flatten an update to `[dottedPath, leafValue]` pairs — nested and dot-notation keys mix
  * freely — so a smuggled flattened key cannot masquerade as a path it does not write.
  */
-function flattenUpdatePaths(obj, prefix = '') {
+export function flattenUpdatePaths(obj, prefix = '') {
   const out = [];
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
   for (const [key, value] of Object.entries(obj)) {
@@ -369,6 +447,7 @@ function isInteractableVisualStampOnly(update) {
   let stamped = false;
   for (const [path, value] of entries) {
     if (!INTERACTABLE_VISUAL_STAMP_PATHS.includes(path)) return false;
+    if (path === 'flags.fabricate.madeMarker' && value !== null) return false;
     if (path === 'flags.fabricate.isInteractableVisual') {
       if (value !== true) return false;
       stamped = true;

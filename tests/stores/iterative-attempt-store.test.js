@@ -11,13 +11,25 @@ import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
-import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import {
-  WORKPIECE_NOW as NOW,
-  installWorkpieceEnv,
-  workpieceLocalize,
-} from '../helpers/iterativeJournalListing.js';
+  ACTOR,
+  COUNTER_LABELS,
+  HAMMER,
+  IDLE,
+  NO_CHECK,
+  STOKE,
+  card,
+  check,
+  iterativeRun,
+  keyOf,
+  listingOf,
+  plainTitle,
+  row,
+} from '../helpers/iterativeAttemptRunFixtures.js';
+import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
+import { WORKPIECE_NOW as NOW, installWorkpieceEnv } from '../helpers/iterativeJournalListing.js';
 import { workpieceSupply } from '../helpers/iterativeSupplyFixture.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 let compiler;
 let createJournalStore;
@@ -31,106 +43,18 @@ before(async () => {
 });
 after(() => compiler.cleanup());
 
-const ACTOR = 'Actor.actor-1';
-const keyOf = (id) => JSON.stringify([ACTOR, 'crafting', id]);
+const i18n = createKeyedI18n();
+/** The stores' `localize`: a key renders as its keyed token, filled with its data. */
+const keyedLocalize = (key, data) => (data ? i18n.format(key, data) : i18n.localize(key));
 
-const card = (actionId, extra = {}) => ({
-  actionId,
-  name: actionId[0].toUpperCase() + actionId.slice(1),
-  enabled: true,
-  free: false,
-  availability: '',
-  costEntries: {},
-  effectIds: [],
-  ...extra,
-});
-
-const check = (outcome, value, success) => ({
-  text: `${outcome} · ${value}`,
-  tone: success ? 'positive' : 'warning',
-  private: false,
-  outcome,
-  value,
-  success,
-});
-const NO_CHECK = {
-  text: 'No check',
-  tone: null,
-  private: false,
-  outcome: null,
-  value: null,
-  success: null,
-};
-
-const row = (attempt, requestId, extra = {}) => ({
-  attempt,
-  sessionNumber: attempt,
-  requestId,
-  actionId: 'stoke',
-  action: 'Stoke',
-  check: NO_CHECK,
-  paid: [],
-  changed: [],
-  ...extra,
-});
-
-/** A run as the Journal lists it: only the fields the store reads. `rows` are newest first. */
-function iterativeRun({
-  id = 'run-1',
-  revision = 4,
-  rows = [],
-  cards,
-  status = 'inProgress',
-  ...extra
-} = {}) {
-  const attempts = rows.length;
-  return {
-    id,
-    key: keyOf(id),
-    actorUuid: ACTOR,
-    runType: 'crafting',
-    lifecycleContract: 'current',
-    status,
-    runRevision: revision,
-    derivedStatus: 'ready',
-    names: { title: id, subtitle: '' },
-    steps: [{}, {}],
-    actions: { takeAction: true, beginStep: false },
-    iterative: {
-      redacted: false,
-      focusStepIndex: 0,
-      boundary: null,
-      nextSession: attempts + 1,
-      compactedCount: 0,
-      startedWith: [{ counterId: 'heat', label: 'Heat', value: 0, text: 'Heat 0' }],
-      counters: [
-        { counterId: 'heat', label: 'Heat', value: 3, min: 0, max: null },
-        { counterId: 'fuel', label: 'Fuel', value: 4, min: 0, max: 10 },
-      ],
-      counterLabels: { heat: 'Heat', fuel: 'Fuel' },
-      cards: cards ?? [card('stoke'), card('hammer')],
-      attempts: rows,
-      routes: { rows: [{ id: 'fine', name: 'Fine', yields: [] }] },
-      progress: {
-        stages: [
-          { name: 'Forge 1', failure: [] },
-          { name: 'Forge 2', failure: [], carriedIds: ['heat', 'fuel'] },
-        ],
-      },
-      goal: null,
-    },
-    ...extra,
-  };
-}
-
-const listingOf = (runs, history = []) => ({
-  selectedActorId: 'actor-1',
-  selectedActorUuid: ACTOR,
-  counts: { active: runs.length, history: history.length },
-  activeRuns: runs,
-  history,
-});
-
+const ITER = 'FABRICATE.App.Journal.Iterative.';
+const keyedBy = (prefix) => (name, data) => localized(`${ITER}${prefix}${name}`, data);
+const iter = keyedBy('');
+const said = keyedBy('Notice.');
+const refused = keyedBy('Refusal.');
+const verdictCopy = keyedBy('Verdict.');
+const REASON_TIMEOUT = 'FABRICATE.App.Journal.Reason.CommandTimeout';
+const CRAFT_ERROR = 'Crafting failed.';
 function counterIds() {
   let n = 0;
   return () => `attempt-${(n += 1)}`;
@@ -152,11 +76,11 @@ async function setup({
     now: worldTime,
   };
   const services = {
-    localize: workpieceLocalize,
+    localize: keyedLocalize,
     notify: (message) => {
       calls.notify.push(message);
     },
-    craftErrorMessage: () => 'Crafting failed.',
+    craftErrorMessage: () => CRAFT_ERROR,
     getSelectedActorId: () => 'actor-1',
     getWorldTime: () => state.now,
     listJournalForActor: async () => {
@@ -402,12 +326,13 @@ describe('the replies', () => {
   }
 
   test('a committed press records its result from the reloaded entry, not from the reply', async () => {
+    const hit = check('Hit', 14, true);
     const world = await setup({
       replies: [
         (command, state) => {
           const entry = row(1, command.payload.attemptId, {
-            action: 'Stoke',
-            check: check('Hit', 14, true),
+            action: STOKE,
+            check: hit,
             changed: [{ counterId: 'heat', delta: 1, label: 'Heat +1' }],
           });
           state.listing = listingOf([iterativeRun({ revision: 5, rows: [entry] })]);
@@ -424,8 +349,16 @@ describe('the replies', () => {
     const notice = world.notice();
     assert.equal(notice.kind, 'result');
     assert.equal(notice.reason, 'check-passed');
-    assert.equal(notice.title, 'Session 1 · Stoke · Hit (14)');
-    assert.equal(notice.detail, 'Saved. The workpiece below shows the new state.');
+    assert.equal(
+      notice.title,
+      said('ResultTitle', {
+        session: 1,
+        action: STOKE,
+        outcome: hit.outcome,
+        value: hit.value,
+      })
+    );
+    assert.equal(notice.detail, said('ResultSaved'));
     assert.equal(notice.ledger.requestId, 'attempt-1');
     assert.ok(!JSON.stringify(notice).includes('99'), 'nothing is read from the raw reply');
     assert.equal(world.journal.commandError, null);
@@ -443,7 +376,7 @@ describe('the replies', () => {
     const world = await setup({
       replies: [
         (command, state) => {
-          const entry = row(1, command.payload.attemptId, { action: 'Stoke', check: unchecked });
+          const entry = row(1, command.payload.attemptId, { action: STOKE, check: unchecked });
           state.listing = listingOf([iterativeRun({ revision: 5, rows: [entry] })]);
           const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
           return commit({ iterative: { attempt: { check: landed }, stepEnd: null } });
@@ -454,7 +387,7 @@ describe('the replies', () => {
     const notice = world.notice();
     assert.equal(notice.kind, 'result');
     assert.equal(notice.reason, 'no-check');
-    assert.equal(notice.title, 'Session 1 · Stoke');
+    assert.equal(notice.title, said('ResultTitlePlain', plainTitle));
   });
 
   test('a failed check names the costs paid, and the failure effect only when one applied', async () => {
@@ -477,12 +410,9 @@ describe('the replies', () => {
     const plain = await failed([])();
     assert.equal(plain.tone, 'warning');
     assert.equal(plain.reason, 'check-failed');
-    assert.equal(plain.detail, 'The check failed. The costs were paid.');
+    assert.equal(plain.detail, said('ResultFailed'));
     const effect = await failed([{ counterId: 'heat', delta: 1, label: 'Heat +1' }])();
-    assert.equal(
-      effect.detail,
-      'The check failed. The costs were paid and the failure effect applied.'
-    );
+    assert.equal(effect.detail, said('ResultFailedEffect'));
   });
 
   test('a secret reply reads "Rolled privately" in the ledger and never renders "undefined"', async () => {
@@ -501,7 +431,7 @@ describe('the replies', () => {
     const notice = world.notice();
     assert.equal(notice.reason, 'private');
     assert.ok(!JSON.stringify(notice).includes('undefined'));
-    assert.equal(notice.title, 'Session 1 · Stoke');
+    assert.equal(notice.title, said('ResultTitlePlain', plainTitle));
   });
 
   test('a secret reply never names the outcome, even when its row still holds one', async () => {
@@ -516,7 +446,7 @@ describe('the replies', () => {
     });
     await world.press();
     assert.equal(world.notice().reason, 'private');
-    assert.equal(world.notice().title, 'Session 1 · Stoke');
+    assert.equal(world.notice().title, said('ResultTitlePlain', plainTitle));
   });
 
   test('a free action drops its session from the title and the busy notice', async () => {
@@ -524,16 +454,19 @@ describe('the replies', () => {
       runs: [iterativeRun({ cards: [card('idle', { free: true })] })],
       replies: [
         (command, state) => {
-          const entry = row(1, command.payload.attemptId, { sessionNumber: null, action: 'Idle' });
+          const entry = row(1, command.payload.attemptId, { sessionNumber: null, action: IDLE });
           state.listing = listingOf([iterativeRun({ revision: 5, rows: [entry] })]);
           return commit();
         },
       ],
     });
     const pressing = world.journal.iterative.takeAction(world.run(), 'idle');
-    assert.equal(world.notice().title, 'Working: Idle');
+    assert.equal(world.notice().title, said('BusyTitleFree', { action: IDLE }));
     await pressing;
-    assert.equal(world.notice().title, 'Idle');
+    assert.equal(
+      world.notice().title,
+      said('ResultTitlePlainFree', { session: null, action: IDLE })
+    );
   });
 
   test('a stale reply is a stale notice with no command error and no retry', async () => {
@@ -542,7 +475,8 @@ describe('the replies', () => {
     const notice = world.notice();
     assert.equal(notice.kind, 'stale');
     assert.equal(notice.reason, 'stale-run');
-    assert.equal(notice.detail, 'Your Stoke wasn’t applied and nothing was spent. Choose again.');
+    assert.equal(notice.title, said('StaleTitle'));
+    assert.equal(notice.detail, said('StaleDetailAlone', { other: '', action: STOKE }));
     assert.equal(world.journal.commandError, null);
     const sent = world.calls.command.length;
     await world.journal.retryCommandError();
@@ -558,10 +492,14 @@ describe('the replies', () => {
     const notice = world.notice();
     assert.equal(notice.kind, 'refusal');
     assert.equal(notice.reason, 'cost-unaffordable');
-    assert.equal(notice.title, 'Couldn’t take that action');
+    assert.equal(notice.title, said('RefusalTitle'));
     assert.equal(
       notice.detail,
-      'Needs 5 Fuel; the piece has 3. Nothing was spent and the session wasn’t counted.'
+      `${refused('CostUnaffordable', {
+        amount: detail.amount,
+        counter: COUNTER_LABELS[detail.counterId],
+        value: detail.value,
+      })} ${refused('Unspent')}`
     );
     assert.equal(world.journal.commandError, null);
     assert.equal(world.calls.notify.length, 0);
@@ -592,33 +530,38 @@ describe('the replies', () => {
   });
 
   test('a roll that cannot be rolled for its check is a check notice, and for an effect a refusal', async () => {
+    const dieMessage = 'The die is bad.';
+    const checkName = iter('Card.CheckName');
     const check = await setup({
-      replies: [{ success: false, reason: 'roll-unavailable', message: 'The die is bad.' }],
+      replies: [{ success: false, reason: 'roll-unavailable', message: dieMessage }],
     });
     await check.press();
     assert.equal(check.notice().kind, 'check');
     assert.equal(check.notice().reason, 'roll-unavailable');
     assert.equal(
       check.notice().detail,
-      'The crafting check couldn’t be rolled, so nothing happened. The die is bad.'
+      `${said('CheckDetail', { check: checkName })} ${dieMessage}`
     );
     const bare = await setup({ replies: [{ success: false, reason: 'roll-unavailable' }] });
     await bare.press();
-    assert.match(bare.notice().detail, /Ask your GM to check the crafting check\.$/);
+    assert.equal(
+      bare.notice().detail,
+      `${said('CheckDetail', { check: checkName })} ${said('CheckAsk')}`
+    );
     const effect = await setup({
       runs: [iterativeRun({ cards: [card('stoke', { effectIds: ['warm'] })] })],
       replies: [{ success: false, reason: 'roll-unavailable', detail: { entryId: 'warm' } }],
     });
     await effect.press();
     assert.equal(effect.notice().kind, 'refusal');
-    assert.match(effect.notice().detail, /^The dice for one of this action’s effects/);
+    assert.equal(effect.notice().detail, `${refused('EffectDice')} ${refused('Unspent')}`);
   });
 
-  test('a reply that is not an object is a refusal in the shipped generic words', async () => {
+  test('a reply that is not an object is a refusal in the generic craft error the service gives', async () => {
     const world = await setup({ replies: [null] });
     await world.press();
     assert.equal(world.notice().kind, 'refusal');
-    assert.equal(world.notice().detail, 'Crafting failed.');
+    assert.equal(world.notice().detail, CRAFT_ERROR);
   });
 
   test('a new press and a selection clear the notice', async () => {
@@ -673,9 +616,8 @@ describe('an unanswered command', () => {
         const notice = world.notice();
         assert.equal(notice.kind, 'unanswered');
         assert.equal(notice.reason, reason);
-        assert.equal(notice.title, 'No answer from the GM yet');
-        assert.match(notice.detail, /^The GM did not answer in time\./);
-        assert.ok(!/nothing was spent/i.test(notice.detail));
+        assert.equal(notice.title, said('UnansweredTitle'));
+        assert.equal(notice.detail, localized(REASON_TIMEOUT));
         assert.equal(world.journal.commandError, null);
       } finally {
         mute.mock.restore();
@@ -771,30 +713,34 @@ describe('an unanswered command', () => {
   test('a load whose log holds the pending entry shows its result and clears pending', async () => {
     const world = await setup({ replies: [timeout] });
     await world.press();
-    world.set(
-      iterativeRun({ revision: 5, rows: [row(1, 'attempt-1', { check: check('Hit', 12, true) })] })
-    );
+    const hit = check('Hit', 12, true);
+    world.set(iterativeRun({ revision: 5, rows: [row(1, 'attempt-1', { check: hit })] }));
     await world.journal.load(true);
     flushSync();
     assert.equal(world.journal.iterative.pending, null);
     const notice = world.notice();
     assert.equal(notice.kind, 'result');
-    assert.equal(notice.title, 'Session 1 · Stoke · Hit (12)');
+    assert.equal(
+      notice.title,
+      said('ResultTitle', {
+        session: 1,
+        action: STOKE,
+        outcome: hit.outcome,
+        value: hit.value,
+      })
+    );
   });
 
   test('a load past the pending revision without the entry shows stale and clears pending', async () => {
     const world = await setup({ replies: [timeout] });
     await world.press();
-    world.set(iterativeRun({ revision: 5, rows: [row(1, 'someone-else', { action: 'Hammer' })] }));
+    world.set(iterativeRun({ revision: 5, rows: [row(1, 'someone-else', { action: HAMMER })] }));
     await world.journal.load(true);
     flushSync();
     assert.equal(world.journal.iterative.pending, null);
     const notice = world.notice();
     assert.equal(notice.kind, 'stale');
-    assert.equal(
-      notice.detail,
-      'Someone took Hammer in another window first. Your Stoke wasn’t applied and nothing was spent. Choose again.'
-    );
+    assert.equal(notice.detail, said('StaleDetail', { other: HAMMER, action: STOKE }));
   });
 
   test('a load at the same revision leaves pending held', async () => {
@@ -940,8 +886,27 @@ describe('a step-ending reply', () => {
     await world.press();
     const verdict = world.journal.iterative.verdictFor(pressed);
     assert.equal(verdict.end, 'success');
-    assert.equal(verdict.title, 'Forge 1 succeeded: Fine');
-    assert.match(verdict.detail, /including Heat 5 and Fuel 3\./);
+    const [step, next] = pressed.iterative.progress.stages;
+    const [heat, fuel] = pressed.iterative.counters;
+    const named = (counter, value) => iter('Counter.Named', { counter, value });
+    assert.equal(
+      verdict.title,
+      verdictCopy('SucceededSet', {
+        step: step.name,
+        set: pressed.iterative.routes.rows[0].name,
+      })
+    );
+    assert.equal(
+      verdict.detail,
+      verdictCopy('NextCarries', {
+        index: 2,
+        name: next.name,
+        counters: iter('List.And', {
+          first: named(heat.label, heat.value + 2),
+          last: named(fuel.label, fuel.value - 1),
+        }),
+      })
+    );
     assert.ok(
       !JSON.stringify(verdict).includes('qzx') && !JSON.stringify(verdict).includes('7731')
     );
@@ -979,7 +944,10 @@ describe('a step-ending reply', () => {
     const pressed = world.run();
     await world.press();
     assert.equal(world.journal.iterative.verdictFor(pressed).end, 'failure');
-    assert.equal(world.journal.iterative.verdictFor(pressed).title, 'Forge 1 failed');
+    assert.equal(
+      world.journal.iterative.verdictFor(pressed).title,
+      verdictCopy('Failed', { step: pressed.iterative.progress.stages[0].name })
+    );
   });
 
   test('a press that ends no step marks nothing resolved and freezes nothing', async () => {
@@ -1050,7 +1018,7 @@ describe('the attempt id', () => {
       const notice = world.notice();
       assert.equal(notice.kind, 'error');
       assert.equal(notice.reason, 'no-id-service');
-      assert.equal(notice.detail, 'Crafting failed.');
+      assert.equal(notice.detail, CRAFT_ERROR);
     });
   }
 
@@ -1086,11 +1054,8 @@ describe('resume', () => {
     const world = await setup({ runs: [iterativeRun({ rows: attempts })] });
     const notice = world.notice();
     assert.equal(notice.kind, 'resume');
-    assert.equal(notice.title, 'Picked up where you left off');
-    assert.equal(
-      notice.detail,
-      'This is the saved workpiece, read fresh when the window opened. Session 3 is next.'
-    );
+    assert.equal(notice.title, said('ResumeTitle'));
+    assert.equal(notice.detail, said('ResumeDetail', { session: attempts.length + 1 }));
   });
 
   test('a run first seen with none says nothing', async () => {
@@ -1179,11 +1144,7 @@ describe('"(other window)"', () => {
       replies: [{ success: false, reason: 'stale-run' }],
     });
     const pressed = world.run();
-    const after = [
-      row(3, 'f2', { action: 'Hammer' }),
-      row(2, 'f1', { action: 'Rest' }),
-      row(1, 'a'),
-    ];
+    const after = [row(3, 'f2', { action: HAMMER }), row(2, 'f1', { action: 'Rest' }), row(1, 'a')];
     world.state.queue = [
       (_command, state) => {
         state.listing = listingOf([iterativeRun({ revision: 6, rows: after })]);
@@ -1195,7 +1156,13 @@ describe('"(other window)"', () => {
     assert.equal(mark(world, after[0]), true);
     assert.equal(mark(world, after[1]), true);
     assert.equal(mark(world, after[2]), false);
-    assert.match(world.notice().detail, /^Someone took Rest and Hammer in another window first\./);
+    assert.equal(
+      world.notice().detail,
+      said('StaleDetail', {
+        other: iter('List.And', { first: after[1].action, last: after[0].action }),
+        action: STOKE,
+      })
+    );
   });
 
   test('a lost-reply entry of this window is its own, and a reopened window sees it as earlier', async () => {
@@ -1231,15 +1198,15 @@ describe('"(other window)"', () => {
 describe('beginning a step', () => {
   const begin = () => iterativeRun({ actions: { takeAction: false, beginStep: true } });
 
+  const startedHeat = { counterId: 'heat', label: 'Heat', value: 2, text: 'Heat 2' };
+
   test('it wraps the journal command and a success says the step started', async () => {
     const world = await setup({ runs: [begin()], replies: [{ success: true }] });
     world.state.queue = [
       (_command, state) => {
         const started = iterativeRun({ revision: 7 });
         started.iterative.focusStepIndex = 1;
-        started.iterative.startedWith = [
-          { counterId: 'heat', label: 'Heat', value: 2, text: 'Heat 2' },
-        ];
+        started.iterative.startedWith = [startedHeat];
         state.listing = listingOf([started]);
         return { success: true };
       },
@@ -1253,8 +1220,8 @@ describe('beginning a step', () => {
     );
     const notice = world.notice();
     assert.equal(notice.kind, 'started');
-    assert.equal(notice.title, 'Step 2 started');
-    assert.equal(notice.detail, 'Its inputs were taken once, now. Step 2 starts with Heat 2.');
+    assert.equal(notice.title, said('StartedTitle', { index: 2 }));
+    assert.equal(notice.detail, said('StartedDetail', { index: 2, counters: startedHeat.text }));
   });
 
   test('a refusal keeps the shipped error and retry, and says no step started', async () => {
@@ -1520,6 +1487,7 @@ describe('the material choices a press sends', () => {
       actorName: 'Akra',
       name: 'Stoke the forge',
     });
+    const [coal, charcoal] = FUEL.options;
     const refusal = {
       success: false,
       reason: 'material-short',
@@ -1538,9 +1506,19 @@ describe('the material choices a press sends', () => {
     world.run().iterative.materialJudge = judge;
     await world.press('stoke');
     assert.equal(world.notice().kind, 'refusal');
+    const holding = (option, held) =>
+      iter('Material.Holding', { count: held, component: option.name });
+    const [heldCoal, heldCharcoal] = refusal.detail.held;
     assert.equal(
       world.notice().detail,
-      'Needs coal ×1 or charcoal ×2; Akra carries 0 coal and 1 charcoal. Nothing was spent and the session wasn’t counted.'
+      `${refused('MaterialShort', {
+        alternatives: iter('List.Or', { first: coal.label, last: charcoal.label }),
+        actor: stoke.actorName,
+        holdings: iter('List.And', {
+          first: holding(coal, heldCoal.held),
+          last: holding(charcoal, heldCharcoal.held),
+        }),
+      })} ${refused('Unspent')}`
     );
   });
 
@@ -1565,6 +1543,7 @@ describe('the real command service', () => {
     const world = iterativeCommandWorld({
       library: options.library ?? forgeLibrary(),
       fuel: options.fuel,
+      i18n,
     });
     const started = await world.start();
     assert.equal(started.success, true, JSON.stringify(started));
@@ -1574,14 +1553,14 @@ describe('the real command service', () => {
       resolutionModeService: world.modes,
       recipeVisibility: world.visibility,
       getSystem: world.systems.getSystem,
-      localize: workpieceLocalize,
+      localize: keyedLocalize,
       nowWorldTime: () => globalThis.game.time.worldTime,
     });
     const calls = [];
     const services = {
-      localize: workpieceLocalize,
+      localize: keyedLocalize,
       notify: () => {},
-      craftErrorMessage: () => 'Crafting failed.',
+      craftErrorMessage: () => CRAFT_ERROR,
       getSelectedActorId: () => world.actor.id,
       getWorldTime: () => 0,
       newAttemptId: counterIds(),
@@ -1609,12 +1588,18 @@ describe('the real command service', () => {
     const notice = journal.iterative.noticeFor(journal.selectedRun);
     assert.equal(notice.kind, 'result');
     assert.equal(notice.reason, 'no-check');
-    assert.equal(notice.title, 'Session 1 · Stoke');
+    assert.equal(
+      notice.title,
+      said('ResultTitlePlain', {
+        session: 1,
+        action: forgeLibrary().actions[0].label,
+      })
+    );
     assert.equal(notice.ledger.requestId, 'attempt-1');
     assert.equal(notice.ledger.actionId, 'stoke');
     assert.deepEqual(
       notice.ledger.changed.map((chip) => chip.label),
-      ['Heat +1']
+      [iter('Chip.Add', { amount: 1, counter: forgeLibrary().counters[0].label })]
     );
     assert.equal(journal.selectedRun.runRevision, world.revision(), 'the listing was reloaded');
     assert.equal(journal.busyRunKey, '');
@@ -1623,7 +1608,8 @@ describe('the real command service', () => {
   test('a stale reply: nothing is applied and the other action is named', async () => {
     const { world, journal } = await worldJournal();
     const drawn = journal.selectedRun;
-    await world.take('idle', { attemptId: 'other-window' });
+    const other = 'idle';
+    await world.take(other, { attemptId: 'other-window' });
     const flag = world.flag();
     await journal.iterative.takeAction(drawn, 'stoke');
     flushSync();
@@ -1632,7 +1618,7 @@ describe('the real command service', () => {
     assert.equal(notice.kind, 'stale');
     assert.equal(
       notice.detail,
-      'Someone took idle in another window first. Your Stoke wasn’t applied and nothing was spent. Choose again.'
+      said('StaleDetail', { other, action: forgeLibrary().actions[0].label })
     );
     assert.equal(journal.selectedRun.runRevision, world.revision(), 'the workpiece was reloaded');
     assert.equal(
@@ -1645,15 +1631,17 @@ describe('the real command service', () => {
   });
 
   test('a refusal leaves the run unchanged and rolls nothing', async () => {
+    const cost = 5;
+    const fuel = 3;
     const library = forgeLibrary();
     library.actions.push({
       ...structuredClone(library.actions[0]),
       id: 'forgeAhead',
       label: 'Forge ahead',
       check: 'roll',
-      costs: [{ id: 'lift', counterId: 'fuel', amount: '5', needsEnough: true }],
+      costs: [{ id: 'lift', counterId: 'fuel', amount: String(cost), needsEnough: true }],
     });
-    const { world, journal, calls } = await worldJournal({ library, fuel: 3 });
+    const { world, journal, calls } = await worldJournal({ library, fuel });
     const drawn = JSON.parse(JSON.stringify(journal.selectedRun));
     const pressed = drawn.iterative.cards.find((entry) => entry.actionId === 'forgeAhead');
     assert.equal(pressed.enabled, false, 'the drawn state already says it cannot be afforded');
@@ -1682,7 +1670,7 @@ describe('the real command service', () => {
     assert.equal(notice.reason, 'cost-unaffordable');
     assert.equal(
       notice.detail,
-      'Needs 5 Fuel; the piece has 3. Nothing was spent and the session wasn’t counted.'
+      `${refused('CostUnaffordable', { amount: cost, counter: COUNTER_LABELS.fuel, value: fuel })} ${refused('Unspent')}`
     );
     assert.equal(journal.commandError, null);
   });

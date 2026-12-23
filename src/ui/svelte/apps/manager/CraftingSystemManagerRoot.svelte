@@ -93,6 +93,7 @@
   import ComponentAddFromCatalogueDialog from './scoped/ComponentAddFromCatalogueDialog.svelte';
   import ImportFolderMappingModal from './ImportFolderMappingModal.svelte';
   import ImportReportModal from './ImportReportModal.svelte';
+  import PublishModuleHost from './PublishModuleHost.svelte';
   import { createImportFlowModel } from './importFlowModel.svelte.js';
   import ManagerNavRail from './ManagerNavRail.svelte';
   import ManagerPageHeader from './ManagerPageHeader.svelte';
@@ -168,7 +169,8 @@
   import WorldPrerequisitesTab from './world/WorldPrerequisitesTab.svelte';
   import { WORLD_DOWNTIME_PREVIEW_PROVIDER } from './downtime/worldDowntimePreviewProvider.js';
   import { createRouteChromeChannel } from './downtime/routeChromeChannel.js';
-  import { WORLD_DOWNTIME_SURFACE_ID } from '../../../managerExtensions.js';
+  import { downtimeTrail as downtimeTrailModel } from './downtime/downtimeTrail.js';
+  import { WORLD_DOWNTIME_SURFACE_ID, routeChromeStatuses } from '../../../managerExtensions.js';
   import {
     mapModifierToPrerequisite,
     mapPrerequisiteToModifier,
@@ -279,15 +281,13 @@
     return value || downtimeTabText(activeDowntimeTab, 'label');
   });
 
-  // The companion's own leaf, or the empty string when there is nothing further to say.
-  const downtimeLeafCrumb = $derived.by(() => {
-    const runtime = downtimeRuntimeChrome?.breadcrumb;
-    if (!runtime || runtime === downtimeTabCrumb) return '';
-    return runtime;
-  });
-
-  // Whether the tab crumb is worth pressing.
-  const downtimeTabCrumbNavigable = $derived(downtimeLeafCrumb !== '' && downtimeCanReselect);
+  const downtimeTrail = $derived(
+    downtimeTrailModel({
+      tabCrumb: downtimeTabCrumb,
+      chrome: downtimeRuntimeChrome,
+      canReselect: downtimeCanReselect,
+    })
+  );
 
   // The ApplicationV2 shell calls this before it unmounts the Svelte root, while a companion target
   // is still connected.
@@ -299,6 +299,7 @@
 
   // svelte-ignore state_referenced_locally
   const viewState = store.viewState;
+  let publishModule = $state(null);
 
   let activeView = $state('systems');
   // The tab the System Overview page (`system-edit`) should open on.
@@ -408,7 +409,7 @@
     // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
     // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
-    gatheringTasks: () => $viewState.gatheringConfig?.systems?.[selectedSystemId]?.tasks ?? [],
+    gatheringTasks: () => gathering.resolvedGatheringTasks,
   });
   const iterativeRoute = createIterativeRouteModel({
     store: () => store,
@@ -990,10 +991,7 @@
   const componentEditShowEssences = $derived(componentShowEssencesFor(componentForEdit));
   // Progressive difficulty is authored from the right inspector but STAGED into the component
   // editor's save flow (it persists on Save, not on change).
-  const gatheringProgressive = $derived(
-    $viewState.gatheringConfig?.systems?.[selectedSystemId]?.economy?.resolutionMode ===
-      'progressive'
-  );
+  const gatheringProgressive = $derived(gathering.gatheringResolutionMode === 'progressive');
   // The system-scoped half of that question, shared by three surfaces:
   // the single-component editor control, the browser row's read-only DC badge and the
   // inspector's DC line.
@@ -1529,7 +1527,7 @@
   );
   // The staged-changes indicator, and a runtime-only channel by design: it reports what the
   // mount is DOING right now, which nothing stated at registration can know.
-  const downtimeHeaderStatus = $derived(downtimeRuntimeChrome?.status ?? null);
+  const downtimeHeaderStatuses = $derived(routeChromeStatuses(downtimeRuntimeChrome));
   // Header artwork, opt-in per update.
   const downtimeHeaderArtwork = $derived(
     downtimeRuntimeChrome?.icon || downtimeRuntimeChrome?.image ? downtimeRuntimeChrome : null
@@ -1609,8 +1607,8 @@
       worldRules: isWorldRulesRoute,
       worldDowntime: isWorldDowntimeRoute,
     }),
-    // The whole rail locks open over a companion's Downtime surface.
-    railLocked: () => isWorldDowntimeRoute && !downtimeCoreFallback,
+    // The whole rail locks open over the Downtime surface in both modes: its sub-items are the only switcher.
+    railLocked: () => isWorldDowntimeRoute,
   });
   $effect(() => navRail.syncLocks());
   // The Tool Studio is a TOP-LEVEL rail entry that presents as Crafting context — its breadcrumb
@@ -2735,11 +2733,6 @@
     });
   }
 
-  function exportSystem(systemId = selectedSystemId) {
-    if (!systemId) return;
-    store.exportSystem?.(systemId);
-  }
-
   function deleteSystem(systemId = selectedSystemId) {
     if (!systemId) return;
     store.deleteSystem?.(systemId);
@@ -3766,7 +3759,7 @@
   const backToWorldComponents = () => setView('world-components');
   const createParty = () => store.createParty?.();
   const deleteEnvironmentDraft = () => store.deleteEnvironmentDraft?.();
-  const exportSelectedSystem = () => exportSystem();
+  const exportSelectedSystem = () => selectedSystemId && store.exportSystem?.(selectedSystemId);
   const createGatheringTaskForSystem = () => drafts.createGatheringTask(selectedSystemId);
   const createGatheringEventForSystem = () => drafts.createGatheringEvent(selectedSystemId);
 
@@ -3838,9 +3831,7 @@
     {worldRulesPageTitle}
     {worldTravelTab}
     {worldDowntimeTabId}
-    {downtimeTabCrumb}
-    {downtimeTabCrumbNavigable}
-    {downtimeLeafCrumb}
+    {downtimeTrail}
     {downtimeChromeChannel}
     activeGatheringTab={gathering.activeGatheringTab}
     gatheringTabLabel={gathering.gatheringTabLabel}
@@ -3875,7 +3866,7 @@
     saveWorldComponentEntry={worldScope.componentEntry.save}
     createWorldEssence={worldScope.createWorldEssence}
     {downtimeCoreFallback}
-    {downtimeHeaderStatus}
+    {downtimeHeaderStatuses}
     {downtimeHeaderActions}
     {runDowntimeHeaderAction}
     travelSaving={$viewState.travelSaving}
@@ -3884,6 +3875,8 @@
     {backToSystemsBrowser}
     importSystem={importFlow.importSystem}
     {exportSelectedSystem}
+    publishModuleAvailable={allSystems.length > 0}
+    openPublishModule={() => publishModule?.show()}
     {createSystem}
     {createRecipe}
     {recipeEditDirty}
@@ -4670,7 +4663,7 @@
         componentTagOptions={selectedSystem?.componentTagOptions || []}
         {essenceOptions}
         itemTags={selectedSystem?.itemTags || []}
-        onCreateTag={addTag}
+        onCreate={(kind, name) => (kind === 'tags' ? addTag(name) : undefined)}
         checkTierOptions={recipeCheckTierOptions}
         checkEvaluation={recipeCheckTierEvaluation}
         minSuccessTierOptions={recipeMinSuccessTierOptions}
@@ -4837,7 +4830,7 @@
         onSelectSystem={(id) => selectSystemRow(id)}
         onCreateSystem={createSystem}
         onEditSystem={(id) => editSystem(id)}
-        onExportSystem={(id) => exportSystem(id)}
+        onExportSystem={(id) => id && store.exportSystem?.(id)}
         onDeleteSystem={(id) => deleteSystem(id)}
         onToggleSystemEnabled={(id, enabled) => store.toggleSystemEnabled?.(id, enabled)}
         bind:browserState={managerBrowserState.systems}
@@ -4873,6 +4866,7 @@
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
             editingGatheringTask={gathering.editingGatheringTask}
+            gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
             selectedGatheringDrop={gathering.selectedGatheringDrop}
             activeGatheringTaskEnvironmentCount={gathering.activeGatheringTaskEnvironmentCount}
             gatheringTaskAvailability={gathering.gatheringTaskAvailability}
@@ -5363,12 +5357,13 @@
     onCommit={importFlow.commitImportFolderMapping}
     onClose={() => (importFlow.importMappingOpen = false)}
   />
-
   <ImportReportModal
     open={importFlow.importReportContent !== null}
     content={importFlow.importReportContent}
     onClose={() => (importFlow.importReportContent = null)}
+    copy={services?.copyReference ?? null}
   />
+  <PublishModuleHost bind:this={publishModule} {store} {services} />
 
   <!--
     The system component rules list's `Add from catalogue` picker.

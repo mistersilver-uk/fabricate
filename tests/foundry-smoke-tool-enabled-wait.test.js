@@ -7,6 +7,7 @@ import {
   overrideInheritedToolSection,
   releaseToolLibraryPagerHold,
 } from '../scripts/foundry-smoke/pageOps/toolStudio.mjs';
+import { TOOL_STUDIO_REFUSAL_CODES } from '../scripts/foundry-smoke/pageOps/toolStudioCodes.mjs';
 import { waitForToolEnabledState } from '../scripts/foundry-smoke/scenarios/d0-tools-pointer-targets.mjs';
 
 /** A page whose in-page reader returns the observation and whose cleanup is recorded. */
@@ -37,10 +38,7 @@ test('a timed-out enabled wait carries the observation and its cause', async () 
   await assert.rejects(
     () => waitForToolEnabledState(page, 'system-1', 'tool-1', true),
     (error) => {
-      assert.equal(
-        error.message,
-        `Tool enabled state did not settle to true: ${JSON.stringify(observation)}`
-      );
+      assert.equal(error.code, TOOL_STUDIO_REFUSAL_CODES.ENABLED_STATE_UNSETTLED);
       assert.equal(error.cause, cause);
       return true;
     }
@@ -131,7 +129,7 @@ test('an overridden or local Tool section is left alone', async () => {
 test('a Tool section that does not state exactly one inheritance state is an error', async () => {
   await assert.rejects(
     () => overrideInheritedToolSection(fakeEditor({ count: 0, state: null }), 'bonus'),
-    /bonus section must state exactly one inheritance state/
+    { code: TOOL_STUDIO_REFUSAL_CODES.SECTION_STATE_AMBIGUOUS }
   );
 });
 

@@ -1,4 +1,4 @@
-/** adminStore — Svelte store factory for the RecipeManagerApp (T-120). */
+/** adminStore — Svelte store factory for the RecipeManagerApp. */
 import { writable, get } from 'svelte/store';
 
 import {
@@ -10,20 +10,25 @@ import {
   getCharacterModifierPresetsForFoundrySystem,
   seedCharacterModifierPresets,
 } from '../../../config/gatheringCharacterModifierPresets.js';
+import { createPublishController } from '../../../publishing/publishController.js';
 import {
   normalizeCharacterPrerequisite,
   normalizeCharacterPrerequisiteList,
 } from '../../../systems/characterPrerequisites.js';
 // The one home of the "is this system-scope essence write an override" decision.
 import { componentEssenceOverrideOn } from '../../../systems/componentEssenceOverride.js';
+import { worldComponentAdoptionSeed } from '../../../systems/componentScope.js';
 import {
-  buildExportPayload,
   validateImportData,
   prepareForImport,
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
+import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
+import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
+import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
 import { describeEssenceDeleteImpact } from '../../model/essenceBulkEditModel.js';
 import { describeComponentDeleteImpact } from '../../../utils/recipeComponentReferences.js';
@@ -48,11 +53,7 @@ import {
   planRecipeTagRemovals,
 } from '../../model/vocabularyCascade.js';
 import { normalizeVocabularyKey } from '../../model/vocabularyUsage.js';
-import {
-  authoredCheckModifierIds,
-  isRollExpression,
-  resolveModifierBounds,
-} from '../../../systems/checkModifierResolver.js';
+import { isRollExpression, resolveModifierBounds } from '../../../systems/checkModifierResolver.js';
 import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js';
 import {
   conditionSettingsToCurrent,
@@ -63,12 +64,8 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { normalizeNodeConfig } from '../../../systems/gatheringNodeConfig.js';
-import { normalizeGatheringResultGroups } from '../../../systems/gatheringResultGroups.js';
-import {
-  normalizeNullableAdjustment,
-  normalizeNullableSuccesses,
-} from '../../../systems/normalize/checkEvaluation.js';
+import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
+import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
@@ -79,7 +76,6 @@ import {
   localizeRecipePersistenceError,
 } from '../../../utils/recipeActivationMessages.js';
 import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
-import { authoredFailureOutcome } from '../../../utils/gatheringFailureOutcome.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
@@ -167,7 +163,6 @@ const FEATURE_MAP = {
 
 const BASE_TABS = new Set(['systems', 'items', 'recipes', 'rules', 'graph']);
 const ENVIRONMENTS_TAB = 'environments';
-const TASK_RESOLUTION_MODES = new Set(['straight', 'd100', 'progressive', 'routed']);
 const TASK_PROGRESSIVE_AWARD_MODES = new Set(['equal', 'partial', 'exceed']);
 const TASK_TIME_UNITS = ['minutes', 'hours', 'days', 'months', 'years'];
 const TASK_FAILURE_OUTCOME_MODES = new Set(['text', 'macro']);
@@ -582,74 +577,17 @@ function _normalizeToolOnBreak(input) {
   return { mode };
 }
 
+const STORE_TASK_HELPERS = {
+  img: DEFAULT_GATHERING_TASK_IMG,
+  tagList: _normalizeGatheringTagList,
+  conditionIdList: _normalizeGatheringConditionIdList,
+  dropRow: _normalizeGatheringDropRow,
+  modifierReferences: _normalizeGatheringCharacterModifierReferences,
+  clonePlain: _clonePlain,
+};
+
 function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID) {
-  const id = String(task.id || randomID());
-  return {
-    id,
-    name: String(task.name || 'Gather'),
-    description: String(task.description || ''),
-    img: String(task.img || DEFAULT_GATHERING_TASK_IMG),
-    enabled: task.enabled !== false,
-    biomes: _normalizeGatheringTagList(task.biomes),
-    weather: _normalizeGatheringConditionIdList(task.weather),
-    timeOfDay: _normalizeGatheringConditionIdList(task.timeOfDay),
-    itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
-    resolutionMode: TASK_RESOLUTION_MODES.has(task.resolutionMode) ? task.resolutionMode : 'd100',
-    resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
-      createId: () => randomID(),
-      fallbackPrefix: id,
-    }),
-    dropRows: (Array.isArray(task.dropRows ?? task.itemDrops)
-      ? (task.dropRows ?? task.itemDrops)
-      : []
-    ).map((row) => _normalizeGatheringDropRow(row, randomID)),
-    staminaCost:
-      Number.isFinite(Number(task.staminaCost)) && Number(task.staminaCost) > 0
-        ? Number(task.staminaCost)
-        : 0,
-    staminaCostModifiers: _normalizeGatheringCharacterModifierReferences(
-      task.staminaCostModifiers,
-      randomID
-    ),
-    gatheringModifier:
-      task.gatheringModifier && typeof task.gatheringModifier === 'object'
-        ? _clonePlain(task.gatheringModifier)
-        : null,
-    timeRequirement:
-      task.timeRequirement && typeof task.timeRequirement === 'object'
-        ? _clonePlain(task.timeRequirement)
-        : null,
-    toolIds: Array.isArray(task.toolIds)
-      ? task.toolIds.map((id) => String(id ?? '').trim()).filter(Boolean)
-      : [],
-    // Optional task-default environment: the MIDDLE precedence tier for on-drop canvas env
-    // resolution (region auto-detect -> THIS -> GM dialog). A stale id falls through to the dialog.
-    defaultEnvironmentId: (() => {
-      const id =
-        typeof task.defaultEnvironmentId === 'string' ? task.defaultEnvironmentId.trim() : '';
-      return id || null;
-    })(),
-    // Preserve the resource-node config so authoring it on a task survives the save; the runtime
-    // reads it back to seed per-env pools and canvas tokens snapshot it for per-token depletion.
-    ...(normalizeNodeConfig(task.nodes) && { nodes: normalizeNodeConfig(task.nodes) }),
-    // This task's own check-modifier pick, consulted only under the `bySubject` rule
-    // and attached ONLY when authored: an authored empty array is a real pick of zero, where an
-    // absent one inherits `gatheringCraftingCheck.defaultModifierIds`.
-    ...authoredCheckModifierIds(task.checkModifierIds),
-    // The task's text/macro failure feedback, through the shared attach its mirror
-    // uses, so an authored value survives this rebuild and its mirror's.
-    ...authoredFailureOutcome(task.failureOutcome),
-    // Optional per-task gathering DC override, replacing the system default at gather time; null
-    // means use the default. Guarded explicitly because `Number(null)` is a spurious `0` override.
-    dcOverride: (() => {
-      const raw = task.dcOverride;
-      if ([null, undefined, ''].includes(raw)) return null;
-      const n = Number(raw);
-      return Number.isFinite(n) ? Math.trunc(n) : null;
-    })(),
-    adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
-    successesOverride: normalizeNullableSuccesses(task.successesOverride),
-  };
+  return normalizeStoreTask(task, randomID, STORE_TASK_HELPERS);
 }
 
 function _normalizeGatheringEvent(event = {}, randomID = _fallbackRandomID) {
@@ -786,7 +724,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
     DEFAULT_GATHERING_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, systemConfig] of Object.entries(raw?.systems || {})) {
-    systems[String(systemId)] = {
+    systems[String(systemId)] = withStoredSliceMode(systemConfig, {
       rules: _normalizeGatheringRules(systemConfig?.rules),
       conditions: _normalizeGatheringSystemConditions(systemConfig?.conditions, {
         vocabularies,
@@ -810,7 +748,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
       // system and is projected as `selectedSystem.modifiers`. This projection is an allowlist, so
       // omitting the key is what makes the old location invisible rather than merely stale.
       ...(systemConfig?.economy && { economy: _clonePlain(systemConfig.economy) }),
-    };
+    });
   }
   return {
     vocabularies,
@@ -925,10 +863,8 @@ function _travelErrorState(err, localizeFn = null, fieldContext = null) {
   const errors = Array.isArray(err?.errors) ? err.errors : [];
   const fieldErrors = {};
   if (fieldContext === 'travelActor' || fieldContext === 'members') {
-    const hasUniquenessViolation = errors.some((message) =>
-      String(message).toLowerCase().includes('more than one enabled party')
-    );
-    if (hasUniquenessViolation) {
+    const issues = Array.isArray(err?.issues) ? err.issues : [];
+    if (issues.some((issue) => issue?.code === PARTY_ISSUE.ACTOR_IN_MULTIPLE_ENABLED_PARTIES)) {
       if (fieldContext === 'travelActor') {
         fieldErrors.travelActor =
           localizeFn?.('FABRICATE.Admin.Manager.Travel.DuplicateTravelActor') ||
@@ -2833,7 +2769,7 @@ export function createAdminStore(services) {
     // What the list publishes; the unprojected roster rows stay with this refresh.
     const { rosterRecipes, ...recipeListState } = recipeListData;
 
-    // Phase 1: publish all synchronous selected-system context immediately so the manager can paint
+    // Publish all synchronous selected-system context immediately so the manager can paint
     // its rail, menu and inspector before slower item/environment work finishes.
     if (!isCurrent()) return;
     viewState.update((prev) => ({
@@ -3121,9 +3057,7 @@ export function createAdminStore(services) {
     for (const holder of [recipe, ...steps]) {
       for (const set of Array.isArray(holder?.ingredientSets) ? holder.ingredientSets : []) {
         for (const group of Array.isArray(set?.ingredientGroups) ? set.ingredientGroups : []) {
-          for (const option of Array.isArray(group?.options) ? group.options : []) {
-            addOption(required, option);
-          }
+          for (const option of groupParts(group)) addOption(required, option);
         }
         for (const option of Array.isArray(set?.ingredients) ? set.ingredients : []) {
           addOption(required, option);
@@ -3131,8 +3065,7 @@ export function createAdminStore(services) {
       }
       const groups = Array.isArray(holder?.resultGroups) ? holder.resultGroups : [];
       const results = [...groups.map((group) => group?.results), holder?.results].flat();
-      // A choice group produces each of its alternatives.
-      for (const result of results.filter(Boolean).flatMap((r) => r.alternatives ?? [r])) {
+      for (const result of results.filter(Boolean).flatMap(resultLeaves)) {
         addOption(produced, result);
       }
     }
@@ -3223,7 +3156,7 @@ export function createAdminStore(services) {
           const componentId = componentIdByToolId.get(String(raw ?? '').trim());
           if (componentId) reference(componentId, 'requiredBy', named);
         }
-        for (const row of _gatheringProductionResults(task)) {
+        for (const row of _gatheringProductionResults(task, gatheringSystems[systemId])) {
           // `componentId ?? systemItemId` is the pair `normalizeItemDrop` coalesces, so a row
           // authored under either name reaches the same component.
           const componentId = String(row?.componentId ?? row?.systemItemId ?? '').trim();
@@ -3234,9 +3167,8 @@ export function createAdminStore(services) {
     return usage;
   }
 
-  function _gatheringProductionResults(task) {
-    const mode = TASK_RESOLUTION_MODES.has(task?.resolutionMode) ? task.resolutionMode : 'd100';
-    if (mode === 'd100') {
+  function _gatheringProductionResults(task, slice) {
+    if (storedTaskBranch(task, slice, services) === 'd100') {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
     }
@@ -3474,23 +3406,6 @@ export function createAdminStore(services) {
   });
 
   /**
-   * The in-system component record adoption creates: the world entity's identity and its three
-   * source-link fields, and nothing else.
-   */
-  function _worldComponentAdoptionSeed(entity) {
-    const originItemUuid = entity?.originItemUuid ?? entity?.registeredItemUuid ?? null;
-    return {
-      id: String(entity?.id ?? ''),
-      name: entity?.name ?? null,
-      img: entity?.img ?? null,
-      description: entity?.description ?? '',
-      originItemUuid,
-      registeredItemUuid: entity?.registeredItemUuid ?? originItemUuid,
-      aliasItemUuids: Array.isArray(entity?.aliasItemUuids) ? [...entity.aliasItemUuids] : [],
-    };
-  }
-
-  /**
    * Join a world component to one crafting system — the membership record AND the in-system one,
    * for the reason the essence join states. An existing row is never rewritten, and a refused seed
    * rolls back only the membership record this call wrote.
@@ -3648,7 +3563,7 @@ export function createAdminStore(services) {
     const existing = Array.isArray(system.components) ? system.components : [];
     if (existing.some((record) => String(record?.id ?? '').trim() === entityId)) return false;
     await systemManager.updateSystem(systemId, {
-      components: [...existing, _worldComponentAdoptionSeed(entity)],
+      components: [...existing, worldComponentAdoptionSeed(entity)],
     });
     return true;
   }
@@ -4806,6 +4721,7 @@ export function createAdminStore(services) {
     return task;
   }
 
+  const gatheringWorld = () => ({ getSetting: (key) => services.getSetting?.(key) });
   function _selectedGatheringSystem(systemId = get(selectedSystemId)) {
     return services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null;
   }
@@ -4827,8 +4743,7 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    const mode = TASK_RESOLUTION_MODES.has(task.resolutionMode) ? task.resolutionMode : 'd100';
-    switch (mode) {
+    switch (storedTaskBranch(task, _currentGatheringConfig()?.systems?.[systemId], services)) {
       case 'd100': {
         errors.push(
           ...validateDropRows(task.dropRows, label, {
@@ -6313,59 +6228,50 @@ export function createAdminStore(services) {
 
   // --- System import/export ---
 
+  /** One system's export envelope from the world's stores, or null when there is no such system. */
+  function buildSystemExportFor(systemId) {
+    const system = services.getCraftingSystemManager().getSystem(systemId);
+    if (!system) return null;
+    const sources = readExportSources({
+      environments: _getEnvironmentStore(),
+      gatheringConfig: services.getSetting?.(GATHERING_CONFIG_SETTING),
+      currency: services.getCurrencyConfigStore?.(),
+      realms: services.getGatheringRealmStore?.(),
+      characterLibraries: services.getCharacterLibrariesStore?.(),
+      componentScope: services.getComponentScopeStore?.(),
+      essenceScope: services.getEssenceScopeStore?.(),
+      toolScope: services.getToolScopeStore?.(),
+    });
+    const version = services.getModuleVersion ? services.getModuleVersion() : '0.0.0';
+    const recipeManager = services.getRecipeManager();
+    return { system, ...buildSystemExport(system, { recipeManager, version, sources }) };
+  }
+
+  const publication = createPublishController({
+    exportSystem: (systemId) => buildSystemExportFor(systemId)?.payload ?? null,
+    foundry: () => services.getPublishSeams(),
+    getSetting: (key) => services.getSetting(key),
+    setSetting: (key, value) => services.setSetting(key, value),
+    updateSystem: (systemId, patch) =>
+      services.getCraftingSystemManager().updateSystem(systemId, patch),
+    downloadBytes: (bytes, filename, type) => services.downloadBytes(bytes, filename, type),
+    now: () => new Date().toISOString(),
+  });
+
   async function exportSystem(systemId) {
     const targetId = systemId || get(selectedSystemId);
     if (!targetId) {
       services.notify.warn('Select a crafting system to export.');
       return;
     }
-    const systemManager = services.getCraftingSystemManager();
-    const recipeManager = services.getRecipeManager();
-    const system = systemManager.getSystem(targetId);
-    if (!system) {
+    const exported = buildSystemExportFor(targetId);
+    if (!exported) {
       services.notify.error('Crafting system not found.');
       return;
     }
-    const recipes = recipeManager.getRecipes({ craftingSystemId: targetId }).map((r) => r.toJSON());
-    const version = services.getModuleVersion ? services.getModuleVersion() : '0.0.0';
-    // Gathering authoring rides along: the FULL global environment array (the
-    // exporter filters to this system) plus the whole gatheringConfig setting
-    // (the exporter slices this system's block + shared vocabularies).
-    const environmentStore = _getEnvironmentStore();
-    const gatheringEnvironments =
-      typeof environmentStore?.list === 'function' ? environmentStore.list() : [];
-    const gatheringConfig = services.getSetting?.(GATHERING_CONFIG_SETTING) || {};
-    // The world currency ladder rides along too. It is world scope, so unlike the
-    // gathering slice there is nothing on the system to fall back on: omit it and every currency cost
-    // lands in the destination world as an unresolvable unit id.
-    const currencyConfig = services.getCurrencyConfigStore?.()?.get?.() || {};
-    // And the world realm library, for the same reason.
-    const travelConfig = services.getGatheringRealmStore?.()?.get?.() || {};
-    // And the world character libraries, for the same reason and with the same
-    // consequence.
-    const characterLibraries = services.getCharacterLibrariesStore?.()?.get?.() || {};
-    // And the three world-scope entity settings, membership-filtered by the exporter
-    // to this system. Omitting one exports an empty world roster, empty world defaults and no
-    // membership records, so the destination's world corpus learns nothing about the system.
-    const componentScope = services.getComponentScopeStore?.()?.get?.() || {};
-    const essenceScope = services.getEssenceScopeStore?.()?.get?.() || {};
-    const toolScope = services.getToolScopeStore?.()?.get?.() || {};
-    const payload = buildExportPayload(
-      system,
-      recipes,
-      version,
-      gatheringEnvironments,
-      gatheringConfig,
-      currencyConfig,
-      travelConfig,
-      characterLibraries,
-      componentScope,
-      essenceScope,
-      toolScope
-    );
+    const { system, recipes, payload } = exported;
     const filename = makeExportFilename(system.name);
-    const json = JSON.stringify(payload, null, 2);
-    await services.downloadFile(json, filename);
+    await services.downloadFile(JSON.stringify(payload, null, 2), filename);
     services.notify.info(`Exported "${system.name}" (${recipes.length} recipes).`);
   }
 
@@ -6702,6 +6608,7 @@ export function createAdminStore(services) {
     deleteEssences,
     cancelEssenceDraft,
     updateGatheringConditions,
+    gatheringWorld,
     updateGatheringVocabulary,
     toggleGatheringConditionEnabled,
     addGatheringConditionValue,
@@ -6829,6 +6736,11 @@ export function createAdminStore(services) {
     exportRecipes,
     exportSystem,
     importSystem,
+    // Publish as module: the modal plans, then publishes, through the one controller.
+    publishModule: publication.publish,
+    planPublication: publication.plan,
+    readPublications: publication.records,
+    publishEnvironment: publication.environment,
     deleteComponent,
     deleteComponents,
     describeComponentDelete,

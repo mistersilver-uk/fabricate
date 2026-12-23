@@ -1,106 +1,44 @@
-import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+import { describe, it, before, after, afterEach } from 'node:test';
 
-const repoRoot = resolve(import.meta.dirname, '../..');
+import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import {
+  PARTY_BODY_COMPILED_MODULES,
+  PARTY_BODY_MODULES,
+  actors,
+  bodyMounter,
+  makeParty,
+  member,
+  optionNames,
+} from '../helpers/partyExpandedBodyFixtures.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
-  repoRoot,
+  repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-party-body-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/apps/manager/recordPickerOptions.js',
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/actions/dragDrop.js',
-  ],
-  compiledModules: [
-    // The manager's one chip and one no-state primitive.
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/EmptyState.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    ...['Kicker', 'Well', 'ListRow', 'Medallion'].map(
-      (name) => `src/ui/svelte/components/${name}.svelte`
-    ),
-    'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    'src/ui/svelte/apps/manager/RealmOverridePicker.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/apps/manager/InlineRenameField.svelte',
-    'src/ui/svelte/apps/manager/PartyMemberRow.svelte',
-    'src/ui/svelte/apps/manager/PartyAddMemberPanel.svelte',
-    'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte',
-    'src/ui/svelte/apps/manager/PartyExpandedBody.svelte',
-  ],
-  componentPath: 'src/ui/svelte/apps/manager/PartyExpandedBody.svelte',
+  ...PARTY_BODY_MODULES,
+  compiledModules: [...PARTY_BODY_COMPILED_MODULES],
 });
+const mountBody = bodyMounter(harness);
 
-function makeParty(overrides = {}) {
-  return {
-    id: 'p1',
-    name: 'Wardens',
-    enabled: false,
-    memberCards: [],
-    memberActorUuids: [],
-    memberCount: 0,
-    travelActor: null,
-    travelActorUuid: '',
-    staleTravelActor: null,
-    overrideMode: 'none',
-    overrideRealmIds: [],
-    ...overrides,
-  };
-}
+const PARTIES = 'FABRICATE.Admin.Manager.World.Parties';
+const partyCopy = (name, data = {}) => rendered(`${PARTIES}.${name}`, data);
+const VOSK = Object.freeze({ uuid: 'Actor.v', name: 'Vosk', img: '' });
+/** The head's meta line, piece by piece. */
+const metaPieces = (root) =>
+  [...root.querySelectorAll('.manager-party-meta > span')].map((span) => span.textContent);
 
-function member(overrides = {}) {
-  return { uuid: 'Actor.a', name: 'Alara', img: '', stale: false, ...overrides };
-}
-
-// The projection the manager app hands down carries an `isPlayerCharacter` boolean and no raw
-// `type` — that field is dropped precisely because it is what an `actor.type === 'character'`
-// filter grows back out of. The fixtures mirror the real projection, so a component that read
-// `type` would filter everything out rather than pass.
-const actors = [
-  { uuid: 'Actor.a', id: 'a', name: 'Alara', img: 'icons/a.webp', isPlayerCharacter: true },
-  { uuid: 'Actor.b', id: 'b', name: 'Bromm', img: '', isPlayerCharacter: true },
-  { uuid: 'Actor.n', id: 'n', name: 'Nasty NPC', img: '', isPlayerCharacter: false },
-  { uuid: 'Actor.u', id: 'u', name: 'Unprojected Ancient', img: '' },
-];
-
-function mountBody(props = {}) {
-  return harness.mount({
-    party: makeParty(),
-    parties: [],
-    actorOptions: [],
-    saving: false,
-    ...props,
-  });
-}
-
-function optionNames(root) {
-  return Array.from(
-    root.querySelectorAll('.manager-travel-option .manager-travel-option-name')
-  ).map((node) => node.textContent.trim());
-}
-
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreCopy;
+before(async () => {
+  await harness.setup();
+  restoreCopy = installKeyedI18n({ fillSlots: true }); // the cards fill their own `{slot}`s
+});
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('PartyExpandedBody (mounted)', () => {
@@ -108,8 +46,8 @@ describe('PartyExpandedBody (mounted)', () => {
     const renamed = [];
     const root = await mountBody({ onRename: (id, name) => renamed.push([id, name]) });
     const input = root.querySelector('.manager-party-name-input');
-    assert.equal(input.value, 'Wardens');
-    assert.equal(input.getAttribute('aria-label'), 'Party name');
+    assert.equal(input.value, makeParty().name);
+    assert.equal(input.getAttribute('aria-label'), partyCopy('NameLabel'));
     input.value = 'Vanguard';
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
     input.dispatchEvent(new window.Event('blur', { bubbles: true }));
@@ -123,21 +61,26 @@ describe('PartyExpandedBody (mounted)', () => {
     const pill = root.querySelector('[data-manager-party-enable="p1"]');
 
     assert.equal(pill.getAttribute('aria-pressed'), 'false');
-    // The travel-actor gate is gone. A party with no travel actor senses no scene
-    // regions, so it resolves to `unresolved` and its members gather exactly as an actor
-    // in NO party does — which is what a downtime party is for. Both halves of the old
-    // gate go together: no `aria-disabled`, and no hint standing in for the meta.
+    // The travel-actor gate is gone. A party with no travel actor senses no scene regions, so it
+    // is a downtime party's point. Both halves of the old gate go: no `aria-disabled`, no hint.
+    // is a downtime party's point. Both halves of the old gate go: no `aria-disabled`, no stand-in hint.
     assert.ok(!pill.hasAttribute('aria-disabled'), 'the pill is not gated');
     assert.equal(pill.getAttribute('aria-describedby'), null);
     assert.ok(root.querySelector('#party-enable-gate-p1') === null, 'no gate hint element');
 
     // The consequence stays VISIBLE even though the configuration is allowed.
-    const meta = root.querySelector('.manager-party-meta').textContent;
-    assert.match(meta, /travel actor: none/);
-    assert.match(meta, /ignored by current-realm resolution/);
+    assert.deepEqual(metaPieces(root), [
+      partyCopy('MetaMembers', { count: '0' }),
+      '·',
+      partyCopy('MetaTravelActor', { name: partyCopy('MetaTravelActorNone') }),
+      partyCopy('MetaDisabledSuffix'),
+    ]);
 
     // The name is the ACTION and names the party.
-    assert.equal(pill.getAttribute('aria-label'), 'Enable Wardens');
+    assert.equal(
+      pill.getAttribute('aria-label'),
+      partyCopy('EnableToggleLabel', { name: makeParty().name })
+    );
 
     pill.click();
     flushSync();
@@ -147,17 +90,17 @@ describe('PartyExpandedBody (mounted)', () => {
   it('toggles enable when a travel actor IS linked', async () => {
     const toggles = [];
     const root = await mountBody({
-      party: makeParty({
-        travelActorUuid: 'Actor.v',
-        travelActor: { uuid: 'Actor.v', name: 'Vosk', img: '' },
-      }),
+      party: makeParty({ travelActorUuid: VOSK.uuid, travelActor: VOSK, memberCount: 1 }),
       onSetEnabled: (id, next) => toggles.push([id, next]),
     });
     const pill = root.querySelector('[data-manager-party-enable="p1"]');
     assert.ok(!pill.hasAttribute('aria-disabled'));
-    const meta = root.querySelector('.manager-party-meta').textContent;
-    assert.match(meta, /travel actor: Vosk/);
-    assert.match(meta, /ignored by current-realm resolution/);
+    assert.deepEqual(metaPieces(root), [
+      partyCopy('MetaMembersOne'),
+      '·',
+      partyCopy('MetaTravelActor', { name: VOSK.name }),
+      partyCopy('MetaDisabledSuffix'),
+    ]);
     pill.click();
     flushSync();
     assert.deepEqual(toggles, [['p1', true]]);
@@ -167,7 +110,7 @@ describe('PartyExpandedBody (mounted)', () => {
     const deleted = [];
     const root = await mountBody({ onDelete: (id) => deleted.push(id) });
     const trash = root.querySelector('[data-manager-party-delete="p1"]');
-    assert.equal(trash.getAttribute('aria-label'), 'Delete party');
+    assert.equal(trash.getAttribute('aria-label'), partyCopy('Delete'));
     trash.click();
     flushSync();
     // `adminStore.deleteParty` is what titles and names the confirm.
@@ -188,7 +131,7 @@ describe('PartyExpandedBody (mounted)', () => {
     const rows = root.querySelectorAll('.manager-party-member-row');
     assert.equal(
       rows[0].querySelector('.manager-party-member-meta').textContent.trim(),
-      'Travel actor'
+      partyCopy('Members.TravelActor')
     );
     assert.ok(!rows[1].querySelector('.manager-party-member-meta'), 'no empty meta line');
   });
@@ -205,9 +148,9 @@ describe('PartyExpandedBody (mounted)', () => {
         makeParty({ id: 'p2', name: 'Scouts', memberActorUuids: ['Actor.a'] }),
       ],
     });
-    assert.match(
-      root.querySelector('.manager-party-member-meta').textContent,
-      /Also in 1 other party/
+    assert.equal(
+      root.querySelector('.manager-party-member-meta').textContent.trim(),
+      partyCopy('Members.AlsoInOne')
     );
   });
 
@@ -221,7 +164,10 @@ describe('PartyExpandedBody (mounted)', () => {
       parties: [makeParty({ id: 'p1' }), makeParty({ id: 'p2', name: 'Scouts' })],
     });
     const row = root.querySelector('.manager-party-member-row');
-    assert.match(row.querySelector('.manager-party-member-name').textContent, /Stale member/);
+    assert.equal(
+      row.querySelector('.manager-party-member-name').textContent.trim(),
+      partyCopy('Members.Stale')
+    );
     assert.ok(!row.querySelector('.manager-party-member-move'), 'a stale uuid has nowhere to move');
     assert.ok(Boolean(row.querySelector('.manager-party-member-remove')), 'but can be removed');
   });
@@ -262,13 +208,21 @@ describe('PartyExpandedBody (mounted)', () => {
     assert.ok(Boolean(drawer), 'the drawer expands inside the row, not in a portal');
     assert.ok(row.classList.contains('is-moving'), 'the row reads as selected while it is open');
     const eyebrow = drawer.querySelector('[data-manager-party-move-eyebrow]');
-    assert.match(eyebrow.textContent, /Move Alara to/);
+    assert.equal(
+      eyebrow.textContent.trim(),
+      partyCopy('Members.MoveHeading', { name: member().name })
+    );
 
     const metas = Array.from(drawer.querySelectorAll('.manager-party-move-target-meta')).map(
       (node) => node.textContent.trim()
     );
-    assert.equal(metas[0], '3 members');
-    assert.equal(metas[1], '1 member · disabled · already a member');
+    assert.equal(metas[0], partyCopy('Members.MoveTargetMeta', { count: '3' }));
+    assert.equal(
+      metas[1],
+      ['MoveTargetMetaOne', 'MoveTargetDisabled', 'MoveTargetAlreadyMember']
+        .map((name) => partyCopy(`Members.${name}`))
+        .join('')
+    );
   });
 
   it('opens the move drawer and EXPLAINS a one-party world instead of disabling the trigger', async () => {
@@ -280,9 +234,9 @@ describe('PartyExpandedBody (mounted)', () => {
     assert.ok(!move.hasAttribute('disabled'), 'the trigger stays operable');
     move.click();
     flushSync();
-    assert.match(
-      root.querySelector('.manager-party-move-none').textContent,
-      /No other party to move them to\. Create one first\./
+    assert.equal(
+      root.querySelector('.manager-party-move-none').textContent.trim(),
+      partyCopy('Members.NoMoveTargets')
     );
   });
 
@@ -295,7 +249,9 @@ describe('PartyExpandedBody (mounted)', () => {
     });
     root.querySelector('.manager-party-member-move').click();
     flushSync();
-    root.querySelector('.manager-party-move-cancel').click();
+    const cancel = root.querySelector('.manager-party-move-cancel');
+    assert.equal(cancel.textContent.trim(), partyCopy('Members.MoveCancel'));
+    cancel.click();
     flushSync();
     assert.ok(!root.querySelector('[data-manager-party-move-drawer]'), 'drawer closed');
     assert.deepEqual(moved, []);
@@ -347,8 +303,8 @@ describe('PartyExpandedBody (mounted)', () => {
     // The NPC and the UNPROJECTED actor are both excluded by the STRICT `isPlayerCharacter === true`
     // test; only the unprojected one fails under `!== false`, which an explicit `false` cannot.
     assert.deepEqual(Object.keys(byName).sort(), ['Alara', 'Bromm']);
-    assert.equal(byName.Alara, 'In no party');
-    assert.equal(byName.Bromm, 'In Scouts — adding moves them');
+    assert.equal(byName.Alara, partyCopy('Members.CandidateUnassigned'));
+    assert.equal(byName.Bromm, partyCopy('Members.CandidateInParty', { name: 'Scouts' }));
   });
 
   it('adds (which the store resolves as add-or-MOVE) on choosing a candidate', async () => {
@@ -379,7 +335,6 @@ describe('PartyExpandedBody (mounted)', () => {
     flushSync();
     let panel = root.querySelector('[data-manager-party-add-empty]');
     assert.equal(panel.getAttribute('data-manager-party-add-empty'), 'no-actors-configured');
-    assert.match(panel.textContent, /Player Character Actor Types/);
     harness.remount();
 
     // 2. every configured character is already a member.
@@ -395,7 +350,7 @@ describe('PartyExpandedBody (mounted)', () => {
     flushSync();
     panel = root.querySelector('[data-manager-party-add-empty]');
     assert.equal(panel.getAttribute('data-manager-party-add-empty'), 'all-already-members');
-    assert.match(panel.textContent, /Every character is already in this party\./);
+    assert.equal(panel.textContent.trim(), partyCopy('Members.AllAlreadyMembers'));
     harness.remount();
 
     // 3. the search matches none of the remaining candidates.
@@ -408,7 +363,7 @@ describe('PartyExpandedBody (mounted)', () => {
     flushSync();
     panel = root.querySelector('[data-manager-party-add-empty]');
     assert.equal(panel.getAttribute('data-manager-party-add-empty'), 'no-search-match');
-    assert.match(panel.textContent, /No characters match your search\./);
+    assert.equal(panel.textContent.trim(), partyCopy('Members.NoAddMatches'));
   });
 
   it('splits the "no actors configured" reason across EmptyState\'s title and body', async () => {
@@ -422,10 +377,12 @@ describe('PartyExpandedBody (mounted)', () => {
     assert.ok(Boolean(panel), 'the empty state renders');
     const title = panel.querySelector('h3');
     const detail = panel.querySelector('p');
-    assert.ok(Boolean(title), 'renders a title');
-    assert.match(title.textContent, /No player-character actors are available to add\./);
-    assert.ok(Boolean(detail), 'renders a detail');
-    assert.match(detail.textContent, /Player Character Actor Types/);
+    assert.equal(title?.textContent, partyCopy('Members.NoActorsConfigured'), 'renders a title');
+    assert.equal(
+      detail?.textContent,
+      partyCopy('Members.NoActorsConfiguredHint'),
+      'renders a detail'
+    );
   });
 
   it('does not give the no-search-match reason a detail (negative control)', async () => {
@@ -442,16 +399,25 @@ describe('PartyExpandedBody (mounted)', () => {
     const panel = root.querySelector('[data-manager-party-add] .manager-empty');
     assert.ok(Boolean(panel), 'the empty state renders');
     const title = panel.querySelector('h3');
-    assert.ok(Boolean(title), 'renders a title');
-    assert.match(title.textContent, /No characters match your search\./);
+    assert.equal(title?.textContent, partyCopy('Members.NoAddMatches'), 'renders a title');
     assert.ok(!panel.querySelector('p'), 'no detail paragraph for an already-short reason');
   });
 
-  it('closes the add panel on Done', async () => {
+  it('names the add panel for its party, labels its search, and closes it on Done', async () => {
     const root = await mountBody({ actorOptions: actors });
     root.querySelector('[data-manager-party-add-open="p1"]').click();
     flushSync();
-    root.querySelector('.manager-party-add-done').click();
+    const panel = root.querySelector('[data-manager-party-add]');
+    const name = { name: makeParty().name };
+    assert.equal(panel.getAttribute('aria-label'), partyCopy('Members.AddPanelLabel', name));
+    const query = panel.querySelector('.manager-party-add-query');
+    assert.deepEqual(
+      [query.getAttribute('placeholder'), query.getAttribute('aria-label')],
+      [partyCopy('Members.AddSearchPlaceholder'), partyCopy('Members.AddSearchLabel')]
+    );
+    const done = root.querySelector('.manager-party-add-done');
+    assert.equal(done.textContent.trim(), partyCopy('Members.AddDone'));
+    done.click();
     flushSync();
     assert.ok(!root.querySelector('[data-manager-party-add]'), 'panel closed');
     assert.ok(Boolean(root.querySelector('[data-manager-party-add-open="p1"]')), 'trigger back');
@@ -465,11 +431,14 @@ describe('PartyExpandedBody (mounted)', () => {
       'BUTTON',
       'the button WRAPS the primitive so drop/right-click survive'
     );
+    assert.equal(tile.getAttribute('title'), partyCopy('TravelActor.TileUnlinkedTitle'));
+    const trigger = root.querySelector('[data-manager-party-actor-trigger="p1"]');
+    assert.equal(trigger.textContent.trim(), partyCopy('TravelActor.Link'));
     const empty = tile.querySelector('[data-manager-party-travel-actor-empty]');
     assert.ok(Boolean(empty), 'the tile is the primitive in its compact treatment');
     assert.ok(empty.classList.contains('is-compact'));
-    assert.match(tile.textContent, /No travel actor/);
-    assert.match(tile.textContent, /Pick the actor that represents this party on the map\./);
+    assert.equal(empty.querySelector('h3')?.textContent, partyCopy('TravelActor.None'));
+    assert.equal(empty.querySelector('p')?.textContent, partyCopy('TravelActor.UnlinkedNote'));
   });
 
   it('sets the travel actor when an actor is dropped on the tile', async () => {
@@ -513,14 +482,26 @@ describe('PartyExpandedBody (mounted)', () => {
   it('offers a keyboard-reachable unlink button whenever a travel actor is set', async () => {
     const cleared = [];
     const root = await mountBody({
-      party: makeParty({
-        travelActorUuid: 'Actor.v',
-        travelActor: { uuid: 'Actor.v', name: 'Vosk', img: '' },
-      }),
+      party: makeParty({ travelActorUuid: VOSK.uuid, travelActor: VOSK }),
       onClearTravelActor: (id) => cleared.push(id),
     });
     const unlink = root.querySelector('[data-manager-party-actor-unlink="p1"]');
-    assert.equal(unlink.getAttribute('aria-label'), 'Unlink Vosk');
+    assert.equal(
+      unlink.getAttribute('aria-label'),
+      partyCopy('TravelActor.Unlink', { name: VOSK.name })
+    );
+    const tile = root.querySelector('[data-manager-party-travel-actor="p1"]');
+    assert.equal(tile.getAttribute('title'), partyCopy('TravelActor.TileLinkedTitle'));
+    assert.deepEqual(
+      ['.manager-party-actor-name', '.manager-party-actor-note'].map((piece) =>
+        tile.querySelector(piece).textContent.trim()
+      ),
+      [VOSK.name, partyCopy('TravelActor.LinkedNote')]
+    );
+    assert.equal(
+      root.querySelector('[data-manager-party-actor-trigger="p1"]').textContent.trim(),
+      partyCopy('TravelActor.Change')
+    );
     unlink.click();
     flushSync();
     assert.deepEqual(cleared, ['p1']);
@@ -532,7 +513,10 @@ describe('PartyExpandedBody (mounted)', () => {
       party: makeParty({ travelActorUuid: 'Actor.gone', staleTravelActor: 'Actor.gone' }),
       onClearTravelActor: (id) => cleared.push(id),
     });
-    assert.match(root.querySelector('.manager-party-actor-name').textContent, /Stale travel actor/);
+    assert.equal(
+      root.querySelector('.manager-party-actor-name').textContent.trim(),
+      partyCopy('TravelActor.Stale')
+    );
     const unlink = root.querySelector('[data-manager-party-actor-unlink="p1"]');
     assert.ok(!unlink.hasAttribute('disabled'));
     unlink.click();
@@ -587,17 +571,18 @@ describe('PartyExpandedBody (mounted)', () => {
     const metas = Array.from(root.querySelectorAll('.manager-travel-option-meta')).map((node) =>
       node.textContent.trim()
     );
-    assert.ok(metas.includes('Travel actor for Scouts'));
-    assert.ok(metas.includes('In Scouts'));
+    assert.ok(metas.includes(partyCopy('TravelActor.OptionTravelActorFor', { name: 'Scouts' })));
+    assert.ok(metas.includes(partyCopy('TravelActor.OptionInParty', { name: 'Scouts' })));
   });
 
   it('shows the create-an-Actor state when the world holds no actors at all', async () => {
     const root = await mountBody({ actorOptions: [] });
     root.querySelector('[data-manager-party-actor-trigger="p1"]').click();
     flushSync();
-    assert.match(
-      root.querySelector('.manager-travel-popover').textContent,
-      /No actors exist in this world yet — create an Actor first\./
+    assert.ok(
+      root
+        .querySelector('.manager-travel-popover')
+        .textContent.includes(rendered('FABRICATE.Admin.Manager.Travel.NoActorsInWorld'))
     );
   });
 
@@ -623,7 +608,10 @@ describe('PartyExpandedBody (mounted)', () => {
     );
     assert.match(current.textContent, /The Ashfall Wagon/);
     assert.ok(Boolean(current.querySelector('.manager-travel-option-marker')), 'carries a check');
-    assert.equal(root.querySelector('[data-popover-filtered-count]').textContent.trim(), '2 of 2');
+    assert.equal(
+      root.querySelector('[data-popover-filtered-count]').textContent.trim(),
+      partyCopy('TravelActor.PickerCount', { matched: '2', total: '2' })
+    );
   });
 
   it('does not offer an ineligible actor that is NOT the current travel actor', async () => {
@@ -641,7 +629,10 @@ describe('PartyExpandedBody (mounted)', () => {
     root.querySelector('[data-manager-party-actor-trigger="p1"]').click();
     flushSync();
     assert.deepEqual(optionNames(root), ['Bromm']);
-    assert.equal(root.querySelector('[data-popover-filtered-count]').textContent.trim(), '1 of 1');
+    assert.equal(
+      root.querySelector('[data-popover-filtered-count]').textContent.trim(),
+      partyCopy('TravelActor.PickerCount', { matched: '1', total: '1' })
+    );
   });
 
   it('names the actor-types setting when the world has actors but none are eligible', async () => {
@@ -656,10 +647,10 @@ describe('PartyExpandedBody (mounted)', () => {
     root.querySelector('[data-manager-party-actor-trigger="p1"]').click();
     flushSync();
     assert.equal(optionNames(root).length, 0);
-    assert.match(
-      root.querySelector('.manager-travel-popover').textContent,
-      /Player Character Actor Types/
-    );
+    const popover = root.querySelector('.manager-travel-popover').textContent;
+    for (const name of ['PickerNoEligibleActors', 'PickerNoEligibleActorsDetail']) {
+      assert.ok(popover.includes(partyCopy(`TravelActor.${name}`)), name);
+    }
   });
 
   it('marks the currently linked actor in the picker', async () => {
@@ -696,9 +687,13 @@ describe('PartyExpandedBody (mounted)', () => {
     });
     root.querySelector('[data-manager-party-actor-trigger="p1"]').click();
     flushSync();
-    assert.equal(root.querySelector('[data-popover-header]').textContent.trim(), 'Actors 3 of 3');
+    const pickerCount = (matched) => partyCopy('TravelActor.PickerCount', { matched, total: '3' });
+    assert.equal(
+      root.querySelector('[data-popover-header]').textContent.trim(),
+      `${partyCopy('TravelActor.PickerEyebrow')} ${pickerCount('3')}`
+    );
     const count = () => root.querySelector('[data-popover-filtered-count]').textContent.trim();
-    assert.equal(count(), '3 of 3');
+    assert.equal(count(), pickerCount('3'));
 
     const search = root.querySelector('.manager-travel-picker-inline input');
     search.value = 'wagon';
@@ -707,7 +702,7 @@ describe('PartyExpandedBody (mounted)', () => {
 
     // The search term lives in `SearchablePopover`'s own state.
     assert.deepEqual(optionNames(root), ['The Ashfall Wagon']);
-    assert.equal(count(), '1 of 3');
+    assert.equal(count(), pickerCount('1'));
   });
 
   it('dismisses the inline picker on Escape from its search field', async () => {
@@ -726,9 +721,8 @@ describe('PartyExpandedBody (mounted)', () => {
     // CHARACTERIZATION, and deliberately so: the popover's own Escape handler is on the
     // portaled dialog, which this field — a sibling of the trigger, in a different subtree
     // from the portaled panel — never reaches. Dismissal comes instead from
-    // `dismissOnOutsideClick.js`, a DOCUMENT-level capture-phase keydown the picker
-    // root registers in every mode. That is what makes the delta's "Escape dismissal is
-    // inherited" claim true here, and it is invisible in this file without this test.
+    // `dismissOnOutsideClick.js`, a DOCUMENT-level capture-phase keydown the picker root registers
+    // in every mode, which makes "Escape dismissal is inherited" true; this test makes it visible.
     assert.ok(!root.querySelector('.manager-travel-popover'), 'Escape dismissed the picker');
   });
 
@@ -794,7 +788,11 @@ describe('PartyExpandedBody (mounted)', () => {
     assert.equal(
       popover.querySelector('[data-popover-header]').textContent.trim(),
       // Auto + two realms.
-      'Realms 3 of 3'
+      ['OverrideEyebrow', 'OverrideCount']
+        .map((name) =>
+          rendered(`FABRICATE.Admin.Manager.Travel.Parties.${name}`, { matched: '3', total: '3' })
+        )
+        .join(' ')
     );
     assert.ok(
       Boolean(popover.querySelector('.manager-travel-popover-search.is-compact')),
@@ -854,8 +852,10 @@ describe('PartyExpandedBody (mounted)', () => {
       '.manager-party-travel-col [data-party-realm-override-unavailable]'
     );
     assert.ok(Boolean(lock), 'the View Lab selector still matches, in its new home');
-    assert.match(lock.textContent, /Current realm override/);
-    assert.match(lock.textContent, /Enable Travel & Realms/);
+    assert.deepEqual(
+      [...lock.children].map((piece) => piece.textContent.trim()),
+      [partyCopy('Override.Eyebrow'), hint]
+    );
   });
 
   it('renders the card-scoped validation errors and associates them with their controls', async () => {

@@ -22,6 +22,9 @@ CraftingSystem = {
   name: string,
   description?: string,
 
+  // The Export Version: strict MAJOR.MINOR.PATCH, no default, absent unless valid — requirement 38.
+  exportVersion?: string,
+
   // System-level invariant for all recipes in this crafting system.
   // Mode semantics and validation are defined in resolution-modes/spec.md.
   resolutionMode: "simple" | "routedByIngredients" | "routedByCheck" | "progressive" | "alchemy" | "iterative",
@@ -899,6 +902,13 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       `checkBonus` is a safe integer defaulting to `0`; any other value, a numeric string included, does not parse.
       Ids are never rewritten, so a rename edits no reference.
 
+38. `CraftingSystem.exportVersion`, the Export Version, is optional and MUST match `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`; it has no default.
+    - An absent or invalid value MUST persist no key, and an update carrying an invalid value MUST remove the key; `1.0`, `v1.0.0`, `1.0.0-beta`, `01.0.0`, a value with surrounding whitespace and a number are all invalid.
+    - An update that does not carry the key keeps the stored value.
+    - "Greater" compares MAJOR, then MINOR, then PATCH, numerically, so `1.10.0` is greater than `1.9.0`.
+    - It is authored when publishing and versions the system's published content; it is distinct from the export envelope's `schemaVersion` and `fabricateVersion`.
+    - On an installed system it is informational, because the Installation Record (§ Publication Records) gates updates.
+
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
 
@@ -1727,6 +1737,7 @@ Recipe = {
   transferEffects: boolean,
   toolIds: string[], // references library Tools that apply to all ingredient sets across all steps in this recipe
   toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`; see IngredientSet requirement 4
+  toolDisclosures?: { [toolId: string]: Disclosure }, // what players see per Tool; see requirement 20
 
   // RETIRED result-group selection. `resultSelection.provider` is no longer a live
   // routing basis for any mode: alchemy now routes on the system-level
@@ -1840,7 +1851,7 @@ StepIterative = {
 2. An authoring _incomplete shell_ — a recipe with valid identity (a name; default name "Unnamed Recipe" and default image apply when omitted) that is structurally consistent but missing its ingredient sets and/or result groups — MAY be persisted via the GM authoring path (create-then-edit and identity-only saves).
    Persistence gates only on structural validity (`validateStructure()`), never on completeness; structural-integrity errors (duplicate result-group/result IDs, invalid results, invalid step time/currency values, variable result-mapping and outcome-routing integrity) still block persistence.
    A result id MUST be unique within one recipe (single-step) or within one step (multi-step), across all of that scope's result groups.
-   Uniqueness is not required across steps, and a choice group's alternatives need distinct ids only among themselves.
+   Uniqueness is not required across steps, and a choice group's ids, its alternatives' and its All-of Alternatives' rows together, need be distinct only among themselves.
    The recipe Validation tab surfaces this as the always-present check `noDuplicateResults`, under the same code the save path raises (`resultDuplicate`).
    Reserved/duplicate `ResultGroup.name` is a reference-integrity rule enforced at the service level for the routed modes and alchemy `tiered` check mode (see the next paragraph), NOT a structural/persistence blocker: `validateStructure()` waives the name checks, so an authoring incomplete shell — or a recipe carrying a stray leftover `resultSelection` — is never blocked on a name error.
    The retirement of the per-recipe `resultSelection.provider` means `Recipe._validateRoutedResultSelection` no longer governs alchemy name-uniqueness.
@@ -1949,6 +1960,10 @@ StepIterative = {
       A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, a present `rules` is not an array, or `rules` holds more than one rule or a rule that reads the session count, the previous action, a status or a circumstance: a line is an end and at most one counter comparison, and only counters decide which result set is produced.
       A step's `success` or `failure` list that holds a rule reading the session count or the previous action is kept as authored and raises `iterativeInvalidEntry`.
     - The record follows CraftingSystem requirement 37's rules for unknown keys, defaults, ids and `CounterRule`.
+
+20. `toolDisclosures`, when present, is `{ [toolId]: Disclosure }` over the Tools the recipe names, none hideable (see `## Disclosure`).
+    A key naming no Tool the recipe lists is dropped, and the field is omitted when empty, so a recipe written before it reads and serializes unchanged.
+    It is rewritten with the Tool ids when a Tool is remapped.
 
 ### Validation Guidance
 
@@ -2195,19 +2210,24 @@ Represent one required ingredient slot where at least one option must be satisfi
 IngredientGroup = {
   id: string,
   name?: string,
-  options: Ingredient[], // OR options; one option satisfies the group
+  options: (Ingredient | { allOf: Ingredient[] })[], // OR options; one option satisfies the group
 }
 ```
 
 ### Requirements
 
-1. `options` must contain at least one `Ingredient`.
+1. `options` must contain at least one option.
 2. A group is satisfied when any one option is satisfied.
+   An All-of Alternative is satisfied when every part is, against one shared ledger.
 3. All groups in an `IngredientSet` must be satisfied.
 4. OR-group semantics are always enabled and are not controlled by a feature toggle.
 5. `IngredientGroup.toJSON()` emits exactly `{id, name, options}`, and omits none of its own keys; the payload reduction at group level comes entirely from its OPTIONS, which are filtered by the Ingredient omission table.
+   An All-of Alternative option serializes as `{ allOf: [part.toJSON()…] }`.
    `checkOutcomeIds` is NOT an ingredient-group field and never has been — it lives on `ResultGroup`, and its omission is recorded under Recipe requirement 18.
    The group's own `name` is a further omission candidate (`data.name || ''`, read only through `typeof === 'string' && trim()` guards) but is deliberately out of scope for this omission table, whose omissions are exactly the fields its per-field reader audit covered.
+6. An All-of Alternative holds two or more component, tag or currency Ingredients and carries no `id`.
+   It is stored as its part when it has one.
+   It never nests: a part carries no `allOf`, no `alternatives` and no `startingCounterRules`.
 
 ## Ingredient
 
@@ -2223,6 +2243,8 @@ Ingredient = {
   extractEffects: boolean,
   // A component option's override of its component's Starting Counter Rules; absent unless authored.
   startingCounterRules?: StartRule[],
+  // What players see of a component option; see requirement 11.
+  disclosure?: Disclosure,
 
   match: {
     type: "component" | "tags" | "currency" | "essence",
@@ -2251,7 +2273,7 @@ Ingredient = {
 
 1. `quantity` must be positive.
    A requirement amount is always FIXED: there is no `quantityFormula` on this model, because a rolled requirement has no coherent moment to resolve.
-   The `design-system` capability records the ruling under "One requirement row serves both sides of a recipe".
+   The `design-system` capability states the rule under "One requirement row serves both sides of a recipe".
 2. `match.type` is required.
 3. If `match.type === "component"`, `match.componentId` is required.
 4. If `match.type === "tags"`, `match.tags` must contain one or more tag IDs.
@@ -2276,18 +2298,29 @@ Ingredient = {
     A present list, even an empty one, is an override, and an empty one means no change; a present non-array is kept as authored and blocks.
     It needs no copy-mode remap, because the option's own `match.componentId` names the component.
 
+11. A component option, and a part of an All-of option, may hold `disclosure`, a Disclosure that is never hideable (see `## Disclosure`).
+    Any other option holds none, `Ingredient.toJSON()` omits it when it is the default, and it needs no copy-mode remap, because the option's own `match.componentId` names the component.
+    Picking a different component, or retyping the option, drops it.
+
 ### Currency-Alternative Spend (Craft-Time)
 
 When the crafting system has `requirements.currency.enabled === true`, a currency option can satisfy its ingredient group by spending the crafting actor's currency at craft time:
 
 1. Selection is **items-first, currency-fallback** per group.
    Every non-currency option is tried first; the first item-satisfiable option wins even if a currency option is authored earlier (items strictly beat currency).
-   Only if no item option satisfies does the resolver choose the first AFFORDABLE currency option in author order among the group's currency options.
+   Only if no item option satisfies does the resolver choose the first currency option, in author order among the group's currency options, that the actor can afford together with the currency spends the rest of the selection commits.
+   Where several assignments fit, the first found under `recipes-and-steps` §Deterministic pick wins.
 2. Affordability is evaluated against the crafting actor through the world's currency profile and spend strategy (`actorProperty` / `actorInventory` / `macro`), which the system's toggle only admits or refuses.
-   The craftability display and the engine execution resolve currency against the **same** actor, so what a player sees agrees with what the craft spends.
+   Every currency spend of one ingredient set's selection is judged together, aggregated per terminal base unit exactly as the engine's all-affordable gate aggregates them: fixed currency requirements, chosen currency options, and the currency parts of a chosen All-of Alternative.
+   A selection whose currency spends each fit the purse alone but not together is not satisfiable.
+   When no assignment fits, the resolver charges every group with exactly one option first and then every other currency spend, each in author order, and reports short the first spend the remaining purse cannot cover, with `have: 0`.
+   A `macro` strategy is judged optimistically, because only its asynchronous check can answer.
+   The craftability display and the engine execution resolve currency against the **same** actor and the same aggregate, so what a player sees agrees with what the craft spends.
    With no crafting actor the currency option is treated as unaffordable (shown missing); it never throws.
-3. The engine computes the chosen item plan and currency spends **once** for a craft, then runs an all-affordable gate over the chosen spends — aggregated per terminal base unit — **before** any item or currency mutation.
-   On a shortfall the craft aborts with an `Insufficient currency` message and zero mutation, and never falls back to an unselected item plan.
+3. The engine computes the chosen item plan and currency spends **once** for a craft, and refuses any selection that is not satisfied, so a short currency spend is never left unpaid.
+   Because the resolver already judges the spends together (clause 2), a shortfall known when the craft is offered refuses earlier as missing materials, naming the short currency part and the currency the craft already spends beside it.
+   The engine then runs an all-affordable gate over the chosen spends, aggregated per terminal base unit, **before** any item or currency mutation.
+   The gate stays authoritative for a `macro` strategy and for a balance that changes between display and craft: on a shortfall there the craft aborts with an `Insufficient currency` message and zero mutation, and never falls back to an unselected item plan.
 4. On the CRAFT path, currency is deducted after item consumption on success (and on a failure path only when the failure policy consumes ingredients).
    The scope matters because the companion contract's pooled holdings consume settles in the same order for a different reason, and the two agree rather than merely coinciding: an earlier draft of that member had them opposed.
    Here the order follows from the craft's own sequencing; there it follows from which leg has a reliable inverse — a deleted component is restorable exactly, while a currency give-back may be absent or lossy — so the recoverable leg is taken first in both.
@@ -2324,7 +2357,7 @@ An essence option satisfies its ingredient group by consuming essence-carrying i
    `itemKey` is an index into the already-resolved ledger and never a uuid the model resolves, so no allocation entry can trigger a document lookup; a key naming nothing in the ledger contributes zero units and is dropped.
    Each entry is clamped against the units `remaining` still holds after the component/tag groups have claimed, and the allocation survives the resolver's re-branching.
    The allocation is honoured whether or not it satisfies the block: a short allocation is reported short and is **never** topped up from unallocated carriers.
-   A craft submitted with a player allocation that does not fund the block is therefore **refused with the missing-materials message** rather than consuming its partial plan (`CraftingEngine._allocationShortfallMessage`), mirroring the `optionOverrides` rule in `recipes-and-steps` that an insufficient override blocks the craft rather than being silently redirected; the default path, which gates on the allocator's own suggestion, is unchanged.
+   A craft submitted with a player allocation that does not fund the block is therefore **refused with the missing-materials message** rather than consuming its partial plan (`CraftingEngine._selectionShortfallMessage`), mirroring the `optionOverrides` rule in `recipes-and-steps` that an insufficient override blocks the craft rather than being silently redirected; the default path, which gates on the allocator's own suggestion, is unchanged.
    The resolved allocation is returned on `selection.essenceAllocation`, so a surface displaying it is displaying exactly what the craft consumes.
 7. The block contributes **at most one consumption-plan entry per item key**, whose `quantity` is the number of units the block draws from that item, committed once through `ingredientLedger.commitItemPlan` after every component/tag group has claimed.
    A component/tag group MAY still contribute its own entry for the same item key: those draws are disjoint and compose correctly under the engine's live read of the configured stack-quantity path.
@@ -2698,6 +2731,7 @@ SystemMembershipRecord = {
     **THE FIRST GM-AUTHORED WORLD ENTITY FLIPS `isSeeded()`, AND THAT IS A BASIS INPUT.**
     The first writer that is not the migration means `isSeeded("entities")` can now become true on a world that has never been migrated: `worldScope.<type>.createEntity` persists the setting, and the write replicates to every client.
     Component import is the second such writer: the first registration it writes seeds `fabricate.componentScope` on a world the migration never wrote, and it flips `isSeeded("entities")` on the same terms.
+    A publication install is the third: a publication-scoped import into a world whose `migrationVersion` is at or past `1.30.0` seeds any of the three scopes its incoming slice carries records for (`import-export/spec.md` -> World-scope entity merge on import), and it flips `isSeeded("entities")` on the same terms.
     The basis stays KNOWN-COMPLETE across that transition, and it is worth stating why rather than leaving a destructive-prune gate to be re-derived.
     The basis is the UNION of the world set with the system's SURVIVING legacy array, so the moment the world half starts vouching the legacy half has not stopped: a world that authors one component still carries every in-system component it had, and both id sets are in the basis.
     The predicate is PER SUB-KEY, so a component write cannot vouch for essences or tools — each entity type has its own setting and its own `isSeeded("entities")`.
@@ -2853,6 +2887,7 @@ The `1.30.0` pass applies the same rule to the records it writes, so a fresh wor
    **THE ORDER IS THE COMPENSATION, AND THERE IS NO ROLLBACK**.
    The two partial states are not symmetric: the in-system row gone with the membership record left is INERT — the read union iterates the in-system array and draws nothing, the component is absent from the system, which is what the GM asked for, and an add over an inert membership reuses the record — while the membership record gone with the row left is the ghost above.
    So the in-system delete runs FIRST and the membership write SECOND: a throw from the first half has written no membership at all, a throw from the second can only leave the inert half, and neither window reaches the ghost.
+   The world catalogue counts no inert membership as a member (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 12), and the `1.37.0` migration seeded the row of every such record a world held when it upgraded, a torn removal's included, which a GM repeats by removing the component again (`destructive-changes-and-migrations/spec.md` § Component Row Reconciliation).
    **THE SANCTIONED DELETE REMOVES THE MEMBERSHIP TOO.** `deleteComponentSet` deletes this system's membership record for each removed id after the crafting-system write lands, only for records whose row the persisted `craftingSystems` setting no longer holds; an unreadable setting prunes nothing.
    A failed membership write is logged, never thrown, reloads the scope store, and leaves only the inert membership.
    On the composed `removeFromSystem` path the family's own membership delete is then a no-op on success and the repair on a failed prune.
@@ -3263,6 +3298,7 @@ Tool = {
    New Manager authoring is Component-only: the Tool Studio never creates or edits the direct Item discriminator.
    Direct Item targets remain normalized and executable solely for backward compatibility with already-persisted Tools, and an unrelated Tool edit or immediate enabled toggle must preserve them byte-for-byte.
    `flagBroken` permits zero or more repair `IngredientGroup`s; every present group must be complete canonical `IngredientGroup`/`Ingredient` JSON whose options use valid Component, Tag, Essence, or Currency match shapes and numeric positive option quantities.
+   A repair `IngredientGroup` option MUST be an `Ingredient`, and an All-of Alternative is refused.
    Every breakage consumer resolves and creates exactly one quantity-one replacement before deleting the original.
    Direct UUID resolution awaits `fromUuid` and accepts only a returned Document with `documentName === "Item"`; null, index entries, and non-Item Documents fail.
    Resolution failure, missing creation API, a throw, and null/empty creation preserve the original and are not reported as `replaced`.
@@ -3430,6 +3466,10 @@ Result = {
   // The carrier's own `kind` and value fields are not read while it is set.
   alternatives?: Result[],
 
+  // PRESENT = this alternative IS an All-of Alternative `{ id, allOf, selectionRange? }`, and
+  // these are the plain results it awards together. Valid only on a choice group's alternative.
+  allOf?: Result[],
+
   // GROUP SETTINGS, read only where `alternatives` is present.
   chooser?: "playerChooses" | "rolled",
   awardStrategy?: "anyOne" | "upTo",
@@ -3438,8 +3478,12 @@ Result = {
   withReplacement?: boolean,   // `upTo` under a rolled chooser only
   selectionFormula?: string,
 
-  // AN ALTERNATIVE'S OWN selecting range, read only on a member of a rolled group.
+  // AN ALTERNATIVE'S OWN selecting range, read only on a member of a rolled group; an All-of
+  // Alternative carries it, never its rows.
   selectionRange?: { from: number, to: number },
+
+  // WHAT PLAYERS SEE, on a component leaf only; see requirement 18.
+  disclosure?: Disclosure,
 };
 ```
 
@@ -3476,7 +3520,11 @@ This section states only what is persisted.
 8. `alternatives` PRESENT makes this result a choice group, and every alternative, including the one the group was converted from, is an entry in that array.
    The carrier's own `kind`, `componentId`, `unit`, `recipeId`, `quantity` and `quantityFormula` are not read while `alternatives` is set, so a group is never also a result in its own right.
    `alternatives` holds two or more entries; a group reduced to one is a plain result again.
-   Alternatives do not nest: an alternative MUST NOT carry `alternatives` of its own.
+   An alternative MAY be an All-of Alternative `{ id, allOf: Result[] }` of two or more plain results, awarded together as one alternative.
+   Alternatives do not nest otherwise: an alternative MUST NOT carry `alternatives` of its own, and an All-of Alternative's rows carry neither `allOf`, `alternatives` nor `selectionRange`.
+   A one-row All-of Alternative is stored as that row, which keeps its own id and takes the All-of Alternative's range.
+   An `allOf` outside a choice group's alternatives is refused (`RESULT_ALL_OF_AT_ROOT`), and an All-of Alternative is valid only in a result set of a recipe whose `resolutionMode` is `simple`, `routedByIngredients` or `routedByCheck` (`RECIPE_RESULT_ALL_OF_MODE`); a component salvage result never holds one.
+   A component delete drops a deleted row from its All-of Alternative, one row left is that row with the range, and none left removes it; a group left with one member that is an All-of Alternative is its rows again, without a range, so a cascade never writes an `allOf` at the root.
 9. `chooser` defaults to `"playerChooses"` and is read only on a group.
    `"rolled"` requires a non-empty `selectionFormula`, and `"playerChooses"` ignores `selectionFormula` and every alternative's `selectionRange`.
    `selectionFormula` is not written under `"playerChooses"`.
@@ -3493,6 +3541,7 @@ This section states only what is persisted.
     The ranges of a group's alternatives are read as an ORDERED LADDER rather than as independent windows: a roll below the lowest selects the lowest alternative and a roll above the highest selects the highest, so no authored group can produce nothing.
     A roll selects the alternative with the highest `from` at or below it, and a roll below every `from` selects the lowest.
     Ranges MUST NOT overlap and `from` MUST NOT exceed `to`.
+    Under a rolled chooser the range sits on the alternative, so on an All-of Alternative it sits on the All-of Alternative.
     Without repeats, each later roll is read against the alternatives not yet awarded.
     Where a roll awards more than one alternative, the `selectionFormula` is rolled once per award rather than once for the group.
 14. A choice group is NOT valid inside a `progressive` result group.
@@ -3505,6 +3554,84 @@ This section states only what is persisted.
     `id`, `componentId` where the kind is a component, and `quantity` are never omitted.
     Absence is the pre-change on-disk state for all of them, so no reader gains a case it did not already have.
 17. The addition is LOSSLESS FORWARD and LOSSY BACKWARD: a payload written by an older build carries none of these keys and reads identically, while a downgrade either drops a group's settings or, where the older build requires a `componentId`, fails the recipe's validation until the result is removed, and the release's upgrade note says so, because an older build cannot.
+
+18. `disclosure`, present only on a component leaf, is a Disclosure (see `## Disclosure`) read with the hidden fields allowed.
+    A choice-group carrier and an All-of carrier carry none, and `Result.toJSON()` omits it when it is the default.
+    A result retyped away from a component, or re-pointed at another component, drops it.
+
+## Disclosure
+
+### Purpose
+
+Represent what a player may read about one recipe line: the description shown, whether the Item sheet may open and, on a result, whether it stays hidden until the character has made it.
+
+### Properties
+
+```js
+Disclosure = {
+  description?: "none" | "own",       // absent = the component's own description
+  text?: string,                      // "own" only
+  openSheet?: true,
+  hidden?: true,                      // a component Result only
+  hiddenName?: string,                // hidden only
+  hiddenHint?: string,                // hidden only
+}
+```
+
+A component `Result`, a component `Ingredient` option and an All-of part carry it as `disclosure`.
+A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure }`.
+
+### Requirements
+
+1. The default is the component's own description, no sheet and not hidden, so a line nobody has set shows its component's description and no migration runs.
+   A hidden result stays veiled whatever its description choice.
+   `normalizeDisclosure(raw, { hideable })` in `src/models/disclosure.js` answers the canonical object or `null` for the default.
+   Every raw disclosure passes through it, one read back from a run record included.
+2. The normalizer trims every string, and it treats `component`, and `own` with blank `text`, as the default, so neither is stored.
+   It drops `text` unless `description` is `own`, and keeps `openSheet` and `hidden` only as `true`.
+   It drops `hidden`, `hiddenName` and `hiddenHint` unless the caller says the carrier is hideable and `hidden` is `true`.
+   It drops every unknown key.
+3. Only a component leaf carries a disclosure.
+   A currency or knowledge result, a choice-group carrier and an All-of carrier hold none, and their component members hold their own.
+   An ingredient option holds one only where its `match.type` is `component`.
+   An ingredient or a Tool disclosure is never hideable, so `hidden` is read on a component `Result` alone.
+4. An absent `description` shows the component's own stored description, `"none"` shows none, and `"own"` shows `text` written for this recipe.
+   The component's description shows whatever Foundry access the player holds on the Item; only the Item sheet asks for Observer.
+   A Tool shows its component's description, else its own `description`.
+   Nothing is enriched, so the description a player reads is plain text.
+5. `toJSON` omits a disclosure that is the default.
+   `Recipe.toolDisclosures` keeps only the Tools the recipe names, in `toolIds` or in `toolAlternatives[].toolIds` at the recipe, step or ingredient-set level, and is absent when none is left.
+   One Tool has one disclosure per recipe, however many steps name it.
+6. `readsDisclosure(resolutionMode)` is the one mode rule.
+   `simple`, `routedByIngredients`, `routedByCheck` and `progressive` read disclosures, because the Crafting tab's standard body draws their recipes.
+   `alchemy` and `iterative` do not: a disclosure stored on such a recipe is kept as written, offers no control, shows no details and hides nothing.
+   The mode decides what is read and what is offered, and never what is stored or recorded.
+7. Picking a different component on a row, or retyping it, drops the row's disclosure, as it drops `startingCounterRules`.
+   Moving a row into a choice group or an All-of keeps it.
+8. `rewriteRecipeReferences` remaps the `toolDisclosures` keys through the Tool-id remap.
+   Where two keys land on one id the first is kept, and the collision is reported.
+9. The field is additive and every key is absent on a recipe written before it, so an older build reads such a recipe unchanged.
+   A downgrade drops the disclosures, which an older build does not know.
+
+#### Scenario: A blank own description is the default
+
+- **WHEN** a disclosure is read with `description` `own` and a blank `text`
+- **THEN** it normalizes to the default, and to `null` where nothing else is set
+
+#### Scenario: An explicit none is kept
+
+- **WHEN** a GM sets a line's description to None and saves the recipe
+- **THEN** the line stores `description: "none"`, and the player reads no description
+
+#### Scenario: Hidden fields on a carrier that cannot hide
+
+- **WHEN** an ingredient's or a Tool's disclosure carries `hidden`, `hiddenName` and `hiddenHint`
+- **THEN** the normalizer drops all three
+
+#### Scenario: A Tool named in two steps
+
+- **WHEN** two steps of one recipe name the same Tool
+- **THEN** the recipe holds one `toolDisclosures` entry for it
 
 ## Versioned Run Lifecycle
 
@@ -3734,6 +3861,7 @@ CraftingRun = {
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
    Its `recipe.craftingSystemId` records the system the run began under and selects nothing while the live recipe exists: resolution takes the live recipe's system, and uses the recorded one only for a deleted recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 7).
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
+   Each result in `recipe` keeps its `disclosure`, so what a run records and owes reads `hidden` as the run began.
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
    `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
    `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
@@ -3910,7 +4038,8 @@ CraftingRunStepState = {
   pendingAwardChoices?: Array<{
     choiceId: string, resultGroupId: string | null, resultRowId?: string,
     awardStrategy: "anyOne" | "upTo", count: number, countRoll?: { formula: string, total: number },
-    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges
+    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges, each keeping its disclosure;
+                                 // an All-of Alternative as `{ id, allOf }`, its rows snapshotted
     picks?: string[], settledAt?: number, outcome?: "awarded" | "forfeited",
   }>,
 
@@ -3968,8 +4097,11 @@ CraftingRunStepState = {
 10. `groupAwards` and `pendingAwardChoices` are each absent on a step written before these fields existed, and an older build ignores them, so an unsettled choice is stranded there.
    `award-results` writes them into its receipt, and the step persists them when it finalizes; `award-rewards` is planned whenever the routed set holds a choice group, because a group's draw is rolled after the plan is persisted.
    A rolled group's draws award through each alternative's own kind, so a drawn credit or grant names the carrier as `resultId` and the alternative as `alternativeId`.
+   A drawn or picked All-of Alternative awards every row once per draw, each through its own kind and with its own rolled amount; `selections[].alternativeId` names the All-of Alternative, and a credit or grant names the row as `alternativeId`.
+   A pending All-of Alternative is claimable only when every row is; an older build reads its snapshot, which holds no `kind` of its own, as unclaimable.
    An N of 0 records an empty `groupAwards` entry and leaves no pending choice.
    A pending choice records the carrier's linked `resultRowId`, so an Item its settle awards carries the same `resultRowId` a stage draw does.
+   A member's snapshot keeps its `disclosure`, normalized as a hideable one, so a pick owed under a hidden term stays hidden and is recorded when it is settled, whatever the live recipe says by then.
    A pending choice is settled exactly once, writing `picks`, `settledAt` and `outcome` onto its entry and appending the award's receipts and a `groupAwards` entry to the same step.
    For a settled choice whose chooser is the player, that entry's `selections` lists the picks in pick order, none carrying a `roll`, and its `count` is the resolved N; a forfeited choice's entry lists none.
    A settled entry stays in `pendingAwardChoices` as the record of its choice.
@@ -4268,6 +4400,57 @@ Requirements:
 6. On a collision between two legacy buckets the EARLIEST `discoveredAt` wins.
    Discovery records the first time a character saw a place; a later duplicate recorded under another crafting system is not a re-discovery.
 7. Discovery semantics are defined in `gathering-and-harvesting` (_Actor Realm Discovery_).
+
+### Discovered Results Flag
+
+```js
+Actor.flags.fabricate.discoveredResults = {
+  [recipeId: string]: {
+    [componentId: string]: { discoveredAt: number },
+  },
+}
+```
+
+Requirements:
+
+1. The flag records which hidden results (see `## Disclosure`) a character has made, per recipe and per component.
+   The secret is that this recipe makes this component, not what the component is, because a character may own one from elsewhere.
+   Making a component through one recipe therefore unveils it in that recipe alone.
+   A result id would be the wrong key: converting a row to a choice group mints a new id for the same reward, and re-pointing a row keeps the id for a different one.
+2. `recordDiscoveredResults(actor, recipe, awarded)` in `src/systems/discoveredResults.js` is the one writer.
+   Its input is what was awarded: each result with its component and a positive amount.
+   It keeps the hidden results not yet recorded, writes only their new `<recipeId>.<componentId>` leaves in one `actor.update`, and answers `[{ resultId, componentId, hiddenName }]` for what it wrote.
+   The flag's object field deep-merges, so concurrent awards never drop each other's entries.
+3. It is called once from `CraftingEngine._createResultItems` and once from `AwardChoiceSettler._awardPicks`, each in a `finally`.
+   A partly failed award therefore records what it created, and the results of a failure award count.
+   It is never called from `_createSingleResult`, which salvage shares, so a craft that awards nothing, a zero amount and salvage record nothing.
+4. It runs wherever the award runs: on the active GM for a versioned run and a settled pick, and on the owning client for a legacy run.
+   A failed write is logged and answers `[]`, and never fails the craft.
+5. Recording happens in every resolution mode, though only the modes that read disclosures veil.
+   Only an award made while the result is hidden is recorded, and the hidden term is read from the terms the run started under, so hiding a result later hides it again from a character who made it before.
+6. A result whose recipe id or component id is not a writable flag-key segment is never recorded.
+   It stays veiled and is logged once.
+7. The flag is stored and read through `getFabricateFlag`, at the doubly nested path `flags.fabricate.fabricate.discoveredResults`.
+   It replicates to every client with the rest of the actor (see `recipe-visibility` § Results hidden until crafted).
+8. Recipe deletion and the startup prune delete `discoveredResults.<recipeId>` through `forcedDeletionEntry`, as part of the learned-recipes clean-up.
+   They never read the entry through the `discoveryProgress` reader, whose marker field `discoveredAt` it shares.
+   A knowledge reset that clears discovery clears the scoped recipes' entries, and a per-recipe erase leaves them (see `recipe-visibility` § Knowledge Reset / Erase).
+9. The flag is actor state, so it is never exported and no migration rewrites it (see `import-export` § Authoring-versus-runtime boundary).
+
+#### Scenario: A craft makes a hidden result
+
+- **WHEN** a character's craft awards a positive amount of a hidden result not yet recorded
+- **THEN** one update writes `discoveredResults.<recipeId>.<componentId>` and the reply carries `{ resultId, componentId, hiddenName }`
+
+#### Scenario: Nothing is awarded
+
+- **WHEN** a craft awards nothing, awards a zero amount, or is a salvage
+- **THEN** no discovery is recorded
+
+#### Scenario: The write fails
+
+- **WHEN** the actor update is refused
+- **THEN** the failure is logged and the craft still succeeds
 
 ## Run Journal Projection
 
@@ -4691,7 +4874,8 @@ All authoritative per-interactable state lives in the behaviour `system`:
 
 ```js
 behavior.system = {
-  interactableType: 'tool' | 'gatheringTask', // initial "tool" (unconfigured sentinel)
+  interactableType: 'tool' | 'gatheringTask' | 'extension', // initial "tool" (unconfigured sentinel)
+  extension: { providerId: string | null, kind: string | null, entryId: string | null }, // extension rows only
   sourceUuid: string, // the Fabricate Tool / Gathering Task source identity; initial "Fabricate.unconfigured.tool" (non-resolvable sentinel)
   systemId: string, // initial "unconfigured" (sentinel)
   toolId: string | null, // tool interactables
@@ -4748,7 +4932,7 @@ Requirements:
    Such a behaviour is **UNCONFIGURED** (`isUnconfiguredInteractable`: sentinel/empty `sourceUuid` or `systemId`, or a missing type-appropriate id) and is **concealed/inert** — the on-enter prompt does NOT fire (`shouldPromptOnEnter` ⇒ `isConcealed`), its marker is hidden from players (`resolveMarkerHidden`), and activation is **denied, never thrown** (`validateActivationRequest` returns `UNCONFIGURED` → `FABRICATE.Canvas.Interactable.Denied.Unconfigured`).
    A GM configures its identity (type → crafting system → tool/task → environment) from the rich config panel via the pure `planConfigureSource`, which writes the canonical `sourceUuid` (`buildInteractableSourceUuid`) through the existing GM-routed `updateBehavior` seam and never persists a partial identity; once configured it activates exactly like a drag/drop-placed interactable.
    A freshly-created interactable behaviour **never inherits another interactable's linked visual**: an inherited `linkedVisual.uuid` (Foundry region-duplication) is neutralised at creation so two interactables never share one marker.
-   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/hooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
+   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/interactableBehaviorHooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
    Fabricate's own drag/drop placement paths are unchanged — they pre-build a complete `system` and never go through the unconfigured path.
 6. **Token-presence re-validation is canvas-independent.** `validateActivationRequest`'s containment re-check — confirming the activating token is still inside the interactable's region before granting — MUST be resolvable without the validating GM's rendered canvas, since the active GM may not be viewing the requester's scene.
    It consults Foundry's authoritative token→region membership (`TokenDocument#regions`) first, then Foundry's own containment test, and only then a geometric test derived from the token document rather than its placeable.
@@ -4756,6 +4940,79 @@ Requirements:
    Activation is denied `TOKEN_NOT_INSIDE` (`FABRICATE.Canvas.Interactable.Denied.NotInside`) only when the first source to return a determinate answer reports the token outside, and is admitted when no source returns one.
    The seam is `regionContainsTokenDocument` in `src/canvas/regionHitTest.js`; `InteractableManager#_tokenInsideRegion` is a thin loop over it that keeps the pre-existing "any token of the requesting actor is inside" admission.
 7. **The controlled-token re-trigger honours elevation.** The `controlToken` / "interact here" re-prompt that re-offers the interact prompt for a token already inside an eligible region MUST test the token's own elevation against the region's elevation band rather than assuming elevation `0`, so an elevation-banded region can re-prompt a token standing in it.
+8. **A companion's Extension Interactable is stored on the same behaviour.** `interactableType: "extension"` marks a row a companion module owns, identified by `extension: { providerId, kind, entryId }`.
+   Its `sourceUuid` and `systemId` hold the fixed sentinels `"Fabricate.extension"` and `"extension"`, which carry no id, and `parseInteractableSourceUuid` reads no library source from them.
+   It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
+   A row with any of the three ids blank is UNCONFIGURED.
+   The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
+   Fabricate places one only for a registered Interactable Kind (requirement 9), and it prompts only through its kind (requirement 10).
+   The activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
+   The library marker sync leaves its marker to its kind (requirement 11), and `planConfigureSource` never re-sources it as a tool or task.
+   The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
+   A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
+   A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
+   The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
+   An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
+9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and is not yet bound to `game.fabricate.api`.
+   `registerInteractableKind` refuses an unknown key, an `apiVersion` other than `1`, an inactive `providerId`, a `kind` outside `/^[a-z0-9-]{1,32}$/`, a blank `label`, and a missing or async `listEntries`, `describePrompt` or `onInteract`.
+   It refuses a duplicate key and answers an idempotent unregister, and it emits no hooks.
+   An entry needs a non-blank `entryId` without surrounding spaces, a non-blank `name`, `regionName` and `markerTexture`, and a boolean `markerHidden`, and a malformed or repeated entry is dropped.
+   A throw anywhere in reading `listEntries`, iterating its answer or reading an entry's fields reads as no entries, and is logged once per provider and callback per page session.
+   Place interactables draws one section per kind after the crafting system's sources, titled with the kind's `label` and grouped by each entry's `group`, with the same row, drag and two place actions as a Tool row.
+   With no kind registered it draws nothing more.
+   The drop is accepted only while the kind is registered and lists the entry, and otherwise Foundry handles it.
+   A player's drop of an entry is refused with the GM-only warning before the kind is asked for its entries.
+   The spawn names the region `regionName`, uses `markerTexture` for the Tile, and writes `hidden` when `markerHidden` is true, with no environment step.
+   On success the GM is told "Placed {name} on {scene}.", with "Only GMs can see its marker." when the marker is hidden.
+   `listInteractables` answers a GM every placed row of a kind with its marker and `removal` and `madeMarker`, and a player gets an empty list.
+   Both come from `planExtensionRemoval`, the one plan `removeInteractable` executes.
+   It removes the whole region only when Fabricate made it and this row is its only behaviour.
+   Otherwise it removes this behaviour alone, and in both cases the row's own made marker goes after it.
+   The region then keeps its ownership flag while only Fabricate's rows share it, and loses it when a behaviour that is not Fabricate's does, so no later delete takes a region the GM uses.
+   A marker whose reverse flag names another behaviour, as a copied region's does, is not the row's, so the row lists `marker: 'none'`.
+   `removeInteractable` answers `removed`, `notFound`, `refused` or `failed`.
+   Manage's Delete and the config panel's Delete run the same `planExtensionRemoval` for any region that holds an Extension Interactable, through `planRowRemoval` (`src/canvas/interactableExtensionRows.js`).
+   A planner that throws removes only this behaviour and no marker, and each Delete plans again after the GM confirms.
+   A kind's entries are read once per listing, and a `listEntries` that throws or answers anything but an array reads as unreadable rather than as a missing entry.
+   Manage lists the row with its kind's `label` as its type, or the provider's module title (its id when it is not installed) when the kind is not registered, and its entry's `name` as its source.
+   A kind that is not registered, an unreadable kind and a missing entry each show a short warning chip from `FABRICATE.Canvas.Manage.Kind` (`NotActiveChip`, `UnreadableChip`, `EntryMissingChip`).
+   The chip carries its full sentence (`NotActive`, `Unreadable`, `EntryMissing`) as its `title` and as visually hidden text.
+   Every row action is named after its row: "Open configuration for {name}", "Jump to the region of {name}" and "Delete {name}".
+   Promote region to interactable offers each kind as a source type named by its `label`, with its entries grouped by `group`, and asks for no crafting system or name.
+   Past three source types, or with a kind label over 16 characters, the source type is a select rather than a segmented track.
+   A kind that lists nothing reads `FABRICATE.Canvas.Manage.PromoteNoEntries`, and a scene with no region reads `FABRICATE.Canvas.Manage.PromoteNoRegions`.
+   `decidePromoteExtension` builds the row and `attachPromotedBehavior` adds only the behaviour, so the region keeps its name and is never stamped `interactableRegion`.
+   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text, Relink selected or Who can activate.
+   A working row shows the hint `FABRICATE.Canvas.Interactable.Config.Kind.Hint` in place of the source picker.
+   A kind that is not registered shows the `Kind.NotActiveTitle` notice with no hint, its fact value reads `Kind.NotAvailable`, and Status reads the Manage chip.
+   An unreadable kind or a missing entry shows its Manage sentence as the notice, and its chip as the fact value and Status.
+   That Status comes before Disabled, Locked and every other gate.
+   A Tile or Drawing marker Fabricate makes for the row is hidden unless the kind lists the entry with `markerHidden: false`, and a Tile takes the entry's `markerTexture`.
+   The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
+10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
+   The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
+   A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
+   The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
+   Tool and gathering prompts are unchanged.
+   Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
+   A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
+   Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
+   A second press of the same prompt opens nothing.
+   A `describePrompt` or `onInteract` that throws or answers a promise is reported once per provider and callback per page session, the promise's rejection is handled, and the next entry works.
+   The registry's internal `refreshInteractables({ providerId })` re-reads the showing prompt of that provider, closing it when its row no longer prompts and showing the kind's new label when it changed.
+   The manager re-reads it the same way when a kind registers or unregisters, on `canvasReady`, and when a behaviour changes, and leaves a prompt another prompt replaced alone.
+   It binds no delete hook, and a press on a row that has gone opens nothing and closes the prompt.
+   An entry its kind withholds from a player leaves no trace on that client: no prompt, flash, socket message, chat or console line.
+   **Who can activate** changes nothing here, as for a library row, and the config panel does not draw it for this row.
+11. **An Extension Interactable's marker follows its kind on the active GM's client.** `createExtensionMarkerSync` (`src/canvas/extensionMarkerSync.js`) reconciles the `hidden` of each row's Tile or Drawing marker when its kind calls `refreshInteractables({ providerId })`, and for every provider when a kind registers or unregisters and on `canvasReady`.
+   It walks every placed scene, not only the viewed one, and only the active GM writes, so a second GM connected writes nothing.
+   A listed entry's marker takes `rowMarkerHidden`, and the marker of an entry that is gone is hidden and never shown.
+   A kind that is not registered or whose entries cannot be read writes nothing.
+   It never writes a Token, a marker whose flags name another behaviour, or one whose `hidden` already matches.
+   Each scene and document type takes at most one `updateEmbeddedDocuments` per pass, planned as it is written so a marker deleted meanwhile is not in it.
+   A pass waits for the one before it to land, and passes queued meanwhile merge into one, so a hidden marker is never written visible in between.
 
 ### Region-level ownership & provenance-aware deletion
 
@@ -4779,6 +5036,13 @@ Requirements:
    The confirm copy states which will happen (whole region vs only the Fabricate interactable).
 3. **Safe legacy default.** A region created before this flag existed carries no ownership stamp, so its provenance is unknown; unknown provenance is treated as **promoted (do-not-destroy)** — the conservative choice that can never destroy user data.
    The cost is that a legacy Fabricate-created region may be left behind as an empty Region after its interactable is removed; that is a harmless leftover the GM can delete by hand, never data loss.
+4. **The made marker goes after the plan.** Both delete paths read the linked marker before anything is deleted (`findMadeMarker`) and apply the plan through `executeInteractableRemoval`.
+   It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
+   A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
+   A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
+   A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
+   The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
+   A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
 
 ### Uninstall-safe world cleanup
 
@@ -4791,6 +5055,7 @@ Requirements:
 
 1. **GM-invocable cleanup.** Fabricate MUST expose a GM-invocable, uninstall-safe cleanup — `game.fabricate.cleanupInteractables()` — that a GM runs BEFORE disabling/uninstalling.
    It is a plain API method (no rendered UI control), runnable from a macro/console, GM-gated, no-throw, and confirmed via `DialogV2` with a summary (behaviours + markers + scenes).
+   The summary's `kinds` counts the Extension Interactables it removes per kind, under the kind's label or, for a kind that is not registered, its module's title, and the prompt lists each as `FABRICATE.Canvas.Cleanup.Kind` ("{count} {label}") with the label escaped.
 2. **Removes only what Fabricate owns.** The cleanup removes EXACTLY: every `fabricate.interactable` behaviour (`isInteractableRegionBehavior`, via `region.deleteEmbeddedDocuments('RegionBehavior', …)`), Fabricate's own **Tile/Drawing** markers (`isInteractableVisual` reverse flag, via `scene.deleteEmbeddedDocuments`), and clears the region-ownership stamp (`flags.fabricate.interactableRegion`).
    The pure decision `decideWorldInteractableCleanup` (scenes → id-keyed removal set + summary) and the thin edge `executeWorldInteractableCleanup` live in `src/canvas/regions/interactableCleanup.js`.
 3. **Never deletes user data — with one documented asymmetry.** The cleanup NEVER deletes a parent Region (even a Fabricate-created one — an empty leftover region is a harmless artefact, unlike single-interactable deletion which may delete a created region wholesale), NEVER removes a foreign behaviour, and NEVER deletes a **Token** marker.
@@ -4798,7 +5063,30 @@ Requirements:
    The **asymmetry**: Tile/Drawing markers carrying the reverse flag ARE deleted — and because `relinkVisual` stamps the reverse flag onto ANY selected Tile/Drawing/Token, a Tile/Drawing the GM DREW THEMSELVES and then relinked as a marker is deleted too (only Tokens are exempted from deletion).
    This matches the explicit "delete tiles/drawings" scope; the GM must **unlink** such a hand-drawn marker (config panel "Remove") before cleanup/uninstall to keep it, and the docs state this caveat.
    Selection is fail-closed: a document without a well-formed reverse flag (`readLinkedVisualRef` → non-empty `linkedRegionUuid` + `linkedBehaviorId`) is never selected.
+   A Tile or Drawing with the reverse flag is removed whether or not it carries `madeMarker`, so a marker made before that stamp existed still goes.
    Legacy/unflagged provenance is handled conservatively (behaviour removed, region kept), and an empty world is a no-op.
+
+### Copied scenes and regions
+
+Foundry's sidebar Duplicate saves a Scene clone whose embedded documents keep their ids (`keepEmbeddedIds` defaults to `true`, checked in 13.351 and 14.365).
+A Region created with embedded behaviours, as a paste does, fires `createRegion` and no `preCreateRegionBehavior`, so its behaviours skip the creation guard's link neutralizer.
+Either way a copy arrives with `linkedVisual.uuid` and its marker's reverse flag naming the original.
+
+Requirements:
+
+1. **The active GM repairs a copy.** `registerCopyRepairHooks` (`src/canvas/regions/interactableCopyRepair.js`) binds `createScene` and `createRegion`, and only the active GM writes.
+   It binds no delete hook.
+2. **A link follows the marker the copy brought, or is cleared.** `planCopyRepair` takes each interactable behaviour with a link.
+   A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
+   Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
+   A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
+   A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
+3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.
+4. **Behaviours first, in batches.** `applyCopyRepair` writes each region's behaviours in one update before any marker, then one update per marker type, and a refused write never stops the rest.
+5. **A copy never reaches the original's marker.** Until the repair lands, the existing guards hold: `markerNamesBehavior` keeps a delete, the marker sync and the kind's marker reconcile off a marker whose reverse flag names another behaviour.
+   So the kind's marker pass, the one `canvasReady` runs when the copy is first viewed included, writes nothing for a copy until both its link and its marker's reverse flag name it.
+   The repair writes links and reverse flags only, and the reconcile writes only `hidden`, so neither undoes the other.
 
 ### Linked Visual reverse flags (holds no state; reflects env depletion + concealment)
 
@@ -4809,6 +5097,9 @@ visual.flags.fabricate = {
   isInteractableVisual: true,
   linkedRegionUuid: string,
   linkedBehaviorId: string,
+  // Stamped only on a Tile or Drawing Fabricate created, so Fabricate's delete may take it.
+  // A relink writes null.
+  madeMarker?: true | null,
   // Stashed on the FIRST env-node depletion image swap so the available state can
   // be restored to the GM's actual marker texture on recharge (Tile markers only).
   markerAvailableImg?: string
@@ -4829,8 +5120,9 @@ Requirements:
      The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` (+ `system.node.depletedBehavior.swapImage`) for an unlinked one.
      The decision (`resolveMarkerImage`) is pure; the sync (`syncInteractableMarkers`) is **active-GM-gated, no-throw, and idempotent**, reacting to the `gatheringEnvironments` setting change (gather decrement + world-time respawn) and `canvasReady`.
      Every other client sees the change through normal Foundry document sync.
-   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
-     A LOCKED interactable's marker stays visible.
+   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile or Drawing marker is hidden from players (`hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
+     A LOCKED interactable's marker stays visible, and a Token marker is never written.
+     The pass writes nothing for an Extension Interactable row, since no kind is registered yet.
 3. A missing linked visual resolves cleanly to null — the interactable still functions (the central advantage of the region-first model).
    Recovery follows `linkedVisual.missingPolicy`, and `recreate` auto-recreates a **Tile only**: a missing Drawing or Token degrades to `warn`, because re-minting either would guess at authored geometry, a label, and colours the behaviour does not record.
    The decision is pure (`planMissingPolicy` in `src/canvas/linkedVisuals/linkedInteractableVisual.js`); only the recreate is an edge.
@@ -4841,6 +5133,9 @@ Requirements:
 5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
    `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
    The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
+6. **A made marker is hidden from its first frame.** Every path that creates a marker (placement, promotion, recreate and the region-only upgrades) writes `hidden: resolveMarkerHidden(system)` in the create payload and stamps `madeMarker: true` (`buildMadeMarkerFlags`).
+   The region-only upgrades reveal the interactable in the same write that links the marker, so their marker starts visible unless the interactable is disabled or unconfigured.
+   `relinkVisual` writes `madeMarker: null` on the selected document, and the provenance-stamp allowlist accepts that leaf only as `null`.
 
 ### Gathering-Task Node State — linked to the task by default, optionally unlinked/independent
 
@@ -5150,6 +5445,11 @@ Those ids are positively known, and no missing corpus can make a just-deleted id
 Without it the gate trades a data-loss defect for a flag leak: the actor flags the mutation itself orphaned are the reason the cleanup path exists, nothing else re-derives them, and nothing would detect their absence.
 What a refusal gives up is therefore only the hunt for orphans of UNKNOWN origin, which the startup pass reconciles on the next known-complete boot.
 A mutation that removed nothing — an import, or the public orphaned-flag entry point called with no id set — has no fallback and needs none: an omitted sweep there removes nothing and leaks nothing.
+
+**The discovered-results prune is not a pass of its own.**
+It rides the learned-recipes clean-up, so it is declared on the `recipes` entity kind that pass declares, and it is omitted with that pass when the basis is not known-complete.
+Its subject-targeted fallback is the learned-recipes fallback, which deletes `discoveredResults.<recipeId>` for exactly the recipe ids a mutation removed.
+The entries are actor-scoped durable state, so the requirement above to name a fallback applies to them.
 
 **A pass that prunes only world- or user-scoped PREFERENCES is exempt from the fallback requirement, and the exemption is stated because the obvious justification for it is false.**
 "Nothing there names a subject" is not true of the preference sweep: a crafting-system deletion holds the removed system id and the removed recipe ids, and `lastManagedCraftingSystem`, `lastAlchemySystem` and the `recipe:` / `salvage:` keys of the progressive-order map are all targetable from them.
@@ -5539,6 +5839,63 @@ It is never written through `setFabricateFlag`, which nests beneath `flags.fabri
 The marker is one Fabricate-owned slot per document: it is overwritten by a later operation, never accumulated and never cleared, and a write outside the effect path omits the key rather than writing `null`.
 It is operation evidence, not an idempotency key: a marker proves a write only together with the intended value at its path, and a missing or overwritten marker makes the subwrite uncertain, never unapplied.
 For a stacked item the intended value is the stored count, which must be present; a created item whose source carries no count field holds one unit, so it proves a quantity of 1 exactly as the award admitted it.
+
+## Publication Records
+
+### Purpose
+
+Two world settings record a module publication: the Publication Record in the authoring world, and the Installation Record in each world that installs it.
+Both are `scope: 'world'` and `config: false`, are keyed by module id, and are read and written only through `src/publishing/publicationRecords.js`, which normalizes on read and on write.
+
+### Properties
+
+```js
+// fabricate.publications
+PublicationRecords = {
+  [moduleId]: {
+    module: { id, title, description, authors: string[], version, url },
+    systemIds: string[],
+    packs: { [pack]: { label, systemIds: string[] } },
+    emittedItemUuids: { [typedKey]: string[] }, // typedKey is `kind:id`
+    systems: { [systemId]: { exportVersion, contentHash } },
+    publishedAt,
+  },
+};
+
+// fabricate.installedPublications
+InstallationRecords = {
+  [moduleId]: {
+    moduleVersion,
+    declined?,
+    entities: { components: string[], essences: string[], tools: string[] },
+    systems: { [systemId]: { status: 'pending' | 'installed' | 'failed', exportVersion, installedAt } },
+  },
+};
+```
+
+### Requirements
+
+1. Both normalizers MUST be total and MUST never throw.
+   A stored value that is not a plain object reads as no records, and a read whose setting seam throws answers no records.
+2. A module id, system id or pack key MUST match `^[A-Za-z0-9_-]+$` and MUST NOT be `__proto__` or `constructor`; any other key is dropped with its entry, and an entry that is not a plain object is dropped.
+3. Publication Record fallbacks, per field:
+   - `module.id` is always the record's key; `title` and `url` are trimmed strings, else `''`; `description` is a string kept verbatim, else `''`; `authors` keeps the trimmed, non-blank, de-duplicated strings, else `[]`; `version` is a strict `MAJOR.MINOR.PATCH` (CraftingSystem requirement 38), else `''`.
+   - `systemIds` keeps the trimmed, non-blank, de-duplicated strings in order, else `[]`.
+   - A `packs` entry that is not an object is dropped; its `label` is a trimmed string, else `''`, and its `systemIds` follow the `systemIds` rule.
+   - An `emittedItemUuids` key MUST match `kind:id` with `kind` one of `component`, `tool`, `essence`, `recipeItem` or `item`; its list keeps the trimmed, non-blank strings in order without repeats, and a key whose list ends empty is dropped.
+   - A `systems` entry is dropped unless its `exportVersion` is a valid Export Version and its `contentHash` is 64 lowercase hex characters.
+   - `publishedAt` is a non-blank string or a finite number, else `null`.
+4. Installation Record fallbacks, per field:
+   - `moduleVersion` is a strict `MAJOR.MINOR.PATCH`, else `''`; it is informational.
+   - `declined` is kept only when it is a strict `MAJOR.MINOR.PATCH`, else the key is absent.
+   - Each of `entities.components`, `entities.essences` and `entities.tools` keeps the trimmed, non-blank, de-duplicated strings, else `[]`.
+   - A `systems` entry that is not an object is dropped.
+     A `status` outside the three values, or an `exportVersion` that is not a valid Export Version, reads as `status: 'failed'`, so the system is offered again as an update; an invalid `exportVersion` reads as `''`.
+     `installedAt` is a non-blank string or a finite number, else `null`.
+5. `entities` lists the world-entity ids the module inserted, per entity type.
+   They are passed to a publication-scoped import as `installedEntityIds`, which is matched against the ids of both the `entities` and the `defaults` layers of that type's scope (`import-export/spec.md` § World-scope entity merge on import).
+6. A Publication Record entry MUST be written only after the ZIP bytes are handed to the download seam.
+7. Both settings are world scope, so only a GM may write them (`player-world-write-guardrail`).
 
 ## Behavioural Ownership
 

@@ -33,6 +33,8 @@ const harness = createMountedComponentHarness({
   compiledModules: [
     ...SELECT_COMPILED_MODULES,
     ...RESULT_ROW_COMPILED_MODULES,
+    // The choice group's ingredient side draws an All-of Alternative as a `<Well>`.
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/components/SortableList.svelte',
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',

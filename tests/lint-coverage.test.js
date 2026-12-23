@@ -194,7 +194,7 @@ test('tests/helpers/ still holds no suite, which seventeen files reason from', (
 test('the lint job runs both gates against a base, and no debt job is left', () => {
   const workflow = readFileSync(path.join(REPOSITORY_ROOT, '.github/workflows/ci.yml'), 'utf8');
   const start = workflow.indexOf('\n  lint:\n');
-  const end = workflow.indexOf('\n  validate-bindings:');
+  const end = workflow.indexOf('\n  lint-commits:');
   assert.ok(start !== -1 && end > start, 'could not locate the lint job in ci.yml');
   const job = workflow.slice(start, end);
   for (const gate of ['lint', 'lint:svelte', 'lint:css', 'format:check']) {
@@ -235,12 +235,18 @@ test('the npm scripts cover the repository, and are short enough to read', () =>
       'single `*` and the nested suites stop running silently.'
   );
   assert.equal(scripts['lint:all'], undefined, '`lint:all` was `eslint .`, which `lint` covers.');
-  // CI's shards run `test:shard`. It must be `test` and nothing else, or a flag added to one script
-  // runs locally and silently not in CI; and node honours `--test-shard` only BEFORE the glob.
+  // CI's shards run `test:shard`. It must be `test` plus only the shard and the CI reporters, or a
+  // flag added to one script runs locally and silently not in CI; node honours them only BEFORE the
+  // glob. The reporters change output, not which tests run or how.
+  const shardFlags = [
+    '--test-shard=$UNIT_TEST_SHARD',
+    '--test-reporter=tap --test-reporter-destination=stdout',
+    '--test-reporter=./scripts/lib/testFileTimings.mjs --test-reporter-destination=stderr',
+  ].join(' ');
   assert.equal(
     scripts['test:shard'],
-    scripts.test.replace(' "tests/', ' --test-shard=$UNIT_TEST_SHARD "tests/'),
-    '`test:shard` must be the `test` script with `--test-shard` inserted before its glob'
+    scripts.test.replace(' "tests/', ` ${shardFlags} "tests/`),
+    '`test:shard` must be the `test` script with the shard and reporter flags before its glob'
   );
   assert.notEqual(scripts['test:shard'], scripts.test, 'the shard flag was not inserted');
 });

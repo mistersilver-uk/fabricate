@@ -1,0 +1,9 @@
+player-crafting-all-of-met
+player-crafting-all-of-met-narrow
+player-crafting-all-of-short
+player-crafting-all-of-narrow
+player-crafting-results-choice-group-all-of
+player-crafting-all-of-claimed
+player-crafting-all-of-none
+player-crafting-band-coin-claimed-above
+player-crafting-band-coin-claimed-above-narrow

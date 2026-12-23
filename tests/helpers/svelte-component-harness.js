@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): every mount's module roster lives in this one file, so the any-one-of Tool chip, the Workpiece select and its popover join them; most of the rise is prettier formatting the base's unformatted source
+// ratchet-exempt(file-size): every mount's module roster lives in this one file, so the localized duration formatter the crafting header imports joins it
 // Shared harness for mounted Svelte component tests.
 import {
   existsSync,
@@ -12,13 +12,17 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compile, compileModule } from 'svelte/compiler';
 import { createClassComponent } from 'svelte/legacy';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from './svelte-dom.js';
 import { rewriteClientImports } from './rewriteClientImports.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
-import { IMPLIED_MODULES } from './impliedComponentModules.js';
+import {
+  APP_LOCALIZER_MODULE,
+  CONTEXT_LOCALIZED_COMPONENTS,
+  IMPLIED_MODULES,
+} from './impliedComponentModules.js';
+import { sharedSvelteCompileCache } from './svelteCompileCache.js';
 
 const STATIC_IMPORT_PATTERN =
   /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
@@ -176,9 +180,14 @@ export function installComponentTestGlobals({ i18n } = {}) {
 
 /**
  * Build the compile/write helpers bound to a repo root and a (lazily read) temp dir. `getTempRoot`
- * is a thunk so callers can declare the temp dir up front and assign it inside `before()`.
+ * is a thunk so callers can declare the temp dir up front and assign it inside `before()`. Compiles
+ * go through `cache`; the import rewrite runs on every write, so it is never cached.
  */
-export function createSvelteCompiler(repoRoot, getTempRoot) {
+export function createSvelteCompiler(
+  repoRoot,
+  getTempRoot,
+  { cache = sharedSvelteCompileCache() } = {}
+) {
   function writeCompiledSvelte(sourcePath) {
     // A suite compiling a component gets the modules it implies beside it.
     for (const implied of impliedModules([sourcePath], [], () => true)) {
@@ -187,7 +196,7 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
       else writeCompiledSvelte(implied);
     }
     const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-    const compiled = compile(source, {
+    const compiled = cache.compile('compile', sourcePath, source, {
       filename: sourcePath,
       generate: 'client',
       dev: true,
@@ -195,7 +204,7 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
     });
     const destination = join(getTempRoot(), `${sourcePath}.js`);
     mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, rewriteClientImports(compiled.js.code));
+    writeFileSync(destination, rewriteClientImports(compiled.js));
   }
 
   function writeRawModule(modulePath) {
@@ -208,10 +217,14 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
   // tree as the mounted component, so a real store instance shares its Svelte signal runtime.
   function writeCompiledModule(modulePath) {
     const source = readFileSync(resolve(repoRoot, modulePath), 'utf8');
-    const compiled = compileModule(source, { filename: modulePath, generate: 'client', dev: true });
+    const compiled = cache.compile('compileModule', modulePath, source, {
+      filename: modulePath,
+      generate: 'client',
+      dev: true,
+    });
     const destination = join(getTempRoot(), `${modulePath}.js`);
     mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, rewriteClientImports(compiled.js.code));
+    writeFileSync(destination, rewriteClientImports(compiled.js));
   }
 
   return { writeCompiledSvelte, writeRawModule, writeCompiledModule };
@@ -292,11 +305,14 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultRows.js',
+  // The recipe card reads a hidden result's body through the disclosure rows.
+  'src/ui/svelte/apps/manager/recipe/disclosureRows.js',
   'src/ui/presenters/recipeCurrency.js',
   'src/systems/characterModifierPrerequisiteCopy.js',
   'src/systems/characterPrerequisites.js',
   'src/utils/scalars.js',
   'src/models/Result.js',
+  'src/models/disclosure.js',
   'src/utils/choiceGroupShape.js',
   'src/models/reconstructibleDefaults.js',
   'src/utils/rollFormulaRollability.js',
@@ -304,6 +320,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   // essence offer (read by its ingredient form) it imports.
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/model/essenceValidation.js',
+  'src/ui/presenters/ingredientOffer.js',
   // ... and normalises an essence option's icon through the shared normaliser and its catalogue.
   'src/ui/svelte/util/essenceIcons.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
@@ -345,16 +362,20 @@ export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
 export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/announceAfterFocus.js',
   'src/ui/svelte/components/resultGroupEdits.js',
+  'src/ui/svelte/components/resultAllOfActions.js',
   'src/ui/svelte/components/resultRows.js',
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/presenters/recipeCurrency.js',
-  // The essence option icon is read through the normaliser and its catalogue.
+  // The offer its callers build, and the essence option icon it reads through the normaliser.
+  'src/ui/presenters/ingredientOffer.js',
+  'src/ui/model/essenceValidation.js',
   'src/ui/svelte/util/essenceIcons.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
   'src/utils/choiceGroupShape.js',
   'src/models/Result.js',
+  'src/models/disclosure.js',
   'src/models/reconstructibleDefaults.js',
   'src/utils/rollFormulaRollability.js',
   'src/systems/characterModifierPrerequisiteCopy.js',
@@ -363,6 +384,7 @@ export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/draftId.js',
   'src/utils/randomId.js',
   'src/ui/svelte/util/pendingFocus.js',
+  'src/utils/ingredientOptionLeaves.js',
 ]);
 
 export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
@@ -579,6 +601,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/CircumstanceBanner.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
 ]);
 
 // The run detail's whole tree, shared by the suites that mount `RunDetail.svelte` itself: its
@@ -601,6 +624,7 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   'src/ui/presenters/runStageAnchor.js',
   'src/ui/svelte/apps/journal/journalRunStatus.js',
   'src/ui/svelte/apps/journal/historyPresentation.js',
+  'src/utils/ingredientOptionLeaves.js',
   // A reward row's glyph, and the award face's rows.
   'src/ui/presenters/resultKindGlyphs.js',
   'src/ui/svelte/apps/journal/runStateNotice.js',
@@ -769,6 +793,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft via this
   // formatter.
   'src/ui/svelte/util/recipeDuration.js',
+  'src/ui/svelte/util/localizedRecipeDuration.js',
   'src/systems/characterLibraries.js',
   'src/ui/presenters/CraftingListingBuilder.js',
   'src/ui/presenters/resultOutputRows.js',
@@ -859,6 +884,11 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // `craftingStore` words a refused additional-dice choice through the prompt presenter.
   ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   ...CHECK_EVIDENCE_RAW_MODULES,
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+  'src/ui/svelte/actions/scrim.js',
+  'src/ui/svelte/util/modalFocus.js',
+  'src/ui/svelte/util/itemSheetAccess.js',
 ]);
 
 // Every transitive `.svelte` module in the player Crafting tab tree (plus the shared Pagination
@@ -960,6 +990,11 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // The identity row `RecipeDetailHeader` composes.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/CraftingView.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
+  'src/ui/svelte/apps/crafting/ItemDetailsModal.svelte',
+  'src/ui/svelte/apps/crafting/DiscoveryNotices.svelte',
+  'src/ui/svelte/components/Modal.svelte',
+  'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
 ]);
 
 /**
@@ -981,7 +1016,7 @@ export function createMountedComponentHarness({
   componentPath,
   rootClass = 'fabricate-manager',
 }) {
-  const paths = [...declaredCompiledModules, componentPath];
+  const paths = [...declaredCompiledModules, ...declaredRawModules, componentPath];
   const isRaw = (module) => module.endsWith('.js') && !module.endsWith('.svelte.js');
   const rawModules = [...declaredRawModules, ...impliedModules(paths, declaredRawModules, isRaw)];
   const runeModules = [
@@ -992,6 +1027,11 @@ export function createMountedComponentHarness({
     ...declaredCompiledModules,
     ...impliedModules(paths, declaredCompiledModules, (module) => !module.endsWith('.js')),
   ];
+  // A tree holding a component that localizes through the root's context mounts with the host's
+  // localizer there, as every Fabricate root does, unless the test supplies its own.
+  const localizesFromContext = [...compiledModules, componentPath].some((module) =>
+    CONTEXT_LOCALIZED_COMPONENTS.includes(module)
+  );
   let tempRoot = null;
   let mounted = null;
   let target = null;
@@ -1051,7 +1091,23 @@ export function createMountedComponentHarness({
       // The mount target is an application root.
       target.className = rootClass;
       ownerDocument.body.appendChild(target);
-      mounted = createClassComponent({ component: Component, target, props, context });
+      const { APP_LOCALIZER } = localizesFromContext
+        ? await import(pathToFileURL(join(tempRoot, APP_LOCALIZER_MODULE)).href)
+        : {};
+      const tree = APP_LOCALIZER
+        ? new Map([
+            // As the bridge's `localize`, which every Fabricate root hands its tree.
+            [
+              APP_LOCALIZER,
+              (key, data) =>
+                data === undefined
+                  ? globalThis.game.i18n.localize(key)
+                  : globalThis.game.i18n.format(key, data),
+            ],
+            ...(context ?? []),
+          ])
+        : context;
+      mounted = createClassComponent({ component: Component, target, props, context: tree });
       flushSync();
       await tick();
       flushSync();

@@ -97,16 +97,21 @@ Each step can define:
 - A recipe/step is craftable when at least one `IngredientSet` is satisfied (OR across sets).
 - Within an `IngredientSet`, all `ingredientGroups` must be satisfied (AND across groups).
 - Within an `IngredientGroup`, any one option in `options` satisfies the group (OR within group).
-- **Order-independence (the user-facing guarantee):** an ingredient set is satisfiable iff there EXISTS an assignment of items to its AND-groups that satisfies every group (one option each, respecting per-option quantity and the shared no-double-count ledger).
+- **Order-independence (the user-facing guarantee):** an ingredient set is satisfiable iff there EXISTS an assignment of items to its AND-groups that satisfies every group (one option each, respecting per-option quantity and the shared no-double-count ledger, and, when the caller supplies a currency-spends predicate, whose currency spends the crafting actor can afford together (`data-models` §Currency-Alternative Spend clause 2)).
 The resolver finds such an assignment whenever one exists — including reassigning a dual-purpose item (one that could satisfy more than one group) away from the group that would strand another — so craftability does NOT depend on inventory or group iteration order.
 - **Items strictly beat currency (the ordering MECHANISM):** a currency option is chosen for a group only when no item/essence assignment across the set can satisfy that group; currency options (free — no ledger draw) are considered only after every item/essence branch is exhausted.
 This guarantee is **preserved** under essence-block resolution and is restated here because block resolution puts it squarely in play: moving every essence option out of its group's in-place branches into a single last-placed node moves it after the other item branches, never after currency.
 A group authored `[essence, currency]` therefore still tries the block branch before any currency option, and a block that cannot fund must backtrack into that group's currency option rather than stranding the group.
 - **Deterministic pick:** the greedy author-order assignment whenever one satisfies, otherwise the first satisfying assignment found by an item-level search under a fixed traversal: the set's non-essence groups in author order, followed by the set's essence options as a single last-placed backtrackable **essence block** (per non-essence group, non-currency options in author order then currency; per option, the greedy item subset first then alternatives).
+With a currency-spends predicate supplied, the greedy pass charges currency in two passes, each in author order: first every group with exactly one option, then every other currency spend (chosen currency options and the currency parts of a chosen All-of Alternative).
+A spend the remaining purse cannot cover is short, and its group falls through to its next ranked option.
+The search skips any choice whose spends do not fit together with those already committed.
+An All-of Alternative with no currency part is ordered as a non-currency option in its author position.
+One with a currency part is ordered with the currency options, in author order among them.
 The search is bounded by a generous node/subset safeguard; on the rare bound-hit it degrades to the greedy author-order pass (never worse than the greedy pass, never a double-count) — an implementation safeguard, not user-facing behaviour.
 The byte-for-byte equivalence with the greedy pass (zero churn) claims only sets with **no** essence group; a set carrying one resolves its essence options last by design, which is a strict relaxation and can never make a previously satisfiable set unsatisfiable.
 Resolution order is not emission order: `selectedIngredients` is still emitted one entry per non-missing group in **author-group order**, so a caller reading it back by running index (`RecipeManager._chosenOptionByGroup`) stays aligned with the authored groups even when an essence group is authored ahead of a component/tag group.
-- **Contention scoping (an implementation freedom, never an outcome change):** the resolver MAY partition a set's groups into independent **contention components** — maximal sets of groups whose candidate held stacks can overlap, with the essence block treated as one further member that contends both by membership (every group carrying a still-satisfiable essence option) and by draw (every group whose candidates include a block carrier) — resolve each component separately, and skip the search entirely for a component of one group that does not carry the block.
+- **Contention scoping (an implementation freedom, never an outcome change):** the resolver MAY partition a set's groups into independent **contention components** — maximal sets of groups whose candidate held stacks can overlap, with the essence block treated as one further member that contends both by membership (every group carrying a still-satisfiable essence option) and by draw (every group whose candidates include a block carrier), and, when a currency-spends predicate is supplied, the purse, one further member contended by every group with an option that ranks with currency — resolve each component separately, and skip the search entirely for a component of one group that does not carry the block.
 It MAY likewise skip an essence option whose requirement exceeds what the whole untouched ledger could deliver for that essence.
 Each of these MUST leave the selection byte-identical wherever the unscoped search already succeeded, for every observable field: `selectedIngredients` and its positional group alignment, `plan` order and per-stack draws, `currencySpends`, `missingGroups` have/need, and the essence allocation.
 Groups in different components cannot alter each other's available quantities, so this changes only how much of the space is walked.
@@ -122,7 +127,7 @@ Without both, the node cap bounds the search TREE while leaving the work it impl
 Any index used for this is derived per resolve pass and MUST NOT be retained across calls: nothing mints a revision token when an actor's items change, so a retained index would describe stacks a craft had already consumed.
 - A player MAY override which option a multi-option group consumes, and — for a tag option matching more than one held stack — which specific held item, via `IngredientSet.resolveIngredientSelection`'s `optionOverrides` argument (keyed by `group.id` → `{ optionIndex, heldItemId? }`).
 An override is honoured whether satisfiable or not: a satisfiable option wins; an insufficient option reports that option's have/need and blocks the craft with the missing-materials message (it is never silently redirected to a different option).
-An explicit override MAY select a currency alternative over an available item option (routing to `currencySpends` when affordable); with no override the default items-first resolution is byte-for-byte unchanged.
+An explicit override MAY select a currency alternative over an available item option (routing to `currencySpends` when the actor can afford it together with the selection's other currency spends); with no override the default items-first resolution is byte-for-byte unchanged.
 The same override threads through both the display (`RecipeManager.evaluateCraftability`) and the engine consumption (`CraftingEngine`), so the ingredient tiles always reflect the option/stack the craft consumes.
 - AND-across-ingredient-sets is not supported.
 - OR groups are always enabled and are not feature-toggled.
@@ -133,6 +138,14 @@ An essence option is resolved inside the ingredient set's single essence block r
 A multi-option group stays in place on its component/tag branches and enters the block only on the branch where its essence option is taken.
 The player steers the block through `essenceAllocation`, which selects **items** rather than options: `optionOverrides` answers "which option does this group use", while `essenceAllocation` answers "which held items fund the block, and how many units of each".
 The legacy per-set `IngredientSet.essences` map is a back-compat read for one release (the 1.17.0 migration folds each positive entry into a single-option essence group); it is threshold-only and never consumed, so it never enters an allocation.
+- An `IngredientGroup` option MAY be an **All-of Alternative** (`{ allOf: Ingredient[] }`, see `data-models` §IngredientGroup), whose parts are all spent when it is used.
+It is valid only in an ingredient set of a recipe whose `resolutionMode` is `simple`, `routedByIngredients` or `routedByCheck`.
+`alchemy`, `progressive` and `iterative` recipes refuse it.
+- An override selecting an All-of Alternative spends every part.
+An unsatisfied part blocks the craft and reports that part's have and need.
+`heldItemId` is ignored for it.
+- A component deletion removes the whole All-of Alternative.
+- A tag strip that leaves one of its tag parts with no tags also removes the whole All-of Alternative.
 - **Tools** are the reusable, potentially-breakable prerequisite primitive (replacing recipe-side catalysts).
 They are referenced by id at recipe and step level via `toolIds`.
 Named ingredient sets may additionally reference Tools when the Crafting System uses `routedByIngredients`; those same stored ids are inert for unnamed sets and every other resolution mode.
@@ -208,6 +221,7 @@ An actively counting-down stage without a player check may retain a world-time c
 Automatic execution uses the same guarded operation as manual execution and stops without spending when the stage requires material, choice, currency, essence, Tool or player-check input, or validation fails.
 Selecting materials in advance does not authorize automatic material spending; eligible no-input stages alone may complete automatically.
 The preference survives that blocker; world-time jumps cannot bypass a check or execute a stage twice.
+A client's startup catch-up MUST NOT request an automatic execution before that client can receive the authority's reply.
 - Pausing freezes remaining world time and retains choices; resuming reanchors readiness.
 Paused runs cannot advance manually or through world-time processing, but may be cancelled.
 - Pausing never refunds: the run keeps both the time it has run and the choices it has made.
@@ -1037,6 +1051,70 @@ Affected components have `salvage.enabled` set to false.
 - **Feature disable** (`features.salvage = false`): Cancels all active salvage runs.
 Salvage definitions on components are preserved but inert.
 - **Component deletion**: Cleans up any active salvage runs referencing the deleted component.
+
+## Public Crafting Hook Publication
+
+### Purpose
+
+Fabricate publishes a documented, stable Foundry hook when a crafting or salvage run ends, so other modules can react to crafting outcomes without depending on Fabricate internals.
+It complements `Public Gathering Hook Publication` in the gathering spec, which governs the gathering hooks.
+
+### Properties
+
+- `fabricate.crafting.runCompleted` fires at most once for each crafting or salvage run that ends succeeded or failed, on the one client that resolved it.
+- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+- The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` once Fabricate is ready, so a listener registered earlier names the hook by its string.
+
+### Requirements
+
+1. The hook fires at most once per run, when the run reaches its terminal `succeeded` or `failed` state.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress fire nothing.
+A run that still owes an award choice fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+An iterative run fires at its run terminal, not per attempt or rest.
+An alchemy attempt that matches no recipe is a failed craft.
+A bulk salvage fires for each item it salvages, as a salvage of its own.
+A client that stops between a run's commit and its announcement, and a command that throws after its run reached its terminal, leave that run unannounced.
+A subscriber that must count every run reconciles from the actors' run history when Fabricate is ready.
+2. The hook fires after the run's side effects are committed, so subscribers observe the final state.
+Runs that the startup world-time catch-up resolves fire before `fabricate.ready`, so a subscriber registers in its own module's `init` or `setup` hook.
+3. The payload is a frozen, cloned object with these fields.
+   - `schemaVersion`, currently `1`.
+   - `kind`, which is `craft` or `salvage`.
+   - `resolutionMode`, the crafting system's resolution mode for a craft and the salvage check mode for a salvage.
+   - `status`, which is `succeeded` or `failed`.
+   - `initiatedBy`, which is `timed` when world time ended the run and `immediate` otherwise.
+   - `userId`, the user who started the run, and `viewerId`, the user whose client published the hook.
+   - `actorId` and `actorUuid`, the crafting actor.
+   - `craftingSystemId`.
+   - `recipeId` and `recipeName`, which are `null` for a salvage and when redacted.
+   - `sourceComponentId` and `sourceItemUuid`, the salvaged component and item, present on a salvage only.
+   - `outcomeId`, the outcome tier of the check that ended the run, or `null`.
+   - `secretCheck`, which is `true` when, as the hook publishes, the run's initiator is not a GM and cannot see the run's recipe, and always `false` for a salvage.
+   - `createdItems`, a list of `{ itemUuid, componentId, quantity }` for every item the run created.
+   - `runId` and `worldTime`.
+`initiatedBy` is read from the trigger the request carried, so it is informational and not an authority.
+4. The payload carries no check formulas, modifiers, dice or other check detail.
+5. A run's checks are secret when its initiator is not a GM and cannot see its recipe, the visibility rule the check evaluator rolls by, applied to the run's initiator as the hook publishes.
+That is read after the run commits, so a brew that its own craft discovers reads `false`, and the field can differ from how the check was rolled.
+Recipe visibility is judged for the initiator, with the crafting actor and the run's component source actors, when the hook publishes.
+A failed alchemy attempt and an alchemy attempt whose recipe its initiator has not discovered are redacted on every client.
+A run whose `secretCheck` is `true` is redacted on a client that is not a GM's.
+A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
+A GM client's payload keeps a secret check's recipe, outcome and created items, so a module that relays payloads to players must not forward them when `secretCheck` is `true`, and a `false` does not prove the check was public.
+6. Each path publishes on one client.
+   - A craft that runs without a lifecycle version publishes on the client that called it.
+   - A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
+   - A versioned run that world time matures publishes on the active GM's client.
+   - An immediate salvage publishes on the client that started it, and a timed salvage on the primary GM's client when world time resumes it.
+No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+Two tabs of one GM user share that identity, and only the tab that executes the command publishes.
+7. The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
+The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.
+8. Publication never throws into the crafting or salvage flow.
+Payload construction and emission are guarded beyond Foundry's own listener guard, so a synchronous subscriber error is logged and does not change the run or the result returned to the caller.
+A rejection from an `async` listener is caught by neither guard, so an async subscriber handles its own errors.
+9. The hook name and payload shape are a public, backwards-compatible contract within a major version, and `schemaVersion` signals future change.
 
 ## UI Rendering for Multi-Step Recipes
 

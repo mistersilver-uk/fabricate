@@ -105,6 +105,11 @@ Filtered-empty copy MUST say No matching active runs or No matching finished run
 The current-stage order MUST be identity/actions and applicable notices, progress/navigation, stage purpose/name, Produces above Consumes, current TIME/CHECK summaries, This run, and guidance.
 An ingredient-route comparison MUST use visible RadioCardGroup choices showing each route's output through dense ListRow and its shortage or unresolved-selection consequence, including alternatives not selected.
 A route label MUST be human-readable: an unnamed authored set takes its ordinal position, never its raw id.
+A choice group of two or more component, currency or All-of options draws as a Choose one band (`design-system` §Choose one band).
+The unstarted, editable stage draws a Choose one band that writes the option override; a stage that is not editable draws it locked, a started stage shows its receipt in its place, and browsed stages draw it inert.
+A band's currency part reads the actor's balance in its unit against the currency claimed above it, as the crafting window does, so both surfaces show the same count.
+When no balance is readable, it counts the part as its whole need, and reads it used above when the purse cannot pay it beside the currency above it.
+An override naming a removed option keeps the fallback frame chosen and short until it is replaced.
 A supplied material MUST NOT be painted short solely because another requirement blocks the whole plan; execution and candidate feasibility still respect the canonical shared-stock ledger.
 Known physical shortage MUST disable execution — including the begin control at an unstarted stage's own start boundary — while keeping permitted selection repair available.
 Automatic blockers MUST spend nothing and retain the completion preference.
@@ -123,6 +128,7 @@ A route nobody has chosen yet MUST be asked for rather than reported as a select
 Past/future browsing MUST retain progress/navigation but omit separate TIME/CHECK summaries and current countdowns.
 The browsed stage MUST pair its own inert Consumed/Produced or Will consume/Will produce evidence, including route or outcome-ladder output within that pairing, followed by This run and looking-back/ahead guidance.
 Future input previews MUST enumerate every entitled authored requirement kind, option and route without selecting, consuming or persisting intent.
+A future input preview MUST present an All-of option as one row named by its parts joined through the shared label, with the layer glyph and no quantity of its own.
 Future output copy MUST identify a future-stage preview rather than the current stage.
 Past stages use recorded checks and routes; future choices open only when the stage becomes current.
 
@@ -280,6 +286,7 @@ It is polite and never blocking, and it keeps one instance from saving through t
 Ordinary history MUST NOT show active progress, StageNav, editable materials, primary/pause/cancel/preference controls, countdowns, the TIME/CHECK pair, expanded Run record, or a titled What to expect card, except an award pending composition's confirm.
 Typed recorded evidence, never localized mode text or subsequently edited configuration, selects the history branch.
 Checked successful single-stage history MUST show Final check once, recorded materials/choices, actual Crafted, This run and closed guidance.
+A recorded All-of choice MUST read as one requirement named by its parts joined through the shared label, with no quantity of its own and no held-item pick.
 Confirmed no-check history uses Resolution instead; missing check evidence is Not recorded, never proof of No check.
 A failed checked single-stage verdict owns its actual roll without a duplicate summary; failed no-check history may retain Resolution after its verdict.
 Salvage results use Recovered and gathering results use Brought back instead of Crafted.
@@ -356,6 +363,10 @@ Until the choice is settled the run is counted by the badge and listed under Act
 The face's confirm is the one primary allowed on that run, and the run is not dismissible.
 A later stage cannot begin until the choice is settled, and the pick is one `chooseAward` command, settled once.
 The owner of the crafting actor or a GM may settle it, and anyone else sees read-only tiles with no confirm.
+An All-of Alternative is one tile under the All-of glyph, named by its rows' joined names, its pip the number of rewards it awards.
+Its title and accessible name join each row's name with its amount, and once claimed the notice lists each row with its amount.
+An unclaimable All-of Alternative's tile is disabled, and its reading names the row that blocks it.
+A tile for a veiled result is offered by its own stand-in, so the player may choose blind, as the GM authored it, and once claimed the notice names the item the pick awarded.
 A viewer not entitled to the run's evidence sees no tiles, and the notice tells them the GM can choose the reward; the notice and attention ask only a viewer who can pick to choose.
 One settle runs at a time: while one is in flight another is refused and changes nothing.
 A settle interrupted before it applied anything is discarded when the GM reconciles it or Fabricate reloads, so the choice can be made again; one interrupted after it applied anything reads as recovery, which the run may then be dismissed from.
@@ -480,6 +491,11 @@ A stage that owes a route or option pick also says so in an info notice.
 A redacted run's begin prompt and reasons are worded for a viewer who sees no route, material or tool.
 A refused command on a redacted run is reported by its localized reason, never by the engine's sentence, which can name a hidden tool or ingredient.
 A redacted run shows no resolution-mode label, and an unstarted stage's required time reads as hidden rather than none.
+- **A veiled result reads its stand-in, by the run's crafting actor.**
+  A result hidden until crafted (`recipe-visibility/spec.md` § Results hidden until crafted) that the run's crafting actor has not made through the run's recipe reads as its stand-in name and the question glyph, with no image, in the run's future yields, routes, tiers and progressive preview.
+  The Journal reads the crafting actor's discoveries for every viewer, not the viewer's own, and a GM viewer reads the real result.
+  What a run owns, its future yields and an owed pick, reads `hidden` from the terms the run started under, so a pick owed under a hidden term stays masked after the GM shows the live result.
+  One yield presentation, `describeYield`, reads every authored result, so a veiled one carries its stand-in alone.
 - Because a redacted model carries no `recipeId`, `Fabricate#advanceCraftingRun` resolves the recipe from the PERSISTED RUN rather than from its caller.
 The client-supplied `recipeId` is ignored; trusting it also allowed advancing one run while naming another run's recipe.
 - The initial versioned secret-check prompt MUST remain generic, omitting protected subject names, artwork, formula, DC and modifier details before any reply leaves the GM.

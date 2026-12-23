@@ -31,7 +31,9 @@ export class InteractionPromptApp {
   static _instance = null;
   static _behaviorRef = null;
 
-  static show({ behaviorRef, name = '', promptText = null, onInteract = null } = {}) {
+  // `label`, an Interactable Kind's action, replaces "Interact" and names the toast; the caller
+  // passes no name or prompt text with it, so the label is shown once.
+  static show({ behaviorRef, name = '', promptText = null, label = '', onInteract = null } = {}) {
     InteractionPromptApp._removeInstance();
 
     const doc = globalThis.document;
@@ -43,6 +45,7 @@ export class InteractionPromptApp {
     toast.className = 'fabricate fabricate-interaction-prompt';
     toast.setAttribute('role', 'dialog');
     toast.setAttribute('aria-live', 'polite');
+    if (label) toast.setAttribute('aria-label', label);
     // The anchor is a per-client setting so a player can move the toast away from a conflicting
     // widget; an unreadable setting falls back to the default.
     toast.style.cssText = [
@@ -79,10 +82,12 @@ export class InteractionPromptApp {
     const actionBtn = doc.createElement('button');
     actionBtn.type = 'button';
     actionBtn.className = 'fabricate-interaction-prompt__action';
-    const actionLabel = localizeLabel('FABRICATE.Canvas.Interactable.Prompt.Interact', 'Interact');
-    actionBtn.innerHTML = `<i class="fas fa-hand-pointer"></i><span></span>`;
-    const actionSpan = actionBtn.querySelector('span');
-    if (actionSpan) actionSpan.textContent = actionLabel;
+    const actionIcon = doc.createElement('i');
+    actionIcon.className = 'fas fa-hand-pointer';
+    const actionSpan = doc.createElement('span');
+    actionSpan.textContent =
+      label || localizeLabel('FABRICATE.Canvas.Interactable.Prompt.Interact', 'Interact');
+    actionBtn.append(actionIcon, actionSpan);
     actionBtn.addEventListener('click', () => {
       try { fn?.(); } finally { InteractionPromptApp._removeInstance(); }
     });
@@ -100,6 +105,11 @@ export class InteractionPromptApp {
     InteractionPromptApp._instance = toast;
     InteractionPromptApp._behaviorRef = behaviorRef ?? null;
     return toast;
+  }
+
+  /** The behaviour ref the live toast shows, or null. */
+  static showingRef() {
+    return InteractionPromptApp._behaviorRef;
   }
 
   static dismiss(behaviorRef) {

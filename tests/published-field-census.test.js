@@ -99,7 +99,7 @@ const FIELD_SLOT_CHROME = Object.freeze([
   'styles/fabricate-manager-recipe-editor.css: .fabricate-field.fabricate-field small',
 ]);
 
-/** The nineteen rules the six form keys' classes draw on a control in the slot. */
+/** The twenty rules the six form keys' classes draw on a control, or a glyph, in the slot. */
 const NUMBER = ".fabricate-field.fabricate-field.is-type-number input[type='number']";
 const FIELD_FORM_CHROME = Object.freeze([
   ...FORM_CLASSES.size.map(
@@ -122,6 +122,8 @@ const FIELD_FORM_CHROME = Object.freeze([
   // The read-only face needs the control's own `readonly` as well as the key.
   `${LIBRARY}: .fabricate-field.fabricate-field.is-readonly input${TEXT_LIKE_EXCLUSION}[readonly]`,
   `${LIBRARY}: .fabricate-field.fabricate-field.is-readonly textarea[readonly]`,
+  // A glyph the companion draws in a read-only field takes the quiet ink.
+  `${LIBRARY}: .fabricate-field.fabricate-field.is-readonly i`,
 ]);
 
 const writtenOf = (census) =>
@@ -131,18 +133,18 @@ const ringOf = (rows, written) =>
   rows.filter((row) => row.written === written).map(({ rule }) => declarationsOf(rule));
 
 describe('the module sheet and every component style against the published Field', () => {
-  // The 67: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
+  // The 68: the two family rules, the nineteen slot-chrome rules and the twenty form rules;
   // fourteen caller rules under a pinned ancestor, three of them in components; and thirteen on a
   // class no published key writes, ten of them in components.
-  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 67 that name its root', () => {
+  it('reaches a published field through its two family rules, nineteen slot-chrome rules and twenty form rules, of 68 that name its root', () => {
     const census = shippedCensus(FIELD, 'Field');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
       [...FIELD_FAMILY_RULES, ...FIELD_SLOT_CHROME, ...FIELD_FORM_CHROME].sort(byName)
     );
-    assert.equal(census.length, 67, 'the census of every selector naming the root');
+    assert.equal(census.length, 68, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 54, 'the partials were read');
+    assert.equal(inPartials, 55, 'the partials were read');
     assert.deepEqual(
       staleAncestors(FIELD, census, publishedManagerClasses()),
       [],

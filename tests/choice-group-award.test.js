@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  awardPickRefusal,
+  AWARD_DRAW_CODES,
+  AWARD_PICK_CODES,
+  awardPickRefusalRecord,
   awardRoutedResults,
   drawRolledAwards,
   groupAwardRecord,
@@ -19,6 +21,8 @@ import {
 } from '../src/systems/choiceGroupAward.js';
 
 import { scriptedFormulaRoll } from './helpers/scriptedFormulaRoll.js';
+
+const CODES = AWARD_PICK_CODES;
 
 const member = (id, from, to, extra = {}) => ({
   id,
@@ -201,7 +205,7 @@ test('a draw without a selection formula refuses rather than awarding nothing', 
       Roll: roll.Roll,
       count: 1,
     }),
-    /needs a selection formula/
+    { name: 'TypeError', code: AWARD_DRAW_CODES.SELECTION_FORMULA_REQUIRED }
   );
 });
 
@@ -222,29 +226,55 @@ const choice = (extra = {}) => ({
 
 test('a player picks fewer than N: one or two picks settle, a third is refused', () => {
   const claimable = () => true;
-  assert.equal(awardPickRefusal(choice(), ['a'], claimable), null);
-  assert.equal(awardPickRefusal(choice(), ['a', 'b'], claimable), null);
-  assert.match(awardPickRefusal(choice(), ['a', 'b', 'c'], claimable), /Too many/);
+  assert.equal(awardPickRefusalRecord(choice(), ['a'], claimable), null);
+  assert.equal(awardPickRefusalRecord(choice(), ['a', 'b'], claimable), null);
+  assert.equal(awardPickRefusalRecord(choice(), ['a', 'b', 'c'], claimable).code, CODES.TOO_MANY);
 });
 
 test('the pick rules refuse what a settle cannot honour', () => {
   const claimable = (entry) => entry.id !== 'c';
-  const refused = (picks, extra = {}) => awardPickRefusal(choice(extra), picks, claimable);
-  assert.match(refused([]), /Pick a reward/, 'zero picks while a member is claimable');
-  assert.match(refused(['a', 'a']), /once/, 'a duplicate');
-  assert.match(refused(['z']), /names no alternative/, 'an id outside the snapshot');
-  assert.match(refused(['a', 'b'], { awardStrategy: 'anyOne' }), /Too many/, 'two under anyOne');
-  assert.match(refused(['c']), /cannot be claimed/, 'an unclaimable pick');
-  assert.match(refused(['a'], { settledAt: 5, outcome: 'awarded' }), /already settled/);
+  const refused = (picks, extra = {}) =>
+    awardPickRefusalRecord(choice(extra), picks, claimable).code;
+  assert.equal(refused([]), CODES.PICK_REQUIRED, 'zero picks while a member is claimable');
+  assert.equal(refused(['a', 'a']), CODES.DUPLICATE_PICK, 'a duplicate');
+  assert.equal(refused(['z']), CODES.UNKNOWN_PICK, 'an id outside the snapshot');
   assert.equal(
-    awardPickRefusal(choice(), [], () => false),
+    refused(['a', 'b'], { awardStrategy: 'anyOne' }),
+    CODES.TOO_MANY,
+    'two under anyOne'
+  );
+  assert.equal(refused(['c']), CODES.UNCLAIMABLE, 'an unclaimable pick');
+  assert.equal(refused(['a'], { settledAt: 5, outcome: 'awarded' }), CODES.ALREADY_SETTLED);
+  assert.equal(
+    awardPickRefusalRecord(choice(), [], () => false),
     null,
     'zero picks settle a choice with no claimable member'
   );
-  assert.match(
-    awardPickRefusal(choice({ count: 1 }), ['a', 'b'], claimable),
-    /Too many/,
+  assert.equal(
+    awardPickRefusalRecord(choice({ count: 1 }), ['a', 'b'], claimable).code,
+    CODES.TOO_MANY,
     'the ceiling is min(N, members)'
+  );
+});
+
+test('the draw refusal codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...AWARD_DRAW_CODES },
+    { SELECTION_FORMULA_REQUIRED: 'AWARD_DRAW_SELECTION_FORMULA_REQUIRED' }
+  );
+});
+
+test('the pick refusal codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...AWARD_PICK_CODES },
+    {
+      ALREADY_SETTLED: 'AWARD_CHOICE_ALREADY_SETTLED',
+      UNKNOWN_PICK: 'AWARD_PICK_UNKNOWN',
+      DUPLICATE_PICK: 'AWARD_PICK_DUPLICATE',
+      PICK_REQUIRED: 'AWARD_PICK_REQUIRED',
+      TOO_MANY: 'AWARD_PICK_TOO_MANY',
+      UNCLAIMABLE: 'AWARD_PICK_UNCLAIMABLE',
+    }
   );
 });
 

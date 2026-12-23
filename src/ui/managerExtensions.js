@@ -1,5 +1,10 @@
 import { MANAGER_HOOKS } from '../config/hooks.js';
-import { createExtensionRegistry, requireNonEmptyString } from './extensionRegistry.js';
+import {
+  createExtensionRegistry,
+  normalizeTabBadge,
+  refuseUnknownKeys,
+  requireNonEmptyString,
+} from './extensionRegistry.js';
 import { createNavTabBadgeStore } from './navTabBadgeStore.js';
 
 // The Manager's companion seam: the World navigation provider contract, its route chrome and
@@ -14,8 +19,6 @@ export const WORLD_DOWNTIME_SURFACE_ID = 'downtime';
 const REQUIRED_TAB_FIELDS = Object.freeze(['label', 'accessibleName', 'tooltip', 'icon']);
 // Route chrome. Every one is optional; Core keeps its own string when a tab omits it.
 const OPTIONAL_TAB_FIELDS = Object.freeze(['title', 'subtitle', 'breadcrumb', 'actionsLabel']);
-// Both required when a badge is present; nothing else is, so a `tone` fails at the call site.
-const TAB_BADGE_FIELDS = Object.freeze(['count', 'accessibleName']);
 // DERIVED rather than restated: a mirror would agree today and refuse the next optional field
 // added above, blaming the companion for Core's omission.
 const TAB_FIELDS = Object.freeze([
@@ -51,12 +54,18 @@ const NAV_TAB_BADGE = 'Fabricate World navigation tab badge';
 // The first four are exactly `OPTIONAL_TAB_FIELDS`, so a companion learns one vocabulary. `icon`
 // and `image` have no registration counterpart: artwork is how a drill-down says it is
 // one, and a tab that declared it could never turn it off.
-const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([
-  ...OPTIONAL_TAB_FIELDS,
-  'icon',
-  'image',
+const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([...OPTIONAL_TAB_FIELDS, 'icon', 'image']);
+const ROUTE_CHROME_FIELDS = Object.freeze([
+  ...ROUTE_CHROME_TEXT_FIELDS,
+  'status',
+  'statuses',
+  'actions',
+  'breadcrumbs',
 ]);
-const ROUTE_CHROME_FIELDS = Object.freeze([...ROUTE_CHROME_TEXT_FIELDS, 'status', 'actions']);
+// A runtime trail has no registration counterpart: its crumbs carry closures, and they name the
+// screens a drill-down was reached through, which only the live mount knows.
+const ROUTE_CHROME_CRUMB_FIELDS = Object.freeze(['label', 'onSelect']);
+export const ROUTE_CHROME_MAX_CRUMBS = 5;
 const ROUTE_CHROME_STATUS_FIELDS = Object.freeze(['label', 'tone', 'tooltip']);
 // A SUBSET of the tones `Chip` paints, and the subset is the point: a tone Core does not name is
 // refused with a message rather than dropped silently by the primitive.
@@ -96,7 +105,7 @@ const DEFAULT_STATUS_TONE = 'warning';
  *   update and changes nothing; returns `false`, harmlessly, once the mount is no longer live.
  * @property {(handler: () => void) => (() => void)} onRouteReselect Handle the GM activating the
  *   rail sub-item of the tab already on screen. Returns an idempotent unsubscribe.
- * @property {(handler: (event: {reason: 'tab'|'route'|'close'}) => (boolean|Promise<boolean>)) => (() => void)}
+ * @property {(handler: (event: {reason: 'tab'|'route'|'close'|'crumb'}) => (boolean|Promise<boolean>)) => (() => void)}
  *   onBeforeNavigate Veto the navigations that would END this mount. `false` keeps the GM where
  *   they are; ANY other return allows. It refuses to treat a THROW as a veto (a companion defect
  *   must never trap a GM in a Manager they cannot close), refuses to run on a FORCED close, and
@@ -121,7 +130,9 @@ function validateActionTarget(action, label) {
   const hasHref = action.href !== undefined;
   const hasSelect = action.onSelect !== undefined;
   if (hasHref === hasSelect) {
-    throw new TypeError(`${label} action "${action.id}" must declare exactly one of href, onSelect`);
+    throw new TypeError(
+      `${label} action "${action.id}" must declare exactly one of href, onSelect`
+    );
   }
   if (hasSelect && typeof action.onSelect !== 'function') {
     throw new TypeError(`${label} action "${action.id}" onSelect must be a function`);
@@ -189,35 +200,70 @@ export function managerHeaderActionClass(action) {
   return modifier ? `${HEADER_ACTION_BASE_CLASSES} ${modifier}` : HEADER_ACTION_BASE_CLASSES;
 }
 
-// Applied to both sides of the seam — provider tab, badge and runtime chrome alike —
-// because a mistyped `subtile` otherwise produces no error, no warning and no visible effect. Only
-// when differs: a tab at registration, a chrome update on the drill-down click that sends it.
-function refuseUnknownKeys(value, allowed, label) {
-  for (const key of Object.keys(value)) {
-    if (allowed.includes(key)) continue;
-    throw new TypeError(`${label} does not accept "${key}"`);
-  }
-}
-
-function normalizeStatus(status) {
+function normalizeStatus(status, label = `${ROUTE_CHROME} status`) {
   if (!status || typeof status !== 'object' || Array.isArray(status)) {
-    throw new TypeError(`${ROUTE_CHROME} status must be an object`);
+    throw new TypeError(`${label} must be an object`);
   }
-  refuseUnknownKeys(status, ROUTE_CHROME_STATUS_FIELDS, `${ROUTE_CHROME} status`);
-  requireNonEmptyString(status.label, `${ROUTE_CHROME} status requires a non-empty label`);
+  refuseUnknownKeys(status, ROUTE_CHROME_STATUS_FIELDS, label);
+  requireNonEmptyString(status.label, `${label} requires a non-empty label`);
   if (status.tooltip !== undefined) {
-    requireNonEmptyString(status.tooltip, `${ROUTE_CHROME} status requires a non-empty tooltip`);
+    requireNonEmptyString(status.tooltip, `${label} requires a non-empty tooltip`);
   }
   if (status.tone !== undefined && !ROUTE_CHROME_STATUS_TONES.includes(status.tone)) {
-    throw new TypeError(
-      `${ROUTE_CHROME} status tone must be one of ${ROUTE_CHROME_STATUS_TONES.join(', ')}`
-    );
+    throw new TypeError(`${label} tone must be one of ${ROUTE_CHROME_STATUS_TONES.join(', ')}`);
   }
   return Object.freeze({
     label: status.label,
     tone: status.tone ?? DEFAULT_STATUS_TONE,
     tooltip: status.tooltip,
   });
+}
+
+function normalizeStatuses(statuses) {
+  if (!Array.isArray(statuses)) throw new TypeError(`${ROUTE_CHROME} statuses must be an array`);
+  return Object.freeze(
+    statuses.map((entry, index) => normalizeStatus(entry, `${ROUTE_CHROME} statuses[${index}]`))
+  );
+}
+
+// The chips a header draws, in order: `status` first, then each `statuses` entry.
+export function routeChromeStatuses(chrome) {
+  if (!chrome) return [];
+  return [...(chrome.status ? [chrome.status] : []), ...(chrome.statuses ?? [])];
+}
+
+function normalizeCrumb(crumb, index, count) {
+  const label = `${ROUTE_CHROME} breadcrumbs[${index}]`;
+  if (!crumb || typeof crumb !== 'object' || Array.isArray(crumb)) {
+    throw new TypeError(`${label} must be an object`);
+  }
+  refuseUnknownKeys(crumb, ROUTE_CHROME_CRUMB_FIELDS, label);
+  requireNonEmptyString(crumb.label, `${label} requires a non-empty label`);
+  if (crumb.onSelect === undefined) return Object.freeze({ label: crumb.label });
+  if (typeof crumb.onSelect !== 'function') {
+    throw new TypeError(`${label} onSelect must be a function`);
+  }
+  // The last crumb names the screen on show, so an action on it would navigate nowhere.
+  if (index === count - 1) {
+    throw new TypeError(`${label} is the current page and takes no onSelect`);
+  }
+  return Object.freeze({ label: crumb.label, onSelect: crumb.onSelect });
+}
+
+// Copied and frozen, so the trail Core renders cannot be spliced after it was validated. A trail
+// states every crumb below the route, the tab's included, so a `breadcrumb` leaf beside it is refused.
+function normalizeCrumbs(crumbs, leaf) {
+  if (leaf !== undefined) {
+    throw new TypeError(
+      `${ROUTE_CHROME} declares both breadcrumb and breadcrumbs, which are exclusive`
+    );
+  }
+  if (!Array.isArray(crumbs) || crumbs.length === 0 || crumbs.length > ROUTE_CHROME_MAX_CRUMBS) {
+    throw new TypeError(
+      `${ROUTE_CHROME} breadcrumbs must be an array of 1 to ${ROUTE_CHROME_MAX_CRUMBS} crumbs`
+    );
+  }
+  return Object.freeze(crumbs.map((crumb, index) => normalizeCrumb(crumb, index, crumbs.length)));
 }
 
 // Exported because the runtime channel owns no contract of its own: the shape a companion may
@@ -241,6 +287,14 @@ export function normalizeRouteChrome(chrome) {
     throw new TypeError(`${ROUTE_CHROME} declares both icon and image, which are exclusive`);
   }
   if (chrome.status !== undefined) normalized.status = normalizeStatus(chrome.status);
+  // An empty list states no chips, so it is dropped and `{ statuses: [] }` is the same as `{}`.
+  if (chrome.statuses !== undefined) {
+    const statuses = normalizeStatuses(chrome.statuses);
+    if (statuses.length > 0) normalized.statuses = statuses;
+  }
+  if (chrome.breadcrumbs !== undefined) {
+    normalized.breadcrumbs = normalizeCrumbs(chrome.breadcrumbs, normalized.breadcrumb);
+  }
   if (chrome.actions !== undefined) {
     validateActions(chrome.actions, ROUTE_CHROME);
     // Copied and frozen: Core must not render from an array a companion can still splice. The
@@ -255,19 +309,7 @@ export function normalizeRouteChrome(chrome) {
 // Exported beside `normalizeRouteChrome` for the same reason, and validated before anything is
 // stored, so a refused badge leaves the rail as it was.
 export function normalizeNavTabBadge(badge, label = NAV_TAB_BADGE) {
-  // `null` and `undefined` both mean "no badge"; on the runtime channel that is how one is CLEARED.
-  if (badge === null || badge === undefined) return null;
-  if (typeof badge !== 'object' || Array.isArray(badge)) {
-    throw new TypeError(`${label} must be an object, or null to clear it`);
-  }
-  refuseUnknownKeys(badge, TAB_BADGE_FIELDS, label);
-  // One guard for every wrong count: absent, negative, fractional, a string, `NaN`, `Infinity`, and
-  // beyond `Number.MAX_SAFE_INTEGER`, where a numeral stops being the number it was written as.
-  if (!Number.isSafeInteger(badge.count) || badge.count < 0) {
-    throw new TypeError(`${label} requires a non-negative integer count`);
-  }
-  requireNonEmptyString(badge.accessibleName, `${label} requires a non-empty accessibleName`);
-  return Object.freeze({ count: badge.count, accessibleName: badge.accessibleName });
+  return normalizeTabBadge(badge, label);
 }
 
 function validateTab(tab, index, seenIds) {

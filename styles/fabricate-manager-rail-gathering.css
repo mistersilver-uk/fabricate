@@ -414,6 +414,20 @@
 }
 
 /* The same chip, muted — the rail's Downtime marker once a companion holds the surface. */
+.fabricate-nav .manager-nav-premium .manager-nav-premium-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fabricate-nav .manager-nav-premium:has(.manager-nav-premium-text) {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
 .fabricate-nav .manager-nav-premium.is-installed {
   color: var(--fab-accent);
   background: var(--fab-accent-soft);
@@ -486,6 +500,33 @@
   padding: 0;
 }
 
+/* A flush card's content runs to its edges, so its head keeps the card's inset, and a flush card with a body draws its parts edge to edge with no gap between them. */
+.fabricate-card.fabricate-card.is-flush:has(> .fab-card-body) {
+  gap: 0;
+}
+
+.fabricate-card.is-flush > .fab-card-head {
+  padding: var(--fab-space-4) var(--fab-space-4) var(--fab-space-2);
+}
+
+/* With no padding to hold it, a flush card's scrolling body draws its ring inside its own edge. */
+.fabricate-card.is-flush > .fab-card-body[tabindex] {
+  outline-offset: -2px;
+}
+
+/* Its footer keeps its rule across the card and insets its own contents, except an edge pager, which draws its own rule and inset, at the divided list's row inset. */
+.fabricate-card.is-flush > .fab-card-footer {
+  padding: var(--fab-space-3) var(--fab-space-4) var(--fab-space-4);
+}
+
+.fabricate-card.is-flush > .fab-card-footer:has(.fabricate-pagination.is-edge) {
+  --fab-section-inset: var(--fab-space-3);
+
+  display: block;
+  padding: 0;
+  border-top: 0;
+}
+
 /* The card's tones: one status ramp's edge on its soft fill, a status tone and not a restatement of the box. */
 .fabricate-card.fabricate-card.is-tone-warning {
   border-color: var(--fab-warning-border);
@@ -516,6 +557,58 @@
     outline: 1px solid canvastext;
     outline-offset: -4px;
   }
+}
+
+/* A filled card takes its container's height. Its body scrolls under the head and keeps the card's own column and gap, and the footer holds the bottom edge under a rule. */
+.fabricate-card.is-fill {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+}
+
+.fabricate-card > .fab-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-2);
+  min-width: 0;
+}
+
+/* A divided body draws a rule between its visible direct children: a published card's children sit in the seam's `display: contents` hosts, so the same rule reaches through up to two of them. */
+.fabricate-card > .fab-card-body.is-divided {
+  gap: 0;
+}
+
+.fabricate-card > .fab-card-body.is-divided > :not([hidden]) ~ :not([hidden]),
+.fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]),
+.fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--fab-space-3);
+  padding-top: var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+}
+
+@media (forced-colors: active) {
+  .fabricate-card > .fab-card-body.is-divided > :not([hidden]) ~ :not([hidden]),
+  .fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]),
+  .fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]) {
+    border-top-color: canvastext;
+  }
+}
+
+.fabricate-card.is-fill > .fab-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fabricate-card > .fab-card-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--fab-space-2);
+  justify-content: flex-end;
+  min-width: 0;
+  padding-top: var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
 }
 
 /* The card's head, rooted at the card: a leading element beside a serif title over a muted note, and trailing controls that wrap beneath them once the two would fall under 8rem, and wrap among themselves rather than grow past the head. */
@@ -559,7 +652,7 @@
   min-width: 0;
 }
 
-.fabricate-card .fab-card-heading > .fab-card-title {
+.fabricate-card .fab-card-heading .fab-card-title {
   margin: 0;
   padding: 0;
   border: 0;
@@ -580,6 +673,30 @@
   font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* `chips`: the chips sit beside the title on its line and wrap beneath it once the two do not fit; the title keeps its natural width, capped at the row, so the chips never shorten it. */
+.fabricate-card .fab-card-heading > .fab-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip) var(--fab-space-2);
+  min-width: 0;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-title {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-chips {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* `noteInline`: the note follows the title on its line, and the head centres the trailing controls on them. */
@@ -851,7 +968,8 @@
 /* The disabled invariant. A switched-off manager button paints from this rule, whatever role it carries, and so does `Button`'s `unavailable` (`is-unavailable`, `aria-disabled` without `disabled`) — so every rule that states a role's resting paint is qualified `:not(:disabled, .is-unavailable)`, here and above, and none of them relies on standing later in the sheet than this one. */
 .fabricate-button.fabricate-button:disabled,
 .fabricate-button.fabricate-button.is-unavailable,
-.fabricate-icon-button.fabricate-icon-button:disabled {
+.fabricate-icon-button.fabricate-icon-button:disabled,
+.fabricate-icon-button.fabricate-icon-button.is-unavailable {
   border-color: var(--fab-overlay-light-12);
   color: var(--fab-text-muted);
   background: var(--fab-overlay-light-04);
@@ -889,13 +1007,13 @@
   background: var(--fab-success);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled) {
+.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable) {
   border-color: var(--fab-success-border);
   color: var(--fab-success-text);
 }
 
 .fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable),
-.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled) {
+.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable) {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
 }
@@ -921,7 +1039,7 @@
 }
 
 .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover,
-.fabricate-icon-button.fabricate-icon-button:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-border-strong);
   background: var(--fab-surface-raised);
 }
@@ -932,14 +1050,35 @@
   background: var(--fab-success-strong);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-success-border);
   color: var(--fab-success-text);
   background: var(--fab-success-soft);
 }
 
+/* The lit face of an icon button that states a setting: the selected ground behind an accent edge, held under the pointer. */
+.fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-accent);
+  color: var(--fab-text);
+  background: var(--fab-surface-active);
+}
+
+/* Forced colours: the lit icon button takes the pressed Button's face below, Highlight behind HighlightText, opting out of the repaint so lit and unlit stay distinct; the opt-out reaches the keyboard ring, so the ring is named CanvasText. */
+@media (forced-colors: active) {
+  .fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:not(:disabled, .is-unavailable) {
+    forced-color-adjust: none;
+    border-color: highlight;
+    color: highlighttext;
+    background: highlight;
+  }
+
+  .fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:focus-visible {
+    outline-color: canvastext;
+  }
+}
+
 .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover,
-.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
   background: var(--fab-danger-soft);
@@ -1084,6 +1223,18 @@
   min-height: 26px;
   padding: 0;
   flex: 0 0 26px;
+  border-radius: 7px;
+}
+
+/* A table row's action, the dense touch-reachable rung beside `Button`'s `'28'`. */
+.fabricate-icon-button.fabricate-icon-button.is-size-28 {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex: 0 0 28px;
   border-radius: 7px;
 }
 
@@ -1889,8 +2040,8 @@
 .fabricate-manager .manager-recipe-chip-clear::before,
 .fabricate-manager .manager-component-chip-clear::before,
 .fabricate-manager .manager-scope-collapse::before,
-.fabricate-manager .manager-recipe-option-clear::before,
-.fabricate-manager .manager-recipe-option-remove::before,
+.fabricate-picker-row .manager-recipe-option-clear::before,
+.fabricate-picker-row .manager-recipe-option-remove::before,
 .fabricate-pill-select .manager-availability-remove::before,
 .fabricate-manager .manager-danger-tag-remove::before,
 .fabricate-manager .manager-drop-rank-button::before,

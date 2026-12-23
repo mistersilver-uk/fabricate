@@ -11,6 +11,15 @@ import { resolveEssence } from '../src/systems/essenceScope.js';
 import { resolveTool } from '../src/systems/toolScope.js';
 import { unionScopedDefinitions } from '../src/systems/scopedDefinitionStore.js';
 
+/** The three accepted entity types, which an unknown-type refusal lists. */
+const ACCEPTED_TYPES = ['components', 'essences', 'tools'];
+
+/** A `TypeError` (no code yet) whose message carries every one of `ids`. */
+const typeErrorNaming =
+  (...ids) =>
+  (error) =>
+    error instanceof TypeError && ids.every((id) => error.message.includes(id));
+
 /** One world corpus in which a world entity and an in-system record share an id. */
 function collidingCorpus(entity, membership) {
   return {
@@ -117,22 +126,17 @@ describe('an unrecognised entityType is REFUSED, never defaulted', () => {
     });
 
   it('throws when the entityType is OMITTED', () => {
-    assert.throws(() => call(undefined), {
-      name: 'TypeError',
-      message:
-        'unionScopedDefinitions: unknown entityType undefined; expected one of components, essences, tools',
-    });
+    assert.throws(() => call(undefined), typeErrorNaming('undefined', ...ACCEPTED_TYPES));
   });
 
   it('throws when the entityType is MISSPELLED', () => {
-    assert.throws(() => call('widgets'), {
-      name: 'TypeError',
-      message:
-        'unionScopedDefinitions: unknown entityType "widgets"; expected one of components, essences, tools',
-    });
+    assert.throws(() => call('widgets'), typeErrorNaming('"widgets"', ...ACCEPTED_TYPES));
     // The message names the accepted set, because the failure it exists to catch is a typo and the
     // fix is always one of three literals.
-    assert.throws(() => call('essenceDefinitions'), /expected one of components, essences, tools/);
+    assert.throws(
+      () => call('essenceDefinitions'),
+      typeErrorNaming('"essenceDefinitions"', ...ACCEPTED_TYPES)
+    );
   });
 
   it('accepts each of the three, and DELETES against the right list for each', () => {
@@ -194,13 +198,7 @@ describe('a DECLARED section with no writer is REFUSED, on the same rule', () =>
           resolve: declaringAnExtraSection,
           entityType: 'tools',
         }),
-      {
-        name: 'TypeError',
-        message:
-          'unionScopedDefinitions: entityType "tools" declares section(s) "sharpeningKit" that ' +
-          'INHERITED_SECTION_WRITERS does not write; an inheriting system would silently answer ' +
-          'them from the in-system record',
-      }
+      typeErrorNaming('"tools"', '"sharpeningKit"', 'INHERITED_SECTION_WRITERS')
     );
   });
 

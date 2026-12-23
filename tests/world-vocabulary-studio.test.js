@@ -12,6 +12,8 @@ import {
   worldPanelProps,
 } from '../src/ui/svelte/apps/manager/scoped/worldVocabularyStudio.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const panelFor = (kind) => WORLD_VOCABULARY_PANELS.find((panel) => panel.kind === kind);
 /** A localizer that answers the KEY, so an assertion names the key the code asked for. */
 const echo = (key) => key;
@@ -89,8 +91,11 @@ test('the add-form hint answers all four of its branches', () => {
   // AND THE VALUE IS SUBSTITUTED INTO IT, proved with a localizer that returns a template rather
   // than the key: `echo` above carries no `{name}`, so it could not tell a filled hint from an
   // unfilled one.
-  const named = describeVocabularyInput(panel, rows, () => 'Ready to add "{name}".')('  Alloy  ');
-  assert.equal(named.message, 'Ready to add "Alloy".');
+  const key = panelKey(panel, 'ReadyFeedback');
+  const slotted = createKeyedI18n({ fillSlots: true });
+  const localize = (asked) => slotted.localize(asked);
+  const named = describeVocabularyInput(panel, rows, localize)('  Alloy  ');
+  assert.equal(named.message, rendered(key, { name: 'Alloy' }));
 
   // A TAG HAS NO RESERVED BUCKET, and the guard is per kind rather than shared.
   const tagHint = describeVocabularyInput(panelFor('componentTags'), [], echo);

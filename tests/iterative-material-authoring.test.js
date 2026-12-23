@@ -254,7 +254,7 @@ const HELD = [{ id: 'held' }];
 
 describe('the English the material screens fall back on reads as lang/en.json does', () => {
   it('PickerRow’s missing face, per kind', () => {
-    for (const kind of ['component', 'currency', 'knowledge']) {
+    for (const kind of ['component', 'currency', 'knowledge', 'standing', 'activity']) {
       for (const [key, english] of Object.values(missingFace(kind, HELD, 'gone'))) {
         assert.equal(lookup(key), english, `${key} reads differently in lang`);
       }

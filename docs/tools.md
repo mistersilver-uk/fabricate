@@ -50,7 +50,7 @@ Select the crafting system and choose **Tool Rules**.
 Set the filter to **All world tools**, then choose **Add to system** on the Tool.
 The Tool joins the system enabled and following every world default.
 
-{% include screenshot.html case="manager-tool-parity-01-library-1280x720" caption="Tool Rules lists the Tools a system uses, what each one does and how many recipes need it." %}
+{% include screenshot.html case="manager-tool-parity-01-library-1280x720" caption="Tool Rules lists the Tools a system uses, how each one breaks and how many recipes need it." %}
 
 A row says **Inherits world defaults** or **Overrides** followed by the sections it changes.
 Turn a Tool off in this system with its row's switch.

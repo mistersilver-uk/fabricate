@@ -1,7 +1,5 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 
 import {
@@ -12,18 +10,15 @@ import { executePublicCraft } from '../../src/systems/journalRunCommands.js';
 import { resolveProgressiveAward } from '../../src/utils/progressiveAward.js';
 import { progressiveStageThresholds } from '../../src/utils/progressiveStageThresholds.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { CLAIM, press, wireRetainedClaim } from '../helpers/retainedClaimDialogWorld.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
-const EN = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8')
-);
-
-/** Resolve a dotted `lang/en.json` path to its string leaf, or undefined. */
-function langLeaf(key) {
-  const leaf = key.split('.').reduce((node, segment) => node?.[segment], EN);
-  return typeof leaf === 'string' ? leaf : undefined;
-}
+const keyed = createKeyedI18n({ fillSlots: true });
+const DICE_REFUSAL = 'FABRICATE.Check.AdditionalDiceRefusal';
+const DICE_SPENT = 'FABRICATE.App.RollPrompt.AdditionalDice.Spent';
+const RECOVERY = 'FABRICATE.App.Journal.Recovery';
+const REVERT = 'The order could not be saved.';
 
 function makeServices(overrides = {}) {
   const calls = {
@@ -59,9 +54,8 @@ function makeServices(overrides = {}) {
       }),
     notify: (message) => calls.notify.push(message),
     craftErrorMessage: () => 'Crafting failed.',
-    // The REAL shipped strings, not a stub: a fake that echoed its key would let a
-    // missing or shadowed `lang/en.json` leaf pass as a localized sentence.
-    localize: (key) => langLeaf(key) ?? key,
+    // Keyed copy: a key missing from `lang/en.json` stays raw, so it cannot pass as a localized sentence.
+    localize: (key, data) => keyed.format(key, data),
     evaluateSelectedSet:
       overrides.evaluateSelectedSet ??
       ((opts) => {
@@ -638,7 +632,7 @@ describe('craftingStore', () => {
 
     assert.equal(result.success, false);
     assert.equal(calls.notify.length, 1, 'a refused craft raises exactly one notification');
-    assert.equal(calls.notify[0], langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing'));
+    assert.equal(calls.notify[0], rendered('FABRICATE.App.Journal.Actions.LedgerMissing'));
     assert.equal(calls.listCraftingForActor.length, 0, 'a refused craft does not refetch');
   });
 
@@ -725,16 +719,11 @@ describe('craftingStore', () => {
       await store.craft({ id: 'r1' });
       flushSync();
 
-      assert.deepEqual(calls.notify, [langLeaf('FABRICATE.App.Crafting.Notify.CheckFailed')]);
+      assert.deepEqual(calls.notify, [rendered('FABRICATE.App.Crafting.Notify.CheckFailed')]);
       assert.notEqual(
         calls.notify[0],
-        langLeaf('FABRICATE.App.Crafting.Notify.CraftFailed'),
-        'never the generic error, which promises "Nothing was consumed"'
-      );
-      assert.equal(
-        calls.notify[0].toLowerCase().includes('consumed'),
-        false,
-        'the store cannot know what the failure policy spent, so it claims nothing'
+        rendered('FABRICATE.App.Crafting.Notify.CraftFailed'),
+        'never the generic craft error'
       );
     });
 
@@ -766,7 +755,7 @@ describe('craftingStore', () => {
       assert.equal(recorded.success, false, 'RollResultBox paints it as the failure tone');
       assert.equal(
         recorded.message,
-        langLeaf('FABRICATE.App.Crafting.Notify.CheckFailed'),
+        rendered('FABRICATE.App.Crafting.Notify.CheckFailed'),
         'and the box states the same sentence the toast did'
       );
     });
@@ -788,7 +777,7 @@ describe('craftingStore', () => {
       await store.craft({ id: 'r1' });
       flushSync();
 
-      assert.deepEqual(calls.notify, [langLeaf('FABRICATE.App.Crafting.Notify.CheckFailed')]);
+      assert.deepEqual(calls.notify, [rendered('FABRICATE.App.Crafting.Notify.CheckFailed')]);
       assert.equal(
         calls.listCraftingForActor.length,
         loadsAfterInitial + 1,
@@ -806,7 +795,7 @@ describe('craftingStore', () => {
       await store.craft({ id: 'r1' });
       flushSync();
 
-      assert.deepEqual(calls.notify, [langLeaf('FABRICATE.App.Journal.Actions.ClaimHeld')]);
+      assert.deepEqual(calls.notify, [rendered('FABRICATE.App.Journal.Actions.ClaimHeld')]);
       assert.equal(calls.listCraftingForActor.length, 0, 'a refusal still does not refetch');
       assert.equal(store.lastRollResult.r1, undefined, 'and records no outcome');
     });
@@ -996,8 +985,7 @@ describe('craftingStore', () => {
       if (setImpl) return setImpl(key, order);
       return {};
     };
-    services.progressiveOrderRevertMessage = () =>
-      'Could not save your order. Restored the last saved order.';
+    services.progressiveOrderRevertMessage = () => REVERT;
     return { services, calls, writes };
   }
 
@@ -1185,7 +1173,7 @@ describe('craftingStore', () => {
     );
     assert.equal(
       store.orderAnnouncement,
-      'Could not save your order. Restored the last saved order.',
+      REVERT,
       'and the revert is announced through the SAME live region the move used'
     );
   });
@@ -1198,17 +1186,16 @@ describe('craftingStore', () => {
     await store.load();
     store.select('r1');
     flushSync();
-    const revert = 'Could not save your order. Restored the last saved order.';
 
     store.reorderProgressiveStage(2, 0);
     await store.flushProgressiveOrder();
-    assert.equal(store.orderAnnouncement, revert, 'the first rejection announces the revert');
+    assert.equal(store.orderAnnouncement, REVERT, 'the first rejection announces the revert');
 
     store.reorderProgressiveStage(2, 0);
     assert.equal(store.orderAnnouncement, '', 'the next move clears it');
 
     await store.flushProgressiveOrder();
-    assert.equal(store.orderAnnouncement, revert, 'so the second rejection is a new sentence');
+    assert.equal(store.orderAnnouncement, REVERT, 'so the second rejection is a new sentence');
   });
 
   it('a rejected FIRST-EVER write drops the key rather than stranding it', async () => {
@@ -1712,7 +1699,14 @@ describe('craftingStore additional-dice notices', () => {
   });
   after(() => compiler.cleanup());
 
-  const notice = { dice: 2, limit: 1, available: 1, label: 'Momentum', source: 'path' };
+  const notice = { dice: 2, limit: 3, available: 1, label: 'Momentum', source: 'path' };
+  const changedNotice = rendered(`${DICE_REFUSAL}.ResourceChanged`, {
+    actor: 'Brenna',
+    resource: notice.label,
+    available: notice.available,
+    n: notice.dice,
+  });
+  const spentNotice = (n) => rendered(DICE_SPENT, { n, resource: notice.label });
   const craftWith = async (reply) => {
     const { services, calls } = makeServices({
       craftRecipe: typeof reply === 'function' ? reply : async () => reply,
@@ -1731,9 +1725,7 @@ describe('craftingStore additional-dice notices', () => {
     };
     const { result, calls } = await craftWith(reply);
     assert.equal(result, reply, 'the cancelled result returns as before');
-    assert.deepEqual(calls.notify, [
-      "Brenna's Momentum changed before the roll, and 1 is fewer than the 2 chosen. Nothing was spent or rolled.",
-    ]);
+    assert.deepEqual(calls.notify, [changedNotice]);
     assert.equal(calls.listCraftingForActor.length, 0, 'no listing churn');
   });
 
@@ -1743,10 +1735,10 @@ describe('craftingStore additional-dice notices', () => {
       misconfigured: true,
       message: 'The check is misconfigured.',
       data: { boughtDice: { count: 1, source: 'path' } },
-      additionalDiceNotice: { dice: 1, label: 'Momentum', source: 'path' },
+      additionalDiceNotice: { dice: 1, label: notice.label, source: 'path' },
     });
     assert.deepEqual(spent.calls.notify, [
-      '1 Momentum spent; the roll could not be completed.',
+      spentNotice(1),
       'The check is misconfigured.',
     ]);
     const dismissed = await craftWith({ success: false, cancelled: true });
@@ -1761,18 +1753,16 @@ describe('craftingStore additional-dice notices', () => {
       additionalDiceRefusal: 'resourceChanged',
       additionalDiceNotice: { ...notice, actorName: 'Brenna' },
     });
-    assert.deepEqual(refused.calls.notify, [
-      "Brenna's Momentum changed before the roll, and 1 is fewer than the 2 chosen. Nothing was spent or rolled.",
-    ]);
+    assert.deepEqual(refused.calls.notify, [changedNotice]);
     const spent = await craftWith({
       success: false,
       reason: 'roll-unavailable',
       boughtDice: 1,
-      additionalDiceNotice: { dice: 1, label: 'Momentum', source: 'path', actorName: 'Brenna' },
+      additionalDiceNotice: { dice: 1, label: notice.label, source: 'path', actorName: 'Brenna' },
     });
     assert.deepEqual(spent.calls.notify, [
-      '1 Momentum spent; the roll could not be completed.',
-      langLeaf('FABRICATE.App.Journal.Reason.RollUnavailable'),
+      spentNotice(1),
+      rendered('FABRICATE.App.Journal.Reason.RollUnavailable'),
     ]);
   });
 
@@ -1788,7 +1778,7 @@ describe('craftingStore additional-dice notices', () => {
         runRevision: 3,
       }),
     };
-    const label = { decisionPolicy: { count: { additionalDice: { label: 'Momentum' } } } };
+    const label = { decisionPolicy: { count: { additionalDice: { label: notice.label } } } };
     const executeCommand = (checkResult) => async (request) => {
       const spent = {};
       const prepared = await evaluatePreparedJournalCheck({
@@ -1824,9 +1814,7 @@ describe('craftingStore additional-dice notices', () => {
       additionalDiceNotice: notice,
     });
     assert.equal(refused.result.reason, 'additional-dice-refused', 'positive control: refused');
-    assert.deepEqual(refused.calls.notify, [
-      "Brenna's Momentum changed before the roll, and 1 is fewer than the 2 chosen. Nothing was spent or rolled.",
-    ]);
+    assert.deepEqual(refused.calls.notify, [changedNotice]);
     const spent = await craftThrough({
       misconfigured: true,
       message: 'The check is misconfigured.',
@@ -1834,7 +1822,7 @@ describe('craftingStore additional-dice notices', () => {
     });
     assert.equal(spent.result.boughtDice, 2, 'positive control: the reply carries the spend');
     assert.deepEqual(spent.calls.notify, [
-      '2 Momentum spent; the roll could not be completed.',
+      spentNotice(2),
       'The check is misconfigured.',
     ]);
   });
@@ -1842,8 +1830,11 @@ describe('craftingStore additional-dice notices', () => {
   // A refusal the retained claim causes: a GM is offered the release prompt before the craft returns.
   describe('a craft refused by a retained claim', () => {
     const REFUSED = { success: false, reason: 'recovery-required' };
-    const refusalText = langLeaf('FABRICATE.App.Journal.Actions.ClaimRetained');
-    const releasedText = langLeaf('FABRICATE.App.Journal.Recovery.Released');
+    const refusalText = rendered('FABRICATE.App.Journal.Actions.ClaimRetained');
+    const releasedText = (disposition) =>
+      rendered(`${RECOVERY}.Released`, {
+        disposition: rendered(`${RECOVERY}.Disposition.${disposition}`),
+      });
     const dialogFailure = () => {
       throw new Error('dialog failed');
     };
@@ -1879,7 +1870,7 @@ describe('craftingStore additional-dice notices', () => {
           assert.equal(result.reason, 'recovery-required');
           assert.equal(world.dialogs.length, 1);
           assert.deepEqual(world.reconciles, [{ claimId: CLAIM.claimId, disposition }]);
-          assert.deepEqual(notify, [refusalText, releasedText], 'the refusal comes first');
+          assert.deepEqual(notify, [refusalText, releasedText(disposition)], 'the refusal comes first');
           assert.equal(loads(), base + 1, 'the released claim makes the listing stale');
         });
       });
@@ -1904,7 +1895,7 @@ describe('craftingStore additional-dice notices', () => {
       const reconcile = async () => ({ success: false, reason: 'claim-held' });
       await inWorld({ answer: press('reconciled'), reconcile }, async ({ store, notify, loads, base }) => {
         await store.craft({ id: 'r1' });
-        assert.deepEqual(notify, [refusalText, langLeaf('FABRICATE.App.Journal.Actions.ClaimHeld')]);
+        assert.deepEqual(notify, [refusalText, rendered('FABRICATE.App.Journal.Actions.ClaimHeld')]);
         assert.equal(loads(), base, 'nothing was released, so nothing is stale');
       });
     });
@@ -1991,7 +1982,7 @@ describe('craftingStore additional-dice notices', () => {
         const notify = services.notify;
         services.notify = (message) => {
           notify(message);
-          if (message === releasedText) throw new Error('toast failed');
+          if (message === releasedText('reconciled')) throw new Error('toast failed');
         };
       };
       try {

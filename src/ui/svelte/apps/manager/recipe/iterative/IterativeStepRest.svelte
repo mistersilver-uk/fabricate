@@ -24,7 +24,7 @@
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import Kicker from '../../../../components/Kicker.svelte';
   import FaultLine from '../../iterative/FaultLine.svelte';
-  import RecipeDurationSteppers from '../RecipeDurationSteppers.svelte';
+  import DurationField from '../../../../components/DurationField.svelte';
   import { restOf, withRestText, withRestTime } from './iterativeStepConfig.js';
 
   let {
@@ -88,8 +88,9 @@
   </div>
   <div class="manager-iterative-step-rest-body">
     <div class="manager-iterative-step-rest-time">
-      <RecipeDurationSteppers
-        timeRequirement={rest?.time ?? null}
+      <DurationField
+        value={rest?.time ?? null}
+        ariaLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.RestDuration', 'Rest duration')}
         emptyLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.RestNone', 'No rest')}
         {disabled}
         onChange={(time) => onChange(withRestTime(config, time))}
@@ -151,8 +152,9 @@
   }
 
   /* The five unit columns stay at the prototype's 460px; Called and What happens use the room that
-     frees beside them. The steppers' wrappers dissolve so the "No rest" reading is the grid's first
-     row and the unit columns and the words share the second, which lines their tops up. */
+     frees beside them. The field's named group stays a box, a subgrid on the body's rows, so the
+     "No rest" reading is the first row and the unit columns and the words share the second, which
+     lines their tops up without dissolving the group out of the accessibility tree. */
   .manager-iterative-step-rest-body {
     display: grid;
     grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
@@ -165,9 +167,16 @@
     min-width: 0;
   }
 
-  .manager-iterative-step-rest-time,
-  .manager-iterative-step-rest-time :global([data-recipe-duration-steppers]) {
+  .manager-iterative-step-rest-time {
     display: contents;
+  }
+
+  .manager-iterative-step-rest-time :global([data-recipe-duration-steppers]) {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    min-width: 0;
   }
 
   .manager-iterative-step-rest-time :global([data-recipe-duration-label]) {
@@ -205,6 +214,10 @@
     .manager-iterative-step-rest-body {
       grid-template-columns: minmax(0, 460px);
       grid-template-rows: none;
+    }
+
+    .manager-iterative-step-rest-time :global([data-recipe-duration-steppers]) {
+      grid-row: 1 / span 2;
     }
 
     .manager-iterative-step-rest-time :global(.manager-recipe-duration-columns) {

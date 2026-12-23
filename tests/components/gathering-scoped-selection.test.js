@@ -210,4 +210,30 @@ describe('resolveScopedGatheringSelection', () => {
     assert.equal(decision.switchToTasksTab, false);
     assert.equal(decision.appliedScopeKey, null);
   });
+
+  it('a starting task yields to an interactable scope that applies now', () => {
+    const environments = [
+      env({ id: 'env-a', tasks: [{ id: 'task-1' }] }),
+      env({ id: 'env-b', tasks: [{ id: 'task-2' }] })
+    ];
+    const decision = resolve({
+      environments,
+      scopedEnvironmentId: 'env-a',
+      scopedTaskId: 'task-1',
+      startingTaskId: 'task-2'
+    });
+    assert.equal(decision.selectedEnvironmentId, 'env-a');
+    assert.equal(decision.taskPreferenceId, 'task-1');
+  });
+
+  it('a starting task never opens a locked environment or an undiscovered blind task', () => {
+    const environments = [
+      env({ id: 'env-locked', locked: true, tasks: [{ id: 'task-1' }] }),
+      env({ id: 'env-blind', selectionMode: 'blind', tasks: [{ id: 'task-1' }], discoveredTasks: [] })
+    ];
+    const decision = resolve({ environments, startingTaskId: 'task-1' });
+    assert.equal(decision.selectedEnvironmentId, 'env-blind', 'the default resolver picked it');
+    assert.equal(decision.taskPreferenceId, null);
+    assert.equal(decision.switchToTasksTab, false);
+  });
 });

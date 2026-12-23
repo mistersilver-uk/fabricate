@@ -8,6 +8,7 @@ import './manager-layout-tools.js';
 import './manager-layout-recipes.js';
 import './manager-layout-gathering.js';
 import './manager-layout-downtime.js';
+import './manager-layout-downtime-narrow.js';
 import './manager-layout-browsers.js';
 import './manager-layout-side-rail.js';
 import './manager-layout-primitives.js';

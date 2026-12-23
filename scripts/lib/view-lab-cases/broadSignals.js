@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published list leaves name the standalone and leaves specimens that mount them, which these lists pin by name
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -51,9 +52,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
-  // Each run control maps to a state that actually renders it. Then the
-  // Workpiece view's bar, which draws no primary and no pause: its action cards, its step done and
-  // its cancel.
+  // Each run control maps to a state that actually renders it. Then the Workpiece view's bar, which
+  // draws no primary and no pause: its action cards, its step done and its cancel.
   'src/ui/svelte/components/RunActionBar.svelte': Object.freeze([
     'fabricate-journal-lifecycle-ready-single',
     'fabricate-journal-lifecycle-cancel-confirmation',
@@ -64,11 +64,22 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-journal-iterative-cancel',
   ]),
   // The journal tab's clock, drawn by `FabricateAppRoot` on every journal frame. This compact-
-  // history frame is one that `FabricateAppRoot` selects.
+  // history frame is one that `FabricateAppRoot` selects; then the three frames that mount it
+  // through the published seam with and without a Fabricate root above its target.
   'src/ui/svelte/components/WorldClockChip.svelte': Object.freeze([
     'fabricate-journal-history-batch-full-1240',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The read-only row, and every frame that paints a partly delivered essence.
+  // The openable row's button: a Tool, an ingredient and a result, and a veiled progressive stage.
+  'src/ui/svelte/components/DetailsButton.svelte': Object.freeze([
+    'player-crafting-item-details-default',
+    'player-crafting-item-details-tool',
+    'player-crafting-item-details-choice',
+    'player-crafting-progressive-hidden',
+  ]),
   'src/ui/svelte/components/SlotRow.svelte': Object.freeze([
     'fabricate-journal-lifecycle-waiting-open-choice',
     'fabricate-journal-lifecycle-material-shortage',
@@ -84,8 +95,19 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   ]),
   // The Journal's open slot, and the crafting held-stack picker that adapts it.
   'src/ui/svelte/components/ChoiceOptionList.svelte': Object.freeze([
-    'fabricate-journal-lifecycle-waiting-open-choice',
     'player-crafting-stack-picker',
+  ]),
+  // The crafting rail's band with a chosen short frame, and the Journal stage's band.
+  'src/ui/svelte/components/ChoiceBand.svelte': Object.freeze([
+    'player-crafting-all-of-short',
+    'fabricate-journal-lifecycle-waiting-open-choice',
+  ]),
+  // The kicker-and-hint row: the crafting rail's fixed region over its band, the Journal stage's
+  // band under its slot row, and a started stage's receipt.
+  'src/ui/svelte/components/KickerHeading.svelte': Object.freeze([
+    'player-crafting-all-of-met',
+    'fabricate-journal-lifecycle-waiting-open-choice',
+    'fabricate-journal-lifecycle-stage-consumed',
   ]),
   // The Journal's shared essence stage and crafting's pool.
   'src/ui/svelte/components/EssencePool.svelte': Object.freeze([
@@ -102,13 +124,30 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   // The data table: the drop rules with a row selected, ranked at the intermediate width,
   // and the crafting detail's tool and output groups, one holding a choice group; then an iterative
   // recipe's Counters table, with its hint and footer; then the Workpiece view's paged
-  // Sessions, whose pager takes the compact density.
+  // Sessions, whose pager takes the compact density; then the published tables that fill their boxes.
   'src/ui/svelte/components/DataTable.svelte': Object.freeze([
     'manager-gathering-task-drop-modifiers-normal',
     'manager-gathering-task-drops-ranked-narrow',
     'player-crafting-results-choice-group',
     'manager-recipe-edit-iterative',
     'player-journal-iterative-sessions',
+    'manager-published-data-table-fill-specimen',
+  ]),
+  // The progress cell of the table above, on the published specimen's Tracking table.
+  'src/ui/svelte/components/DataTableProgress.svelte': Object.freeze([
+    'manager-published-data-table-specimen',
+  ]),
+  // The identity cell of the same table, on the identity specimen's five widths.
+  'src/ui/svelte/components/DataTableIdentity.svelte': Object.freeze([
+    'manager-published-data-table-identity-specimen',
+  ]),
+  // The actions cell of the same table, on the published specimen's Claims table.
+  'src/ui/svelte/components/DataTableActions.svelte': Object.freeze([
+    'manager-published-data-table-specimen',
+  ]),
+  // The status cell of the same table, on the filled specimen's empty table and its glyphed action.
+  'src/ui/svelte/components/DataTableStatus.svelte': Object.freeze([
+    'manager-published-data-table-fill-specimen',
   ]),
   // The typeahead: the limits tab's two 38px fields, and each site's open list; then
   // the specimens that mount it through the published seam.
@@ -137,14 +176,35 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-inventory-xref-tool',
     'player-inventory-xref-essence',
   ]),
-  // The published tier track: its column ladder mounted through the seam.
+  // The published tier track: its column ladder and its bar layout mounted through the seam.
   'src/ui/svelte/components/TierTrack.svelte': Object.freeze([
     'manager-published-tier-track-specimen',
+    'manager-published-tier-track-bar-specimen',
   ]),
-  // The log list: the Finished list with a failed entry open, and a cancelled one open.
+  // The published tree table: the category tree mounted through the seam, searched, searched for
+  // nothing, and with one drag held over each kind of target.
+  'src/ui/svelte/components/TreeTable.svelte': Object.freeze([
+    'manager-published-tree-table-specimen',
+    'manager-published-tree-table-search',
+    'manager-published-tree-table-search-empty',
+    'manager-published-tree-table-drag-into',
+    'manager-published-tree-table-drag-after',
+    'manager-published-tree-table-drag-end',
+    'manager-published-tree-table-drag-refused',
+  ]),
+  // The control caption, mounted through the published seam in the leaves specimen.
+  'src/ui/svelte/components/Caption.svelte': Object.freeze(['manager-published-leaves-specimen']),
+  // The log list: the Finished list with a failed entry open, and a cancelled one open; then the
+  // three frames that mount it through the published seam with and without a Fabricate root.
   'src/ui/svelte/components/LogList.svelte': Object.freeze([
     'fabricate-journal-lifecycle-finished-failure',
     'fabricate-journal-lifecycle-finished-cancelled',
+    'manager-published-log-list-divided-specimen',
+    'manager-published-log-list-divided-specimen-480',
+    'manager-published-log-list-divided-specimen-260',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The instruments over the fill leaf: the run detail's stage track and a run card's,
   // then its specimens mounted through the published seam, and the failed
@@ -239,11 +299,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-list-row-tones-specimen',
   ]),
   // A browse list's loading and error forms: the systems library loading, the
-  // environment browser's failed load and the Knowledge roster loading.
+  // environment browser's failed load and the Knowledge roster loading, then both forms mounted
+  // through the published seam, the error's Try again action among them.
   'src/ui/svelte/components/ListState.svelte': Object.freeze([
     'manager-systems-loading',
     'manager-environments-load-error',
     'manager-knowledge-loading',
+    'manager-published-leaves-specimen',
   ]),
   // The preview scale, the two historical branches no other frame draws, and the gathering
   // preview's authored-order scale, closed and with its breakdown open; then the
@@ -391,7 +453,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-in-window',
   ]),
   // The manager's filter bar, extracted from 11 hand-written toolbar sections: the
-  // pane host, the gathering panel, and the three hosts that pad their own content.
+  // pane host, the gathering panel, and the three hosts that pad their own content; then the three
+  // frames that mount it through the published seam with and without a Fabricate root.
   'src/ui/svelte/components/FilterBar.svelte': Object.freeze([
     'world-component-catalogue',
     'manager-environments-browse-normal',
@@ -399,6 +462,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'world-tool-catalogue',
     'interactables-browser-tools',
     'world-vocabulary',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The search field: the default 38px shell in each browse toolbar, the roster and the
   // Tools library card, the compact form in the task editor and the entry systems card, the
@@ -421,10 +487,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
-  // The card shell, extracted from 80 hand-written inspector-card sections, and the
-  // tool and travel inspectors whose cards are not pane-sized. Then the
-  // specimen of its published tones and head, and the three specimens that mount it
-  // with and without a Fabricate root above its target.
+  // The card shell, extracted from 80 hand-written inspector-card sections, and the tool and travel
+  // inspectors whose cards are not pane-sized. Then the specimen of its published tones and head,
+  // and the three specimens that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/InspectorCard.svelte': Object.freeze([
     'manager-essences-disabled-in-use',
     'coverage-mode-routed-check-checks',
@@ -434,6 +499,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-world-travel-map-normal',
     'manager-world-travel-map-empty',
     'manager-published-card-tones-specimen',
+    // The flush card filled round a divided list and an edge pager.
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -454,9 +521,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-environment-edit-events',
     'manager-knowledge-learned-lost-copy',
     'interactables-browser-tasks',
-    // The padlocked strip with its first tab's description, wide (`-tracking-described`) and wrapped with its last tab's (`-narrow-settings`).
-    'manager-world-downtime-tracking-described',
-    'manager-world-downtime-narrow-settings',
     // One frame per remaining render site, and the tool strip's 832 to 900px rung.
     'manager-tool-parity-05-validation-1280x720',
     'manager-tool-parity-06-breakage-900x700',
@@ -472,6 +536,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The strip mounted through the published seam, keyboard-selected, and the three
     // that mount it with and without a Fabricate root above its target.
     'manager-published-tabs-specimen',
+    'manager-published-tabs-fill-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -491,12 +556,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-selected-stacked',
     'manager-world-downtime-test-companion-installed',
   ]),
-  // The app navigation: the manager sidebar expanded and collapsed, the collapsed
-  // Downtime rail, and the player rail, its icon variant.
+  // The app navigation: the manager sidebar expanded and collapsed, and the player rail, its icon variant.
   'src/ui/svelte/components/NavSidebar.svelte': Object.freeze([
     'manager-rail-expanded',
     'manager-rail-collapsed',
-    'manager-world-downtime-collapsed',
     'fabricate-app-shell',
   ]),
   // Its labelled rows and groups, which only the manager sidebar draws, and the two
@@ -504,11 +567,11 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/NavSidebarRows.svelte': Object.freeze([
     'manager-rail-expanded',
     'manager-rail-collapsed',
-    'manager-world-downtime-collapsed',
     'manager-recipes-normal',
     'manager-world-travel-with-gathering-expanded',
   ]),
-  // The validation surface per framed host: it reads alike in each mode.
+  // The validation surface per framed host: it reads alike in each mode; then its specimen mounted
+  // through the published seam.
   'src/ui/svelte/components/EditorValidationSurface.svelte': Object.freeze([
     'manager-checks-validation',
     'manager-recipe-item-validation-blocked',
@@ -525,6 +588,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-tool-parity-05-validation-1280x720',
     'manager-system-edit-validation',
     'manager-iterative-validation',
+    'manager-published-validation-surface-specimen',
   ]),
   // The shared empty panel, then the player window's `note` line, the `inline` form,
   // a `compact fill` journal body and the hero in a narrow host.
@@ -566,6 +630,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-checks-v3-count-additional-dice-macro-pair-narrow',
     'manager-component-complications-macro-linked',
     'manager-component-complications-macro-missing',
+    // And the published leaves specimen, which mounts it through the seam.
+    'manager-published-leaves-specimen',
   ]),
   // The radio-card group, the player's crafting routes, and the
   // Crafting Settings, Checks Studio and Journal faces it converged.
@@ -581,6 +647,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-option-cards-specimen',
     // The manual group beneath it, whose arrow key moves focus alone.
     'manager-published-option-cards-manual',
+    // The `multiple` group at its cap, the capped card disabled.
+    'manager-published-option-cards-multiple',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -591,11 +659,25 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-failure-optin',
     'manager-published-toggle-card-tones-specimen',
   ]),
-  // The disclosure card, which no in-app frame draws: the specimen that mounts it
-  // through the published seam, and the three that mount it with and without a Fabricate root
-  // above its target.
+  // The disclosure card, which no in-app frame draws: the specimen that mounts it through the
+  // published seam, and the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Disclosure.svelte': Object.freeze([
     'manager-published-disclosure-specimen',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
+  ]),
+  // The duration field: the recipe Overview's Duration card, the step list's triggers and an open
+  // step's columns, each iterative rest state, its specimen mounted through the published seam,
+  // and the three frames that mount it with and without a Fabricate root above its target.
+  'src/ui/svelte/components/DurationField.svelte': Object.freeze([
+    'manager-recipe-edit-overview-routing-default',
+    'manager-recipe-edit-multistep',
+    'manager-recipe-edit-step-open',
+    'manager-recipe-edit-iterative-rest',
+    'manager-recipe-edit-iterative-rest-unnamed',
+    'manager-recipe-edit-iterative-rest-none',
+    'manager-published-duration-field-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -698,6 +780,12 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-crafting-modifier-cap-reached',
     'manager-system-edit-lists',
   ]),
+  // The panel's query-aware create row, an internal part of the panel above. Only the two tag
+  // picker frames that type a new name draw it.
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte': Object.freeze([
+    'manager-recipe-edit-tag-picker-new-tag',
+    'manager-recipe-edit-tag-picker-new-tag-created',
+  ]),
   // The product's ONE ordered list. It draws nothing of its own on a browse screen, so
   // the representative pair would publish two frames that do not contain it; these three are the
   // AFTER frames for the surfaces whose row geometry moved, and each draws the full row set — grip,
@@ -708,6 +796,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-environment-edit-blind-weights-narrow',
     'player-crafting-progressive',
     'player-salvage',
+    // And the published leaves specimen, which mounts it through the seam.
+    'manager-published-leaves-specimen',
   ]),
   // The product's ONE row disclosure, promoted on its second importer. Its own frame is
   // the open step row: the disclosure is the sole opener there, and `aria-expanded="true"` with the
@@ -727,10 +817,18 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-select-layer',
     'manager-published-select-fill-specimen',
     'manager-published-select-modal-dialog',
+    // The searchable tree: a query with its create row, and the whole tree at the inline rung.
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-select-open',
     'published-standalone-in-window',
+  ]),
+  // The select's tree level, an internal part of the select above, on the two frames that nest a row.
+  'src/ui/svelte/components/SelectOptionLevel.svelte': Object.freeze([
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
   ]),
   // The essence source picker, whose panel moved wholesale onto the primitive above.
   'src/ui/svelte/components/EssenceSourceSelector.svelte': Object.freeze([
@@ -742,6 +840,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/ActionMenu.svelte': Object.freeze([
     'manager-environment-edit-automatic-force-add',
     'manager-systems-row-menu-open',
+    'manager-header-export-menu-open',
     'manager-recipe-edit-ingredients-or-menu',
     'manager-recipe-edit-choice-group-menu',
     'manager-recipe-edit-results-adder-menu',
@@ -839,10 +938,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-item-overview',
     'manager-published-leaves-specimen',
   ]),
-  // The well below a card: the Formula card's roll-prompt and additional-dice groups,
-  // the roll prompt's additional-dice control, the specimens that mount it through the published
-  // seam, and the three that mount it with and without a Fabricate root
-  // above its target.
+  // The well below a card: the Formula card's roll-prompt and additional-dice groups, the roll
+  // prompt's additional-dice control, the specimens that mount it through the published seam, and
+  // the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Well.svelte': Object.freeze([
     'manager-checks-crafting-advantage-keep',
     'manager-checks-v3-count-under',
@@ -893,14 +991,20 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-in-window',
   ]),
   // The arm-then-confirm control: the three bulk-delete cards and a knowledge row,
-  // armed, then the world component entry and bulk panel beside a refused delete note.
+  // armed, then the world component entry and bulk panel beside a refused delete note; then the
+  // three frames that mount it at rest through the published seam, and the one that arms it as an
+  // inline confirm row.
   'src/ui/svelte/components/ArmedDangerButton.svelte': Object.freeze([
+    'manager-published-armed-danger-row-specimen',
     'manager-recipes-bulk-delete-armed',
     'manager-components-bulk-delete-armed',
     'manager-essences-bulk-delete-armed',
     'manager-knowledge-delete-armed',
     'world-component-entry-delete-held',
     'world-component-catalogue-bulk-delete-held',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The pager's two player forms (the inventory's persistent bar and the recipe browser's threshold
   // one), its manager footer on a second page, and the journal's compact pager.
@@ -912,6 +1016,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The pager mounted through the published seam: a keyboard page turn and a size choice.
     'manager-published-pagination-specimen',
     'manager-published-pagination-size-specimen',
+    // The compact pager closing a companion's frame at its edge.
+    'manager-published-log-list-divided-specimen',
     // The three that mount it with and without a Fabricate root above its target.
     'published-standalone',
     'published-standalone-light',
@@ -960,6 +1066,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-failure-role',
     // An iterative counter's Start formula, through the amount's formula mode.
     'manager-recipe-edit-iterative-counters-bounds',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
   ]),
   // The requirement row family, each part on the states that draw it: the row itself on
   // ingredients, results, every chooser and strategy cell, salvage, a gathering task and Tool repair.
@@ -987,6 +1095,17 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-ingredients-tag-row-two-tags',
     'manager-recipe-edit-ingredients-cost',
     'manager-recipe-edit-tag-picker',
+    'world-tool-entry-on-break-repair-tag-picker-empty',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
+  ]),
+  // The requirement row's tag arm: its chips, any-of / all-of control and catalogue adder.
+  'src/ui/svelte/components/PickerRowTagField.svelte': Object.freeze([
+    'manager-recipe-edit-tag-picker',
+    'manager-recipe-edit-tag-picker-new-tag',
+    'manager-recipe-edit-tag-picker-new-tag-created',
+    'manager-recipe-edit-ingredients-tag-row-two-tags',
+    'world-tool-entry-on-break-repair-empty-tag',
     'world-tool-entry-on-break-repair-tag-picker-empty',
   ]),
   'src/ui/svelte/components/PickerRowNameField.svelte': Object.freeze([
@@ -1032,6 +1151,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-ingredients',
     'manager-recipe-edit-ingredients-choice-group',
     'manager-recipe-edit-ingredients-or-menu',
+    'manager-recipe-edit-ingredients-all-of-menu',
     'manager-recipe-edit-ingredients-kind-list',
     'manager-recipe-edit-results',
     'manager-recipe-edit-results-kinds',
@@ -1054,6 +1174,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-overlap',
     'manager-recipe-edit-results-group-rolled-overlap-narrow',
     'manager-recipe-edit-validation-choice-group',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
   ]),
   'src/ui/svelte/components/ChoiceGroup.svelte': Object.freeze([
     'manager-recipe-edit-ingredients',
@@ -1069,9 +1191,29 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-anyone',
     'manager-recipe-edit-results-group-rolled-upto-repeats',
     'manager-recipe-edit-results-group-failure-role',
+    'manager-recipe-edit-results-all-of',
+    'manager-recipe-edit-results-all-of-rolled',
     'manager-tool-stress-repair',
     'world-tool-entry-on-break-repair',
     'manager-gathering-task-editor-straight-rolled',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
+  ]),
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte': Object.freeze([
+    'manager-recipe-edit-ingredients',
+    'manager-recipe-edit-ingredients-choice-group',
+    'manager-recipe-edit-ingredients-suggestions',
+    'manager-recipe-edit-ingredients-adder-menu',
+    'manager-recipe-edit-ingredients-all-of',
+    'manager-recipe-edit-ingredients-all-of-invalid',
+    'manager-tool-stress-repair',
+    'world-tool-entry-on-break-repair',
+  ]),
+  'src/ui/svelte/components/ChoiceGroupAllOf.svelte': Object.freeze([
+    'manager-recipe-edit-ingredients-all-of',
+    'manager-recipe-edit-ingredients-all-of-invalid',
+    'manager-recipe-edit-results-all-of',
+    'manager-recipe-edit-results-all-of-rolled',
   ]),
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte': Object.freeze([
     'manager-recipe-edit-results-group-player-anyone',
@@ -1083,6 +1225,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-overlap-narrow',
     'manager-recipe-edit-results-group-failure-role',
     'manager-recipe-edit-validation-choice-group',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
   ]),
   'src/ui/svelte/components/KindAdder.svelte': Object.freeze([
     'manager-recipe-edit-ingredients',
@@ -1098,6 +1242,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-tool-stress-repair',
     'world-tool-entry-on-break-repair',
     'world-tool-entry-on-break-repair-empty-tag',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
   ]),
   'src/ui/svelte/components/pickerRowKinds.js': Object.freeze([
     'manager-recipe-edit-ingredients',
@@ -1110,9 +1256,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/resultGroupEdits.js': Object.freeze([
     'manager-recipe-edit-ingredients-choice-group',
     'manager-recipe-edit-results',
+    'manager-recipe-edit-results-all-of',
     'manager-recipe-edit-results-group-player-anyone',
     'manager-recipe-edit-results-group-rolled-upto-repeats',
     'manager-recipe-edit-validation-choice-group',
+  ]),
+  'src/ui/svelte/components/resultAllOfActions.js': Object.freeze([
+    'manager-recipe-edit-results-all-of',
   ]),
   'src/ui/svelte/components/resultRows.js': Object.freeze([
     'manager-recipe-edit-ingredients',
@@ -1129,7 +1279,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'styles/fabricate.css': Object.freeze([
     'manager-gathering-task-editor-normal',
     'manager-world-downtime-tracking',
-    'manager-world-downtime-collapsed',
+    'manager-world-downtime-boards',
     'manager-recipe-edit-results-routed-shared',
     'manager-recipe-edit-ingredients-sets',
     'manager-recipe-edit-ingredients',
@@ -1142,7 +1292,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-narrow',
     'manager-knowledge-narrow',
     'manager-tool-parity-06-breakage-900x700',
-    'manager-world-downtime-narrow-settings',
+    // The world downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
   ]),
 });
 

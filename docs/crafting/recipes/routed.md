@@ -160,7 +160,7 @@ After a successful roll, the tier it reached is marked **Your roll**.
 A failed roll marks no tier.
 A secret roll or a blind GM roll marks none either, because the player is not shown the result.
 
-{% include screenshot.html case="player-crafting-routed-by-check" caption="The same recipe as a player sees it, listing the outcomes the roll can land in." %}
+{% include screenshot.html case="player-crafting-routed-by-check" caption="A recipe routed by check as a player sees it, listing the outcomes the roll can land in." %}
 
 ---
 

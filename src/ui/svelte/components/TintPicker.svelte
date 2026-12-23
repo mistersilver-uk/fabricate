@@ -32,6 +32,7 @@
   import {
     MANAGER_COLOR_TOKENS,
     managerColorTokenLabel,
+    measureTintPanel,
     normalizeManagerColorToken,
     tintSwatchStyle,
   } from '../util/managerColorTokens.js';
@@ -96,25 +97,6 @@
     onClear();
     close();
   }
-
-  // The panel's rows for the whole-row floor, the list's ring-reach padding as height no pitch sees,
-  // and the panel's natural height as the least it opens into, so a side short of it flips the panel.
-  function measureTintPanel({ popover, list }) {
-    const tile = list?.querySelector('[role="option"]');
-    const rowHeight = tile?.getBoundingClientRect().height ?? 0;
-    if (!popover || !rowHeight) return {};
-    const styles = getComputedStyle(list);
-    const rowGap = Number.parseFloat(styles.rowGap) || 0;
-    const chromeHeight = popover.offsetHeight - list.offsetHeight;
-    return {
-      rowPitch: rowHeight + rowGap,
-      rowGap,
-      chromeHeight,
-      listExtra:
-        Number.parseFloat(styles.paddingTop) + Number.parseFloat(styles.paddingBottom) || 0,
-      minUsableHeight: chromeHeight + list.scrollHeight,
-    };
-  }
 </script>
 
 {#snippet hexField()}
@@ -162,6 +144,7 @@
     panelLabel={presetGridLabel}
     searchLabel={searchText}
     searchPlaceholder={searchText}
+    noMatchesHint={copy('FABRICATE.Common.TintPicker.NoMatches', 'No colours match.')}
     popoverClass="fabricate-color-picker-popover manager-color-picker-popover"
     footer={allowCustom ? hexField : undefined}
     footerAction={showNoColour ? { label: noneLabel, onActivate: clearAndClose } : null}

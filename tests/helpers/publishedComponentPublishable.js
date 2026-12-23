@@ -6,10 +6,17 @@
  * `publishedComponentGate.js` reader, `rows` the design-system manifest's rows, `manifest` the
  * published entries and `exclusions` the exclusion list's rows or `null` when the file is absent.
  */
+import { posix } from 'node:path';
+
 import { byCodePoint } from './codePointOrder.js';
 import { manifestRows } from './designSystemRatchet.js';
 import { readHeadFile } from './mergeBaseRatchet.js';
 import { parseModule, walkNodes, walkWithAncestors } from './moduleAst.js';
+import {
+  exclusionIdentity,
+  issuesOf,
+  renderExclusionIssue,
+} from './publishedComponentExclusionIssues.js';
 import {
   DYNAMIC_ELEMENTS,
   closureFocusables,
@@ -24,6 +31,18 @@ import {
   relativeImports,
   syntheticReader,
 } from './publishedComponentGate.js';
+import {
+  bindingPath,
+  boundNames,
+  declaredWithin,
+  singleExpression,
+} from './publishedSpreadPatterns.js';
+
+export {
+  EXCLUSION_FAILURE_CODES,
+  REMEDY,
+  exclusionIdentity,
+} from './publishedComponentExclusionIssues.js';
 
 export const EXCLUSIONS_PATH = 'scripts/lib/publishedComponentExclusions.json';
 export const PUBLISHED_MANIFEST_PATH = 'src/ui/publishedComponentManifest.js';
@@ -73,16 +92,54 @@ function literalValue(node) {
   return Object.fromEntries(fields);
 }
 
-/** The published entries `src/ui/publishedComponentManifest.js` spells, read from text rather than imported. */
-function publishedManifestOf(readFile) {
+/** The literal `name` the module at `path` exports, its parsed body, or `undefined` when absent. */
+function exportedLiteral(readFile, path, name) {
   // ratchet-exempt(source-pin): parsed to an AST at once; the base side cannot import the manifest, so it is read as text
-  const text = readFile(PUBLISHED_MANIFEST_PATH);
-  if (text === undefined) return [];
-  const declaration = parseModule(text).ast.body.find(
-    (statement) =>
-      statement.declaration?.declarations?.[0]?.id?.name === 'PUBLISHED_COMPONENT_MANIFEST'
+  const text = readFile(path);
+  if (text === undefined) return undefined;
+  const { body } = parseModule(text).ast;
+  const declaration = body.find(
+    (statement) => statement.declaration?.declarations?.[0]?.id?.name === name
   );
-  return literalValue(declaration.declaration.declarations[0].init);
+  return { body, init: declaration?.declaration.declarations[0].init };
+}
+
+/** The gate's own error for a manifest spread it cannot read, naming the spread and why. */
+class PublishableGateError extends Error {
+  name = 'PublishableGateError';
+}
+const spreadFault = (name, why) =>
+  new PublishableGateError(`publishable gate: the manifest spreads ${name}, but ${why}`);
+
+/**
+ * The published entries `src/ui/publishedComponentManifest.js` spells, read from text rather than
+ * imported; a spread of an array a sibling module exports is read from that module, in place.
+ */
+function publishedManifestOf(readFile) {
+  // ratchet-exempt(source-pin): an AST read through `exportedLiteral`, never text handed out
+  const manifest = exportedLiteral(
+    readFile,
+    PUBLISHED_MANIFEST_PATH,
+    'PUBLISHED_COMPONENT_MANIFEST'
+  );
+  if (manifest === undefined) return [];
+  const entries = manifest.init.arguments[0].elements;
+  return entries.flatMap((element) => {
+    if (element.type !== 'SpreadElement') return [literalValue(element)];
+    const { name } = element.argument;
+    const source = manifest.body.find(
+      (statement) =>
+        statement.type === 'ImportDeclaration' &&
+        statement.specifiers.some((specifier) => specifier.local.name === name)
+    )?.source.value;
+    if (!source?.startsWith('./')) throw spreadFault(name, 'no sibling module imports it');
+    const siblingPath = posix.join(posix.dirname(PUBLISHED_MANIFEST_PATH), source);
+    // ratchet-exempt(source-pin): the sibling module's AST, read as the manifest is
+    const sibling = exportedLiteral(readFile, siblingPath, name);
+    if (sibling === undefined) throw spreadFault(name, `${siblingPath} is absent`);
+    if (sibling.init === undefined) throw spreadFault(name, `${siblingPath} does not export it`);
+    return literalValue(sibling.init);
+  });
 }
 
 /** The exclusion list's rows, or `null` when the file is absent. */
@@ -316,22 +373,6 @@ function elementOf(call) {
   };
 }
 
-/** The names a script expression declares inside itself: callback parameters and local declarations. */
-function declaredWithin(expression) {
-  const names = new Set();
-  for (const node of walkNodes(expression)) {
-    const patterns = [
-      ...(node.type.endsWith('FunctionExpression') || node.type === 'ArrowFunctionExpression'
-        ? node.params
-        : []),
-      ...(node.type === 'VariableDeclarator' ? [node.id] : []),
-      ...(node.type === 'CatchClause' && node.param ? [node.param] : []),
-    ];
-    for (const pattern of patterns) for (const name of boundNames(pattern)) names.add(name);
-  }
-  return names;
-}
-
 /** The literal an `array.map((x) => <literal>)` call returns for each element, else `undefined`. */
 function mappedLiteral(node) {
   const [callback] = node.arguments ?? [];
@@ -346,49 +387,10 @@ function mappedLiteral(node) {
   return mapping && isLiteralTree(callback.body) ? callback.body : undefined;
 }
 
-/** The names a binding pattern introduces. */
-function boundNames(pattern) {
-  if (pattern.type === 'Identifier') return [pattern.name];
-  if (pattern.type === 'AssignmentPattern') return boundNames(pattern.left);
-  if (pattern.type === 'RestElement') return boundNames(pattern.argument);
-  if (pattern.type === 'ArrayPattern') {
-    return pattern.elements.filter(Boolean).flatMap((element) => boundNames(element));
-  }
-  return pattern.properties.flatMap((property) =>
-    boundNames(property.type === 'RestElement' ? property : property.value)
-  );
-}
-
-/**
- * The members from the value a pattern binds down to `name`: `[]` for the pattern itself, `null`
- * for a name reached through a rest, an array or a computed key, `undefined` for a name the
- * pattern does not bind.
- */
-function bindingPath(pattern, name) {
-  if (!boundNames(pattern).includes(name)) return undefined;
-  if (pattern.type === 'Identifier') return [];
-  if (pattern.type === 'AssignmentPattern') return bindingPath(pattern.left, name);
-  if (pattern.type !== 'ObjectPattern') return null;
-  const property = pattern.properties.find(
-    (candidate) =>
-      candidate.type === 'Property' &&
-      boundNames(candidate.value).includes(name) &&
-      !candidate.computed
-  );
-  const inner = property && bindingPath(property.value, name);
-  return inner ? [property.key.name ?? property.key.value, ...inner] : null;
-}
-
 const through = (origin, path) =>
   origin.key === null || path === null
     ? UNNAMEABLE
     : { key: origin.key, members: [...origin.members, ...path] };
-
-/** The expression an attribute value is exactly, bare or alone inside quotes; else `undefined`. */
-function singleExpression(value) {
-  const parts = [value].flat();
-  return parts.length === 1 ? parts[0]?.expression : undefined;
-}
 
 /**
  * The places a published entry's closure spreads attributes from a value that is, or may be, data
@@ -655,10 +657,35 @@ function spreadTracer(entry, reader) {
     return fromScope(name, file);
   }
 
+  /**
+   * Whether `name` is a prop of the entry's own file that the entry does not publish and whose
+   * default is a function reading no name at all, its parameters included: a published mount holds
+   * it at that default, so a call of it returns nothing a companion passed. A default that reads a
+   * parameter, such as `(item) => item`, may hand an item back, and is traced as any call is.
+   */
+  function isWithheldProp(name, file) {
+    if (file !== entry.path) return false;
+    const ast = asts.get(file);
+    const prop = propLocals(ast).find((candidate) => candidate.local === name);
+    const fallback = prop?.fallback;
+    const inert =
+      ['ArrowFunctionExpression', 'FunctionExpression'].includes(fallback?.type) &&
+      referencedNames(fallback.body).size === 0;
+    return inert && !publishedLocals(entry, ast).has(name);
+  }
+
   function originsOf(expression, file, ancestors) {
     const node = unchained(expression);
     if (node.type === 'Identifier') return nameOrigins(node.name, file, ancestors);
-    if (node.type === 'Literal') return [];
+    const { callee } = node;
+    const withheldCall =
+      node.type === 'CallExpression' &&
+      callee.type === 'Identifier' &&
+      isWithheldProp(callee.name, file);
+    if (withheldCall) return [];
+    if (node.type === 'Literal' || node.elements?.length === 0) return [];
+    const guard = node.type === 'ConditionalExpression' ? [node.consequent, node.alternate] : [];
+    if (guard.length > 0) return guard.flatMap((branch) => originsOf(branch, file, ancestors));
     if (node.type === 'ObjectExpression') {
       return node.properties.flatMap((property) => {
         if (property.type === 'SpreadElement') return originsOf(property.argument, file, ancestors);
@@ -735,59 +762,16 @@ export function strippedMemberFaults({ manifest, reader }, stripped) {
   ];
 }
 
-/** A row's reason: a code from the closed set, then free text. */
-const REASON =
-  /^(?<code>no-consumer|domain-coupled|event-argument|item-spread|part-of:(?<part>\S+?)|pending:#\d+): (?<text>\S.*)$/u;
-
-/** The remedy every failure of a publishable component names. */
-export const REMEDY =
-  'publish it, or add it to scripts/lib/publishedComponentExclusions.json with a reason';
-
-/** What a row's `reason` breaks, or `null` when it holds a code and its text. */
-function reasonFault({ path, reason }, paths) {
-  const match = REASON.exec(typeof reason === 'string' ? reason.trim() : '');
-  if (!match) return `${path} has no reason of the form "<code>: <text>"`;
-  const part = match.groups.part;
-  return part && !paths.has(part)
-    ? `${path} is part of ${part}, which is no design-system row`
-    : null;
+/**
+ * What the exclusion list and the published set break at one side, as `{ code, path, … }` records.
+ * `report` is `ratchetReport(context)`, which a caller that also prints it computes once.
+ */
+export function exclusionIssues(context, report = ratchetReport(context)) {
+  return issuesOf(context, report, EXCLUSIONS_PATH);
 }
 
-/**
- * What the exclusion list and the published set break at one side: a missing list, a row with no
- * reason or a repeated path, a listed path that is published, is no candidate or fails a static
- * rule, and a publishable candidate that is neither published nor listed. `report` is
- * `ratchetReport(context)`, which a caller that also prints it computes once.
- */
-export function exclusionFailures(context, report = ratchetReport(context)) {
-  const { exclusions, rows } = context;
-  if (exclusions === null) return [`${EXCLUSIONS_PATH} is missing`];
-  const candidates = new Set(report.candidates);
-  const published = new Set(report.published);
-  const listed = new Set();
-  const paths = new Set(rows.map((row) => row.path));
-  const failures = [];
-  for (const row of exclusions) {
-    const fault = reasonFault(row, paths);
-    if (fault) failures.push(fault);
-    if (listed.has(row.path)) failures.push(`${row.path} is listed twice`);
-    listed.add(row.path);
-    if (published.has(row.path)) failures.push(`${row.path} is listed and published`);
-    if (!candidates.has(row.path))
-      failures.push(`${row.path} is listed and is no design-system candidate`);
-    if (Object.hasOwn(report.staticFailures, row.path)) {
-      failures.push(
-        `${row.path} is listed and fails a static rule: ${report.staticFailures[row.path][0]}`
-      );
-    }
-  }
-  const unaccounted = report.publishable.filter(
-    (path) => !published.has(path) && !listed.has(path)
-  );
-  return [
-    ...failures,
-    ...unaccounted.map(
-      (path) => `${path} is publishable and neither published nor listed: ${REMEDY}`
-    ),
-  ];
+/** `exclusionIssues` as identities to assert on, and as the failure strings a reader sees. */
+export function exclusionOutcome(context, report = ratchetReport(context)) {
+  const issues = exclusionIssues(context, report);
+  return { identities: issues.map(exclusionIdentity), failures: issues.map(renderExclusionIssue) };
 }

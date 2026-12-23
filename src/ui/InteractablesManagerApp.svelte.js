@@ -1,29 +1,37 @@
-import SvelteApplicationMixin from './svelte/SvelteApplicationMixin.svelte.js';
-import InteractablesManagerRoot from './svelte/apps/interactables/InteractablesManagerRoot.svelte';
-import { registerInteractablesManagerApp, getInteractableConfigAppClass } from './appFactory.js';
-import { getSetting, SETTING_KEYS } from '../config/settings.js';
-import { scanSceneInteractables } from '../canvas/regions/interactableSceneScan.js';
-import { decidePromoteRegion } from '../canvas/regions/interactablePromote.js';
+import { promptDropEnvironment } from '../canvas/environmentDialog.js';
+import { resolveDropEnvironment } from '../canvas/environmentResolution.js';
 import {
-  buildInteractableBehaviorSystem,
-  readInteractableBehaviorSystem,
-} from '../canvas/regions/interactableRegionFlags.js';
-import {
-  planInteractableDeletion,
-  executeInteractableDeletion,
-} from '../canvas/regions/interactableDeletion.js';
+  confirmedRemoval,
+  createKindReader,
+  describeExtensionRow,
+  extensionMarkerOptions,
+  planRowRemoval,
+} from '../canvas/interactableExtensionRows.js';
+import { interactableExtensions } from '../canvas/interactableExtensions.js';
+import { applyInteractableBehaviorUpdate } from '../canvas/interactableSocketBridge.js';
 import {
   resolveLinkedVisual,
   recreateLinkedTile,
   recreateLinkedDrawing,
 } from '../canvas/linkedVisuals/linkedInteractableVisual.js';
-import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
 import {
-  applyInteractableBehaviorUpdate,
-} from '../canvas/interactableSocketBridge.js';
-import { resolveDropEnvironment } from '../canvas/environmentResolution.js';
-import { promptDropEnvironment } from '../canvas/environmentDialog.js';
-import { confirmDialog, localize } from './svelte/util/foundryBridge.js';
+  deletionPromptSuffix,
+  executeInteractableRemoval,
+} from '../canvas/regions/interactableDeletion.js';
+import {
+  attachPromotedBehavior,
+  decidePromoteExtension,
+  decidePromoteRegion,
+} from '../canvas/regions/interactablePromote.js';
+import {
+  buildInteractableBehaviorSystem,
+  readInteractableBehaviorSystem,
+} from '../canvas/regions/interactableRegionFlags.js';
+import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
+import { scanSceneInteractables } from '../canvas/regions/interactableSceneScan.js';
+import { getSetting, SETTING_KEYS } from '../config/settings.js';
+
+import { registerInteractablesManagerApp, getInteractableConfigAppClass } from './appFactory.js';
 import {
   listSystemOptions,
   listSystemTasks,
@@ -31,6 +39,9 @@ import {
   listTaskSourceOptions,
   resolveInteractableSourceLabel,
 } from './interactableSourceLibrary.js';
+import InteractablesManagerRoot from './svelte/apps/interactables/InteractablesManagerRoot.svelte';
+import SvelteApplicationMixin from './svelte/SvelteApplicationMixin.svelte.js';
+import { confirmDialog, localize } from './svelte/util/foundryBridge.js';
 
 /**
  * The GM-only "Manage Interactables" scene panel: a scene-level
@@ -77,12 +88,12 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
     window: {
       title: 'FABRICATE.Canvas.Manage.Title',
       icon: 'fas fa-list-check',
-      resizable: true
+      resizable: true,
     },
     position: {
       width: 560,
-      height: 680
-    }
+      height: 680,
+    },
   };
 
   /** The currently-viewed scene (the canvas scene, falling back to the active one). */
@@ -126,7 +137,8 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
    */
   _sourceDeps() {
     return {
-      getCraftingSystemManager: () => globalThis.game?.fabricate?.getCraftingSystemManager?.() ?? null,
+      getCraftingSystemManager: () =>
+        globalThis.game?.fabricate?.getCraftingSystemManager?.() ?? null,
       getGatheringConfig: () => getSetting(SETTING_KEYS.GATHERING_CONFIG),
     };
   }
@@ -154,7 +166,9 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
   }
 
   _environmentExists(systemId, environmentId) {
-    return this._systemEnvironments(systemId).some((env) => String(env.id) === String(environmentId));
+    return this._systemEnvironments(systemId).some(
+      (env) => String(env.id) === String(environmentId)
+    );
   }
 
   /** Enumerate the scene's regions as `{ id, name, hasInteractable }` picker rows. */
@@ -182,7 +196,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       return {
         id: String(id),
         name: String(region?.name || id || ''),
-        hasInteractable
+        hasInteractable,
       };
     });
   }
@@ -201,10 +215,12 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       listRows: () => {
         const scene = this._scene();
         if (!scene) return [];
+        // One reader per listing, so each kind is asked for its entries once.
+        const reader = createKindReader();
         return scanSceneInteractables(scene, {
           resolveSourceLabel: ({ system }) => this._resolveSourceLabel(system),
-          resolveVisualResolved: ({ system }) =>
-            resolveLinkedVisual(system, { scene }) !== null
+          resolveVisualResolved: ({ system }) => resolveLinkedVisual(system, { scene }) !== null,
+          describeExtension: ({ system }) => describeExtensionRow(system, { reader }),
         });
       },
       sceneName: () => this._scene()?.name ?? '',
@@ -217,7 +233,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       listToolsForSystem: (systemId) => listToolSourceOptions(this._sourceDeps(), systemId),
       listTasksForSystem: (systemId) => listTaskSourceOptions(this._sourceDeps(), systemId),
 
-      // --- Region picker (promote) -----------------------------------------
+      listExtensionKinds: () => interactableExtensions.listKindSections(),
       listRegions: () => this._listRegions(),
 
       // --- Per-row actions -------------------------------------------------
@@ -243,97 +259,81 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior(ref);
         const region = behavior?.parent ?? null;
         if (!region) return false;
-        // Provenance-aware deletion: only a region Fabricate created is
-        // deleted wholesale. A PROMOTED region (or one carrying foreign behaviours)
-        // keeps its geometry + foreign behaviours — we remove only Fabricate's
-        // behaviour. The confirm copy states which will happen.
-        const plan = planInteractableDeletion(region, {
-          targetBehaviorId: behavior?.id ?? behavior?._id ?? null
-        });
-        const deletesRegion = plan.scope === 'region';
-        const promptKey = deletesRegion
-          ? 'FABRICATE.Canvas.Manage.DeletePromptRegion'
-          : 'FABRICATE.Canvas.Manage.DeletePromptBehaviour';
-        const promptFallback = deletesRegion
-          ? 'Delete this interactable? Fabricate created this region, so the whole region is deleted. This cannot be undone. (The linked marker, if any, is left on the scene.)'
-          : 'Remove this interactable? Your region and any other behaviours on it are kept — only the Fabricate interactable is removed. (The linked marker, if any, is left on the scene.)';
+        // Only a region Fabricate made goes wholesale, else just this behaviour, with the marker
+        // Fabricate made for it. The confirm copy states which will happen.
+        const asked = planRowRemoval(region, behavior);
+        const promptKey = `FABRICATE.Canvas.Manage.${deletionPromptSuffix(asked.plan, asked.madeMarker)}`;
         const confirmed = await confirmDialog({
           window: { title: this._t('FABRICATE.Canvas.Manage.DeleteTitle', 'Delete interactable') },
-          content: `<p>${this._t(promptKey, promptFallback)}</p>`,
+          content: `<p>${this._t(promptKey, promptKey)}</p>`,
           yes: { label: this._t('FABRICATE.Canvas.Manage.DeleteConfirm', 'Delete') },
-          no: { label: this._t('FABRICATE.Canvas.Manage.DeleteCancel', 'Cancel') }
+          no: { label: this._t('FABRICATE.Canvas.Manage.DeleteCancel', 'Cancel') },
         });
         if (confirmed !== true) return false;
-        try {
-          await executeInteractableDeletion(region, plan);
-        } catch (_error) {
-          // Tolerate; refresh regardless.
-        }
+        // The row is resolved again, because it may have gone while the dialog was open.
+        // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
+        const final = confirmedRemoval(this._resolveBehavior(ref), asked);
+        const done = final && (await executeInteractableRemoval(final.region, final.plan, final));
+        if (final?.madeMarker && done.removed && !done.markerRemoved)
+          this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
-        return true;
+        return final !== null;
       },
 
       // --- Promote region to interactable ----------------------------------
-      // Resolve the gathering-task environment via the SAME drop-time precedence
-      // (region auto-detect → task default → GM dialog) used by a canvas drop.
-      // Returns the resolved environment id, or null when the GM cancels.
-      promote: async ({ regionId, source, name, visualMode = 'marker', markerKind = 'Tile' } = {}) => {
-        if (!this._assertGM()) return false;
-        const scene = this._scene();
-        const region = scene?.regions?.get?.(String(regionId));
-        if (!region) {
-          this._warn('FABRICATE.Canvas.Manage.PromoteNoRegion');
-          return false;
-        }
-
-        let environmentId;
-        if (source?.interactableType === 'gatheringTask') {
-          environmentId = await this._resolvePromoteEnvironment({ region, source });
-          // A cancelled environment dialog aborts the promotion.
-          if (environmentId === false) return false;
-        }
-
-        const center = this._shapeCenter(region);
-        const decision = decidePromoteRegion({
-          source,
-          name,
-          environmentId: environmentId || undefined,
-          visualMode,
-          markerKind,
-          center,
-          buildBehaviorSystem: (spawn) => buildInteractableBehaviorSystem(spawn)
-        });
-        if (!decision.ok) {
-          this._warn('FABRICATE.Canvas.Manage.PromoteInvalid');
-          return false;
-        }
-
-        // Attach the behaviour to the EXISTING region (any shape) — promote never
-        // re-shapes geometry.
-        let behavior = null;
-        try {
-          const [created] = await region.createEmbeddedDocuments('RegionBehavior', [
-            { type: 'fabricate.interactable', system: decision.behaviorSystem }
-          ]);
-          behavior = created ?? null;
-        } catch (_error) {
-          behavior = null;
-        }
-        if (!behavior) {
-          this._warn('FABRICATE.Canvas.Manage.PromoteFailed');
-          return false;
-        }
-
-        // Optional marker: create it over the region centre via the existing
-        // recreate-tile / drawing seams (which also write the linkedVisual ref back).
-        if (decision.marker) {
-          await this._createPromoteMarker({ scene, behavior, marker: decision.marker });
-        }
-
-        this._refresh();
-        return true;
-      }
+      // Attaches the behaviour to the EXISTING region (any shape), never re-shaping or stamping it.
+      promote: (request) => this._promote(request),
     };
+  }
+
+  async _promote({ regionId, source, name, visualMode = 'marker', markerKind = 'Tile' } = {}) {
+    if (!this._assertGM()) return false;
+    const scene = this._scene();
+    const region = scene?.regions?.get?.(String(regionId));
+    if (!region) {
+      this._warn('FABRICATE.Canvas.Manage.PromoteNoRegion');
+      return false;
+    }
+    const center = this._shapeCenter(region);
+    let decision;
+    if (source?.interactableType === 'extension') {
+      // Only an entry its kind still lists is promoted, and the row takes the entry's name.
+      const { extension } = source;
+      const entry = interactableExtensions.findEntry(extension ?? {});
+      decision = entry
+        ? decidePromoteExtension({ extension, name: entry.name, visualMode, markerKind, center })
+        : { ok: false };
+    } else {
+      // A gathering task resolves its environment by the drop-time precedence. Cancel aborts.
+      const environmentId =
+        source?.interactableType === 'gatheringTask'
+          ? await this._resolvePromoteEnvironment({ region, source })
+          : undefined;
+      if (environmentId === false) return false;
+      decision = decidePromoteRegion({
+        source,
+        name,
+        environmentId: environmentId || undefined,
+        visualMode,
+        markerKind,
+        center,
+        buildBehaviorSystem: (spawn) => buildInteractableBehaviorSystem(spawn),
+      });
+    }
+    if (!decision.ok) {
+      this._warn('FABRICATE.Canvas.Manage.PromoteInvalid');
+      return false;
+    }
+    const behavior = await attachPromotedBehavior(region, decision.behaviorSystem);
+    if (!behavior) {
+      this._warn('FABRICATE.Canvas.Manage.PromoteFailed');
+      return false;
+    }
+    if (decision.marker) {
+      await this._createPromoteMarker({ scene, behavior, marker: decision.marker });
+    }
+    this._refresh();
+    return true;
   }
 
   /**
@@ -361,7 +361,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       regionEnvironmentIds: regionEnvId ? [regionEnvId] : [],
       defaultEnvironmentId: task?.defaultEnvironmentId ?? null,
       forceDialog: false,
-      environmentExists: (id) => this._environmentExists(systemId, id)
+      environmentExists: (id) => this._environmentExists(systemId, id),
     });
 
     if (!resolution.needsDialog) return resolution.environmentId ?? '';
@@ -369,7 +369,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
     const picked = await promptDropEnvironment({
       environments,
       defaultEnvironmentId: task?.defaultEnvironmentId ?? '',
-      localize: (key, fallback) => globalThis.game?.i18n?.localize?.(key) ?? fallback
+      localize: (key, fallback) => globalThis.game?.i18n?.localize?.(key) ?? fallback,
     });
     if (!picked) return false; // cancel ⇒ abort.
     return picked;
@@ -394,13 +394,15 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       : {};
     const deps = {
       applyBehaviorUpdate: applyInteractableBehaviorUpdate,
-      identify: identifyRegionBehaviorRef
+      identify: identifyRegionBehaviorRef,
     };
+    // A companion's entry gives the marker its texture and whether it starts hidden.
+    const kindMarker = extensionMarkerOptions(readInteractableBehaviorSystem(behavior));
     try {
       if (marker.kind === 'Drawing') {
-        await recreateLinkedDrawing(behavior, { scene, ...placement }, deps);
+        await recreateLinkedDrawing(behavior, { scene, ...placement, ...kindMarker }, deps);
       } else {
-        await recreateLinkedTile(behavior, { scene, ...placement }, deps);
+        await recreateLinkedTile(behavior, { scene, ...placement, ...kindMarker }, deps);
       }
     } catch (_error) {
       // Defensive: a working region interactable is acceptable without its marker.

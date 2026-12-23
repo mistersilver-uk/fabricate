@@ -56,6 +56,19 @@ Canonical mapping: `Fabricate#destroyComponents`; `src/systems/BulkDestroyServic
 
 Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/data-models/spec.md
 
+## Run Completion Hook
+
+The public `fabricate.crafting.runCompleted` Foundry hook, which announces at most once each crafting or salvage run that ends succeeded or failed.
+It fires after the run's side effects commit, and a run that owes a **Pending Award Choice** fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+Delivery is at most once: a client that stops between a run's commit and its announcement leaves that run unannounced, so a subscriber reconciles from run history on ready.
+A versioned run publishes on the active GM's client, so the requesting player's client never publishes it.
+The payload names the run, actor, crafting system, recipe or salvaged source, outcome and created items, and never carries check formulas or modifiers.
+
+Canonical mapping: `CRAFTING_HOOKS.RUN_COMPLETED`, `CraftingHookPublisher`
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md
+
 ## Ingredient Set
 
 Its `toolIds` are active only when the set has a non-blank authored name and its Crafting System uses `routedByIngredients`; elsewhere those ids round-trip but remain runtime-inert.
@@ -79,6 +92,19 @@ A result-side choice group is something an existing result row BECAME, through t
 Canonical mapping: `IngredientGroup`, `Result.alternatives`
 
 Spec reference: openspec/specs/design-system/spec.md, openspec/specs/data-models/spec.md
+
+## All-of Alternative
+
+On the ingredient side it has no id of its own and is addressed by its position among the group's options, and a one-part All-of is stored as that part.
+Its parts are component, tag or currency ingredients that never nest, and it is valid only in a recipe ingredient set under the `simple`, `routedByIngredients` and `routedByCheck` modes.
+On the result side it has an id of its own and is named by that id in a pending choice and in a `groupAwards` selection, while each reward entry it awards names its row, and a one-row All-of is stored as that row, which keeps its own id and takes the range.
+Its rows are plain results that never nest and carry no selecting range, so the range sits on the All-of Alternative, and it counts as one alternative under every **Award Strategy**.
+It is valid only in a result set of a recipe under the same three modes.
+A GM authors one on the ingredient side with the `and` menu on a choice-group member, and the editor draws it as an All of group.
+
+Canonical mapping: `IngredientAllOf`, `{ allOf: Ingredient[] }`, `Result.allOf`, `{ id, allOf: Result[], selectionRange? }`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
 
 ## Award Strategy
 
@@ -194,6 +220,8 @@ A slot is **fixed** when its group authors exactly one option, a **choice** when
 Slot state is `met` / `partial` / `short`, and the rail keeps at most one slot's chooser open at a time.
 An unchosen choice slot is `partial`, a to-do rather than an error, and its tile is drawn open with an empty ring; a chosen choice that falls short is `short`; a partly delivered essence is `partial` and paints the slot tile's own partial face, on the warning ground rather than the danger one, in the crafting rail and the Journal alike.
 A short alternative is dimmed but still offered, and its shortfall is stated in words beside it.
+A choice group of two or more component, currency or All-of options draws instead as a **Choose one band** of option frames, one tile per part, and is never unchosen; a group with a tag or essence option keeps its slot.
+A band part reads **used above** when the stock spare after the claims of the requirements above it falls short of its need.
 A candidate is **claimed elsewhere** when it is held in full but the stock the stage's other fundable requirements claim leaves its **spare** (held less claimed) below the need; it is the only reason a candidate is disabled, apart from a pending selection command.
 The shared requirement chooser draws every slot as a slot tile, and the crafting rail is its adopter.
 
@@ -420,18 +448,63 @@ Canonical mapping: `src/canvas/*` (`InteractableManager`, `interactableSpawner` 
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 
+## Extension Interactable
+
+It is stored on the same `fabricate.interactable` behaviour as a Tool or Gathering-Task interactable, so it stays a valid document when its companion is off.
+Its `sourceUuid` and `systemId` hold the fixed sentinels `Fabricate.extension` and `extension`, which carry no id.
+It holds no `toolId`, `taskId`, `environmentId` or node pool, and a row with any of its three ids blank is unconfigured.
+It is never treated as a Tool or a Task: it raises no prompt, is never granted by the active GM, and is never re-sourced.
+The behaviour sheet hides its identity fields, and an update guard keeps a row from becoming, or ceasing to be, an Extension Interactable.
+
+Canonical mapping: `src/canvas/regions/extensionInteractableIdentity.js`, `buildExtensionBehaviorSystem`/`readInteractableBehaviorSystem`/`isUnconfiguredInteractable` in `interactableRegionFlags.js`, `mayApplyInteractableBehaviorUpdate` in `interactableCreationGuard.js`, `filterInteractableSheetFields` in `interactableConfigSheet.js`
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Interactable Kind
+
+A kind names its `label` and lists entries, each with a name, a group, a picture, the made region's name, a marker texture and whether the marker is GM-only.
+Place interactables draws one section per kind, and a placed entry is stored as an Extension Interactable with the kind's three ids.
+It has nothing to do with Tools, which have no kind of their own (see Tool).
+A kind whose entries cannot be read lists nothing, and an entry no longer listed cannot be placed.
+
+Canonical mapping: `src/canvas/interactableExtensions.js` (`registerInteractableKind`, `normalizeKindEntry`, `groupKindEntries`), `src/ui/svelte/apps/interactables/InteractableKindSections.svelte`
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Interactable Kind Registry
+
+It is built on the shared `createExtensionRegistry`, keyed `providerId:kind`, emits no hooks, and refuses a duplicate key.
+A provider that throws is logged once per page session for each callback that failed, and read as no answer.
+It also lists a kind's placed rows for a GM (`listInteractables`), each with what Fabricate's delete would remove (`planExtensionRemoval`), and removes one row through that delete (`removeInteractable`).
+It is not yet bound to `game.fabricate.api`, so no companion can register a kind.
+
+Canonical mapping: `createInteractableExtensions` and the `interactableExtensions` singleton in `src/canvas/interactableExtensions.js`, the `hookPayload` option of `src/ui/extensionRegistry.js`
+
+Spec reference: openspec/specs/data-models/spec.md
+
 ## Linked Visual
 
 It carries only reverse flags (`isInteractableVisual`, `linkedRegionUuid`, `linkedBehaviorId`) — it **never OWNS interactable state**.
 **Deleting the visual does NOT destroy the interactable** (recovery governed by `linkedVisual.missingPolicy`: `ignore`/`warn`/`recreate`); a missing visual is a clean no-op.
 The marker is presentation-only in the sense that it holds no node pool/state of its own, but it now **reflects two GM-controlled facts** about its owning behaviour: (1) **node depletion** — when the active node is depleted (`current <= 0`) and the task/node configures `depletedBehavior.swapImage`, the linked **Tile** marker swaps its texture to that image and flips back on recharge (SHIPPED — `interactableMarkerDepletion.js`, active-GM sync; the available image is stashed at `flags.fabricate.markerAvailableImg` and restored).
-The depleted state is read from the shared `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (issue 302); and (2) **concealment** — when the interactable is DISABLED (`state.enabled === false`) or explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only).
+The depleted state is read from the shared `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (issue 302); and (2) **concealment** — when the interactable is DISABLED (`state.enabled === false`) or explicitly HIDDEN (`presentation.hidden === true`), the linked Tile or Drawing marker is hidden from players (`hidden = true`, GM-only).
 A LOCKED interactable's marker stays visible.
 The reflection is driven by the active node + concealment state.
 
 Canonical mapping: `behavior.system.linkedVisual`, `src/canvas/linkedVisuals/linkedInteractableVisual.js`, `buildLinkedVisualFlags`/`readLinkedVisualRef`, `src/canvas/regions/interactableMarkerDepletion.js` (`resolveMarkerImage`/`syncInteractableMarkers`), `resolveMarkerHidden` in `interactableRegionActivation.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
+
+## Made Marker
+
+Placement, promotion, recreate and the region-only upgrades each create one, with `hidden` already matching the interactable.
+Fabricate's own delete reads it first, deletes the region or behaviour, and removes the marker only when that succeeded and its link round-trips.
+A Token, a marker the GM relinked (`madeMarker: null`) and one made before the stamp are never removed.
+A Region deleted through Foundry's own controls leaves its marker on the scene.
+
+Canonical mapping: `buildMadeMarkerFlags` in `linkedInteractableVisual.js`, `findMadeMarker`/`isRemovableMadeMarker`/`executeInteractableRemoval` in `interactableDeletion.js`
+
+Spec reference: openspec/specs/data-models/spec.md
 
 ## Gathering-Task Interactable Shortcut
 
@@ -1619,7 +1692,7 @@ All three are truncated to `maxModifierPicks` at the resolver, not only at the p
 A stored pick is eligible (in the Modifiers library and marked by the check), un-marked (in the library but not marked, so it returns if the check marks it again) or missing (naming no library entry, so nothing returns it).
 `partitionPickedModifierIds` is the one definition of that split, and a missing pick gets its own note because the un-marked note promises a return a deleted modifier cannot make.
 
-Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeLibraryTask` (`GatheringRichStateService.js`), `_normalizeGatheringTask` (`adminStore.js`), `_libraryTaskToRuntimeTask` (`GatheringRichStateService.js`), `resolveEligibleModifierIds`, `partitionPickedModifierIds`
+Canonical mapping: `src/utils/checkModifierPicks.js`, `Recipe._normalizeCraftingModifier`, `CraftingSystemManager._normalizeSalvage`, `normalizeSalvage` in `src/systems/normalize/salvage.js`, `normalizeStoreTask`, `normalizeLibraryTask` and `projectRuntimeTask` in `src/systems/gatheringTaskNormalizer.js`, `resolveEligibleModifierIds`, `partitionPickedModifierIds`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
 
@@ -1897,7 +1970,8 @@ Spec reference: openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-syst
 Item-based access filters on `timesUsed >= maxUses` alone and never reads the flag, so raising `maxUses` leaves a copy simultaneously `inert: true` and craftable, while lowering it below a copy's `timesUsed` makes that copy **Spent** while carrying no `inert` flag it can ever acquire.
 `inert` is therefore projected as an INDEPENDENT row fact, never folded into the uses chip and never a gate on the GM Expend action (disabling there would apply a gate the engine does not).
 Contrast `toolBroken`, which shares the escape-hatch shape but IS a real gate.
-Do not confuse it with an inert membership, a **System Membership Record** whose system holds no in-system row (see `unresolvedMemberships` in the `1.36.0` report).
+Do not confuse it with an inert membership, a **System Membership Record** whose system holds no in-system row: the read union draws nothing for it and the world catalogue does not count it as a member.
+The `1.36.0` report names it (`unresolvedMemberships`) for an Essence or a Tool only; a component's was repaired once, by the `1.37.0` pass.
 No Fabricate writer clears it — a merge write cannot remove a key — so it is sticky until force-deleted (V13 `-=`, V14 operator); a GM clears it through the Foundry flag editor pending a repair flow (known gap, issue 785).
 
 Canonical mapping: `RecipeVisibilityService._markRecipeItemInert`; `projectOwnedCopyRow` in `src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js`; `KnowledgeOwnedCopyRow.svelte`
@@ -2021,15 +2095,18 @@ Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models
 
 The two words are one letter apart in intent and must never be swapped.
 Published as the companion pair `game.fabricate.readPooledHoldings({ actorUuids, costs })` and `game.fabricate.consumePooledHoldings({ actorUuids, callSite, costs })` (issue 1342).
-Both are GM-gated and address their actors by **UUID**, not id, because `game.actors.get()` cannot distinguish an unlinked token actor from its world prototype — a tolerable ambiguity for every member that GIVES and a corrupting one for the first that DELETES.
-The READ takes human-written NAMES on all three cost axes (`component`, `currency`, `tool`), answers the canonical ids each resolved to, reports `ambiguous` rather than silently first-matching, writes nothing, and is **exact at read time and NOT a reservation** — nothing stops an item moving before the consume.
-The CONSUME takes RESOLVED IDS only, serves `component` and `currency` (a `tool` cost answers `costTypeUnsupported`; tool WEAR is out of scope), settles components FIRST and coin LAST because a deleted component has an exact inverse (`toObject()` snapshot, re-created `{ keepId: true, keepEmbeddedIds: true }`) while a currency give-back may be absent or lossy, refuses a currency cost UP FRONT as `creditNotConfigured` in a world that has published no way to return coin, is **all-or-nothing** and **NOT idempotent**, and answers a `ledger` naming which document on which actor paid.
+The consume is GM-gated and the read admits a GM or the owner of every actor in the set; both address their actors by **UUID**, not id, because `game.actors.get()` cannot distinguish an unlinked token actor from its world prototype — a tolerable ambiguity for every member that GIVES and a corrupting one for the first that DELETES.
+The READ takes human-written NAMES or ids on all four cost axes (`component`, `currency`, `tool`, `tag`), answers the canonical ids each resolved to, reports `ambiguous` rather than silently first-matching, writes nothing, and is **exact at read time and NOT a reservation** — nothing stops an item moving before the consume.
+The CONSUME takes RESOLVED IDS only, serves `component`, `tag` and `currency` (a `tool` cost answers `costTypeUnsupported`; tool WEAR is out of scope), settles components FIRST, tags from the stock they leave, and coin LAST because a deleted component has an exact inverse (`toObject()` snapshot, re-created `{ keepId: true, keepEmbeddedIds: true }`) while a currency give-back may be absent or lossy, refuses a currency cost UP FRONT as `creditNotConfigured` in a world that has published no way to return coin, is **all-or-nothing** and **NOT idempotent**, and answers a `ledger` naming which document on which actor paid.
 `null` means Fabricate CANNOT SEE and `0` means it can PROVE none, on the **Currency Credit** rule; a tool answers a **Required Tool Display State** and its `sufficient` is `state === 'present'` and nothing else.
+A tag cost's stacks are those whose own tag flag carries the system's tag id, or that `findComponentItems` answers for one of the system's components carrying it, never by a case-insensitive name, drawn in actor order and then item order; a tag reading counts what the request's component costs leave, so the read predicts the consume.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
+A non-GM reader in a `macro` world sees its currency as `null` and runs no `balance` macro.
 A currency row's `requested` echoes the caller's own unit while its `consumed` is in the TERMINAL BASE UNIT — a 2 gp cost reads `requested: 2, consumed: 200` — because a payer's share converted back is fractional and a collapsed take discards per-actor attribution.
 
-Canonical mapping: `readPooledHoldings` (`src/systems/companionPooledHoldings.js`); `consumePooledHoldings` (`src/systems/companionPooledConsumption.js`); `pooledItemOrder`/`planFirstFitDrain` (`src/systems/pooledAllocation.js`); `readPooledCurrencyBalance`/`consumePooledCurrency` (`src/systems/currencyAffordance.js`); `POOLED_COST_TYPES` / `POOLED_HOLDINGS_READ_MESSAGE_KEYS` / `POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS` / `POOLED_ACTORS_MAX` / `POOLED_COSTS_MAX` (`src/systems/companionContract.js`)
+Canonical mapping: `readPooledHoldings` (`src/systems/companionPooledHoldings.js`); `consumePooledHoldings` (`src/systems/companionPooledConsumption.js`); `pooledItemOrder`/`planFirstFitDrain` (`src/systems/pooledAllocation.js`); `planTagDrain`/`drainComponentBuckets` (`src/systems/companionPooledTagAllocation.js`); `_requireOwnerActors` (`src/bootstrap/companionFacade.js`); `readPooledCurrencyBalance`/`consumePooledCurrency` (`src/systems/currencyAffordance.js`); `POOLED_COST_TYPES` / `POOLED_HOLDINGS_READ_MESSAGE_KEYS` / `POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS` / `POOLED_ACTORS_MAX` / `POOLED_COSTS_MAX` (`src/systems/companionContract.js`)
 
-Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md, issue #1342
+Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md, issue #1342, issue #3546
 
 ## Recipe Fragment
 
@@ -2046,6 +2123,45 @@ This replaces the legacy `teaser` naming family.
 Canonical mapping: Domain decision; runtime still uses `teaserConfig` / `Recipe.teaser` aliases
 
 Spec reference: issue #119
+
+## Hidden Result
+
+A GM marks a component result as hidden until crafted, and may give it a stand-in name and a hint.
+Until a character has made it through the recipe, a player reads the stand-in, the question glyph and the quantity, and nothing of the component.
+The stand-in is the name, hint and question glyph a player reads in place of the component; its name defaults to "Unknown item", in chat as well as in the Crafting tab.
+Showing a hidden result again keeps its stand-in words in the draft until the recipe is saved, and a saved shown result stores none.
+A disclosure is what a recipe line tells players about its component, Tool or result, of which hiding is one part; it is unrelated to **Realm Disclosure**.
+Only a component result can be hidden, and it is offered only in the modes whose recipes the Crafting tab's standard body draws: simple, both routed modes and progressive.
+Hiding is a disclosure guarantee in Fabricate's own windows and projections and is not confidentiality, because the recipe definitions and each character's discoveries replicate to every client.
+
+Canonical mapping: `Result.disclosure.hidden`, `hiddenName` and `hiddenHint`; `normalizeDisclosure` and `readsDisclosure` (`src/models/disclosure.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-entity-editors/spec.md
+
+## Result Discovery
+
+The record that this character has made this component through this recipe.
+The secret is that the recipe makes the component, and not what the component is, so the key is the recipe and the component and never a result id: a character may own the component from elsewhere, and converting a row to a choice group mints a new id for the same reward.
+Recording happens in every resolution mode, wherever an award runs, and only for an award made while the result is hidden, so hiding a result later hides it again from a character who made it before.
+A knowledge reset that clears discovery clears these entries, and erasing one recipe leaves them.
+The flag is keyed by recipe id, then component id, and each entry holds a `discoveredAt` time.
+It is not recipe discovery: **Discovery Mode** and `discoveryProgress` decide whether a character can see a recipe, and nothing here does.
+
+Canonical mapping: `Actor.flags.fabricate.discoveredResults`; `recordDiscoveredResults` (`src/systems/discoveredResults.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibility/spec.md
+
+## Veiled
+
+A **Hidden Result** is veiled for one reader when the reader's character has not made it through this recipe, the reader is not a GM and the system's mode reads disclosures.
+A veiled row carries the stand-in only, with no id, name, image, tags, essences, complications, description or uuid of the component.
+One predicate decides it for the Crafting tab, the Journal and the Inventory tab.
+A chat card has no single reader, so it names the stand-in for any hidden result the craft did not award.
+The reader that answers the question fails closed: a projection built without one veils every hidden result.
+
+Canonical mapping: `resultIdentityReader` (`src/ui/presenters/resultIdentity.js`)
+
+Spec reference: openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-crafting-app/spec.md
 
 ## Source UUID
 
@@ -2613,6 +2729,39 @@ Canonical mapping: `src/systems/companionCheckRoll.js` (`rollActorCheck`, `resol
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-crafting-app/spec.md
 
+## System Check Reference
+
+The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's gathering economy mode.
+`describeSystemCheck` answers what the slot is, whether it rolls by reference, and which library entries it offers, without writing anything.
+A slot rolls by reference when it is a pass/fail or routed slot with a usable check, and on an iterative system only while its check is switched on.
+
+Canonical mapping: `describeSystemCheck` and `rollSystemCheck` in `src/systems/companionSystemCheck.js`; `SYSTEM_CHECK_KINDS` and the key tables in `src/systems/companionSystemCheckContract.js`
+
+Spec reference: openspec/specs/companion-api/spec.md
+
+## System Check Roll
+
+A simple slot answers a pass or a fail and a **Check Margin**, and a routed slot answers the matched tier's `outcomeId` and the margin against that tier, leaving the caller to grade the tier.
+An override of the slot's difficulty applies only under its own target source, and one supplied under another source is a **Dormant Override**, ignored as an Action Difficulty's is.
+The roll runs through the shared formula runners, so it inherits their prompt, roll mode and chat path, and it posts to chat only when it is interactive.
+On an owner's client the owner evaluates the roll, unlike a versioned player check, which the GM evaluates.
+That client also chooses the overrides, modifiers and roll decision, so the grade, the tier, the margin and the evaluation snapshot are all player-reported.
+An explicit modifier list is only a source set, from which the system's combination rule still selects.
+
+Canonical mapping: `rollSystemCheck` in `src/systems/companionSystemCheck.js`; the owner predicate `_requireOwnerActor` and `rollSystemCheck` in `src/bootstrap/companionFacade.js`; `COMPANION_CALL_SITES.ownerAction` in `src/systems/companionContract.js`
+
+Spec reference: openspec/specs/companion-api/spec.md
+
+## Check Margin
+
+The margin is the one **Executed Check Evidence** records: [Executed Check Evidence](#executed-check-evidence) states when it is `null` and that it ignores any forced disposition.
+Under a meet or an exceed comparison the sign is the same, so a result exactly at its target has a margin of `0` whether or not it passed.
+Under a count the margin is the net successes less the required count, while the snapshot's target is the per-die threshold.
+
+Canonical mapping: `effectiveMargin` in `src/systems/checkEvaluation.js`; `executedSumEvidence` in `src/systems/checkRoll.js`
+
+Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-modes/spec.md
+
 ## Outcome Tier
 
 Two banding types, never mixed in one check: **relative** tiers carry a benefit-signed `dc` step from the resolved anchor (`threshold = anchor + outcome.dc` over, `anchor − outcome.dc + targetDelta` under), or under a character-value multiplier a multiplied threshold (`floor(anchor × outcome.adjustment)`, plus `targetDelta` under), and among matching tiers the best qualifying tier wins; **fixed** tiers own a non-overlapping `[start, end]` value range and match when `start <= total <= end`, where under sum/under the matched value is `total − targetDelta` so a benefit shifts toward the better, lower end.
@@ -2698,7 +2847,7 @@ Progressive checks have **no DC**, so an override is irrelevant to (and ignored 
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.
 
-Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `_resolveGatheringRoutedDc` in `GatheringEngine`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `_normalizeGatheringTask` in `src/ui/svelte/stores/adminStore.js` and `normalizeLibraryTask` in `src/systems/GatheringRichStateService.js`
+Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `_resolveGatheringRoutedDc` in `GatheringEngine`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 

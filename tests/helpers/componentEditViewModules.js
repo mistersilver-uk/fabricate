@@ -20,7 +20,10 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/config/flags.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/Ingredient.js',
+  'src/models/disclosure.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/Tool.js',
   'src/models/componentStartRules.js',
   'src/models/iterativeStepConfig.js',
@@ -298,6 +301,14 @@ export const cardFormat = (_key, fallback, data) =>
     (result, [token, value]) => result.replaceAll(`{${token}}`, String(value)),
     fallback
   );
+
+/** Mirror `ComponentEditView`'s `text`/`format` wiring: `game.i18n`, else the fallback. */
+export const keyedCardText = (key, fallback) => {
+  const translated = game.i18n.localize(key);
+  return translated && translated !== key ? translated : fallback;
+};
+export const keyedCardFormat = (key, fallback, data) =>
+  cardFormat(key, keyedCardText(key, fallback), data);
 
 /** A call log, and callbacks that append `[name, ...args]` to it. */
 export function callRecorder() {

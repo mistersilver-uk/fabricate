@@ -7,6 +7,7 @@ import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
 import { setSetting, SETTING_KEYS } from '../config/settings.js';
 import { callGatheringRuntimeWithCurrentViewer } from '../gatheringBootstrapAdapters.js';
 import { buildLocationSummaryForViewer } from '../systems/gatheringLocation.js';
+import { resolvePartyCurrentRealmsForViewer } from '../systems/gatheringPartyCurrentRealms.js';
 import {
   revealGatheringRealm,
   hideGatheringRealm,
@@ -38,6 +39,25 @@ export const gatheringFacade = {
     const revealMode = getRealmRevealMode(this.gatheringRealmStore?.get?.());
     const discoveredRealmIds = getDiscoveredRealmIds(resolvedActor);
     return buildLocationSummaryForViewer({ context, isGM, revealMode, discoveredRealmIds });
+  },
+
+  /**
+   * Any caller, no crafting system: a party's current realms, redacted for a non-GM to the
+   * discoveries of the members they own, or `{ outcome: 'partyNotFound' }`.
+   */
+  getGatheringPartyCurrentRealms({ partyId = null } = {}) {
+    this._requireReady();
+    const systems = this.craftingSystemManager?.getSystems?.() ?? [];
+    return resolvePartyCurrentRealmsForViewer({
+      partyId,
+      viewer: game.user,
+      partyStore: this.gatheringPartyStore,
+      locationService: this.gatheringLocationService,
+      realmsEnabled: (Array.isArray(systems) ? systems : []).some(isGatheringRealmsEnabled),
+      revealMode: getRealmRevealMode(this.gatheringRealmStore?.get?.()),
+      // `globalThis.`: optional chaining does not rescue an undeclared identifier.
+      resolveActor: (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
+    });
   },
 
   /** GM-only. A party has one override, so `systemId` only gates the write. */

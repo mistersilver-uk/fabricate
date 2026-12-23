@@ -1,11 +1,13 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { GatheringEnvironmentStore, GatheringEnvironmentValidationError } from '../src/systems/GatheringEnvironmentStore.js';
+import { GATHERING_ENVIRONMENT_ISSUE_CODES as CODES, GatheringEnvironmentStore, GatheringEnvironmentValidationError } from '../src/systems/GatheringEnvironmentStore.js';
 import { environmentHasLocationRules } from '../src/systems/gatheringLocation.js';
 import { GatheringNodeService } from '../src/systems/GatheringNodeService.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
+
+import { hasIssue } from './helpers/issueAssertions.js';
 
 function makeMemoryStore({
   saved = [],
@@ -191,11 +193,7 @@ test('validation permits an automatic environment backed by a matching library t
       forcedTaskIds: ['task-desert'],
     })
   );
-  assert.equal(manualForced.valid, false);
-  assert.match(
-    manualForced.errors.join('\n'),
-    /must have at least one task before it can be enabled/
-  );
+  assert.deepEqual(manualForced.issues.map(i => i.code), [CODES.NO_TASK_SOURCE]);
 
   const unmatched = store.validate(environment({
     id: 'env-unmatched-library',
@@ -203,8 +201,7 @@ test('validation permits an automatic environment backed by a matching library t
     compositionMode: 'automatic',
     biomes: ['swamp']
   }));
-  assert.equal(unmatched.valid, false);
-  assert.match(unmatched.errors.join('\n'), /must have at least one task before it can be enabled/);
+  assert.deepEqual(unmatched.issues.map(i => i.code), [CODES.NO_TASK_SOURCE]);
 });
 
 test('a disabled environment may be saved without any task source', async () => {
@@ -247,10 +244,11 @@ test('enabling a saved task-less environment is rejected', async () => {
     () => store.update('env-toggle-on', { enabled: true }),
     error => {
       assert.ok(error instanceof GatheringEnvironmentValidationError);
-      assert.match(error.errors.join('\n'), /must have at least one task before it can be enabled/);
+      assert.deepEqual(error.issues.map(i => i.code), [CODES.NO_TASK_SOURCE]);
       return true;
     }
   );
+  assert.equal(store.validate(store.get('env-toggle-on')).valid, true, 'valid while disabled');
 });
 
 test('drop-rate adjustments normalize to non-zero integer deltas and validate raw ranges', async () => {
@@ -304,19 +302,19 @@ test('drop-rate adjustments normalize to non-zero integer deltas and validate ra
     eventDropRateAdjustmentsEnabled: { 'event-a': 'false' }
   }));
   assert.equal(invalid.valid, false);
-  assert.match(invalid.errors.join('\n'), /taskDropRateAdjustments\.task-library-a\.drop-a must be an integer from -100 to 100/);
-  assert.match(invalid.errors.join('\n'), /taskDropRateAdjustmentsEnabled\.task-library-a must be a boolean/);
-  assert.match(invalid.errors.join('\n'), /eventDropRateAdjustments\.event-a must be an integer from -100 to 100/);
-  assert.match(invalid.errors.join('\n'), /eventDropRateAdjustmentsEnabled\.event-a must be a boolean/);
+  const tuples = invalid.issues.map(i => [i.code, i.params.field, i.params.taskId, i.params.key]);
+  assert.deepEqual(tuples, [
+    [CODES.DROP_RATE_ADJUSTMENT_INVALID, 'taskDropRateAdjustments', 'task-library-a', 'drop-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'taskDropRateAdjustmentsEnabled', undefined, 'task-library-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_INVALID, 'eventDropRateAdjustments', undefined, 'event-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'eventDropRateAdjustmentsEnabled', undefined, 'event-a'],
+  ]);
 });
 
 test('save rejects an invalid selection mode without writing settings', async () => {
   const { store, writes } = makeMemoryStore();
 
-  await assert.rejects(
-    () => store.save([environment({ selectionMode: 'nonsense' })]),
-    /selectionMode/
-  );
+  await assert.rejects(() => store.save([environment({ selectionMode: 'nonsense' })]), hasIssue(CODES.INVALID_SELECTION_MODE));
   assert.equal(writes.length, 0);
 });
 
@@ -368,7 +366,7 @@ test('delete environment defers cleanup until remaining records validate and per
 
   await assert.rejects(
     () => store.delete('env-delete-me'),
-    /unresolved craftingSystemId/
+    hasIssue(CODES.UNRESOLVED_CRAFTING_SYSTEM_ID, { craftingSystemId: 'missing-system' })
   );
 
   assert.deepEqual(calls, []);
@@ -409,7 +407,7 @@ test('cleanup by crafting system defers run cleanup until remaining records vali
 
   await assert.rejects(
     () => store.cleanupByCraftingSystem('system-a'),
-    /unresolved craftingSystemId/
+    hasIssue(CODES.UNRESOLVED_CRAFTING_SYSTEM_ID, { craftingSystemId: 'missing-system' })
   );
 
   assert.deepEqual(calls, []);
@@ -503,7 +501,7 @@ test('create rejects an includedRealmId that names no realm in the world library
   store.load();
   await assert.rejects(
     () => store.create(environment({ id: undefined, name: 'Bad', includedRealmIds: ['unknown'] })),
-    /unknown realm/
+    hasIssue(CODES.UNKNOWN_INCLUDED_REALM, { realmId: 'unknown' })
   );
   // A known realm id passes.
   const ok = await store.create(environment({ id: undefined, name: 'Good', includedRealmIds: ['known'] }));
@@ -576,7 +574,7 @@ test('an update that INTRODUCES an unknown realm id is still rejected, and write
 
   await assert.rejects(
     () => store.update('env-mine', { includedRealmIds: ['known', 'brand-new'] }),
-    /unknown realm "brand-new"/
+    hasIssue(CODES.UNKNOWN_INCLUDED_REALM, { realmId: 'brand-new' })
   );
   assert.equal(writes.length, 0, 'a rejected save leaves the world exactly as it was');
   assert.deepEqual(store.get('env-mine').includedRealmIds, ['gone', 'known']);
@@ -602,7 +600,7 @@ test('create owns every id it names; duplicate inherits its source’s and owns 
 
   await assert.rejects(
     () => store.create(environment({ id: undefined, name: 'Fresh', includedRealmIds: ['gone'] })),
-    /unknown realm "gone"/
+    hasIssue(CODES.UNKNOWN_INCLUDED_REALM, { realmId: 'gone' })
   );
 
   // Before any persist has pruned the source: an override re-sending the source's own stale id
@@ -615,7 +613,7 @@ test('create owns every id it names; duplicate inherits its source’s and owns 
 
   await assert.rejects(
     () => store.duplicate('env-mine', { includedRealmIds: ['known', 'elsewhere'] }),
-    /unknown realm "elsewhere"/,
+    hasIssue(CODES.UNKNOWN_INCLUDED_REALM, { realmId: 'elsewhere' }),
     'an override naming an id the source never carried is a new reference, so it is rejected'
   );
 });
@@ -633,7 +631,7 @@ test('a list-level save still rejects a record with no persisted counterpart tha
         ...store.list(),
         environment({ id: 'env-imported', name: 'Imported', includedRealmIds: ['gone'] })
       ]),
-    /unknown realm "gone"/
+    hasIssue(CODES.UNKNOWN_INCLUDED_REALM, { realmId: 'gone' })
   );
   assert.equal(writes.length, 0, 'a record the world has never seen owns every id it names');
 });
@@ -669,7 +667,7 @@ test('an excludedRealmId is pruned on exactly the same terms as an included one'
 
   await assert.rejects(
     () => store.update('env-x', { excludedRealmIds: ['known', 'nowhere'] }),
-    /excludedRealmIds references unknown realm "nowhere"/
+    hasIssue(CODES.UNKNOWN_EXCLUDED_REALM, { realmId: 'nowhere' })
   );
 });
 

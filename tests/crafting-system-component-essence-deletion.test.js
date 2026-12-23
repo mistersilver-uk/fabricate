@@ -5,9 +5,11 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 // The panel's side of the contract.
 import { describeComponentDeleteImpact } from '../src/utils/recipeComponentReferences.js';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 const { notifications } = installFoundryEnv();
-
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+/** Each toast as which of `names` it carries and the numbers it states. */
+const toastFacts = (names) => notifications.map((n) => [names.filter((name) => n.includes(name)), n.match(/\d+/g)]);
 
 /**
  * Plain recipe object whose toJSON() returns a deep, function-free copy (matching how Recipe
@@ -259,7 +261,7 @@ test('deleteItem updates only recipes that reference the component, with one sum
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
-
+  const { name } = manager.getSystem('sys').components.find(c => c.id === 'iron');
   await manager.deleteItem('sys', 'iron');
 
   assert.deepEqual(
@@ -270,7 +272,7 @@ test('deleteItem updates only recipes that reference the component, with one sum
   for (const call of recipeManager.updateCalls) {
     assert.equal(call.options.notify, false, 'per-recipe notification suppressed');
   }
-  assert.deepEqual(notifications, ['Removed "Iron" and updated 4 recipe(s).']);
+  assert.deepEqual(toastFacts([name]), [[[name], ['4']]], 'one summary naming the component, four recipes');
 });
 
 test('deleteItem strips a structured component-match ingredient and disables the emptied recipe', async () => {
@@ -387,7 +389,7 @@ test('deleteEssence strips the essence from referencing recipes and disables emp
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
-
+  const { name } = manager.getSystem('sys').essenceDefinitions.find(def => def.id === 'fire');
   await manager.deleteEssence('sys', 'fire');
 
   assert.deepEqual(
@@ -399,7 +401,7 @@ test('deleteEssence strips the essence from referencing recipes and disables emp
   assert.equal(update.options.notify, false, 'per-recipe notification suppressed');
   assert.equal(update.updates.ingredientSets.length, 0, 'emptied ingredient set is dropped');
   assert.equal(update.updates.enabled, false, 'recipe left without ingredient sets is disabled');
-  assert.deepEqual(notifications, ['Removed essence "Fire" and updated 1 recipe(s).']);
+  assert.deepEqual(toastFacts([name]), [[[name], ['1']]], 'one summary naming the essence, one recipe');
   assert.ok(!manager.getSystem('sys').essenceDefinitions.some(def => def.id === 'fire'));
 });
 
@@ -447,10 +449,9 @@ test('deleteItem in alchemy mode disables conflicting recipes and notifies their
   await manager.deleteItem('sys', 'iron');
 
   assert.deepEqual(recipeManager.disableCalls, ['sys'], 'reconcile runs for alchemy systems');
-  assert.ok(
-    notifications.includes('Disabled 2 recipe(s) with conflicting signatures: Fire Brew, Wood Plank'),
-    'a summary lists the disabled recipe names'
-  );
+  const names = recipeManager.conflictDisableResult.map(r => r.name);
+  const counted = toastFacts(names).some(([carried, n]) => carried.length === 2 && n?.join(',') === '2');
+  assert.ok(counted, 'a summary counts and lists the disabled recipe names');
 });
 
 test('deleteEssence in alchemy mode runs the signature reconcile', async () => {
@@ -462,9 +463,8 @@ test('deleteEssence in alchemy mode runs the signature reconcile', async () => {
   await manager.deleteEssence('sys', 'fire');
 
   assert.deepEqual(recipeManager.disableCalls, ['sys']);
-  assert.ok(
-    notifications.includes('Disabled 1 recipe(s) with conflicting signatures: Fire Brew')
-  );
+  const [{ name }] = recipeManager.conflictDisableResult;
+  assert.ok(toastFacts([name]).some(([carried, n]) => carried.length === 1 && n?.join(',') === '1'));
 });
 
 test('deletion in a non-alchemy system does not run the signature reconcile', async () => {
@@ -970,12 +970,12 @@ test('a NON-GM caller writes nothing through either delete', async () => {
   try {
     await assert.rejects(
       () => manager.deleteComponents('sys', ['iron']),
-      /GM permissions required/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'the set delete is GM-gated'
     );
     await assert.rejects(
       () => manager.deleteItem('sys', 'iron'),
-      /GM permissions required/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'and so is the singular delete it shares a body with'
     );
   } finally {

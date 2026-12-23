@@ -18,6 +18,7 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -67,8 +68,20 @@ function grantChipText(root, id) {
   return root.querySelector(`[data-access-grant="${id}"] span`).textContent.trim();
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const ACCESS = 'FABRICATE.Admin.Manager.Access';
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+const access = (suffix, data = {}) => rendered(`${ACCESS}.${suffix}`, data);
+const recipeCopy = (suffix, data = {}) => rendered(`${RECIPE}.${suffix}`, data);
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('AccessTabView (mounted)', () => {
@@ -82,8 +95,8 @@ describe('AccessTabView (mounted)', () => {
     });
 
     assert.equal(root.querySelectorAll('[data-access-row]').length, 2);
-    assert.equal(grantChipText(root, 'alloy'), '2 char · 0 player');
-    assert.equal(grantChipText(root, 'soul'), '0 char · 1 player');
+    assert.equal(grantChipText(root, 'alloy'), access('GrantChip', { chars: 2, players: 0 }));
+    assert.equal(grantChipText(root, 'soul'), access('GrantChip', { chars: 0, players: 1 }));
   });
 
   it('renders the danger "No access" chip when no one is granted', async () => {
@@ -91,7 +104,7 @@ describe('AccessTabView (mounted)', () => {
       recipes: [makeRecipe({ id: 'longsword', name: 'Longsword', characterCount: 0, playerCount: 0 })]
     });
     const chip = root.querySelector('[data-access-grant="longsword"]');
-    assert.equal(chip.querySelector('span').textContent.trim(), 'No access');
+    assert.equal(chip.querySelector('span').textContent.trim(), access('NoAccess'));
     assert.ok(chip.classList.contains('is-danger'));
   });
 
@@ -107,17 +120,26 @@ describe('AccessTabView (mounted)', () => {
     const filter = '[data-access-filter]';
     // THE NAME IS THE `aria-label` THE SELECT CARRIED, not the demoted caption: the wrapper was
     // never this control's accessible name.
-    assert.equal(assertSelectHasResolvedName(root, filter), 'Filter recipes by access');
-    assert.deepEqual(selectOptionLabels(root, filter), ['All recipes', 'Granted', 'No access']);
+    assert.equal(assertSelectHasResolvedName(root, filter), access('FilterLabel'));
+    assert.deepEqual(selectOptionLabels(root, filter), [
+      access('FilterAll'),
+      access('FilterGranted'),
+      access('FilterNone')
+    ]);
 
     chooseSelectOption(root, filter, 'none');
     flushSync();
-    assert.equal(selectTriggerText(root, filter), 'No access');
+    assert.equal(selectTriggerText(root, filter), access('FilterNone'));
 
     const rows = root.querySelectorAll('[data-access-row]');
     assert.equal(rows.length, 1);
     assert.equal(rows[0].getAttribute('data-access-row'), 'open');
   });
+
+  const CATEGORIES = [
+    { name: 'Smithing', count: 1 },
+    { name: 'Alchemy', count: 1 }
+  ];
 
   it('filters by recipe category, and the category rows keep their counted labels', async () => {
     const root = await harness.mount({
@@ -125,19 +147,15 @@ describe('AccessTabView (mounted)', () => {
         makeRecipe({ id: 'alloy', name: 'Alloy Bronze', category: 'Smithing', characterCount: 1 }),
         makeRecipe({ id: 'tincture', name: 'Tincture', category: 'Alchemy', playerCount: 1 })
       ],
-      recipeCategories: [
-        { name: 'Smithing', count: 1 },
-        { name: 'Alchemy', count: 1 }
-      ]
+      recipeCategories: CATEGORIES
     });
 
     const filter = '[data-access-category-filter]';
-    assert.equal(assertSelectHasResolvedName(root, filter), 'Filter recipes by category');
+    assert.equal(assertSelectHasResolvedName(root, filter), recipeCopy('CategoryFilterLabel'));
     // The `name (count)` join is the `<option>` text the conversion carried over verbatim.
     assert.deepEqual(selectOptionLabels(root, filter), [
-      'All categories',
-      'Smithing (1)',
-      'Alchemy (1)'
+      recipeCopy('CategoryAll'),
+      ...CATEGORIES.map(({ name, count }) => `${name} (${count})`)
     ]);
 
     chooseSelectOption(root, filter, 'Alchemy');
@@ -183,7 +201,9 @@ describe('AccessTabView (mounted)', () => {
 
   it('renders the empty state when there are no recipes', async () => {
     const root = await harness.mount({ recipes: [] });
-    assert.ok(root.querySelector('.manager-empty'));
+    const empty = root.querySelector('.manager-empty');
+    assert.equal(empty.querySelector('h3').textContent, recipeCopy('EmptyTitle'));
+    assert.equal(empty.querySelector('p').textContent, recipeCopy('EmptyHint'));
     assert.equal(root.querySelectorAll('[data-access-row]').length, 0);
   });
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the DataTable and SetPicker fixture adds its row here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.
@@ -11,12 +12,14 @@ import { holdLabRollEvaluation } from './foundry/labRoll.js';
 import { assertWindowGeometry, buildAppWindow, configureLabPage } from './foundryFrame.js';
 import { DEFAULT_LAB_DIALOG_ANSWER } from './foundryDialog.js';
 import { labCanvasStation } from './labCanvasStation.js';
+import { labCompanionTrailControls } from './labCompanionTrail.js';
 import {
   findLabInjectedContentWidthLosses,
   measureWithoutLabStyles,
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
-import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
+import { applyLongDowntimeLocalization } from './longDowntimeLocalization.js';
+import { LAB_INTERACTABLE_REFS, registerLabInteractableKind } from './world/labInteractables.js';
 import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
 import { installSessionSupplySeam } from './world/labIterativeSupply.js';
 import { buildLabWorld } from './world/labWorld.js';
@@ -34,41 +37,6 @@ const ERROR_ATTRIBUTE = 'data-view-lab-error';
 
 /** The two roles `shim.setViewer` understands. An unknown `viewer=` falls back to the default. */
 const VIEWER_ROLES = new Set(['gm', 'player']);
-
-const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label':
-    'Campaign-wide tracking and pending decisions',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip':
-    'Preview campaign-wide tracking and pending decisions in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Label':
-    'Reusable individual and collaborative activities',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Tooltip':
-    'Preview reusable individual and collaborative activities in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Label':
-    'Faction relationships, obligations and consequences',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Tooltip':
-    'Preview faction relationships, obligations and consequences in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Label':
-    'Campaign calendar, permissions and resolution settings',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Tooltip':
-    'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
-});
-
-function applyLongDowntimeLocalization(world) {
-  if (!world) return;
-  const shippedLocalize = world.localize;
-  const localize = (key) => LONG_DOWNTIME_LOCALIZATION[key] ?? shippedLocalize(key);
-  world.localize = localize;
-  world.i18n.localize = localize;
-  world.i18n.format = (key, data = {}) =>
-    localize(key).replace(/\{(\w+)\}/g, (whole, token) =>
-      Object.hasOwn(data, token) ? String(data[token]) : whole
-    );
-}
 
 /** Kill animations, transitions, the caret, and smooth scrolling document-wide. */
 function installDeterminismStyles() {
@@ -207,6 +175,10 @@ function readParams() {
     playerProviderFault: params.get('playerProviderFault') === '1',
     // Evidence-only label stress for the rail's truncation rule.
     longPlayerLabels: params.get('longPlayerLabels') === '1',
+    // A runtime work-count badge on the stand-in's Board tab, set through `setPlayerNavTabBadge`.
+    playerProviderBadge: params.get('playerProviderBadge') === '1',
+    // The stand-in's Projects tab owns the Actor selection, so Core hides its top bar there.
+    playerOwnsActor: params.get('playerOwnsActor') === '1',
     // A stand-in companion's interactive count roll, prompting on the standalone overlay; the
     // `count-additional` request also offers additional dice.
     companionRoll: ['count', 'count-additional'].includes(params.get('companionRoll'))
@@ -233,6 +205,8 @@ function readParams() {
     // frames rather than the whole corpus.
     interactable: params.get('interactable') ?? null,
     noInteractables: params.get('noInteractables') === '1',
+    // `interactableKinds` registers the lab's test kinds, in a state `labInteractables.js` names.
+    interactableKinds: params.get('interactableKinds') ?? null,
     // view-lab-region:end
     // The Graph rail placeholder is advertised only behind the experimental toggle, so a case that
     // reproduces the smoke's experimental-off frame has to turn it back off.
@@ -300,10 +274,11 @@ const EXPECTED_PLAYER_FAULT_REPORT = 'Fabricate | Player extension mount failed:
  * @param {boolean} [options.longLabels] Use the worst-case labels the rail must truncate.
  * @returns {object} An API-v1 player navigation provider.
  */
-function labPlayerProvider({ fault = false, longLabels = false } = {}) {
+function labPlayerProvider({ fault = false, longLabels = false, ownsActor = false } = {}) {
   const tab = (id, short, long, icon) => {
     const label = longLabels ? long : short;
     return {
+      ...(ownsActor && id === 'projects' && { ownsActorSelection: true }),
       id,
       label,
       // An `aria-label` REPLACES the accessible name, so it must contain the visible label text
@@ -333,10 +308,36 @@ function labPlayerProvider({ fault = false, longLabels = false } = {}) {
       // companion rather than merely that something mounted.
       body.textContent = `Companion content for actor ${context.actorId ?? 'none selected'}.`;
       panel.append(heading, body);
+      if (ownsActor && tabId === 'projects')
+        panel.prepend(labCharacterSelect(mountTarget, context));
       mountTarget.append(panel);
       return () => panel.remove();
     },
   };
+}
+
+/**
+ * The stand-in companion's own character selector, drawn where Core's top bar would be on a tab
+ * that owns the Actor selection; a change writes the shared selection through `selectActor`.
+ *
+ * @param {HTMLElement} mountTarget The companion's mount target.
+ * @param {object} context The frozen player mount context.
+ * @returns {HTMLElement} A labelled native select.
+ */
+function labCharacterSelect(mountTarget, context) {
+  const doc = mountTarget.ownerDocument;
+  const label = doc.createElement('label');
+  label.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:12px';
+  label.textContent = 'Character';
+  const select = doc.createElement('select');
+  select.setAttribute('data-lab-character-select', '');
+  select.style.width = '200px';
+  for (const actor of globalThis.game?.fabricate?.listSelectableActors?.() ?? []) {
+    select.add(new Option(actor.name, actor.id, false, actor.id === context.actorId));
+  }
+  select.addEventListener('change', () => context.selectActor(select.value));
+  label.append(select);
+  return label;
 }
 // view-lab-region:end
 
@@ -370,8 +371,18 @@ async function mountPlayerApp(content, params) {
   // borrowed instance has no subscription to refresh it.
   if (params.playerProvider) {
     playerExtensions.publicApi.registerPlayerNavProvider(
-      labPlayerProvider({ fault: params.playerProviderFault, longLabels: params.longPlayerLabels })
+      labPlayerProvider({
+        fault: params.playerProviderFault,
+        longLabels: params.longPlayerLabels,
+        ownsActor: params.playerOwnsActor,
+      })
     );
+    if (params.playerProviderBadge) {
+      playerExtensions.publicApi.setPlayerNavTabBadge('downtime', 'projects', {
+        count: 3,
+        accessibleName: '3 need you',
+      });
+    }
   }
 
   const activeTab = params.tab ?? 'crafting';
@@ -402,6 +413,7 @@ async function mountPlayerApp(content, params) {
     scopedActorId: null,
     // DERIVED, and not `playerExtensions` alone.
     extensionSurfaces: deriveExtensionSurfaces(playerExtensions),
+    extensionNavTabBadges: playerExtensions.allNavTabBadges(),
     // The registry itself, carried only so the mount host emits its surface hooks through the
     // same injectable edge the registry's own hooks travel on.
     playerExtensions,
@@ -586,9 +598,7 @@ function labDowntimeProvider() {
         `Go to ${destination.label}`
       );
       crossLink.type = 'button';
-      // The literal hook, for the reason the drill-down states above it: the case registry's
-      // selector guard greps this file for the hook a selector names, and a `dataset` write
-      // would leave that literal nowhere in it.
+      // The literal hook, for the reason the drill-down states above it.
       crossLink.setAttribute('data-lab-companion-tab-link', '');
       crossLink.addEventListener('click', () => context?.navigateToTab?.(destination.id));
 
@@ -612,8 +622,10 @@ function labDowntimeProvider() {
       panel.append(
         element('h2', 'flex:0 0 auto;margin:0;font-size:14px', `Test companion — ${tabId}`)
       );
-      panel.append(openEditor);
-      panel.append(crossLink);
+      panel.append(openEditor, crossLink);
+      panel.append(
+        ...labCompanionTrailControls({ element, context, cssText: openEditor.style.cssText })
+      );
       const scroller = element(
         'div',
         'flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px'
@@ -697,6 +709,10 @@ const CANVAS_APP_MOUNTS = Object.freeze({
 async function mountCanvasApp(content, params) {
   const spec = CANVAS_APP_MOUNTS[params.appId];
   const [appModule, rootModule] = await spec.load();
+  if (params.interactableKinds) {
+    const { interactableExtensions } = await import('../../src/canvas/interactableExtensions.js');
+    registerLabInteractableKind(interactableExtensions, params.interactableKinds);
+  }
 
   const app = borrowInstance(appModule[spec.exportName], {
     _services: null,
@@ -780,14 +796,14 @@ const LAB_SPECIMENS = Object.freeze({
   'bulk-edit-panel-shell': () => import('./fixtures/BulkEditPanelShellStates.svelte'),
   // The published tier track, mounted through the seam a companion calls.
   'published-tier-track': () => import('./fixtures/PublishedTierTrack.svelte'),
+  'published-tier-track-bar': () => import('./fixtures/PublishedTierTrackBar.svelte'),
   // The seven data-only leaves, then `Kicker` and `Chip`, by the same seam.
   // `Rail` is lazy, so the frame is measured only once its chunk has loaded.
   'published-leaves': () => import('./fixtures/PublishedLeaves.svelte').then(afterLoaded),
   // Notices whose action reports each press through a callback, by the same seam.
   'published-controls': () => import('./fixtures/PublishedControls.svelte'),
-  // Steppers whose edits report each number through a callback, by the same seam.
+  // Steppers reporting each number, and search fields reporting each query, by the same seam.
   'published-values': () => import('./fixtures/PublishedValues.svelte'),
-  // Search fields whose bound value reports each query, by the same seam.
   'published-search': () => import('./fixtures/PublishedSearch.svelte'),
   // Search fields at each published size, each holding a trailing count, by the same seam.
   'published-search-forms': () => import('./fixtures/PublishedSearchForms.svelte'),
@@ -796,12 +812,17 @@ const LAB_SPECIMENS = Object.freeze({
   // A select in a dialog opened with showModal(), whose list opens inside that dialog.
   'published-select-fill': () => import('./fixtures/PublishedSelectFill.svelte'),
   'published-select-modal': () => import('./fixtures/PublishedSelectModal.svelte'),
+  // A searchable faction tree at two rungs, with a count and a create row.
+  'published-select-tree': () => import('./fixtures/PublishedSelectTree.svelte'),
+  // A downtime category tree: locked parents, a custom child, a switched-off child, one collapsed.
+  'published-tree-table': () => import('./fixtures/PublishedTreeTable.svelte'),
   // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
   // A stage's shares and the thin track, beside the default track.
   'published-stage-bars-forms': () => import('./fixtures/PublishedStageBarsForms.svelte'),
   // A centred fill bar's neutral band, beside a bar with none.
   'published-fill-bar-bands': () => import('./fixtures/PublishedFillBarBands.svelte'),
+  'interaction-prompt': () => import('./fixtures/InteractionPromptSpecimen.svelte'),
   // A field whose content slot holds a companion's caption, input and hint, by the same seam.
   'published-field': () => import('./fixtures/PublishedField.svelte'),
   // Fields at the published rungs, faces, number type and error state, by the same seam.
@@ -829,8 +850,12 @@ const LAB_SPECIMENS = Object.freeze({
   'published-button-forms': () => import('./fixtures/PublishedButtonForms.svelte'),
   // A three-tab strip whose selection the companion's own update draws.
   'published-tabs': () => import('./fixtures/PublishedTabs.svelte'),
+  // Two filled tab strips, a wide one and a narrow one whose long label truncates.
+  'published-tabs-fill': () => import('./fixtures/PublishedTabsFill.svelte'),
   // A breakage choice of three cards whose choice the companion's own update draws.
   'published-option-cards': () => import('./fixtures/PublishedOptionCards.svelte'),
+  // Four activity cards capped at two, whose picks the companion's own update draws.
+  'published-option-cards-multiple': () => import('./fixtures/PublishedOptionCardsMultiple.svelte'),
   // An ingredient filter and a page size whose choice the companion's own update draws.
   'published-segmented': () => import('./fixtures/PublishedSegmented.svelte'),
   // The panel surface, the 34px rung and option names.
@@ -870,11 +895,30 @@ const LAB_SPECIMENS = Object.freeze({
   'published-popover': () => import('./fixtures/PublishedPopover.svelte'),
   // Four swatch strips, one a case drives by the keyboard.
   'published-tint-swatches': () => import('./fixtures/PublishedTintSwatches.svelte'),
+  'published-picker-rows': () => import('./fixtures/PublishedPickerRows.svelte'),
+  // Two inline duration fields, one of them with weeks, and a popover field a case opens.
+  'published-duration-fields': () => import('./fixtures/PublishedDurationFields.svelte'),
+  // A table of claims with every declarative cell, and a picker's token run.
+  'published-data-tables': () => import('./fixtures/PublishedDataTables.svelte'),
+  // One identity table at five widths, each drawing one hideBelow rung fewer.
+  'published-data-table-identity': () => import('./fixtures/PublishedDataTableIdentity.svelte'),
+  // Four tables in boxes of one height: filled over few rows and over many, a chip beside text, empty.
+  'published-data-table-fill': () => import('./fixtures/PublishedDataTableFill.svelte'),
+  // A divided log list and an edge pager in a companion's frame.
+  'published-log-list-divided': () => import('./fixtures/PublishedLogListDivided.svelte'),
+  // An open list row a companion fills, a missing link, an empty table's action and a signed stepper.
+  'published-ordered-fields': () => import('./fixtures/PublishedOrderedFields.svelte'),
+  // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.
+  'published-choice-groups': () => import('./fixtures/PublishedChoiceGroups.svelte'),
+  // One validation summary, a blocking row ranked above a passing one, and a row's own verb.
+  'published-validation-surface': () => import('./fixtures/PublishedValidationSurface.svelte'),
+  // Three armed endings, a danger row, an accent row and one whose field slot holds a duration field.
+  'published-armed-danger-row': () => import('./fixtures/PublishedArmedDangerRow.svelte'),
   // Two open dialogs over busy panes, without a scrim and with the dim one.
   'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
   // Three open dialogs, one per width rung, each with its icon and a subtitle.
   'published-modal-sizes': () => import('./fixtures/PublishedModalSizes.svelte'),
-  // The twenty-two entries that state a standalone style root, in targets with no Fabricate root
+  // The twenty-seven entries that state a standalone style root, in targets with no Fabricate root
   // and under one.
   'published-standalone': () => import('./fixtures/PublishedStandalone.svelte'),
 });

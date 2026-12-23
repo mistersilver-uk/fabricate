@@ -98,7 +98,7 @@
       "scope": "shared",
       "why": [
         "The two-step arm-then-confirm destructive control, rendered by many importing files.",
-        "It is a caller of `Button` at `role=\"danger\"`: its busy face is `Button`'s `busy`, `aria-disabled` and never `disabled`, so it keeps focus."
+        "It is a caller of `Button` at `role=\"danger\"`, or `role=\"primary\"` in the accent tone, and with a keep label its armed face is an inline confirm row: its busy face is `Button`'s `busy`, `aria-disabled` and never `disabled`, so it keeps focus."
       ]
     },
     {
@@ -297,7 +297,8 @@
       "why": [
         "The editor tab strip, a real tablist with arrow-key selection whose tabs carry a record count or an issue badge.",
         "`library.html`'s `<TabBar>` specifies it, and the manager's editors and the player application's detail tabs render it, so it is shared.",
-        "A tab item's `count` is a whole number from 0 to `Number.MAX_SAFE_INTEGER` drawn as the record-count vehicle, hidden from assistive technology and naming the tab `<label>, <count>`, the one mark the published strip draws."
+        "A tab item's `count` is a whole number from 0 to `Number.MAX_SAFE_INTEGER` drawn as the record-count vehicle, hidden from assistive technology and naming the tab `<label>, <count>`, the one mark the published strip draws.",
+        "Its `fill` makes the strip span its container with every tab an equal share, never wrapping, so a long label is cut with an ellipsis and carries a `title`; it changes no key, role, id or name."
       ]
     },
     {
@@ -330,7 +331,7 @@
       "scope": "shared",
       "why": [
         "The editor validation surface: passing, warning and blocking counts drawn together over grouped rows, so non-blocking notices stack rather than replace one another.",
-        "`library.html`'s `<ValidationSummary>` specifies it, it is the only renderer of an editor's validation tab, and it is shared."
+        "`library.html`'s `<ValidationSummary>` specifies it, it is the only renderer of an editor's validation tab, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own editors, so it is shared."
       ]
     },
     {
@@ -396,7 +397,7 @@
       "scope": "shared",
       "why": [
         "How a Fabricate record points at a game-world document, as the `<LinkField>` entry of `library.html` states, rendered by many importing files.",
-        "Its family is rooted at `fabricate-link-field`, so it is shared, though every importer today is a manager screen."
+        "Its family is rooted at `fabricate-link-field`, so it is shared, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion as `LinkField`."
       ]
     },
     {
@@ -430,7 +431,8 @@
       "why": [
         "A radio group with room to explain itself, as `library.html`'s `<OptionCards>` entry states, rooted at `fabricate-option-cards`.",
         "Both applications render it, so it is shared.",
-        "With `activation: 'manual'`, the group holds the arrow keys, Home and End to moving focus over the native radios and chooses only on Space, Enter or a press, so a persisted choice never follows focus."
+        "With `activation: 'manual'`, the group holds the arrow keys, Home and End to moving focus over the native radios and chooses only on Space, Enter or a press, so a persisted choice never follows focus.",
+        "With `multiple`, each card holds the selection box in place of the radio, and `max` disables every unchosen card at the cap while a chosen one stays live."
       ]
     },
     {
@@ -438,10 +440,10 @@
       "library": "<ExprInput>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The roll-data expression field, with tokens the author inserts and a row beneath the input, imported by six files including `src/ui/svelte/apps/manager/world/WorldModifiersTab.svelte`, `src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte` and `src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte`.",
-        "`library.html`'s `<ExprInput>` specifies it, and every importer is a manager editor, so it is manager-only."
+        "`library.html`'s `<ExprInput>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own roll formula field, so it is shared."
       ]
     },
     {
@@ -621,7 +623,7 @@
       "scope": "shared",
       "why": [
         "The product's one horizontal fill bar: a leaf that renders the track and a value-width fill and no `role`, because the accessible semantics differ per site.",
-        "`Meter`, `BandedBar` and `StageBars` draw over it, so it names no library entry of its own and stays `target`."
+        "`Meter`, `BandedBar`, `StageBars` and `TierTrack`'s `bar` layout draw over it, as does `DataTable`'s `progress` cell, so it names no library entry of its own and stays `target`."
       ]
     },
     {
@@ -632,6 +634,7 @@
       "scope": "shared",
       "why": [
         "The icon-only push-button, named by a required accessible name, in a closed set of roles.",
+        "Its `'28'` rung is a table row's action, published as `size` is, and its `unavailable` form, which is not published, keeps a disabled verb focusable and describes why.",
         "`library.html` heads one specimen `<Button> <IconButton>`, it is published, and both applications render it, so it is shared."
       ]
     },
@@ -655,7 +658,19 @@
       "why": [
         "The card shell, the library's `<Card>`, rendered as a `<section>` by every caller.",
         "Both applications render it, so it is shared.",
-        "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card."
+        "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card.",
+        "Its `fill` takes its container's height with a scrolling body, and its `footer` is pinned under a rule, for the published seam's editor inspectors."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DetailsButton.svelte",
+      "library": "<DetailsButton>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The unstyled button that makes a row's whole identity open its details, as `library.html`'s `<DetailsButton>` entry states.",
+        "The crafting detail's plan, tool, output and stage rows and `OutcomeLadder`'s openable yield draw it, so it is shared."
       ]
     },
     {
@@ -731,7 +746,7 @@
       "status": "shipped",
       "evidence": "broad",
       "scope": "shared",
-      "why": "`TintSwatches` is `TintPicker`'s inline strip, extracted into its own file and published through `game.fabricate.api.ui`: a `radiogroup` of Fabricate's tints, each swatch a `radio` named by its tint, with one Tab stop and arrow, Home and End keys that move focus and choose. Its importers, `components/TintPicker.svelte`, whose `inline` layout the four essence surfaces draw, and `src/ui/publishedComponents.svelte.js`, the seam's runtime adapter, for the premium companion's identity cards. Its styles are its own scoped block, rooted at `fabricate-tint-swatches`, so it draws alike under any root. Its library specimen reads `shipped`, and its broad-signal override names the frames that draw the strip and its specimen mounted through the seam."
+      "why": "`TintSwatches` is `TintPicker`'s inline strip, extracted into its own file and published through `game.fabricate.api.ui`: a `radiogroup` of Fabricate's tints, each swatch a `radio` named by its tint, with one Tab stop and arrow, Home and End keys that move focus and choose. Its importers, `components/TintPicker.svelte`, whose `inline` layout the four essence surfaces draw, and `src/ui/publishedComponents.svelte.js`, the seam's runtime adapter, for the premium companion's identity cards. Its `button` form is one 38px square filled with the chosen tint that opens the same swatches through `SearchablePopover`, so a companion can swap the form with one key. Its styles are its own scoped block, rooted at `fabricate-tint-swatches`, so it draws alike under any root. Its library specimen reads `shipped`, and its broad-signal override names the frames that draw the strip and its specimen mounted through the seam."
     },
     {
       "path": "src/ui/svelte/components/Medallion.svelte",
@@ -786,7 +801,8 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The app's one select: a trigger, an option list over `SearchablePopover` with the query field suppressed, and a configurable tick.",
+        "The app's one select: a trigger, an option list over `SearchablePopover` with the query field suppressed unless `showSearch` asks for it, and a configurable tick.",
+        "Options carry an `icon` and a `level` of 0 or 1, a two-level tree whose nested row is described by its parent; the searchable form adds a polite count, opt-in hint matching and a create row over the panel's query-aware `footerAction`.",
         "Its family is in the global sheet and the component has no `<style>` block: the `.fabricate-select-*` rules in `styles/fabricate.css`, some of them CALL-SITE overrides on the trigger box.",
         "`library.html`'s `<Select>` specifies it, and both applications render it, so it is shared.",
         "`fill` stretches the trigger to the width of its slot so a companion's column keeps one width whichever option is chosen; it is the one trigger-box prop, and every other per-site skin stays a descendant rule of the caller's wrapper."
@@ -886,10 +902,10 @@
       "library": "<PickerRow>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The requirement row, with its second independent importer `src/ui/svelte/components/ChoiceGroup.svelte`, which draws the recipe ingredient list, the Tool repair set and flat result rows.",
-        "`library.html`'s `<PickerRow>` specifies it, and every importer is a manager editor, so it is manager-only."
+        "`library.html`'s `<PickerRow>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own requirement editor, so it is shared."
       ]
     },
     {
@@ -897,11 +913,60 @@
       "library": "<ChoiceGroup>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The choice group: a requirement whose alternatives sit in the `Any one of` box, on the ingredient side and the result side.",
-        "`src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` draws its ingredient-side form, `library.html`'s `<ChoiceGroup>` specifies it, and it is manager-only.",
+        "`src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` draws its ingredient-side form, `library.html`'s `<ChoiceGroup>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers its mapped form to a companion's own requirements and rewards, so it is shared.",
         "Its `optionDetail` snippet draws beneath each ingredient-side row, which the set card uses for an iterative recipe's Starting counters, and `library.html`'s \"ingredient with detail\" unit specifies it."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+      "library": "<ChoiceGroupAllOf>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "manager-only",
+      "why": [
+        "An All-of Alternative inside a choice group, on either side: the `All of` pill, its hint, Ungroup, the option's remove and its adder over the caller's rows, and a rolled result group's range cell in its header.",
+        "The recipe editor's two set cards hand it to `<ChoiceGroup>` as `allOfBox`, the ingredient set's and the result set's, so it stays outside the published closure; `library.html`'s `<ChoiceGroupAllOf>` entry specifies it on both sides and in its invalid state, and every caller is a manager editor, so it is manager-only."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DurationField.svelte",
+      "library": "<DurationField>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The duration field: one vertical `Stepper` per calendar unit the caller chooses, inline or in the shared `Popover` its `Chip` trigger opens. It is a member and not a composition, because it owns null versus all-zero, the unit set and the trigger's summary, and it never converts between units.",
+        "Its callers are the recipe editor's Duration card `src/ui/svelte/apps/manager/recipe/RecipeOverviewTab.svelte`, an open step in `src/ui/svelte/apps/manager/RecipeStepsCard.svelte`, each step's trigger in `src/ui/svelte/apps/manager/recipe/RecipeStepAccordion.svelte` and an iterative step's rest in `src/ui/svelte/apps/manager/recipe/iterative/IterativeStepRest.svelte`, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's deadlines and delays, so it is shared.",
+        "Its family is rooted at `fabricate-duration-field` and its panel at `fabricate-duration-field-panel`, so it draws alike under any root, and its broad-signal override names the recipe frames that draw it and its specimen mounted through the seam."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/LogList.svelte",
+      "library": "<LogList>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
+        "Its row actions are the table's action model (`dataTableCells.js` `actionsCell`), drawn as 28px `Button`s and `IconButton`s beside the open control, and an entry may add a `sub`, a `tag` beside its name, a `Chip` run, `Kicker` detail lines, a `Medallion` glyph and a recessive `hidden` face.",
+        "Its `layout: 'divided'` draws one flush list for a caller's frame, its rows ruled apart with no card each, a bare glyph, the name, the person and the time at the far edge on one wrapping line; its entry readers live in `src/ui/svelte/util/logListEntries.js`.",
+        "Its callers are the Journal's Finished list `src/ui/svelte/apps/journal/HistoryList.svelte` and the published seam's adapter `src/ui/publishedComponents.svelte.js`, which offers it to a companion's downtime log, so it is shared.",
+        "Its styles are its own scoped block rooted at `fab-log-list`, so it draws alike under any root, and its broad-signal override names the Finished frames and the standalone specimen that mounts it through the seam."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/WorldClockChip.svelte",
+      "library": "<WorldClockChip>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
+        "Its callers are `src/ui/svelte/apps/journal/JournalTopBarChips.svelte` and the published seam's adapter `src/ui/publishedComponents.svelte.js`, which offers it to a companion's world time, so it is shared.",
+        "Its broad-signal override names a Journal frame and the standalone specimen that mounts it through the seam."
       ]
     },
     {
@@ -909,10 +974,10 @@
       "library": "<PickerRowAmount>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
-        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint.",
-        "`library.html`'s `<PickerRowAmount>` specifies it, and it is manager-only."
+        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint, and `format: 'signed'` a signed amount that refuses 0.",
+        "`library.html`'s `<PickerRowAmount>` specifies it, and the published `PickerRow` draws it in a companion's row, through the adapter `publishedComponents.svelte.js`, so it is shared; it is not published itself."
       ]
     },
     {
@@ -920,10 +985,10 @@
       "library": "<KindAdder>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with callers including `src/ui/svelte/components/ChoiceGroup.svelte`, `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte`.",
-        "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
+        "`library.html`'s `<KindAdder>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own requirement list, so it is shared."
       ]
     },
     {
@@ -956,7 +1021,7 @@
       "scope": "shared",
       "why": [
         "The one list implementation of design-system/spec.md requirement \"An ordered row opens in place to its editing body\", with independent importers.",
-        "`library.html`'s `<SortableList>` specifies it, and both applications render it, so it is shared."
+        "`library.html`'s `<SortableList>` specifies it, both applications render it, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion, so it is shared."
       ]
     },
     {
@@ -1056,6 +1121,28 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/ChoiceBand.svelte",
+      "library": "<ChoiceBand>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The Choose one band: a choice group's options drawn at once as fixed-height frames of read-only slot tiles, one chosen, drawn by `apps/crafting/detail/RequirementRail` and by `apps/journal/StageChoiceBands`, so it clears the two-importer bar.",
+        "`library.html`'s `<ChoiceBand>` specifies it, and it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/KickerHeading.svelte",
+      "library": "<KickerHeading>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "A `Kicker` and an optional hint on one baseline row, drawn by `components/ChoiceBand`, `components/SlotRow`, `apps/crafting/detail/RequirementRail` and `apps/journal/StepDetails`, so it clears the two-importer bar.",
+        "`library.html`'s `<KickerHeading>` specifies it, and it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Meter.svelte",
       "library": "<Meter>",
       "status": "shipped",
@@ -1109,6 +1196,7 @@
       "why": [
         "The set-membership picker over `SearchablePopover`'s `multiple` panel: a token run bounded at `maxTokens`, a `+N more` button named \"and N more\", a dashed Add and a panel.",
         "`removableTokens` is an opt-in, off by default: each token becomes an `info` `tag-run` chip whose cross removes that member at once, which the Crafting Action editor's categories and Character Prerequisites and the iterative rule lists' status and circumstance pickers take.",
+        "It localizes through the `APP_LOCALIZER` context, takes `moreTemplate` for the count's words and `removeTemplate` for each cross's name, and is published at version 1 without its `source`.",
         "`library.html`'s `<SetPicker>` specifies it, and it is shared."
       ]
     },
@@ -1141,7 +1229,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The player-side requirement chooser: a row of slot tiles over `SlotTile`, one open slot through a caller-owned `openSlotId` the component never writes, and the open slot's alternatives as pressable tiles.",
+        "The player-side requirement chooser: a row of slot tiles over `SlotTile`, one open slot through a caller-owned `openSlotId` the component never writes, and the open slot's alternatives as pressable tiles, for every choice group that keeps its slot; a Choose one band draws through `ChoiceBand` instead.",
         "`library.html`'s `<RequirementChooser>` specifies it, and it is shared."
       ]
     },
@@ -1186,6 +1274,11 @@
       "scope": "shared",
       "why": [
         "The table for records compared down columns: a `<table>` whose visible `<caption>` is the `heading` and the `count` and names it, a caller `search` snippet at the caption's end, a `hint` as a second caption line that describes the table outside its name, a `cell` snippet, a per-row `rowTone` of `info` or `danger`, sortable column headers, a pager at the `pagerDensity` it is handed, and a caller `footer` inside the frame after the pager.",
+        "A column's `cell` is declarative, `text`, `chip`, `figure`, `progress`, `identity` or `actions`, so a status chip, a mono figure, a task's bars and a row's verbs need no snippet; a `progress` cell draws up to three compact `FillBar`s, each a `progressbar` named by its label, then \"+N more\", and a sortable progress column's order is the mean of its bars; an action is a 28px `IconButton` or `Button`, unavailable rather than disabled where it carries a reason, and its press calls `onCellAction(rowKey, actionId)` without selecting the row; each action is described by its row's header cell, and with no `cell` snippet a selectable table's row header is a button carrying `aria-current`, the keyboard path to selection.",
+        "A row's attributes travel on its `data` member and its tone on its own `tone`, and each action button's id is the `idStem`, the encoded row key and the encoded action id.",
+        "An `identity` cell draws a 28px `Avatar` or `Medallion`, the label at weight 600 and a muted `sub`, and stays a selectable table's row-header button; a column's `hideBelow`, 480, 640, 900 or 1024, stops drawing its `col`, header and cells while the box the table scrolls in is narrower, never on the row header or the first column; a column's `minWidth` is the floor of its `col` and of each of its cells, which a hidden column does not keep,.",
+        "`fill` takes the height of the box the table is placed in, its rows scrolling under a sticky header on the frame's opaque ground while the pager and footer stay at the foot, its scroll box a named region and a Tab stop only while it overflows; `pagerPersistent` draws the pager over too few rows to page; `headingHidden` keeps the heading and count as the name and draws neither; a `text` cell takes `{ text, chip }`, the chip after the words; an empty action `{ label, icon }` draws its glyph.",
+        "It is published at version 1 with its declarative cells, and the seam drops a row's `data`.",
         "`library.html`'s `<DataTable>` specifies it, and it is shared."
       ]
     },
@@ -1225,16 +1318,6 @@
       ]
     },
     {
-      "path": "src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte",
-      "library": null,
-      "evidence": "targeted",
-      "callers": ["src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte"],
-      "why": [
-        "The Downtime companion's tab strip.",
-        "ONE caller, `src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte`, which puts it below the two-caller bar."
-      ]
-    },
-    {
       "path": "src/ui/svelte/apps/ActorSelectTopBar.svelte",
       "library": null,
       "evidence": "targeted",
@@ -1252,7 +1335,7 @@
       "callers": ["src/ui/svelte/apps/manager/ManagerTitleBar.svelte"],
       "why": [
         "The manager's title band: the PREMIUM mark while a companion is installed, then a caller's status caption.",
-        "Its importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `LogList` and `XrefList` precedent."
+        "Its importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `XrefList` precedent."
       ]
     },
     {
@@ -1263,6 +1346,26 @@
       "why": [
         "Library section 12's routing line: a routed result set's effective sources as positive row chips, stored assignments that do not route struck and removable, and \"Nothing — unreachable\" when nothing reaches the set.",
         "ONE caller, `RecipeResultGroupCard.svelte`, so it is below the two-caller bar."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/SearchablePopoverFooterOffer.svelte",
+      "library": "<SearchPopover>",
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/SearchablePopoverPanel.svelte"],
+      "why": [
+        "The query-aware footer row of `SearchablePopover`'s `footerAction`.",
+        "ONE caller, `src/ui/svelte/components/SearchablePopoverPanel.svelte`, and it carries the `<SearchPopover>` entry that specifies its parent rather than a specimen of its own."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/Select.svelte"],
+      "why": [
+        "The tree level inside one `Select` option row: a level-1 row's indent and the hidden parent label its `aria-describedby` names.",
+        "One caller, `src/ui/svelte/components/Select.svelte`, and it names no library entry: `<Select>` specifies its parent, whose searchable tree specimen draws it; it sits beside `SearchablePopoverPanel` so the panel does not grow for a select-only concept."
       ]
     },
     {
@@ -1303,6 +1406,46 @@
       "why": [
         "`Chip`'s root element and every rule that paints it, split out so `Chip` stays under the file-size limit.",
         "ONE caller, `src/ui/svelte/components/Chip.svelte`, and it carries the `<Chip>` entry that specifies its parent rather than a specimen of its own."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DataTableIdentity.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s `identity` cell: a 28px `Avatar`, or a `Medallion` where the value names an `icon`, then the label at weight 600 over a muted `sub`, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose identity cell specimen draws it."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DataTableActions.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s `actions` cell: a row's verbs at the cell's end, each a 28px `IconButton` or `Button`, unavailable rather than disabled where it carries a reason, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose actions cell specimen draws it."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DataTableStatus.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s status cell, drawn in place of the rows: the loading line, the error alert, or the `EmptyState` panel with its action, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose empty specimen draws it."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/DataTableProgress.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s `progress` cell: up to three compact `FillBar`s, each a `progressbar` named by its label with its percentage drawn after the track, then a muted \"+N more\" line, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose progress cell specimen draws it."
       ]
     },
     {
@@ -1347,33 +1490,13 @@
       ]
     },
     {
-      "path": "src/ui/svelte/components/WorldClockChip.svelte",
-      "library": "<WorldClockChip>",
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/journal/JournalTopBarChips.svelte"],
-      "why": [
-        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
-        "Its independent importer, `src/ui/svelte/apps/journal/JournalTopBarChips.svelte`, is below the two-importer membership bar."
-      ]
-    },
-    {
       "path": "src/ui/svelte/components/SlotRow.svelte",
       "library": "<SlotRow>",
       "evidence": "broad",
       "callers": ["src/ui/svelte/apps/journal/StepDetails.svelte"],
       "why": [
-        "The Journal's slot row, implementing the specified library component.",
+        "The Journal's slot row, implementing the specified library component, for every choice group that keeps its slot; a Choose one band draws through `ChoiceBand` instead.",
         "Its independent importer, `src/ui/svelte/apps/journal/StepDetails.svelte`, is below the two-importer membership bar, and crafting draws `RequirementChooser` instead."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/LogList.svelte",
-      "library": "<LogList>",
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/journal/HistoryList.svelte"],
-      "why": [
-        "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
-        "Its importer, `src/ui/svelte/apps/journal/HistoryList.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1392,8 +1515,28 @@
       "evidence": "broad",
       "callers": ["src/ui/publishedComponents.svelte.js"],
       "why": [
-        "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip` or as a `column` ladder, with the current tier marked by `aria-current`.",
+        "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip`, as a `column` ladder, or as a `bar` of one `FillBar` per tier filled to `progress`, with the current tier marked by `aria-current`.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/TreeTable.svelte",
+      "library": "<TreeTable>",
+      "evidence": "broad",
+      "callers": ["src/ui/publishedComponents.svelte.js"],
+      "why": [
+        "The tree table: a `role=\"treegrid\"` named by its required `ariaLabel`, parent and child rows two levels deep compared down `DataTable`'s columns, with a roving row, a check column, child counts and locked rows told in words.",
+        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`; no core screen holds parent and child rows yet."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/Caption.svelte",
+      "library": "<Caption>",
+      "evidence": "broad",
+      "callers": ["src/ui/publishedComponents.svelte.js"],
+      "why": [
+        "The control caption: one line of muted 10.5px text under the control it documents, saying what a player sees or why a press is refused, and nothing about the world, which is a callout's standing statement.",
+        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`, through which the premium companion's Rewards tab draws it; Fabricate's own captions are still bare lines."
       ]
     },
     {
@@ -1422,7 +1565,17 @@
       "evidence": "broad",
       "callers": ["src/ui/svelte/components/PickerRow.svelte"],
       "why": [
-        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind.",
+        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind, and its `and` form, headed \"Needed with\" the row's name, when a choice-group member allows an All-of Alternative.",
+        "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/PickerRowTagField.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/PickerRow.svelte"],
+      "why": [
+        "The requirement row's tag arm: the held tags as removable chips, the tag catalogue with its new-tag footer, and the Any of | All of control.",
         "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
       ]
     },
@@ -1443,6 +1596,16 @@
       "callers": ["src/ui/svelte/components/ChoiceGroup.svelte"],
       "why": [
         "The range cell each rolled member of a choice group carries.",
+        "ONE caller, `src/ui/svelte/components/ChoiceGroup.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/ChoiceGroupIngredient.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/ChoiceGroup.svelte"],
+      "why": [
+        "The ingredient side of a choice group: the bare row or the `Any one of` box over the requirement's options.",
         "ONE caller, `src/ui/svelte/components/ChoiceGroup.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
       ]
     },
@@ -1518,6 +1681,12 @@
       "verdict": "composition",
       "replacement": "Stepper + Select",
       "why": "A composition, and wrong about the domain: it assumed a flat world-scoped coin ladder where the model defines a per-system acyclic denomination DAG."
+    },
+    {
+      "name": "<SortControl>",
+      "verdict": "composition",
+      "replacement": "DataTable `sortable` header",
+      "why": "A table sorts by its column headers alone, so a second control naming the order would be a second way to state one thing."
     },
     {
       "name": "<PremiumPanel>",

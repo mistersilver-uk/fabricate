@@ -59,6 +59,19 @@ describe('PlayerDetailHeader', () => {
     );
   });
 
+  it('draws its name on the heading level it is given, h2 by default and for a bad level', async () => {
+    const level = async (props) => {
+      const target = await header.mount({ name: 'Tongs', ...props });
+      const name = target.querySelector('.player-detail-header-name');
+      const tag = name.tagName.toLowerCase();
+      header.remount();
+      return [tag, name.textContent];
+    };
+    assert.deepEqual(await level({}), ['h2', 'Tongs']);
+    assert.deepEqual(await level({ headingLevel: 4 }), ['h4', 'Tongs']);
+    assert.deepEqual(await level({ headingLevel: 9 }), ['h2', 'Tongs']);
+  });
+
   it('renders the one-primary form and reports its activation', async () => {
     const clicks = [];
     const target = await header.mount({

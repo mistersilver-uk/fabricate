@@ -72,7 +72,7 @@ installFoundryShim({
   actorList: actors,
   scenes: [],
   settings: new Map(),
-  i18n: { localize: (key) => key },
+  i18n: { localize: (key) => key, format: (key) => key },
   seed: {},
 });
 
@@ -917,7 +917,7 @@ test('the lab seeds game.items from the document index, Items only', async () =>
     actorList: actors,
     scenes: [],
     settings: new Map(),
-    i18n: { localize: (key) => key },
+    i18n: { localize: (key) => key, format: (key) => key },
     seed: {},
   });
   const roster = globalThis.game.items.contents;

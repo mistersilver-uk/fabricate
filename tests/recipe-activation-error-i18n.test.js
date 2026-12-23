@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { createKeyedI18n, mentions, rendered } from './helpers/localizedCopy.js';
+
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
 const {
@@ -75,12 +77,13 @@ test('signature conflict carries a stable code and human-readable params, never 
   }
 });
 
-test('default (headless) message keeps recipe names and the "Overlapping signatures" phrase', () => {
+test('default (headless) collision message names both colliding recipes', () => {
   const { system, recipes, components } = collidingSystem();
   const result = buildValidator(system, recipes, components).validateSystem('sys-alch');
   const msg = result.conflicts[0].message;
-  assert.match(msg, /Overlapping signatures/);
+  assert.equal(result.conflicts[0].code, 'signatureCollision');
   assert.ok(msg.includes('Healing Potion') && msg.includes('Mana Potion'));
+  assert.match(msg, /\([^()]*:\s*Ember Essence\)/, 'a named component fills the clause');
 });
 
 test('localizeActivationIssue maps a coded issue through the localize fn with params', () => {
@@ -175,9 +178,9 @@ test('an UNNAMED shared component is dropped from the collision label — no id 
   assert.ok(!conflict.params.components.includes('nZ8kLq2pWv4tYr6b'));
   assert.doesNotMatch(conflict.message, FOUNDRY_ID_RE, `message leaked an id: ${conflict.message}`);
   assert.ok(!conflict.message.includes('nZ8kLq2pWv4tYr6b'));
-  // The default message drops the "(shared components: …)" clause entirely when
-  // there are no named components, so no empty-parens artifact surfaces.
-  assert.ok(!conflict.message.includes('shared components'));
+  // With no named components the default message drops its components clause, so no
+  // empty labelled parenthetical surfaces.
+  assert.doesNotMatch(conflict.message, /\([^()]*:\s*\)/);
 
   // The localized toast is likewise id-free even though the component is unnamed.
   const error = new RecipeActivationError('Beta', [
@@ -240,23 +243,21 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
   const issues = conflicts.map((c) => ({ code: c.code, params: c.params, message: c.message }));
   const error = new RecipeActivationError('Mana Potion', issues);
 
-  const localizeFn = (key, data) => {
-    const templates = {
-      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle': 'Cannot enable recipe "{name}"',
-      'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision':
-        'Recipe "{recipeA}" and recipe "{recipeB}" share components ({components}).',
-    };
-    const t = templates[key];
-    if (!t) return key;
-    return t.replace(/\{(\w+)\}/g, (m, k) => (data && data[k] != null ? String(data[k]) : m));
-  };
+  const localizeFn = createKeyedI18n({ fillSlots: true }).format;
 
   const parts = localizeRecipeActivationParts(error, localizeFn);
-  assert.equal(parts.title, 'Cannot enable recipe "Mana Potion"');
-  assert.ok(!parts.title.includes('share components'), 'no reason text rides the title');
+  assert.equal(
+    parts.title,
+    rendered('FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle', { name: 'Mana Potion' })
+  );
+  const REASON = 'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision';
+  assert.ok(mentions(parts.detail, REASON) && !mentions(parts.title, REASON), 'reason in detail');
   assert.ok(parts.detail.includes('Ember Essence'), 'the detail carries the reasons');
-  assert.ok(!parts.detail.includes('Cannot enable'), 'and does not restate the title clause');
-  assert.doesNotMatch(parts.detail, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
+  for (const key of ['CannotEnableTitle', 'CannotEnable']) {
+    assert.ok(!mentions(parts.detail, `FABRICATE.Admin.Manager.RecipeActivation.${key}`), key);
+  }
+  const data = parts.detail.replace(/⟦[^\s⟦⟧]+/g, '');
+  assert.doesNotMatch(data, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
 });
 
 test('localizeRecipeActivationParts returns null for a plain (non-activation) error', () => {
@@ -274,8 +275,12 @@ test('RecipeActivationError.message stays a headless English aggregate for conso
       message: 'Overlapping signatures between "Healing Potion" and "Mana Potion"',
     },
   ]);
-  assert.match(err.message, /Cannot enable recipe "Mana Potion"/);
-  assert.match(err.message, /Overlapping signatures/);
+  assert.ok(err.message.includes('Mana Potion'), 'the aggregate names the recipe');
+  assert.ok(
+    err.message.includes(err.activationIssues[0].message),
+    'and carries each issue message'
+  );
+  assert.equal(err.activationIssues[0].code, 'signatureCollision');
   assert.ok(Array.isArray(err.activationIssues));
   assert.equal(err.recipeName, 'Mana Potion');
 });
@@ -300,8 +305,23 @@ test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped a
       `the fallback at ${count}`
     );
   }
-  assert.match(english[1], /has 1 issue to fix .* lists it\.$/);
-  assert.match(english[2], /has 2 issues to fix .* lists them\.$/);
+  assert.ok(!shipped.IssueIterativeNotReadyOne.includes('{count}'), 'the singular carries no slot');
+  assert.ok(shipped.IssueIterativeNotReadyOther.includes('{count}'), 'the plural states its count');
+  const { createKeyedI18n, localized } = await import('./helpers/localizedCopy.js');
+  const keyed = createKeyedI18n();
+  const prefix = 'FABRICATE.Admin.Manager.RecipeActivation';
+  for (const [count, suffix] of [
+    [1, 'IssueIterativeNotReadyOne'],
+    [2, 'IssueIterativeNotReadyOther'],
+    [3, 'IssueIterativeNotReadyOther'],
+  ]) {
+    const issue = buildRecipeActivationIssue('iterativeNotReady', { count });
+    assert.equal(
+      localizeActivationIssue(issue, keyed.format),
+      localized(`${prefix}.${suffix}`, { count }),
+      `the key chosen at ${count}`
+    );
+  }
 
   const { iterativeActivationIssues } =
     await import('../src/systems/iterative/iterativeCraftGate.js');

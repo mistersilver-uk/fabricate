@@ -72,7 +72,7 @@ const SEGMENT = Object.freeze({
 /** The four selectors that name the root, each kept off a published control by its ancestor. */
 const ROW_RULES = Object.freeze([
   'styles/fabricate-manager-checks-modifiers.css: .fabricate-manager .manager-checks-tier-row .manager-segmented',
-  'styles/fabricate-manager-recipe-editor.css: .fabricate-manager .manager-recipe-ingredient-option-row > .manager-segmented',
+  'styles/fabricate-manager-recipe-editor.css: .fabricate-picker-row.manager-recipe-ingredient-option-row > .manager-segmented',
   'src/ui/svelte/apps/manager/component/ComponentComplicationsSection.svelte: .fab-complication-card-heading > :global(.manager-segmented)',
   'src/ui/svelte/components/RunActionBar.svelte: .fab-run-action-completion :global(.manager-segmented)',
 ]);

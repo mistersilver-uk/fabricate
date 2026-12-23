@@ -44,6 +44,29 @@
     }
   },
   {
+    "spec": "<PageHeader> <TabBar>",
+    "cap": "fill — the tabs share the strip’s width equally",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/EditorTabs.svelte",
+    "undrawn": {
+      "Tracking sections": "the tab list’s accessible name; the drawing draws no name"
+    },
+    "note": "`fill` spans the container, each tab an equal share; the third label is wider than its share, so it is cut with an ellipsis and carries its full text as its `title`.",
+    "props": {
+      "tabs": [
+        { "id": "characters", "label": "Characters", "count": 12 },
+        { "id": "groups", "label": "Group projects", "count": 4 },
+        {
+          "id": "history",
+          "label": "Work history across every character and every project"
+        }
+      ],
+      "activeTab": "characters",
+      "ariaLabel": "Tracking sections",
+      "fill": true
+    }
+  },
+  {
     "spec": "<SelectionBar> <BulkEditPanel>",
     "draws": ".stage.col > div:nth-child(1)",
     "path": "src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte",
@@ -310,6 +333,58 @@
         }
       ]
     }
+  },
+  {
+    "spec": "<Modal>",
+    "draws": ".stage.b0 > div",
+    "path": "src/ui/svelte/components/Modal.svelte",
+    "slot": {
+      "width": 640,
+      "height": 240
+    },
+    "undrawn": {
+      "Close": "the close button’s accessible name; the drawing draws its glyph",
+      "danger": "the status line’s tone, drawn as its ink rather than as a word"
+    },
+    "props": {
+      "open": true,
+      "title": "Publish as module",
+      "closeLabel": "Close",
+      "footerStatusTone": "danger"
+    },
+    "snippets": {
+      "body": [
+        {
+          "tag": "span",
+          "attrs": {
+            "style": "font-size:12px;color:var(--fab-text)"
+          },
+          "text": "Two crafting systems selected."
+        }
+      ],
+      "footerStatus": ["References could not be checked."],
+      "footer": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-ghost",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Cancel"
+        },
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-primary",
+            "data-keyboard-focus": "true"
+          },
+          "text": "Download"
+        }
+      ]
+    },
+    "note": "The footer status in its danger tone, leading the rail before the actions."
   },
   {
     "spec": "<Pagination> <FilterBar>",
@@ -1183,7 +1258,7 @@
     "spec": "<ValidationSummary>",
     "draws": ".k-card",
     "path": "src/ui/svelte/components/EditorValidationSurface.svelte",
-    "note": "No title and no intro, so no head block, as drawn. The count tiles and the status pills keep the surface's own words, which no caller passes. Each row’s `viewLabel` is the plain word “Fix” where the API takes a lang key: it renders through `localize`’s fallback, which returns an unknown key as written.",
+    "note": "No title and no intro, so no head block, as drawn. The count tiles and the status pills keep the surface's own words, which no caller passes. Each row’s `viewLabel` is the final word “Fix”, and the rows take the published `subject` and `text`.",
     "props": {
       "title": "",
       "summary": {
@@ -1206,24 +1281,24 @@
             {
               "id": "step-ingredients",
               "status": "block",
-              "title": "Step 2 has no ingredients",
-              "detail": "A step must consume at least one component, tag or essence.",
+              "subject": "Step 2 has no ingredients",
+              "text": "A step must consume at least one component, tag or essence.",
               "target": "steps",
               "viewLabel": "Fix"
             },
             {
               "id": "critical-tier",
               "status": "warn",
-              "title": "Critical routes to a missing tier",
-              "detail": "The result set will never be produced.",
+              "subject": "Critical routes to a missing tier",
+              "text": "The result set will never be produced.",
               "target": "results",
               "viewLabel": "Fix"
             },
             {
               "id": "counting-formula",
               "status": "warn",
-              "title": "This formula counts successes, but the check adds the dice",
-              "detail": "The total of 2d20cs<=@skills.survival.value is a count, so every bonus and DC here is measured against the wrong number.",
+              "subject": "This formula counts successes, but the check adds the dice",
+              "text": "The total of 2d20cs<=@skills.survival.value is a count, so every bonus and DC here is measured against the wrong number.",
               "action": {
                 "labelKey": "FABRICATE.Admin.Manager.Checks.Count.Convert.Action"
               }
@@ -1231,7 +1306,7 @@
             {
               "id": "ingredients-resolve",
               "status": "pass",
-              "title": "Every ingredient resolves"
+              "subject": "Every ingredient resolves"
             }
           ]
         }
@@ -1361,6 +1436,11 @@
     "path": "src/ui/svelte/components/DataTable.svelte",
     "fixture": "DataTableFooter",
     "note": "The first page of a paged table at `pagerDensity=\"compact\"`: the pager draws the compact bar, its page sizes at the inline rung. The fixture keys rows by `id` and wires no footer.",
+    "undrawn": {
+      "Sessions pagination": "the pager’s accessible name; the drawing draws the pager alone",
+      "Sessions pages": "the page navigation’s accessible name; the drawing draws its arrows",
+      "Sessions per page": "the page-size group’s accessible name; the drawing draws its segments"
+    },
     "props": {
       "heading": "Sessions",
       "count": 8,
@@ -1405,7 +1485,12 @@
       ],
       "perPage": 5,
       "perPageOptions": [5, 10, 15],
-      "pagerDensity": "compact"
+      "pagerDensity": "compact",
+      "paginationLabels": {
+        "ariaLabel": "Sessions pagination",
+        "navLabel": "Sessions pages",
+        "perPageAriaLabel": "Sessions per page"
+      }
     }
   },
   {
@@ -1427,6 +1512,384 @@
         { "id": "brenna", "character": "Brenna", "sessions": "3", "tone": "info" },
         { "id": "idrin", "character": "Idrin", "sessions": "5", "tone": "danger" }
       ]
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "declarative cells — a chip, a figure and a row’s actions",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "undrawn": {
+      "Only the holder can transfer a claim.": "the unavailable action’s reason, its description and tooltip; the drawing draws the action in its disabled face",
+      "claims": "the stem of each action’s id, which the drawing does not show"
+    },
+    "note": "Each column's `cell` draws its value: the standing as a row chip, the yield as an end-aligned mono figure, and the actions as two 28px icon buttons around a 28px worded button, the third unavailable with its reason.",
+    "props": {
+      "heading": "Claims",
+      "columns": [
+        {
+          "key": "claim",
+          "label": "Claim"
+        },
+        {
+          "key": "standing",
+          "label": "Standing",
+          "cell": "chip"
+        },
+        {
+          "key": "yield",
+          "label": "Yield",
+          "cell": "figure"
+        },
+        {
+          "key": "actions",
+          "label": "",
+          "cell": "actions"
+        }
+      ],
+      "rows": [
+        {
+          "id": "ashfall",
+          "claim": "Ashfall",
+          "standing": {
+            "text": "Held",
+            "tone": "positive"
+          },
+          "yield": "1,240",
+          "actions": [
+            {
+              "id": "release",
+              "label": "Release claim",
+              "icon": "fas fa-unlock",
+              "role": "ghost"
+            },
+            {
+              "id": "renew",
+              "label": "Renew"
+            },
+            {
+              "id": "transfer",
+              "label": "Transfer claim",
+              "icon": "fas fa-right-left",
+              "role": "ghost",
+              "disabled": true,
+              "disabledReason": "Only the holder can transfer a claim."
+            }
+          ]
+        },
+        {
+          "id": "brinemoor",
+          "claim": "Brinemoor",
+          "standing": "Open",
+          "yield": "86",
+          "actions": [
+            {
+              "id": "release",
+              "label": "Release claim",
+              "icon": "fas fa-unlock",
+              "role": "ghost"
+            },
+            {
+              "id": "renew",
+              "label": "Renew"
+            },
+            {
+              "id": "transfer",
+              "label": "Transfer claim",
+              "icon": "fas fa-right-left",
+              "role": "ghost",
+              "disabled": true,
+              "disabledReason": "Only the holder can transfer a claim."
+            }
+          ]
+        }
+      ],
+      "rowKey": "id",
+      "idStem": "claims"
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "progress cell — up to three labelled bars and a count of the rest",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "undrawn": {
+      "Mend the mill wheel": "a fourth bar, which the cell leaves to its +2 more line",
+      "Brew winter ale": "a fifth bar, which the cell leaves to its +2 more line"
+    },
+    "note": "Each task is a compact `FillBar` named by its label: Wren holds five, so three are drawn and the other two are the `+2 more` line, and Idrin holds one. A value is 0 to 1, drawn as its percentage.",
+    "props": {
+      "heading": "Tracking",
+      "rowKey": "id",
+      "columns": [
+        { "key": "character", "label": "Character" },
+        { "key": "work", "label": "Work", "cell": "progress", "sortable": true }
+      ],
+      "rows": [
+        {
+          "id": "wren",
+          "character": "Wren",
+          "work": {
+            "bars": [
+              { "label": "Tend the Herb Garden", "value": 0.25, "tone": "accent" },
+              {
+                "label": "Forge blades for the guild caravan",
+                "value": 0.5,
+                "tone": "info",
+                "tag": { "label": "Group", "title": "Group activity", "tone": "info" }
+              },
+              { "label": "Map the valley", "value": 1, "tone": "success" },
+              { "label": "Mend the mill wheel", "value": 0.1, "tone": "info" },
+              { "label": "Brew winter ale", "value": 0.7, "tone": "info" }
+            ]
+          }
+        },
+        {
+          "id": "idrin",
+          "character": "Idrin",
+          "work": { "bars": [{ "label": "Rest", "value": 0.8, "tone": "info" }] }
+        },
+        {
+          "id": "quill",
+          "character": "Quill",
+          "work": { "bars": [], "empty": "Nothing underway" }
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "identity cell — a 28px tile, the name and a muted line; columns that give way below a width",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each row header is an identity: Wren and Quill have no art, so their portraits read their initials, and Idrin names an icon, so its tile is a record's. Last seen states the 480 rung, which the library column clears, so it is drawn.",
+    "props": {
+      "heading": "Characters",
+      "rowKey": "id",
+      "selectedKey": "idrin",
+      "columns": [
+        { "key": "who", "label": "Character", "cell": "identity", "rowHeader": true },
+        { "key": "party", "label": "Party" },
+        { "key": "last", "label": "Last seen", "hideBelow": 480 }
+      ],
+      "rows": [
+        {
+          "id": "wren",
+          "who": { "label": "Wren Ashdown", "sub": "Ashfall Company" },
+          "party": "Ashfall Company",
+          "last": "Day 14"
+        },
+        {
+          "id": "idrin",
+          "who": { "label": "Idrin Vale", "sub": "No party", "icon": "fas fa-hat-wizard" },
+          "party": "No party",
+          "last": "Day 12"
+        },
+        {
+          "id": "quill",
+          "who": { "label": "Quill" },
+          "party": "Ashfall Company",
+          "last": "Day 9"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "fill — the box’s height, the header and the pager held while the rows scroll; a chip beside a count",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "The heading and count name the table and are not drawn, so the frame opens on its header row; the pager persists over three rows. The specimen's slot takes its height from its content, so the filled frame draws at its rows' height here; the View Lab's filled specimen draws it in a 380px box.",
+    "props": {
+      "heading": "Characters",
+      "headingHidden": true,
+      "fill": true,
+      "rowKey": "id",
+      "perPage": 10,
+      "pagerPersistent": true,
+      "columns": [
+        { "key": "who", "label": "Character", "rowHeader": true },
+        { "key": "underway", "label": "Underway" }
+      ],
+      "rows": [
+        { "id": "akra", "who": "Akra", "underway": "6" },
+        {
+          "id": "brannoc",
+          "who": "Brannoc",
+          "underway": { "text": "3", "chip": { "text": "At limit", "tone": "warning" } }
+        },
+        { "id": "wren", "who": "Wren", "underway": "0" }
+      ]
+    }
+  },
+  {
+    "spec": "<TreeTable>",
+    "draws": ".spec-head + .stage.col > div:nth-of-type(1)",
+    "path": "src/ui/svelte/components/TreeTable.svelte",
+    "note": "The category tree: an open, selected, built-in parent, a switched-off child, a custom child closing the guide, a closed parent and a leaf; the search field and New category are the caller's search and actions slots, which a JSON row cannot fill.",
+    "partial": "without the search and actions slots",
+    "undrawn": {
+      "Categories": "the treegrid's accessible name",
+      "Can be chosen": "the check column's name, visually hidden",
+      "Forging": "a child of Making, which the drawing draws closed",
+      "Brewing": "a child of Making, which the drawing draws closed",
+      "Drag to move": "the grip's tooltip, drawn on hover",
+      "Drop here to make {name} a top-level row": "the header zone's words, drawn only during a drag",
+      "{name} is already the last top-level row": "the refused header zone's words, drawn only during a drag"
+    },
+    "props": {
+      "ariaLabel": "Categories",
+      "count": "17 categories · 16 can be chosen",
+      "columns": [
+        {
+          "key": "category",
+          "label": "Category",
+          "rowHeader": true
+        },
+        {
+          "key": "uses",
+          "label": "Activities",
+          "cell": "figure"
+        }
+      ],
+      "rows": [
+        {
+          "id": "work",
+          "label": "Work for others",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 9
+        },
+        {
+          "id": "commission",
+          "parentId": "work",
+          "label": "Commission",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 4
+        },
+        {
+          "id": "escort",
+          "parentId": "work",
+          "label": "Escort",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "muted": true,
+          "sub": "Off",
+          "uses": 0
+        },
+        {
+          "id": "special",
+          "parentId": "work",
+          "label": "Special assignment",
+          "icon": "fas fa-tag",
+          "uses": 1
+        },
+        {
+          "id": "making",
+          "label": "Making",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 5
+        },
+        {
+          "id": "forging",
+          "parentId": "making",
+          "label": "Forging",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 3
+        },
+        {
+          "id": "brewing",
+          "parentId": "making",
+          "label": "Brewing",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 2
+        },
+        {
+          "id": "travel",
+          "label": "Travel",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 2
+        }
+      ],
+      "expandedIds": ["work"],
+      "selectedKey": "work",
+      "checkable": true,
+      "checkedIds": ["work", "commission", "special", "making", "forging", "brewing", "travel"],
+      "checkLabel": "Can be chosen",
+      "lockedLabel": "Built in",
+      "reorderable": true,
+      "reparent": true,
+      "pinLocked": true,
+      "gripLabel": "Drag to move",
+      "topDropHeadLabel": "Drop here to make {name} a top-level row",
+      "topRefusedLabel": "{name} is already the last top-level row"
+    }
+  },
+  {
+    "spec": "<TreeTable>",
+    "draws": ".spec-head + .stage.col > div:nth-of-type(2)",
+    "path": "src/ui/svelte/components/TreeTable.svelte",
+    "note": "The same tree searched for \"in\": a reorderable table drawn as one flat list of matches, each child's note naming its parent, with no chevron, guide or grip.",
+    "undrawn": {
+      "Categories": "the treegrid's accessible name",
+      "Can be chosen": "the check column's name, visually hidden"
+    },
+    "props": {
+      "ariaLabel": "Categories",
+      "columns": [
+        {
+          "key": "category",
+          "label": "Category",
+          "rowHeader": true
+        },
+        {
+          "key": "uses",
+          "label": "Activities",
+          "cell": "figure"
+        }
+      ],
+      "rows": [
+        {
+          "id": "learning",
+          "label": "Learning",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 0
+        },
+        {
+          "id": "training",
+          "parentId": "learning",
+          "label": "Training",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 1
+        },
+        {
+          "id": "exam",
+          "parentId": "learning",
+          "label": "Guild examination",
+          "icon": "fas fa-tag",
+          "uses": 1
+        },
+        {
+          "id": "making",
+          "label": "Making",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 5
+        }
+      ],
+      "checkable": true,
+      "checkedIds": ["learning", "training", "exam", "making"],
+      "checkLabel": "Can be chosen",
+      "lockedLabel": "Built in",
+      "reorderable": true,
+      "filtered": "in"
     }
   },
   {
@@ -1586,6 +2049,137 @@
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "log list row actions",
+    "draws": ":scope > div[role=\"list\"]",
+    "path": "src/ui/svelte/components/LogList.svelte",
+    "props": {
+      "ariaLabel": "Tracking history",
+      "rowActions": [
+        {
+          "id": "hide",
+          "label": "Hide entry",
+          "icon": "fa-eye-slash",
+          "role": "ghost"
+        }
+      ],
+      "entries": [
+        {
+          "key": "warblade",
+          "text": "Karrun Warblade",
+          "sub": "Aldric Vane",
+          "when": "Day 4",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "chips": [
+            {
+              "label": "50 gp",
+              "tone": "positive"
+            },
+            {
+              "label": "Smithing +1",
+              "tone": "info"
+            },
+            {
+              "label": "Rare hide",
+              "struck": true,
+              "struckLabel": "declined"
+            }
+          ],
+          "details": [
+            { "text": "They chose the silver ring." },
+            {
+              "label": "Cost",
+              "chips": [{ "label": "2 days" }, { "label": "30 gp" }]
+            }
+          ],
+          "actions": [
+            {
+              "id": "hide",
+              "label": "Hide entry",
+              "icon": "fa-eye-slash",
+              "role": "ghost"
+            },
+            {
+              "id": "delete",
+              "label": "Delete entry",
+              "icon": "fa-trash",
+              "role": "ghost-danger",
+              "disabled": true,
+              "disabledReason": "Kept while the run is shared"
+            }
+          ]
+        },
+        {
+          "key": "draught",
+          "text": "Healing draught",
+          "sub": "The Lantern Company",
+          "when": "Day 2",
+          "icon": "fa-circle-xmark",
+          "ink": "danger",
+          "hidden": true,
+          "tag": { "label": "Group", "title": "Shared by the party", "tone": "info" },
+          "actions": [
+            {
+              "id": "hide",
+              "label": "Show entry",
+              "icon": "fa-eye",
+              "role": "ghost"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "Row actions, entry sub, chips, details, a hidden entry and a tag: the first entry overrides the list's Hide with its own two actions, one unavailable, and carries a reward chip run with a struck chip and two detail lines under its line; the second is hidden, tagged Group, and its Hide becomes Show under the same id. The library's glyph tile and chips are hand-drawn approximations: its chip is 18px at 10px where the list density draws 9px, and its tile's glyph is an SVG where the Medallion draws Font Awesome."
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "log list divided",
+    "draws": ":scope > div > div[role=\"list\"]",
+    "path": "src/ui/svelte/components/LogList.svelte",
+    "note": "The list alone replaces its drawing; the frame and the compact pager stay drawn, as a caller draws them around it.",
+    "props": {
+      "ariaLabel": "Ended work",
+      "layout": "divided",
+      "rowActions": [
+        { "id": "hide", "label": "Hide entry", "icon": "fa-eye-slash", "role": "ghost" }
+      ],
+      "entries": [
+        {
+          "key": "order",
+          "text": "The Apothecary’s Standing Order",
+          "sub": "Sela Marrow",
+          "when": "Day 12",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "chips": [{ "label": "60 gp", "tone": "positive" }]
+        },
+        {
+          "key": "forge",
+          "text": "Charcoal for the Forge",
+          "sub": "Odo Fenwick",
+          "when": "Day 8",
+          "icon": "fa-circle-xmark",
+          "ink": "danger",
+          "tone": "danger",
+          "outcome": { "icon": "fa-circle-xmark", "label": "Failed", "tone": "danger" },
+          "details": [{ "label": "Reason", "text": "The ink ran before the last folio was dry." }]
+        },
+        {
+          "key": "tavern",
+          "text": "Rebuild the Tavern",
+          "sub": "Sela Marrow, Odo Fenwick",
+          "when": "Day 11",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "hidden": true,
+          "tag": { "label": "Group", "tone": "info" },
+          "actions": [{ "id": "hide", "label": "Show entry", "icon": "fa-eye", "role": "ghost" }]
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "tier track",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/TierTrack.svelte",
@@ -1651,6 +2245,61 @@
       "aheadLabel": "Ahead"
     },
     "note": "The View Lab specimen's five rungs and words, mounted directly here rather than through the seam."
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "tier bars",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TierTrack.svelte",
+    "props": {
+      "tiers": [
+        { "name": "Stranger", "figure": "0", "valence": "neutral" },
+        { "name": "Ally", "figure": "+5", "valence": "positive" },
+        { "name": "Sworn friend", "figure": "+12", "valence": "positive" },
+        { "name": "Champion", "figure": "+20", "valence": "positive" }
+      ],
+      "currentIndex": 1,
+      "layout": "bar",
+      "progress": 40,
+      "ariaLabel": "Standing with the Wardens",
+      "currentLabel": "You are here",
+      "reachedLabel": "Reached",
+      "aheadLabel": "Ahead",
+      "hint": "7 more to Sworn friend"
+    },
+    "undrawn": {
+      "You are here": "the current bar's value text; the drawing draws the bars alone",
+      "Reached": "a reached bar's value text, announced and never drawn",
+      "Ahead": "an ahead bar's value text, announced and never drawn"
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "tier bars, a hostile ladder",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TierTrack.svelte",
+    "props": {
+      "tiers": [
+        { "name": "Ally", "figure": "+5", "valence": "positive" },
+        { "name": "Stranger", "figure": "0", "valence": "neutral" },
+        { "name": "Wary", "figure": "−5", "valence": "negative" },
+        { "name": "Hunted", "figure": "−12", "valence": "negative" }
+      ],
+      "currentIndex": 2,
+      "direction": "descending",
+      "layout": "bar",
+      "progress": 60,
+      "ariaLabel": "Standing with the Ashen Court",
+      "currentLabel": "You are here",
+      "reachedLabel": "Reached",
+      "aheadLabel": "Ahead",
+      "hint": "2 more to Stranger"
+    },
+    "undrawn": {
+      "You are here": "the current bar's value text; the drawing draws the bars alone",
+      "Reached": "a reached bar's value text, announced and never drawn",
+      "Ahead": "an ahead bar's value text, announced and never drawn"
+    }
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",

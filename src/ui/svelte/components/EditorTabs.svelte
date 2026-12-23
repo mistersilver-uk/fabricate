@@ -17,6 +17,7 @@
   | `tooltipIdStem` / `tooltipDataAttr` | string / `data-*` name | `<idStem>-tooltip` / `''` | The description id `<stem>-<id>` and its per-tab hook. |
   | `activePanelOnly` | boolean | `false` | Emit `aria-controls` ONLY on the selected tab. Not cosmetic: a strip rendering one panel at a time otherwise points every unselected tab at an id not in the document, which assistive technology reports as a broken relationship rather than as "not currently shown". |
   | `tabDataAttr` / `badgeDataAttr` / `countDataAttr` / `dotDataAttr` | `data-*` names | see source | The per-button and per-vehicle hooks carrying the tab id; `''` renders none. One per vehicle because the shipped hooks do not share a stem. |
+  | `fill` | boolean | `false` | The strip spans its container and its tabs take equal shares of it, never wrapping onto a further row: a label wider than its share is cut with an ellipsis and carries its full text as `title`. It changes no key, role, id or name. |
   | `containerClass` / `buttonClass` / `badgeClass` / `danger` | class strings / boolean | the primitive's own family / `false` | Hooks a site's harness and its placement rule select on; none of them draws, and a mark takes no class, because the COUNT's and DOT's classes ARE the drawing. `danger` tints a tab carrying a danger issue mark. |
 
   Rest spread:
@@ -44,16 +45,20 @@
   - `positive` IS `Chip`'s OWN SPELLING of the success family, passed through rather than folded
     into `success`. THE STRIP IS ROOTED AT `fabricate-tabs`, written ahead of whatever
     `containerClass` carries, per `openspec/specs/design-system/spec.md`.
-  - A VALIDATION TAB'S COUNTS ARE NAMED, NOT LEFT TO COLOUR. The `validation` tab carrying issue marks toned
-    danger or warning, none of which carries its own `name`, takes the accessible name "Validation, 2 blocking,
-    1 warning" on its button; the marks' DOM and the strip's pixels do not change. A tab that sets its own
-    `ariaLabel`, or any mark that names itself, keeps that name.
-  - A named record count is spoken with its unit: a tab carrying a `count` mark with a `name`, and no `ariaLabel`
-    of its own, takes the accessible name "Contents, 3 linked recipes" on its button, joined by the names of any
-    named mark on the tab; the numeral stays the bare visible mark. A count with no `name` leaves the name to its content.
-  - A tab's own `count` names it "Factions, 2", label, comma, space and digits through no lang key, and any named
-    mark joins after it as above. An `annotated` tab's `ariaLabel` and the `validation` tab's severity name win
-    over it, leaving the hidden numeral out of the name; a published strip reaches neither.
+  - A validation tab's counts are named, not left to colour. The `validation` tab whose every mark
+    not named is an issue mark toned danger or warning with a numeric label takes the accessible
+    name "Validation, 2 blocking, 1 warning" on its button, each named mark giving its own name in
+    its place; the marks' DOM and the strip's pixels do not change. A tab that sets its own
+    `ariaLabel`, or whose every mark names itself, keeps that name.
+  - A named record count is spoken with its unit: a tab carrying a `count` mark with a `name`, and
+    no `ariaLabel` of its own, takes the accessible name "Contents, 3 linked recipes" on its button.
+    A count with no `name` leaves the name to its content.
+  - A tab's own `count` names it "Factions, 2", label, comma, space and digits through no lang key.
+    On such a tab, or one with a named `count` mark, every mark joins after it: a named mark by its
+    name, an unnamed danger or warning issue count by its severity words, and any other by its label.
+    An `annotated` tab's `ariaLabel` and the `validation` tab's severity name win over it, leaving
+    the hidden numeral out of the name.
+  - An issue chip with a `name` speaks it through `Chip`'s `ariaLabel`, its label hidden.
   - The tab stop is `activeTab`, or the first tab when it names none; `aria-selected` stays bound to
     `activeTab`. The hovered tab's description shows, else the focused tab's when none is hovered;
     a hovered tab that carries none shows none, and Escape hides it until that tab is next hovered
@@ -65,7 +70,7 @@
 <script>
   import { getContext } from 'svelte';
 
-  import { fill } from '../../../utils/fillPlaceholders.js';
+  import { fill as fillPlaceholders } from '../../../utils/fillPlaceholders.js';
   import { localizeWith } from '../../../utils/localizeWithFallback.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import Chip from './Chip.svelte';
@@ -97,6 +102,7 @@
     buttonClass = DEFAULT_CLASSES.button,
     badgeClass = DEFAULT_CLASSES.badge,
     danger = false,
+    fill = false,
     ...rest
   } = $props();
 
@@ -162,7 +168,7 @@
   }
 
   function severityText(key, fallback, data) {
-    return fill(localizeWith(localize, key, undefined, fallback), data);
+    return fillPlaceholders(localizeWith(localize, key, undefined, fallback), data);
   }
 
   function isDescribed(tab) {
@@ -281,20 +287,30 @@
     ],
   };
 
-  // The Validation tab's toned counts as words, so severity is not carried by colour alone.
+  // An unnamed danger or warning issue count as words, so severity is not carried by colour alone.
+  function severityWords(mark) {
+    const keys = mark.vehicle === 'issue' ? SEVERITY_KEYS[mark.tone] : undefined;
+    const count = Number(mark.label);
+    if (!keys || !Number.isFinite(count)) return undefined;
+    const [oneKey, otherKey, oneText, otherText] = keys;
+    const one = count === 1;
+    return severityText(one ? oneKey : otherKey, one ? oneText : otherText, { count });
+  }
+
+  // A mark's words in its tab's name: its own name, else its severity words, else its label.
+  function markWords(mark) {
+    if (mark.name !== '') return mark.name;
+    return severityWords(mark) ?? String(mark.label);
+  }
+
+  // The Validation tab's marks, each named mark by its name and each other by its severity words,
+  // when every mark not named is a danger or warning issue count and at least one is not named.
   function severityName(tab) {
     if (tab.id !== 'validation') return undefined;
     const marks = marksByTab[tab.id];
-    if (marks.length === 0 || marks.some((mark) => mark.name !== '')) return undefined;
-    const parts = [];
-    for (const mark of marks) {
-      const keys = mark.vehicle === 'issue' ? SEVERITY_KEYS[mark.tone] : undefined;
-      const count = Number(mark.label);
-      if (!keys || !Number.isFinite(count)) return undefined;
-      const [oneKey, otherKey, oneText, otherText] = keys;
-      const one = count === 1;
-      parts.push(severityText(one ? oneKey : otherKey, one ? oneText : otherText, { count }));
-    }
+    if (marks.every((mark) => mark.name !== '')) return undefined;
+    const parts = marks.map((mark) => (mark.name === '' ? severityWords(mark) : mark.name));
+    if (parts.includes(undefined)) return undefined;
     return severityText(
       'FABRICATE.Admin.Manager.Validation.TabNameWithIssues',
       '{label}, {issues}',
@@ -306,8 +322,9 @@
   }
 
   // A tab's own count joins its label as "<label>, <count>" through no lang key, so the name reads
-  // alike in every language; a named record count states what its numeral counts, and every named
-  // mark joins through the localizable template, because the tab's name replaces their content.
+  // alike in every language; a named record count states what its numeral counts, and every mark
+  // joins through the localizable template by `markWords`, because the tab's name replaces their
+  // content.
   function countName(tab) {
     const marks = marksByTab[tab.id];
     const own = countsByTab[tab.id];
@@ -315,14 +332,13 @@
       return undefined;
     }
     const label = own === null ? tab.label : `${tab.label}, ${own}`;
-    const named = marks.filter((mark) => mark.name !== '').map((mark) => mark.name);
-    if (named.length === 0) return label;
+    if (marks.length === 0) return label;
     return severityText(
       'FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts',
       '{label}, {counts}',
       {
         label,
-        counts: named.join(', '),
+        counts: marks.map(markWords).join(', '),
       }
     );
   }
@@ -338,7 +354,6 @@
     const attributes = badgeDataAttr
       ? { [badgeDataAttr]: tab.id, 'data-badge-tone': mark.tone }
       : {};
-    if (mark.name) attributes['aria-label'] = mark.name;
     return attributes;
   }
 
@@ -373,6 +388,7 @@
 <div
   bind:this={tablistNode}
   class={`fabricate-tabs ${containerClass}`}
+  class:is-fill={fill}
   role="tablist"
   aria-label={ariaLabel || undefined}
   {...rest}
@@ -399,7 +415,8 @@
       onblur={() => untrack('focus', tab.id)}
     >
       {#if tab.icon}<i class={tab.icon} aria-hidden="true"></i>{/if}
-      <span>{tab.label}</span>{#if annotated && tab.tierGated}<i
+      <span class:fabricate-tabs-label={fill} title={fill ? tab.label : undefined}>{tab.label}</span
+      >{#if annotated && tab.tierGated}<i
           class="fas fa-lock manager-editor-tab-lock"
           aria-hidden="true"
         ></i>{/if}{#if countsByTab[tab.id] !== null}<span
@@ -425,6 +442,7 @@
               density="inspector"
               mono
               class={badgeClass}
+              ariaLabel={mark.name}
               {...markHooks[tab.id][markIndex]}>{mark.label}</Chip
             >
           {/if}

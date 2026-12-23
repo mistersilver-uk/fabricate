@@ -151,6 +151,7 @@ function readDrawn() {
       .filter((step) => !step.closest('.k-stepset'))
       .map((step) => ({
         entry: step.closest('.spec')?.querySelector(':scope > .spec-head > h4')?.textContent ?? '',
+        section: step.closest('section')?.id ?? '',
         box: size(step),
       })),
   };
@@ -256,17 +257,14 @@ it('draws every horizontal library stepper at a shipped box', () => {
 });
 
 it('draws the narrow and the comfortable group only in the entries that ship them', () => {
-  const entriesAt = (size) =>
-    [...new Set(drawn.horizontal.filter(({ box }) => box === size).map(({ entry }) => entry))].sort(
-      byCodePoint
-    );
+  const entriesWhere = (test) =>
+    [...new Set(drawn.horizontal.filter(test).map(({ entry }) => entry))].sort(byCodePoint);
+  const entriesAt = (size) => entriesWhere(({ box }) => box === size);
   const narrow = entriesAt('84x28');
-  assert.deepEqual(narrow, [
-    '<BulkStagingInset>',
-    'Routed by check',
-    'Routed by ingredients',
-    'The two sets',
-  ]);
+  // The set-group specimens are headed by the copy they draw, so they are counted by section.
+  const sets = entriesWhere(({ box, section }) => box === '84x28' && section === 'groups');
+  assert.equal(sets.length, 3, 'three set-group specimens cap the input at 30px');
+  assert.deepEqual(narrow, ['<BulkStagingInset>', ...sets], 'and no entry outside them does');
   assert.deepEqual(
     drawn.horizontal.filter(({ entry, box }) => narrow.includes(entry) && box !== '84x28'),
     [],

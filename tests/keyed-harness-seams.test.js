@@ -28,7 +28,7 @@ import { installComponentTestGlobals } from './helpers/svelte-component-harness.
 import { setupDOM, teardownDOM } from './helpers/svelte-dom.js';
 
 const KEY = 'FABRICATE.App.Crafting.Detail.Duration';
-const DATA_KEY = 'FABRICATE.Admin.Manager.World.Downtime.Tablist';
+const DATA_KEY = 'FABRICATE.Admin.Manager.World.Downtime.Brand';
 const keyed = createKeyedI18n();
 const GLOBALS = [
   'game',

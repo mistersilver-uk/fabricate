@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the run's terminal paths live in this file; the payload and emission are in CraftingHookPublisher
 import { getFabricateFlag, setFabricateFlag, stampItemDataRoleIdentity } from '../config/flags.js';
 import {
   isToolBroken,
@@ -36,8 +37,10 @@ import {
 } from './alchemyStartSelection.js';
 import { automaticStageBlocker, stageIngredientSet } from './automaticStageBlocker.js';
 import { AWARD_CHOICE_PENDING, AwardChoiceSettler } from './awardChoiceSettle.js';
+import { resolveAwardGroups } from './awardGroupResolution.js';
 import { evaluatePrerequisite } from './characterPrerequisites.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
+import { misconfiguredCheckRefusal } from './checkFormulaRefusal.js';
 import {
   buildCheckModifierChoice,
   buildCheckModifierContext,
@@ -99,16 +102,18 @@ import {
   runCraftCheck,
   runResolutionPreflight,
 } from './craftPipeline.js';
+import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
 import {
   buildCurrencyAffordProbe,
+  buildCurrencySpendsAffordProbe,
   checkCurrencySpends,
-  CURRENCY_SETUP_INCOMPLETE_MESSAGE,
   getCurrencyRequirementConfig,
   refundCurrencySpends,
   resolveCurrencyContext,
   spendCurrencySpends,
 } from './currencyAffordance.js';
-import { formatCurrencyRequirement, normalizeCurrencyUnit } from './currencyProfile.js';
+import { normalizeCurrencyUnit } from './currencyProfile.js';
+import { createDiscoveryTracker } from './discoveredResults.js';
 import {
   hasStackQuantity,
   readStoredStackQuantity,
@@ -118,9 +123,11 @@ import { iterativeStartRefusal } from './iterative/iterativeCraftGate.js';
 import { iterativeStartInputs } from './iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
 import { describeIterativeAttemptCheck } from './iterativeEnginePort.js';
+import { missingCurrencyLine } from './missingCurrencyLine.js';
 import { pairPlannedTools } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
 import { buildPropertyMacroContext, iterativeMember } from './propertyMacroContext.js';
+import { missingIngredientEntry } from './recipeAllOfDisplay.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { postResultCard } from './resultCardPost.js';
 import {
@@ -139,6 +146,7 @@ import {
 import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
 import { applyResultMacro, runResultPropertyMacro } from './resultPropertyMacro.js';
 import {
+  invalidCraftRefusal,
   resolveRolledAmount,
   rolledAwardRecord,
   stageResultRefusal,
@@ -160,6 +168,7 @@ import {
   receiptQuantity,
   splitHistoryReceipts,
   unconfirmedHistoryError,
+  HISTORY_EFFECT_CODES,
   linkResultGroups,
   assertNativeEffectsUninvoked,
   hasInvokedNativeEffects,
@@ -179,7 +188,8 @@ import {
   resolveSalvageFailure,
   resolveSalvageRunRecord,
   runSalvageCheck,
-  salvageRefusal,
+  misconfiguredSalvageRefusal,
+  salvageGateRefusal,
   settleSalvageRefusal,
   settleSalvageRoll,
   validateSalvageTools,
@@ -219,7 +229,11 @@ import {
   resolvedTargetTerms,
 } from './versionedCheckDescriptor.js';
 import {
+  alchemySystemUnavailableFailure,
   authorityUnavailableResult,
+  VERSIONED_REFUSAL_CODES,
+  restoreSourceOutOfReachFailure,
+  versionedErrorFailure,
   versionedFailure,
   versionedTransitionResult,
 } from './versionedCommandResults.js';
@@ -361,6 +375,8 @@ export class CraftingEngine {
       // The world currency configuration; when absent the affordance resolver
       // falls back to the `game.fabricate` global.
       currencyConfigStore = null,
+      // Publishes `fabricate.crafting.runCompleted`; without it no run is announced.
+      hookPublisher = null,
       // `rollDie(faces)`, the edge die an Iterative Attempt's effect dice and start formulas draw.
       rollDie = null,
     } = {}
@@ -377,6 +393,7 @@ export class CraftingEngine {
     this.getCraftingSystem = getCraftingSystem;
     this.resolveItemUuid = resolveItemUuid;
     this.rollDie = rollDie;
+    this.hookPublisher = hookPublisher;
     // Declared here, installed post-construction. See `installComplicationDelivery`
     // for why, and `_complicationWriter` for the ambient fallback.
     this.complicationDeliveryWriter = null;
@@ -555,7 +572,7 @@ export class CraftingEngine {
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     const system = systemManager?.getSystem?.(craftingSystemId) ?? null;
     if (!system || system.resolutionMode !== 'alchemy') {
-      return versionedFailure('No alchemy-mode crafting system found.');
+      return alchemySystemUnavailableFailure('No alchemy-mode crafting system found.');
     }
     const recipeManager = this.recipeManager || game.fabricate?.getRecipeManager?.();
     const recipes = recipeManager?.getRecipes?.({ craftingSystemId, enabled: true }) ?? [];
@@ -835,8 +852,7 @@ export class CraftingEngine {
   async _discardFailedVersionedStart(actor, runId, error) {
     const discarded = await this._craftingRunManager().discardUnappliedRun(actor, runId);
     if (!discarded) throw error;
-    const failure = versionedFailure(error?.message || 'The crafting stage could not be started.');
-    return error?.reason ? { ...failure, reason: error.reason } : failure;
+    return versionedErrorFailure(error, 'The crafting stage could not be started.');
   }
 
   /** Why a versioned run may not start, `null` when it may: no recipe or actor, a viewer it is not
@@ -2192,6 +2208,7 @@ export class CraftingEngine {
         success: succeeded,
         disposition: succeeded ? 'succeeded' : 'failed',
         createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
+        ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
         ...(succeeded && checkResult.data?.outcomeId && { outcomeId: checkResult.data.outcomeId }),
       }),
     };
@@ -2508,7 +2525,7 @@ export class CraftingEngine {
     if (!actor || !Array.isArray(sourceActors) || sourceActors.length === 0) {
       throw new CraftingLifecycleExecutionError(
         'The crafting actor and component sources are required',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
     const sourceUuids = new Set(sourceActors.map((source) => source?.uuid).filter(Boolean));
@@ -2522,7 +2539,7 @@ export class CraftingEngine {
     ) {
       throw new CraftingLifecycleExecutionError(
         'The submitted alchemy ingredients are stale',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
   }
@@ -2533,7 +2550,7 @@ export class CraftingEngine {
     if (!system || system.resolutionMode !== 'alchemy') {
       throw new CraftingLifecycleExecutionError(
         'No alchemy-mode crafting system found',
-        'ALCHEMY_SYSTEM_UNAVAILABLE'
+        VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE
       );
     }
     const recipeManager = this.recipeManager || game.fabricate?.getRecipeManager?.();
@@ -2564,7 +2581,7 @@ export class CraftingEngine {
       if (!sourceItems.has(entry.item)) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy ingredients are stale',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
       counts.set(entry.item, (counts.get(entry.item) || 0) + 1);
@@ -2573,7 +2590,7 @@ export class CraftingEngine {
       if (readStoredStackQuantity(item, { absentDefault: 1 }) < count) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy quantity is no longer available',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
     }
@@ -2857,29 +2874,14 @@ export class CraftingEngine {
       // but unresolved run is a phantom the caller's `finally` discards.
       createdThisCall: false,
       resolved: false,
-      refusal: null,
+      refusal: craftInputRefusal(craftingActor, componentSourceActors),
     };
 
-    if (!craftingActor) {
-      ctx.refusal = { success: false, results: null, message: 'No crafting actor selected' };
-      return ctx;
-    }
-    if (!componentSourceActors || componentSourceActors.length === 0) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: 'No component source actors selected',
-      };
-      return ctx;
-    }
+    if (ctx.refusal) return ctx;
     const refusals = { ...this._refusals(), refusePlayerChoices: true };
     const validation = validateCraft(recipe, craftingActor, ctx.resolutionService, refusals);
     if (!validation.valid) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: `Invalid recipe: ${validation.errors.join(', ')}`,
-      };
+      ctx.refusal = invalidCraftRefusal(validation);
       return ctx;
     }
 
@@ -2944,6 +2946,20 @@ export class CraftingEngine {
       options
     );
     if (ctx.refusal) return ctx.refusal;
+    const result = await this._craftInContext(ctx);
+    this._publishLegacyCraftCompletion(ctx, result);
+    return result;
+  }
+
+  /** A legacy craft announces its run's terminal on the calling client, after every write it
+   * makes; a refusal and a misconfiguration announce nothing, though either can end the run. */
+  _publishLegacyCraftCompletion({ craftingActor, run }, result) {
+    if (result?.code || this._isMisconfigurationDisposition(result?.disposition)) return;
+    this.hookPublisher?.publishCraftRun({ actor: craftingActor, run });
+  }
+
+  async _craftInContext(ctx) {
+    const { craftingActor, componentSourceActors, recipe } = ctx;
     const settle = (outcome) => {
       ctx.resolved = outcome.resolved;
       return outcome.result;
@@ -2997,7 +3013,7 @@ export class CraftingEngine {
       };
     } catch (error) {
       if (isDefiniteEffectRefusal(error)) await ctx.restoreNativeStage?.();
-      if (error.code === 'HISTORY_EFFECT_UNCERTAIN') {
+      if (error.code === HISTORY_EFFECT_CODES.UNCERTAIN) {
         ctx.resolved = true;
         await this._recordNativeStageUncertainty(craftingActor, ctx.runManager, ctx.run, error);
       }
@@ -3080,12 +3096,8 @@ export class CraftingEngine {
       ingredientOptionOverrides,
       essenceAllocation
     );
-    const shortAllocation = this._allocationShortfallMessage(
-      essenceAllocation,
-      craftSelection,
-      executionRecipe
-    );
-    if (shortAllocation) return abort(shortAllocation);
+    const shortfall = this._selectionShortfallMessage(craftSelection, executionRecipe);
+    if (shortfall) return abort(shortfall);
     const currencySpends = craftSelection.currencySpends || [];
 
     const toolsForSet =
@@ -3790,7 +3802,7 @@ export class CraftingEngine {
         });
       }
     } catch (consumptionError) {
-      if (consumptionError.code === 'HISTORY_EFFECT_UNCERTAIN') throw consumptionError;
+      if (consumptionError.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw consumptionError;
       console.error(
         'Fabricate | Error during alchemy failure-result consumption:',
         consumptionError
@@ -3882,9 +3894,7 @@ export class CraftingEngine {
     const system = systemManager?.getSystem(systemId);
     if (!system || system.resolutionMode !== 'alchemy') {
       return {
-        success: false,
-        results: null,
-        message: 'No alchemy-mode crafting system found',
+        ...alchemySystemUnavailableFailure('No alchemy-mode crafting system found'),
         disposition: 'error',
       };
     }
@@ -3956,6 +3966,7 @@ export class CraftingEngine {
         if (fizzle) await runManager.settleHistory(craftingActor, fizzle.id, settlement);
         throw error;
       }
+      this.hookPublisher?.publishCraftRun({ actor: craftingActor, run: fizzle });
       return {
         success: false,
         results: null,
@@ -4414,14 +4425,15 @@ export class CraftingEngine {
     const matcher = (ingredient, item) =>
       this.recipeManager.ingredientMatchesItem(recipe, ingredient, item, resolveComponent);
     if (typeof ingredientSet?.resolveIngredientSelection === 'function') {
-      const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, this._currencySeams());
+      const seams = this._currencySeams();
       // An essence group option consumes items carrying that essence.
       const resolveItemEssences =
         typeof this.recipeManager?._buildEssenceOptionResolver === 'function'
           ? this.recipeManager._buildEssenceOptionResolver(recipe, resolveComponent)
           : undefined;
       return ingredientSet.resolveIngredientSelection(availableItems, matcher, {
-        affordCurrency,
+        affordCurrency: buildCurrencyAffordProbe(craftingActor, recipe, seams),
+        affordSpendsTogether: buildCurrencySpendsAffordProbe(craftingActor, recipe, seams),
         optionOverrides,
         essenceAllocation,
         resolveItemEssences,
@@ -4449,17 +4461,15 @@ export class CraftingEngine {
   }
 
   /**
-   * The missing-materials message when a player-supplied essence allocation does not fund the
-   * set, else null. A short allocation is never topped up, and `canCraft` ran before
-   * it applied, so without this the partial plan would be consumed and still awarded.
+   * The missing-materials message for a selection that is not satisfied, else null. A short
+   * allocation or currency spend is never topped up or left unpaid: `canCraft` ran before either
+   * applied, so without this the partial plan would be consumed and still awarded.
    */
-  _allocationShortfallMessage(essenceAllocation, craftSelection, executionRecipe) {
-    if (!essenceAllocation || craftSelection?.success !== false) return null;
-    const missing = {
-      ingredients: Array.isArray(craftSelection.missingGroups) ? craftSelection.missingGroups : [],
-      essences: [],
-      tools: [],
-    };
+  _selectionShortfallMessage(craftSelection, executionRecipe) {
+    if (craftSelection?.success === true) return null;
+    const groups = Array.isArray(craftSelection?.missingGroups) ? craftSelection.missingGroups : [];
+    const ingredients = groups.map(missingIngredientEntry).filter(Boolean);
+    const missing = { ingredients, essences: [], tools: [] };
     return `Missing required items:\n${this._formatMissingItems(missing, executionRecipe)}`;
   }
 
@@ -4808,29 +4818,17 @@ export class CraftingEngine {
     } = {}
   ) {
     const step = { ...sourceStep, resultGroups: linkResultGroups(sourceStep?.resultGroups) };
-    const resolutionService =
-      this.resolutionModeService || game.fabricate?.getResolutionModeService?.();
-
-    const resolved = resolutionService
-      ? resolutionService.resolveResultGroups({
-          recipe,
-          step,
-          ingredientSet,
-          checkResult,
-          selectedResultGroupId,
-        })
-      : {
-          groups: Array.isArray(step?.resultGroups) ? step.resultGroups : [],
-          meta: {},
-        };
-
-    const groupsToCreate = Array.isArray(resolved?.groups) ? resolved.groups : [];
+    const resolved = resolveAwardGroups(
+      this.resolutionModeService || game.fabricate?.getResolutionModeService?.(),
+      { recipe, step, ingredientSet, checkResult, selectedResultGroupId }
+    );
 
     const createdItems = [];
     const rolledAwards = [];
     const rewards = [];
     const seams = this._rewardSeams();
     const receiptCollector = createItemReceiptCollector();
+    const discovery = createDiscoveryTracker(receiptCollector);
     // A choice group's member awards through its own kind's path, keyed to its carrier.
     const awardOne = async (result, carrier) => {
       if (isRewardResult(result)) {
@@ -4839,6 +4837,7 @@ export class CraftingEngine {
         return;
       }
       const row = carrier ? memberResultRow(result, carrier) : result;
+      discovery.begin(row);
       const resultItem = await this._createSingleResult(
         craftingActor,
         row,
@@ -4862,14 +4861,16 @@ export class CraftingEngine {
     const award = { actor: craftingActor, Roll: diceEngine(), awardOne };
     let groups;
     try {
-      groups = await awardRoutedResults(groupsToCreate, award);
+      groups = await awardRoutedResults(resolved.groups, award);
     } catch (error) {
       throw receiptCollector.failure(error);
+    } finally {
+      await discovery.record(craftingActor, recipe);
     }
 
     const items = attachRewardPlan(
       attachRolledAwards(
-        attachAwardReceipts(createdItems, receiptCollector.snapshot()),
+        discovery.attach(attachAwardReceipts(createdItems, receiptCollector.snapshot())),
         rolledAwards
       ),
       rewards.map((reward) => reward.entry),
@@ -5331,14 +5332,9 @@ export class CraftingEngine {
       }
       if (alchemyCheckMode === 'simple') {
         if (!activeCheck.checkUsable) {
-          return {
-            success: false,
-            misconfigured: true,
-            outcome: null,
-            value: null,
-            data: {},
-            message: 'alchemy simple check mode requires a configured crafting check roll formula',
-          };
+          return misconfiguredCheckRefusal(
+            'alchemy simple check mode requires a configured crafting check roll formula'
+          );
         }
         return this._runSimpleCheck(system, recipe, ingredientSet, craftingActor, {
           interactive,
@@ -5346,15 +5342,9 @@ export class CraftingEngine {
         });
       }
       if (!activeCheck.checkUsable) {
-        return {
-          success: false,
-          misconfigured: true,
-          outcome: null,
-          value: null,
-          data: {},
-          message:
-            'alchemy tiered check mode requires a configured routed crafting check roll formula',
-        };
+        return misconfiguredCheckRefusal(
+          'alchemy tiered check mode requires a configured routed crafting check roll formula'
+        );
       }
       // `minSuccessOutcomeId` is `routedByCheck`-only, and its control hides for alchemy, so a
       // carried id would be unclearable; `applyMinSuccessOutcome: false` keeps it inert.
@@ -5417,14 +5407,9 @@ export class CraftingEngine {
     // No usable formula applied: a required check (progressive, routedByCheck) fails loudly,
     // and an optional one is a no-op success.
     if (checkRequired) {
-      return {
-        success: false,
-        misconfigured: true,
-        outcome: null,
-        value: null,
-        data: {},
-        message: `${mode} mode requires a configured crafting check roll formula`,
-      };
+      return misconfiguredCheckRefusal(
+        `${mode} mode requires a configured crafting check roll formula`
+      );
     }
     return { success: true, outcome: null, value: null, data: {} };
   }
@@ -5895,7 +5880,7 @@ export class CraftingEngine {
         tierStep,
         check,
         failureReason: failureReason || '',
-        complications: complicationChatEntries(firedComplications, system),
+        complications: complicationChatEntries(firedComplications, system, recipe, localize),
       },
       localize
     );
@@ -6095,7 +6080,7 @@ export class CraftingEngine {
     const currencyReason = this._missingItemsCurrencyReason(recipe);
     const lines = [];
 
-    for (const { ingredient, have, need } of missing.ingredients) {
+    for (const { ingredient, have, need, claimedSpends, groupName } of missing.ingredients) {
       let line = null;
       const componentId =
         ingredient?.match?.type === 'component' ? ingredient.match.componentId : null;
@@ -6112,16 +6097,12 @@ export class CraftingEngine {
         ingredient?.match?.type === 'currency' &&
         getMatchHandler(ingredient.match).isComplete(ingredient.match)
       ) {
-        // The `getDescription` sentence with the unit resolved. A configuration
-        // reason replaces the shortfall framing, `: have N, need N` is dropped (occurrence
-        // counts, not coins), and the reason is not joined into the toast.
-        const cost = formatCurrencyRequirement(ingredient.match, currencyUnits);
-        if (currencyReason) {
-          console.warn('Fabricate | Currency requirement could not be priced:', currencyReason);
-        }
-        line = currencyReason
-          ? `Requires ${cost}. ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`
-          : `Insufficient currency. Requires ${cost}.`;
+        line = missingCurrencyLine(ingredient.match, {
+          units: currencyUnits,
+          reason: currencyReason,
+          claimedSpends,
+          groupName,
+        });
       }
       if (!line) {
         const description =
@@ -6244,14 +6225,14 @@ export class CraftingEngine {
       refusal: null,
     };
     if (!ctx.actor) {
-      ctx.refusal = salvageRefusal('Actor not found');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.ACTOR_NOT_FOUND, ctx);
       return ctx;
     }
 
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     ctx.system = systemManager?.getSystem(craftingSystemId);
     if (!ctx.system) {
-      ctx.refusal = salvageRefusal(`Crafting system "${craftingSystemId}" not found`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.SYSTEM_NOT_FOUND, ctx);
       return ctx;
     }
 
@@ -6267,28 +6248,22 @@ export class CraftingEngine {
         }
       : null;
     if (!ctx.component) {
-      ctx.refusal = salvageRefusal(`Component "${componentId}" not found in system`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_NOT_FOUND, ctx);
       return ctx;
     }
 
     if (!ctx.system.features?.salvage) {
-      ctx.refusal = salvageRefusal('Salvage feature is not enabled on this crafting system');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.FEATURE_DISABLED, ctx);
       return ctx;
     }
     if (!ctx.component.salvage?.enabled) {
-      ctx.refusal = salvageRefusal(
-        `Salvage is not enabled for component "${ctx.component.name || componentId}"`
-      );
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_DISABLED, ctx);
       return ctx;
     }
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
     if (!validation.valid) {
-      // The `misconfigured` discriminator keeps a caller from reading a config error as a rolled failure.
-      ctx.refusal = salvageRefusal(
-        `Invalid salvage configuration: ${validation.errors.join(', ')}`,
-        { misconfigured: true }
-      );
+      ctx.refusal = misconfiguredSalvageRefusal(validation);
     }
     return ctx;
   }
@@ -6877,7 +6852,7 @@ function cancelRefusal(run, actor, runManager) {
     .flatMap((step) => step.preparedConsumption.consumedSummary)
     .some((entry) => entry?.actorUuid && !allowed.has(entry.actorUuid));
   if (!outside) return null;
-  return versionedFailure('This craft names a source this character cannot restore to.');
+  return restoreSourceOutOfReachFailure();
 }
 
 const runNotFound = () => ({ success: false, reason: 'run-not-found' });

@@ -1,6 +1,6 @@
 /**
  * A log entry's time clears 4.5:1 on every ground the journal's Finished list draws
- * it on, in all seven themes: muted at rest, secondary on the raised hover ground.
+ * it on, in all seven themes: muted at rest, secondary on the raised hover ground and on a failed entry.
  * A hovered failed entry keeps its danger ground, deepened toward the solid danger, and its time
  * clears 4.5:1 there.
  */
@@ -32,7 +32,7 @@ function paint(file, selector, property) {
 }
 
 const ENTRY = '.fab-log-list-entry';
-const HOVERED = '.fab-log-list-entry.is-open:not(.is-selected):hover';
+const HOVERED = '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover)';
 /** The list sits on the browse column, or on the journal's own ground once the view stacks. */
 const HOSTS = [
   paint(JOURNAL, '.journal-browse', 'background'),
@@ -51,11 +51,13 @@ function under(ink, entryGround) {
   );
 }
 
-test('the time is muted, and clears 4.5:1 on a resting, selected and failed entry', () => {
+test('the time is muted, and clears 4.5:1 on a resting and selected entry, and secondary on a failed one', () => {
   const ink = paint(LOG_LIST, '.fab-log-list-when', 'color');
   assert.equal(ink, '--fab-text-muted');
   assert.deepEqual(under(ink, paint(LOG_LIST, ENTRY, 'background')), []);
-  assert.deepEqual(under(ink, paint(LOG_LIST, `${ENTRY}.is-danger`, 'background')), []);
+  const failed = paint(LOG_LIST, `${ENTRY}.is-danger .fab-log-list-when`, 'color');
+  assert.equal(failed, '--fab-text-secondary');
+  assert.deepEqual(under(failed, paint(LOG_LIST, `${ENTRY}.is-danger`, 'background')), []);
   const selectedGrounds = rulesIn(corpus[LOG_LIST]).filter(
     (rule) =>
       splitSelectorList(rule.selector).some((selector) =>
@@ -72,7 +74,8 @@ test('a hovered entry raises its ground, and its time takes secondary and clears
   assert.deepEqual(under(ink, raised), []);
 });
 
-const DANGER_HOVERED = '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover';
+const DANGER_HOVERED =
+  '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)';
 const DEEPENED = /^color-mix\(in srgb, var\((--fab-[\w-]+)\) (\d+)%, var\((--fab-[\w-]+)\)\)$/u;
 
 /** Classes plus pseudo-classes, the whole of specificity for these selectors (no ids or elements). */
@@ -130,4 +133,25 @@ test('the time on a hovered failed entry takes secondary and clears 4.5:1 on its
       .map((ratio) => `${theme}: ${ratio.toFixed(2)}:1`)
   );
   assert.deepEqual(shortfalls, []);
+});
+
+test('a hidden entry takes the deepest ground, and every ink drawn on it clears 4.5:1 there', () => {
+  const ground = paint(LOG_LIST, `${ENTRY}.is-hidden`, 'background');
+  assert.equal(ground, '--fab-bg-1', 'the recessive ground is the deepest one');
+  const inks = [
+    paint(LOG_LIST, `${ENTRY}.is-hidden .fab-log-list-text`, 'color'),
+    paint(LOG_LIST, '.fab-log-list-when', 'color'),
+    paint(LOG_LIST, '.fab-log-list-sub', 'color'),
+    paint(LOG_LIST, '.fab-log-list-detail-text', 'color'),
+  ];
+  assert.deepEqual(inks, [
+    '--fab-text-secondary',
+    '--fab-text-muted',
+    '--fab-text-secondary',
+    '--fab-text-secondary',
+  ]);
+  assert.deepEqual(
+    inks.flatMap((ink) => under(ink, ground)),
+    []
+  );
 });

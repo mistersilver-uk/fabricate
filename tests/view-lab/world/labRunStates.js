@@ -8,6 +8,7 @@ import {
 import { blindWaitingTaskId } from '../../../src/systems/gatheringEngineInternals.js';
 import { historyEvidenceFields } from '../../../src/systems/runHistoryEvidence.js';
 
+import { AWARD_CHOICE_OFFERS } from './labAwardChoiceOffers.js';
 import { CRACKED_ALEMBIC_STAGE_IDS, ICON_BASE, LAB_SYSTEM_IDS } from './labContent.js';
 import { LAB_HISTORY_DATA_STATES, historyDataRunSets } from './labHistoryEvidence.js';
 import { iterativeFixtureCommand, seedIterativeWorkpieces } from './labIterativeRuns.js';
@@ -49,6 +50,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'waiting-auto-eligible': 'lab-v1-waiting-auto-eligible',
   'waiting-auto-completes': 'lab-v1-waiting-auto-completes',
   'waiting-open-choice': 'lab-v1-waiting-open-choice',
+  'waiting-coin-claimed-above': 'lab-v1-waiting-coin-claimed-above',
   'stale-choice': 'lab-v1-stale-choice',
   'stage-not-started': 'lab-v1-stage-not-started',
   'stage-paid': 'lab-v1-stage-paid',
@@ -113,6 +115,8 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'award-choice': 'lab-v1-award-choice',
   'award-choice-history': 'lab-v1-award-choice-history',
   'award-choice-forfeit': 'lab-v1-award-choice-forfeit',
+  'award-choice-all-of': 'lab-v1-award-choice-all-of',
+  'award-choice-all-of-blocked': 'lab-v1-award-choice-all-of-blocked',
   // An archived run that failed on its second step, still owing step one's pick.
   'award-choice-ended-early': 'lab-v1-award-choice-early',
   wide: 'lab-v1-wide',
@@ -260,12 +264,7 @@ function step(index, status, extra = {}) {
   };
 }
 
-/**
- * One crafting run.
- *
- * @param {object} config Run configuration.
- * @returns {object} A persisted-shape crafting run.
- */
+/** One persisted-shape crafting run, from its run `config`. */
 function craftingRun({
   id,
   actorUuid,
@@ -627,6 +626,7 @@ function buildJournalCaseContainers({
 function journalCaseFactories(context) {
   const single = () => requireRecipe(context.recipes, 'sm-r-horseshoe');
   const choice = () => requireRecipe(context.recipes, 'sm-r-quenchoil');
+  const coinBand = () => requireRecipe(context.recipes, 'rw-r-coin-claimed');
   const shortage = () => requireRecipe(context.recipes, 'sm-r-chainmail');
   const ingredientRoute = () => requireRecipe(context.recipes, 'jw-r-cast');
   const checkRoute = () => requireRecipe(context.recipes, 'rw-r-blade');
@@ -670,6 +670,9 @@ function journalCaseFactories(context) {
     'waiting-auto-eligible': () => active(waiting('lab-v1-waiting-auto-eligible')),
     'waiting-open-choice': () =>
       active(unbegun('lab-v1-waiting-open-choice', choice(), { completionMode: 'manual' })),
+    // A coin band whose 30 gp frame the purse cannot pay beside the 30 gp fee above it.
+    'waiting-coin-claimed-above': () =>
+      active(unbegun('lab-v1-waiting-coin-claimed-above', coinBand())),
     // Each group's pick points past its options, so its slot shows the open face.
     'stale-choice': () => {
       const run = unbegun('lab-v1-stale-choice', choice(), { completionMode: 'manual' });
@@ -791,7 +794,11 @@ function journalCaseFactories(context) {
     narrow: () => wideContainers(context, multi()),
     'award-choice': () => finished(awardChoiceCase(context, single(), {})),
     'award-choice-history': () => finished(awardChoiceCase(context, single(), { settled: true })),
-    'award-choice-forfeit': () => finished(awardChoiceCase(context, single(), { forfeit: true })),
+    'award-choice-forfeit': () =>
+      finished(awardChoiceCase(context, single(), { offer: 'forfeit' })),
+    'award-choice-all-of': () => finished(awardChoiceCase(context, single(), { offer: 'allOf' })),
+    'award-choice-all-of-blocked': () =>
+      finished(awardChoiceCase(context, single(), { offer: 'allOfBlocked' })),
     'award-choice-ended-early': () => finished(awardChoiceEndedEarlyCase(context, multi())),
     loading: readyAlias('lab-v1-ready-single'),
     'error-retry': readyAlias('lab-v1-ready-single'),
@@ -1689,25 +1696,14 @@ function awardChoiceEndedEarlyCase(context, recipe) {
   return run;
 }
 
-/** Every alternative of the forfeit fixture is unclaimable: retired, unpriced, or known. */
-const FORFEIT_ALTERNATIVES = Object.freeze([
-  { id: 'retired', componentId: 'sm-retired-ingot', quantity: 2 },
-  { id: 'marks', kind: 'currency', unit: 'mark', quantity: 3, label: 'Guild marks' },
-  { id: 'known', kind: 'knowledge', recipeId: 'sm-r-horseshoe', quantity: 1 },
-]);
-
 /**
- * A finished horseshoe that left the player a pick of up to two: an ingot, a guild
- * bounty, a taught longsword and the horseshoe recipe Brenna already knows under `reward-craft`,
- * which the face disables with its reason. `settled` picks the ingot and the bounty; `forfeit`
- * offers only rewards none of which can be claimed.
+ * A finished horseshoe that left the player a pick of up to two from `AWARD_CHOICE_OFFERS[offer]`;
+ * the open offer's horseshoe recipe Brenna already knows under `reward-craft`, which the face
+ * disables with its reason. `settled` picks the open offer's ingot and bounty.
  */
-function awardChoiceCase(context, recipe, { settled = false, forfeit = false }) {
-  const id = forfeit
-    ? 'lab-v1-award-choice-forfeit'
-    : settled
-      ? 'lab-v1-award-choice-history'
-      : 'lab-v1-award-choice';
+function awardChoiceCase(context, recipe, { settled = false, offer = 'open' }) {
+  const { runId, alternatives } = AWARD_CHOICE_OFFERS[offer];
+  const id = settled ? 'lab-v1-award-choice-history' : runId;
   const run = terminalCraftingCase(context, recipe, 'succeeded', id);
   const [step] = run.steps;
   const choice = {
@@ -1715,14 +1711,7 @@ function awardChoiceCase(context, recipe, { settled = false, forfeit = false }) 
     resultGroupId: 'rg',
     awardStrategy: 'upTo',
     count: 2,
-    alternatives: forfeit
-      ? [...FORFEIT_ALTERNATIVES]
-      : [
-          { id: 'ingot', componentId: 'sm-iron-ingot', quantity: 2 },
-          { id: 'bounty', kind: 'currency', unit: 'gp', quantity: 12, label: 'Guild bounty' },
-          { id: 'lore', kind: 'knowledge', recipeId: 'sm-r-longsword', quantity: 1 },
-          { id: 'known', kind: 'knowledge', recipeId: 'sm-r-horseshoe', quantity: 1 },
-        ],
+    alternatives: structuredClone(alternatives),
   };
   if (!settled) {
     step.pendingAwardChoices = [choice];

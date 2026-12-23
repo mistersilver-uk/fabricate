@@ -3,14 +3,14 @@ name: "PR Screenshots (View Lab)"
 # Renders the Fabricate application windows a PR's changed files select, and publishes them into
 # the PR's managed screenshot block — so UI evidence costs the author nothing.
 #
-# THIS JOB IS AN ACCELERATOR, NOT A GATE.
+# THE CAPTURE IS AN ACCELERATOR, NOT A GATE.
 #
 # It cannot be a gate, and the reason is structural rather than a preference. A fork PR receives no
 # secrets and a read-only `GITHUB_TOKEN`, so it can neither harvest Foundry's chrome nor write the
 # PR body. Failing such a PR for want of evidence it is not permitted to produce would make the
-# check unsatisfiable by its author. `check-screenshots` in `ci.yml` remains the gate; this job
-# just satisfies it automatically where it can. Where it cannot, the maintainer-pasted evidence
-# path is unchanged.
+# check unsatisfiable by its author. The gate is this workflow's final `check-screenshots` job,
+# which runs for every PR and decides on the body alone where no capture ran; the capture just
+# satisfies it automatically where it can.
 #
 # LICENSING — the constraint that shapes everything below.
 #
@@ -43,12 +43,11 @@ on:
     # that head at all. That was the issue's "passes on a manual re-run, with no change to the
     # branch".
     #
-    # The actual contract now (issue 1133): `check-screenshots` AWAITS this job's conclusion for the
-    # same head SHA before it decides, and then re-reads the body this job wrote rather than a copy
-    # fetched before it. It also matches what was published — each frame's head SHA and View Lab
-    # case id come from its published S3 key — so waiting cannot be satisfied by a frame left over
-    # from the previous head. Nothing in THIS job changed: it neither knows nor cares that it is
-    # being waited on.
+    # The contract: this workflow's own `check-screenshots` job decides once the capture has
+    # concluded, on the body the capture wrote, and `check-screenshots` in `pr-screenshots-edit.yml`
+    # re-checks a body edit after awaiting this workflow's run for the same head. Both match what was published —
+    # each frame's head SHA and View Lab case id come from its published S3 key — so neither can be
+    # satisfied by a frame left over from the previous head.
     types: [opened, synchronize, reopened]
 
 concurrency:
@@ -65,9 +64,9 @@ jobs:
   # selection took 40 minutes and more on one runner; the maintainer's ruling is that no change may
   # wait that long. `render` is the matrix of shards and `capture` merges and publishes once.
   #
-  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` waits on this workflow's whole run, and its
-  # `--capture-timeout-minutes` in `ci.yml` must equal select + warm-foundry + the longer of
-  # render and verify-chrome (which run side by side) + capture;
+  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` in `pr-screenshots-edit.yml` waits on this
+  # workflow's whole run, and its `--capture-timeout-minutes` must equal select + warm-foundry + the longer of
+  # render and verify-chrome (which run side by side) + capture + check-screenshots;
   # `tests/ci-workflow-semantics.test.js` asserts that sum. The full registry, split twelve ways,
   # is about fifty-five frames a runner.
   select:
@@ -85,9 +84,13 @@ jobs:
     outputs:
       ids: ${{ steps.select.outputs.ids }}
       render: ${{ steps.select.outputs.render }}
-      matrix: ${{ steps.select.outputs.matrix }}
-      apps: ${{ steps.select.outputs.apps }}
+      matrix: ${{ steps.shards.outputs.matrix }}
+      apps: ${{ steps.carry.outputs.apps }}
+      carry: ${{ steps.carry.outputs.carry }}
+      carry_head: ${{ steps.carry.outputs.carry_head }}
+      verify: ${{ steps.carry.outputs.verify }}
       primary: ${{ steps.select.outputs.primary }}
+      omitted: ${{ steps.select.outputs.omitted }}
       library: ${{ steps.library.outputs.library }}
       foundry_cache_hit: ${{ steps.foundry-cache.outputs.cache-hit }}
 
@@ -121,6 +124,10 @@ jobs:
           # API omits (it drops them for very large diffs) costs frames, never evidence.
           gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" --paginate \
             --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
+          # The live body names the head whose frames a carry starts from; the live labels say
+          # whether to render the full selection, so a label takes effect on the next push or re-run.
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER" --jq '.body // ""' > pr-body.md
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER" --jq '.labels[].name' > labels.txt
 
       # The design-library units (issue 2413) are supplementary evidence, so this step may fail
       # without costing the app frames; a failed fetch fails the step above, and so `select`.
@@ -158,7 +165,10 @@ jobs:
         run: |
           SELECTION=$(node -e '
             const { readFileSync } = require("node:fs");
-            import("./scripts/lib/viewLabCases.js").then(({ mapChangedFilesToCases, primaryCaseIds, rendersCapture }) => {
+            Promise.all([
+              import("./scripts/lib/viewLabCases.js"),
+              import("./scripts/lib/viewLabBudget.js"),
+            ]).then(([{ mapChangedFilesToCases, primaryCaseIds, rendersCapture }, budget]) => {
               const entries = readFileSync("changed-files.jsonl", "utf8")
                 .split("\n")
                 .filter(Boolean)
@@ -167,7 +177,9 @@ jobs:
               const patches = Object.fromEntries(entries.map((entry) => [entry.filename, entry.patch]));
               const ids = mapChangedFilesToCases(files, { patches }).map((c) => c.id);
               const primary = primaryCaseIds(files, { patches });
-              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}\n${primary.join(",")}`);
+              const full = budget.hasFullSelectionLabel(readFileSync("labels.txt", "utf8").split("\n"));
+              const required = budget.budgetedCaseSelection(files, { patches, full }).map((c) => c.id);
+              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}\n${primary.join(",")}\n${required.join(",")}`);
             });
           ')
           RENDER=$(printf '%s' "$SELECTION" | sed -n 1p)
@@ -177,9 +189,12 @@ jobs:
           echo "ids=$IDS" >> "$GITHUB_OUTPUT"
           echo "primary=$PRIMARY" >> "$GITHUB_OUTPUT"
           echo "render=$RENDER" >> "$GITHUB_OUTPUT"
-          APPS=""
-          if [ "$RENDER" = "true" ]; then APPS="$IDS"; fi
-          echo "apps=$APPS" >> "$GITHUB_OUTPUT"
+          # The bounded part of the selection this capture renders, and how many cases it leaves out.
+          REQUIRED=$(printf '%s' "$SELECTION" | sed -n 4p)
+          count() { local ids="$1"; printf '%s' "$ids" | tr ',' '\n' | grep -c . || true; }
+          OMITTED=$(( $(count "$IDS") - $(count "$REQUIRED") ))
+          echo "required=$REQUIRED" >> "$GITHUB_OUTPUT"
+          echo "omitted=$OMITTED" >> "$GITHUB_OUTPUT"
           UNITS=$(printf '%s' "$LIBRARY" | tr ',' '\n' | grep -v '^unlocated:' | grep -c . || true)
           if [ -z "$IDS" ]; then
             echo "No changed file selects a View Lab case; nothing to render; library units: $UNITS."
@@ -201,10 +216,35 @@ jobs:
           if [ -n "$IDS" ] && [ "$RENDER" != "true" ]; then
             echo "Only the lab's own inputs changed, so frames are verified but not rendered or published."
           fi
-          # The shards: balanced, each in selection order, every distinct-evidence group on one
-          # runner so the renderer's byte-identity check still sees the whole group. None when
-          # nothing renders; verify-chrome still verifies the harvest.
-          MATRIX=$(node scripts/view-lab-shards.mjs plan "$IDS" "$RENDER" "$LIBRARY")
+
+      # Frames the PR already publishes carry forward when every path changed since they rendered
+      # is one no frame can depict; any doubt renders every required case.
+      - name: Plan which frames render and which carry forward
+        if: env.SKIP_CAPTURE != 'true'
+        id: carry
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RELEASE_BASE_URL: ${{ vars.RELEASE_BASE_URL }}
+          REQUIRED: ${{ steps.select.outputs.required }}
+          SELECTED: ${{ steps.select.outputs.ids }}
+          RENDER: ${{ steps.select.outputs.render }}
+          LIBRARY: ${{ steps.library.outputs.library }}
+        run: |
+          node scripts/view-lab-carry.mjs plan --pr "$PR_NUMBER" --body-file pr-body.md \
+            --required "$REQUIRED" --selected "$SELECTED" --render "$RENDER" --library "$LIBRARY"
+
+      # The shards: balanced, each in selection order, every distinct-evidence group on one
+      # runner so the renderer's byte-identity check still sees the whole group. None when
+      # nothing renders; verify-chrome still verifies the harvest.
+      - name: Plan the render shards
+        if: env.SKIP_CAPTURE != 'true'
+        id: shards
+        env:
+          APPS: ${{ steps.carry.outputs.apps }}
+          RENDER: ${{ steps.select.outputs.render }}
+          LIBRARY: ${{ steps.library.outputs.library }}
+        run: |
+          MATRIX=$(node scripts/view-lab-shards.mjs plan "$APPS" "$RENDER" "$LIBRARY")
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
       # Probe, do not restore: `warm-foundry` fills a cold cache once, so the shards and
@@ -218,12 +258,12 @@ jobs:
           key: foundry-binary-${{ runner.os }}-${{ hashFiles('docker-compose.foundry.yml') }}
           lookup-only: true
 
-  # Boots Foundry once to fill a cold archive cache, and saves it for every later job. On a warm
-  # cache every step skips; the job still runs, so the jobs after it keep a plain success() chain
-  # rather than needing always() to survive a skipped dependency.
+  # Boots Foundry once to fill a cold archive cache, and saves it for every later job. It runs
+  # only on a cache miss, so `render` and `verify-chrome` accept it succeeded or skipped, and never
+  # start after a failed or cancelled warm-up, which would send every shard to download Foundry.
   warm-foundry:
     needs: select
-    if: needs.select.outputs.ids != '' || needs.select.outputs.library != ''
+    if: needs.select.outputs.verify == 'true' && needs.select.outputs.foundry_cache_hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -237,17 +277,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-        if: needs.select.outputs.foundry_cache_hit != 'true'
 
       - name: Fill the Foundry archive cache
-        if: needs.select.outputs.foundry_cache_hit != 'true'
         uses: ./.github/actions/prepare-view-lab
         with:
           archive-only: 'true'
 
   render:
     needs: [select, warm-foundry]
-    if: (needs.select.outputs.ids != '' && needs.select.outputs.render == 'true') || needs.select.outputs.library != ''
+    if: >-
+      ${{ !cancelled() && needs.select.result == 'success'
+      && needs.warm-foundry.result != 'failure' && needs.warm-foundry.result != 'cancelled'
+      && (needs.select.outputs.apps != '' || needs.select.outputs.library != '') }}
     name: Render shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -294,7 +335,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # Its 15 minutes sit inside the job's, so the capture-timeout sum in `ci.yml` is unchanged.
+      # Its 15 minutes sit inside the job's, so the capture-timeout sum in
+      # `pr-screenshots-edit.yml` is unchanged.
       - name: Capture the selected library units
         if: matrix.kind == 'library'
         continue-on-error: true
@@ -321,7 +363,10 @@ jobs:
   # verification still withholds the publish.
   verify-chrome:
     needs: [select, warm-foundry]
-    if: needs.select.outputs.ids != '' || needs.select.outputs.library != ''
+    if: >-
+      ${{ !cancelled() && needs.select.result == 'success'
+      && needs.warm-foundry.result != 'failure' && needs.warm-foundry.result != 'cancelled'
+      && needs.select.outputs.verify == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -402,12 +447,23 @@ jobs:
             tests/components/published-standalone-root-rendered-4-of-4.test.js \
             tests/components/published-standalone-root-rendered-disclosure.test.js \
             tests/components/published-standalone-root-rendered-typeahead.test.js \
-            tests/components/published-standalone-root-rendered-popover.test.js
+            tests/components/published-standalone-root-rendered-popover.test.js \
+            tests/components/published-standalone-root-rendered-duration-field.test.js
 
-  # Runs only when every shard and the chrome verification succeeded: a failure there fails the
-  # run unpublished, as a failed render always has.
+  # Runs when every stage that ran succeeded, and a stage was skipped only for want of anything to
+  # do: a failure there fails the run unpublished, as a failed render always has. `!cancelled()`
+  # lets a carry-only run, whose render and verification are skipped, still publish.
   capture:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      ${{ !cancelled()
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && needs.select.result == 'success'
+      && (needs.render.result == 'success' || (needs.render.result == 'skipped'
+      && needs.select.outputs.apps == '' && needs.select.outputs.library == ''))
+      && (needs.verify-chrome.result == 'success' || (needs.verify-chrome.result == 'skipped'
+      && needs.select.outputs.verify != 'true'))
+      && (needs.select.outputs.apps != '' || needs.select.outputs.carry != ''
+      || needs.select.outputs.library != '') }}
     needs: [select, render, verify-chrome]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -446,6 +502,19 @@ jobs:
         env:
           CASE_IDS: ${{ needs.select.outputs.apps }}
         run: node scripts/view-lab-shards.mjs merge "$CASE_IDS" ui-screenshot-artifact/shards ui-screenshot-artifact/apps
+
+      # Before publish, and fatal: a carried frame that cannot be fetched never publishes a smaller set.
+      - name: Fetch the carried frames
+        if: needs.select.outputs.carry != ''
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RELEASE_BASE_URL: ${{ vars.RELEASE_BASE_URL }}
+          CARRY: ${{ needs.select.outputs.carry }}
+          CARRY_HEAD: ${{ needs.select.outputs.carry_head }}
+        run: |
+          node scripts/view-lab-carry.mjs fetch --pr "$PR_NUMBER" --from "$CARRY_HEAD" \
+            --cases "$CARRY" --output-dir ui-screenshot-artifact/apps \
+            --record ui-screenshot-artifact/carried.json
 
       # Absent when the library leg failed; publish then names the units it could not capture.
       - name: Download the library units
@@ -493,8 +562,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LIBRARY_TARGETS: ${{ needs.select.outputs.library }}
           PRIMARY_CASES: ${{ needs.select.outputs.primary }}
+          OMITTED_CASES: ${{ needs.select.outputs.omitted }}
           # The run whose artifacts hold every shard's frames, linked when the body is capped.
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # The commit these frames render from; only this job passes it, so only it seeds a carry.
+          RENDERED_SHA: ${{ github.sha }}
         run: |
           if [ "${{ steps.aws.outcome }}" != "success" ]; then
             echo "::warning::Could not assume the screenshot upload role, so no frames were published."
@@ -511,4 +583,88 @@ jobs:
             --library-dir ui-screenshot-artifact/library \
             --library-targets "$LIBRARY_TARGETS" \
             --primary-cases "$PRIMARY_CASES" \
+            --run-url "$RUN_URL" \
+            --rendered-sha "$RENDERED_SHA" \
+            --omitted-cases "$OMITTED_CASES" \
+            --carried-file ui-screenshot-artifact/carried.json
+
+  # The required gate for code events, decided once this head's producer has concluded, so no job
+  # waits on a capture. It needs every producer stage because a failed or cancelled stage leaves
+  # `capture` skipped, and it runs for every PR, forks included, deciding on the body alone where no
+  # capture was selected. It runs in a cancelled run too, so a cancellation whose head has not moved
+  # fails as one rather than leaving a skipped, and therefore passing, required check; a superseded
+  # head is excused by the decision itself. A body edit is re-checked by
+  # `check-screenshots` in `pr-screenshots-edit.yml`.
+  check-screenshots:
+    needs: [select, warm-foundry, render, verify-chrome, capture]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Short: it installs nothing and waits on nothing.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Check for screenshots in UI/UX PRs
+        # Every value reaches the shell through `env:` (SonarCloud S7630).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # The fork condition `capture`'s `if:` requires; a fork decides on the body alone.
+          CAPTURE_ELIGIBLE: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          # The producer's result for this head: any failed, then any cancelled, stage stands for
+          # the whole producer, since either leaves `capture` skipped.
+          CAPTURE_RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || needs.capture.result }}
+          # Whether anything was selected; with nothing selected no capture ran. A selection either
+          # renders or carries, so a carry-only run with its render skipped reports capture's result.
+          CAPTURE_SELECTED: ${{ needs.select.outputs.ids != '' || needs.select.outputs.library != '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The live body, changed files and labels, not the event payload, so a re-run reads the
+          # pull request as it stands.
+          PR_BODY=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json body --jq .body)
+          printf '%s\n' "$PR_BODY" > pr-body.md
+
+          # The files endpoint, not `gh pr diff`, whose diff is refused past 20,000 lines. Each
+          # entry's patch narrows the case selection exactly as the producer's `select` narrows it,
+          # and one paginated call keeps the file list and the patches one snapshot.
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" \
+            --paginate \
+            --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const entries = readFileSync("changed-files.jsonl", "utf8")
+              .split("\n")
+              .filter(Boolean)
+              .map((line) => JSON.parse(line));
+            writeFileSync("changed-files.txt", entries.map((entry) => entry.filename).join("\n"));
+          '
+
+          # Only a maintainer can apply the exempt label, so the body cannot no-op this check.
+          PR_LABELS=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json labels --jq '.labels[].name')
+          printf '%s\n' "$PR_LABELS" > labels.txt
+
+          node scripts/ui-pr-screenshot-evidence.mjs check \
+            --changed-files changed-files.txt \
+            --patches-file changed-files.jsonl \
+            --body-file pr-body.md \
+            --labels labels.txt \
+            --exempt-label screenshots-exempt \
+            --pr "$PR_NUMBER" \
+            --repo "$PR_REPO" \
+            --head-sha "$HEAD_SHA" \
+            --capture-eligible "$CAPTURE_ELIGIBLE" \
+            --capture-result "$CAPTURE_RESULT" \
+            --capture-selected "$CAPTURE_SELECTED" \
+            --capture-workflow pr-screenshots.yml \
             --run-url "$RUN_URL"

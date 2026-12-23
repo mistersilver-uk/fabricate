@@ -8,17 +8,21 @@
      `data-list-row` wins. One root holds every form; `aside` has one render tag, `leading`, `badges`
      and `meta` sit in `content`, which one of three exclusive branches renders, and `trailing` has
      a wrapped tag and a bare one, so the published seam can fill each.
-     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each.
+     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each; `0` draws no mark,
+     no leading wrapper and no gap, so the name starts at the row's edge, though a busy row still
+     shows its spinner and `leading` still wins.
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner.
      `chevron` (with `onOpen`, unpublished) ends the open button with a hidden chevron, a mark and not a
      control, so a press on it opens the row.
-     `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
+     `ariaLabel` names the open button in place of its content, which keeps the visible `name`;
+     blank, `openProps['aria-label']` stands. `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
      keeps the button's description while Foundry's tooltip rewrites it.
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
      open control, so a click between two radios presses neither while the rest of the aside still
-     opens the row; unpublished. `frame="none"` (dense only, unpublished) drops the
-     row's own border, radius and fill, for rows a caller frames as one list. -->
+     opens the row; unpublished. `frame="none"` (dense only, published) drops the
+     row's own border, radius and fill, for rows a caller frames as one list; `flush` drops the
+     side inset too, for rows that line up with a card's heading. -->
 <script>
   import { getContext } from 'svelte';
 
@@ -73,6 +77,7 @@
     chevron = false,
     openProps = null,
     tooltip = '',
+    ariaLabel = '',
     asideControls = false,
     frame = 'box',
     nameClass = '',
@@ -111,10 +116,12 @@
       'is-accent': tone === 'accent',
       'is-selected-face': selected === true && !onOpen,
       'is-busy': Boolean(busy),
-      'is-frameless': frame === 'none' && !isDefault && !isCard,
+      'is-frameless': (frame === 'none' || frame === 'flush') && !isDefault && !isCard,
+      'is-flush': frame === 'flush' && !isDefault && !isCard,
       'is-aside-controls': asideControls === true && Boolean(aside),
     },
   ]);
+  const markless = $derived(markSize === 0 && !busy);
   const mark = $derived(MARK_SIZES.has(markSize) ? markSize : 22);
   const describedBy = $derived(
     [
@@ -133,6 +140,9 @@
       )
     )
   );
+  const labelled = $derived(
+    typeof ariaLabel === 'string' && ariaLabel.trim() ? ariaLabel : undefined
+  );
   const pressed = $derived(selected == null ? undefined : String(selected === true));
   const currentToken = $derived(CURRENT_TOKENS.get(current));
   const busyToken = $derived(busy ? 'true' : undefined);
@@ -141,7 +151,7 @@
   const markTint = $derived(busy ? '' : tint);
 
   $effect(() => {
-    if (MARK_SIZES.has(markSize)) return;
+    if (MARK_SIZES.has(markSize) || markSize === 0) return;
     console.warn(
       `Fabricate | ListRow: \`markSize\` must be one of ${[...MARK_SIZES].join(', ')}; got ` +
         `${JSON.stringify(markSize)}. Drew the 22px mark.`
@@ -178,6 +188,8 @@
 
 {#snippet content(form)}
   {#if leading && !busy}<span class="fabricate-list-row-leading">{@render leading()}</span>
+  {:else if markless}
+    <!-- `markSize` 0 draws no mark, and no wrapper, so the body starts at the row's edge. -->
   {:else if mark === 38}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={38} />
   {:else if mark === 34}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={34} />
   {:else if mark === 30}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={30} />
@@ -219,6 +231,7 @@
       class={['fabricate-list-row-open', openProps?.class]}
       aria-describedby={describedBy}
       data-tooltip-text={tooltipText || passed['data-tooltip-text']}
+      aria-label={labelled || passed['aria-label']}
       type="button"
       aria-pressed={pressed}
       aria-current={currentToken}

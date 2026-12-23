@@ -19,6 +19,7 @@ export const COMPONENT_SCOPE_LEAF_MODULES = Object.freeze([
   // counter.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
+  'src/utils/ingredientOptionLeaves.js',
   // `worldVocabulary.js`'s own two leaves: it asks each category vocabulary whether a name is
   // the general bucket, so both travel with it.
   'src/utils/componentCategories.js',

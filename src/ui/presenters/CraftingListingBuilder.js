@@ -69,9 +69,11 @@ import {
   CRAFTING_BROWSE_STATUS,
   deriveBrowseStatus,
 } from './craftingBrowseStatus.js';
+import { craftingDetailReaders, ownedCounter, withItemDetails } from './craftingDetailReaders.js';
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
+import { veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
 import { createToolReadySetsProbe } from './summaryToolPresence.js';
@@ -345,6 +347,24 @@ export class CraftingListingBuilder {
     // absent flag as "not visible" would blank the inspector for every one of those.
     if (resolvedAccess.visible === false) return null;
 
+    const system = this.craftingSystemManager?.getSystem?.(target.craftingSystemId) ?? null;
+    const { readers, itemDetails } = craftingDetailReaders({
+      recipe: target,
+      system,
+      steps: this._executionSteps(target),
+      isGM,
+      craftingActor,
+      access: resolvedAccess,
+      taughtName: taughtNameReader(this, {
+        isGM,
+        viewer: resolvedViewer,
+        craftingActor,
+        knowledgeSources,
+      }),
+      owned: () =>
+        ownedCounter(this._passSnapshot(craftingActor, knowledgeSources).componentTallies(system)),
+      localize: this.localize,
+    });
     const model = this._buildRecipeModel({
       recipe: target,
       access: resolvedAccess,
@@ -352,14 +372,10 @@ export class CraftingListingBuilder {
       craftingActor,
       craftSources,
       knowledgeSources,
-      taughtName: taughtNameReader(this, {
-        isGM,
-        viewer: resolvedViewer,
-        craftingActor,
-        knowledgeSources,
-      }),
+      readers,
     });
-    return this._withIterativeFace(model, { recipe: target, isGM, craftingActor });
+    const detailed = withItemDetails(model, itemDetails);
+    return this._withIterativeFace(detailed, { recipe: target, isGM, craftingActor });
   }
 
   /**
@@ -494,7 +510,7 @@ export class CraftingListingBuilder {
     craftingActor,
     craftSources,
     knowledgeSources,
-    taughtName,
+    readers,
   }) {
     const system = this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId) ?? null;
     const mode = stringOrEmpty(system?.resolutionMode) || 'simple';
@@ -534,7 +550,7 @@ export class CraftingListingBuilder {
     };
 
     if (redacted) {
-      return this._buildTeaserModel({ base, recipe, system, mode, hidden, taughtName });
+      return this._buildTeaserModel({ base, recipe, system, mode, hidden, readers });
     }
 
     // An explicit multi-step recipe stores its sets on `steps[]` and leaves the raw
@@ -561,7 +577,7 @@ export class CraftingListingBuilder {
       step: firstStep,
       craftSources,
       craftingActor,
-      taughtName,
+      readers,
     });
 
     // Craft-button craftability evaluates the first step's sets over the UNION of
@@ -624,15 +640,15 @@ export class CraftingListingBuilder {
         ...ingredientSets.map((row) => row.craftability?.toolStates),
         ...(ingredientSets.length === 0 ? [fullCraftability?.toolStates] : []),
       ]),
-      outcomeTiers: this._buildOutcomeTiers({ recipe, system, mode, taughtName }),
+      outcomeTiers: this._buildOutcomeTiers({ recipe, system, mode, readers }),
       duration: this._buildDuration({ recipe, system, mode }),
-      result: this._buildResult({ recipe, system, mode, defaultSet, taughtName }),
+      result: this._buildResult({ recipe, system, mode, defaultSet, readers }),
       // Per-step requirement projection (`simple` multi-step only; [] otherwise). Each
       // entry carries the step's label, its per-set craftability (tool union applied)
       // and the components it produces. See Multi-Step Recipe Presentation.
-      steps: this._buildSteps({ recipe, system, mode, craftSources, craftingActor, taughtName }),
+      steps: this._buildSteps({ recipe, system, mode, craftSources, craftingActor, readers }),
       // The ordered stage list (progressive only; [] otherwise).
-      progressiveStages: this._buildProgressiveStages({ recipe, system, mode }),
+      progressiveStages: this._buildProgressiveStages({ recipe, system, mode, readers }),
       // GM policy: may this player reorder the stages? Default true.
       allowPlayerResultReorder: recipe.allowPlayerResultReorder !== false,
       // The award mode the stage thresholds are derived from. Surfaced because a
@@ -657,7 +673,7 @@ export class CraftingListingBuilder {
     step,
     craftSources,
     craftingActor,
-    taughtName,
+    readers,
   }) {
     return sets.map((set, idx) => ({
       id: stringOrNull(set.id),
@@ -668,7 +684,7 @@ export class CraftingListingBuilder {
       products:
         mode === 'routedByCheck'
           ? []
-          : this._productsForSet({ recipe, system, set, step, taughtName }),
+          : this._productsForSet({ recipe, system, set, step, readers }),
     }));
   }
 
@@ -678,7 +694,7 @@ export class CraftingListingBuilder {
    * computed or surfaced for an undiscovered recipe.
    * @private
    */
-  _buildTeaserModel({ base, recipe, system, mode, hidden, taughtName }) {
+  _buildTeaserModel({ base, recipe, system, mode, hidden, readers }) {
     const showIngredients = !hidden.has('ingredients');
     const showResults = !hidden.has('results');
     const showDescription = !hidden.has('description');
@@ -716,16 +732,14 @@ export class CraftingListingBuilder {
       // A teaser surfaces no step data, redacted exactly as `result`/`outcomeTiers`.
       steps: [],
       check: showResults ? this._buildCheck(system, mode, recipe) : null,
-      outcomeTiers: showResults
-        ? this._buildOutcomeTiers({ recipe, system, mode, taughtName })
-        : null,
+      outcomeTiers: showResults ? this._buildOutcomeTiers({ recipe, system, mode, readers }) : null,
       result: showResults
         ? this._buildResult({
             recipe,
             system,
             mode,
             defaultSet: firstStepSets?.[0] ?? null,
-            taughtName,
+            readers,
           })
         : { items: [], timeLabel: null, xp: null },
       // Redacted exactly as `result`/`outcomeTiers` above. A teaser is shown to a player
@@ -733,7 +747,9 @@ export class CraftingListingBuilder {
       // the recipe makes — so a missing guard here leaks the full stage list, names,
       // images and difficulties included. Redaction is builder-side, so no component test
       // can cover this.
-      progressiveStages: showResults ? this._buildProgressiveStages({ recipe, system, mode }) : [],
+      progressiveStages: showResults
+        ? this._buildProgressiveStages({ recipe, system, mode, readers })
+        : [],
       allowPlayerResultReorder: recipe.allowPlayerResultReorder !== false,
       // Not redacted: the award mode is a system-level rule, not a per-recipe spoiler,
       // and a teaser's stage list is empty anyway. Present so the shape stays uniform.
@@ -842,11 +858,11 @@ export class CraftingListingBuilder {
    * exactly one ingredient set per step, so each entry carries exactly one set.
    * @private
    */
-  _buildSteps({ recipe, system, mode, craftSources, craftingActor, taughtName }) {
+  _buildSteps({ recipe, system, mode, craftSources, craftingActor, readers }) {
     if (mode !== 'simple') return [];
     const steps = this._executionSteps(recipe);
     if (steps.length <= 1) return [];
-    const rowContext = { recipe, system, mode, craftSources, craftingActor, taughtName };
+    const rowContext = { recipe, system, mode, craftSources, craftingActor, readers };
     return steps.map((step, index) => {
       const sets = Array.isArray(step?.ingredientSets) ? step.ingredientSets : [];
       return {
@@ -860,7 +876,7 @@ export class CraftingListingBuilder {
         // Retained deliberately as groundwork for a future non-`simple` step renderer
         // (intermediate yields are meaningful there) and to keep the entry shape
         // symmetric with `ingredientSets[]`; not rendered under the inputs-only body.
-        products: this._productsForSet({ recipe, system, set: sets[0] ?? null, step, taughtName }),
+        products: this._productsForSet({ recipe, system, set: sets[0] ?? null, step, readers }),
       };
     });
   }
@@ -1064,7 +1080,7 @@ export class CraftingListingBuilder {
    *   awardedResults: Array<{name: string, img: string|null, qty: number}>}>|null}
    * @private
    */
-  _buildOutcomeTiers({ recipe, system, mode, taughtName }) {
+  _buildOutcomeTiers({ recipe, system, mode, readers }) {
     if (mode !== 'routedByCheck') return null;
     const routed = system?.craftingCheck?.routed ?? null;
     const tiers = routed?.type === 'fixed' ? routed.fixedOutcomes : routed?.relativeOutcomes;
@@ -1096,7 +1112,7 @@ export class CraftingListingBuilder {
         names: [stringOrEmpty(tier?.name)],
         success,
         awardedResults: success
-          ? this._resultItemsFromGroups(resolvedGroups, { system, recipe, taughtName })
+          ? this._resultItemsFromGroups(resolvedGroups, { system, recipe, readers })
           : [],
       };
       byKey.set(key, entry);
@@ -1115,9 +1131,9 @@ export class CraftingListingBuilder {
    * is per-tier (see `outcomeTiers`), so the top-level item list is empty.
    * @private
    */
-  _buildResult({ recipe, system, mode, defaultSet, taughtName }) {
+  _buildResult({ recipe, system, mode, defaultSet, readers }) {
     return {
-      items: this._resultItems({ recipe, system, mode, defaultSet, taughtName }),
+      items: this._resultItems({ recipe, system, mode, defaultSet, readers }),
       timeLabel: null,
       xp: null,
     };
@@ -1130,14 +1146,14 @@ export class CraftingListingBuilder {
    * case where the player's chosen route, not the step, decides the row.
    * @private
    */
-  _resultItems({ recipe, system, mode, defaultSet, taughtName }) {
+  _resultItems({ recipe, system, mode, defaultSet, readers }) {
     if (mode === 'routedByCheck') return [];
     if (mode !== 'simple' && this._executionSteps(recipe).length <= 1) {
-      return this._productsForSet({ recipe, system, set: defaultSet, taughtName });
+      return this._productsForSet({ recipe, system, set: defaultSet, readers });
     }
     const step = this._productStep(recipe);
     const set = step?.ingredientSets?.[0] ?? null;
-    return this._productsForSet({ recipe, system, set, step, taughtName });
+    return this._productsForSet({ recipe, system, set, step, readers });
   }
 
   /**
@@ -1147,7 +1163,7 @@ export class CraftingListingBuilder {
    * per-option product grid and the default set's expected output.
    * @private
    */
-  _productsForSet({ recipe, system, set, step = null, taughtName = null }) {
+  _productsForSet({ recipe, system, set, step = null, readers = null }) {
     const resolvedStep = step ?? this._firstStep(recipe);
     const resolved = this.resolutionModeService?.resolveResultGroups?.({
       recipe,
@@ -1155,7 +1171,7 @@ export class CraftingListingBuilder {
       ingredientSet: set,
       checkResult: null,
     });
-    return this._resultItemsFromGroups(resolved?.groups, { system, recipe, taughtName });
+    return this._resultItemsFromGroups(resolved?.groups, { system, recipe, readers });
   }
 
   /**
@@ -1198,29 +1214,14 @@ export class CraftingListingBuilder {
   }
 
   /**
-   * The ORDERED stage list a progressive recipe shows the player, built from the AUTHORED
-   * result group — deliberately bypassing the award loop.
-   *
-   * Browsing has no roll, so this builder passes `checkResult: null`;
-   * `_resolveProgressiveResultGroups` then derives `initialRemaining: Number(null || 0)`
-   * → 0, every stage costs at least 1, and `awarded` is always `[]`. The award loop would
-   * therefore show the player an empty output list, and a stage list cannot be added to a
-   * surface with no data.
-   * Routing this through the award loop with a fake budget would be the wrong fix; the
-   * player is being shown what the recipe CAN produce, not what one roll did produce.
-   *
-   * Group selection mirrors `_resolveProgressiveResultGroups`'s `allGroups[0]` exactly
-   * (step groups win over recipe groups), so the list the player orders is the list the
-   * award will spend.
-   *
-   * The thresholds baked here are POSITIONAL, so they are only valid for the authored
-   * order. When the player reorders, `orderedProgressiveStages` recomputes them through
-   * the same helper — carrying these values across a move is the defect that shipped in
-   * review and was caught by `fabricate_reviewer`.
-   *
+   * The ordered stage list a progressive recipe shows the player, from the authored result group
+   * and never the award loop, which awards nothing at browse time with no roll. The group is the
+   * one `_resolveProgressiveResultGroups` spends (step groups first). The thresholds are positional,
+   * so `orderedProgressiveStages` recomputes them after a reorder. A veiled stage reads its stand-in
+   * (`veilStages`).
    * @private
    */
-  _buildProgressiveStages({ recipe, system, mode }) {
+  _buildProgressiveStages({ recipe, system, mode, readers = null }) {
     if (mode !== 'progressive') return [];
     const step = this._firstStep(recipe);
     const allGroups =
@@ -1244,9 +1245,6 @@ export class CraftingListingBuilder {
         result?.componentId || result?.systemItemId
       ) ?? NaN;
 
-    // Baked in AUTHORED order. These are correct only while the list is in authored
-    // order — a threshold is cumulative, so it belongs to a stage's POSITION, not to the
-    // stage. `craftingStore` recomputes them after applying the player's order.
     const thresholds = progressiveStageThresholds({
       results,
       costFor,
@@ -1279,7 +1277,7 @@ export class CraftingListingBuilder {
     //
     // Identity-preserving, so a recipe whose result components author no player-visible
     // complication publishes its stage rows unchanged.
-    return attachStageComplications(stages, {
+    const forecast = attachStageComplications(stages, {
       componentById: byId,
       activity: 'crafting',
       // The RECIPE's progressive check block, read the same way
@@ -1288,14 +1286,15 @@ export class CraftingListingBuilder {
       // trigger id space.
       checkBreakage: system?.craftingCheck?.progressive?.checkBreakage ?? null,
     });
+    return veilStages(forecast, results, readers, this.localize);
   }
 
-  /** Resolved result groups as display rows of every kind (`resultOutputRows`), a currency row
-   *  naming its unit from the recipe's world units and a taught recipe named only through
-   *  `taughtName`, so a caller that passes none redacts it. @private */
-  _resultItemsFromGroups(groups, { system, recipe, taughtName = null }) {
+  /** Resolved result groups as display rows of every kind (`resultOutputRows`), read through
+   *  `readers` (`craftingDetailReaders`): a caller passing none names no taught recipe and veils
+   *  every hidden result. @private */
+  _resultItemsFromGroups(groups, { system, recipe, readers = null }) {
     const { recipeManager, localize } = this;
     const currencyUnits = () => recipeManager?._resolveNormalizedCurrencyUnits?.(recipe) ?? [];
-    return resultOutputRows(groups, { system, currencyUnits, taughtName, localize });
+    return resultOutputRows(groups, { system, currencyUnits, ...readers, localize });
   }
 }

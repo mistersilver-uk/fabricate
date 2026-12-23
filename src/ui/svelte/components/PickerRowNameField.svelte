@@ -14,18 +14,27 @@
   | `clearName` | string | `''` | The clear's accessible name. |
   | `nameProps` | attribute object | `{}` | The caller's hooks on the field, spread before its own. |
   | `describedBy` | element id | `''` | The search input's description, a help line the row draws. |
+  | `invalid` | boolean | `false` | Marks the search input `aria-invalid`, for a part that must name something. |
+  | `labels` | the row's `labels` | `{}` | The caller's `search`, `empty`, `noMatches` and `clearHint`, which win over this field's own. |
+  | `createTemplate` / `creatable` | string / boolean | `''` / `false` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
 
   Callbacks:
   - `onChoose(id)` — a suggestion was committed, or `''` when the cell is cleared.
+  - `onCreate(kind, name)` — the create option was chosen; the field empties its query and writes nothing.
 
   Invariants:
   - The typed query is local and never reaches the row's value; Enter commits the top suggestion,
     never the raw string. Pinned by `tests/components/picker-row-matrix-mounted.test.js`.
 -->
 <script>
-  import { localizeOr } from '../util/localizeOr.js';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { labelOr, localizeOrWith } from '../util/localizeOrWith.js';
   import { typeaheadPanel } from '../actions/typeaheadPanel.js';
   import { createTypeaheadCombobox } from '../util/typeaheadCombobox.svelte.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   // The height the suggestion panel is bounded at: seven rows with the panel's own padding and
   // border, so a full viewport never slices its last row. Every match is listed, never a count of
@@ -42,6 +51,11 @@
     clearName = '',
     nameProps = {},
     describedBy = '',
+    invalid = false,
+    labels = {},
+    createTemplate = '',
+    creatable = false,
+    onCreate = () => {},
     onChoose = () => {},
   } = $props();
 
@@ -67,6 +81,14 @@
       ['FABRICATE.Admin.Manager.Recipe.ToolSearchPlaceholder', 'Search tools...'],
       ['FABRICATE.Admin.Manager.Recipe.NoToolsDefined', 'No tools defined'],
     ],
+    standing: [
+      ['FABRICATE.Admin.Manager.Recipe.FactionSearchPlaceholder', 'Search factions...'],
+      ['FABRICATE.Admin.Manager.Recipe.NoFactionsDefined', 'No factions defined'],
+    ],
+    activity: [
+      ['FABRICATE.Admin.Manager.Recipe.ActivitySearchPlaceholder', 'Search activities...'],
+      ['FABRICATE.Admin.Manager.Recipe.NoActivitiesDefined', 'No activities defined'],
+    ],
     component: [
       ['FABRICATE.Admin.Manager.Recipe.ComponentSearchPlaceholder', 'Search components...'],
       ['FABRICATE.Admin.Manager.Recipe.NoComponentsDefined', 'No components defined'],
@@ -75,8 +97,8 @@
   const searchCopy = $derived(
     Object.hasOwn(SEARCH_COPY, kind) ? SEARCH_COPY[kind] : SEARCH_COPY.component
   );
-  const searchPlaceholder = $derived(localizeOr(...searchCopy[0]));
-  const emptyCatalogueHint = $derived(localizeOr(...searchCopy[1]));
+  const searchPlaceholder = $derived(labelOr(labels, localizeOr, 'search', ...searchCopy[0]));
+  const emptyCatalogueHint = $derived(labelOr(labels, localizeOr, 'empty', ...searchCopy[1]));
 
   const normalizedQuery = $derived(query.trim().toLowerCase());
   const suggestions = $derived(
@@ -87,9 +109,28 @@
     )
   );
 
+  // The typed name the list's last option offers to create, or '' while no create is offered.
+  const typedName = $derived(query.trim());
+  const createName = $derived(
+    creatable &&
+      createTemplate &&
+      typedName &&
+      !entries.some((entry) => String(entry.label || '').toLowerCase() === normalizedQuery)
+      ? typedName
+      : ''
+  );
+  const createLabel = $derived(createTemplate.replaceAll('{name}', () => createName));
+  const optionCount = $derived(suggestions.length + (createName ? 1 : 0));
+
   function choose(id) {
     query = '';
     onChoose(String(id || ''));
+  }
+
+  function create() {
+    const name = createName;
+    query = '';
+    onCreate(kind, name);
   }
 
   /** Take what the GM typed, on ENTER with no option active and on nothing else: the TOP
@@ -101,16 +142,34 @@
     choose(top.id);
   }
 
+  // Declared functions, so every attribute the field spreads is the combobox's own.
+  function readQuery() {
+    return query;
+  }
+  function writeQuery(value) {
+    query = value;
+  }
+  function optionTotal() {
+    return optionCount;
+  }
+  function chooseAt(index) {
+    if (index < suggestions.length) choose(suggestions[index].id);
+    else create();
+  }
+
   const combo = createTypeaheadCombobox({
     component: 'PickerRow',
     anchor: '.manager-recipe-option-name-field',
-    query: () => query,
-    count: () => suggestions.length,
-    setQuery: (value) => (query = value),
-    onChoose: (index) => choose(suggestions[index].id),
+    query: readQuery,
+    count: optionTotal,
+    setQuery: writeQuery,
+    onChoose: chooseAt,
     onEnterUnchosen: commitTyped,
     maxHeightCap: SUGGESTIONS_HEIGHT,
   });
+  const optionAttributes = $derived(
+    Array.from({ length: optionTotal() }, (_, index) => combo.option(index))
+  );
 </script>
 
 <span
@@ -138,7 +197,13 @@
           data-recipe-option-clear
           data-keyboard-focus="true"
           aria-label={clearName || undefined}
-          title={localizeOr('FABRICATE.Admin.Manager.Recipe.ClearChoice', 'Clear and search again')}
+          title={labelOr(
+            labels,
+            localizeOr,
+            'clearHint',
+            'FABRICATE.Admin.Manager.Recipe.ClearChoice',
+            'Clear and search again'
+          )}
           {disabled}
           onclick={() => choose('')}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button
         >{/if}
@@ -159,13 +224,14 @@
         placeholder={offered.length === 0 ? emptyCatalogueHint : searchPlaceholder}
         aria-label={searchPlaceholder}
         aria-describedby={describedBy || undefined}
+        aria-invalid={invalid ? 'true' : undefined}
         {disabled}
         {...combo.field}
       />
     </span>
     {#if combo.listed}
       <span
-        class="manager-recipe-option-suggestions"
+        class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         aria-label={searchPlaceholder}
         {...combo.list}
         use:typeaheadPanel={combo.panel}
@@ -178,7 +244,7 @@
             class="manager-recipe-option-suggestion"
             data-recipe-option-suggestion={suggestion.id}
             data-keyboard-focus="true"
-            {...combo.option(index)}
+            {...optionAttributes[index]}
           >
             {#if suggestion.img}
               <img src={suggestion.img} alt="" class="manager-recipe-option-chosen-img" />
@@ -191,15 +257,34 @@
             <span>{suggestion.label}</span>
           </button>
         {/each}
+        {#if createName}
+          <button
+            type="button"
+            class="manager-recipe-option-suggestion fabricate-picker-row-create"
+            data-recipe-option-create=""
+            data-keyboard-focus="true"
+            title={createLabel}
+            {...optionAttributes[suggestions.length]}
+          >
+            <i class="fa-solid fa-plus manager-recipe-option-mark" aria-hidden="true"></i>
+            <span>{createLabel}</span>
+          </button>
+        {/if}
       </span>
     {:else if combo.open}
       <span
-        class="manager-recipe-option-suggestions"
+        class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         {...combo.note}
         use:typeaheadPanel={combo.panel}
       >
         <span class="manager-recipe-option-no-matches" data-recipe-option-no-matches
-          >{localizeOr('FABRICATE.Admin.Manager.Recipe.NoMatches', 'No matches')}</span
+          >{labelOr(
+            labels,
+            localizeOr,
+            'noMatches',
+            'FABRICATE.Admin.Manager.Recipe.NoMatches',
+            'No matches'
+          )}</span
         >
       </span>
     {/if}

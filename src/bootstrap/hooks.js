@@ -8,18 +8,11 @@ import { InteractableManager } from '../canvas/InteractableManager.js';
 import { registerInteractableRegionBehavior } from '../canvas/regions/FabricateInteractableRegionBehavior.js';
 import {
   assignInteractableConfigSheet,
+  createInteractableBehaviorConfigClass,
   resolveInteractableConfigTarget,
   shouldOfferInteractableConfigEntry,
 } from '../canvas/regions/interactableConfigSheet.js';
-import {
-  evaluateInteractableCreate,
-  neutralizeInheritedLinkedVisual,
-  buildUnconfiguredSentinelPatch,
-} from '../canvas/regions/interactableCreationGuard.js';
-import {
-  isInteractableRegionBehavior,
-  readInteractableBehaviorSystem,
-} from '../canvas/regions/interactableRegionFlags.js';
+import { PUBLICATION_HOOKS } from '../config/hooks.js';
 import { notifyUnresolvedItemDescriptions } from '../config/repairItemData.js';
 import { handleFabricateSettingChange } from '../config/settingChangeBridge.js';
 import { getSetting, SETTING_KEYS, FABRICATE_SETTINGS_NAMESPACE } from '../config/settings.js';
@@ -49,6 +42,8 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
+import { registerInteractableBehaviorHooks } from './interactableBehaviorHooks.js';
+import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
 import { installSocketRouter } from './socketRouter.js';
 
 /**
@@ -108,8 +103,8 @@ function registerFabricateConfig() {
     renderTemplate: (...args) => foundry.applications.handlebars.renderTemplate(...args),
   });
 
-  // Core `RegionBehaviorConfig` is the sheet: `InteractableConfigApp` is an ApplicationV2, not a
-  // DocumentSheet, so registering it leaves `behavior.sheet` null and breaks the edit pencil.
+  // A core `RegionBehaviorConfig` subclass is the sheet: `InteractableConfigApp` is an ApplicationV2,
+  // not a DocumentSheet, so registering it leaves `behavior.sheet` null and breaks the edit pencil.
   try {
     const DocumentSheetConfig =
       foundry?.applications?.apps?.DocumentSheetConfig ?? globalThis.DocumentSheetConfig;
@@ -122,7 +117,7 @@ function registerFabricateConfig() {
       assignInteractableConfigSheet({
         registrar: DocumentSheetConfig,
         RegionBehavior,
-        SheetClass: RegionBehaviorConfig,
+        SheetClass: createInteractableBehaviorConfigClass(RegionBehaviorConfig),
         onError: warnSheetRegistrationFailed,
       });
     } else if (RegionBehavior && DocumentSheetConfig) {
@@ -187,38 +182,6 @@ function installInteractableConfigHudEntry(hud, element, { localizeKey }) {
     column.append(button);
   } catch {
     // A HUD augmentation must never throw into Foundry's render.
-  }
-}
-
-/** Stamp the unconfigured sentinel; `updateSource` is V13's preCreate in-place mutation seam. */
-function applyUnconfiguredSentinelStamp(document) {
-  const system = readInteractableBehaviorSystem(document) ?? document?.system ?? {};
-  const sentinel = buildUnconfiguredSentinelPatch(system);
-  if (!sentinel.changed || typeof document?.updateSource !== 'function') {
-    return false;
-  }
-  document.updateSource(sentinel.patch);
-  return true;
-}
-
-/** INFO, not an error: creation succeeded and the interactable only needs configuring. */
-function notifyUnconfiguredInteractableCreated() {
-  const out = game.i18n?.localize?.('FABRICATE.Canvas.Interactable.Create.Unconfigured');
-  const message =
-    out && out !== 'FABRICATE.Canvas.Interactable.Create.Unconfigured'
-      ? out
-      : 'Created an unconfigured Fabricate interactable. Configure its source (type, system, tool/task) from the Interactable config panel; it stays inert until then.';
-  ui.notifications?.info?.(message);
-}
-
-/** A fresh interactable NEVER inherits another's marker link; type-agnostic, so the caller gates it. */
-function neutralizeInheritedInteractableLink(document) {
-  const neutralised = neutralizeInheritedLinkedVisual(document?.system);
-  if (neutralised.changed && typeof document?.updateSource === 'function') {
-    document.updateSource({
-      'system.linkedVisual.uuid': neutralised.patch.linkedVisual.uuid,
-      'system.linkedVisual.documentName': neutralised.patch.linkedVisual.documentName,
-    });
   }
 }
 
@@ -361,7 +324,6 @@ async function runReadyStartupSequence(io) {
   registerFabricateConfig();
   io.bindFabricateGlobal();
   await io.fabricate.initialize();
-  await io.processFabricateWorldTime();
   await io.runRecipeItemFlagAutoStamp();
   await io.runComponentFlagAutoStamp();
   // After the component stamp and `initialize()`'s `1.15.0` migration, whose tool refs it reads.
@@ -473,15 +435,33 @@ function registerJournalAuthorityHooks(io) {
 }
 
 /**
+ * Generated modules register through the published API, then the installer starts un-awaited,
+ * so `fabricate.ready` never waits on a manifest fetch or an install prompt.
+ */
+function registerPublications(io) {
+  Hooks.callAll(PUBLICATION_HOOKS.REGISTER_PUBLICATIONS, game.fabricate.api);
+  startPublicationInstaller(io.fabricate);
+}
+
+/**
  * The `ready`-time registrations, in shipped order. The two eager calls stay interleaved: the
  * sidebar has rendered and `canvasReady` has fired by `ready`, so each runs once in place.
  */
 export async function registerReadyHooks(io) {
-  await runReadyStartupSequence(io);
-  installSocketRouter(io);
-  registerDirectoryButtonHooks(io);
-  registerSettingChangeBridge(io);
-  registerJournalAuthorityHooks(io);
+  try {
+    await runReadyStartupSequence(io);
+    installSocketRouter(io);
+    registerDirectoryButtonHooks(io);
+    registerSettingChangeBridge(io);
+    registerJournalAuthorityHooks(io);
+    // After the socket router: a player's catch-up asks the GM and awaits the reply it carries.
+    await io.processFabricateWorldTime();
+  } catch (error) {
+    // The installer never runs after a failed step, so its `settled` waiters get an empty summary.
+    settleSkippedPublications();
+    throw error;
+  }
+  registerPublications(io);
   Hooks.callAll('fabricate.ready');
 }
 
@@ -559,26 +539,7 @@ export function registerModuleHooks(io) {
     });
   });
 
-  // An empty `system` is valid but unconfigured, so the behaviour is born inert.
-  // An inherited marker link is neutralised, since region duplication clones `linkedVisual`.
-  Hooks.on('preCreateRegionBehavior', (document) => {
-    try {
-      // Always allows; kept as the edge's one decision point.
-      evaluateInteractableCreate(document);
-      if (!isInteractableRegionBehavior(document)) {
-        return;
-      }
-
-      if (applyUnconfiguredSentinelStamp(document)) {
-        notifyUnconfiguredInteractableCreated();
-      }
-      neutralizeInheritedInteractableLink(document);
-      return;
-    } catch {
-      // A guard error must never block an unrelated behaviour creation.
-      return;
-    }
-  });
+  registerInteractableBehaviorHooks();
 
   Hooks.on('chatMessage', (chatLog, message) => handleCraftChatCommand(fabricate, message));
 }

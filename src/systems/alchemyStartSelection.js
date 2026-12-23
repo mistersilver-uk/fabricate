@@ -10,6 +10,7 @@ import { essencesOfItem } from '../utils/itemEssences.js';
 import { stageIngredientSet } from './automaticStageBlocker.js';
 import { CraftingLifecycleExecutionError } from './CraftingLifecycleExecutor.js';
 import { readStoredStackQuantity } from './itemStackQuantity.js';
+import { VERSIONED_REFUSAL_CODES } from './versionedCommandResults.js';
 
 /** The unfunded refusal is a lang key, so the banner and toast localize it. */
 const UNFUNDED_MESSAGE = 'FABRICATE.App.Journal.Reason.AlchemySubmissionUnfunded';
@@ -172,7 +173,7 @@ function submittedUnits(trusted, sourceActors) {
     if (!item || units > readStoredStackQuantity(item, { absentDefault: 1 })) {
       throw new CraftingLifecycleExecutionError(
         'The submitted alchemy ingredients are stale.',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
   }

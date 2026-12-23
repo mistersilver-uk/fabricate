@@ -8,6 +8,8 @@ import { localized, rendered } from './localizedCopy.js';
 export const PANEL_RAW_MODULES = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
+  // `ArmedDangerButton`'s confirm row asks which overlays a node opened.
+  'src/ui/svelte/util/overlayHost.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
   // The remove leg's focus/announce ordering rule, ported from `BulkDeleteCard`.
   'src/ui/svelte/util/announceAfterFocus.js',

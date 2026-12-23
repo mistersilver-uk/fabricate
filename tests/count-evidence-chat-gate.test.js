@@ -12,14 +12,28 @@ import { checkDisplayForCard } from '../src/systems/craftCardFields.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluation.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation, preparedCountCheck } from './helpers/countFixtures.js';
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
+import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { salvageRunProbe } from './helpers/salvagePipelineProbe.js';
 
 const ROLL_MODES = ['publicroll', 'gmroll', 'blindroll', 'selfroll'];
+const COUNT = 'FABRICATE.Check.CountEvidence';
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const COUNT_NET = 'FABRICATE.Admin.Manager.Checks.Simulator.CountNet';
+
+/** The copy as a card's HTML carries it: the quotes inside a keyed token's data are entities. */
+const inHtml = (text) => text.replaceAll('"', '&quot;');
+
+/** The 2d6 pool succeeding on each face from 1, as the pass pool's summary states it. */
+const PASS_SUMMARY = rendered(`${COUNT}.Summary`, {
+  pool: '2',
+  die: '6',
+  symbol: '≥',
+  threshold: '1',
+});
 
 /**
  * Pass: a d6 pool of 2 succeeding on every face, each die exploding once, so the faces 3 and 5
@@ -93,7 +107,7 @@ async function craftCount({ version = 14, rollMode = 'publicroll', pool, faces =
     resolutionService: probeResolutionService({ mode: 'simple' }),
   });
   if (skill !== undefined) world.craftingActor.system.skills = { craft: { value: skill } };
-  globalThis.game.i18n.localize = shippedLocalize;
+  const restoreCopy = installKeyedI18n({ fillSlots: true });
   const checks = [];
   const run = world.engine._runCraftingCheck.bind(world.engine);
   world.engine._runCraftingCheck = async (...args) => {
@@ -111,6 +125,7 @@ async function craftCount({ version = 14, rollMode = 'publicroll', pool, faces =
   } finally {
     prompt.restore();
     dice.restore();
+    restoreCopy();
   }
 }
 
@@ -127,10 +142,14 @@ for (const version of [13, 14]) {
       [5, 'qualified exploded'],
       [4, 'qualified'],
     ]);
-    assert.ok(content.includes('data-check-count-summary>2d6, each ≥ 1</div>'));
+    assert.ok(content.includes(`data-check-count-summary>${inHtml(PASS_SUMMARY)}</div>`));
     assert.doesNotMatch(content, /__roll-value/, 'the summary replaces the numeric roll row');
-    assert.ok(content.includes('4 qualified − 0 cancelled = 4 net'));
-    assert.ok(content.includes('2 · margin +2'));
+    assert.ok(
+      content.includes(inHtml(rendered(COUNT_NET, { qualified: '4', cancelled: '0', net: '4' })))
+    );
+    assert.ok(
+      content.includes(inHtml(rendered(`${COUNT}.NeededMargin`, { required: '2', margin: '+2' })))
+    );
     assert.doesNotMatch(content, /data-check-evidence="successOn"/, 'a fixed, unmoved threshold');
     assert.doesNotMatch(content, /fabricate-dice-tiles__legend/, 'chat draws no legend');
   });
@@ -146,10 +165,15 @@ for (const version of [13, 14]) {
   }
 }
 
+/** The Failure pill a card states for a plain failure. */
+const FAILURE_PILL = `fa-circle-xmark" aria-hidden="true"></i>${rendered(`${EVIDENCE}.Failure`)}</div>`;
+
 test('a botch reads Botch and cancels every tile, below zero in the danger tone', async () => {
   const { cards } = await craftCount({ pool: BOTCH_POOL, faces: [6, 6, 6] });
   const content = readable(cards[0]);
-  assert.ok(content.includes('fa-skull" aria-hidden="true"></i>Botch</div>'));
+  assert.ok(
+    content.includes(`fa-skull" aria-hidden="true"></i>${rendered(`${COUNT}.Botch`)}</div>`)
+  );
   assert.deepEqual(tilesOf(content), [
     [6, 'cancelled'],
     [6, 'cancelled'],
@@ -157,11 +181,13 @@ test('a botch reads Botch and cancels every tile, below zero in the danger tone'
   ]);
   assert.ok(
     content.includes(
-      'evidence-row--danger" data-check-evidence="count"><dt class="fabricate-craft-chat__evidence-label">Count</dt>'
+      `evidence-row--danger" data-check-evidence="count"><dt class="fabricate-craft-chat__evidence-label">${rendered(`${COUNT}.Count`)}</dt>`
     )
   );
-  assert.ok(content.includes('0 qualified − 3 cancelled = −3 net'));
-  assert.ok(content.includes('1 · a net below zero is a botch'));
+  assert.ok(
+    content.includes(inHtml(rendered(COUNT_NET, { qualified: '0', cancelled: '3', net: '−3' })))
+  );
+  assert.ok(content.includes(inHtml(rendered(`${COUNT}.NeededBotch`, { required: '1' }))));
 });
 
 test('a botch is named only on a public card; a GM or blind roll reads a plain Failure', async () => {
@@ -169,10 +195,15 @@ test('a botch is named only on a public card; a GM or blind roll reads a plain F
     const { cards } = await craftCount({ rollMode, pool: BOTCH_POOL, faces: [6, 6, 6] });
     const content = readable(cards[0]);
     assert.ok(!content.includes('fa-skull'), `${rollMode}: no Botch pill`);
-    assert.ok(content.includes('fa-circle-xmark" aria-hidden="true"></i>Failure</div>'), rollMode);
+    assert.ok(content.includes(FAILURE_PILL), rollMode);
   }
   const { cards } = await craftCount({ pool: BOTCH_POOL, faces: [6, 6, 6] });
-  assert.ok(readable(cards[0]).includes('fa-skull" aria-hidden="true"></i>Botch</div>'), 'public');
+  assert.ok(
+    readable(cards[0]).includes(
+      `fa-skull" aria-hidden="true"></i>${rendered(`${COUNT}.Botch`)}</div>`
+    ),
+    'public'
+  );
 });
 
 test('a zero pool states no total and no tile, only why nothing was rolled', async () => {
@@ -180,9 +211,12 @@ test('a zero pool states no total and no tile, only why nothing was rolled', asy
   assert.equal(result.success, false);
   const content = readable(cards[0]);
   assert.doesNotMatch(content, /__roll-value|data-dice-tile/);
-  assert.ok(content.includes('data-check-count-summary>0d6 = 0 dice</div>'));
-  assert.ok(content.includes('A pool reduced to zero fails automatically. Nothing was rolled.'));
+  assert.ok(content.includes(`data-check-count-summary>${ZERO_SUMMARY}</div>`));
+  assert.ok(content.includes(rendered(`${COUNT}.ZeroPoolResult`)));
 });
+
+/** The zero pool's summary: no dice rolled. */
+const ZERO_SUMMARY = inHtml(rendered(`${COUNT}.SummaryZeroBare`, { base: '0', die: '6' }));
 
 /** Anything a zero-pool card that is not public may not state beside its pill. */
 const PILL_ALONE = /__roll|data-dice-tile|data-check-count-summary|data-check-evidence/;
@@ -191,7 +225,7 @@ test('a gmroll zero-pool card states its Failure pill alone', async () => {
   const { result, cards } = await craftCount({ rollMode: 'gmroll', pool: ZERO_POOL });
   assert.equal(result.success, false);
   const content = readable(cards[0]);
-  assert.match(content, /fa-circle-xmark" aria-hidden="true"><\/i>Failure<\/div>/);
+  assert.ok(content.includes(FAILURE_PILL));
   assert.doesNotMatch(content, PILL_ALONE);
 });
 
@@ -210,12 +244,12 @@ test('a secret zero-pool card states its Failure pill alone', async () => {
     resolutionService: probeResolutionService({ mode: 'simple' }),
     checkResult: secret,
   });
-  globalThis.game.i18n.localize = shippedLocalize;
+  const restoreCopy = installKeyedI18n({ fillSlots: true });
   const created = [];
   installChatMessage(14, created);
-  await world.craft();
+  await world.craft().finally(restoreCopy);
   const content = readable(resultCards(created)[0]);
-  assert.match(content, /fa-circle-xmark" aria-hidden="true"><\/i>Failure<\/div>/);
+  assert.ok(content.includes(FAILURE_PILL));
   assert.doesNotMatch(content, PILL_ALONE);
 });
 
@@ -226,7 +260,12 @@ test('the card states the executed threshold, never the live actor or check', as
     skill: 4,
   });
   const posted = readable(cards[0]);
-  assert.ok(posted.includes('≥ 4 · character value 4'), 'the executed character value');
+  assert.ok(
+    posted.includes(
+      inHtml(rendered(`${COUNT}.SuccessOnCharacter`, { symbol: '≥', threshold: '4', value: '4' }))
+    ),
+    'the executed character value'
+  );
   world.craftingActor.system.skills.craft.value = 1;
   world.system.craftingCheck.simple.evaluation.pool.threshold = '6';
   const again = checkDisplayForCard(check);
@@ -262,7 +301,7 @@ async function salvageCount({ version = 14, rollMode = 'publicroll', pool, faces
       consumption: { consumeComponentOnFail: true },
     },
   });
-  globalThis.game.i18n.localize = shippedLocalize;
+  const restoreCopy = installKeyedI18n({ fillSlots: true });
   const created = [];
   installChatMessage(version, created);
   const dice = installCountDice({ faces, chat: false });
@@ -271,6 +310,7 @@ async function salvageCount({ version = 14, rollMode = 'publicroll', pool, faces
     return { result, cards: resultCards(created) };
   } finally {
     dice.restore();
+    restoreCopy();
   }
 }
 
@@ -292,9 +332,13 @@ for (const version of [13, 14]) {
       );
       if (rollMode === 'publicroll') {
         assert.equal(tilesOf(content).length, 4);
-        assert.ok(content.includes('data-check-count-summary>2d6, each ≥ 1</div>'));
+        assert.ok(content.includes(`data-check-count-summary>${inHtml(PASS_SUMMARY)}</div>`));
         assert.doesNotMatch(content, /__roll-value/);
-        assert.ok(content.includes('2 · margin +2'));
+        assert.ok(
+          content.includes(
+            inHtml(rendered(`${COUNT}.NeededMargin`, { required: '2', margin: '+2' }))
+          )
+        );
         assert.ok(result.check.count, 'the salvage result carries the projection for its summary');
       } else {
         assert.doesNotMatch(content, /data-dice-tile|data-check-evidence|data-check-count-summary/);
@@ -309,7 +353,7 @@ test('a zero-pool salvage card states no total and no tile', async () => {
   assert.equal(result.success, false);
   const content = readable(cards[0]);
   assert.doesNotMatch(content, /__roll-value|data-dice-tile/);
-  assert.ok(content.includes('0d6 = 0 dice'));
+  assert.ok(content.includes(ZERO_SUMMARY));
 });
 
 /** One bulk salvage of Iron Ore under a count check, its aggregate card read as text by key. */

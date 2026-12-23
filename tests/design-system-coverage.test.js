@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the undocumented shipped set lists each row the library does not name in one place, so a row leaving the library adds its path here
 /** The coverage gate over the design system's two halves. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -838,8 +839,7 @@ const UNDOCUMENTED_ROWS = [
   // The single-caller stage body; `<SortableList>`'s read-only unit specifies its parent.
   'src/ui/svelte/apps/manager/StageComplicationList.svelte',
   'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-  // The ordinary kind of growth: a member of the set that no
-  // `library.html` specimen names.
+  // The ordinary kind of growth: a member of the set that no `library.html` specimen names.
   'src/ui/svelte/apps/manager/VocabularyPanel.svelte',
   // The shared vocabulary shell and its per-panel card. No `library.html` specimen names
   // a page-level vocabulary layout, and each is a COMPOSITION over entries that do exist.
@@ -854,22 +854,24 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
   // The essence quantity card: a tile, a name and a `Stepper`, which no specimen names.
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
-  'src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte',
   'src/ui/svelte/apps/manager/environment/CompositionList.svelte',
   // The gathering modifier panel: no specimen names a condition-and-character editor.
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
   'src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte',
-  // These domain authoring compositions are reused across crafting and gathering.
-  // The manifest records their shared membership and why no generic library entry applies.
+  // Authoring compositions crafting and gathering share; the manifest says why no entry applies.
   'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
   'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // ChoiceGroupAwardHeader and the four PickerRow* parts below each have one caller.
-  // `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
+  // `Chip`'s root frame and the two ChoiceGroup* and five PickerRow* parts each have one caller.
   'src/ui/svelte/components/ChipFrame.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
+  'src/ui/svelte/components/DataTableActions.svelte',
+  'src/ui/svelte/components/DataTableIdentity.svelte',
+  'src/ui/svelte/components/DataTableProgress.svelte',
+  'src/ui/svelte/components/DataTableStatus.svelte',
   'src/ui/svelte/components/EssenceSourceSelector.svelte',
   'src/ui/svelte/components/FillBar.svelte',
   'src/ui/svelte/components/IconPicker.svelte',
@@ -878,8 +880,10 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The range bar's single-caller marker; `<RangeBar>` specifies its parent.
   'src/ui/svelte/components/RangeBarMarker.svelte',
+  'src/ui/svelte/components/SelectOptionLevel.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
 ];
 

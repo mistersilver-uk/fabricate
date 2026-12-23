@@ -38,10 +38,14 @@ Pages under `archive/`, `scratch/` and `uploads/`, and superseded versions of a 
 ## What the prototype decides
 
 The prototype governs landmarks, states, their order and their copy.
-It never adds or removes product behaviour: a control, state or flow the prototype draws and the product's specs do not require is escalated, not built.
+When the maintainer's request names the prototype as the design for the work, it also governs **capabilities and interaction models**: what a user can do on the screen and the shape of the control that lets them.
+A tree with expand, collapse and an inspector, a progress bar per row, a full-width tab strip and a selection column are each a requirement, and the plan writes them into the canonical specs.
+A prototype the request does not name never adds behaviour: a control, state or flow it draws that the product's specs do not require is escalated, not built.
 
 The repository's design-system spec, `openspec/specs/design-system/spec.md`, governs every visual property: type, colour and the token a role resolves to, geometry, spacing and which primitive draws a control.
 That holds where the canvas's own `design-system/` pages differ from it.
+It chooses among primitives that offer the prototype's interaction model, and never licenses one that does not.
+Where no primitive offers it, the work builds one, extending core or adding a new primitive under the design-system rules, or else a companion-module composite; it is never substituted with the nearest existing primitive and never deferred as a "core gap".
 A conflict is escalated before implementation and recorded as a deviation with its reason, per control and per state.
 
 A raw colour under `src/ui/**` or `styles/` fails the colour gate (`tests/components/theme-colour-contract.test.js`), so a prototype hex with no token is an escalation rather than a literal.
@@ -54,7 +58,7 @@ The reviewer stays read-only: the Artifact tool can also publish and delete, whi
 The binding validator counts the Artifact tool among the mutation tools, so a read-only binding that lists it fails `npm run validate:agents`.
 Codex bindings have no Artifact tool at all.
 For every such binding the driver reads the pages into the prototype directory and puts their paths and the canvas version in the brief.
-A binding handed no pages records the prototype as unavailable and keeps visual approval pending.
+A binding handed no pages records the prototype as unavailable and returns `NEEDS_CHANGES` naming the missing pages.
 
 ## Measuring against a page
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the EditorValidationSurface specimen fixture and the DataTable and SetPicker specimen fixture join the lists this file pins by name
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -69,6 +70,7 @@ import {
 import { MODIFIER_POLICIES } from '../src/systems/checkModifierResolver.js';
 import { ACTION_TONES, managerHeaderActionClass } from '../src/ui/managerExtensions.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
+import { CORE_DOWNTIME_PREVIEW_TAB_IDS } from '../src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js';
 import { CRAFTING_DEFAULT_PAGE_SIZE } from '../src/ui/svelte/stores/craftingPaging.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
@@ -85,6 +87,7 @@ import { importedModules } from './helpers/svelteStructureContract.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import { LAB_JOURNAL_CASE_STATE_RUN_IDS } from './view-lab/world/labRunStates.js';
+import * as lab from './view-lab/world/labWorld.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -288,7 +291,7 @@ function navDeclarationScope(sources, template) {
  * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
  * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover', 'hover'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**
@@ -412,6 +415,7 @@ const LAB_HOOK = /^(?:data-)?lab-/;
 const labHarnessSource = [
   'tests/view-lab/mount.js',
   'tests/view-lab/labCompanionRoll.js',
+  'tests/view-lab/labCompanionTrail.js',
   'tests/view-lab/fixtures/PublishedSelectionCheckbox.svelte',
   'tests/view-lab/fixtures/PublishedCheckboxRows.svelte',
   'tests/view-lab/fixtures/PublishedToggleCardTones.svelte',
@@ -421,6 +425,13 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedPopover.svelte',
   'tests/view-lab/fixtures/publishedPopoverSpecimen.js',
   'tests/view-lab/fixtures/PublishedTintSwatches.svelte',
+  'tests/view-lab/fixtures/PublishedPickerRows.svelte',
+  'tests/view-lab/fixtures/PublishedChoiceGroups.svelte',
+  'tests/view-lab/fixtures/PublishedValidationSurface.svelte',
+  'tests/view-lab/fixtures/PublishedDataTables.svelte',
+  'tests/view-lab/fixtures/PublishedOrderedFields.svelte',
+  'tests/view-lab/fixtures/PublishedArmedDangerRow.svelte',
+  'tests/view-lab/fixtures/PublishedDurationFields.svelte',
   'tests/view-lab/fixtures/PublishedControls.svelte',
   'tests/view-lab/fixtures/PublishedValues.svelte',
   'tests/view-lab/fixtures/PublishedSearch.svelte',
@@ -428,6 +439,8 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedSelect.svelte',
   'tests/view-lab/fixtures/PublishedSelectFill.svelte',
   'tests/view-lab/fixtures/PublishedSelectModal.svelte',
+  'tests/view-lab/fixtures/PublishedSelectTree.svelte',
+  'tests/view-lab/fixtures/PublishedTreeTable.svelte',
   'tests/view-lab/fixtures/PublishedStageBars.svelte',
   'tests/view-lab/fixtures/PublishedStageBarsForms.svelte',
   'tests/view-lab/fixtures/PublishedFillBarBands.svelte',
@@ -447,6 +460,10 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedButtonRoles.svelte',
   'tests/view-lab/fixtures/PublishedIconPickerForms.svelte',
   'tests/view-lab/fixtures/PublishedTabs.svelte',
+  'tests/view-lab/fixtures/PublishedTabsFill.svelte',
+  'tests/view-lab/fixtures/PublishedDataTableIdentity.svelte',
+  'tests/view-lab/fixtures/PublishedDataTableFill.svelte',
+  'tests/view-lab/fixtures/PublishedLogListDivided.svelte',
   'tests/view-lab/fixtures/PublishedOptionCards.svelte',
   'tests/view-lab/fixtures/PublishedSegmented.svelte',
   'tests/view-lab/fixtures/PublishedSegmentedForms.svelte',
@@ -830,6 +847,9 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-multistep',
   // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
+  // The published identity table: each copy's drawn headers on one line, and the 360px copy's
+  // Character column at its floor.
+  'manager-published-data-table-identity-specimen',
   // The iterative Counters table: each Fixed Start on one line, the removes aligned.
   'manager-recipe-edit-iterative',
   'manager-recipe-edit-iterative-counters-bounds',
@@ -1418,15 +1438,15 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   ),
   'manager-recipe-edit-ingredients-or-menu': menuCorners(
     OR_MENU,
-    `${OR_MENU} [data-recipe-add="alternative-component"]`
+    `${OR_MENU} [data-menu-item="alternative-component"]`
   ),
   'manager-recipe-edit-choice-group-menu': menuCorners(
     OR_MENU,
-    `${OR_MENU} [data-recipe-add="alternative-tag"]`
+    `${OR_MENU} [data-menu-item="alternative-tag"]`
   ),
   'manager-recipe-edit-ingredients-adder-menu': menuCorners(
     '.manager-recipe-ingredient-menu',
-    '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]'
+    '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]'
   ),
   // A choice group's one adder: the dashed `Button` at its 28px rung.
   'manager-recipe-edit-ingredients-choice-group': [
@@ -1462,11 +1482,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   'manager-recipe-edit-results-group-rolled-upto-repeats-narrow': REPEATS_CONTROLS,
   'manager-environment-edit-automatic-force-add': menuCorners(
     '.fabricate-action-menu-panel',
-    '.fabricate-action-menu-panel [data-action="force-include"]'
+    '.fabricate-action-menu-panel [data-menu-item="force-include"]'
   ),
   'manager-recipe-edit-results-adder-menu': menuCorners(
     '.manager-recipe-result-menu',
-    '.manager-recipe-result-menu [data-recipe-add="result-currency"]'
+    '.manager-recipe-result-menu [data-menu-item="result-currency"]'
   ),
   'manager-world-travel-with-gathering-expanded': [
     navGroupBox('.manager-nav-group:has(#manager-gathering-submenu)'),
@@ -1510,7 +1530,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     {
       selector: `${FAILED_RUN} .fab-log-list-when`,
       styles:
-        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-muted)',
+        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-secondary)',
     },
     {
       selector: `.fab-log-list-entry:has(${FAILED_RUN})`,
@@ -1642,9 +1662,22 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '.manager-empty.is-filtered .fabricate-button',
       styles: 'color: var(--fab-text); background-color: var(--fab-surface-soft)',
     },
-    { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
-    { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+    {
+      selector: '.fab-notice.is-warning',
+      styles: 'display: flex; background-color: var(--fab-warning-soft)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-title',
+      styles: 'color: var(--fab-warning-text)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-detail',
+      styles: 'color: var(--fab-text-secondary)',
+    },
+    {
+      selector: '.fab-notice:not(.is-warning) .fab-notice-title',
+      styles: 'color: var(--fab-danger-text)',
+    },
     // The selected published list row's accent edge and active fill.
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
@@ -2342,6 +2375,15 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '[data-lab-pagination="compact"] [data-pagination-page]',
       styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
     },
+    // `showPage`: the label drawn in flow with room, and held off the screen again on a narrower bar.
+    {
+      selector: '[data-lab-pagination="paged"] [data-pagination-page]',
+      styles: 'position: static; clip-path: none',
+    },
+    {
+      selector: '[data-lab-pagination="pagedNarrow"] [data-pagination-page]',
+      styles: 'position: absolute; clip-path: inset(50%)',
+    },
   ],
   // The published icon picker: the trigger's and the pinned row's corners, and the
   // focused query field's want of a ring of its own.
@@ -2967,7 +3009,7 @@ test('the history-data witnesses name their defining evidence on the selected re
   // The two families this one sits beside are unchanged by it.
   assert.equal(
     VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('fabricate-journal-lifecycle-')).length,
-    79
+    80
   );
   assert.equal(
     VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('fabricate-journal-history-batch-'))
@@ -3063,7 +3105,7 @@ test('all Journal lifecycle captures assert defining product state rather than a
   const cases = VIEW_LAB_CASES.filter((entry) =>
     entry.id.startsWith('fabricate-journal-lifecycle-')
   );
-  assert.equal(cases.length, 79);
+  assert.equal(cases.length, 80);
   for (const entry of cases) {
     assert.equal(entry.expectTab, 'journal', entry.id);
     assert.ok(entry.expectSelector, `${entry.id} has an explicit assertion`);
@@ -3292,12 +3334,10 @@ test('the capture runner threads the per-case console allowance into the render'
   ).map((viewCase) => viewCase.id);
   assert.deepEqual(
     declaring,
-    // The Knowledge error frame's rejected read is rethrown by the store, and a failed
-    // roll-under or counting craft or salvage raises the resolved-failure toast the lab reports as
-    // a warning. The GM complication card's skipped macro is reported as a warning beside the card
-    // that names it. A refused Tool save raises the store's own failure toast. A thrown Iterative
-    // Attempt command is logged by the attempt store before it reads as unanswered. A refused
-    // iterative enable is logged as the plain refused enable is.
+    // A rejected Knowledge read is rethrown by the store, and a failed roll-under or counting
+    // craft or salvage, a refused Tool save and a GM complication card's skipped macro each raise
+    // a toast the lab reports. A thrown Iterative Attempt and a refused enable are logged by their
+    // stores, and a companion kind that throws is logged once by the registry.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
@@ -3314,6 +3354,8 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-count-zero-penalty',
       'player-crafting-roll-result-count-disadvantage-zero',
       'player-journal-iterative-thrown',
+      'interactables-config-extension-unreadable',
+      'interactables-manager-extension-rows',
     ],
     'a case gained or lost a console-error allowance; the console gate is what makes a lab frame ' +
       'evidence, so widening it is an accepted edit rather than an incidental one'
@@ -4188,31 +4230,33 @@ test('the World Tools Catalogue search terms match exactly the rows their frames
   );
 });
 
-test('World Downtime publishes four tabs plus narrow/collapsed frames with generic browser assertions', () => {
+test('World Downtime publishes five tabs plus a narrow frame with generic browser assertions', () => {
   const allCases = VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('manager-world-downtime-'));
+  const CORE_TAB_IDS = CORE_DOWNTIME_PREVIEW_TAB_IDS;
   assert.deepEqual(
     allCases.map((entry) => entry.id),
     [
       'manager-world-downtime-tracking',
       'manager-world-downtime-activities',
+      'manager-world-downtime-boards',
       'manager-world-downtime-factions',
       'manager-world-downtime-settings',
       'manager-world-downtime-narrow',
-      'manager-world-downtime-collapsed',
       'manager-world-downtime-test-companion-installed',
       // The companion driving Core's own route header.
       'manager-world-downtime-test-companion-chrome',
-      // The parent rollup, appended after the four tab cases (never inserted among them): the
-      // manifest above is order-sensitive and `cases.slice(0, 4)` below is index-based, so a new
+      // The parent rollup, appended after the tab cases (never inserted among them): the
+      // manifest above is order-sensitive and `cases.slice(0, 5)` below is index-based, so a new
       // case has to land after both without disturbing either.
       'manager-world-downtime-test-companion-rollup',
       // The companion navigating, appended for the same reason.
       'manager-world-downtime-test-companion-tab-navigation',
-      // The wrapped strip's last tab, appended last so it neither moves the index
-      // above nor ties the companion frame for this route's surface-coverage slot.
-      'manager-world-downtime-narrow-settings',
-      // The wide strip's first tab described, appended last for the same reason.
-      'manager-world-downtime-tracking-described',
+      // The companion in a Manager narrow enough to stack the rail, appended for the same reason.
+      'manager-world-downtime-test-companion-stacked',
+      // A companion's own breadcrumb trail, appended for the same reason.
+      'manager-world-downtime-test-companion-trail',
+      'manager-world-downtime-test-companion-long-trail-1024',
+      'manager-world-downtime-test-companion-long-trail-1330',
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
@@ -4222,8 +4266,8 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   const withCompanion = allCases.filter((entry) => entry.query?.downtimeProvider === '1');
   assert.equal(
     withCompanion.length,
-    4,
-    'the frames that register the stand-in companion are no longer four'
+    8,
+    'the frames that register the stand-in companion are no longer eight'
   );
   const named = (id) => {
     const found = withCompanion.find((entry) => entry.id === id);
@@ -4234,26 +4278,11 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
   const companionChrome = named('manager-world-downtime-test-companion-chrome');
   const rollup = named('manager-world-downtime-test-companion-rollup');
   const cases = allCases.filter((entry) => !withCompanion.includes(entry));
-  // The Core frames that prove the strip's pointer target, each reached by clicking that tab and
-  // taking no CTA step after it, so the pointer leaves the tab's description showing.
-  const STRIP_HIT_TABS = {
-    'manager-world-downtime-narrow-settings': 'settings',
-    'manager-world-downtime-tracking-described': 'tracking',
-  };
-  for (const [caseId, tabId] of Object.entries(STRIP_HIT_TABS)) {
-    const stripHit = getCaseById(caseId);
-    assert.equal(stripHit.expectCenterHit, `[data-downtime-tab="${tabId}"]`);
-    assert.deepEqual(stripHit.steps.at(-1), { selector: `[data-downtime-tab="${tabId}"]` });
-    assert.ok(!stripHit.expectClick, `${caseId} takes no CTA click after the tab`);
-    assert.ok(stripHit.expectVisible.startsWith(`[data-downtime-tooltip="${tabId}"]`));
-  }
   for (const viewCase of cases) {
     assert.equal(viewCase.expectView, 'world-downtime');
     assert.ok(viewCase.expectNoHorizontalOverflow);
     assert.ok(viewCase.expectOverflowY);
-    assert.ok(viewCase.expectVisible, `${viewCase.id} proves its keyboard tooltip is visible`);
     assert.equal(viewCase.expectContained.length, 2, `${viewCase.id} checks both World rail icons`);
-    if (Object.hasOwn(STRIP_HIT_TABS, viewCase.id)) continue;
     assert.equal(
       viewCase.expectCenterHit,
       '.downtime-preview:not([hidden]) .downtime-cta',
@@ -4279,18 +4308,28 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     getCaseById('manager-world-downtime-narrow').expectScrollable,
     '.downtime-preview-scroll'
   );
-  const normal = cases.slice(0, 4);
+  assert.deepEqual(
+    cases
+      .slice(0, CORE_TAB_IDS.length)
+      .map((entry) => entry.id.replace('manager-world-downtime-', '')),
+    CORE_TAB_IDS,
+    'one frame per Core preview tab, in rail order'
+  );
+  const normal = cases.slice(0, CORE_TAB_IDS.length);
   for (const viewCase of normal) {
+    const tabId = viewCase.id.replace('manager-world-downtime-', '');
     assert.ok(
-      ['tracking', 'activities', 'factions', 'settings'].every((tabId) =>
-        viewCase.expectAttributes.some(
-          (entry) =>
-            entry.selector === `[data-downtime-tab="${tabId}"]` &&
-            entry.name === 'aria-controls' &&
-            entry.value === `world-downtime-panel-${tabId}`
-        )
+      viewCase.expectAttributes.some(
+        (entry) =>
+          entry.selector === `[data-world-downtime-item="${tabId}"]` &&
+          entry.name === 'aria-current' &&
+          entry.value === 'true'
       ),
-      `${viewCase.id} proves all four tab/panel IDREFs`
+      `${viewCase.id} proves the rail sub-item for its tab is the current one`
+    );
+    assert.ok(
+      !JSON.stringify(viewCase).includes('data-downtime-tab'),
+      `${viewCase.id} names no tab strip, which the route no longer draws`
     );
   }
   const narrow = cases.find((entry) => entry.id.endsWith('-narrow'));
@@ -4301,10 +4340,6 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     '.fabricate-manager',
   ]);
   assert.deepEqual(narrow.position, { width: 960, height: 900 });
-  assert.match(
-    narrow.expectAttributes.find((entry) => entry.name === 'aria-label').value,
-    /campaign-wide tracking and pending decisions/i
-  );
   const driver = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
   for (const contract of [
     'expectAttributes: viewCase.expectAttributes ?? []',
@@ -4326,26 +4361,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'expectClick does not fall back to a synthetic DOM click'
   );
 
-  // The four tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
-  // the registry is a MIRROR of `lang/en.json` and mirrors rot silently: a lang edit would
-  // leave these frames waiting for a caption that no longer exists, and the failure would
-  // surface in the capture run rather than here. Pin the mirror instead.
   const lang = JSON.parse(readFileSync(resolve(ROOT, 'lang/en.json'), 'utf8'));
-  const downtimeTabs = lang.FABRICATE.Admin.Manager.World.Downtime.Tabs;
-  for (const viewCase of cases.slice(0, 4)) {
-    const tabId = viewCase.id.replace('manager-world-downtime-', '');
-    const tabKey = tabId[0].toUpperCase() + tabId.slice(1);
-    assert.ok(
-      viewCase.expectVisible.includes(downtimeTabs[tabKey].Tooltip),
-      `${viewCase.id} expects the shipped ${tabKey} tooltip verbatim`
-    );
-  }
-  assert.ok(
-    getCaseById('manager-world-downtime-tracking-described').expectVisible.includes(
-      downtimeTabs.Tracking.Tooltip
-    ),
-    'the described frame expects the shipped Tracking tooltip verbatim'
-  );
 
   // The premium-installed frame.
   assert.equal(premium.expectView, 'world-downtime');
@@ -4537,7 +4553,6 @@ test('system Travel Map evidence is populated and long-label focus cannot duplic
   const contentSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labContent.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   const runnerSource = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
-
   for (const viewCase of [normal, stacked]) {
     assert.match(viewCase.expectSelector, /Scene\.lab-map\.Region\.deep-gate/);
     assert.match(viewCase.expectSelector, /manager-map-link-name/);
@@ -4550,7 +4565,8 @@ test('system Travel Map evidence is populated and long-label focus cannot duplic
   assert.deepEqual(longLabel.smokeLabels, []);
   assert.equal(longLabel.distinctEvidenceGroup, stacked.distinctEvidenceGroup);
   assert.match(mountSource, /longTravelLabels: params\.get\('longTravelLabels'\) === '1'/);
-  assert.match(worldSource, /Map Region Links Across the Active Scene/);
+  const label = (long) => lab.labLocalizer((key) => key, long)(lab.LONG_TRAVEL_LABEL_KEY);
+  assert.deepEqual([label(true), label(false)], [lab.LONG_TRAVEL_LABEL, lab.LONG_TRAVEL_LABEL_KEY]);
   // The check itself is exercised in `tests/view-lab-render-pool.test.js`; this pins that it runs.
   assert.match(runnerSource, /rejectDuplicateEvidence\(cases, outcomes\)/);
 });
@@ -4559,7 +4575,6 @@ test('system Travel Map no-regions evidence reaches its world through the lab fl
   const empty = getCaseById('manager-world-travel-map-empty');
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
-
   assert.equal(empty.query?.noSceneRegions, '1');
   assert.deepEqual(empty.smokeLabels, []);
   // The no-regions icon; the no-scene empty state draws a different one.
@@ -4675,8 +4690,8 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    152,
-    `expected the 152 crafting-path cases to be examined, saw ${examined.length}`
+    178,
+    `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(
     examined.filter((id) =>
@@ -4847,8 +4862,9 @@ test('changed files map to the windows they affect', () => {
     'manager-recipe-edit-results-narrow',
     'manager-recipe-edit-results-routed-shared',
     'manager-tool-parity-06-breakage-900x700',
-    'manager-world-downtime-collapsed',
-    'manager-world-downtime-narrow-settings',
+    'manager-world-downtime-boards',
+    // The downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
     'manager-world-downtime-tracking',
   ]);
 
@@ -4975,6 +4991,7 @@ const ANCHORED_POPOVER_FRAMES = [
   'player-inventory-sort-list',
   'player-journal-sort-list',
   'published-standalone-action-menu-open',
+  'published-standalone-duration-field-open',
   'published-standalone-icon-picker-open',
   'published-standalone-select-open',
   'world-tool-entry-on-break-repair-suggestions',
@@ -5391,7 +5408,7 @@ const labMountSource = sourceOf(LAB_MOUNT_PATH);
 const selectedIds = (files, options) =>
   mapChangedFilesToCases(files, options).map((viewCase) => viewCase.id);
 
-/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as line 0. */
+/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as a missing line. */
 function lineOf(source, text, where) {
   const index = source.indexOf(text);
   assert.notEqual(index, -1, `${where} no longer contains the line: ${text}`);
@@ -6462,7 +6479,7 @@ function shiftHunkHeaders(patch, delta) {
 
 /**
  * Shifts that keep every header a positive line number, including the most extreme negative one
- * available — which moves the first hunk to line 1.
+ * available — which moves the first hunk to the first line.
  *
  * @param {string} patch A unified diff.
  * @returns {number[]} Deltas to apply.
@@ -7461,6 +7478,7 @@ test('the standalone layer’s host selects the frames that draw on that layer',
     'published-standalone-icon-picker-open',
     'published-standalone-action-menu-open',
     'published-standalone-modal-open',
+    'published-standalone-duration-field-open',
   ]) {
     assert.ok(selected.includes(id), `a change to overlayHost.js does not select ${id}`);
   }
@@ -7478,6 +7496,7 @@ test('every published component seam module, and the host, selects the specimens
     const selected = selectedIds([file], {});
     for (const id of [
       'manager-published-tier-track-specimen',
+      'manager-published-tier-track-bar-specimen',
       'manager-published-leaves-specimen',
       'manager-published-controls-specimen',
       'manager-published-buttons-specimen',
@@ -7511,149 +7530,12 @@ test('every published component seam module, and the host, selects the specimens
       'published-standalone-icon-picker-open',
       'published-standalone-action-menu-open',
       'published-standalone-modal-open',
+      'published-standalone-duration-field-open',
       'published-standalone-in-window',
     ]) {
       assert.ok(selected.includes(id), `a change to ${file} does not select ${id}`);
     }
   }
-});
-
-/** The published components a specimen other than the leaves one draws, each in a fixture of its own. */
-const SPECIMENED_ELSEWHERE = new Set([
-  'TierTrack',
-  'StatusToggle',
-  'Stepper',
-  'SearchField',
-  'Select',
-  'StageBars',
-  'Field',
-  'Well',
-  'Callout',
-  'IconButton',
-  'EditorTabs',
-  'RadioCardGroup',
-  'SegmentedControl',
-  'Pagination',
-  'IconPicker',
-  'ActionMenu',
-  'Modal',
-  'ToggleCard',
-  'SelectionCheckbox',
-  'Disclosure',
-  'Typeahead',
-  'Popover',
-  'TintSwatches',
-]);
-
-test('the leaves specimen mounts every published component but TierTrack, StatusToggle, Stepper, SearchField, Select, StageBars, Field, Well, Callout, IconButton, EditorTabs, RadioCardGroup, SegmentedControl, Pagination, IconPicker, ActionMenu, Modal, ToggleCard, SelectionCheckbox, Disclosure, Typeahead, Popover and TintSwatches and checks the containment of each mount, nested ones included', () => {
-  const { instance } = componentAstOf('tests/view-lab/fixtures/PublishedLeaves.svelte');
-  const mounts = instance.content.body
-    .flatMap((node) => node.declarations ?? [])
-    .find((declarator) => declarator.id.name === 'MOUNTS');
-  const nameOf = (mount) => mount.elements[0].value;
-  const outer = mounts.init.arguments[0].elements;
-  const hasType = (node, test) =>
-    node !== null &&
-    typeof node === 'object' &&
-    (test(node) || Object.values(node).some((child) => hasType(child, test)));
-  const { fragment } = componentAstOf('tests/view-lab/fixtures/PublishedLeaves.svelte');
-  assert.ok(
-    hasType(
-      fragment,
-      (node) => node.type === 'Attribute' && node.name === 'data-published' && node.value !== true
-    ),
-    'the fixture writes data-published on a section'
-  );
-  assert.ok(
-    hasType(
-      instance,
-      (node) =>
-        node.type === 'MemberExpression' &&
-        node.property?.name === 'nested' &&
-        node.object?.property?.name === 'dataset'
-    ),
-    'the fixture writes dataset.nested on each nested target'
-  );
-  const mounted = outer.map(nameOf);
-  const isFiltered = (mount) =>
-    mount.elements[1].properties.some(
-      ({ key, value }) => key.name === 'filtered' && value.value === true
-    );
-  const HOST_ROOTS = {
-    Rail: () => '.fab-rail',
-    InspectorCard: () => '.fabricate-card',
-    EmptyState: (mount) =>
-      isFiltered(mount) ? '.manager-empty.is-filtered' : '.manager-empty:not(.is-filtered)',
-  };
-  const nested = outer.flatMap((mount) =>
-    (mount.elements[2]?.elements ?? []).map((inner) => [
-      nameOf(mount),
-      nameOf(inner),
-      HOST_ROOTS[nameOf(mount)](mount),
-    ])
-  );
-  const meterMounts = [
-    ...outer,
-    ...outer.flatMap((mount) => mount.elements[2]?.elements ?? []),
-  ].filter((mount) => nameOf(mount) === 'Meter');
-  assert.equal(
-    meterMounts.filter((mount) =>
-      mount.elements[1].properties.some((property) => property.key.name === 'valueText')
-    ).length,
-    1,
-    'exactly one Meter mount carries valueText, so .fab-meter[aria-valuetext] names one element'
-  );
-  assert.deepEqual(
-    nested,
-    [
-      ['Rail', 'Meter', '.fab-rail'],
-      ['Rail', 'InfoStrip', '.fab-rail'],
-      ['InspectorCard', 'Kicker', '.fabricate-card'],
-      ['InspectorCard', 'StatBox', '.fabricate-card'],
-      ['EmptyState', 'Button', '.manager-empty:not(.is-filtered)'],
-      ['EmptyState', 'Button', '.manager-empty.is-filtered'],
-    ],
-    'the mounts the fixture makes inside a content slot, in fixture order, each with its host root'
-  );
-  const drawn = [...mounted, ...nested.map(([, name]) => name)];
-  assert.deepEqual(
-    [...new Set(drawn)].sort(byCodePoint),
-    PUBLISHED_COMPONENT_MANIFEST.map((entry) => entry.name)
-      .filter((name) => !SPECIMENED_ELSEWHERE.has(name))
-      .sort(byCodePoint),
-    'every published component but TierTrack and StatusToggle, which other specimens draw, and no other'
-  );
-  const { expectContained } = getCaseById('manager-published-leaves-specimen');
-  const [{ container: ground }] = expectContained;
-  const wrappedChip = `${ground} > section > div > .manager-chip:not(.is-list)`;
-  const truncatedChip = `${ground} > section > div > .manager-chip.is-truncated`;
-  assert.deepEqual(
-    expectContained.flatMap(({ target }) => /:nth-child\((\d+)\)/.exec(target)?.[1] ?? []),
-    Array.from({ length: mounted.length }, (_, index) => String(index + 1)),
-    'one containment check per section, in fixture order'
-  );
-  const hostRoot = ([host, , root]) =>
-    `${ground} > section[data-published="${host}"] > div > ${root}`;
-  assert.deepEqual(
-    expectContained.filter(({ target }) => !target.includes(':nth-child(')),
-    [
-      ...nested.map((pair) => ({
-        container: hostRoot(pair),
-        target: `${hostRoot(pair)} [data-nested="${pair[1]}"] > *`,
-      })),
-      { container: wrappedChip, target: `${wrappedChip} > span` },
-      { container: `${ground} > section:nth-child(${mounted.length})`, target: truncatedChip },
-      { container: '.window-content', target: ground },
-    ],
-    'then each nested root inside its host root, the wrapped label inside its chip, the truncated chip inside its own cell, and the ground inside the window'
-  );
-  assert.deepEqual(
-    expectContained
-      .slice(mounted.length, mounted.length + nested.length)
-      .map(({ target }) => target),
-    nested.map((pair) => `${hostRoot(pair)} [data-nested="${pair[1]}"] > *`),
-    'the nested entries directly follow the per-section ones'
-  );
 });
 
 /** Whether `node`, or anything under it, passes `test`. */
@@ -7843,7 +7725,9 @@ test('the dismissal specimens Tab onto a dismiss control, then press one whose c
     'one move of keyboard focus from the action'
   );
   assert.ok(
-    focus.expectSelector.endsWith('[data-notice-action] ~ [data-notice-dismiss]:focus-visible'),
+    focus.expectSelector.endsWith(
+      ':has(> [data-notice-action]) ~ [data-notice-dismiss]:focus-visible'
+    ),
     'the frame is taken with keyboard focus on the dismiss control after the action'
   );
   assert.deepEqual(
@@ -9537,8 +9421,8 @@ test('the capture workflow renders and publishes the one id list it computed', (
   // its own slice of it, and the merge is checked against the whole list before anything publishes.
   assert.match(
     workflow,
-    /view-lab-shards\.mjs plan "\$IDS" "\$RENDER"/,
-    'the shard plan must be cut from the one computed id list'
+    /view-lab-shards\.mjs plan "\$APPS" "\$RENDER"/,
+    'the shard plan must be cut from the part of that list the carry plan renders'
   );
   assert.match(workflow, /include: \$\{\{ fromJSON\(needs\.select\.outputs\.matrix\) }}/);
   assert.match(
@@ -10911,7 +10795,7 @@ test('the standalone specimen cases draw the entries that state a standalone roo
       (node) => node.type === 'VariableDeclarator' && node.id.name === 'COLUMNS'
     ).init
   ).elements.map((column) => frozen(column).elements.map((key) => key.value));
-  assert.equal(columns.flat().length, 26, 'the fixture lays twenty-six targets in its columns');
+  assert.equal(columns.flat().length, 31, 'the fixture lays thirty-one targets in its columns');
   for (const id of [
     'published-standalone',
     'published-standalone-light',

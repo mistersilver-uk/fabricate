@@ -100,6 +100,7 @@ function readSeams(systems, { spendStrategy = 'actorProperty', macros = {}, ...r
       CraftingEngine.prototype.findComponentItems.call(null, actor, component, system),
     craftingSystemManager: toolMatcherFor(systems),
     getCurrencyConfig: () => ({ spendStrategy, providerId: '', macros, units: POOLED_LADDER }),
+    isGm: true,
     ...rest,
   };
 }
@@ -374,16 +375,11 @@ describe('readPooledHoldings — the request itself', () => {
     const result = await read(party(), [
       cost('components', 'Iron Ingot', 1),
       cost('essence', 'fire', 1),
-      cost('tag', 'metal', 1),
     ]);
 
     assert.deepEqual(
       result.readings.map((reading) => reading.outcome),
-      [
-        COMPANION_OUTCOMES.invalidCostType,
-        COMPANION_OUTCOMES.costTypeUnsupported,
-        COMPANION_OUTCOMES.costTypeUnsupported,
-      ],
+      [COMPANION_OUTCOMES.invalidCostType, COMPANION_OUTCOMES.costTypeUnsupported],
       '"you mistyped" and "not yet" send an author to two different places'
     );
     assert.equal(result.readings[0].type, 'components', 'the caller’s own spelling is echoed back');
@@ -555,7 +551,8 @@ describe('readPooledHoldings — the deprecated name tier’s telemetry', () => 
     resetNameOnlyMatchTelemetry();
   });
 
-  const nameOnly = () => warnings.filter((line) => line.includes('name-only match'));
+  /** The console warnings that quote an owned item's display name back. */
+  const nameOnly = (itemName) => warnings.filter((line) => line.includes(`"${itemName}"`));
 
   it('emits nothing while resolving a cost’s NAME to a definition', async () => {
     // The cost names a component BY NAME and the actors hold it by SOURCE REFERENCE, so the only
@@ -568,7 +565,7 @@ describe('readPooledHoldings — the deprecated name tier’s telemetry', () => 
     const result = await read(party, [cost('component', 'Iron Ingot', 1)]);
 
     assert.equal(result.readings[0].available, 2, 'the read really did resolve and count');
-    assert.deepEqual(nameOnly(), [], 'resolving a cost name is not reliance on the name tier');
+    assert.deepEqual(nameOnly('Iron Ingot'), [], 'resolving a cost name is not the name tier');
   });
 
   it('still reports the ITEM-side fallback, which is what proves the probe can fire at all', async () => {
@@ -580,7 +577,7 @@ describe('readPooledHoldings — the deprecated name tier’s telemetry', () => 
     const result = await read(party, [cost('component', 'Ember Dust', 1)]);
 
     assert.equal(result.readings[0].available, 3);
-    assert.equal(nameOnly().length, 1, 'the item-side compare is a name-only match and says so');
+    assert.equal(nameOnly('Ember Dust').length, 1, 'the item-side name compare says so');
   });
 });
 

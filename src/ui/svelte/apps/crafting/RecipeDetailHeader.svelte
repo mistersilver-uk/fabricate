@@ -9,7 +9,8 @@
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftLabel` (the commit
   verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`, and
   `primaryIcon` / `primaryHook` (the primary's glyph and `data-*` hook when it is not the Craft
-  verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin).
+  verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin), and
+  `choiceReason` (the localized reason a chosen short band frame blocks the craft, or `''`).
   An iterative recipe holding a workpiece (`recipe.iterative.workpiece`) is mid-work, so the header
   states no status, scrim or blocker for it.
 -->
@@ -26,7 +27,7 @@
     BROWSE_BLOCKING_REASON_KEYS,
     CRAFTING_BROWSE_STATUS,
   } from '../../../presenters/craftingBrowseStatus.js';
-  import { TIME_UNITS, formatTimeRequirementCompact } from '../../util/recipeDuration.js';
+  import { TIME_UNITS, formatTimeRequirementCompact } from '../../util/localizedRecipeDuration.js';
 
   let {
     recipe = null,
@@ -37,6 +38,7 @@
     onCraft = null,
     primaryIcon = '',
     primaryHook = '',
+    choiceReason = '',
   } = $props();
 
   const name = $derived(String(recipe?.name ?? ''));
@@ -104,7 +106,7 @@
     refusal ? `${refusal} ${localize('FABRICATE.App.Crafting.Blocking.AuthorityRefused')}` : ''
   );
   const calloutReasons = $derived(
-    refusalLine ? [...blockingReasons, refusalLine] : blockingReasons
+    [...blockingReasons, working ? '' : choiceReason, refusalLine].filter(Boolean)
   );
   const primaryLabel = $derived(
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel

@@ -23,13 +23,17 @@ import { craftingDataChange, emitCraftingDataChanged } from './craftingDataChang
 import { applyDefinitionChange } from './CraftingDefinitionRepository.js';
 import {
   buildCurrencyAffordProbe,
+  buildCurrencySpendsAffordProbe,
   getCurrencyRequirementConfig,
   resolveCurrencyContext,
 } from './currencyAffordance.js';
+import { buildCurrencyBalanceProbe } from './currencyBalanceProbe.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
-import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
+import { assertGameMaster } from './manager/gmGate.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { RecipeActivationError } from './RecipeActivationError.js';
+import { missingIngredientEntry } from './recipeAllOfDisplay.js';
 import {
   buildEssencePool,
   buildEssenceStates,
@@ -149,6 +153,8 @@ function shoppingSeams(manager) {
     features: (recipe) => manager._getSystemFeatures(recipe),
     affordCurrency: (recipe, craftingActor) =>
       buildCurrencyAffordProbe(craftingActor, recipe, manager._currencySeams()),
+    affordSpendsTogether: (recipe, craftingActor) =>
+      buildCurrencySpendsAffordProbe(craftingActor, recipe, manager._currencySeams()),
     currencyIssue: (recipe) => manager._resolveCurrencyIssue(recipe),
     essenceOptionResolver: (recipe) => manager._buildEssenceOptionResolver(recipe),
     toolStates: (recipe, set, sourceActors, craftingActor, selection) =>
@@ -250,9 +256,7 @@ export class RecipeManager {
 
   /** Ensure only GMs can mutate recipe state. */
   _assertGM(action) {
-    if (!game.user?.isGM) {
-      throw new Error(`GM permissions required: ${action}`);
-    }
+    assertGameMaster(action);
   }
 
   /** Reject a recipe id that cannot serve as a durable-flag map key:
@@ -783,7 +787,7 @@ export class RecipeManager {
 
   /**
    * Evaluate whether a recipe can be crafted, returning one unified result that is the sole
-   * source of truth for both the craftability boolean and the display states (T-082).
+   * source of truth for both the craftability boolean and the display states.
    * `options.presentTools` is a canvas Tool station's virtual-present payload, satisfied only
    * when the recipe's system matches its `systemId`; `optionOverrides` threads the player's
    * per-group choice so display and consumption resolve the SAME option.
@@ -828,24 +832,19 @@ export class RecipeManager {
 
     const features = this._getSystemFeatures(recipe);
 
-    // Bind the currency affordability probe to the crafting actor so a currency alternative is
-    // selectable in the display exactly when the engine could spend it.
-    const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, this._currencySeams());
+    // The currency probes the engine binds, so the display offers what the craft could spend.
+    const coin = this._currencySeams();
+    const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, coin);
+    const affordSpendsTogether = buildCurrencySpendsAffordProbe(craftingActor, recipe, coin);
 
-    // Resolve the recipe's currency units once so a cost row renders a human label. Normalizing
-    // applies the abbreviation self-heal and works even when currency is disabled or invalid.
+    // The units once, so a cost row renders a label; normalizing works even when disabled.
     const currencyUnits = this._resolveNormalizedCurrencyUnits(recipe);
 
     // …and the reason the world's currency cannot be resolved, so a requirement refused for a
     // configuration reason can say so rather than reading as a shortfall.
     const currencyIssue = this._resolveCurrencyIssue(recipe);
 
-    // Bind the component-aware essence resolver so an essence GROUP option can draw down items
-    // carrying that essence.
-    const resolveItemEssencesForSet = this._buildEssenceOptionResolver(recipe, resolveComponent);
-
-    // Attempt to find a satisfiable ingredient set, capturing both it and the first-set result
-    // for the fallback display path.
+    // The satisfiable set, and the first set's result for the fallback display path.
     let satisfiableSet = null;
     let satisfiableSetSelection = null;
     let satisfiableToolStates = null;
@@ -853,36 +852,24 @@ export class RecipeManager {
     let ingredientSatisfiableSelection = null;
     let ingredientSatisfiableToolStates = null;
 
-    // Also keep the first-set selection for the "unsatisfied" display fallback.
     let firstSetSelection = null;
     const firstSet = recipe.ingredientSets[0];
 
-    for (const ingredientSet of recipe.ingredientSets) {
-      const selection =
-        typeof ingredientSet.resolveIngredientSelection === 'function'
-          ? ingredientSet.resolveIngredientSelection(
-              availableItems,
-              (ingredient, item) =>
-                this.ingredientMatchesItem(recipe, ingredient, item, resolveComponent),
-              {
-                affordCurrency,
-                optionOverrides,
-                essenceAllocation,
-                resolveItemEssences: resolveItemEssencesForSet,
-              }
-            )
-          : {
-              success: true,
-              missingGroups: [],
-              selectedIngredients: [],
-              plan: [],
-              currencySpends: [],
-            };
+    const matchesItem = (_recipe, ingredient, item) =>
+      this.ingredientMatchesItem(recipe, ingredient, item, resolveComponent);
+    // The component-aware essence resolver lets an essence GROUP option draw down carriers.
+    const resolveSet = this._setResolver(recipe, availableItems, {
+      matchesItem,
+      affordCurrency,
+      affordSpendsTogether,
+      essenceAllocation,
+      resolveItemEssences: this._buildEssenceOptionResolver(recipe, resolveComponent),
+    });
 
-      // Track the first set's selection for the unsatisfied fallback display.
-      if (firstSetSelection === null) {
-        firstSetSelection = selection;
-      }
+    for (const ingredientSet of recipe.ingredientSets) {
+      const selection = resolveSet(ingredientSet, optionOverrides);
+
+      firstSetSelection ??= selection;
 
       let essencesMet = true;
       if (features.enableEssences && Object.keys(ingredientSet.essences || {}).length > 0) {
@@ -922,8 +909,7 @@ export class RecipeManager {
       }
     }
 
-    // Build tool states from the satisfiable set, or the first set as fallback, reusing the
-    // gathering tool matcher so the presence check agrees with attempt validation.
+    // Tool states from the satisfiable set, else the first, through the gathering tool matcher.
     const displaySet = satisfiableSet || ingredientSatisfiableSet || firstSet;
     const displaySelection =
       satisfiableSetSelection || ingredientSatisfiableSelection || firstSetSelection;
@@ -960,8 +946,7 @@ export class RecipeManager {
       displaySelection,
       availableItems,
       optionOverrides,
-      affordCurrency,
-      currencyUnits
+      { affordCurrency, currencyUnits, craftingActor, matchesItem, resolveSet }
     );
     // Tag each ingredient state with whether its group has a choice + how many
     // alternatives, so the tile can show a discoverability badge next to it.
@@ -989,13 +974,8 @@ export class RecipeManager {
     // Build the missing object (for backward compatibility with canCraft() callers).
     const missingIngredients = [];
     for (const groupMissing of displaySelection?.missingGroups || []) {
-      const ingredient = groupMissing?.ingredient || groupMissing?.group?.options?.[0] || null;
-      if (!ingredient) continue;
-      missingIngredients.push({
-        ingredient,
-        have: Number(groupMissing.have || 0),
-        need: Number(groupMissing.need || ingredient.quantity || 1),
-      });
+      const entry = missingIngredientEntry(groupMissing);
+      if (entry) missingIngredients.push(entry);
     }
     const missingEssences = essenceStates
       .filter((s) => !s.satisfied)
@@ -1095,6 +1075,7 @@ export class RecipeManager {
           : this._resolveToolItemActor(entry?.item, sourceActors);
       const gate = this._evaluateToolPrerequisiteGate(tool, actor, prerequisiteDefinitions);
       const state = {
+        toolId: tool?.id ?? null,
         name:
           toolDisplayName ||
           (componentId ? this.resolveComponentName(recipe, componentId) : String(tool?.id || '')),
@@ -1198,25 +1179,34 @@ export class RecipeManager {
     return typeof reason === 'string' ? reason : '';
   }
 
-  _buildIngredientChoices(
-    recipe,
-    ingredientSet,
-    selection,
-    availableItems,
-    optionOverrides,
-    affordCurrency,
-    currencyUnits = []
-  ) {
-    return buildIngredientChoices(
-      recipe,
-      displaySeams(this),
-      ingredientSet,
-      selection,
-      availableItems,
-      optionOverrides,
-      affordCurrency,
-      currencyUnits
-    );
+  /** The display choices; `context.resolveSet` probes the set under other band overrides. */
+  _buildIngredientChoices(recipe, set, selection, items, overrides, context) {
+    const { craftingActor = null, resolveSet, ...rest } = context;
+    const coin = this._currencySeams();
+    return buildIngredientChoices(recipe, displaySeams(this), set, selection, items, overrides, {
+      ...rest,
+      currencyBalance: buildCurrencyBalanceProbe(craftingActor, recipe, coin),
+      affordsTogether: buildCurrencySpendsAffordProbe(craftingActor, recipe, coin),
+      probe: (groupId, override) => resolveSet(set, { ...overrides, [groupId]: override }),
+    });
+  }
+
+  /** `(ingredientSet, overrides) => selection` over `availableItems`; a set with no resolver is met. */
+  _setResolver(recipe, availableItems, { matchesItem, ...options }) {
+    const matcher = (ingredient, item) => matchesItem(recipe, ingredient, item);
+    return (ingredientSet, optionOverrides) =>
+      typeof ingredientSet.resolveIngredientSelection === 'function'
+        ? ingredientSet.resolveIngredientSelection(availableItems, matcher, {
+            ...options,
+            optionOverrides,
+          })
+        : {
+            success: true,
+            missingGroups: [],
+            selectedIngredients: [],
+            plan: [],
+            currencySpends: [],
+          };
   }
 
   _resolveIngredientVisual(recipe, ingredient, availableItems = [], consumedItem = null) {
@@ -1294,13 +1284,8 @@ export class RecipeManager {
 
     if (!selection.success) {
       for (const groupMissing of selection.missingGroups || []) {
-        const ingredient = groupMissing?.ingredient || groupMissing?.group?.options?.[0] || null;
-        if (!ingredient) continue;
-        missing.ingredients.push({
-          ingredient,
-          have: Number(groupMissing.have || 0),
-          need: Number(groupMissing.need || ingredient.quantity || 1),
-        });
+        const entry = missingIngredientEntry(groupMissing);
+        if (entry) missing.ingredients.push(entry);
       }
     }
 
@@ -1742,9 +1727,8 @@ export class RecipeManager {
     return validateTagPlaceholders(recipe, validationSeams(this));
   }
 
-  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate
-   * (`data-models/spec.md` § Valid Id Basis). What replaces an omitted corpus-derived sweep is a
-   * SUBJECT-TARGETED prune of exactly the ids this mutation removed. */
+  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate (`data-models`
+   * § Valid Id Basis); an omitted sweep's replacement prunes exactly the ids this mutation removed. */
   async _cleanupFlagsAfterRecipeMutation({ removedRecipeIds = [] } = {}) {
     const runManager = game.fabricate?.getCraftingRunManager?.();
     const visibilityService = game.fabricate?.getRecipeVisibilityService?.();
@@ -1760,14 +1744,14 @@ export class RecipeManager {
     const passes = [];
     if (runManager) {
       passes.push({
-        label: 'orphaned crafting runs',
+        ...MUTATION_CLEANUP_PASSES.craftingRuns,
         sweep: () => runManager.cleanupInvalidRuns(validRecipes, validSystems),
         targeted: removed.length > 0 ? () => runManager.removeRunsForRecipes?.(removed) : null,
       });
     }
     if (visibilityService) {
       passes.push({
-        label: 'orphaned learned recipes',
+        ...MUTATION_CLEANUP_PASSES.learnedRecipes,
         sweep: () => visibilityService.cleanupLearnedRecipes(validRecipes),
         targeted:
           removed.length > 0 ? () => visibilityService.forgetDeletedRecipes?.(removed) : null,

@@ -75,7 +75,7 @@ It has both a single-recipe and a SET form, and the two perform the same cascade
 
 1. Remove recipe from persisted recipes.
 2. Remove run records referencing the recipe.
-3. Remove learned flags for that recipe from the actors the deleting client may write.
+3. Remove learned flags for that recipe from the actors the deleting client may write, and with them the recipe's discovered results (`data-models/spec.md` § Discovered Results Flag), which go through a forced deletion of `discoveredResults.<recipeId>`.
 4. Remove recipe-specific UI preference data.
 5. Remove the deleted recipe's id from every recipe item definition whose `recipeIds[]` contained it, so no membership entry points at a recipe that no longer exists.
    The basis is explicit rather than inferred: on a system whose `membershipResolvesByRecipeIds` marker is unset, membership resolves through the recipe's own legacy scalar and therefore dies with the recipe, so no definition is rewritten and none is left dangling.
@@ -298,6 +298,7 @@ For systems in `alchemy` mode:
 ### Learned Recipes Clean-up
 
 - Remove learned entries for missing recipe IDs, from the actors the running client may write.
+- Remove the discovered results of those recipe IDs in the same pass, through forced deletions and never through the `discoveryProgress` reader, whose marker field they share.
 - Keep valid learned entries even if the visibility mode changes.
 - During a Delete Crafting System operation this clean-up runs as one bulk pass across those actors, not once per deleted recipe; this batches how the clean-up executes without changing its scope.
 
@@ -1174,6 +1175,31 @@ The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the ro
    The GM notice (`src/systems/scopedIdentityReconcileNotice.js`) is silent when all seven are empty, informational when only `created`, `adopted` or `orphanedSystemMemberships` is non-empty, and a permanent warning otherwise, with counts in the toast and names in the console detail.
    A link to a deleted system needs no GM action, so it never raises the warning.
 6. **Lossless downgrade.** `downgradeLosesData: false`, because `1.35.0` reads the added entities and memberships under unchanged rules.
+
+### Component Row Reconciliation (`1.37.0`, `downgradeTo: '1.36.0'`, pure, non-mutating, idempotent)
+
+A world component could hold a membership record in a system that holds no in-system row for it, for two reasons: a join before the in-system seed wrote the membership alone, and a removal that tore between its two writes (`data-models/spec.md` `## Scoped Entity Definitions`, component removal) left the inert half.
+The stored data cannot tell the two apart, so the pass seeds both, and a removal torn before the upgrade is undone by it; the GM removes the component again.
+A removal torn after the upgrade stays inert.
+The read union iterates the in-system rows, so such a component answered `componentNotFound` to the companion reads and the take while the world catalogue listed it as a member.
+The pass (`src/migration/seedMissingComponentRows.js`) seeds each missing row.
+
+1. **THE JOIN'S OWN SEED.** For each membership record whose entity is in `componentScope.entities` and whose system exists and holds no row with that id, the pass appends the row the join writes (`worldComponentAdoptionSeed` in `src/systems/componentScope.js`): the entity's id, name, image, description and its three source-link fields.
+   Rows are appended in stored membership order after the system's existing rows.
+2. **IT SEEDS, AND NOTHING ELSE.** A row the system already holds is never rewritten, and no membership, entity or row is deleted.
+   A membership naming no current system or no world entity is left as it is.
+3. **A SOURCE ANOTHER ROW CLAIMS IS DECLINED.** A seed whose source references a row of the same system already claims is not written, because the manager's per-system source uniqueness would refuse that system's next save; the membership stays, and the world catalogue does not count it (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 12).
+4. **AN UNCHANGED ROSTER IS RETURNED BY REFERENCE**, so a rerun or a world with nothing to seed writes no setting.
+   The pass runs once, on the active GM, as every startup migration does; it reports nothing: a seed declined under item 3 is reported to no one, and the GM meets it as an add the join refuses.
+   It is not mirrored on import: an imported row-less record stays inert, uncounted, and is healed by adding the component.
+5. **Lossless downgrade.** `downgradeLosesData: false`, because `1.36.0` reads the added rows as ordinary in-system rows.
+
+#### Scenario: a component joined before the in-system seed
+
+- **WHEN** a world at `1.36.0` holds a component membership in a system that has no row for it, beside healthy memberships
+- **THEN** the active GM's startup pass appends that system's row from the world entity and leaves every other row untouched
+- **AND** `readPooledHoldings` resolves the component by name in that system
+- **AND** a second pass writes no setting, and a client that is not the active GM runs no pass
 
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 

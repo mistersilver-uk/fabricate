@@ -4,6 +4,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
+import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
 // A converted control is a shared `<Select>`.
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
@@ -31,11 +32,11 @@ const SCOPED_RAW_MODULES = [
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
   'src/ui/svelte/stores/worldScopeProjection.js',
-  // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own
-  // static closure reaches the vocabulary core and the shipped counter. The harness validates
-  // this closure and names the miss, unlike the hand-rolled trees elsewhere.
+  // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its static
+  // closure reaches the vocabulary core, the shipped counter and its leaf; the harness names a miss.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',
@@ -151,7 +152,7 @@ function scopeOf(entityType, { count = 3, systems = ROSTER, membership = null } 
     entityType,
     corpus: { entities, defaults: [], membership: records },
     seeded: { entities: true, defaults: true, membership: true },
-    systems,
+    systems: systems.map((system) => ({ ...system, components: entities })),
   });
 }
 
@@ -469,7 +470,8 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     }
   });
 
-  it('points at the inspector rather than restating what the panel there offers', async () => {
+  it('points at the inspector rather than restating what the panel there offers', async (t) => {
+    t.after(installKeyedI18n());
     // The band and the bulk panel both state the count.
     const root = await catalogueHarness.mount(
       catalogueProps('component', { bulk: markerSnippet('data-lane-bulk-body') })
@@ -477,10 +479,8 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     root.querySelector('[data-scoped-list-select="component-0"]').click();
     await catalogueHarness.setProps({});
     const band = root.querySelector('[data-scoped-list-selection-toolbar]');
-    assert.ok(Boolean(band), 'no band, so there is nothing to carry the sentence');
-    assert.match(
-      band.textContent,
-      /Bulk actions are in the inspector/,
+    assert.ok(
+      mentions(band?.textContent, 'FABRICATE.Admin.Manager.Scoped.List.SelectionInspectorHint'),
       'the band states a count and two actions and never says where the bulk verbs live'
     );
 
@@ -490,7 +490,7 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     const bareBand = noBulk.querySelector('[data-scoped-list-selection-toolbar]');
     assert.ok(Boolean(bareBand), 'the band is gated on the bulk snippet rather than on a count');
     assert.ok(
-      !/Bulk actions are in the inspector/.test(bareBand.textContent),
+      !mentions(bareBand.textContent, 'FABRICATE.Admin.Manager.Scoped.List.SelectionInspectorHint'),
       'a catalogue with no bulk panel still points a GM at one'
     );
   });
@@ -1128,7 +1128,7 @@ describe('the catalogue offers no copy-from it cannot complete', () => {
           { entityId: 'component-0', systemId: 'sys-b' },
         ],
       },
-      systems: ROSTER,
+      systems: ROSTER.map((system) => ({ ...system, components: [entityOf('component', 0)] })),
       seeded: { entities: true, defaults: true, membership: true },
     });
     const root = await catalogueHarness.mount({

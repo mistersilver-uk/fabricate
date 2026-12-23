@@ -3,7 +3,9 @@
  * sheet. The control keeps its `--fab-text` ink and `--fab-border` edge, so its ink clears 4.5:1
  * and its keyboard ring 3:1 on the four grounds the Field group names in all seven themes, and
  * its edge falls short of 3:1 on each, so the dash and the fill are no contrast-bearing signal:
- * the `readonly` state the control announces carries it.
+ * the `readonly` state the control announces carries it. A glyph a caller draws in the field, as a
+ * lock beside the value, takes the quiet `--fab-text-subtle` ink, which clears the 3:1 a glyph needs
+ * on those grounds.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -57,5 +59,16 @@ for (const ground of GROUNDS) {
 test('the edge falls short of 3:1 on each of those grounds in every theme, so it is not the only signal', () => {
   for (const ground of GROUNDS) {
     assert.equal(shortfalls(themes, '--fab-border', [ground], 3).length, 7, ground);
+  }
+});
+
+const GLYPH = '.fabricate-field.fabricate-field.is-readonly i';
+
+test('a glyph in the read-only field draws in the quiet ink, clearing 3:1 on each ground', () => {
+  const ink = declaredToken(rules, GLYPH, 'color', SHEET);
+  assert.equal(ink, '--fab-text-subtle');
+  assert.deepEqual([...propertiesOf(ruleFor(GLYPH)[0]).keys()], ['color']);
+  for (const ground of GROUNDS) {
+    assert.deepEqual(shortfalls(themes, ink, [ground], 3), [], ground);
   }
 });

@@ -1,4 +1,6 @@
 /** Read-only presentation of the builder's entitled evidence, with no catalogue or runtime reads. */
+import { isAllOfOption } from '../../../../utils/ingredientOptionLeaves.js';
+import { ALL_OF_GLYPH, allOfName } from '../../../presenters/allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from '../../../presenters/resultKindGlyphs.js';
 import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../util/toolAlternativeChip.js';
 
@@ -295,7 +297,8 @@ function gatheringSummary(run, localize) {
   }
   const mode = run?.gatheringYield?.mode;
   if (run?.runType === 'gathering') {
-    if (mode === 'straight') return { kind: 'none', value: localize(`${prefix}NoRoll`) };
+    if (['simple', 'straight'].includes(mode))
+      return { kind: 'none', value: localize(`${prefix}NoRoll`) };
     if (['routed', 'progressive'].includes(mode))
       return {
         kind: 'check',
@@ -438,5 +441,51 @@ export function presentHistory(run, localize) {
     closed: localize(`${prefix}${closedKey(run, stages, [...results, ...rewards])}`, {
       count: stages.length,
     }),
+  };
+}
+
+/** A recorded option's name; an All-of Alternative's parts are joined through the shared label. */
+export function historicalOptionName(option, index) {
+  if (isAllOfOption(option)) {
+    return allOfName(option.allOf.map((part, partIndex) => historicalOptionName(part, partIndex)));
+  }
+  return String(option?.name ?? option?.match?.value ?? option?.componentId ?? `#${index + 1}`);
+}
+
+/** A recorded option as the Journal reads it; an All-of Alternative carries the shared glyph and
+ * needs its part count, and has no quantity of its own. */
+function historicalOption(option, index, group) {
+  const allOf = isAllOfOption(option);
+  return {
+    index,
+    id: option?.id ?? null,
+    kind: allOf ? 'allOf' : (option?.match?.type ?? 'component'),
+    name: historicalOptionName(option, index),
+    img: option?.img ?? null,
+    icon: allOf ? ALL_OF_GLYPH : (option?.icon ?? null),
+    colorToken: option?.colorToken ?? null,
+    need: allOf
+      ? option.allOf.length
+      : Math.max(1, Number(option?.quantity ?? group?.quantity) || 1),
+    available: true,
+    candidates: [],
+  };
+}
+
+/** A recorded requirement group with its overridden option, or its first; an All-of choice has no
+ * held-item pick. */
+export function historicalRequirement(group, groupIndex, { overrides, localize }) {
+  const options = Array.isArray(group?.options) ? group.options : [];
+  const override = overrides?.[group?.id];
+  const selectedOptionIndex = Number(override?.optionIndex ?? 0);
+  const option = options[selectedOptionIndex] ?? options[0] ?? null;
+  return {
+    groupId: String(group?.id ?? `requirement-${groupIndex}`),
+    name: String(
+      group?.name ?? localize('FABRICATE.App.Journal.Stage.Requirement', { n: groupIndex + 1 })
+    ),
+    selectedOptionIndex,
+    selectedItemId: isAllOfOption(option) ? null : (override?.heldItemId ?? null),
+    option: option ? historicalOption(option, selectedOptionIndex, group) : null,
   };
 }

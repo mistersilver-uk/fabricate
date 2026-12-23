@@ -78,6 +78,7 @@ A rolled group rolls its `selectionFormula` once for each alternative it draws, 
 Without repeats each later roll reads only the alternatives not yet awarded; with repeats N is exact.
 A group whose chooser is the player awards nothing when the stage resolves: it persists a pending award choice that the player settles once, and the unversioned award paths refuse a recipe carrying one before anything is consumed.
 `progressive` carries no choice group, because it awards every ordered entry its roll affords (`data-models/spec.md` § Result, requirement 14).
+An All-of Alternative is one alternative under every chooser and award strategy, and awarding it awards every one of its rows; it is offered only in `simple`, `routedByIngredients` and `routedByCheck` recipes.
 
 ### Scenario: A failure-role set awards its group
 
@@ -101,6 +102,24 @@ A group whose chooser is the player awards nothing when the stage resolves: it p
 - **WHEN** a versioned stage awards a group whose chooser is the player and whose N is at least one
 - **THEN** the stage completes holding a pending award choice and awards nothing from the group until it is settled
 - **AND** an unversioned craft carrying such a group is refused before it consumes anything
+
+### Scenario: An All-of Alternative counts as one alternative
+
+- **WHEN** a group offers an All-of Alternative of two rows beside one other alternative under any one of, up to N or a rolled chooser
+- **THEN** the All-of Alternative is one pick, one rung of the ladder and one draw
+- **AND** the most a player may pick under up to 2 is two alternatives, whatever the All-of Alternative holds
+
+### Scenario: Awarding an All-of Alternative awards every row
+
+- **WHEN** a draw or a pick lands on an All-of Alternative
+- **THEN** every row is awarded once, each through its own kind and with its own rolled amount
+- **AND** with repeats a second draw landing on it awards every row again
+
+### Scenario: A pending All-of Alternative is claimable only when every row is
+
+- **WHEN** a pending choice offers an All-of Alternative one of whose rows cannot be claimed now
+- **THEN** the All-of Alternative cannot be picked, for the reason that row gives
+- **AND** it does not hold the next stage on its own
 
 ## Check Source
 
@@ -1230,7 +1249,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Workpiece Statuses and Every-session Effects
 
-- Phase 4 applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
+- The status step applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
   A locked counter never affects a status effect, and an Action Adjustment never applies to a Status Duration.
 - An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer, a half rounding up; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
   An inactive status starts with one stack.
@@ -1238,13 +1257,13 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A remove deletes an active status, clearing every stack, and does nothing to an inactive one.
 - Each apply, a re-apply at the stack cap included, and each remove or end appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
   The state's `statuses` keep their first-application order, and a re-apply keeps its position.
-- Phase 7 runs only on a Crafting Session that did not end the step.
+- The Every-session step runs only on a Crafting Session that did not end the step.
   It takes one snapshot of the post-effect, post-clamp draft as it begins, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active, and every entry reads that snapshot, never a value an earlier entry wrote.
   Each entry in authored order is skipped, drawing nothing, when the step locks its counter or the recipe does not track it; otherwise its `when` rules are judged, its amount is evaluated under the `everySession` profile, and it is applied, `add` and `subtract` accumulating and `set` replacing.
   Each entry that runs appends `{ everySessionId, counterId, delta, rolled }`, with `rolled` the dice total or `null`, even when its delta is 0.
   An amount that fails at evaluation refuses the attempt as an effect's does, naming the Every-session Effect, with nothing spent.
-- Phase 8 reclamps and judges the end again after the Every-session Effects.
-- Phase 9 counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
+- After the Every-session Effects, the attempt reclamps and judges the end again.
+- The countdown step counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
   A free action counts nothing down.
 - Routing reads the statuses the end was judged on, before the countdown.
 - A later step starts with the statuses the previous step ended with, as its counters carry, and a first step starts with none.

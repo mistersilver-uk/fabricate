@@ -140,6 +140,10 @@ You may tick fewer, and unticking one frees a slot for another.
 
 {% include screenshot.html case="player-journal-award-choice" caption="A run waiting on a reward the player has not yet chosen." %}
 
+An **All of** alternative is one tile that lists its rewards by name and shows a count such as "2 rewards".
+Ticking it claims every reward in it, and it counts as one pick against the ceiling.
+It is claimable only when every reward in it is, and an unclaimable one names the reward that blocks it.
+
 An alternative you cannot claim is a disabled tile with the reason beside it, such as "You already know Bend Horseshoe."
 When nothing in the group can be claimed, the only action left is **Close without a reward**, which awards nothing and moves the run to Finished.
 A later stage cannot begin until the choice is settled.
@@ -151,7 +155,8 @@ A player who is not entitled to see the run's details is told "Your GM can choos
 
 ## Read a finished run
 
-A finished row shows **Succeeded**, **Failed** or **Cancelled**, or **Outcome unknown** when the outcome was not recorded.
+A finished row shows **Made**, **Failed** or **Cancelled**, or **Outcome unknown** when the outcome was not recorded.
+The detail of a run marked **Made** reads **Succeeded**.
 Sort Finished by **Newest** or **Oldest**.
 Its detail is a read-only account that keeps what the run required, what was actually spent, its recorded checks and what was actually received apart.
 After a run, history reports awards as **Crafted**, **Brought back** or **Recovered**, according to the activity.
@@ -214,6 +219,8 @@ When a step ends in success with a later step to go, **Start step N** takes that
 While the step waits to start, the Journal lists what it takes beside the button.
 Each requirement shows what the character holds, with any shortfall marked, and the tools the step needs are listed too.
 Where a requirement can be met by more than one item, you choose here which stock it takes, and **Start step N** uses your choice.
+A requirement with item, currency or **All of** options shows as a **Choose one** band, and an unstarted stage lets you choose a frame in it.
+A coin part counts as met when you can afford it, and a choice whose option was removed stays chosen, reads "No longer available" and needs replacing.
 When the system has **Chat output** on, every step that ends posts a card to chat.
 The card of a step that does not end the workpiece lists the inputs that step took and the tools it used.
 The card that ends the workpiece lists every input the workpiece took across all its steps, added up by item, and every tool any step used, once.

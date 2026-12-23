@@ -38,10 +38,17 @@ function iconItems(current) {
     ariaLabel: id === 'ext:board' ? 'Open the board' : undefined,
     tooltip: id === 'journal' ? 'Runs in flight' : undefined,
     tooltipId: `probe-tooltip-${id}`,
-    markers:
-      id === 'journal' ? [{ kind: 'count', value: 3, hooks: { 'data-probe-count': id } }] : [],
+    markers: probeMarkers(id),
     current: id === current,
   }));
+}
+
+/** The journal's bare count, and a provider tab's named badge that describes its tab. */
+function probeMarkers(id) {
+  if (id === 'journal') return [{ kind: 'count', value: 3, hooks: { 'data-probe-count': id } }];
+  if (id !== 'ext:board') return [];
+  const badge = { name: '2 need you', domId: 'probe-badge-ext:board' };
+  return [{ kind: 'count', value: 2, ...badge, hooks: { 'data-probe-badge': id } }];
 }
 
 /** Mounts the icon variant whose `onSelect` moves `current`, as the player host does. */
@@ -68,7 +75,7 @@ function press(root, id, key) {
   return event;
 }
 
-const lockedReason = 'This section stays open while you are on one of its pages.';
+const lockedReason = 'Locked open by the probe.';
 
 /** One model row, as `managerNavItems.js` builds it. */
 const leaf = (id, label, fields = {}) => ({
@@ -109,7 +116,7 @@ function sections() {
           expanded: true,
           locked: true,
           toggle: { label: 'Collapse crafting menu' },
-          submenuLabel: 'Crafting sections',
+          submenuLabel: 'Probe sub-list',
           parent: leaf('crafting', 'Crafting', {
             current: 'page',
             markers: [{ kind: 'count', value: 4 }],
@@ -118,7 +125,7 @@ function sections() {
         }),
         leaf('validation', 'Validation', {
           active: false,
-          markers: [{ kind: 'count', value: 9, label: 'Open validation issues' }],
+          markers: [{ kind: 'count', value: 9, label: 'Probe issues' }],
         }),
         leaf('graph', 'Graph', {
           disabled: true,
@@ -224,6 +231,18 @@ describe('NavSidebar, icon variant', () => {
     assert.ok(pip.parentElement.classList.contains('fabricate-app-nav-well'), 'on the well');
   });
 
+  it('draws a named marker as a role=img badge the tab points aria-describedby at', async () => {
+    const { root } = await mountIcon();
+    const badge = tab(root, 'ext:board').querySelector('[data-probe-badge]');
+    assert.ok(badge.classList.contains('fabricate-app-nav-count'), 'the same rail count pip');
+    assert.equal(badge.getAttribute('role'), 'img');
+    assert.equal(badge.getAttribute('aria-label'), '2 need you');
+    assert.equal(badge.id, 'probe-badge-ext:board');
+    assert.equal(tab(root, 'ext:board').getAttribute('aria-describedby'), 'probe-badge-ext:board');
+    const pip = tab(root, 'journal').querySelector('[data-probe-count]');
+    assert.ok(!pip.hasAttribute('role') && !pip.hasAttribute('id'), 'a bare count stays bare');
+  });
+
   it('moves selection and focus with Up, Down, Home and End, wrapping at both ends', async () => {
     const { root, selected } = await mountIcon('crafting');
     const settle = async () => {
@@ -272,14 +291,14 @@ describe('NavSidebar, labelled variant', () => {
   after(() => labelledHarness.teardown());
   afterEach(() => labelledHarness.remount());
 
-  const mountLabelled = () => labelledHarness.mount({ sections: sections() });
+  const mountLabelled = () => labelledHarness.mount({ label: 'Probe nav', sections: sections() });
 
   it('is one named nav holding every section, its rows marked current by aria-current', async () => {
     const root = await mountLabelled();
     const navs = root.querySelectorAll('nav');
     assert.equal(navs.length, 1, 'the sections share one nav');
     assert.deepEqual([...navs[0].classList], ['fabricate-nav', 'manager-nav']);
-    assert.equal(navs[0].getAttribute('aria-label'), 'Manager sections');
+    assert.equal(navs[0].getAttribute('aria-label'), 'Probe nav');
     const current = [...root.querySelectorAll('[aria-current]')].map((node) => [
       node.id,
       node.getAttribute('aria-current'),
@@ -294,7 +313,7 @@ describe('NavSidebar, labelled variant', () => {
         list.getAttribute('role'),
         list.getAttribute('aria-label'),
       ]),
-      [['group', 'Crafting sections']],
+      [['group', 'Probe sub-list']],
       'an open sub-list is a group, which is what lets its name be announced'
     );
   });
@@ -306,12 +325,12 @@ describe('NavSidebar, labelled variant', () => {
       counts.map((count) => [count.textContent, count.hasAttribute('aria-label')]),
       [
         ['4', false],
-        ['9 Open validation issues', false],
+        ['9 Probe issues', false],
       ],
       'an unnamed count adds nothing'
     );
     const named = counts[1].querySelector('.visually-hidden');
-    assert.equal(named?.textContent, ' Open validation issues', 'the unit is read, not drawn');
+    assert.equal(named?.textContent, ' Probe issues', 'the unit is read, not drawn');
   });
 
   it('declares every row and chevron focused, so Foundry keybindings stay quiet', async () => {
@@ -563,7 +582,7 @@ function boxSection() {
         expanded: id !== 'shut',
         locked: false,
         toggle: { label: 'Toggle crafting' },
-        submenuLabel: 'Crafting sections',
+        submenuLabel: 'Probe sub-list',
         hooks: { 'data-probe-group': id },
         parent: leaf(id, 'Crafting', {
           markers: [{ kind: 'count', value: 4, label: 'Recipes in this system' }],

@@ -7,6 +7,7 @@ import {
   withSpentAdditionalDice,
 } from './journalPreparedCheck.js';
 import { cardOffer, executedCheckFor, withEntitledFacts } from './journalRollFacts.js';
+import { installEngineAuthority } from './journalRunAdapterGuard.js';
 import {
   CHECKED_ACTIONS,
   commandAuthorizer,
@@ -83,7 +84,7 @@ export function createManagerMutation(consumeGrant) {
     });
     if (!trusted) return failure('execution-grant-invalid');
     const outcome = await applyGuardedRunMutation(mutate);
-    if (outcome.refused) return failure('lifecycle-refused', { message: outcome.refused.message });
+    if (outcome.refused) return failure('lifecycle-refused', outcome.refused);
     return outcome.run ? { success: true, run: outcome.run } : failure('run-not-found');
   };
 }
@@ -103,14 +104,6 @@ export function executeCommandUnavailable(started) {
     authorityUnavailable: true,
     reason: 'execute-command-unavailable',
   };
-}
-
-function installEngineAuthority(engine, authority) {
-  if (typeof engine?.installVersionedRunAuthority !== 'function') {
-    throw new TypeError('The versioned run engine authority adapter is unavailable');
-  }
-  engine.installVersionedRunAuthority(authority);
-  return engine;
 }
 
 /**

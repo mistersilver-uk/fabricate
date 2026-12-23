@@ -24,6 +24,6 @@ Every crafting system shares them, and you can open each one with no crafting sy
 | [Parties]({% link world/parties.md %}) | Groups of characters, each with members, a travel actor and an optional current-realm override. |
 | [Realms & travel]({% link world/travel/index.md %}) | The realm library, and the links from Foundry Scene Regions to realms. |
 | [Rules & Resources]({% link world/rules/index.md %}) | The currency, character prerequisites and modifiers that every crafting system shares. |
-| [Downtime]({% link world/downtime.md %}) | The downtime preview, provided by Fabricate Premium. |
+| [Downtime]({% link world/downtime.md %}) | Contracts, boards, factions and downtime tracking with Fabricate Premium, and a preview without it. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->

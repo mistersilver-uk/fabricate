@@ -250,7 +250,7 @@ The per-crafting-system realm PARTICIPATION record, and since #1282 it carries `
 
 #### Current Realm Resolution
 
-The per-party, per-system model that answers "where is the party right now?".
+The per-party model that answers "where is the party right now?", independent of any crafting system.
 
 [Notes](docs/domain/records.md#current-realm-resolution)
 
@@ -390,6 +390,64 @@ The `1.34.0` lifecycle that takes the world from one world essence per SYSTEM'S 
 
 [Notes](docs/domain/records.md#equivalent-world-essence-merge--survivor--retired-id--tombstone--merge-refusal--declined--orphaned--merge-map)
 
+#### Publication
+
+A Foundry module built in the browser from selected crafting systems, shipping them and their Item documents to worlds of the same game system.
+Unrelated to a **Published UI Component**.
+
+[Notes](docs/domain/records.md#publication)
+
+#### Publication Manifest
+
+The module's `publication.json`, holding every shipped system's export payload and every pack's documents, and distinct from Foundry's `module.json`.
+
+[Notes](docs/domain/records.md#publication-manifest)
+
+#### Export Version
+
+The MAJOR.MINOR.PATCH version a publisher gives one system's published content, which gates an installing world's update.
+Distinct from `schemaVersion`, `fabricateVersion`, the manifest's `formatVersion` and the module's `version`.
+
+[Notes](docs/domain/records.md#export-version)
+
+#### Publication Record
+
+The world setting listing the modules this world published, which makes it their authoring world.
+
+[Notes](docs/domain/records.md#publication-record)
+
+#### Installation Record
+
+The world setting recording, per publication module, what this world installed from it.
+Its per-system `pending`, `installed` or `failed` is distinct from an **Installation Status**.
+
+[Notes](docs/domain/records.md#installation-record)
+
+#### Installation Status
+
+How one shipped system stands against the world on a run: `install`, `update`, `current`, `missing`, `alreadyPresent` or `nameCollision`.
+Derived each run and never stored.
+
+[Notes](docs/domain/records.md#installation-status)
+
+#### Shared Pack
+
+The `shared-items` compendium holding each document that two or more selected systems reference, once.
+
+[Notes](docs/domain/records.md#shared-pack)
+
+#### Reference Class
+
+The classification of each reference in a publication: `packaged`, `external`, `sourceWorldOnly`, `unresolved` or `history`.
+
+[Notes](docs/domain/records.md#reference-class)
+
+#### Pack Reconciliation
+
+Making a module pack hold exactly the documents its **Publication Manifest** bundles, on every load.
+
+[Notes](docs/domain/records.md#pack-reconciliation)
+
 ### Acquisition, Knowledge, and Resolution Terms
 
 #### Gathering
@@ -424,6 +482,12 @@ Permanently deleting the selected components' **whole stacks** on the target act
 
 [Notes](docs/domain/terms.md#bulk-destroy)
 
+#### Run Completion Hook
+
+The public `fabricate.crafting.runCompleted` Foundry hook, which announces at most once each crafting or salvage run that ends succeeded or failed.
+
+[Notes](docs/domain/terms.md#run-completion-hook)
+
 #### Ingredient Set
 
 An OR-alternative bundle of ingredient groups and essence requirements.
@@ -439,10 +503,18 @@ A set of OR-alternative ingredient options.
 #### Choice Group
 
 The interface name for a bundle of alternatives authored as one thing, and it means something different on each side.
-On the INGREDIENT side it IS an **Ingredient Group** — the same record, named for how it is authored — and it is an exclusive OR: the crafter spends one alternative and the rest are untouched.
-On the RESULT side it is a bundle of `Result.alternatives` whose **Award Strategy** states how many are handed over, so it is NOT always exclusive; the name is shared for the shape the two sides have in common — a set of alternatives authored as one thing — and never for the cardinality, which differs.
+On the INGREDIENT side it IS an **Ingredient Group** — the same record, named for how it is authored — and it is an exclusive OR: the crafter spends one alternative, which may be an **All-of Alternative** of several rows, and the rest are untouched.
+On the RESULT side it is a bundle of `Result.alternatives`, any of which may be an **All-of Alternative**, whose **Award Strategy** states how many are handed over, so it is NOT always exclusive; the name is shared for the shape the two sides have in common — a set of alternatives authored as one thing — and never for the cardinality, which differs.
 
 [Notes](docs/domain/terms.md#choice-group)
+
+#### All-of Alternative
+
+One alternative of a **Choice Group** that holds two or more rows, shown in the interface as "All of".
+On the INGREDIENT side every ingredient is spent when it is the alternative used; on the RESULT side every result is awarded when it is drawn or picked, and it counts as one alternative under every **Award Strategy**.
+Not tag matching: a tag Ingredient's tagMatch "all" asks one item to carry every tag, while an All-of Alternative asks for several Ingredients.
+
+[Notes](docs/domain/terms.md#all-of-alternative)
 
 #### Award Strategy
 
@@ -605,15 +677,40 @@ The interface a custom currency macro honors.
 
 #### Canvas Interactable
 
-A Fabricate Tool station or Gathering-Task shortcut placed on the Foundry canvas, **region-first**: a **Scene Region** (the _where_) carrying a custom **`fabricate.interactable` Region Behaviour** (the _what happens_ — a `RegionBehaviorType` that OWNS the authoritative state) plus an optional **linked visual** (the _what it looks like_).
+A Fabricate Tool station or Gathering-Task shortcut, or a companion's Extension Interactable, placed on the Foundry canvas, **region-first**: a **Scene Region** (the _where_) carrying a custom **`fabricate.interactable` Region Behaviour** (the _what happens_ — a `RegionBehaviorType` that OWNS the authoritative state) plus an optional **linked visual** (the _what it looks like_).
 
 [Notes](docs/domain/terms.md#canvas-interactable)
+
+#### Extension Interactable
+
+A Canvas Interactable a companion module owns, identified by `extension: { providerId, kind, entryId }`.
+
+[Notes](docs/domain/terms.md#extension-interactable)
+
+#### Interactable Kind
+
+What a companion registers to place its own entries as Extension Interactables, keyed by `providerId` and `kind`.
+It has nothing to do with Tools, which have no kind.
+
+[Notes](docs/domain/terms.md#interactable-kind)
+
+#### Interactable Kind Registry
+
+The page-session registry, `interactableExtensions`, that holds every registered Interactable Kind.
+
+[Notes](docs/domain/terms.md#interactable-kind-registry)
 
 #### Linked Visual
 
 The marker a Canvas Interactable points at: a **Tile** (default), a **Drawing** (labelled zone), or an existing **GM-placed Token**.
 
 [Notes](docs/domain/terms.md#linked-visual)
+
+#### Made Marker
+
+A Tile or Drawing Linked Visual that Fabricate created, stamped `madeMarker: true`, which Fabricate's own delete removes with its interactable.
+
+[Notes](docs/domain/terms.md#made-marker)
 
 #### Gathering-Task Interactable Shortcut
 
@@ -1127,6 +1224,7 @@ The GM-only, NON-idempotent credit of one denomination of the WORLD coin ladder 
 #### Pooled Holdings
 
 ONE answer over the COMBINED supply of a SET of characters — what a party holds between them on a given axis — as opposed to **Bulk**, which is many subjects settled SERIALLY and reports one result each (**Bulk Salvage** salvages N components one after another; a pooled read produces a single number about a party).
+A GM or any owner of the whole set may read it; only a GM may take from it.
 
 [Notes](docs/domain/terms.md#pooled-holdings)
 
@@ -1141,6 +1239,24 @@ A found item that advances discovery progress toward a recipe under discovery mo
 A discovery feature layered alongside recipe visibility, not a `listMode` value.
 
 [Notes](docs/domain/terms.md#discovery-mode)
+
+#### Hidden Result
+
+A component **Result** kept secret until made, shown as a stand-in.
+
+[Notes](docs/domain/terms.md#hidden-result)
+
+#### Result Discovery
+
+A character's record of making a **Hidden Result** through one recipe.
+
+[Notes](docs/domain/terms.md#result-discovery)
+
+#### Veiled
+
+A **Hidden Result** read as its stand-in.
+
+[Notes](docs/domain/terms.md#veiled)
 
 #### Source UUID
 
@@ -1430,6 +1546,27 @@ An optional **Check Evaluation** is validated at this boundary; only advertised 
 
 [Notes](docs/domain/terms.md#standalone-check-roll)
 
+#### System Check Reference
+
+A crafting system's own check slot for one activity, named `{ systemId, checkKind }` with `checkKind` `'crafting'`, `'salvage'` or `'gathering'`, so a companion carries no formula of its own.
+It names the slot the system's mode rolls, with no recipe, component or task override.
+
+[Notes](docs/domain/terms.md#system-check-reference)
+
+#### System Check Roll
+
+A roll of a **System Check Reference** for one actor, published to a companion as `rollSystemCheck`, which applies the system's **Check Modifier** library, advantage rule and triggers where a **Standalone Check Roll** applies none.
+A GM may make it, and so may the actor's owner from their own client, where that client evaluates the roll and Fabricate verifies nothing.
+
+[Notes](docs/domain/terms.md#system-check-roll)
+
+#### Check Margin
+
+The benefit-positive distance between an executed check's raw total and its target: the total less the target over, and the target less the total under.
+It is `null` wherever **Executed Check Evidence** records no single target.
+
+[Notes](docs/domain/terms.md#check-margin)
+
 #### Outcome Tier
 
 A band that maps a routed check's roll total to a named result (in `runFormulaRouted`/`matchRoutedOutcome`, authored by `_normalizeRoutedCraftingCheck`).
@@ -1701,7 +1838,7 @@ Gathering Environment
 
 Canvas Interactable (Scene Region + fabricate.interactable Region Behaviour)
 |- behavior.system (authoritative state)
-|  |- interactableType (tool | gatheringTask) / sourceUuid / systemId / toolId|taskId / name
+|  |- interactableType (tool | gatheringTask | extension) / sourceUuid / systemId / toolId|taskId / name
 |  |- environmentId (gatheringTask; resolved at drop — shortcut into environment.nodeRuntime[taskId] for the linked default only)
 |  |- taskNodeLink (linked | unlinked)
 |  |- node (unlinked-only independent pool: capacity/current/depletionTiming/depletedBehavior/respawn; null when linked)
@@ -1726,6 +1863,7 @@ Actor State (flags on the Actor document)
 |- salvageRuns (each active run carries resultOrder — the Player Result Order captured at START; see Result Order Asymmetry)
 |- gatheringRuns
 |- discoveredGatheringRealms ({ [realmId]: { discoveredAt, source, partyId?, sceneUuid?, sceneRegionUuid? } })
+|- discoveredResults
 `- discoveryProgress
 
 Owned Copy (flags on an actor-owned Foundry Item that IS one of a system's recipe items)
@@ -1981,6 +2119,16 @@ stateDiagram-v2
     MisconfigError --> [*]
 ```
 
+### Run Completion Publication
+
+A crafting or salvage run that reaches a terminal `succeeded` or `failed` state is announced at most once, through the **Run Completion Hook**, after its side effects commit.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress announce nothing.
+A run that still owes a **Pending Award Choice** is announced when its last choice settles, and an iterative run at its run terminal.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+A versioned run is announced on the active GM's client inside its execution of the command, a legacy craft on the calling client, and an immediate salvage on the client that started it.
+No single client sees every completion, so a subscriber that must count every run reconciles from the actors' run history when Fabricate is ready.
+The announcement is local to that client, redacts failed or undiscovered alchemy and, on a player's client, secret checks, and never throws into the run.
+
 ### Gathering Lifecycle
 
 The diagram below describes legacy timing and predates task-owned Direct/d100/Check authoring.
@@ -2019,10 +2167,14 @@ There is no separate harvesting lifecycle.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ResolveParty: selected actor + systemId
+    [*] --> ResolveParty: selected actor (systemId gate)
     ResolveParty --> Unresolved: no enabled party for actor
     ResolveParty --> CheckOverride: enabled party found
-    CheckOverride --> ManualOverride: currentRealmOverrides[systemId].mode == manual
+    [*] --> PartyRead: gathering.getPartyCurrentRealms(partyId)
+    PartyRead --> PartyNotFound: unknown party, or a non-GM caller owns none of its members (travel actor excluded)
+    PartyRead --> Unresolved: party disabled, or realms off in every system
+    PartyRead --> CheckOverride: enabled party, realms on
+    CheckOverride --> ManualOverride: currentRealmOverride.mode == manual
     CheckOverride --> SenseTravelActor: mode none / no override
     SenseTravelActor --> Resolved: travelActor tokens match a sceneMapping
     SenseTravelActor --> Unresolved: no sensed match
@@ -2030,7 +2182,12 @@ stateDiagram-v2
     ManualOverride --> Unresolved: only missing realm ids (recorded as staleRealmIds)
     Resolved --> [*]: source = manualOverride or travelActor
     Unresolved --> [*]: source = unresolved
+    PartyNotFound --> [*]: outcome = partyNotFound
 ```
+
+The actor path runs only for a crafting system whose `gatheringRealmSettings.enabled` is on.
+The party read is the one entry point that takes no actor and no crafting system; it resolves while any crafting system has realms on.
+A GM reads its summary unredacted; for anyone else a realm is disclosed when it is not secret, when the reveal mode is `alwaysVisible`, or when a member actor the caller owns has discovered it.
 
 Location-aware gathering re-resolves current realms per system at most once per listing call (memoized) and again,
 freshly, in the start-attempt guard so a stale listing — e.g. an override cleared between list and start — cannot start

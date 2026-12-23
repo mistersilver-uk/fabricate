@@ -3,10 +3,13 @@
  * `on<Key>Change` and how `describe` lists it, the registration refusals, M20 and M17 on a change
  * key, what the host receives at mount and update, the delivery `callbacks(key)` answers for a
  * value key, and `handle.value`. The real runtime's resync is `components/published-values-mounted.test.js`'s.
+ * Beside them, the item members the host receives for the shipped `EditorValidationSurface` and
+ * `EditorTabs` entries at mount and update: the stripped and allowed members alone.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
 import { createPublishedComponents } from '../src/ui/publishedComponentSeam.js';
 import { changeKeyOf, changeKeys, keepCurrent } from '../src/ui/publishedComponentValues.js';
 
@@ -238,5 +241,77 @@ describe('handle.value', () => {
     hostProps.onfault(new Error('render blew up'));
     assert.equal(handle.value('query'), undefined);
     await new Promise((done) => setTimeout(done, 0));
+  });
+});
+
+describe('the item members the host receives for the validation surface and the tab strip', () => {
+  /** A shipped entry on the fake runtime, under an ancestor its root admits. */
+  function shipped(name, props) {
+    const entry = PUBLISHED_COMPONENT_MANIFEST.find((row) => row.name === name);
+    const fake = seamWith({
+      table: [{ ...entry, component: ALPHA.component }],
+      hasAncestor: () => true,
+    });
+    const handle = fake.ui.mount(name, { target: new FakeTarget(), props });
+    const [{ instance, props: hostProps }] = fake.mounts;
+    return { handle, instance, hostProps };
+  }
+
+  const ROW = Object.freeze({
+    target: 'inputs',
+    address: 'iron',
+    status: 'block',
+    subject: 'Iron has no source',
+    text: 'No region gathers it.',
+    viewLabel: 'Fix',
+  });
+  const GROUP = Object.freeze({ id: 'reagents', icon: 'fas fa-flask', label: 'Reagents' });
+  const carrying = () => ({
+    ...GROUP,
+    dataAttrs: { 'data-acme': 'group' },
+    note: 'x',
+    rows: [
+      {
+        ...ROW,
+        id: 'row',
+        dataAttrs: { 'data-acme': 'row' },
+        action: { labelKey: 'ACME.Fix' },
+        title: 'aliased',
+        detail: 'aliased',
+        focusTarget: 'aliased',
+        recordId: 'aliased',
+      },
+    ],
+  });
+
+  it('hands the surface each group and row with its published members alone, on mount and update', () => {
+    const groups = [carrying()];
+    const before = structuredClone(groups);
+    const { handle, instance, hostProps } = shipped('EditorValidationSurface', { groups });
+    const published = [{ ...GROUP, rows: [ROW] }];
+    assert.deepEqual(hostProps.initial.groups, published);
+    assert.deepEqual(groups, before, 'the companion’s objects are unchanged');
+    assert.equal(handle.update({ groups: [carrying()] }), true);
+    assert.deepEqual(instance.updates.at(-1).groups, published);
+  });
+
+  it('hands the strip each tab without its padlock, keeping its name and description', () => {
+    const tab = {
+      id: 'inputs',
+      label: 'Inputs',
+      icon: 'i',
+      count: 2,
+      ariaLabel: 'A',
+      tooltip: 'T',
+    };
+    const { hostProps } = shipped('EditorTabs', {
+      tabs: [{ ...tab, tierGated: true }],
+      ariaLabel: 'Sections',
+      idStem: 'acme',
+      onSelect: () => {},
+      badges: { inputs: { vehicle: 'dot', name: 'Unsaved' } },
+    });
+    assert.deepEqual(hostProps.initial.tabs, [tab]);
+    assert.deepEqual(hostProps.initial.badges, { inputs: { vehicle: 'dot', name: 'Unsaved' } });
   });
 });

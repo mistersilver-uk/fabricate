@@ -136,10 +136,12 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   // …and so does a salvage result's, authored through the salvage row.
   const herbSalvage = fixture.system.components.find((component) => component.id === 'comp-herb').salvage;
   herbSalvage.resultGroups = [{ ...herbSalvage.resultGroups[0], results: [{ ...rolledResult, id: 'salv-rolled', componentId: 'comp-ore' }] }];
+  fixture.system.exportVersion = '1.4.2';
   const h = makeHarness(fixture);
 
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
   assertFutureCheckFields(first, authoredEvaluations, 'first export');
+  assert.equal(first.system.exportVersion, '1.4.2');
 
   // Envelope carries the explicit schema markers.
   assert.equal(first.schemaVersion, 6);
@@ -181,6 +183,8 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     assert.deepEqual(persisted[checkName][slot].evaluation, evaluation, `${key} persisted`);
     assert.deepEqual(persisted[checkName][slot].advantage, advantage, `${key} persisted`);
   }
+  assert.equal(second.system.exportVersion, '1.4.2', 'the export version survives the trip');
+  assert.equal(persisted.exportVersion, '1.4.2', 'and the persisting normalizer keeps it');
 
   assert.deepEqual(normalizeExportEnvelope(second), normalizeExportEnvelope(first));
 
@@ -337,10 +341,17 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
       ]
     }
   ];
+  fixture.system.exportVersion = '2.0.1';
   const h = makeHarness(fixture);
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
 
   const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+  assert.equal(copy.system.exportVersion, '2.0.1', 'copy mode keeps the export version');
+  const copied = new CraftingSystemManager(
+    { getRecipes: () => [] },
+    { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
+  )._normalizeSystem({ ...copy.system, id: 'copied-system' });
+  assert.equal(copied.exportVersion, '2.0.1', 'and the copied system persists it');
 
   // System + environment container ids regenerated.
   assert.equal(copy.system.id, undefined, 'system id stripped for copy');
@@ -369,4 +380,83 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
   assert.notEqual(copiedHerb.id, 'comp-herb', 'copy mode regenerated the component id');
   assert.equal(copiedResult.componentId, copiedHerb.id);
   assert.equal(copiedResult.systemItemId, copiedHerb.id);
+});
+
+test('round-trip: an absent export version stays absent under keep mode', async () => {
+  const fixture = buildFullAuthoringFixture();
+  delete fixture.system.exportVersion;
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(Object.hasOwn(first.system, 'exportVersion'), false);
+  const importer = new CompendiumImporter(h.systemManager, h.recipeManager, {
+    environmentStore: h.environmentStore,
+    getSetting: h.getSetting,
+    setSetting: h.setSetting,
+    isGM: () => true,
+  });
+  await importer.importFromPackData(prepareForImport(first, 'keep'), { overwriteExisting: true });
+  const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(Object.hasOwn(second.system, 'exportVersion'), false);
+});
+
+test('round-trip: an All-of Alternative survives export → import → export byte-equal', async () => {
+  const fixture = buildFullAuthoringFixture();
+  const part = (componentId) => ({ quantity: 1, match: { type: 'component', componentId } });
+  fixture.recipes[0].ingredientSets = [
+    {
+      id: 'set-1',
+      ingredientGroups: [
+        { id: 'grp-1', options: [{ allOf: [part('comp-ore'), part('comp-herb')] }, part('comp-ore')] },
+      ],
+    },
+  ];
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(first.recipes[0].ingredientSets[0].ingredientGroups[0].options[0].allOf.length, 2);
+
+  const importer = new CompendiumImporter(h.systemManager, h.recipeManager, {
+    environmentStore: h.environmentStore,
+    getSetting: h.getSetting,
+    setSetting: h.setSetting,
+    isGM: () => true,
+  });
+  await importer.importFromPackData(prepareForImport(first, 'keep'), { overwriteExisting: true });
+  const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
+
+  assert.equal(
+    JSON.stringify(normalizeExportEnvelope(second).recipes),
+    JSON.stringify(normalizeExportEnvelope(first).recipes)
+  );
+  assert.equal(second.recipes[0].ingredientSets[0].ingredientGroups[0].options[0].allOf.length, 2);
+});
+
+test('round-trip: a result All-of Alternative survives export → import → export byte-equal', async () => {
+  const fixture = buildFullAuthoringFixture();
+  const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+  const bundle = { id: 'rb', allOf: [row('rb-1', 'comp-ore'), row('rb-2', 'comp-herb')] };
+  fixture.recipes[0].resultGroups = [
+    {
+      id: 'rg-1',
+      name: 'Spoils',
+      results: [{ id: 'pick', alternatives: [bundle, row('rg', 'comp-ore')] }],
+    },
+  ];
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(first.recipes[0].resultGroups[0].results[0].alternatives[0].allOf.length, 2);
+
+  const importer = new CompendiumImporter(h.systemManager, h.recipeManager, {
+    environmentStore: h.environmentStore,
+    getSetting: h.getSetting,
+    setSetting: h.setSetting,
+    isGM: () => true,
+  });
+  await importer.importFromPackData(prepareForImport(first, 'keep'), { overwriteExisting: true });
+  const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
+
+  assert.equal(
+    JSON.stringify(normalizeExportEnvelope(second).recipes),
+    JSON.stringify(normalizeExportEnvelope(first).recipes)
+  );
+  assert.equal(second.recipes[0].resultGroups[0].results[0].alternatives[0].allOf.length, 2);
 });

@@ -22,6 +22,23 @@ import { migrateUnifyModifierLibraries } from './migrateUnifyModifierLibraries.j
 import { migrateWorldScopeEntities } from './migrateWorldScopeEntities.js';
 import { reconcileOrphanedScopedIdentities } from './reconcileOrphanedScopedIdentities.js';
 import { SEALED_MIGRATIONS } from './sealedMigrationRegistry.js';
+import { seedMissingComponentRows } from './seedMissingComponentRows.js';
+
+/**
+ * The stable `caveats` codes a registry entry's label states as facts a GM must read. Each entry
+ * lists the caveats its own label states, so a downgrade that pins a setting lists that pin rather
+ * than DOWNGRADE_LOSSLESS_FOR_DATA.
+ */
+export const MIGRATION_CAVEAT_CODES = Object.freeze({
+  DANGLING_REFERENCES_PRUNABLE: 'DANGLING_REFERENCES_PRUNABLE',
+  DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE: 'DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE',
+  MERGED_ESSENCES_LISTED: 'MERGED_ESSENCES_LISTED',
+  DOWNGRADE_LOSSLESS_FOR_DATA: 'DOWNGRADE_LOSSLESS_FOR_DATA',
+  SYSTEM_DISAGREEMENT_REPORTED: 'SYSTEM_DISAGREEMENT_REPORTED',
+  REFUSED_GROUPS_UNCHANGED: 'REFUSED_GROUPS_UNCHANGED',
+  MERGE_IRREVERSIBLE: 'MERGE_IRREVERSIBLE',
+  DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
+});
 
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
 const CURRENT_MIGRATIONS = [
@@ -257,6 +274,10 @@ const CURRENT_MIGRATIONS = [
       'them intact, but 1.29.0 re-mints a concrete "tool specific" breakage authority onto every ' +
       'system, which pins a system out of a world authority that a later release lets you author',
     downgradeTo: '1.29.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.DANGLING_REFERENCES_PRUNABLE,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE,
+    ]),
     // Unmarked after checking: the `toolSpecific` re-minting is data-lossless, so it
     // is a label caveat; `tests/world-scope-migration-runner.test.js` holds both arms.
     downgradeLosesData: false,
@@ -356,6 +377,14 @@ const CURRENT_MIGRATIONS = [
       'untouched for a re-upgrade, so going back costs you nothing further — it simply does not ' +
       'undo the merge',
     downgradeTo: '1.33.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.MERGED_ESSENCES_LISTED,
+      MIGRATION_CAVEAT_CODES.SYSTEM_DISAGREEMENT_REPORTED,
+      MIGRATION_CAVEAT_CODES.REFUSED_GROUPS_UNCHANGED,
+      MIGRATION_CAVEAT_CODES.MERGE_IRREVERSIBLE,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_DOES_NOT_UNDO_MERGE,
+    ]),
     // Unmarked: the loss is at migration time, not on downgrade.
     downgradeLosesData: false,
     // Reports merged, refused, declined and orphaned through `_worldEssenceMergeReport`.
@@ -397,6 +426,25 @@ const CURRENT_MIGRATIONS = [
     // Reports through `_scopedIdentityReconcileReport`.
     migrate: (data) =>
       reconcileOrphanedScopedIdentities(data, { parseUuid: globalThis.foundry?.utils?.parseUuid }),
+  },
+  {
+    version: '1.37.0',
+    label:
+      'Give every component a crafting system lists in the world catalogue its row in that ' +
+      'system. A component joined to a system before the join wrote that row was listed as a ' +
+      'member on the Component Catalogue, yet the system could not find it: crafting, the ' +
+      'companion reads and the take all answered that the world holds no such component. Each ' +
+      'one now gets the row the join writes today, carrying the world name, image, description ' +
+      'and source item, so the system resolves it again. Nothing is deleted or renamed, and a ' +
+      'row the system already holds is never rewritten. A component whose removal from a ' +
+      'system was cut short before this release is restored to it, and can be removed again. ' +
+      'A component whose source item another row in the same system already claims is left ' +
+      'out of that system, as the join would refuse it. Downgrading is lossless: 1.36.0 reads ' +
+      'the added rows as ordinary rows',
+    downgradeTo: '1.36.0',
+    // The added rows are ordinary in-system rows to `1.36.0`.
+    downgradeLosesData: false,
+    migrate: (data) => seedMissingComponentRows(data),
   },
 ];
 

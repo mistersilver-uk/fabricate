@@ -210,9 +210,11 @@ test('a provider tab is projected through an allowlist, so an undeclared field c
   const board = tabs.at(-1);
   assert.deepEqual(Object.keys(board).sort(), [
     'accessibleName',
+    'badge',
     'count',
     'iconClass',
     'isExtension',
+    'ownsActorSelection',
     'routeKey',
     'surfaceId',
     'tabId',
@@ -221,7 +223,9 @@ test('a provider tab is projected through an allowlist, so an undeclared field c
   ]);
   assert.deepEqual(board, {
     accessibleName: 'Board — downtime projects',
+    badge: null,
     count: 0,
+    ownsActorSelection: false,
     iconClass: 'fas fa-b',
     isExtension: true,
     routeKey: 'ext:downtime:board',
@@ -265,11 +269,9 @@ test('a provider tab omitting the optional fields projects them as null, never a
 });
 
 test('buildPlayerNavTabs refuses to run without a localizer rather than rendering lang keys', () => {
-  assert.throws(() => buildPlayerNavTabs({ coreTabs: CORE_TABS }), /requires a localize function/);
-  assert.throws(
-    () => buildPlayerNavTabs({ coreTabs: CORE_TABS, localize: 'nope' }),
-    /requires a localize function/
-  );
+  // An empty Core table leaves nothing else that could call the localizer, so only the guard throws.
+  assert.throws(() => buildPlayerNavTabs({ coreTabs: [] }), TypeError);
+  assert.throws(() => buildPlayerNavTabs({ coreTabs: [], localize: 'nope' }), TypeError);
   assert.deepEqual(buildPlayerNavTabs({ localize }), [], 'no Core table derives no Core tabs');
 });
 

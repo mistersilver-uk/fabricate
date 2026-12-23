@@ -13,6 +13,7 @@
   | `label` / `ariaLabel` / `ariaLabelledBy` | localized string / string / id list | `''` | EXACTLY ONE names the input; see the invariants. |
   | `density` | `'default'` \| `'compact'` \| `'toolbar'` \| `'inline'` | `'default'` | `compact` emits `is-compact`; `toolbar` and `inline` draw the default shell at `Select`'s 34 and 30 rungs, and the seam withholds `compact`. |
   | `countLabel` | snippet | `undefined` | Trailing text after the input, as "12 found", in a polite `role="status"` region, cut with an ellipsis past half the shell. |
+  | `countSpokenLabel` | localized string | `''` | The count as a sentence, as "1 of 9 characters", beside a short `countLabel` such as "1/9": the region then holds it as visually hidden text and hides the short count from assistive technology. |
   | `icon` | Font Awesome class | `'fas fa-search'` | The glyph before the input. |
   | `class` | class string | `''` | Appended to the root's own class. |
   | `inputProps` | attribute object | `undefined` | Attributes and handlers for the input, which the rest spread cannot reach. |
@@ -46,6 +47,7 @@
     ariaLabelledBy = '',
     density = 'default',
     countLabel = undefined,
+    countSpokenLabel = '',
     icon = 'fas fa-search',
     class: extraClass = '',
     inputProps = undefined,
@@ -71,6 +73,11 @@
       .filter(Boolean)
       .join(' ')
   );
+  /** The spoken form, when it is a string with non-blank text. */
+  const spoken = $derived(
+    typeof countSpokenLabel === 'string' && countSpokenLabel.trim() ? countSpokenLabel : ''
+  );
+
   const fieldClasses = $derived(['fabricate-search-field', extraClass].filter(Boolean).join(' '));
 
   const {
@@ -117,7 +124,9 @@
     onkeydown={handleKeydown}
   />
   <span class="fabricate-search-count" role="status"
-    >{#if countLabel}{@render countLabel()}{/if}</span
+    >{#if countLabel && spoken}<span aria-hidden="true">{@render countLabel()}</span><span
+        class="fabricate-search-count-spoken">{spoken}</span
+      >{:else if countLabel}{@render countLabel()}{/if}</span
   >
 {/snippet}
 

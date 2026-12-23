@@ -14,13 +14,18 @@
   the single-step (recipe) scope.
 -->
 <script>
-  import { localize } from '../../../util/foundryBridge.js';
+  import { tick } from 'svelte';
+  import { localize, notifyError } from '../../../util/foundryBridge.js';
+  import { withRefusalNotice } from './createEntrySeam.js';
   import Kicker from '../../../components/Kicker.svelte';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
   import IngredientStartRules from './iterative/IngredientStartRules.svelte';
   import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
   import { ingredientStartRulesContext } from '../component/startRuleEdits.js';
+  import { readsDisclosure } from '../../../../../models/disclosure.js';
+  import DisclosureControls from './DisclosureControls.svelte';
+  import { componentSubject, withDisclosure } from './disclosureRows.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block.
@@ -40,8 +45,9 @@
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary, from a tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry a footer names, `onCreate(kind, name)`; `createTemplates` is its text per kind.
+    onCreate = null,
+    createTemplates = {},
     // The system's `{ id, tags }` components, which the tag adder counts each tag over.
     componentTagOptions = [],
     // Whether the system mode allows more than one ingredient set. Forwarded to each
@@ -56,12 +62,35 @@
     soleStepLocked = false,
     // The iterative route model in an iterative system, else `null`: the rows' Starting counters.
     iterative = null,
+    // The system's resolution mode, which decides whether a member row offers `and`.
+    resolutionMode = '',
   } = $props();
+
+  // The polite region an All-of edit speaks into, after focus has moved. It is cleared first, so
+  // the same sentence twice is two changes the region announces, not one silent reassignment.
+  let announcement = $state('');
+  const announce = async (message) => {
+    announcement = '';
+    await tick();
+    announcement = message;
+  };
 
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+
+  // A refused create is said once, by the tab that owns the notice voice, then thrown on.
+  const create = $derived(
+    withRefusalNotice(onCreate, () =>
+      notifyError(
+        text(
+          'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback',
+          'Tag could not be added.'
+        )
+      )
+    )
+  );
 
   const ingredientSets = $derived(
     Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []
@@ -69,6 +98,7 @@
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
   const startRules = $derived(ingredientStartRulesContext(iterative, recipe, componentOptions));
+  const reads = $derived(readsDisclosure(resolutionMode));
 
   // Per-mode heading + intro outside any card, mirroring the Results tab.
   const heading = $derived(
@@ -107,6 +137,15 @@
 
 {#snippet startRulesOf(option, onChange)}
   <IngredientStartRules {option} context={startRules} {text} {onChange} />
+{/snippet}
+
+{#snippet disclosureOf(entry, update)}
+  <DisclosureControls
+    subject={componentSubject(entry, componentOptions)}
+    disclosure={entry?.disclosure ?? null}
+    recipeName={recipe?.name ?? ''}
+    onChange={(next) => update(withDisclosure(entry, next))}
+  />
 {/snippet}
 
 <section
@@ -157,11 +196,15 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            onCreate={create}
+            {createTemplates}
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            {resolutionMode}
+            {announce}
             optionDetail={startRules ? startRulesOf : null}
+            subjectControls={reads ? disclosureOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
         {/snippet}
@@ -174,12 +217,19 @@
       {componentOptions}
       {essenceOptions}
       {itemTags}
-      {onCreateTag}
+      onCreate={create}
+      {createTemplates}
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}
+      {resolutionMode}
+      {announce}
       optionDetail={startRules ? startRulesOf : null}
+      subjectControls={reads ? disclosureOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-recipe-ingredients-announcer>
+    {announcement}
+  </p>
 </section>

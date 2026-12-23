@@ -7,26 +7,21 @@
 
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
 import { WORKPIECE_NOW as NOW, installWorkpieceEnv } from '../helpers/iterativeJournalListing.js';
 import { workpieceSupply } from '../helpers/iterativeSupplyFixture.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
-
-const repoRoot = resolve(import.meta.dirname, '../..');
 
 let compiler;
 let createJournalStore;
 
-const EN = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-
-/** Resolve a dotted `lang/en.json` path to its string leaf, or undefined. */
-function langLeaf(key) {
-  const leaf = key.split('.').reduce((node, segment) => node?.[segment], EN);
-  return typeof leaf === 'string' ? leaf : undefined;
-}
+const keyed = createKeyedI18n({ fillSlots: true });
+const DICE_REFUSAL = 'FABRICATE.Check.AdditionalDiceRefusal';
+const DICE_SPENT = 'FABRICATE.App.RollPrompt.AdditionalDice.Spent';
+const HERO = 'Hero';
+const FOCUS = 'Focus';
 
 function run(overrides = {}) {
   const runType = overrides.runType ?? 'crafting';
@@ -115,8 +110,8 @@ function makeServices(overrides = {}) {
     },
     notify: (message) => calls.notify.push(message),
     craftErrorMessage: () => 'Crafting failed.',
-    // The REAL shipped strings: an echoing stub would hide a missing lang leaf.
-    localize: (key) => langLeaf(key) ?? key
+    // Keyed copy: a key missing from `lang/en.json` stays raw instead of passing as a sentence.
+    localize: (key, data) => keyed.format(key, data)
   };
   return { services, calls, state };
 }
@@ -259,11 +254,6 @@ describe('journalStore', () => {
     }
     assert.equal(setupCalls, 0, 'the store never reaches the compatibility setup seam');
     assert.equal(store.selectedRun.actions.disabledReason, 'ledger-missing');
-    assert.equal(
-      typeof langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing'),
-      'string',
-      'and the reason the detail words it with still resolves to a real string'
-    );
   });
 
   it('loads the listing and exposes navCount from counts.active', async () => {
@@ -785,7 +775,7 @@ describe('journalStore', () => {
     await store.pause(current);
     flushSync();
 
-    const expected = langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing');
+    const expected = rendered('FABRICATE.App.Journal.Actions.LedgerMissing');
     assert.equal(store.commandError.message, expected, 'the retry notice is never blank');
     assert.deepEqual(setup.calls.notify, [expected], 'a refused command is never silent');
   });
@@ -805,10 +795,9 @@ describe('journalStore', () => {
     const store = await loadedStore(setup);
     await store.beginStep(current);
     flushSync();
-    const expected = langLeaf('FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid');
-    assert.ok(expected, 'the wording is a shipped string');
+    const expected = rendered('FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid');
     assert.equal(store.commandError.message, expected);
-    const action = langLeaf('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
+    const action = rendered('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
     assert.notEqual(store.commandError.message, action, 'and blames no action');
   });
 
@@ -827,8 +816,7 @@ describe('journalStore', () => {
       return { setup, store };
     };
     const hidden = await refused(true);
-    const expected = langLeaf('FABRICATE.App.Journal.Actions.Redacted.ToolRequired');
-    assert.ok(expected, 'the redacted wording is a shipped string');
+    const expected = rendered('FABRICATE.App.Journal.Actions.Redacted.ToolRequired');
     assert.deepEqual(hidden.setup.calls.notify, [expected]);
     assert.equal(hidden.store.commandError.message, expected);
     assert.doesNotMatch(JSON.stringify(hidden.setup.calls.notify), /Qzx-Tool/);
@@ -843,7 +831,7 @@ describe('journalStore', () => {
       message: 'Missing Qzx Ore',
       reason: 'additional-dice-refused',
       additionalDiceRefusal: 'spendRefused',
-      additionalDiceNotice: { dice: 1, limit: 3, available: 3, label: 'Focus', actorName: 'Hero' },
+      additionalDiceNotice: { dice: 1, limit: 3, available: 3, label: FOCUS, actorName: HERO },
     };
     const current = run({ ...ACTIVE[0], lifecycleContract: 'current', lifecycleVersion: 1,
       redacted: true, actions: { execute: true, cancel: true } });
@@ -852,7 +840,11 @@ describe('journalStore', () => {
     const store = await loadedStore(setup);
     await store.execute(current);
     flushSync();
-    assert.match(setup.calls.notify[0], /Focus/, 'the resource notice leads');
+    assert.equal(
+      setup.calls.notify[0],
+      rendered(`${DICE_REFUSAL}.SpendRefused`, { actor: HERO, resource: FOCUS }),
+      'the resource notice leads'
+    );
     assert.doesNotMatch(JSON.stringify(setup.calls.notify), /Qzx/, 'message is never read');
   });
 
@@ -892,7 +884,7 @@ describe('journalStore', () => {
         success: false,
         reason: 'additional-dice-refused',
         additionalDiceRefusal: 'spendRefused',
-        additionalDiceNotice: { dice: 1, limit: 3, available: 3, label: 'Focus', source: 'path', actorName: 'Hero' },
+        additionalDiceNotice: { dice: 1, limit: 3, available: 3, label: FOCUS, source: 'path', actorName: HERO },
       },
     });
     const store = await loadedStore(setup);
@@ -901,7 +893,7 @@ describe('journalStore', () => {
     await store.execute(current);
     flushSync();
 
-    const expected = 'Fabricate could not spend Hero\'s Focus, so the check was not rolled.';
+    const expected = rendered(`${DICE_REFUSAL}.SpendRefused`, { actor: HERO, resource: FOCUS });
     assert.deepEqual(setup.calls.notify, [expected], 'one warning, worded by its reason');
     assert.equal(store.commandError.message, expected);
   });
@@ -916,7 +908,7 @@ describe('journalStore', () => {
         reason: null,
         message: 'The crafting stage inputs are stale',
         boughtDice: 2,
-        additionalDiceNotice: { dice: 2, label: 'Focus', source: 'path', actorName: 'Hero' },
+        additionalDiceNotice: { dice: 2, label: FOCUS, source: 'path', actorName: HERO },
       },
     });
     const store = await loadedStore(setup);
@@ -927,14 +919,17 @@ describe('journalStore', () => {
 
     assert.deepEqual(setup.calls.notify, [
       'The crafting stage inputs are stale',
-      '2 Focus spent; the roll could not be completed.',
+      rendered(DICE_SPENT, { n: 2, resource: FOCUS }),
     ]);
     const unlabelled = makeServices({
       listing: baseListing({ activeRuns: [current], history: [] }),
       commandResult: { success: false, reason: 'operation-failed', secret: true, boughtDice: 1 },
     });
     await (await loadedStore(unlabelled)).execute(current);
-    assert.equal(unlabelled.calls.notify.at(-1), '1 spent; the roll could not be completed.');
+    assert.equal(
+      unlabelled.calls.notify.at(-1),
+      rendered(`${DICE_SPENT}Unlabelled`, { n: 1 })
+    );
   });
 
   // A failed check is an outcome the run's own history records, not a command error.
@@ -959,12 +954,12 @@ describe('journalStore', () => {
     await store.pause(current);
     flushSync();
 
-    const expected = langLeaf('FABRICATE.App.Crafting.Notify.CheckFailed');
+    const expected = rendered('FABRICATE.App.Crafting.Notify.CheckFailed');
     assert.deepEqual(setup.calls.notify, [expected], 'the player is told the check failed');
     assert.notEqual(
       setup.calls.notify[0],
-      langLeaf('FABRICATE.App.Crafting.Notify.CraftFailed'),
-      'never the generic error and its "Nothing was consumed" promise'
+      rendered('FABRICATE.App.Crafting.Notify.CraftFailed'),
+      'never the generic craft error'
     );
     assert.equal(store.commandError, null, 'an outcome leaves no retry notice on the row');
   });
@@ -1160,8 +1155,7 @@ describe('journalStore', () => {
     await store.cancel({ id: 'b' });
     flushSync();
 
-    const expected = langLeaf('FABRICATE.App.Journal.Actions.AuthorityUnavailable');
-    assert.ok(expected, 'the refusal has a shipped string');
+    const expected = rendered('FABRICATE.App.Journal.Actions.AuthorityUnavailable');
     assert.deepEqual(setup.calls.notify, [expected], 'a refused cancel is never silent');
     assert.equal(store.commandError, null, 'no persistent command error');
     await store.retryCommandError();

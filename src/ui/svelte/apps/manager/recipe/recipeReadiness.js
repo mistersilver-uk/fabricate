@@ -24,12 +24,20 @@
 
 import { resultGroupRequired } from '../../../../../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../../../../../models/match/matchTypes.js';
-import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
+import { partSignature } from '../../../../../utils/allOfParts.js';
+import { isChoiceGroup, resultLeaves } from '../../../../../utils/choiceGroupShape.js';
+import { groupParts } from '../../../../../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
 
 import { iterativeRecipeReadiness } from './iterative/iterativeRecipeReadiness.js';
+import {
+  ALL_OF_ISSUES,
+  RESULT_ALL_OF_ISSUES,
+  collectAllOfReadiness,
+  resultAllOfIssues,
+} from './recipeAllOfReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
 function asArray(value) {
@@ -41,7 +49,13 @@ function asArray(value) {
  * or set. `null` for an option with no usable match.
  */
 function optionSignature(option) {
-  return getMatchHandler(option?.match).signature(option?.match);
+  if (Array.isArray(option?.allOf)) {
+    // An All-of is as distinct as its sorted parts; one part without a signature leaves it unknown.
+    const parts = option.allOf.map(optionSignature);
+    if (parts.length === 0 || parts.some((part) => !part)) return null;
+    return `allOf(${parts.sort((a, b) => a.localeCompare(b)).join('+')})`;
+  }
+  return partSignature(option);
 }
 
 /**
@@ -90,6 +104,12 @@ function focusTag(address) {
 function ingredientGroupTarget(group) {
   const id = trimmed(group?.id);
   return id ? `ingredient-group-${id}` : '';
+}
+
+/** One option's own box inside a requirement, numbered from 1, or '' for an id-less group. */
+function optionTarget(group, index) {
+  const card = ingredientGroupTarget(group);
+  return card ? `${card}-option-${index + 1}` : '';
 }
 
 /** One result-set card's address, or '' when the group carries no id. */
@@ -189,12 +209,32 @@ function collectSetDuplicateIssues(set, step, isMultiStep) {
 }
 
 /**
- * The component ids a group's options expand to against the system catalogue: a component option to
+ * Duplicate matches across a step's ingredient sets, then each All-of Alternative's own parts,
+ * named from the readiness options' `componentOptions`.
+ */
+function collectMatchReadiness(executionSteps, isMultiStep, { componentOptions } = {}) {
+  const issues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
+  const allOf = collectAllOfReadiness(
+    executionSteps,
+    (step, group, index) => ({
+      ...focusTag(optionTarget(group, index)),
+      ...stepTag(step, isMultiStep),
+    }),
+    componentOptions
+  );
+  return {
+    issues: [...issues, ...allOf.issues],
+    checks: [{ id: 'noDuplicateMatches', satisfied: issues.length === 0 }, ...allOf.checks],
+  };
+}
+
+/**
+ * The component ids a group's option parts expand to against the system catalogue: a component to
  * its own id, a tag option to every matching component's, and a currency option to nothing.
  */
 function requirementComponentIds(group, systemComponents) {
   const ids = new Set();
-  for (const option of asArray(group?.options)) {
+  for (const option of groupParts(group)) {
     const expanded = getMatchHandler(option?.match).expandToComponentIds(
       option?.match,
       systemComponents
@@ -373,10 +413,7 @@ function collectUnreachableGroupIssues(executionSteps, isMultiStep) {
 }
 
 /** A set's awardable rows: each flat result, and each choice group's alternatives. */
-const awardRows = (group) =>
-  asArray(group?.results).flatMap((result) =>
-    isChoiceGroup(result) ? result.alternatives : [result]
-  );
+const awardRows = (group) => asArray(group?.results).flatMap(resultLeaves);
 
 /**
  * A knowledge result naming a recipe its system does not hold, which every craft's pre-flight
@@ -457,17 +494,19 @@ const CHOICE_GROUP_ISSUES = Object.freeze({
 
 /**
  * What blocks a result set's choice groups from saving: one critical issue per set and
- * problem, addressed to the set, and a check only on a recipe that holds a group.
+ * problem, addressed to the set, then one per incomplete All-of, addressed to its box, and a
+ * check only on a recipe that holds a group.
  */
-function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
+function collectChoiceGroupReadiness(executionSteps, isMultiStep, options) {
+  const names = { components: options.componentOptions, recipes: options.systemRecipes };
   const issues = [];
   let grouped = false;
   for (const step of executionSteps) {
-    for (const set of step.resultGroups) {
+    for (const [setIndex, set] of step.resultGroups.entries()) {
       const groups = asArray(set?.results).filter(isChoiceGroup);
       grouped ||= groups.length > 0;
       const found = new Set(groups.flatMap(groupProblems));
-      if (progressive && groups.length > 0) found.add('progressive');
+      if (options.progressive === true && groups.length > 0) found.add('progressive');
       for (const [code, id] of Object.entries(CHOICE_GROUP_ISSUES)) {
         if (!found.has(code)) continue;
         issues.push({
@@ -479,6 +518,8 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
           ...stepTag(step, isMultiStep),
         });
       }
+      const stepFields = stepTag(step, isMultiStep);
+      issues.push(...resultAllOfIssues(groups, set, setIndex, stepFields, names));
     }
   }
   const checks = grouped ? [{ id: 'choiceGroupsValid', satisfied: issues.length === 0 }] : [];
@@ -486,12 +527,8 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
 }
 
 /** What blocks a step's result sets from saving: their choice groups, and any repeated result id. */
-function collectResultSetReadiness(executionSteps, isMultiStep, progressive) {
-  const choiceGroups = collectChoiceGroupReadiness(
-    executionSteps,
-    isMultiStep,
-    progressive === true
-  );
+function collectResultSetReadiness(executionSteps, isMultiStep, options) {
+  const choiceGroups = collectChoiceGroupReadiness(executionSteps, isMultiStep, options);
   const duplicates = collectDuplicateResultIssues(executionSteps, isMultiStep);
   return {
     issues: [...choiceGroups.issues, ...duplicates],
@@ -567,6 +604,8 @@ function collectAlchemyReadiness(recipe, alchemy, signatureConflicts) {
  * `signatureConflicts`, which drive the two enable blockers above and are ignored without it;
  * and `iterative`, the iterative route model's `recipeReadinessInput`, whose absence adds nothing.
  * `iterativeMode`, or a present `iterative`, waives the result group of a step before the last.
+ * `componentOptions`, the system's `{ id, name }` components, names an All-of's repeated part, and
+ * `systemRecipes` a repeated taught recipe.
  */
 export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const systemComponents = Array.isArray(options.systemComponents) ? options.systemComponents : [];
@@ -614,9 +653,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
 
   issues.push(...collectMissingRequirementIssues(executionSteps, isMultiStep, iterativeMode));
 
-  const duplicateIssues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
-  issues.push(...duplicateIssues);
-  checks.push({ id: 'noDuplicateMatches', satisfied: duplicateIssues.length === 0 });
+  appendReadiness({ checks, issues }, collectMatchReadiness(executionSteps, isMultiStep, options));
 
   const overlapIssues = collectRequirementOverlapIssues(
     executionSteps,
@@ -644,7 +681,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
     checks.push(...taught.checks);
   }
 
-  const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options.progressive);
+  const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options);
   issues.push(...resultSets.issues);
   checks.push(...resultSets.checks);
 
@@ -697,12 +734,13 @@ export const CHECK_TO_ISSUES = Object.freeze({
   hasIngredientSet: ['noIngredientSet'],
   hasResultGroup: ['noResultGroup'],
   noDuplicateMatches: ['duplicateAlternative', 'duplicateRequirement'],
+  allOfOptionsValid: ALL_OF_ISSUES,
   noRequirementOverlap: ['requirementOverlap'],
   routedResultGroupsRouted: ['unroutedResultGroup'],
   routedOutcomeTiersProduced: ['unproducedOutcomeTier'],
   routedResultGroupsReachable: ['unreachableResultGroup'],
   taughtRecipesResolve: ['missingTaughtRecipe'],
-  choiceGroupsValid: Object.values(CHOICE_GROUP_ISSUES),
+  choiceGroupsValid: [...Object.values(CHOICE_GROUP_ISSUES), ...RESULT_ALL_OF_ISSUES],
   noDuplicateResults: ['resultDuplicate'],
   alchemyResultSelection: ['alchemyResultSelection'],
   noSignatureCollision: ['signatureCollision'],
@@ -718,6 +756,12 @@ function issueStatus(issue) {
   return issue.blocks === 'enable' || issue.severity === 'critical' ? 'block' : 'warn';
 }
 
+/** A failing check's owner: its first blocking issue, else its first issue of any kind. */
+function ownerIssue(issues, owners) {
+  const owned = issues.filter((entry) => owners.includes(entry.id));
+  return owned.find((entry) => issueStatus(entry) === 'block') || owned[0] || null;
+}
+
 /**
  * EVERY ROW THE VALIDATION SURFACE DRAWS, in render order. ONE DERIVATION, TWO READERS: the tab
  * maps these onto copy and takes each status VERBATIM, and the editor shell counts them for its tab
@@ -730,9 +774,7 @@ export function recipeValidationRowStates(readiness = {}) {
   const claimed = new Set();
   const rows = checks.map((check) => {
     const owners = check.owners ?? CHECK_TO_ISSUES[check.id] ?? [];
-    const issue = check.satisfied
-      ? null
-      : issues.find((entry) => owners.includes(entry.id)) || null;
+    const issue = check.satisfied ? null : ownerIssue(issues, owners);
     if (issue) claimed.add(issue);
     return { checkId: check.id, issue, status: check.satisfied ? 'pass' : issueStatus(issue) };
   });

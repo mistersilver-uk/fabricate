@@ -20,6 +20,7 @@
   import Avatar from '../../../components/Avatar.svelte';
   import Button from '../../../components/Button.svelte';
   import DataTable from '../../../components/DataTable.svelte';
+  import { withRowData } from '../../../util/dataTableCells.js';
   import IconButton from '../../../components/IconButton.svelte';
   import Notice from '../../../components/Notice.svelte';
   import SearchField from '../../../components/SearchField.svelte';
@@ -307,16 +308,15 @@
   total={shown.length}
   {hint}
   {columns}
-  rows={pageRows}
+  rows={withRowData(pageRows, (row) => ({
+    'data-iterative-supply-row': row.actorId,
+    'data-dirty': row.dirty ? '' : undefined,
+  }))}
   rowKey={(row) => row.actorId}
   search={all.length > 0 ? search : undefined}
   {cell}
   {empty}
   rowTone={(row) => (save.failedIds.includes(row.actorId) ? 'danger' : row.dirty ? 'info' : '')}
-  rowData={(row) => ({
-    'data-iterative-supply-row': row.actorId,
-    'data-dirty': row.dirty ? '' : undefined,
-  })}
   {page}
   perPage={browse.perPage}
   perPageOptions={[6, 12, 24]}

@@ -62,6 +62,7 @@ export function checkPerfPreconditions({
   if (dockerAvailable && !imageCached) {
     problems.push({
       id: 'image-missing',
+      action: 'manual-pull',
       what: `The Foundry image ${image} is not in the local Docker image store.`,
       // The refusal, stated as such. This is the acceptance criterion.
       fix:

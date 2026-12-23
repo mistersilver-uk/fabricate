@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one STATE_TINTS entry, the selected first cell's ground, joins the one registry of state fills.
 /**
  * The design-system debt gates: each measures its corpus at the base commit and in the working
  * tree, and fails on an offender that appeared or grew, unless a
@@ -977,8 +978,7 @@ const FLOATING_SURFACES = Object.freeze([
     '.fabricate-typeahead-list.fabricate-typeahead-list',
     'opens over the fields below',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-recipe-duration-popover', 'a popover'],
-  [MODULE_SHEET, '.fabricate-manager .manager-recipe-option-suggestions', 'opens over the form'],
+  [MODULE_SHEET, '.fabricate-picker-row-panel.manager-recipe-option-suggestions', 'over the form'],
   [MODULE_SHEET, '.fabricate-manager .manager-availability-menu', 'a menu'],
   [MODULE_SHEET, '.fabricate-action-menu-panel.manager-action-menu-panel', 'a row menu'],
   [MODULE_SHEET, '.fabricate-interaction-prompt', 'a toast over the canvas'],
@@ -1180,6 +1180,18 @@ const MANAGER = 'src/ui/svelte/apps/manager';
  */
 const STATE_TINTS = Object.freeze([
   [
+    `${COMPONENTS}/Notice.svelte`,
+    '.fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action], .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action]:hover',
+    'var(--fab-success)',
+    'the main action of a pair wears the primary button’s own face',
+  ],
+  [
+    `${COMPONENTS}/Notice.svelte`,
+    '.fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action]:hover',
+    'var(--fab-success-strong)',
+    'the primary button’s own hover',
+  ],
+  [
     `${MANAGER}/BulkEditPanelShell.svelte`,
     ':global( .fabricate-manager .fabricate-button.fabricate-button.fab-bulk-edit-apply:not(:disabled):hover )',
     'var(--fab-accent-strong)',
@@ -1277,13 +1289,19 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child',
+    'var(--fab-bg-2)',
+    'the selected row’s first cell, a pinned column’s opaque ground the wash is drawn over',
+  ],
+  [
+    MODULE_SHEET,
     '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before',
     'var(--fab-accent)',
     'the selected row’s leading bar, a mark',
   ],
   [
     MODULE_SHEET,
-    '.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled):hover, .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
+    '.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable):hover, .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
     'var(--fab-danger-soft)',
     'a destructive verb hovers in the danger family it acts in',
   ],
@@ -1307,13 +1325,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-tag-trigger:hover',
+    '.fabricate-picker-row .manager-recipe-tag-trigger:hover',
     'var(--fab-purple-soft)',
     'the tag adder rests in the tag family it hovers in',
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-option-remove:hover',
+    '.fabricate-picker-row .manager-recipe-option-remove:hover',
     'var(--fab-danger-soft)',
     'a destructive verb hovers in the danger family it acts in',
   ],
@@ -1331,13 +1349,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover',
+    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover',
     'var(--fab-success-soft)',
     'the primary icon verb fills in the family it inks in',
   ],
   [
     MODULE_SHEET,
-    ".fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover, .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled):hover",
+    ".fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover, .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover",
     'var(--fab-danger-soft)',
     'the danger verb fills in the family it inks in',
   ],
@@ -1448,13 +1466,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     `${COMPONENTS}/LogList.svelte`,
-    '.fab-log-list-entry.is-open:not(.is-selected):hover',
+    '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover)',
     'var(--fab-surface-raised)',
     '`is-open` marks an entry that opens, not an open one, so this is its hover raise',
   ],
   [
     `${COMPONENTS}/LogList.svelte`,
-    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover',
+    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)',
     'color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger))',
     'a failed entry’s own danger face, raised on hover: the neutral raise would drop its hue',
   ],
@@ -2191,7 +2209,7 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     "an option takes its 6px panel's inner rung",
   ],
   [
-    'styles/fabricate.css: .fabricate-manager .manager-recipe-option-suggestion',
+    'styles/fabricate.css: .fabricate-picker-row-panel .manager-recipe-option-suggestion',
     ['6px'],
     "an option takes its suggestion panel's inner rung",
   ],

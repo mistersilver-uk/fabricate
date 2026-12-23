@@ -175,6 +175,8 @@ export const RECIPE_FIELD_DOMAINS = Object.freeze({
   outcomeRouting: Object.freeze([MATERIALS_AND_YIELD, RESOLUTION_CONFIG]),
   toolIds: Object.freeze([RESOLUTION_CONFIG]),
   toolAlternatives: Object.freeze([RESOLUTION_CONFIG]),
+  // A Tool's own description text, and whether its Item sheet may open.
+  toolDisclosures: Object.freeze([NARRATIVE, ACCESS_AND_KNOWLEDGE]),
   timeRequirement: Object.freeze([RESOLUTION_CONFIG]),
   transferEffects: Object.freeze([RESOLUTION_CONFIG]),
   checkTierId: Object.freeze([RESOLUTION_CONFIG]),

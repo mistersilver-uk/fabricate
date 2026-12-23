@@ -4,6 +4,7 @@
  * Foundry V13.351 and V14.367 die modifiers whose count this Studio reproduces exactly.
  */
 import { countFacePredicates, extremeFace } from '../../../../../systems/countEvaluation.js';
+import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 import {
   normalizeCheckEvaluation,
   normalizeNullableSuccesses,
@@ -147,7 +148,7 @@ function dcOnlyOverrides(activity, { components, gatheringTasks }) {
   }
   if (activity !== 'gathering') return [];
   return list(gatheringTasks)
-    .filter((task) => task?.resolutionMode === 'routed' && keepsOnlyDc(task))
+    .filter((task) => runtimeTaskMode(task) === 'routed' && keepsOnlyDc(task))
     .map(nameOf);
 }
 

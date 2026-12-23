@@ -4,6 +4,7 @@
  * elsewhere never locks a candidate. A candidate's `claimed` is what the rest of the
  * stage takes of that stack: exclusive component and tag claims plus the essence allocation's units.
  */
+import { createBandReporter, metPart, routesToBand } from '../../systems/choiceBandReport.js';
 import {
   idOf,
   iterableToArray,
@@ -11,6 +12,7 @@ import {
   stringOrEmpty,
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
+import { currencyStock } from '../../systems/recipeBandDisplay.js';
 import {
   STAGE_BLOCKERS,
   missingGroupBlocker,
@@ -51,9 +53,44 @@ function unitsOf(plan, itemId) {
     .reduce((sum, entry) => sum + Math.max(0, Number(entry.quantity) || 0), 0);
 }
 
-/** An essence or currency option holds no stack: it reads as its need while it can be funded. */
+/**
+ * Per option, per part, `{ have, need, claimedAbove }` against the stage's selection, read off the
+ * presentations' held candidates; an option the probe funds reads every part met. A currency part
+ * reads the balance in its unit against the currency above it, as the crafting window does; with
+ * no readable balance, its own affordability `affords(row)` and `currency.affordsTogether`.
+ */
+function bandReport(group, ingredientSet, selection, options, { affords, currency }) {
+  const groups = iterableToArray(ingredientSet.ingredientGroups);
+  const presentationOf = new Map();
+  for (const [index, option] of iterableToArray(group?.options).entries()) {
+    const presentation = options[index];
+    const allOf = presentation.kind === 'allOf';
+    const rows = allOf ? option.allOf : [option];
+    for (const [at, row] of rows.entries()) {
+      presentationOf.set(row, allOf ? presentation.parts[at] : presentation);
+    }
+  }
+  const report = createBandReporter({
+    groups,
+    plan: iterableToArray(selection?.plan),
+    spends: iterableToArray(selection?.currencySpends),
+    stacksOf: (row) =>
+      iterableToArray(presentationOf.get(row)?.candidates).map((item) => ({
+        key: item.itemId,
+        held: item.held,
+      })),
+    currencyOf: (row, prior) =>
+      currencyStock(row, prior, { ...currency, affordCurrency: () => affords(row) }),
+  }).reportBand(groups.indexOf(group));
+  return report.map((parts, index) => (options[index].available ? parts.map(metPart) : parts));
+}
+
+const UNSTOCKED_KINDS = new Set(['essence', 'currency', 'allOf']);
+
+/** An essence, currency or All-of option holds no stack: it reads as its need while it can be
+ * funded. */
 function heldOf(presentation) {
-  if (presentation.kind !== 'essence' && presentation.kind !== 'currency') {
+  if (!UNSTOCKED_KINDS.has(presentation.kind)) {
     return presentation.candidates.reduce((sum, item) => sum + item.held, 0);
   }
   return presentation.available ? presentation.need : 0;
@@ -61,7 +98,7 @@ function heldOf(presentation) {
 
 /**
  * `resolve(set, overrides)` is the edit-feasibility probe and `present(option, index, available)`
- * the option's presentation.
+ * the option's presentation. `currency` is `{ currencyBalance, affordsTogether }`, both optional.
  */
 export function choiceAvailability({
   group,
@@ -70,6 +107,7 @@ export function choiceAvailability({
   selection,
   resolve,
   present,
+  currency = {},
 }) {
   const groupId = stringOrNull(group?.id);
   const remainder = satisfiableRemainder(ingredientSet, group, (set) =>
@@ -82,6 +120,10 @@ export function choiceAvailability({
     )
   );
   const probe = (override) => resolve(stage, { ...optionOverrides, [groupId]: override });
+  // A lone currency part resolves alone, so only its own affordability decides it.
+  const affords = (row) =>
+    resolve(Object.create(ingredientSet, { ingredientGroups: { value: [{ options: [row] }] } }), {})
+      ?.success === true;
   const options = iterableToArray(group?.options).map((option, index) => {
     const presentation = present(option, index, probe({ optionIndex: index })?.success === true);
     presentation.candidates = presentation.candidates.map((item) => {
@@ -100,6 +142,10 @@ export function choiceAvailability({
     groupId,
     selectedOptionIndex: selectedIngredientIndex(group, optionOverrides, selection),
     options,
+    ...(routesToBand(group) && {
+      band: true,
+      report: bandReport(group, ingredientSet, selection, options, { affords, currency }),
+    }),
   };
 }
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import {
   buildInteractiveRollOptions,
   buildSinglePromptData,
@@ -11,7 +11,41 @@ import {
 import { resolveCheckDecision } from '../src/systems/checkRollDecision.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluation.js';
+import { installKeyedI18n, mentions, rendered } from './helpers/localizedCopy.js';
 import { stubI18n, stubPromptSurface } from './helpers/rollPromptDialogStub.js';
+
+const RP = 'FABRICATE.App.RollPrompt.';
+const INSET = 'FABRICATE.Admin.Manager.Checks.Count.';
+const rp = (name, data = null) => rendered(`${RP}${name}`, data);
+const poolLine = (pool, comparison, threshold, die = 10) =>
+  rendered('FABRICATE.Check.CountRoll.Pool', { pool, die, comparison, threshold });
+const rule = (comparison, threshold) => rp('CountRule', { comparison, threshold });
+const moved = (comparison, threshold, by, value = undefined) => {
+  const base =
+    value === undefined ? rule(comparison, threshold) : characterRule(comparison, threshold, value);
+  return rp('CountRuleMoved', { rule: base, moved: by });
+};
+const characterRule = (comparison, threshold, value) =>
+  rp('CountRuleCharacter', { comparison, threshold, value });
+const clause = (name, faces) => rendered(`${INSET}${name}`, { faces });
+const orAbove = (face) => `${face} ${rendered(`${INSET}OrAbove`)}`;
+const orUnder = (face) => `${face} ${rendered(`${INSET}OrUnder`)}`;
+const targetChip = (target, comparison, pending = '') => {
+  const base = rp('TargetValue', { target });
+  const named = pending ? rp('TargetPending', { target: base, formula: pending }) : base;
+  return `${named} · ${rp(comparison)}`;
+};
+const source = (...parts) => parts.join(' · ');
+const MODIFIERS = (value) => rp('TargetModifiers', { value });
+const SMITH = '@skills.smith.level';
+const smithBasis = (...extra) =>
+  source(rp('TargetValueOf', { actor: '', source: SMITH, value: 12 }), ...extra);
+
+let restoreI18n;
+before(() => {
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => restoreI18n());
 
 const choice = {
   modifiers: [{ id: 'a', label: 'A', display: '+1' }, { id: 'b', label: 'B', display: '+1d4' }],
@@ -49,22 +83,23 @@ describe('roll prompt adapter', () => {
       () => null
     ).flavor;
     const skill = { product: 'sum', direction: 'over', target: { source: 'attribute', expression: '@skill' } };
-    assert.equal(flavor(undefined), 'Rope — Crafting check (DC 14)');
+    const names = (text) => [text.startsWith('Rope'), /\b14\b/.test(text)];
+    assert.deepEqual(names(flavor(undefined)), [true, true], 'roll-over names its DC');
     for (const evaluation of [
       { product: 'sum', direction: 'under', target: { source: 'fixed' } },
       skill,
       { ...skill, direction: 'under' },
       { product: 'count', direction: 'under' },
     ]) {
-      assert.equal(flavor(evaluation), 'Rope — Crafting check', JSON.stringify(evaluation));
+      assert.deepEqual(names(flavor(evaluation)), [true, false], JSON.stringify(evaluation));
     }
-    assert.equal(flavor(undefined, null), 'Rope — Crafting check', 'an unresolved DC names no number');
+    assert.ok(/^Rope\D*$/.test(flavor(undefined, null)), 'an unresolved DC names no number');
   });
 
   it('builds localized activity and actor-subject labels without inventing a missing subject', () => {
     const named = buildSinglePromptData({ activity: 'Crafting', actorName: 'Brenna', name: 'Iron', dc: 12, thresholdMode: 'exceed' });
-    assert.equal(named.title, 'Crafting check');
-    assert.equal(named.subtitle, 'Brenna · Iron');
+    assert.equal(named.title, rp('CheckTitle', { activity: 'Crafting' }));
+    assert.equal(named.subtitle, rp('ActorSubject', { actor: 'Brenna', subject: 'Iron' }));
     assert.equal(named.comparison, 'exceed');
     assert.equal(buildSinglePromptData({ activity: 'Salvage', actorName: 'Brenna' }).subtitle, 'Brenna');
     assert.equal(buildSinglePromptData({ thresholdMode: 'exceed', comparison: null }).comparison, null);
@@ -73,8 +108,8 @@ describe('roll prompt adapter', () => {
 
   it('inserts user-authored names literally, never as replacement patterns', () => {
     const data = buildSinglePromptData({ activity: "$'Forge", actorName: 'A$&B', name: '$1 Blade' });
-    assert.equal(data.title, "$'Forge check");
-    assert.equal(data.subtitle, 'A$&B · $1 Blade');
+    assert.equal(data.title, rp('CheckTitle', { activity: "$'Forge" }));
+    assert.equal(data.subtitle, rp('ActorSubject', { actor: 'A$&B', subject: '$1 Blade' }));
   });
 
   it('binds the actor name while preserving the runner prompt payload', async () => {
@@ -97,16 +132,17 @@ describe('roll prompt adapter', () => {
   });
 
   it('offers exactly the four legacy roll-mode tokens under Fabricate labels', async () => {
-    const restore = stubI18n({ 'FABRICATE.App.RollPrompt.RollModePrivate': 'Private GM roll (lang)' });
     const previousConfig = globalThis.CONFIG;
     globalThis.CONFIG = { get Dice() { throw new Error('CONFIG.Dice must not be read'); } };
     try {
       const { view } = await open({ activity: 'Crafting' }, null);
       assert.deepEqual(view.rollModes.map((mode) => mode.value), ['publicroll', 'gmroll', 'blindroll', 'selfroll']);
-      assert.deepEqual(view.rollModes.map((mode) => mode.label), ['Public roll', 'Private GM roll (lang)', 'Blind GM roll', 'Self roll']);
+      assert.deepEqual(
+        view.rollModes.map((mode) => mode.label),
+        [rp('RollModePublic'), rp('RollModePrivate'), rp('RollModeBlind'), rp('RollModeSelf')]
+      );
     } finally {
       globalThis.CONFIG = previousConfig;
-      restore();
     }
   });
 
@@ -234,36 +270,35 @@ describe('roll prompt adapter', () => {
       modifierDestination: 'pool', dc: 12, target: 12, formula: '1d20', displayFormula: '1d20', ...fields,
     }, null);
     const { view } = await count({ direction: 'over' });
-    assert.equal(view.formula, '6d10 · each ≥ 8');
-    assert.deepEqual([view.dc, view.dcText, view.neededText, view.chipText], [null, '', '2 successes needed', '2 successes needed']);
+    assert.equal(view.formula, poolLine(6, '≥', 8));
+    const needed = rp('CountNeeded', { count: 2 });
+    assert.deepEqual(
+      [view.dc, view.dcText, view.neededText, view.chipText],
+      [null, '', needed, needed]
+    );
     assert.deepEqual(view.count, {
       pool: 6, die: 10, threshold: 8, thresholdAnchor: null, thresholdSource: null, explode: null, cancel: null,
       zeroPoolFails: true, required: 2, destination: 'pool',
     });
-    assert.equal(view.labels.formulaNote, 'Success on ≥ 8');
-    assert.equal(view.labels.eachAdds, 'Each adds dice.');
-    assert.equal(
-      view.labels.bonusHelp,
-      'A bonus adds that many dice. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
+    assert.equal(view.labels.formulaNote, rule('≥', 8));
+    assert.equal(view.labels.eachAdds, rp('EachAddsDice'));
+    assert.equal(view.labels.bonusHelp, rp('BonusHelpDice'));
     const signs = [];
     for (const direction of ['over', 'under']) {
       for (const comparison of ['meet', 'exceed']) {
         signs.push((await count({ direction, comparison, threshold: 7.456 })).view.formula);
       }
     }
-    assert.deepEqual(signs, [
-      '6d10 · each ≥ 7.46', '6d10 · each > 7.46', '6d10 · each ≤ 7.46', '6d10 · each < 7.46',
-    ]);
+    assert.deepEqual(
+      signs,
+      ['≥', '>', '≤', '<'].map((comparison) => poolLine(6, comparison, 7.46))
+    );
     const under = (await count({ direction: 'under', modifierDestination: 'threshold', required: 1 })).view;
     assert.equal(under.direction, 'under');
-    assert.equal(under.neededText, '1 success needed');
-    assert.equal(under.labels.eachAdds, 'Each moves the threshold.');
-    assert.equal(
-      under.labels.bonusHelp,
-      'A bonus moves the threshold by that much. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
-    assert.equal((await count({ required: 0 })).view.neededText, '0 successes needed');
+    assert.equal(under.neededText, rp('CountNeededOne'));
+    assert.equal(under.labels.eachAdds, rp('EachMovesThreshold'));
+    assert.equal(under.labels.bonusHelp, rp('BonusHelpThreshold'));
+    assert.equal((await count({ required: 0 })).view.neededText, rp('CountNeeded', { count: 0 }));
     const progressive = (await count({ required: null })).view;
     assert.deepEqual([progressive.count.required, progressive.neededText], [null, '']);
     assert.equal((await count({ comparison: undefined, thresholdMode: 'exceed' })).view.comparison, 'exceed');
@@ -278,34 +313,42 @@ describe('roll prompt adapter', () => {
     const worst = { kind: 'worst', face: 1 };
     assert.equal(
       await note({ explode: best, cancel: worst }),
-      'Success on ≥ 8 · explodes on 10 · 1 cancels a success',
+      `${rule('≥', 8)} · ${clause('InsetExplodes', '10')} · ${clause('InsetCancels', '1')}`,
       'naming the faces rather than best and worst'
     );
     assert.equal(
       await note({
         pool: 2, die: 20, threshold: 14, thresholdAnchor: 14, direction: 'under', thresholdSource: 'character',
       }),
-      'Success on ≤ 14 (character value 14)',
+      characterRule('≤', 14, 14),
       'the threshold and the character value it was read from, never the expression'
     );
     assert.equal(
       await note({ comparison: 'exceed', explode: { ...best, once: true } }),
-      'Success on > 8 · explodes on 10 once'
+      `${rule('>', 8)} · ${clause('InsetExplodesOnce', '10')}`
     );
     assert.equal(
       await note({ explode: { kind: 'from', face: 9 }, cancel: { kind: 'from', face: 2 } }),
-      'Success on ≥ 8 · explodes on 9 or above · 2 or under cancels a success',
+      [
+        rule('≥', 8),
+        clause('InsetExplodes', orAbove(9)),
+        clause('InsetCancels', orUnder(2)),
+      ].join(' · '),
       'an authored from-face, never the default best or worst face'
     );
     assert.equal(
       await note({
         die: 20, direction: 'under', explode: { kind: 'from', face: 2, once: true }, cancel: { kind: 'from', face: 19 },
       }),
-      'Success on ≤ 8 · explodes on 2 or under once · 19 or above cancels a success'
+      [
+        rule('≤', 8),
+        clause('InsetExplodesOnce', orUnder(2)),
+        clause('InsetCancels', orAbove(19)),
+      ].join(' · ')
     );
     assert.equal(
       await note({ threshold: 6.5, thresholdAnchor: 8 }),
-      'Success on ≥ 6.5, moved +1.5 by modifiers',
+      moved('≥', 6.5, '+1.5'),
       'a Tool benefit settled before the prompt moved the fixed threshold'
     );
     assert.equal(await note({ pool: null, threshold: null, die: null, explode: best }), undefined,
@@ -316,7 +359,8 @@ describe('roll prompt adapter', () => {
       dc: 15,
     }, null);
     const shown = JSON.stringify([view.formula, view.labels.formulaNote, view.neededText, view.dcText]);
-    assert.ok(!shown.includes('1d20') && !shown.includes('DC') && !shown.includes('15') && !shown.includes('@'),
+    const leaks = ['1d20', '15', '@'].some((text) => shown.includes(text));
+    assert.ok(!leaks && !mentions(shown, `${RP}DcValue`),
       'never the retained roll formula, a DC, an expression or a path');
   });
 
@@ -404,34 +448,45 @@ describe('roll prompt adapter', () => {
       return [settled.formula, settled.note, settled.zeroPool];
     };
     const pool = await promptFor({});
-    assert.equal(pool.formula, '7d10 · each ≥ 8', 'it opens settled on the default pick');
-    assert.deepEqual(line(pool, ['a'], '2'), ['9d10 · each ≥ 8', 'Success on ≥ 8', '']);
-    assert.deepEqual(line(pool, ['a', 'b'], ''), ['7d10 + 1d4 dice · each ≥ 8', 'Success on ≥ 8', ''],
+    assert.equal(pool.formula, poolLine(7, '≥', 8), 'it opens settled on the default pick');
+    const pending = (dice, formula) =>
+      rp('CountPendingDice', { pool: dice, die: 10, formula, comparison: '≥', threshold: 8 });
+    assert.deepEqual(line(pool, ['a'], '2'), [poolLine(9, '≥', 8), rule('≥', 8), '']);
+    assert.deepEqual(line(pool, ['a', 'b'], ''), [pending(7, '1d4'), rule('≥', 8), ''],
       'a rolled pick is named as pending dice, never averaged in');
-    assert.deepEqual(line(pool, [], '1d6'), ['6d10 + 1d6 dice · each ≥ 8', 'Success on ≥ 8', '']);
-    assert.equal(line({ ...pool, count: { ...pool.count, pool: 2.5 } }, ['c'], '')[0], '3d10 · each ≥ 8',
+    assert.deepEqual(line(pool, [], '1d6'), [pending(6, '1d6'), rule('≥', 8), '']);
+    const fractional = { ...pool, count: { ...pool.count, pool: 2.5 } };
+    assert.equal(line(fractional, ['c'], '')[0], poolLine(3, '≥', 8),
       'the pool floors once, after every benefit');
 
     const threshold = await promptFor({ modifierDestination: 'threshold' });
-    assert.equal(threshold.labels.formulaNote, 'Success on ≥ 7, moved +1 by modifiers',
+    assert.equal(threshold.labels.formulaNote, moved('≥', 7, '+1'),
       'a +1 benefit reads moved +1, signed by the benefit, never by the arithmetic');
-    assert.deepEqual(line(threshold, ['a'], '+2'), ['6d10 · each ≥ 5', 'Success on ≥ 5, moved +3 by modifiers', '']);
-    assert.deepEqual(line(threshold, [], '1d4'), ['6d10 · each ≥ 8 + 1d4', 'Success on ≥ 8', '']);
+    assert.deepEqual(line(threshold, ['a'], '+2'), [
+      poolLine(6, '≥', 5),
+      moved('≥', 5, '+3'),
+      '',
+    ]);
+    const pendingThreshold = rp('CountPendingThreshold', {
+      pool: 6, die: 10, formula: '1d4', comparison: '≥', threshold: 8,
+    });
+    assert.deepEqual(line(threshold, [], '1d4'), [pendingThreshold, rule('≥', 8), '']);
     const under = await promptFor({
       direction: 'under', modifierDestination: 'threshold', thresholdSource: 'character', thresholdAnchor: 8,
     });
     assert.deepEqual(line(under, ['a'], '-3'), [
-      '6d10 · each ≤ 6', 'Success on ≤ 6 (character value 8), moved −2 by modifiers', '',
+      poolLine(6, '≤', 6), moved('≤', 6, '−2', 8), '',
     ]);
-    assert.equal(line(under, ['a'], '')[1], 'Success on ≤ 9 (character value 8), moved +1 by modifiers',
+    assert.equal(line(under, ['a'], '')[1], moved('≤', 9, '+1', 8),
       'a +1 benefit reads moved +1 under too');
 
     const zero = await promptFor({ pool: 1, die: 6, modifierChoice: null });
-    const notice = 'This roll fails automatically: the pool is reduced to zero.';
-    assert.deepEqual(line(zero, [], '-1'), ['0d6 · each ≥ 8', 'Success on ≥ 8', notice]);
-    assert.deepEqual(line(zero, [], '-1.5'), ['0d6 · each ≥ 8', 'Success on ≥ 8', notice]);
+    const notice = rp('CountZeroPool');
+    assert.deepEqual(line(zero, [], '-1'), [poolLine(0, '≥', 8, 6), rule('≥', 8), notice]);
+    assert.deepEqual(line(zero, [], '-1.5'), [poolLine(0, '≥', 8, 6), rule('≥', 8), notice]);
     assert.equal(line(zero, [], '')[2], '', 'no notice while the pool holds a die');
-    assert.equal(line({ ...zero, count: { ...zero.count, zeroPoolFails: false } }, [], '-3')[0], '1d6 · each ≥ 8',
+    const sturdy = { ...zero, count: { ...zero.count, zeroPoolFails: false } };
+    assert.equal(line(sturdy, [], '-3')[0], poolLine(1, '≥', 8, 6),
       'a pool that does not fail at zero still rolls one die');
     assert.equal(line({ ...zero, count: { ...zero.count, pool: 0 } }, [], '1d4')[2], '',
       'pending dice may lift a pool above zero, so no automatic failure is claimed');
@@ -443,27 +498,31 @@ describe('roll prompt adapter', () => {
     const under = (thresholdMode) => open({ dc: 15, target: 15, direction: 'under', thresholdMode }, null);
     const meet = (await under('meet')).view;
     assert.equal(meet.direction, 'under');
-    assert.equal(`${meet.dcText} · ${meet.labels.meet}`, 'Target 15 · stay at or under');
-    assert.equal(`${meet.dcText} · ${(await under('exceed')).view.labels.exceed}`, 'Target 15 · stay under');
+    assert.equal(`${meet.dcText} · ${meet.labels.meet}`, targetChip(15, 'StayAtOrUnder'));
+    assert.equal(
+      `${meet.dcText} · ${(await under('exceed')).view.labels.exceed}`,
+      targetChip(15, 'StayUnder')
+    );
+    const overChip = (await open({ dc: 12, thresholdMode: 'exceed' }, null)).view.chipText;
     assert.deepEqual(
-      [meet.chipText, (await under('exceed')).view.chipText, (await open({ dc: 12, thresholdMode: 'exceed' }, null)).view.chipText],
-      ['Target 15 · stay at or under', 'Target 15 · stay under', 'DC 12 · beat'],
+      [meet.chipText, (await under('exceed')).view.chipText, overChip],
+      [
+        targetChip(15, 'StayAtOrUnder'),
+        targetChip(15, 'StayUnder'),
+        `${rp('DcValue', { dc: 12 })} · ${rp('Beat')}`,
+      ],
       'the one target chip reads the number and its comparison'
     );
     assert.equal((await open({ name: 'Vein' }, null)).view.chipText, '', 'no number, no chip');
-    assert.equal(meet.labels.eachAdds, 'Each raises the target.');
-    assert.equal(meet.labels.formulaNote, 'The dice are compared as rolled.');
-    assert.equal(
-      meet.labels.bonusHelp,
-      'A bonus raises the target. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
+    assert.equal(meet.labels.eachAdds, rp('EachRaises'));
+    assert.equal(meet.labels.formulaNote, rp('ComparedAsRolled'));
+    assert.equal(meet.labels.bonusHelp, rp('BonusHelpUnder'));
     for (const args of [{ dc: 12 }, { dc: 12, target: 12, direction: 'over' }]) {
       const { view } = await open(args, null);
       assert.equal(view.direction, 'over');
       assert.deepEqual(
         [view.dcText, view.labels.meet, view.labels.exceed, view.labels.eachAdds, view.labels.bonusHelp],
-        ['DC 12', 'meet or beat', 'beat', 'Each adds to the total.',
-          'A bonus adds to the total. A rolled bonus such as 1d4 is rolled with the check.'],
+        [rp('DcValue', { dc: 12 }), rp('MeetOrBeat'), rp('Beat'), rp('EachAdds'), rp('BonusHelp')],
         'a roll-over prompt keeps its DC copy byte for byte'
       );
       assert.equal(view.labels.formulaNote, undefined, 'a roll-over formula carries no note');
@@ -477,7 +536,10 @@ describe('roll prompt adapter', () => {
         { name: 'Ore', need: { kind: 'successes', count: 3 } },
         { name: 'Scrap', need: { kind: 'dc', dc: 12 } },
       ] });
-      assert.deepEqual(surface.view.subjects.map((row) => row.needText), ['3 needed', 'DC 12']);
+      assert.deepEqual(surface.view.subjects.map((row) => row.needText), [
+        rp('CountNeed', { count: 3 }),
+        rp('DcValue', { dc: 12 }),
+      ]);
     } finally {
       surface.restore();
     }
@@ -494,15 +556,9 @@ describe('roll prompt adapter', () => {
       }
     };
     const row = (destination, kind = 'successes') => ({ name: 'Ore', need: { kind, count: 2, destination } });
-    assert.equal(
-      await help([row('pool'), row('pool')]),
-      'A bonus adds that many dice. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
-    assert.equal(
-      await help([row('threshold'), row('threshold')]),
-      'A bonus moves the threshold by that much. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
-    const summed = 'A bonus adds to the total. A rolled bonus such as 1d4 is rolled with the check.';
+    assert.equal(await help([row('pool'), row('pool')]), rp('BonusHelpDice'));
+    assert.equal(await help([row('threshold'), row('threshold')]), rp('BonusHelpThreshold'));
+    const summed = rp('BonusHelp');
     assert.equal(await help([row('pool'), row('threshold')]), summed, 'two destinations have no one answer');
     assert.equal(await help([row('pool'), { name: 'Scrap', need: { kind: 'dc', dc: 12 } }]), summed);
     assert.equal(await help([row(undefined)]), summed, 'a row naming no destination keeps the summed help');
@@ -548,34 +604,60 @@ describe('roll prompt adapter', () => {
       return rollPromptTarget(view, selectedIds);
     };
     const hardWork = { expression: '@skills.smith.level', value: 12, adjustment: { kind: 'add', value: -2, label: 'Hard Work' } };
+    const hardWorkPart = rp('TargetAdjustment', { label: 'Hard Work', value: '−2' });
     assert.deepEqual(await target({ targetBasis: hardWork, selectedModifiers: [{ label: 'Steady hands', value: 1 }] }), {
-      chipText: 'Target 11 · stay at or under', source: '@skills.smith.level 12 · Hard Work −2 · modifiers +1',
+      chipText: targetChip(11, 'StayAtOrUnder'),
+      source: smithBasis(hardWorkPart, MODIFIERS('+1')),
     }, 'with the true minus sign');
     assert.deepEqual(await target({ targetBasis: hardWork, thresholdMode: 'exceed' }), {
-      chipText: 'Target 10 · stay under', source: '@skills.smith.level 12 · Hard Work −2',
+      chipText: targetChip(10, 'StayUnder'),
+      source: smithBasis(hardWorkPart),
     }, 'a character-value target explains itself with no modifier applied');
     const halved = { ...hardWork, adjustment: { kind: 'multiply', value: 0.5, label: '' } };
-    assert.equal((await target({ targetBasis: halved, dc: 6, target: 6 })).source, '@skills.smith.level 12 · difficulty ×½');
+    assert.equal(
+      (await target({ targetBasis: halved, dc: 6, target: 6 })).source,
+      smithBasis(rp('TargetDifficulty', { value: '×½' }))
+    );
     const floored = { expression: '@skills.lore.level', value: 9, adjustment: { kind: 'multiply', value: 0.5, label: '' } };
     assert.deepEqual(await target({ targetBasis: floored, dc: 4, target: 4 }), {
-      chipText: 'Target 4 · stay at or under', source: '@skills.lore.level 9 · difficulty ×½',
+      chipText: targetChip(4, 'StayAtOrUnder'),
+      source: source(
+        rp('TargetValueOf', { actor: '', source: '@skills.lore.level', value: 9 }),
+        rp('TargetDifficulty', { value: '×½' })
+      ),
     }, 'the line names the value and multiplier before the floor; the chip names the floored target');
     const bare = { expression: '@skills.smith.level', value: 12, adjustment: null };
     assert.deepEqual(await target({ targetBasis: bare, dc: 12, target: 12 }), {
-      chipText: 'Target 12 · stay at or under', source: '@skills.smith.level 12',
+      chipText: targetChip(12, 'StayAtOrUnder'), source: smithBasis(),
     }, 'an unadjusted character value still names itself, with no difficulty part');
     assert.deepEqual(await target({ dc: 15, target: 15, toolBonus: 2, selectedModifiers: [{ value: 1 }, { value: -4 }] }), {
-      chipText: 'Target 14 · stay at or under', source: 'Base 15 · tools +2 · modifiers −3',
+      chipText: targetChip(14, 'StayAtOrUnder'),
+      source: source(
+        rp('TargetBase', { value: 15 }),
+        rp('TargetTools', { value: '+2' }),
+        MODIFIERS('−3')
+      ),
     }, 'a fixed target names its base once something raised it');
     assert.deepEqual(await target({ dc: 15, target: 15, selectedModifiers: [{ label: 'Die', display: '+1d4', value: null }] }), {
-      chipText: 'Target 15 + 1d4 · stay at or under', source: '',
+      chipText: targetChip(15, 'StayAtOrUnder', '1d4'), source: '',
     }, 'a rolled modifier is named as pending, never averaged in, and shows no line');
+    const typed = await open(
+      { dc: 15, target: 15, direction: 'under', selectedModifiers: [{ value: 1 }] },
+      null
+    );
+    assert.deepEqual(rollPromptTarget(typed.view, [], '+3'), {
+      chipText: targetChip(19, 'StayAtOrUnder'),
+      source: source(
+        rp('TargetBase', { value: 15 }),
+        MODIFIERS('+1'),
+        rp('TargetSituational', { value: '+3' })
+      ),
+    }, 'a typed bonus is named situational, apart from the flat modifiers');
     const choicePlan = { options: [{ id: 'a', value: 1 }, { id: 'b', value: null }, { id: 'c', value: 3 }] };
     const { view } = await open({ dc: 10, target: 10, direction: 'under', targetBasis: hardWork }, null);
     const live = (ids) => rollPromptTarget({ ...view, choicePlan }, ids).chipText;
     assert.deepEqual([live(['a']), live(['c']), live(['b']), live(['a', 'c'])], [
-      'Target 11 · stay at or under', 'Target 13 · stay at or under',
-      'Target 10 · stay at or under', 'Target 14 · stay at or under',
+      ...[11, 13, 10, 14].map((target) => targetChip(target, 'StayAtOrUnder')),
     ], 'the picked choices, not the offered ones, raise the target');
   });
 
@@ -584,8 +666,11 @@ describe('roll prompt adapter', () => {
     const original = globalThis.Roll;
     globalThis.Roll = { validate: (formula) => /^\d*d\d+$/.test(formula) };
     try {
-      assert.equal(rollPromptTarget(view, [], 'abc').chipText, 'Target 12 · stay at or under');
-      assert.equal(rollPromptTarget(view, [], '1d4').chipText, 'Target 12 + 1d4 · stay at or under');
+      assert.equal(rollPromptTarget(view, [], 'abc').chipText, targetChip(12, 'StayAtOrUnder'));
+      assert.equal(
+        rollPromptTarget(view, [], '1d4').chipText,
+        targetChip(12, 'StayAtOrUnder', '1d4')
+      );
     } finally {
       if (original === undefined) delete globalThis.Roll;
       else globalThis.Roll = original;
@@ -594,14 +679,17 @@ describe('roll prompt adapter', () => {
 
   it('keeps the roll-over chip text and gives it no explanation', async () => {
     const { view } = await open({ dc: 12, target: 12, direction: 'over', toolBonus: 2, selectedModifiers: [{ value: 1 }] }, null);
-    assert.deepEqual(rollPromptTarget(view, []), { chipText: 'DC 12 · meet or beat', source: '' });
+    assert.deepEqual(rollPromptTarget(view, []), {
+      chipText: `${rp('DcValue', { dc: 12 })} · ${rp('MeetOrBeat')}`,
+      source: '',
+    });
     assert.equal(Object.hasOwn(view, 'targetBasis'), false);
   });
 
   it('formats the pick cap and the DC before the component sees them', async () => {
     const { view } = await open({ modifierChoice: choice, dc: 12 }, null);
-    assert.equal(view.labels.pickUpTo, 'Pick up to 2');
-    assert.equal(view.dcText, 'DC 12');
+    assert.equal(view.labels.pickUpTo, rp('PickUpTo', { count: 2 }));
+    assert.equal(view.dcText, rp('DcValue', { dc: 12 }));
     assert.equal((await open({}, null)).view.dcText, '', 'no DC, no DC copy');
   });
 
@@ -609,12 +697,12 @@ describe('roll prompt adapter', () => {
     const previousDocument = globalThis.document;
     const previousError = console.error;
     const errors = [];
-    console.error = (...args) => errors.push(String(args[0]));
+    console.error = (...args) => errors.push(...args.filter((arg) => arg instanceof Error));
     globalThis.document = { body: {} };
     try {
       // Node cannot load the `.svelte` module, so the attempted open fails and reads as a dismissal.
       assert.deepEqual(await promptCheckRoll({ activity: 'Crafting' }), { confirmed: false });
-      assert.ok(errors.some((line) => line.includes('Roll prompt failed to load')), errors.join('\n'));
+      assert.deepEqual(errors.map(({ code }) => code), ['ERR_UNKNOWN_FILE_EXTENSION'], 'the open tried the component');
     } finally {
       globalThis.document = previousDocument;
       console.error = previousError;

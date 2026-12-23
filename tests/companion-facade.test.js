@@ -55,6 +55,7 @@ import {
   installFacadeGame,
   makeFacadeActor,
 } from './helpers/fabricateFacadeHarness.js';
+import { publishedApiPaths } from './helpers/publishedApiPaths.js';
 import { installFoundryPropertyUtils, withStoredResource } from './helpers/storedResourceActor.js';
 
 const GM = { id: 'user-gm', isGM: true };
@@ -907,7 +908,7 @@ function makePooledActor(id, uuid, quantity = 3) {
 describe('GM -> actors -> readiness, and the split on WHAT resolved', () => {
   for (const member of POOLED_MEMBERS) {
     describe(member.name, () => {
-      it('refuses a non-GM with gmOnly, in its OWN words, before any address is even read', async () => {
+      it('refuses a non-GM owning none of the set with gmOnly, in its OWN words, reaching no leaf', async () => {
         // `ready: false` throughout, exactly as the singular half of the contract runs: if
         // readiness were tested first this would answer `notReady`, and a `_requireReady()`
         // preamble would have thrown besides.
@@ -1107,7 +1108,7 @@ describe('the member table resolves, and says where', () => {
 
   it('resolves every member through its OWN declared host and path', () => {
     const facade = makeInitializedFacade();
-    assert.equal(COMPANION_MEMBERS.length, 14, 'the declared set is fourteen members');
+    assert.equal(COMPANION_MEMBERS.length, 17, 'the declared set is seventeen members');
     for (const member of COMPANION_MEMBERS) {
       const host = resolveHost(member, facade);
       assert.ok(host, `${member.name}: its declared host resolved to nothing`);
@@ -1162,8 +1163,7 @@ describe('the member table resolves, and says where', () => {
   });
 
   it('names every member verbatim in the published docs table', () => {
-    // The eighth member's NAME is the literal `getCraftingEngine().findComponentItems`, while its
-    // `path` is the bare `findComponentItems` on the engine host.
+    // The eighth NAME is the literal `getCraftingEngine().findComponentItems`; its path is bare.
     assert.equal(
       DOCS_MEMBER_TABLE.trimEnd().split('\n').length,
       COMPANION_MEMBERS.length + 2,
@@ -1175,8 +1175,8 @@ describe('the member table resolves, and says where', () => {
         `the member table does not carry \`${member.name}\` at the ${member.promise} tier`
       );
     }
-    assert.ok(DOCS_API_INDEX.includes('game.fabricate.api.companion'));
-    assert.ok(DOCS_API_INDEX.includes('game.fabricate.api.COMPANION'));
+    const missing = publishedApiPaths('companion').filter((path) => !DOCS_API_INDEX.includes(path));
+    assert.deepEqual(missing, [], 'the index names the contract and its deprecated alias');
   });
 });
 
@@ -1248,7 +1248,7 @@ const SEAM_BAGS = [
   ],
   [
     '_pooledHoldingsSeams',
-    [...WORLD_CURRENCY_SEAMS, 'listSystems', 'craftingSystemManager', 'findComponentItems'],
+    [...WORLD_CURRENCY_SEAMS, 'listSystems', 'craftingSystemManager', 'findComponentItems', 'isGm'],
   ],
   [
     '_pooledConsumptionSeams',

@@ -1,27 +1,15 @@
+// ratchet-exempt(file-size): optional data keys, as Select's icon and Pagination's ruled and showPage, join the one registry that lists every published component; no logic was added.
 /**
- * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is a
- * frozen `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?,
- * standaloneRoot? }`, appended and never interleaved, and a breaking change to one bumps its own
- * `version`. A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
- * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
- * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
- * `waivedWhen` names the `data` key whose `true` lets it be empty, `requiredWhen` names the `data` key
- * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
- * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
- * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
- * `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the ancestor the target needs:
- * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
- * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
- * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and
- * `tooltip: true` where that control carries Foundry's tooltip, which makes M13 refuse
- * `RESERVED_ON_A_TOOLTIP` too; the `describe` result leaves both out. An `aria` key is an ARIA
- * attribute of its own name on such an entry: the component declares no prop for it, so it lands on
- * that control with the rest keys. `overlays: true` marks an entry that opens an overlay, which the
- * seam hosts by its mount's `overlayHost` chain; absent, it opens none. `lazy: true` marks an entry
- * whose code `load` fetches, which no entry before `Kicker` may state. `standaloneRoot: true`, on an
- * `'any'` entry alone, marks one the seam draws under the standalone style root in a target with no
- * Fabricate root; `describe` leaves it out.
+ * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
+ * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
+ * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
+ * `publishedComponentSeam.js`.
  */
+import { LIST_ENTRIES } from './publishedListManifest.js';
+import { ORDERED_AND_LINK_ENTRIES } from './publishedOrderedManifest.js';
+import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
+import { TABLE_AND_SET_ENTRIES, TREE_TABLE_ENTRIES } from './publishedTableManifest.js';
+
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({
     name: 'TierTrack',
@@ -37,6 +25,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       reachedLabel: Object.freeze({ kind: 'data', required: true }),
       aheadLabel: Object.freeze({ kind: 'data', required: true }),
       hint: Object.freeze({ kind: 'data' }),
+      progress: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -128,6 +117,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       icon: Object.freeze({ kind: 'data' }),
       tone: Object.freeze({ kind: 'data' }),
       layout: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),
@@ -142,6 +132,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       label: Object.freeze({ kind: 'data', required: true }),
       facts: Object.freeze({ kind: 'data', required: true }),
       badge: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -205,6 +196,13 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       note: Object.freeze({ kind: 'text' }),
       leading: Object.freeze({ kind: 'slot', element: 'span' }),
       trailing: Object.freeze({ kind: 'slot', element: 'span' }),
+      fill: Object.freeze({ kind: 'data' }),
+      footer: Object.freeze({ kind: 'slot' }),
+      bodyLabel: Object.freeze({ kind: 'data' }),
+      flush: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data' }),
+      chips: Object.freeze({ kind: 'slot', element: 'span' }),
+      divided: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -222,6 +220,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       inline: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       filtered: Object.freeze({ kind: 'data' }),
+      fill: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),
     rest: true,
@@ -242,6 +241,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       dismissLabel: Object.freeze({ kind: 'data', requiredWhen: 'dismissable' }),
       onDismiss: Object.freeze({ kind: 'callback', requiredWhen: 'dismissable' }),
       assertive: Object.freeze({ kind: 'data' }),
+      secondAction: Object.freeze({ kind: 'data' }),
+      onSecondAction: Object.freeze({ kind: 'callback' }),
     }),
     rest: true,
     root: 'any',
@@ -262,10 +263,13 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       onclick: Object.freeze({ kind: 'callback', required: true }),
       'aria-expanded': Object.freeze({ kind: 'aria' }),
       'aria-describedby': Object.freeze({ kind: 'aria' }),
+      'aria-haspopup': Object.freeze({ kind: 'aria' }),
+      'aria-controls': Object.freeze({ kind: 'aria' }),
       ariaLabel: Object.freeze({ kind: 'data', contains: 'children' }),
       tooltip: Object.freeze({ kind: 'data' }),
       pressed: Object.freeze({ kind: 'data' }),
       description: Object.freeze({ kind: 'data' }),
+      unavailable: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -288,6 +292,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
         required: true,
         waivedBy: Object.freeze(['ariaLabel']),
       }),
+      unavailable: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -333,6 +338,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       density: Object.freeze({ kind: 'data' }),
       countLabel: Object.freeze({ kind: 'text' }),
+      countSpokenLabel: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -350,6 +356,16 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       placeholder: Object.freeze({ kind: 'data' }),
       size: Object.freeze({ kind: 'data' }),
       fill: Object.freeze({ kind: 'data' }),
+      icon: Object.freeze({ kind: 'data' }),
+      invalid: Object.freeze({ kind: 'data' }),
+      showSearch: Object.freeze({ kind: 'data' }),
+      searchLabel: Object.freeze({ kind: 'data', requiredWhen: 'showSearch' }),
+      searchPlaceholder: Object.freeze({ kind: 'data' }),
+      noMatchesHint: Object.freeze({ kind: 'data', requiredWhen: 'showSearch' }),
+      filteredCountTemplate: Object.freeze({ kind: 'data' }),
+      matchHint: Object.freeze({ kind: 'data' }),
+      createTemplate: Object.freeze({ kind: 'data' }),
+      onCreate: Object.freeze({ kind: 'callback', args: 1 }),
     }),
     rest: false,
     root: 'any',
@@ -450,6 +466,10 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       idStem: Object.freeze({ kind: 'data', required: true }),
       activePanelOnly: Object.freeze({ kind: 'data' }),
+      badges: Object.freeze({ kind: 'data' }),
+      annotated: Object.freeze({ kind: 'data' }),
+      danger: Object.freeze({ kind: 'data' }),
+      fill: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -468,7 +488,13 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       columns: Object.freeze({ kind: 'data' }),
       disabled: Object.freeze({ kind: 'data' }),
       disabledOptions: Object.freeze({ kind: 'data' }),
-      activation: Object.freeze({ kind: 'data' }),
+      activation: Object.freeze({ kind: 'data', refusedWhen: 'multiple' }),
+      multiple: Object.freeze({ kind: 'data' }),
+      max: Object.freeze({ kind: 'data' }),
+      capReason: Object.freeze({ kind: 'data' }),
+      countTemplate: Object.freeze({ kind: 'data' }),
+      legendVisible: Object.freeze({ kind: 'data' }),
+      hint: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -519,7 +545,10 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       pageTemplate: Object.freeze({ kind: 'data', required: true }),
       density: Object.freeze({ kind: 'data' }),
       landmarks: Object.freeze({ kind: 'data' }),
+      ruled: Object.freeze({ kind: 'data' }),
       perPageAriaLabel: Object.freeze({ kind: 'data', contains: 'perPageLabel' }),
+      edge: Object.freeze({ kind: 'data' }),
+      showPage: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
@@ -613,6 +642,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       detailAlign: Object.freeze({ kind: 'data' }),
       current: Object.freeze({ kind: 'data' }),
       busy: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data', contains: 'name' }),
     }),
     rest: true,
     root: 'fabricate',
@@ -738,9 +769,56 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       tints: Object.freeze({ kind: 'data' }),
       labels: Object.freeze({ kind: 'data' }),
+      form: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
     standaloneRoot: true,
+    overlays: true,
   }),
+  ...REQUIREMENT_EDITOR_ENTRIES,
+  Object.freeze({
+    name: 'DurationField',
+    path: 'src/ui/svelte/components/DurationField.svelte',
+    version: 1,
+    props: Object.freeze({
+      value: Object.freeze({ kind: 'data' }),
+      units: Object.freeze({ kind: 'data' }),
+      layout: Object.freeze({ kind: 'data' }),
+      showLabel: Object.freeze({ kind: 'data' }),
+      emptyLabel: Object.freeze({ kind: 'data' }),
+      summary: Object.freeze({ kind: 'data' }),
+      disabled: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data', required: true }),
+      unitLabels: Object.freeze({ kind: 'data' }),
+      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+    }),
+    rest: false,
+    root: 'any',
+    standaloneRoot: true,
+    overlays: true,
+  }),
+  Object.freeze({
+    name: 'EditorValidationSurface',
+    path: 'src/ui/svelte/components/EditorValidationSurface.svelte',
+    version: 1,
+    props: Object.freeze({
+      title: Object.freeze({ kind: 'data' }),
+      intro: Object.freeze({ kind: 'data' }),
+      summary: Object.freeze({ kind: 'data' }),
+      counts: Object.freeze({ kind: 'data' }),
+      countLabels: Object.freeze({ kind: 'data' }),
+      groups: Object.freeze({ kind: 'data' }),
+      statusLabels: Object.freeze({ kind: 'data' }),
+      verbLabels: Object.freeze({ kind: 'data' }),
+      issuesFirst: Object.freeze({ kind: 'data' }),
+      onSelectIssue: Object.freeze({ kind: 'callback', args: 2 }),
+    }),
+    rest: false,
+    root: 'fabricate',
+  }),
+  ...TABLE_AND_SET_ENTRIES,
+  ...LIST_ENTRIES,
+  ...ORDERED_AND_LINK_ENTRIES,
+  ...TREE_TABLE_ENTRIES,
 ]);

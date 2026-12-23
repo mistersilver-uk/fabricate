@@ -51,6 +51,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/gathering/EnvironmentCard.svelte': {
+    '<ListRow': 1,
+  },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
     '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
   },
@@ -84,8 +87,19 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/InlineRenameField.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/ManagerHeaderActions.svelte': {
+    '<Button': 1,
+  },
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
+  },
+  'src/ui/svelte/apps/manager/PublishModuleDetails.svelte': {
+    '.publish-module-url-body padding-inline-start: calc(20px + var(--fab-space-2))': 1,
+  },
+  'src/ui/svelte/apps/manager/PublishModuleFieldError.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/manager/ReferenceTable.svelte': {
+    '<script': 1,
+    '<DataTable': 1,
   },
   'src/ui/svelte/apps/manager/RosterRow.svelte': {
     '<Well': 1,
@@ -205,6 +219,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/recipe/DisclosureControls.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte': {
     '<script': 1,
   },
@@ -230,9 +247,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/components/EmptyState.svelte': {
     '.manager-empty.is-compact > div > i height: 32px': 1,
   },
-  'src/ui/svelte/components/KindAdder.svelte': {
-    '<Button': 1,
-  },
   'src/ui/svelte/components/ListState.svelte': {
     '<Notice': 1,
     '.fabricate-list-state-mark background: var(--fab-border-strong)': 1,
@@ -240,6 +254,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/components/LogList.svelte': {
     '<Chip': 1,
+    '.fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) margin-block: -3px': 1,
   },
   'src/ui/svelte/components/ModifierPillSelect.svelte': {
     '<Field': 1,
@@ -289,11 +304,11 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-search.fabricate-search:where(.is-compact) input border-radius: 6px': 1,
     '.fabricate-toggle.fabricate-toggle.is-on .manager-status-toggle-knob margin-left: 16px': 1,
     '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px': 1,
-    '.fabricate-manager .manager-recipe-option-lead border-radius: 6px': 1,
-    '.fabricate-manager .manager-recipe-option-chosen border-radius: 7px': 1,
-    '.fabricate-manager .manager-recipe-option-plate border-radius: 6px': 1,
-    '.fabricate-manager .manager-recipe-option-search border-radius: 7px': 1,
-    '.fabricate-manager .manager-recipe-option-remove border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-lead border-radius: 6px': 1,
+    '.fabricate-picker-row .manager-recipe-option-chosen border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-plate border-radius: 6px': 1,
+    '.fabricate-picker-row .manager-recipe-option-search border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-remove border-radius: 7px': 1,
     '.fabricate-nav .manager-nav-subitem border-radius: 7px': 1,
     '.fabricate-search.fabricate-search.is-compact min-height: 32px': 1,
     '.fabricate-picker .manager-travel-portrait, .fabricate-picker-popover .manager-travel-portrait height: 32px': 1,

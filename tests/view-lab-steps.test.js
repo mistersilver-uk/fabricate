@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { runCaseSteps } from '../scripts/lib/viewLabSteps.js';
+import { VIEW_LAB_STEP_CODES, runCaseSteps } from '../scripts/lib/viewLabSteps.js';
 
 const RAIL = '.manager-nav-button';
 
@@ -31,6 +31,7 @@ function fakePage({ elements = {}, rail = [] } = {}) {
       press: act(selector, entries[0], 'press'),
       scrollIntoViewIfNeeded: act(selector, entries[0], 'scroll'),
       dispatchEvent: act(selector, entries[0], 'dispatch'),
+      hover: act(selector, entries[0], 'hover'),
       setInputFiles: async (path) => {
         actions.push({ selector, verb: 'upload', path, value: readFileSync(path, 'utf8') });
       },
@@ -54,6 +55,7 @@ test('dispatches each object verb to its Playwright action and settles after eve
       { selector: '#row', scroll: true },
       { selector: '#row', press: 'Enter' },
       { selector: '#row', dragover: true },
+      { selector: '#row', hover: true },
       { selector: '#row' },
       { selector: '#row', modifiers: 'Shift' },
     ],
@@ -67,33 +69,33 @@ test('dispatches each object verb to its Playwright action and settles after eve
       ['scroll', undefined],
       ['press', 'Enter'],
       ['dispatch', 'dragover'],
+      ['hover', undefined],
       ['click', {}],
       ['click', { modifiers: ['Shift'] }],
     ]
   );
-  assert.equal(page.settles, 7);
+  assert.equal(page.settles, 8);
 });
 
 test('an object step that matches nothing throws rather than capturing the screen underneath', async () => {
-  await assert.rejects(
-    runCaseSteps(fakePage(), [{ selector: '#absent' }], { label: 'missing' }),
-    /^Error: missing: nothing matches "#absent" — the case cannot reach its view state$/
-  );
+  await assert.rejects(runCaseSteps(fakePage(), [{ selector: '#absent' }], { label: 'missing' }), {
+    code: VIEW_LAB_STEP_CODES.SELECTOR_UNMATCHED,
+  });
 });
 
 test('refuses a modifier paired with a verb, an unknown modifier and an unknown key', async () => {
   const page = fakePage({ elements: { '#row': ['row'] } });
   await assert.rejects(
     runCaseSteps(page, [{ selector: '#row', modifiers: 'Shift', fill: 'x' }], { label: 'paired' }),
-    /paired: step for "#row" pairs `modifiers` with `fill`/
+    { code: VIEW_LAB_STEP_CODES.MODIFIER_PAIRED }
   );
   await assert.rejects(
     runCaseSteps(page, [{ selector: '#row', modifiers: ['Shift', 'Hyper'] }], { label: 'unknown' }),
-    /unknown: step for "#row" names unknown modifier\(s\) "Hyper"/
+    { code: VIEW_LAB_STEP_CODES.MODIFIER_UNKNOWN }
   );
   await assert.rejects(
     runCaseSteps(page, [{ selector: '#row', press: 'Escape' }], { label: 'key' }),
-    /key: step for "#row" names unknown key "Escape"/
+    { code: VIEW_LAB_STEP_CODES.KEY_UNKNOWN }
   );
   assert.deepEqual(page.actions, [], 'no refused step may act on the page');
 });
@@ -102,7 +104,7 @@ test('an upload writes its payload under scratch, and throws without one', async
   const page = fakePage({ elements: { '#file': ['file'] } });
   await assert.rejects(
     runCaseSteps(page, [{ selector: '#file', upload: '{}' }], { label: 'no-scratch' }),
-    /no-scratch: step for "#file" uploads a file, and no scratch directory was given/
+    { code: VIEW_LAB_STEP_CODES.UPLOAD_NO_SCRATCH }
   );
 
   const scratch = mkdtempSync(join(tmpdir(), 'view-lab-steps-'));
@@ -134,10 +136,7 @@ test('a string step clicks the rail entry its label starts, escaping the label',
 test('a string step that names no rail entry lists the entries that exist', async () => {
   const page = fakePage({ rail: ['Recipes\n 12', 'Components'] });
   await assert.rejects(runCaseSteps(page, ['Essences'], { label: 'rail-miss' }), (error) => {
-    assert.match(
-      error.message,
-      /^rail-miss: no "\.manager-nav-button" element labelled "Essences"/
-    );
+    assert.equal(error.code, VIEW_LAB_STEP_CODES.RAIL_ENTRY_MISSING);
     assert.match(error.message, /available: "Recipes 12", "Components"$/);
     return true;
   });

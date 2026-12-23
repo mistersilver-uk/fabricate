@@ -97,6 +97,47 @@ A locked recipe stays **visible** to players but only a GM can craft it, a disti
 The lock write path is **never gated**, in either direction, in explicit contrast with the enable toggle: a GM locks a recipe precisely while it is unfinished, so an enable-blocking validation issue must not also block locking it.
 The change persists immediately (like `enabled`), outside the recipe draft's Save.
 
+### What players see
+
+Each component line of a recipe, and each Tool it needs, can say what a player reads about it on the Crafting tab (`ui-crafting-app/spec.md` § Item details).
+The settings are a `disclosure` on the line, or a recipe's `toolDisclosures` for a Tool (`data-models/spec.md` § Disclosure), and every edit stages into the recipe draft and commits on Save with the rest.
+
+- **Where they appear.**
+  The Ingredients tab offers them on a component option and an All-of part, the Results tab on a component result, a choice member, an All-of part and a progressive stage, and the Tools tab on a Tool and each any-one-of alternative.
+  A tag, currency or essence option, and a currency or knowledge result, offer none.
+- **Which modes offer them.**
+  The controls are drawn only in the modes that read disclosures: `simple`, `routedByIngredients`, `routedByCheck` and `progressive`.
+  In `alchemy` and `iterative` they are absent, so a GM who moves a system to one of those modes stops hiding its results.
+- **The row's controls.**
+  They sit on the row's first line, right after the name field, as two 26px icon buttons.
+  "What players see" opens the dialog and reads lit while the line departs from the default (None, Yours or an open Item sheet), and its tooltip summarises the setting.
+  On a component result the eye hides it until crafted, carries `aria-pressed`, and names its row.
+- **The dialog.**
+  "What players see" edits a copy that Done hands back whole and Cancel drops, so nothing reaches the draft before Done.
+  A segmented None, Component, Yours chooses the description, and Component is chosen on a line nobody has set: None shows the picture and name, Component shows the component's own text, and Yours shows text written for this recipe.
+  Yours with no text leaves Done unavailable rather than disabled, described by "Write a description first.", which the footer status says too.
+  A toggle lets players open the Item sheet, and its note names the players who hold Observer access.
+  The dialog resolves the Item with async `fromUuid` when it opens, tests each user who is neither a GM nor banned by the rule the player's sheet button follows (`ui-crafting-app/spec.md` § Item details), names their character or, where they have none, the user, and says when nobody qualifies.
+  A Tool's dialog never offers hiding, and a hidden result's dialog heads its description "Description once crafted".
+- **Hide until crafted.**
+  A hidden result opens a body beneath its row with "Call it" and "Describe it", both optional, and a closing line stating what the player sees until the character has made it: "Until it’s crafted, the player sees: {text}", or that there is no description and the player just sees the unknown item.
+  Showing the result again keeps its stand-in words in the draft, so turning the eye back on restores them, and saving a shown result stores none.
+- **Hiding later.**
+  Hiding a result that characters have already made hides it again from them, because only an award made while it is hidden is recorded (`data-models/spec.md` § Discovered Results Flag).
+- **Row edits.**
+  Picking another component on a row, or retyping it, drops the line's setting, and moving a row into a choice group or an All-of keeps it.
+
+#### Scenario: Yours with no text
+
+- **WHEN** the GM chooses Yours and writes nothing
+- **THEN** Done is unavailable and the footer says "Write a description first."
+- **AND** Done stays reachable by keyboard
+
+#### Scenario: A system moves to alchemy
+
+- **WHEN** a system's mode changes to `alchemy` or `iterative`
+- **THEN** the recipe editor draws no "What players see" control and the stored settings are kept
+
 ### Recipe crafting-check modifier control
 
 The Overview tab's per-recipe crafting-check modifier control (`RecipeCraftingModifierField.svelte`) is shown **only** under the system's `bySubject` combination rule — rendered "By recipe" on this activity — and only when the WORLD modifier library resolves non-empty for that system.
@@ -305,8 +346,11 @@ ONE row shape authors every requirement and every result, on every surface that 
 Its anatomy is the kind FIRST and the value second:
 
 ```text
-[lead plate] [kind select] [name field] [fixed | rolled] [amount] [or…] [remove]
+[lead plate] [kind select] [name field] [subject controls] [fixed | rolled] [amount] [or…] [remove]
 ```
+
+The subject controls are the line's "What players see" button and, on a component result, its hide eye (§ What players see).
+They are drawn only on a row that names a component or a Tool, in a mode that reads disclosures, and take no place in a surface that offers none.
 
 Every row stands on one 34px minimum line, the subject cell's height, whatever its kind; a row that draws no subject cell, a tag row among them, keeps that line.
 
@@ -330,7 +374,8 @@ Naming a flat result row moves focus to its amount toggle, else to its naming bo
 A non-progressive set offers `component`, `currency` where the system takes part in currency and the world has units, and `knowledge` where learned knowledge is observable; a progressive set offers `component` alone.
 - **A currency result opens its naming body; a knowledge result states what it teaches.**
 Once a currency result names its unit, a body beneath the row offers **"Call it"** and **"Why they get it"**, both optional, and a closing line states what the player sees, or "No description — the player just sees" the unit when both are empty.
-No other kind opens it, and an ingredient row never does.
+No other kind opens a naming body, and an ingredient row never does.
+A hidden component result opens its own body, "Call it" and "Describe it" (§ What players see).
 A knowledge result draws one help line beneath it saying that crafting teaches the recipe and that a player who cannot already see the taught recipe reads "Unknown recipe" in its place, and the help line describes the row's name field.
 The naming body's fields are described by its closing line, so each field's description is the sentence the player will read.
 A knowledge result on a system where learned knowledge is not observable is drawn read-only, saying why: its tag reads "Learning off" and its help line gives way to the reason.
@@ -396,10 +441,16 @@ A Tool's repair materials draw no footer: a system Tool's would write the same s
 #### Adding a requirement, and adding an alternative
 
 Every adder creates a row carrying its KIND and no value; the row's own field names it.
-No adder chooses a subject, so none can dedupe against a requirement the set already holds — a GM who names one component twice is told so by the Validation tab, which is where a check the adder cannot make belongs.
+No adder chooses a subject, so none can dedupe against a requirement the set already holds — a GM who names one component twice is told so by the Validation tab, which is where a check the adder cannot make belongs; the Validation tab also reports an All-of Alternative with fewer than two parts or an empty part (blocking), a repeated part and more than four parts (advisory), each naming the option and, in a step with more than one ingredient set, the set, by its name or else "Set {n}".
+On the result side it reports an All-of Alternative with fewer than two rows or an empty row (blocking), a repeated row and more than four rows (advisory), each naming the option and its result set, and the option's choice group, "reward choice {n}", in a result set holding more than one, and its **Go to** lands on that option's `All of` group.
 
 A requirement's alternatives (`IngredientGroup.options`, satisfied by ANY one of them) are added through ONE kind menu with two triggers.
 A bare requirement carries the **"or…"** control; a requirement holding two or more alternatives carries one dashed **`Alternative`** adder at the foot of its box instead, named "Add an alternative", and no row inside the box draws the `or…` control.
+In the recipe Ingredients tab, under a resolution mode that accepts an All-of Alternative, each member row of that box, except an essence row, carries an **`and`** menu in that place, which adds a requirement needed with it.
+Its trigger's accessible name is its visible word followed by the menu's heading, "Needed with" the row's name, or "Needed with this {kind}" before the row names one, and its tooltip reads "Add a requirement needed with" the row's name.
+Its menu widens to fit its heading up to 240px and truncates the heading with an ellipsis past that.
+An All-of Alternative already held stays removable and ungroupable under any mode.
+An All-of Alternative's **`Requirement`** adder appends a part, and no row inside an All-of Alternative draws `or…` or `and`.
 A choice group draws no separator between its alternatives, on either side: its header, each alternative and its 28px adder stand 8px apart, so a result-side choice group awarding up to N of them is not misread as exclusive.
 Both triggers open the SAME menu — a single flat **"Accept instead"** list of the ingredient match types the system can honour, Component, Tag, Essence and Currency in that order — and choosing one appends a new OR alternative of that kind for the row's own field to name.
 The adder's menu opens from the button's start edge.
@@ -671,7 +722,7 @@ The GM component surfaces: the component browser and the component editor.
     Recording that in a spec did not make it a usable surface — the escape hatch was the rules editor's switch, one component at a time, over a card that is LOCKED while the section inherits, so the GM's first instinct showed the world's values and no trace of their write.
     Every system-scope writer of the map therefore flips the pair's `inherit.essences` to `false` FIRST and writes the values second, on the rules editor's own flag-before-values order (`data-models/spec.md` `### Component scope` requirement 2a).
     The flag write is per PAIR and not per batch, so a refused pair costs that pair its ESSENCE AXIS ALONE — every other axis it staged still lands on it, and the rest of the cohort lands whole — and a pair the world corpus holds no membership record for is written unchanged because nothing shadows it.
-    Dropping a refused pair from the WHOLE edit was revision 19's reading, and it let a setting refusal that had nothing to say about categories take a cohort's category change with it; `data-models/spec.md` `### Component scope` requirement 2a states the rule this now follows, and the count of refused pairs is reported beside the updated count because neither answers the other's question.
+    Dropping a refused pair from the WHOLE edit was an earlier reading, and it let a setting refusal that had nothing to say about categories take a cohort's category change with it; `data-models/spec.md` `### Component scope` requirement 2a states the rule this now follows, and the count of refused pairs is reported beside the updated count because neither answers the other's question.
     The tags note states that world tags are shown on each record and that the system's own list is what the rows change; it never asserts the unconsumed merge (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 1).
     An axis whose staged value cannot be distinguished from its unstaged value — an all-zero essence map, a zero DC — carries a visible staged indicator that also unstages it, so a destructive edit is never indistinguishable from no edit.
     The panel states permanently that applying essences overwrites the values on every selected component, and additionally warns when the staged overwrite would in fact change or remove authored essence values on at least one selected component.

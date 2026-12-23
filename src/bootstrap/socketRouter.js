@@ -39,6 +39,12 @@ import { MacroExecutor } from '../utils/MacroExecutor.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
 
+/** The stable `code` on each refusal warning of a relayed complication delivery. */
+export const COMPLICATION_DELIVERY_REFUSAL_CODES = Object.freeze({
+  ACTOR_UNRESOLVED: 'COMPLICATION_ACTOR_UNRESOLVED',
+  SENDER_NOT_OWNER: 'COMPLICATION_SENDER_NOT_OWNER',
+});
+
 // Per-sender budgets at module scope, so a window survives across messages; only the active GM
 // consults them. Separate budgets, so bursts of one relay cannot starve another.
 const gatheringDepletionRateLimiter = createDepletionRateLimiter();
@@ -261,6 +267,7 @@ export async function applyComplicationDelivery({
     console.warn(
       'Fabricate | Refused a complication delivery: the addressed actor could not be resolved to a permission-testable document',
       {
+        code: COMPLICATION_DELIVERY_REFUSAL_CODES.ACTOR_UNRESOLVED,
         senderId,
         actorUuid,
       }
@@ -273,6 +280,7 @@ export async function applyComplicationDelivery({
     console.warn(
       'Fabricate | Refused a complication delivery: the sender does not own the addressed actor',
       {
+        code: COMPLICATION_DELIVERY_REFUSAL_CODES.SENDER_NOT_OWNER,
         senderId,
         actorUuid,
       }

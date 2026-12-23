@@ -1090,5 +1090,59 @@
         "more": 985
       }
     }
+  },
+  {
+    "spec": "<Caption>",
+    "cap": "the caption under its control",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "A set is offered to players once its activity is published.",
+      "id": "lab-caption-reward-set"
+    }
+  },
+  {
+    "spec": "<Caption>",
+    "cap": "the caption saying what is wrong with its control",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Another category is already named Smithing.",
+      "id": "lab-caption-rename",
+      "tone": "danger"
+    }
+  },
+  {
+    "spec": "<Caption>",
+    "cap": "the caption warning of what its control will do",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Bram is over the limit. You can still assign it.",
+      "id": "lab-caption-limit",
+      "tone": "warning"
+    }
+  },
+  {
+    "spec": "<Caption>",
+    "cap": "the caption with a leading icon",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Already doing this. Assigning it again replaces the earlier one.",
+      "id": "lab-caption-icon",
+      "tone": "warning",
+      "icon": "fas fa-triangle-exclamation"
+    }
+  },
+  {
+    "spec": "<DetailsButton>",
+    "cap": "an openable row identity",
+    "draws": ".k-details",
+    "path": "src/ui/svelte/components/DetailsButton.svelte",
+    "props": {
+      "label": "Binding Chalk, 2 needed. View details"
+    },
+    "content": ["Binding Chalk"]
   }
 ]

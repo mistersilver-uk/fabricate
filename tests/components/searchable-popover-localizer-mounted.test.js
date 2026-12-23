@@ -26,6 +26,11 @@ const TRANSLATED = Object.freeze({
   'FABRICATE.Common.Picker.KeyHints.Grid': '←↑↓→ choisir',
 });
 
+/** A drawn fallback is copy: non-empty, not its key, and no raw key inside it. */
+function assertReadable(text, key) {
+  assert.ok(text?.trim() && text !== key && !text.includes('FABRICATE.'), `${key}: “${text}”`);
+}
+
 const UTIL = 'src/ui/svelte/util';
 const LOCALIZER = `${UTIL}/appLocalizer.js`;
 // Loaded for its copy table alone; the picker's leaf modules are the harness roster's to name.
@@ -114,6 +119,7 @@ async function openedText(selector) {
 
 let APP_LOCALIZER;
 let APP_TOOLTIPS;
+let APP_DRAG_READER;
 let mountWithLocalizer;
 let PICKER_COPY;
 let bridgeLocalize;
@@ -122,7 +128,8 @@ let bridgeTooltips;
 before(async () => {
   await harness.setup();
   // The copy the compiled tree imports, so its context key is the one the picker reads.
-  ({ APP_LOCALIZER, APP_TOOLTIPS, mountWithLocalizer } = await harness.loadRawModule(LOCALIZER));
+  ({ APP_LOCALIZER, APP_TOOLTIPS, APP_DRAG_READER, mountWithLocalizer } =
+    await harness.loadRawModule(LOCALIZER));
   ({ PICKER_COPY } = await harness.loadRawModule(PICKER_MODEL));
   ({ localize: bridgeLocalize, foundryTooltips: bridgeTooltips } =
     await harness.loadRawModule(BRIDGE));
@@ -144,15 +151,18 @@ describe('SearchablePopover localizes its own copy through the app root', () => 
   it('keeps the fallback for a key its localizer answers with the key itself', async () => {
     const context = new Map([[APP_LOCALIZER, (key) => key]]);
     await harness.mount(PICKER, { context });
-    assert.equal(searchForNothing().empty, 'No matches');
+    const { empty } = searchForNothing();
+    assertReadable(empty, NO_MATCHES);
+    assert.equal(empty, PICKER_COPY.noMatches[1]);
   });
 
   it('draws the English fallback with no localizer, and never calls game.i18n', async () => {
     const asked = await i18nCalls(async () => {
       await harness.mount(PICKER);
       const { empty, hints } = searchForNothing();
-      assert.equal(empty, 'No matches');
-      assert.equal(hints, '↑↓ move · ↵ pick · esc close');
+      assertReadable(empty, NO_MATCHES);
+      assertReadable(hints, LIST_HINTS);
+      assert.deepEqual([empty, hints], [PICKER_COPY.noMatches[1], PICKER_COPY.listHints[1]]);
     });
     assert.deepEqual(asked, [], 'no key reached the Foundry bridge');
   });
@@ -172,7 +182,9 @@ describe('the rest of the picker’s own copy', () => {
       assert.equal(await openedText(selector), TRANSLATED[key]);
       harness.remount();
       await harness.mount({ ...PICKER, ...props });
-      assert.equal(await openedText(selector), fallback);
+      const drawn = await openedText(selector);
+      assertReadable(drawn, key);
+      assert.equal(drawn, fallback);
     });
   }
 });
@@ -254,6 +266,18 @@ describe('mountWithLocalizer', () => {
     mountWithLocalizer(mount, () => '', tooltips)('Root', { target: {} });
     assert.ok(handed.get(APP_TOOLTIPS) === tooltips, 'the tooltips are the context');
     assert.equal(typeof handed.get(APP_LOCALIZER), 'function', 'beside the localizer');
+  });
+
+  it('hands every tree the drag reader it is given, and adds none when given none', () => {
+    const handed = [];
+    const mount = (_component, options) => {
+      handed.push(options.context);
+    };
+    const reader = () => ({});
+    mountWithLocalizer(mount, () => '', null, reader)('Root', { target: {} });
+    mountWithLocalizer(mount, () => '')('Root', { target: {} });
+    assert.ok(handed[0].get(APP_DRAG_READER) === reader, 'the reader is the context');
+    assert.ok(!handed[1].has(APP_DRAG_READER), 'no reader was given, so none is added');
   });
 
   it('keeps every entry of a context the caller passes, beside the localizer', () => {

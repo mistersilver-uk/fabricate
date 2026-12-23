@@ -54,9 +54,10 @@ test('defaultRunTimeoutMs(screenshots) also clears the long-walk workaround', ()
 });
 
 test('the long walks carry the iterative section, which rc never runs', () => {
-  // D0 and the workpiece frames run only under the screenshot phases.
-  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.full, 34 * 60_000);
-  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.screenshots, EXPECTED_WALK_MS_BY_PROFILE.full);
+  // D0 and the workpiece frames run only under the screenshot phases; `screenshots` keeps the
+  // `full` budget even though only `full` walks the publish-module scenario.
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.screenshots, 42 * 60_000);
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.full, 42 * 60_000);
   assert.equal(EXPECTED_WALK_MS_BY_PROFILE.rc, 24 * 60_000);
 });
 

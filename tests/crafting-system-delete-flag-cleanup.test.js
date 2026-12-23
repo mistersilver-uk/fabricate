@@ -144,7 +144,12 @@ test('deleteSystem survives a throwing learned-recipe cleanup and still tears do
 
     // The throw is caught and logged, not propagated.
     assert.equal(errors.length, 1, 'the throwing learned-recipe cleanup is logged once');
-    assert.match(String(errors[0][0]), /learned-recipe cleanup failed/);
+    const [, systemId, error] = errors[0];
+    assert.deepEqual(
+      [systemId, error.message],
+      ['sys-delete', 'cleanupLearnedRecipes boom'],
+      'the log names the system and carries the cleanup error'
+    );
 
     // Teardown still completes: system gone and its crafting runs still removed.
     assert.equal(manager.getSystem('sys-delete'), null);
