@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the hub-alias rename spells `normalizeList` as the longer canonical `iterableToArray`, which Prettier wraps onto five more lines; no logic was added.
+// ratchet-exempt(file-size): an attempt records its realms on its run where the run data is already built, through the one realm reading eligibility uses; no reading was copied out of the engine.
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import {
   classifyGatheringToolStates,
@@ -1780,6 +1780,13 @@ export class GatheringEngine {
     return { realmsEnabled: true, currentRealms };
   }
 
+  /** The realm ids an attempt records: the current realms, less those hidden from the viewer. */
+  _attemptRealmIds(args) {
+    return this._currentRealmSummary(args)
+      .currentRealms.map((realm) => realm.id)
+      .filter(Boolean);
+  }
+
   /**
    * The listing-level current-realm context for the header chip, independent of the selected
    * environment. Realms go through `_currentRealmSummary` for identical redaction, and the keys
@@ -2574,6 +2581,7 @@ export class GatheringEngine {
     }
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     const runData = this._waitingRunData({
+      actor,
       system,
       environment,
       task,
@@ -2633,6 +2641,7 @@ export class GatheringEngine {
 
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     const runData = this._waitingRunData({
+      actor,
       system,
       environment,
       task,
@@ -2856,6 +2865,7 @@ export class GatheringEngine {
    * @param {boolean} args.opaqueBlind Whether this viewer sees the task as blind.
    */
   _waitingRunData({
+    actor = null,
     system,
     environment,
     task,
@@ -2874,6 +2884,7 @@ export class GatheringEngine {
       // falls back to the manager's default, right for a direct in-session start.
       userId: idOf(viewer),
     };
+    if (!opaqueBlind) runData.realmIds = this._attemptRealmIds({ system, viewer, actor });
     if (versionedContext) {
       runData.lifecycleVersion = 1;
       runData.completionMode = versionedContext.completionMode || 'manual';
@@ -3252,7 +3263,7 @@ export class GatheringEngine {
     }
   }
 
-  _terminalHistoryWrite({ viewer, system, environment, task, outcome, checkResult, plan }) {
+  _terminalHistoryWrite({ viewer, actor, system, environment, task, outcome, checkResult, plan }) {
     const characterModifierSnapshot = outcome?.characterModifierSnapshot ?? null;
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     if (opaqueBlind) {
@@ -3293,6 +3304,7 @@ export class GatheringEngine {
         environmentId: stringOrNull(environment.id),
         taskId: stringOrNull(task.id),
         userId: idOf(viewer),
+        realmIds: this._attemptRealmIds({ system, viewer, actor }),
       },
       payload,
     };
@@ -4316,6 +4328,7 @@ export class GatheringEngine {
         usedTools,
         checkResult,
         opaqueBlind,
+        blind: environment?.selectionMode === 'blind',
         initiatedBy,
       });
     }

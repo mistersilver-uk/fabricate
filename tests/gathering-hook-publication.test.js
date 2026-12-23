@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { GatheringHookPublisher } from '../src/systems/GatheringHookPublisher.js';
 import { GATHERING_HOOKS } from '../src/config/hooks.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
 import { routedRoll, routedSystemCheck } from './helpers/gathering.js';
 
@@ -352,13 +353,13 @@ class FakeActor {
   }
 }
 
-function timedEnvironment() {
+function timedEnvironment({ timed = true, selectionMode = 'targeted' } = {}) {
   return {
     id: 'env-a',
     craftingSystemId: 'system-a',
     name: 'Old Mine',
     enabled: true,
-    selectionMode: 'targeted',
+    selectionMode,
     sceneUuid: null,
     tasks: [
       {
@@ -367,7 +368,7 @@ function timedEnvironment() {
         enabled: true,
         resolutionMode: 'routed',
         toolIds: [],
-        timeRequirement: { minutes: 1 },
+        ...(timed && { timeRequirement: { minutes: 1 } }),
         resultGroups: [
           { id: 'group-a', name: 'Iron', results: [{ id: 'r-a', componentId: 'comp-a', quantity: 2 }] },
         ],
@@ -376,8 +377,18 @@ function timedEnvironment() {
   };
 }
 
-function makeTimedEngine({ timedActor, runManager, hookPublisher, isPrimaryGM, resumeTimedRuns }) {
-  const environments = [timedEnvironment()];
+function makeTimedEngine({
+  timedActor,
+  runManager,
+  hookPublisher,
+  isPrimaryGM,
+  resumeTimedRuns,
+  timed = true,
+  realms = null,
+  selectionMode,
+  getRunViewer,
+}) {
+  const environments = [timedEnvironment({ timed, selectionMode })];
   const systems = [
     {
       id: 'system-a',
@@ -385,9 +396,11 @@ function makeTimedEngine({ timedActor, runManager, hookPublisher, isPrimaryGM, r
       features: { gathering: true },
       components: [{ id: 'comp-a' }],
       gatheringCraftingCheck: routedSystemCheck(),
+      ...(realms && { gatheringRealmSettings: { enabled: true } }),
     },
   ];
   return new GatheringEngine({
+    ...realms,
     environmentStore: {
       list: () => environments,
       get: (id) => environments.find((e) => e.id === id) ?? null,
@@ -399,6 +412,7 @@ function makeTimedEngine({ timedActor, runManager, hookPublisher, isPrimaryGM, r
     isGamePaused: () => false,
     isPrimaryGM,
     resumeTimedRuns,
+    getRunViewer,
     hookPublisher,
     evaluator: {
       evaluateVisibility: async () => ({ visible: true, reasonCode: 'VISIBLE', diagnostic: null }),
@@ -418,7 +432,7 @@ function makeTimedEngine({ timedActor, runManager, hookPublisher, isPrimaryGM, r
 
 // Build a matured timed-run scenario and run it through the real
 // `processWorldTime` path, returning the recorded hooks and the result.
-async function runMaturedTimedAttempt({ isPrimaryGM, resumeTimedRuns = () => true }) {
+async function runMaturedTimedAttempt({ isPrimaryGM, resumeTimedRuns = () => true, ...options }) {
   const timedActor = new FakeActor();
   const state = { worldTime: 1000 };
   const runManager = new GatheringRunManager({
@@ -441,6 +455,7 @@ async function runMaturedTimedAttempt({ isPrimaryGM, resumeTimedRuns = () => tru
     hookPublisher: new GatheringHookPublisher({ hooks, nowWorldTime: () => state.worldTime }),
     isPrimaryGM,
     resumeTimedRuns,
+    ...options,
   });
 
   routedRoll(true); // pass the routed dc 15 → 'Iron' tier routes to the matching group
@@ -463,6 +478,8 @@ test('processWorldTime publishes the completion hook with initiatedBy: timed on 
   assert.deepEqual(payload.gatheredItems, [
     { actorUuid: 'Actor.actor-1', itemUuid: 'Item.iron', componentId: null, quantity: 2 },
   ]);
+  assert.equal(payload.realmIds, null, 'a run stored without realms cannot say where it was');
+  assert.equal(payload.blind, false);
 });
 
 test('processWorldTime does not resolve or publish a timed completion on a non-primary-GM client', async () => {
@@ -477,4 +494,190 @@ test('processWorldTime does not resolve or publish a timed completion on a non-p
   assert.equal(result.completed.length, 0, 'the run is left for the primary GM to resolve');
   assert.equal(result.processed.length, 0, 'no side effects are applied on this client');
   assert.equal(completionOf(hooks), undefined, 'and no public hook is published');
+});
+
+// --- Realms the attempt happened in ------------------------------------------
+
+const REALMS = [
+  { id: 'realm-wood', name: 'Blackwood', enabled: true, secret: false },
+  { id: 'realm-hill', name: 'Grey Hills', enabled: true, secret: false },
+  { id: 'realm-vale', name: 'Hidden Vale', enabled: true, secret: true },
+];
+
+/** A party holding the actor, its current realms set by override and moved by `moveTo`. */
+function realmWorld(realmIds) {
+  const party = {
+    id: 'party-1',
+    enabled: true,
+    memberActorUuids: ['Actor.actor-1'],
+    currentRealmOverride: { mode: 'manual', realmIds },
+  };
+  const partyStore = { get: () => party, findEnabledPartyForActor: () => party };
+  const travelStore = { list: () => REALMS, get: () => ({ revealMode: 'manual', realms: REALMS }) };
+  return {
+    realms: {
+      locationResolver: new GatheringLocationService({ partyStore, travelStore }),
+      travelStore,
+    },
+    moveTo: (ids) => {
+      party.currentRealmOverride = { mode: 'manual', realmIds: ids };
+    },
+  };
+}
+
+function realmRunManager(timedActor, state) {
+  return new GatheringRunManager({
+    randomID: () => 'run-1',
+    nowWorldTime: () => state.worldTime,
+    getUserId: () => 'user-1',
+    getActors: () => [timedActor],
+  });
+}
+
+async function immediateRealmIds(realmIds, viewer = gmViewer) {
+  const timedActor = new FakeActor();
+  const hooks = recordingHooks();
+  const engine = makeTimedEngine({
+    timedActor,
+    runManager: realmRunManager(timedActor, { worldTime: 1000 }),
+    hookPublisher: new GatheringHookPublisher({ hooks }),
+    timed: false,
+    realms: realmWorld(realmIds).realms,
+  });
+  routedRoll(true);
+  try {
+    await engine.startAttempt({
+      viewer,
+      actor: timedActor,
+      environmentId: 'env-a',
+      taskId: 'task-a',
+    });
+  } finally {
+    delete globalThis.Roll;
+  }
+  return completionOf(hooks)?.realmIds;
+}
+
+test('an immediate attempt names the one realm the character was in', async () => {
+  assert.deepEqual(await immediateRealmIds(['realm-wood']), ['realm-wood']);
+});
+
+test('an immediate attempt names every realm the character was in', async () => {
+  assert.deepEqual(await immediateRealmIds(['realm-wood', 'realm-hill']), [
+    'realm-wood',
+    'realm-hill',
+  ]);
+});
+
+test('an attempt made in no realm names an empty list', async () => {
+  assert.deepEqual(await immediateRealmIds([]), []);
+});
+
+test('a player attempt leaves out a secret realm the player has not discovered', async () => {
+  assert.deepEqual(await immediateRealmIds(['realm-wood', 'realm-vale'], playerViewer), [
+    'realm-wood',
+  ]);
+  assert.deepEqual(await immediateRealmIds(['realm-wood', 'realm-vale'], gmViewer), [
+    'realm-wood',
+    'realm-vale',
+  ]);
+});
+
+test('a timed attempt names the realms it began in, after the party has moved on', async () => {
+  const timedActor = new FakeActor();
+  const state = { worldTime: 1000 };
+  const world = realmWorld(['realm-wood']);
+  const hooks = recordingHooks();
+  const engineWith = (runManager) =>
+    makeTimedEngine({
+      timedActor,
+      runManager,
+      hookPublisher: new GatheringHookPublisher({ hooks }),
+      isPrimaryGM: () => true,
+      resumeTimedRuns: () => true,
+      realms: world.realms,
+    });
+  const started = await engineWith(realmRunManager(timedActor, state)).startAttempt({
+    viewer: gmViewer,
+    actor: timedActor,
+    environmentId: 'env-a',
+    taskId: 'task-a',
+  });
+  assert.equal(started.runStatus, 'waitingTime');
+
+  world.moveTo(['realm-hill']);
+  state.worldTime = 1060;
+  routedRoll(true);
+  try {
+    // A fresh manager reads the run back from the actor flag, as a reload would.
+    await engineWith(realmRunManager(timedActor, state)).processWorldTime(state.worldTime);
+  } finally {
+    delete globalThis.Roll;
+  }
+
+  const payload = completionOf(hooks);
+  assert.equal(payload.initiatedBy, 'timed');
+  assert.deepEqual(payload.realmIds, ['realm-wood']);
+});
+
+test('the payload carries the run realms, null without them, and none for an opaque blind', () => {
+  const realmsOf = (args) => {
+    const hooks = recordingHooks();
+    new GatheringHookPublisher({ hooks }).publishAttemptCompleted(baseArgs(args));
+    return completionOf(hooks);
+  };
+  const run = { id: 'run-1', status: 'succeeded', realmIds: ['realm-wood'] };
+
+  assert.deepEqual(realmsOf({ run }).realmIds, ['realm-wood']);
+  assert.equal(realmsOf({}).realmIds, null);
+  assert.equal(Object.hasOwn(realmsOf({ run, opaqueBlind: true }), 'realmIds'), false);
+});
+
+// --- Whether the attempt was blind ------------------------------------------
+
+async function blindTerminalPayload(viewer) {
+  const hooks = recordingHooks();
+  const engine = new GatheringEngine({ hookPublisher: new GatheringHookPublisher({ hooks }) });
+  await engine._terminalStart({
+    viewer,
+    actor,
+    system,
+    environment: { ...environment, selectionMode: 'blind' },
+    task,
+    status: 'succeeded',
+    run: { id: 'run-1', status: 'succeeded', realmIds: [] },
+    createdResults: [],
+    usedTools: [],
+    checkResult: { events: [] },
+  });
+  return completionOf(hooks);
+}
+
+test('a GM viewer of a blind attempt sees it in full, marked blind', async () => {
+  const payload = await blindTerminalPayload(gmViewer);
+  assert.equal(payload.blind, true);
+  assert.equal(payload.taskId, 'task-1');
+});
+
+test('a player viewer of a blind attempt sees it redacted, marked blind', async () => {
+  const payload = await blindTerminalPayload(playerViewer);
+  assert.equal(payload.blind, true);
+  assert.equal(payload.taskId, null);
+});
+
+test('a timed blind attempt finishing on the GM client is marked blind for either viewer', async () => {
+  const asGM = await runMaturedTimedAttempt({
+    isPrimaryGM: () => true,
+    selectionMode: 'blind',
+    getRunViewer: () => gmViewer,
+  });
+  const gmPayload = completionOf(asGM.hooks);
+  assert.equal(gmPayload.initiatedBy, 'timed');
+  assert.equal(gmPayload.blind, true);
+  assert.equal(gmPayload.taskId, 'task-a');
+
+  const asPlayer = await runMaturedTimedAttempt({ isPrimaryGM: () => true, selectionMode: 'blind' });
+  const playerPayload = completionOf(asPlayer.hooks);
+  assert.equal(playerPayload.blind, true);
+  assert.equal(playerPayload.taskId, null);
 });
