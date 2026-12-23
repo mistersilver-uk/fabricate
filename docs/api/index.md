@@ -2450,11 +2450,13 @@ Fabricate stores no copy of your entry, so a rename or a change of who can see i
 
 Declare Fabricate as a required module dependency, as for the navigation seams.
 
-### Registering From `init`
+### Registering From `i18nInit`
 
-The load contract is the player seam's: register from your own `init` callback, and arm one `Hooks.once('ready', …)` fallback **inside** `init`, for the reason given in [The Load Contract](#the-load-contract-and-why-the-fallback-is-armed-inside-init).
+Register from your own `i18nInit` callback, because `label` is read once and Foundry has no translations loaded at `init`.
+Arm one `Hooks.once('ready', …)` fallback **inside** that callback, for the reason given in [The Load Contract](#the-load-contract-and-why-the-fallback-is-armed-inside-init).
 Detect the seam by its method, `game.fabricate?.api?.interactableExtensions?.registerInteractableKind`.
-Fabricate binds the same object at its `init` and at its `ready`, so a kind registered at `init` is still registered after `ready`.
+Fabricate binds the same object at its `init` and at its `ready`, so a kind registered in between is still registered after `ready`.
+Register on every client, because a player's own client asks for the prompt and opens your window.
 
 ### Worked Example
 
@@ -2501,27 +2503,52 @@ function tryRegisterBoards() {
   return true;
 }
 
-Hooks.once('init', () => {
+Hooks.once('i18nInit', () => {
   if (tryRegisterBoards() || boardsReadyFallbackArmed) return;
   boardsReadyFallbackArmed = true;
-  // Armed HERE, inside `init`, as the load contract says.
+  // Armed HERE, inside the callback, as the load contract says.
   Hooks.once('ready', tryRegisterBoards);
 });
 
-// When your data changes, tell Fabricate to read your kind again, on every client.
-myBoards.onChange(() => game.fabricate.api.interactableExtensions.refreshInteractables({ providerId: MODULE_ID }));
+// Foundry raises this on every client, so each one tells its own Fabricate to read the kind again.
+Hooks.on('updateSetting', (setting) => {
+  if (setting.key !== `${MODULE_ID}.boards`) return;
+  game.fabricate?.api?.interactableExtensions?.refreshInteractables({ providerId: MODULE_ID });
+});
 ```
 
 ### The Four Methods
 
 - `registerInteractableKind(descriptor)` registers one kind and answers its unregister, which you may call more than once.
   It throws a `TypeError` for a malformed descriptor and an `Error` when `providerId` and `kind` are already registered.
-- `refreshInteractables({ providerId })` reads your kind again on every client.
-  An open Place interactables or Manage interactables window redraws, a showing prompt is asked again and closes when you answer `null`, and the active GM reconciles your markers.
+- `refreshInteractables({ providerId })` reads your kind again on the client that calls it, and sends nothing to the others.
+  Call it on every client when your data changes, from a hook Foundry raises on each of them.
+  An open Place interactables or Manage interactables window redraws, a showing prompt is asked again and closes when you answer `null`, and on the active GM's client your markers are reconciled.
   It never throws.
 - `listInteractables({ providerId, kind, entryId? })` answers every placed entry of the kind across every scene, read now, on a GM's client, and `[]` on a player's.
 - `removeInteractable({ regionUuid, behaviorId })` removes one placed entry through Fabricate's own delete, on a GM's client.
   It never asks, so confirm first.
+  It accepts any companion's entry, so pass only a reference `listInteractables` gave you.
+
+Each row `listInteractables` answers is frozen, and holds:
+
+- `entryId`, the entry it places;
+- `sceneUuid` and `sceneName`;
+- `regionUuid`, `regionName` and `behaviorId`, the first and last being what `removeInteractable` takes;
+- `levelIds`, the ids of the region's scene levels, empty when it has none;
+- `marker`, one of `none`, `tile`, `drawing` or `token`, and `markerUuid`, which is `null` when the marker is missing;
+- `removal`, what removing it now would delete: `region` for the whole region, or `behavior` for this entry alone;
+- `madeMarker`, `true` when removing it would also delete a marker Fabricate made.
+
+`removal` and `madeMarker` come from the plan the removal itself runs, so a confirmation can say what will go.
+
+`removeInteractable` resolves to `{ outcome, removal, markerRemoved }`:
+
+- `outcome` is `removed`, `notFound` when nothing is there, `refused` for a player or for a row that is not a companion's, or `failed` when Foundry did not delete it.
+- `removal` is as above, or `null` when nothing was attempted.
+- `markerRemoved` is `true` when a marker Fabricate made went too.
+
+Treat an `outcome` you do not know as a failure, because a later version may add one.
 
 ### Provider Contract
 
@@ -2548,7 +2575,9 @@ An entry missing a required field, or repeating an `entryId`, is left out.
 The prompt context is `{ kind, entryId, actorId, isGM }`, where `actorId` is the stepping token's actor or `null`.
 Fabricate asks `describePrompt` only after its own gates pass: the mover or an owning player, and a row that is not Disabled, Hidden or unconfigured.
 Answer `{ label }` to raise the prompt, whose only action button reads that label, or `null` to raise nothing for this entry.
-A player you answer `null` for sees no prompt, no marker you hide, and nothing in chat, the console or the network about the entry.
+A player you answer `null` for sees no prompt and no marker you hide, and Fabricate tells them nothing about the entry.
+Foundry still sends every player the scene's data, so a curious one can read the region's name, your `entryId` and the path of a hidden marker's image.
+Keep secrets out of `regionName`, `entryId` and `markerTexture`.
 **Who can activate** in Config does not apply to your rows.
 
 Pressing the button runs on the pressing client only, never through the GM.

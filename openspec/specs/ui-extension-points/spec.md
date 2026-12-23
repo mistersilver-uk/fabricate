@@ -346,11 +346,11 @@ It adds no entry to the Data Storage lists below.
 - One page-session API-v1 registry is published as `game.fabricate.api.interactableExtensions`, bound by `bindFabricateGlobal` at `init` and again at `ready` to the same frozen object.
 - That object holds exactly `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`, and nothing Core's own surfaces read.
 - `registerInteractableKind(descriptor)` validates the descriptor as `data-models/spec.md` § Interactable Region Behaviour, requirement 9, states, keys it `providerId:kind`, and answers an idempotent unregister.
-- `refreshInteractables({ providerId })` re-reads that provider's kind on every client: an open Place interactables or Manage interactables window redraws, a showing prompt is asked again, and the active GM reconciles the provider's markers.
+- `refreshInteractables({ providerId })` re-reads that provider's kind on the calling client and sends nothing to others, so a companion calls it on every client: an open Place interactables or Manage interactables window redraws, a showing prompt is asked again, and the active GM's client reconciles the provider's markers.
   It never throws.
 - `listInteractables({ providerId, kind, entryId? })` answers every placed row of the kind across `game.scenes` on a GM's client, and `[]` on any other.
 - `removeInteractable({ regionUuid, behaviorId })` runs Fabricate's own delete for one Extension Interactable on a GM's client, never prompts, and answers `{ outcome, removal, markerRemoved }`, refusing a player and any row that is not an Extension Interactable.
-- A companion registers from its own `init`, with one ready fallback armed inside `init`, as for the navigation seams, and detects the seam by `registerInteractableKind`.
+- A companion registers from its own `i18nInit`, because `label` is stored once as final text and no translation is loaded at `init`, with one ready fallback armed inside that callback, and detects the seam by `registerInteractableKind`.
 - The seam adds no hook to `game.fabricate.api.HOOKS`, and it is not a member of `game.fabricate.api.companion`.
 - The prompt, the press, the markers and the failure containment are specified in `data-models/spec.md` § Interactable Region Behaviour, requirements 9 to 11, and copies in § Copied scenes and regions.
 
