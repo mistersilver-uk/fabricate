@@ -1,9 +1,9 @@
 /**
  * The Interactable Kind registry: a companion module registers a kind, and Core draws its entries
  * in Place interactables and stores what it places as an Extension Interactable. It is built on the
- * shared `createExtensionRegistry` and is not yet bound to `game.fabricate.api`, so nothing can
- * register until it is. Every provider call is fault-contained: a throw is logged once per
- * provider and failure, and read as no answer.
+ * shared `createExtensionRegistry`, and its `publicApi` is bound as
+ * `game.fabricate.api.interactableExtensions`. Every provider call is fault-contained: a throw is
+ * logged once per provider and failure, and read as no answer.
  */
 
 import {
@@ -380,9 +380,19 @@ const KIND_REGISTRY_OPTIONS = Object.freeze({
 });
 
 /**
- * The registry and the readers Core's canvas surfaces use. `publicApi` is what a later release
- * binds as `game.fabricate.api.interactableExtensions`.
+ * The registry and the readers Core's canvas surfaces use. `publicApi` is the four methods
+ * `bindPublicApi` publishes as `game.fabricate.api.interactableExtensions`, and nothing else.
  */
+/** One subscription over each of `subscribers`, calling `listener` with no arguments. */
+function subscribeAll(subscribers) {
+  return (listener) => {
+    const stops = subscribers.map((subscribe) => subscribe(() => listener()));
+    return () => {
+      for (const stop of stops) stop();
+    };
+  };
+}
+
 export function createInteractableExtensions({
   isModuleActive = defaultIsModuleActive,
   isGM = () => globalThis.game?.user?.isGM === true,
@@ -450,14 +460,18 @@ export function createInteractableExtensions({
     return removeExtensionInteractable(ref, { resolveUuid });
   }
 
+  const promptCalls = createPromptCalls({ getKind, reportOnce, reportError });
+
   const publicApi = Object.freeze({
     registerInteractableKind,
+    refreshInteractables: promptCalls.refreshInteractables,
     listInteractables,
     removeInteractable,
   });
 
   return Object.freeze({
     publicApi,
+    bindPublicApi: (api) => Object.assign(api, { interactableExtensions: publicApi }),
     getKind,
     listKinds,
     readEntries,
@@ -465,10 +479,12 @@ export function createInteractableExtensions({
     moduleTitle,
     listKindSections,
     findEntry,
-    ...createPromptCalls({ getKind, reportOnce, reportError }),
+    ...promptCalls,
     subscribeKinds: registry.subscribeSurfaceIds,
+    // A kind coming or going, and a kind's refresh: what an open Place or Manage window redraws on.
+    subscribeChanges: subscribeAll([registry.subscribeSurfaceIds, promptCalls.subscribeRefresh]),
   });
 }
 
-// One page-session registry. It is not bound to `game.fabricate.api` yet, so no kind can register.
+// One page-session registry: `bindFabricateGlobal` binds this same `publicApi` at init and at ready.
 export const interactableExtensions = createInteractableExtensions();

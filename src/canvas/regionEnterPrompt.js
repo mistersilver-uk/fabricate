@@ -83,8 +83,8 @@ export function repromptAfterClose({ ref, actorId } = {}, deps) {
     const scene =
       deps.getScene(sceneId) ??
       (String(deps.viewedScene()?.id ?? '') === String(sceneId) ? deps.viewedScene() : null);
-    // Only re-prompt for the scene being viewed; the toast and hit-test target the active canvas.
-    if (!scene || String(deps.viewedScene()?.id ?? '') !== String(scene.id ?? sceneId)) return;
+    // Only re-prompt for the scene being viewed, which is any scene on a client with no canvas.
+    if (!scene || !deps.viewsScene(scene.id ?? sceneId)) return;
     const tokenDoc = selectRepromptTokenDoc(sceneTokenDocs(scene), actorId);
     if (!tokenDoc) return;
     // Prefer the live placeable for its canvas centre; the document still resolves one.
@@ -131,10 +131,12 @@ export function askExtensionPrompt(system, actorId, deps) {
 
 /**
  * An Extension Interactable's prompt: the kind's label once, as its action, with no name or prompt
- * text. The press opens the entry on this client, once, however often the button is pressed. A
- * caller that has just asked the kind passes its `label`.
+ * text, and only on the scene this client views, where the press works. The press opens the entry on
+ * this client, once, however often the button is pressed. A caller that has just asked the kind
+ * passes its `label`.
  */
 export function raiseExtensionPrompt({ system, ref, actorId, label: known = null }, deps) {
+  if (!deps.viewsScene(ref.sceneId)) return false;
   const label = known ?? askExtensionPrompt(system, actorId, deps);
   if (!label) return false;
   const behaviorRef = behaviorRefOf(ref);

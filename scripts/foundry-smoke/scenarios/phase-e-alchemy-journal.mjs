@@ -13,6 +13,7 @@ import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
 import { runAwardChoice } from './phase-e-award-choice.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
+import { runExtensionInteractable } from './phase-e-extension-interactable.mjs';
 import { runItemDetails } from './phase-e-item-details.mjs';
 import { runPooledHoldingsOwner } from './phase-e-pooled-holdings.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
@@ -322,6 +323,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runRunCompletedHook(ctx);
   // A party's pooled holdings read from the owning player's client; the consume stays GM-only.
   await runPooledHoldingsOwner(ctx);
+  // A companion's kind placed, prompted to the owning player, pressed, removed and copied.
+  await runExtensionInteractable(ctx);
   // The advantage rule's keep, bonus-die, counting and off cases, likewise.
   await runAdvantageChatCards(ctx);
 

@@ -19,8 +19,10 @@ Fabricate exposes its API through two Foundry globals:
   The [published UI components](#published-ui-components) a companion renders into an element it owns.
 - **`game.fabricate.api.publications`**.
   The [registration surface](#registering-a-publication) a generated publication module registers itself through.
+- **`game.fabricate.api.interactableExtensions`**.
+  The [seam](#canvas-interactable-extension) a companion places its own entries on the canvas through.
 
-All APIs except the two extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
+All APIs except the three extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
 `api.publications` is read from the `fabricate.registerPublications` hook, which fires just before `fabricate.ready`.
 `api.ui` exists once Fabricate's own `init` listener has run (read it in `setup` or later, never in your own `init`), and its `mount` throws until the `fabricate.ready` hook has fired:
 
@@ -34,8 +36,8 @@ Hooks.on('fabricate.ready', () => {
 {: .warning }
 > Do not call Fabricate APIs before the `fabricate.ready` hook.
 > The module initialises during Foundry's `ready` hook, and services are not available until initialisation completes.
-> A companion's extension registrations are the exceptions, and there are two of them.
-> Register each during the companion's `init` callback, as described in [Manager Navigation Extension](#manager-navigation-extension) and [Player Navigation Extension](#player-navigation-extension).
+> A companion's extension registrations are the exceptions, and there are three of them.
+> Register each during the companion's `init` callback, as described in [Manager Navigation Extension](#manager-navigation-extension), [Player Navigation Extension](#player-navigation-extension) and [Canvas Interactable Extension](#canvas-interactable-extension).
 > `api.ui` exists once Fabricate's own `init` listener has run, but its `mount` throws until `fabricate.ready` fires; a companion's own Foundry `ready` callback runs while Fabricate is still initialising, so mount from `fabricate.ready` or later.
 
 ---
@@ -2435,6 +2437,182 @@ Hooks.on(game.fabricate.api.HOOKS.player.SURFACE_TAB_CHANGED, ({ surfaceId, tabI
   console.log(`Fabricate player surface ${surfaceId} moved to ${tabId}`);
 });
 ```
+
+## Canvas Interactable Extension
+
+A companion module can put its own entries on the canvas through `game.fabricate.api.interactableExtensions`.
+It registers an **Interactable Kind**: a list of entries, a way to name the prompt, and what to open when a player presses it.
+Fabricate keeps the rest: the Place interactables window, dragging and click-to-place, Promote, the marker and whether players see it, the prompt, Manage, deleting and uninstall cleanup.
+A kind here is unrelated to a Tool's `kind`.
+
+Each placed entry is an ordinary `fabricate.interactable` region behaviour of type `extension`, holding `{ providerId, kind, entryId }` and nothing else of yours.
+Fabricate stores no copy of your entry, so a rename or a change of who can see it reaches every placed copy the next time Fabricate reads your kind.
+
+Declare Fabricate as a required module dependency, as for the navigation seams.
+
+### Registering From `i18nInit`
+
+Register from your own `i18nInit` callback, because `label` is read once and Foundry has no translations loaded at `init`.
+Arm one `Hooks.once('ready', …)` fallback **inside** that callback, for the reason given in [The Load Contract](#the-load-contract-and-why-the-fallback-is-armed-inside-init).
+Detect the seam by its method, `game.fabricate?.api?.interactableExtensions?.registerInteractableKind`.
+Fabricate binds the same object at its `init` and at its `ready`, so a kind registered in between is still registered after `ready`.
+Register on every client, because a player's own client asks for the prompt and opens your window.
+
+### Worked Example
+
+```javascript
+const MODULE_ID = 'my-module';
+let unregisterBoards = null;
+let boardsReadyFallbackArmed = false;
+
+function tryRegisterBoards() {
+  if (unregisterBoards) return true;
+  const register = game.fabricate?.api?.interactableExtensions?.registerInteractableKind;
+  if (typeof register !== 'function') return false;
+
+  unregisterBoards = register({
+    apiVersion: 1,
+    providerId: MODULE_ID,
+    kind: 'board',
+    // Final display text: the Place section, the Manage chip and the Config fact.
+    label: game.i18n.localize('MY_MODULE.Boards.Label'),
+    // Synchronous. Read on the GM's client when Fabricate lists or places entries.
+    listEntries: () =>
+      myBoards.all().map((board) => ({
+        entryId: board.id,
+        name: board.name,
+        group: board.town,
+        icon: 'fas fa-clipboard-list',
+        // The region Fabricate makes is named this, and players may see a region's name.
+        regionName: game.i18n.localize('MY_MODULE.Boards.RegionName'),
+        markerTexture: `modules/${MODULE_ID}/markers/board.svg`,
+        // true keeps the marker GM-only.
+        markerHidden: !board.reachesEveryone,
+      })),
+    // Synchronous. Asked on the client that would see the prompt.
+    describePrompt: ({ entryId, actorId, isGM }) => {
+      const board = myBoards.get(entryId);
+      if (!board || !board.visibleTo({ actorId, isGM })) return null;
+      return { label: game.i18n.format('MY_MODULE.Boards.Read', { name: board.name }) };
+    },
+    // Runs on the client that pressed the prompt, and nowhere else.
+    onInteract: ({ entryId, actorId, onClose }) => {
+      myBoards.open(entryId, { actorId, onClose });
+    },
+  });
+  return true;
+}
+
+Hooks.once('i18nInit', () => {
+  if (tryRegisterBoards() || boardsReadyFallbackArmed) return;
+  boardsReadyFallbackArmed = true;
+  // Armed HERE, inside the callback, as the load contract says.
+  Hooks.once('ready', tryRegisterBoards);
+});
+
+// A world setting's `onChange` runs on every client, for its first save and every later one.
+Hooks.once('init', () => {
+  game.settings.register(MODULE_ID, 'boards', {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () =>
+      game.fabricate?.api?.interactableExtensions?.refreshInteractables({ providerId: MODULE_ID }),
+  });
+});
+```
+
+### The Four Methods
+
+- `registerInteractableKind(descriptor)` registers one kind and answers its unregister, which you may call more than once.
+  It throws a `TypeError` for a malformed descriptor and an `Error` when `providerId` and `kind` are already registered.
+- `refreshInteractables({ providerId })` reads your kind again on the client that calls it, and sends nothing to the others.
+  Call it on every client when your data changes, such as from a world setting's `onChange`.
+  An `updateSetting` hook alone misses the first save, which raises `createSetting`.
+  An open Place interactables or Manage interactables window redraws, a showing prompt is asked again and closes when you answer `null`, and on the active GM's client your markers are reconciled.
+  It never throws.
+- `listInteractables({ providerId, kind, entryId? })` answers every placed entry of the kind across every scene, read now, on a GM's client, and `[]` on a player's.
+- `removeInteractable({ regionUuid, behaviorId })` removes one placed entry through Fabricate's own delete, on a GM's client.
+  It never asks, so confirm first.
+  It accepts any companion's entry, so pass only a reference `listInteractables` gave you.
+
+Each row `listInteractables` answers is frozen, and holds:
+
+- `entryId`, the entry it places;
+- `sceneUuid` and `sceneName`;
+- `regionUuid`, `regionName` and `behaviorId`, the first and last being what `removeInteractable` takes;
+- `levelIds`, the ids of the region's scene levels, empty when it has none;
+- `marker`, one of `none`, `tile`, `drawing` or `token`, and `markerUuid`, which is `null` when the marker is missing;
+- `removal`, what removing it now would delete: `region` for the whole region, or `behavior` for this entry alone;
+- `madeMarker`, `true` when removing it would also delete a marker Fabricate made.
+
+`removal` and `madeMarker` come from the plan the removal itself runs, so a confirmation can say what will go.
+
+`removeInteractable` resolves to `{ outcome, removal, markerRemoved }`:
+
+- `outcome` is `removed`, `notFound` when nothing is there, `refused` for a player or for a row that is not a companion's, or `failed` when Foundry did not delete it.
+- `removal` is as above, or `null` when nothing was attempted.
+- `markerRemoved` is `true` when a marker Fabricate made went too.
+
+Treat an `outcome` you do not know as a failure, because a later version may add one.
+
+### Provider Contract
+
+- `apiVersion` is `1`, and any other value is refused.
+- `providerId` is the id of an active module, normally your own.
+- `kind` is 1 to 32 lowercase letters, digits and hyphens.
+- `label` is a non-empty string, already localized.
+- `listEntries`, `describePrompt` and `onInteract` are plain synchronous functions, and an `async` one is refused at registration.
+- No other key is accepted.
+
+Each entry `listEntries` answers carries:
+
+- `entryId`, a non-empty string with no surrounding spaces, unique within the kind;
+- `name`, the GM-facing name in Place, Manage and Config;
+- `regionName`, the name of a region Fabricate makes for it;
+- `markerTexture`, the image of a Tile marker Fabricate makes for it;
+- `markerHidden`, a boolean, where `true` keeps the marker GM-only;
+- optionally `group`, which groups rows in Place, and one picture: `img`, or else `icon` with an optional `tint`.
+
+An entry missing a required field, or repeating an `entryId`, is left out.
+
+### The Prompt And Interact
+
+The prompt context is `{ kind, entryId, actorId, isGM }`, where `actorId` is the stepping token's actor or `null`.
+Fabricate asks `describePrompt` only after its own gates pass: the mover or an owning player, and a row that is not Disabled, Hidden or unconfigured.
+Answer `{ label }` to raise the prompt, whose only action button reads that label, or `null` to raise nothing for this entry.
+A player you answer `null` for sees no prompt and no marker you hide, and Fabricate tells them nothing about the entry.
+Foundry still sends every player the scene's data, so a curious one can read the region's name, your `entryId` and the path of a hidden marker's image.
+Keep secrets out of `regionName`, `entryId` and `markerTexture`.
+**Who can activate** in Config does not apply to your rows.
+
+Pressing the button runs on the pressing client only, never through the GM.
+Fabricate first re-reads the row and asks `describePrompt` again, and opens nothing if either now says no.
+Locked and the uses and cooldown gates warn as they do for Fabricate's own rows, and so do actor control and the token being inside.
+Then `onInteract` gets the same context and `onClose`.
+Call `onClose` when your window closes, and Fabricate brings the prompt back if the token is still inside.
+
+### Markers
+
+Only the active GM writes a marker.
+A marker Fabricate makes for an entry is hidden from players unless the entry says `markerHidden: false` and the row is neither Disabled nor Hidden.
+When your kind refreshes, registers or unregisters, the active GM sets each Tile or Drawing marker's `hidden` to match, on every scene.
+It writes nothing while your kind is not registered or cannot be read, and it hides the marker of an entry you no longer list.
+It never writes a Token, which is a GM's own.
+
+### Lifecycle And Failure
+
+A `listEntries`, `describePrompt` or `onInteract` that throws, or that answers a promise, is logged once per provider and callback for the page session.
+A failed `listEntries` reads as no entries, and a failed `describePrompt` as `null`.
+While your module is off, your placed rows stay and do nothing: there is no Place section and no prompt, Manage names your module as not active, and a GM can still delete them.
+A copied scene or a pasted region is repaired by the active GM, so a copy never names the original's marker.
+`game.fabricate.cleanupInteractables()` removes your rows with Fabricate's, and lists how many of each kind it removes.
+
+### Compatibility
+
+The seam follows [The Compatibility Promise](#the-compatibility-promise) at `apiVersion: 1`.
+Detect it by `registerInteractableKind`, and there is no feature list to check.
 
 ## Published UI Components
 
