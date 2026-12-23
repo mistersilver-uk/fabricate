@@ -15,7 +15,11 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import { depleteNodeOnce } from './gatheringNodeConfig.js';
+import {
+  depleteNodeOnce,
+  depletionPhaseMatches,
+  shouldDepleteNode,
+} from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import {
   resolveGatheringResolution,
@@ -40,6 +44,7 @@ import {
   selectDrops,
 } from './gatheringRules.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
+import { switchedOffRunTask } from './gatheringSwitchOffMarker.js';
 import {
   LEGACY_DROP_SELECTION_MODES,
   normalizeLibraryTask as normalizeLibraryTaskWith,
@@ -1307,6 +1312,14 @@ export class GatheringRichStateService {
     }).matches;
   }
 
+  /** The runtime task a run with no start snapshot resolves for a switched-off library task, in the
+   * mode its marker names; null for any other task. */
+  switchedOffRunTask(environment, system, taskId) {
+    const systemId = String(system?.id || environment?.craftingSystemId);
+    const found = switchedOffRunTask(this._config().systems?.[systemId], taskId);
+    return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
+  }
+
   _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
@@ -1510,25 +1523,6 @@ export class GatheringRichStateService {
       console.warn(`Fabricate | Gathering hook failed: ${name}`, error);
     }
   }
-}
-
-/**
- * Whether this commit consumes the node for a multi-commit run. A timed run commits at
- * `waitingStart` and `timedMaturity`, and `shouldDepleteNode` is true at both for `onStart`, so
- * `onStart` consumes at start and `onSuccess` at resolution; an `immediate` attempt always does.
- *
- * @param {'immediate'|'waitingStart'|'timedMaturity'} phase
- */
-function depletionPhaseMatches(node, phase) {
-  if (phase !== 'waitingStart' && phase !== 'timedMaturity') return true;
-  const consumesOnStart = node?.depletionTiming !== 'onSuccess';
-  return consumesOnStart ? phase === 'waitingStart' : phase === 'timedMaturity';
-}
-
-function shouldDepleteNode(task, outcome) {
-  if (!task?.nodes) return false;
-  if (task.nodes.depletionTiming === 'onSuccess') return outcome?.status === 'succeeded';
-  return true;
 }
 
 /**

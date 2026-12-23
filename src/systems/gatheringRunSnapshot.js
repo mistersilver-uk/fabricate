@@ -2,7 +2,8 @@
  * A gathering run's start snapshot: what a stored run resolves against for its whole life, so no
  * edit after start changes a run in progress. A targeted run keeps it on
  * `economyEvidence.runtimeSnapshot`, an opaque-blind run only in its GM-only secret. A snapshot
- * taken before `check` existed reads the check live, and a run with none resolves live.
+ * taken before `check` existed reads the check live, and a run with none resolves live, a
+ * switched-off task from the library in its marker's mode.
  */
 
 import {

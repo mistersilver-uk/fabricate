@@ -974,6 +974,7 @@ The run's check prompt, its validation at completion and its outcome all read th
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
 A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+A run with no snapshot whose task carries a `modeSwitchOff` marker resolves that task from the system's library, which composition no longer offers, in the marker's mode with the check read as on; the Journal names its mode the same way.
 The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.

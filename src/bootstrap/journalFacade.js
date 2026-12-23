@@ -242,7 +242,9 @@ export const journalFacade = {
     if (!environmentId || !taskId) return null;
     const environment = getGatheringEngine()?._findEnvironment?.(environmentId);
     const tasks = Array.isArray(environment?.tasks) ? environment.tasks : [];
-    const task = tasks.find((entry) => entry?.id === taskId);
+    const task =
+      tasks.find((entry) => entry?.id === taskId) ??
+      getGatheringEngine()?.richState?.switchedOffRunTask?.(environment, null, taskId);
     return task ? { name: task.name, img: task.img, resolutionMode: runtimeTaskMode(task) } : null;
   },
 
