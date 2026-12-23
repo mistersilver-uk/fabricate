@@ -585,8 +585,10 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
 
 - `getFabricateAppClass().show('crafting', { recipeId })` opens the player window on Crafting with that recipe selected, and `show('gathering', { taskId })` with no `environmentId` opens it on Gathering with that task selected (`ui-gathering-app/spec.md` §Task Selection).
 - It holds whether the window is closed, open on another tab, or open on a companion's tab.
-- The recipe or task is resolved against the player's own listing, so one that listing does not carry — hidden, undiscovered or deleted — opens the tab exactly as a plain `show(tab)` does and reveals nothing about it.
-- A listed recipe is selected and the recipe list turns to the page holding its row under the current search and filters, which it does not change.
+- The recipe or task is resolved against the player's own listing, so one that listing does not carry — hidden, undiscovered or deleted — opens the tab exactly as a plain `show(tab)` does, reveals nothing about it, and shows no message.
+- A listed recipe is selected, and the recipe list turns to the page holding its row and scrolls the row into view at its nearest edge.
+  When the search or filters hide the row, they are cleared first, so the selected recipe always has a marked row on screen.
+  They are session state the window does not save, so clearing them changes nothing the player stored.
   A recipe already selected is not re-selected, so its ingredient choices survive.
 - It is a starting selection, decided once against a settled listing.
   The player may choose otherwise at once, and a later `show` without the id, leaving the tab, or closing the window drops it, so it is never restored.

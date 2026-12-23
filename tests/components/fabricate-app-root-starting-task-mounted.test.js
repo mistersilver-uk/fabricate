@@ -39,9 +39,9 @@ const ENVIRONMENTS = Object.freeze([
 let requests = 0;
 const request = (taskId) => ({ tab: 'gathering', taskId, requestId: ++requests });
 
-function services() {
+function services(environments) {
   const noop = () => {};
-  const listing = { visible: true, selectedActorId: 'actor-1', environments: ENVIRONMENTS };
+  const listing = { visible: true, selectedActorId: 'actor-1', environments };
   return {
     actorBar: {
       selectedActorId: 'actor-1',
@@ -65,12 +65,16 @@ function services() {
 }
 
 function props(startingSelection) {
+  return propsWith(startingSelection, ENVIRONMENTS);
+}
+
+function propsWith(startingSelection, environments) {
   const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
   return {
     activeTab: 'gathering',
     showAlchemy: false,
     onSelectTab: () => {},
-    services: services(),
+    services: services(environments),
     extensionSurfaces: [],
     extensionNavTabBadges: registry.allNavTabBadges(),
     playerExtensions: registry,
@@ -113,6 +117,56 @@ describe('FabricateAppRoot starting task (mounted)', () => {
     await harness.setProps({ startingSelection: request('task-a') });
     await settle();
     assert.deepEqual(selected(root), { environment: 'env-b', task: 'task-a' });
+  });
+
+  it('clears the searches hiding the task, turns both lists to it, and scrolls it into view', async () => {
+    // Seven environments share a task, and the eighth, on the second page, holds eight tasks.
+    const shared = Array.from({ length: 7 }, (_, index) => ({
+      id: `env-${index}`,
+      locked: false,
+      selectionMode: 'targeted',
+      tasks: [task('task-shared')],
+    }));
+    const wide = {
+      id: 'env-wide',
+      locked: false,
+      selectionMode: 'targeted',
+      tasks: Array.from({ length: 8 }, (_, index) => task(`task-${index}`)),
+    };
+    const original = globalThis.Element.prototype.scrollIntoView;
+    const scrolled = [];
+    globalThis.Element.prototype.scrollIntoView = function record(options) {
+      const id = this.dataset.environmentId ?? this.dataset.taskId;
+      scrolled.push([id, options?.block]);
+    };
+    try {
+      const root = await harness.mount(propsWith(null, [...shared, wide]));
+      await settle();
+      const searches = () => [
+        root.querySelector(':scope .gathering-env-search input'),
+        root.querySelector(':scope [data-gathering-task-search]'),
+      ];
+      for (const input of searches()) {
+        input.value = 'no such name';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      await settle();
+      await harness.setProps({ startingSelection: request('task-7') });
+      await settle();
+      assert.deepEqual(selected(root), { environment: 'env-wide', task: 'task-7' });
+      assert.deepEqual(
+        searches().map((input) => input.value),
+        ['', '']
+      );
+      assert.deepEqual(scrolled, [
+        ['env-wide', 'nearest'],
+        ['task-7', 'nearest'],
+      ]);
+      const button = root.querySelector(':scope [data-task-id="task-7"] button[aria-pressed]');
+      assert.equal(button.getAttribute('aria-pressed'), 'true');
+    } finally {
+      globalThis.Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('opens as usual for an undiscovered or missing task', async () => {

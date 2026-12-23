@@ -163,6 +163,7 @@ A `show('gathering', { taskId })` with no `environmentId` selects that task once
 
 - it opens the first non-locked environment whose visible tasks carry the task, preferring the one already selected
 - an interactable scope (`environmentId` and `taskId` together) keeps its own meaning and takes precedence
+- the environment list and the task list each clear their search, turn to the page holding the environment or task, and scroll its row into view at its nearest edge
 - a task in no non-locked environment's visible tasks, such as an undiscovered blind task, leaves the default selection
 
 ### Drop Preview

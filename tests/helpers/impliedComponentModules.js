@@ -137,6 +137,8 @@ const ITEM_OPENING_MODULES = [
   'src/ui/svelte/apps/crafting/itemDetailsContext.js',
   'src/ui/presenters/itemDetailsKeys.js',
 ];
+const REVEAL_ROW_MODULE = 'src/ui/svelte/util/revealRow.js';
+
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
@@ -147,8 +149,13 @@ export const IMPLIED_MODULES = Object.freeze(
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
     [
       'src/ui/svelte/apps/crafting/CraftingView.svelte',
-      ['src/ui/svelte/apps/crafting/startingRecipe.js'],
+      ['src/ui/svelte/apps/crafting/startingRecipe.js', REVEAL_ROW_MODULE],
     ],
+    // A starting task's row and its environment's card, turned to and scrolled into view.
+    ...['GatheringTasksPanel', 'GatheringEnvironmentList'].map((name) => [
+      `src/ui/svelte/apps/gathering/${name}.svelte`,
+      [REVEAL_ROW_MODULE],
+    ]),
     ...['AwardPill', 'ProgressiveStageRow'].map((name) => [
       `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
       ITEM_OPENING_MODULES,

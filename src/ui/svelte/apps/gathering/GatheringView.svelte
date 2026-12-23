@@ -57,21 +57,14 @@
   let error = $state(false);
   let listing = $state(null);
   let selectedId = $state(null);
-  // The selected task within the selected environment; drives both the center
-  // accordion (the selected row is the expanded one) and the right-column task
-  // inspector. Resolved to the first attemptable task by default.
+  // The selected task: the center list's marked row and the right column's inspector.
   let selectedTaskId = $state(null);
-  // The center column's active tab ('tasks' | 'events') and the selected event.
-  // Lifted here (like selectedTaskId) so the right column can swap between the
-  // task inspector and the event inspector in step with the tab.
+  // The center tab ('tasks' | 'events'), lifted so the right column's inspector follows it.
   let activeTab = $state('tasks');
   let selectedEventId = $state(null);
-  // Shared "an attempt is in flight" guard for both the blind attempt button
-  // (center) and the right-column task inspector's Attempt button.
+  // Whether an attempt is in flight, for the blind attempt button and the inspector's Attempt.
   let busy = $state(false);
-  // First-load backstop guard: the view adopts the listing's resolved actor at
-  // most once, and only when the store seed is still empty AND the resolved id
-  // is a player character present in the bar's selectable list.
+  // Whether the first-load backstop below has adopted the listing's actor.
   let backstopApplied = $state(false);
   // The interactable scope (`env|task`) last applied, so it applies once per distinct scope.
   let appliedScopeKey = $state(null);
@@ -81,6 +74,8 @@
     startingSelection?.taskId && startingSelection.requestId !== appliedRequestId
       ? startingSelection.taskId
       : null;
+  // The starting task and its environment, for their lists to turn to and scroll into view.
+  let revealed = $state.raw(null);
 
   // A listing is "populated" only when an actor is selected and at least one
   // environment is present. Missing listing / no selected actor / no
@@ -185,6 +180,8 @@
         visibleTasksFor(resolvedEnvironment),
         scopeDecision.taskPreferenceId
       );
+      if (startingTaskId && String(selectedTaskId) === String(startingTaskId))
+        revealed = { environmentId: selectedId, taskId: selectedTaskId };
       // Resolve the event selection the same way (preserve a still-present pick,
       // else default to the first event) so the Events tab inspector is seeded.
       selectedEventId = resolveDefaultEventSelection(
@@ -408,7 +405,7 @@
   <div class="gathering-view-container">
     <div class="gathering-view-grid" data-gathering-state="populated">
       <div class="gathering-view-column gathering-view-column-left">
-        <GatheringEnvironmentList {environments} {selectedId} {onSelect} {services} />
+        <GatheringEnvironmentList {environments} {selectedId} {onSelect} {services} {revealed} />
       </div>
       <section class="gathering-view-column gathering-view-column-center" data-gathering-detail>
         <GatheringDetail
@@ -418,6 +415,7 @@
           {busy}
           {selectedTaskId}
           {onSelectTask}
+          {revealed}
           {activeTab}
           {onTabChange}
           {selectedEventId}

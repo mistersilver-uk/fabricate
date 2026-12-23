@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
-import { resolveStartingRecipe } from '../../src/ui/svelte/apps/crafting/startingRecipe.js';
+import {
+  openStartingRecipe,
+  resolveStartingRecipe,
+} from '../../src/ui/svelte/apps/crafting/startingRecipe.js';
 import { fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
 import {
   createMountedComponentHarness,
@@ -66,6 +69,64 @@ describe('resolveStartingRecipe', () => {
   });
 });
 
+/** A store whose visible rows follow its five filters, as the crafting store's do. */
+function filteringStore() {
+  const store = {
+    search: 'zzz',
+    favouritesOnly: true,
+    craftableOnly: true,
+    systemFilter: 'other',
+    categoryFilter: 'other',
+    pageSize: 2,
+    selectedRecipeId: null,
+    page: 0,
+    get visibleRecipes() {
+      const unfiltered =
+        !this.search &&
+        !this.favouritesOnly &&
+        !this.craftableOnly &&
+        !this.systemFilter &&
+        !this.categoryFilter;
+      return unfiltered ? recipes : [];
+    },
+    setSearch: (value) => (store.search = value),
+    setFavouritesOnly: (value) => (store.favouritesOnly = value),
+    setCraftableOnly: (value) => (store.craftableOnly = value),
+    setSystemFilter: (value) => (store.systemFilter = value),
+    setCategoryFilter: (value) => (store.categoryFilter = value),
+    select: (id) => (store.selectedRecipeId = id),
+    setPage: (page) => (store.page = page),
+  };
+  return store;
+}
+
+describe('openStartingRecipe', () => {
+  it('clears the filters that hide a listed recipe, then selects it and turns to its page', () => {
+    const store = filteringStore();
+    assert.deepEqual(openStartingRecipe(store, { recipeId: 'recipe-3', summaries: recipes }), {
+      recipeId: 'recipe-3',
+      page: 1,
+    });
+    assert.deepEqual(
+      [store.search, store.favouritesOnly, store.craftableOnly, store.systemFilter],
+      ['', false, false, null]
+    );
+    assert.equal(store.categoryFilter, null);
+    assert.equal(store.selectedRecipeId, 'recipe-3');
+    assert.equal(store.page, 1);
+  });
+
+  it('leaves the filters alone for a recipe the listing does not carry', () => {
+    const store = filteringStore();
+    assert.equal(
+      openStartingRecipe(store, { recipeId: 'recipe-hidden', summaries: recipes }),
+      null
+    );
+    assert.equal(store.search, 'zzz');
+    assert.equal(store.selectedRecipeId, null);
+  });
+});
+
 describe('CraftingView starting recipe', () => {
   before(harness.setup);
   after(harness.teardown);
@@ -76,6 +137,31 @@ describe('CraftingView starting recipe', () => {
     await harness.mount({ services: services(store), startingSelection: request('recipe-3') });
     assert.deepEqual(calls.select, ['recipe-3']);
     assert.deepEqual(calls.setPage, [1]);
+  });
+
+  it('scrolls the starting recipe’s row into view at its nearest edge', async () => {
+    const original = globalThis.Element.prototype.scrollIntoView;
+    const scrolled = [];
+    globalThis.Element.prototype.scrollIntoView = function record(options) {
+      scrolled.push([this.getAttribute('data-recipe-id'), options?.block]);
+    };
+    try {
+      const { store } = spiedStore();
+      await harness.mount({ services: services(store), startingSelection: request('recipe-3') });
+      await new Promise((settle) => setTimeout(settle, 0));
+      assert.deepEqual(scrolled, [['recipe-3', 'nearest']]);
+    } finally {
+      globalThis.Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('marks the selected row for assistive technology, not by a data attribute alone', async () => {
+    const { store } = spiedStore();
+    await harness.mount({ services: services(store) });
+    const button = (id) =>
+      harness.target.querySelector(`[data-recipe-id="${id}"] button[aria-pressed]`);
+    assert.equal(button(store.selectedRecipeId).getAttribute('aria-pressed'), 'true');
+    assert.equal(button('recipe-3').getAttribute('aria-pressed'), 'false');
   });
 
   it('selects nothing for a recipe the listing hides or no longer has', async () => {

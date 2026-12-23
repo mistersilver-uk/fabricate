@@ -2313,13 +2313,16 @@ await App.show('gathering', { taskId: 'task-moonpetal' });
 
 It works whether the window is closed, open on another tab, or open on your own surface.
 
-- `recipeId` selects that recipe in Crafting and turns the recipe list to the page that holds it.
-  A search or filter the player set stays as it is, so the row may be filtered out of the list while the recipe still opens in the detail pane.
+- `recipeId` selects that recipe in Crafting, turns the recipe list to the page that holds it, and scrolls its row into view.
+  When the player's search or filters hide the row, Fabricate clears them first, so the selected row is always on screen.
+  Those filters last only while the window is open, so nothing the player saved changes.
 - `taskId` without an `environmentId` selects that task in Gathering, in an unlocked environment that lists it for the player.
   The environment the player already has open is used when it lists the task, and otherwise the first one in the list that does.
+  Both lists clear their search, turn to the page that holds the environment and the task, and scroll them into view.
   With an `environmentId` as well, `taskId` keeps its existing meaning, the interactable scope a map interactable opens.
 - A recipe or task the player cannot see, such as one hidden from them, an undiscovered task in a blind environment, or one that no longer exists, opens the tab exactly as a plain `show(tab)` would.
-  Nothing shows that it exists.
+  Nothing shows that it exists, and Fabricate shows no message.
+  If your surface links to a recipe or task, it should tell the player itself when that target is no longer available to them.
 - It is a starting selection.
   The player can choose something else at once, and leaving the tab, closing the window, or a later `show` without the id does not bring it back.
   Calling `show` again with the same id selects it again.

@@ -20,7 +20,8 @@
   import RunSummaryPanel from './RunSummaryPanel.svelte';
   import ItemDetailsProvider from './ItemDetailsProvider.svelte';
   import PlayerViewState from '../PlayerViewState.svelte';
-  import { resolveStartingRecipe } from './startingRecipe.js';
+  import { openStartingRecipe } from './startingRecipe.js';
+  import { revealRow } from '../../util/revealRow.js';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
   let { services = null, startingSelection = null } = $props();
@@ -265,20 +266,15 @@
   // A starting recipe applies once per request, against a settled listing, and only when the
   // listing carries it; the request is spent either way, so a later load never applies it.
   let appliedRequestId = null;
+  let container = $state(null);
   $effect(() => {
     const requestId = startingSelection?.requestId ?? null;
     if (!startingSelection?.recipeId || requestId === appliedRequestId) return;
     if (!store?.loadedOnce || store.loading) return;
     appliedRequestId = requestId;
-    const start = resolveStartingRecipe({
-      recipeId: startingSelection.recipeId,
-      summaries,
-      visibleRecipes: store.visibleRecipes,
-      pageSize: store.pageSize,
-    });
-    if (!start) return;
-    if (start.recipeId !== store.selectedRecipeId) store.select(start.recipeId);
-    if (start.page !== null) store.setPage(start.page);
+    const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
+    const isRow = (row) => row.dataset.recipeId === start?.recipeId;
+    if (start) revealRow(() => container, '[data-recipe-id]', isRow);
   });
 
   // Scene-linked availability can change when the player navigates scenes.
@@ -297,7 +293,7 @@
 <PlayerViewState branches={viewStates}>
   <!-- The detail pane's rows and the run summary open item details through this provider's host. -->
   <ItemDetailsProvider recipe={selectedRecipe} actorName={actorBar?.selectedActor?.name ?? ''}>
-    <div class="crafting-view-container">
+    <div class="crafting-view-container" bind:this={container}>
       <div class="crafting-view-grid" data-crafting-state="populated">
         <div class="crafting-view-column crafting-view-column-left">
           <RecipeBrowser
