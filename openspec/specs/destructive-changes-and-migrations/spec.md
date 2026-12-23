@@ -1201,6 +1201,50 @@ The pass (`src/migration/seedMissingComponentRows.js`) seeds each missing row.
 - **AND** `readPooledHoldings` resolves the component by name in that system
 - **AND** a second pass writes no setting, and a client that is not the active GM runs no pass
 
+### Gathering Resolution Mode Election (`1.38.0`, `downgradeTo: '1.37.0'`, pure, non-mutating, idempotent)
+
+Each gathering task used to resolve in its own mode; from this release a crafting system has one Gathering Resolution Mode, stored on its slice (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode).
+The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system that mode and decides what happens to each task authored for another one.
+
+1. **EVERY SYSTEM ELECTS ONCE.** For each system in `craftingSystems` whose slice stores no valid mode, the pass counts every task in its library, disabled ones included, an absent or unknown task mode counting as `d100` and a task-level `simple` as `straight`.
+   The most common mode wins; a tie goes to `d100`, then `routed`, `progressive` and `straight`, and a `straight` win is stored as `simple`.
+   A system with no tasks or no slice stores `d100`.
+   A slice that already stores a valid mode is left exactly as it is, which is what makes a second pass change nothing; a slice whose system no longer exists is left alone.
+2. **THE CHECK SWITCH IS ALWAYS WRITTEN.** The system's `gatheringCraftingCheck.enabled` is written `false` for `simple` and `true` for every other mode.
+   A check written where none was stored keeps the failure-result policy an absent one reads as, so the `1.25.0` seed cannot change it later.
+3. **PER-TASK MODES ARE REMOVED.** Each task's `resolutionMode` and the slice's `economy.resolutionMode` are deleted.
+4. **A NO-ROLL TASK IN A `d100` SYSTEM CONVERTS WHEN ITS AWARDS STAY THE SAME.** A `straight` task in a system that elects `d100` becomes one enabled 100% drop row per result, in result order, when every result fits a drop row, the system's reward rule keeps every row that hits, and the task has no negative gathering modifier.
+   A drop row holds a component or item result with a whole quantity of at least one and no quantity formula, property macro, disclosure or recipe; a stray `unit` is ignored, as the award ignores it.
+   The reward rule is the slice's own rules when it stores a `rules` object, otherwise the task's legacy `itemSelectionMode`.
+   Each row id is `<task id>-drop-<result id>`, the result's position standing in for a missing or repeated id, suffixed until it is clear of the task's kept rows and of every stored drop-rate adjustment key, so a disabled adjustment never reaches a converted row.
+   Drop rows the task already had, including ones stored under the legacy `itemDrops` key, are kept after the new rows, switched off; the result groups are kept, unused.
+5. **EVERY OTHER TASK IN ANOTHER MODE IS SWITCHED OFF.** It gets `enabled: false` and `modeSwitchOff: { mode, reason }`, keeping everything authored on it.
+   The reasons are `otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` and `severalResultSets`.
+   A task in the elected mode is kept as it is, whatever key its drops are stored under.
+6. **THE GM IS TOLD.** The pass reports each system's mode, check switch, counts and tie, every converted task and every switched-off task, through the transient `_gatheringModeReport`.
+   The active GM sees one toast counting the active tasks converted and switched off, permanent when one was switched off, with each name, system and reason in the console detail (§ Migration Notices).
+   A world where no active task changed sees nothing.
+7. **UNTIL THE VERSION MOVES, A WORLD READS THE LEGACY WAY.** A system whose slice stores no mode resolves each task in its own mode while the world is below `1.38.0`, so a client that loads before the pass finishes, or a world whose `gatheringConfig` write failed after its `craftingSystems` write, behaves as before.
+   A failed write leaves the version unchanged, and the next pass finishes the world as one clean pass would.
+   A pass whose version write failed after its `gatheringConfig` write finds every mode stored and reports nothing again.
+8. **RUNS IN PROGRESS FINISH IN THEIR START MODE**, through their start snapshot, whatever the pass did to their task.
+9. **IMPORT SHARES IT.** `migrateExportPayload` applies the same per-system election to a bundle whose slice stores no mode, in both schema branches, after every other step (`import-export/spec.md` § Migration of older exports).
+10. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`: `1.37.0` reads each task's own mode, which this pass removes, so every task of a Routed, Progressive or Simple system resolves as `d100` and is misconfigured until it is rebuilt.
+    Converted tasks keep working as `d100` and switched-off tasks stay off; the first save under `1.37.0` drops the stored mode and the switch-off mark.
+    The registry label names this loss.
+
+#### Scenario: an ordinary d100 world
+
+- **WHEN** a world at `1.37.0` holds only `d100` tasks
+- **THEN** the active GM's pass stores `d100` and the check on for each system, and keeps every task enabled with only its own mode removed
+- **AND** the GM sees no notice
+
+#### Scenario: a mixed system
+
+- **WHEN** a system holds two `d100` tasks, a `straight` task whose two results fit drop rows under an all-drops rule, and a `routed` task
+- **THEN** the system stores `d100`, the `straight` task awards the same items through two 100% rows, and the `routed` task is switched off with `otherMode`
+- **AND** the GM's toast counts one converted and one switched-off task, as a permanent warning
+
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 
 Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`).

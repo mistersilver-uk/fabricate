@@ -893,13 +893,13 @@ Gathering-only choice between `targeted` and `blind` environment behavior.
 
 #### Task Resolution Mode
 
-A gathering task's choice among `d100`, `straight` and `routed` resolution; `progressive` is legacy, kept at runtime and not offered for new authoring.
+A gathering task's own mode (`d100`, `straight`, `routed` or `progressive`), read only in a world below the `1.38.0` gathering mode election and by a run started before it; the election removes it, and every task then resolves in its system's Gathering Resolution Mode.
 
 [Notes](docs/domain/terms.md#task-resolution-mode)
 
 #### Gathering Resolution Mode (system-level economy)
 
-A system-level compatibility field carried on the per-system gathering economy block as `economy.resolutionMode` (valid set `d100 | progressive | routed`, default `d100`) that no UI edits and the engine never lets override a task's own `resolutionMode`, normalized on both the read and persist paths so an absent/invalid/wrong-shape value (including a stray `simple`) falls back to `d100`.
+The one mode every gathering task of a crafting system resolves in, stored on its gathering slice as `resolutionMode` (`simple`, `d100`, `routed` or `progressive`) and chosen on the Gathering settings mode cards; a slice with none reads as `d100` once the world has run the `1.38.0` election, which elects each system the mode most of its tasks used. `simple` awards without a roll and runs with the gathering check off; the old `economy.resolutionMode` is read only below the election, which deletes it.
 
 [Notes](docs/domain/terms.md#gathering-resolution-mode-system-level-economy)
 

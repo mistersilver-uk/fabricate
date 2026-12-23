@@ -1027,11 +1027,11 @@ One resolver returns a system's mode, whether its gathering check is on, and the
 2. A slice that stores a valid mode is the `system` source.
 Every task of that system resolves in that mode, whatever mode the task itself authors.
 The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`, and `simple` always resolves with the check off.
-A normalized crafting system stores `enabled: false` when the flag was never set, so its check reads as off.
-3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration version, is the `legacy` source.
+A normalized crafting system stores `enabled: true` when the flag was never set, so an absent flag reads as on everywhere.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `legacy` source.
 Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
-While no gathering-mode migration is registered, every world is below it.
-4. In a world at or above the gathering-mode migration version, a slice with no valid stored mode is the `system` source in `d100`.
+4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
+A crafting system created in the manager stores `d100` on its slice, and its check switch on.
 5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
 6. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
 A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.

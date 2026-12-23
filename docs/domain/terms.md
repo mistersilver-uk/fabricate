@@ -1383,14 +1383,14 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
 ## Gathering Resolution Mode (system-level economy)
 
-It is distinct from both `CraftingSystem.resolutionMode` (recipe) and the per-task `GatheringTask.resolutionMode`: this is a system-level compatibility field, whereas Task Resolution Mode is the per-task choice that governs runtime.
-It is compatibility data that no UI edits: the GM gathering economy UI exposes no control for it, and the engine never lets it override the per-task `GatheringTask.resolutionMode`, which each task authors on its Overview tab (`straight`, `d100` or `routed`, with legacy `progressive` kept until the GM chooses another mode).
-The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation tracked as issue 2696.
+It is distinct from `CraftingSystem.resolutionMode` (recipe) and from the per-task `GatheringTask.resolutionMode`, which only a world below the `1.38.0` election and a run started before it still read.
+The election stores each system the mode most of its tasks used, converts a no-roll task in a `d100` system whose awards stay the same, and switches off every other task authored for another mode with `modeSwitchOff`.
+The GM changes it on the Gathering settings mode cards; the old `economy.resolutionMode` copy is read only below the election, which deletes it.
 It is GM configuration and is not part of the player gathering listing payload.
 
-Canonical mapping: `gatheringConfig.systems[systemId].economy.resolutionMode`, `GatheringRichStateService.normalizeGatheringEconomy`
+Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode`, `resolveGatheringResolution` in `src/systems/gatheringResolutionMode.js`
 
-Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
 ## Result Selection Provider
 
