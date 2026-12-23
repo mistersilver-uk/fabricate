@@ -1159,6 +1159,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
               'paginationLabels',
               'pagerDensity',
               'pagerPersistent',
+              'pagerShowPage',
               'loading',
               'error',
               'empty',
@@ -1288,7 +1289,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       Caption: {
         version: 1,
-        props: { text: required, id: optional, tone: optional },
+        props: { text: required, id: optional, tone: optional, icon: optional },
         rest: true,
         root: 'any',
         overlays: false,

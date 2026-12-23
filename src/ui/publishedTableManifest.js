@@ -28,6 +28,7 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       paginationLabels: Object.freeze({ kind: 'data' }),
       pagerDensity: Object.freeze({ kind: 'data' }),
       pagerPersistent: Object.freeze({ kind: 'data' }),
+      pagerShowPage: Object.freeze({ kind: 'data' }),
       loading: Object.freeze({ kind: 'data' }),
       error: Object.freeze({ kind: 'data' }),
       empty: Object.freeze({

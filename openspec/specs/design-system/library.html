@@ -5222,6 +5222,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint"><b>tone: warning</b> inks it <code>--fab-warning-text</code>; the words say the same, so the colour is never the only sign.</span>
       </div>
+      <div class="unit">
+        <span class="cap">the caption with a leading icon</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:var(--fab-space-1);width:200px">
+          <button class="k-btn" type="button" aria-describedby="k-caption-icon">Assign to Bram</button>
+          <p class="k-hint k-caption" id="k-caption-icon" style="margin:0;display:flex;align-items:flex-start;gap:var(--fab-space-1);color:var(--fab-warning-text)"><svg class="i" aria-hidden="true" style="flex:none;width:1.2em;height:1.5em"><use href="#i-alert"/></svg><span style="flex:1 1 auto;min-width:0">Already doing this. Assigning it again replaces the earlier one.</span></p>
+        </div>
+        <span class="k-hint"><b>icon</b> draws a decorative glyph before the text in the caption&rsquo;s own ink and size, hidden from assistive technology, so a warning hint needs no chip beside it; a wrapped line aligns under the text, not the glyph.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -5240,8 +5248,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>text</b> <span class="req">required</span> &mdash; already localized, drawn as text and never as markup</li>
           <li><b>id</b> &mdash; the caption&rsquo;s own id, so the control can name it in <code>aria-describedby</code>; a blank or non-string value writes none</li>
           <li><b>tone</b> danger &mdash; inks the caption <code>--fab-danger-text</code> &middot; warning &mdash; <code>--fab-warning-text</code>; any other value draws the muted caption</li>
+          <li><b>icon</b> &mdash; Font Awesome classes, a decorative glyph before the text in the caption&rsquo;s ink and size; a blank or non-string value draws none</li>
           <li><b>class</b> an extra class, appended &middot; <b>...rest</b> on the <code>&lt;p&gt;</code>, written after the class, for a <code>data-*</code> hook</li>
-          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>text</b>, <b>id</b>, <b>tone</b> and the rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>text</b>, <b>id</b>, <b>tone</b>, <b>icon</b> and the rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
         </ul>
       </div>
     </div>
@@ -5366,9 +5375,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </div>
             <span style="display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:8px"><button class="k-btn" style="height:28px;min-height:28px;border-radius:7px">Return it</button><button class="k-btn primary" style="height:28px;min-height:28px;border-radius:7px">Approve</button></span>
           </div>
+          <div class="k-notice info">
+            <svg class="i"><use href="#i-info"/></svg>
+            <div class="grow">
+              <div class="ttl">Wren asks to complete Charcoal for the Forge</div>
+            </div>
+            <button class="k-btn dis" aria-disabled="true" style="height:28px;min-height:28px;border-radius:7px">Approve</button>
+          </div>
         </div>
         <span class="k-hint"><b>One blocking bar</b> at a time &mdash; danger owns the page.
           A decision takes a <b>secondAction</b> before its action, the action then filled as the main act: the two wrap as one, and between themselves when the notice is narrower.
+          An action that cannot be taken is drawn <b>unavailable</b>, dimmed but still focusable, with its reason said to assistive technology and shown on hover and on keyboard focus, and a press calls nothing.
           Non-blocking notices <b>stack</b> beneath it.</span>
         </div>
       <div class="unit">
@@ -5568,6 +5585,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             &middot; <b>recorded deviation:</b> the body takes a 12rem basis capped at its own text, so in a narrow host the action wraps beneath the body, at the trailing edge, instead of crushing it, while a wide notice and a short shrink-wrapped one keep one row &middot; <b>dismissable</b> &middot; <b>onDismiss</b> &mdash; called once, with no argument, when the dismiss control is pressed, before the notice leaves the DOM, so the caller can move focus first &middot; <b>dismissLabel</b> &mdash; every button it emits carries <code>data-keyboard-focus="true"</code>, and no label defaults to English text.
             <b><code>dismissLabel</code> is REQUIRED whenever <code>dismissable</code> is true</b>: the dismiss control&rsquo;s only visible content is a glyph, and <b>spec.md requirement "Naming, announcement and hit targets are component obligations"</b> and its scenario <b>A primitive renders an icon-only control</b> make an icon-only control&rsquo;s accessible name a required prop rather than an optional one.
             It is written with an empty-string default and bound <code>aria-label={dismissLabel || undefined}</code> only so that an unset label OMITS the attribute, because an EMPTY <code>aria-label</code> suppresses the name instead of falling back to the content.</li>
+          <li><b>action</b> and <b>secondAction</b> also take <b>ariaLabel</b>, the button&rsquo;s whole name, which contains its visible label, and <b>disabled</b> with <b>disabledReason</b> &mdash; <b>recorded deviation:</b> the unavailable form is <code>aria-disabled</code> and <code>is-unavailable</code>, never <code>disabled</code>, so the button keeps focus, and an update that flips it keeps the same button.</li>
           <li><b>secondAction</b> {label, onClick, description?} &middot; <b>onSecondAction</b> &mdash; <b>recorded deviation:</b> a second button of the action&rsquo;s shape, drawn under the same rule <em>before</em> the action, so the action keeps the trailing edge; with both drawn they sit in one <code>fab-notice-actions</code> group 8px apart, which wraps beneath the body as one and between themselves in a narrower notice.
             Beside it the action is the main act, on the primary button&rsquo;s filled success face, and the second stays plain, so a decision passes its main act as <code>action</code> and the other way out, such as Return it, as <code>secondAction</code>.</li>
           <li><b>evidence</b> snippet &mdash; a band drawn on its own line under the body and the action, for the rows a failure quotes</li>
@@ -7450,7 +7468,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </div>
           </div>
         </div>
-        <span class="k-hint"><code>pagerDensity="compact"</code> hands the table&rsquo;s pager the compact bar, one line in a narrow pane with its page sizes at the <code>inline</code> rung, closing the frame as its <code>edge</code> so it carries the section inset itself; an omitted or unknown value draws the default bar.</span>
+        <span class="k-hint"><code>pagerDensity="compact"</code> hands the table&rsquo;s pager the compact bar, one line in a narrow pane with its page sizes at the <code>inline</code> rung, closing the frame as its <code>edge</code> so it carries the section inset itself; an omitted or unknown value draws the default bar.
+          <code>pagerShowPage</code> adds its &ldquo;Page 1 of 3&rdquo; label between the arrows, as <code>Pagination</code>&rsquo;s <code>showPage</code> does.</span>
       </div>
     </div>
     <div class="stage col" style="border-top:1px solid var(--fab-border)">
@@ -7718,7 +7737,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path; with no <code>cell</code> snippet, a row-header text or identity cell draws that button itself</li>
         <li><b>rowTone</b> (row) &rarr; <code>''</code> | <code>info</code> | <code>danger</code> &mdash; writes <code>is-tone-info</code> or <code>is-tone-danger</code> on the row&rsquo;s <code>&lt;tr&gt;</code>, painting the tone&rsquo;s soft ground and a 3px first-cell bar in its border colour; any other answer writes nothing, and a selected row&rsquo;s face wins</li>
         <li><b>idStem</b> &middot; <b>onCellAction</b> (rowKey, actionId) &mdash; each action&rsquo;s id is the stem, the row key and the action id joined by <code>-</code>, each key writing a byte outside <code>[A-Za-z0-9]</code> as <code>_XX</code>, the underscore included; an action id repeating an earlier one&rsquo;s text in its row is dropped &middot; <b>actionsLabel</b> an unlabelled actions header&rsquo;s name</li>
-        <li><b>fill</b> the box&rsquo;s height, rows scrolling between the held header and the pager and footer &middot; <b>pagerPersistent</b> the pager however few rows &middot; <b>headingHidden</b> the heading and count named, not drawn &middot; a <code>text</code> cell&rsquo;s <code>{ text, chip }</code>, the chip a chip cell&rsquo;s value</li>
+        <li><b>fill</b> the box&rsquo;s height, rows scrolling between the held header and the pager and footer &middot; <b>pagerPersistent</b> the pager however few rows &middot; <b>pagerShowPage</b> a compact pager&rsquo;s page label &middot; <b>headingHidden</b> the heading and count named, not drawn &middot; a <code>text</code> cell&rsquo;s <code>{ text, chip }</code>, the chip a chip cell&rsquo;s value</li>
         <li><b>column.muted</b> boolean &mdash; only <code>true</code> inks a text column in the muted ink &middot; a <code>text</code> cell&rsquo;s <code>sub</code> a second muted line &middot; <b>column.hideBelow</b> 480 | 640 | 900 | 1024, any other value none &middot; <b>column.minWidth</b> a CSS length, the column&rsquo;s floor, passed as <code>width</code> is &middot; <b>identity</b> cell {label, sub?, art?, icon?}, a row header&rsquo;s selection button&rsquo;s content, ordered by <code>label</code> where the caller sorts it</li>
         <li><b>rowAction</b> an action run on each <code>&lt;tr&gt;</code> with its row, the drop table&rsquo;s drag and drop &middot; <b>class</b> and a rest spread on the root</li>
       </ul>

@@ -109,10 +109,14 @@ test('every notice row that passes an action names the fixture that gives it a h
   const rows = CATALOGUE.map((entry) => entry.row).filter(
     (row) => row.path.endsWith('/Notice.svelte') && row.props?.action
   );
-  assert.equal(rows.length, 4, 'the four notice rows that draw an action, one beside a second');
+  assert.equal(
+    rows.length,
+    5,
+    'the five notice rows that draw an action, one beside a second and one unavailable'
+  );
   assert.deepEqual(
     rows.map((row) => row.fixture),
-    ['NoticeAction', 'NoticeAction', 'NoticeAction', 'NoticeAction'],
+    ['NoticeAction', 'NoticeAction', 'NoticeAction', 'NoticeAction', 'NoticeAction'],
     'a row that passes a label alone draws no button, so its frame loses the control unseen'
   );
 });

@@ -2538,14 +2538,14 @@ The published components, in publication order:
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback), `memberDetail` (itemSlot) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
-| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback), `layout` | yes |
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
 | `FilterBar` | 1 | `any` | `ariaLabel` (required), `children` (slot) | yes |
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
-| `Caption` | 1 | `any` | `text` (required), `id`, `tone` | yes |
+| `Caption` | 1 | `any` | `text` (required), `id`, `tone`, `icon` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
@@ -3001,11 +3001,14 @@ It is not a Foundry notification: it is drawn in your element, and `ui.notificat
 It repaints the edge, the fill, the glyph and the title; the glyph is hidden from assistive technology, `danger` and `warning` share one and `info` and `accent` share another, so the title says the state.
 `accent` was the notice's own tone before it was published, so a Fabricate that predates its publication draws it too; it is additive at `version` 1.
 `icon` is optional Font Awesome classes for the leading glyph, which is hidden from assistive technology; absent, the tone's own glyph is drawn.
-`action` is optional and is `{ label }`, drawing one button after the text; `label` is the button's whole accessible name, final display text.
+`action` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, drawing one button after the text; `label` is final display text and, without `ariaLabel`, the button's whole accessible name.
 An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
 Pass no other member: one this line does not state is private, and a function in it throws `"action" must not hold a function`.
+`ariaLabel` is optional final display text that REPLACES the button's name, so it MUST contain the visible `label`, which is what lets a voice-control user say what they see, and a blank or non-string value leaves the label as the name.
+`disabled` `true` draws the button unavailable, as [`Button`](#button)'s `unavailable` does: dimmed, still focusable and in the tab order, marked `aria-disabled`, and a press calls nothing, so `onAction` hears none; only the boolean `true` counts.
+`disabledReason` is optional final display text, drawn only while `disabled` is `true`, that the button is described by for assistive technology and shows as its tooltip, on hover and on keyboard focus, so say there why it cannot be pressed.
 `onAction` is an optional callback, called with no argument each time the action button is pressed.
-`secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+`secondAction` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, as `action` is, each member read as `action`'s, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
 As with `action`, pass no other member: a function in it throws `"secondAction" must not hold a function`.
 `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
 With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
@@ -3013,9 +3016,9 @@ Beside a second action the action is the main act and takes the primary [`Button
 The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so keep it short.
 The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
 `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
-The button has no disabled and no busy state at version 1, and `onAction` is called on every press, a held Enter key included.
+The button has no busy state, and `onAction` is called on every press of an available button, a held Enter key included.
 Ignore a press you are still handling and, where the wait is perceptible, say so with an `update` to `label`.
-Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it.
+Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it, unless you pass `ariaLabel` to name what it acts on.
 It is a live region, `role="status"` with `aria-live="polite"`: a change to its text is announced, and most screen readers also announce one mounted with its text, though some do not, so a notice the reader must not miss also says it in `title`.
 An `update` that changes none of its text announces nothing.
 Mount it when the thing happens and destroy it when it no longer holds, never as standing text.
@@ -3031,10 +3034,11 @@ Fabricate inserts an alert already holding its text, in one change to the page, 
 While it stays mounted, an `update` that changes its text is expected to be announced as an alert too, and an alert is read whole, so most screen readers are expected to read the whole notice again, its action's label included, on any change to its text: change its text only when the fault itself changes.
 Never show two `assertive` notices at once: Fabricate arbitrates nothing between them, and a second alert interrupts the first, so where a second fault arrives, `update` the one you have or `destroy` it before you mount the next.
 A Fabricate that predates `assertive` refuses it with `"assertive" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+A Fabricate that predates `ariaLabel`, `disabled` and `disabledReason` on `action` and `secondAction` ignores them, drawing an available button named by its label, so a notice that needs one to be unavailable checks the running Fabricate first.
 A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 Fabricate removes no notice on a timer, so if you do, give a notice that carries an action no time limit.
 The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so change it only to report a change of state.
-An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` included.
+An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` or that changes `disabled` included: the button that goes unavailable under focus keeps it.
 An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does, move focus first, as [Ownership and theme](#ownership-and-theme) states.
 The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
 Reach them by that order and not by a `data-notice-*` name, which is the notice's own and private.
@@ -5956,6 +5960,7 @@ The table draws the `rows` you pass, so pass one page's rows.
 `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate }`, the pager's copy, each member as `Pagination` states for its prop of that name; a blank or missing member draws Fabricate's English.
 `pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
 `pagerPersistent` `true` draws the pager while `perPage` is set however few rows there are, its arrows disabled on a single page, as `Pagination`'s `persistent` does, so a table whose pager is part of its frame never gains or loses it as rows come and go.
+`pagerShowPage` `true` draws a compact pager's "Page 1 of 3" label between its arrows while there is more than one page, as `Pagination`'s `showPage` does, and a bar too narrow for it keeps it hidden but named; the default density always draws it, so the key changes nothing there.
 
 `fill` `true` makes the table take the height of the box you place it in, so give that box a height: a block with a set height, a flex column or a grid row with one, where the table takes all of it.
 In a box with no height of its own, the table draws at its rows' height, as without `fill`.
@@ -5964,7 +5969,7 @@ The caption, when drawn, scrolls up with the rows, so pair `fill` with `headingH
 While the rows overflow the box, the scrolling region is a Tab stop named by the heading and count, as a region landmark, drawing Fabricate's focus ring inside the frame, and the arrow keys, Page Up, Page Down, Home and End scroll it; while they fit it adds no Tab stop.
 Where the rows come to fit while the region holds focus, it stays a Tab stop until focus leaves it.
 Do not wrap a filled table in a scrolling box of your own: it scrolls its own rows.
-Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any value but `true`, `'true'` and `1` included, reads as off.
+Fabricate coerces nothing to `fill`, `pagerPersistent`, `pagerShowPage` or `headingHidden`: any value but `true`, `'true'` and `1` included, reads as off.
 
 `loading` `true` draws a status line in place of the rows.
 `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
@@ -5989,6 +5994,7 @@ A `data-*` prop lands on the table's root.
 A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
 A Fabricate that predates a column's `muted` and a text value's `sub` refuses neither and draws neither: the words come out in the usual ink and without the second line.
 A Fabricate that predates `fill`, `pagerPersistent` and `headingHidden`, added at `version` 1, refuses each with `"fill" is not a data attribute`, and `describe('DataTable').props` leaves them out, so check for `fill` there before you pass any of them.
+A Fabricate that predates `pagerShowPage`, likewise added at `version` 1, refuses it with `"pagerShowPage" is not a data attribute`, so check for it in `describe('DataTable').props`.
 It also draws a `'text'` cell's `{ text, chip }` as "[object Object]" and drops an empty action's `icon`, which `describe` cannot show, so draw the chip in its own `'chip'` column where `fill` is absent.
 
 ### SetPicker
@@ -6193,6 +6199,10 @@ Each ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1
 A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 The colour is all that marks it, so the `text` states the consequence in words.
 One that publishes `tone` but predates `'warning'` draws the muted caption for it.
+`icon` is optional Font Awesome classes, drawn before the text as a decorative glyph that is hidden from assistive technology, in the caption's own ink and type size, so a warning hint takes the warning tone and an icon and needs no chip beside it.
+The text sits in its own element, so a second wrapped line aligns under the text and not under the glyph.
+A blank or non-string `icon` draws none, nothing is coerced, and a caption without it draws exactly as before, so the `text` still says the state in words.
+A Fabricate that predates `icon` refuses it with `"icon" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it, adding it is additive, and the entry stays at `version` 1.
 Its rest keys land on the `<p>`, so hook the caption with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so draw your own line there.
 `Caption`'s class is private.
