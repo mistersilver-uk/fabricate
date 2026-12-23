@@ -134,6 +134,7 @@ See [Rolling a check from the UI]({% link checks/crafting.md %}#rolling-a-check-
 
 How much you learn about an environment's events is the GM's choice, under **Event visibility** in [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 You may see only the danger level, or the chance of an event, or an **Events** tab beside **Tasks** that lists what can happen there.
+An event that happens is always named in the result and the chat card, whatever the setting.
 In a blind environment the events stay hidden until you gather.
 
 {% include screenshot.html case="player-gathering-events" caption="The Events tab of an environment, with one of its events selected." %}
