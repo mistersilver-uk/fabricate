@@ -28,7 +28,11 @@ import {
   tokenInsideRegion,
   viewCenterFrom,
 } from './interactablePredicates.js';
-import { classifyInteractableDrop, parseInteractableSourceUuid } from './interactableResolution.js';
+import {
+  classifyInteractableDrop,
+  isExtensionDrop,
+  parseInteractableSourceUuid,
+} from './interactableResolution.js';
 import { INTERACTABLE_SOCKET } from './interactableSocket.js';
 import {
   buildRegionSpawnRequest as buildSpawnRequest,
@@ -179,15 +183,12 @@ class InteractableManager {
 
   /** `dropCanvasData`: false suppresses Foundry's drop (GM-only); undefined lets it through. */
   _onDrop(_canvas, data) {
+    const isGM = globalThis.game?.user?.isGM === true;
+    // A player's drop of a kind's entry is refused before its companion is asked for entries.
+    if (!isGM && isExtensionDrop(data)) return this._refuseDrop();
     const classification = classifyInteractableDrop(data, this._resolutionDeps());
     if (!classification) return; // not ours — let Foundry handle it.
-    if (globalThis.game?.user?.isGM !== true) {
-      globalThis.ui?.notifications?.warn?.(
-        globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
-          'Only a GM can place Fabricate interactables on the canvas.'
-      );
-      return false; // recognized, but spawning is GM-only.
-    }
+    if (!isGM) return this._refuseDrop();
 
     const point = dropPoint(data);
     // The browser's "Region only" action sets `visualMode:'none'`; a drag defaults to 'marker'.
@@ -207,6 +208,15 @@ class InteractableManager {
       data?.altKey === true || globalThis.game?.keyboard?.isModifierActive?.('Alt') === true;
     void this._spawnGatheringTask({ classification, point, forceDialog, visualMode });
     return false; // suppress Foundry's default item-drop handling.
+  }
+
+  /** A recognized drop from a player: spawning is GM-only, so warn and suppress Foundry's drop. */
+  _refuseDrop() {
+    globalThis.ui?.notifications?.warn?.(
+      globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
+        'Only a GM can place Fabricate interactables on the canvas.'
+    );
+    return false;
   }
 
   /** Click-to-place a11y fallback: the same payload through {@link _onDrop} at the view centre. */

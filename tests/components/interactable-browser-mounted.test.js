@@ -68,7 +68,9 @@ function services({
     listToolsForSystem: () => tools,
     listTasksForSystem: () => tasks,
     getComponentForSystem: () => null,
-    placeOnScene: () => {},
+    placeOnScene: (request) => {
+      placed.push(JSON.stringify(request));
+    },
   };
   if (kinds === undefined) return bag;
   const listeners = new Set();
@@ -346,5 +348,86 @@ describe("a companion's Interactable Kinds follow the system's own sources", () 
     bag.publish([DOWNTIME_KIND]);
     await settle();
     assert.equal(sections(root).length, 1);
+  });
+});
+
+describe('every placement row is one ListRow row with named place buttons', () => {
+  const placeNames = (row) =>
+    ['place', 'place-region'].map((hook) =>
+      row.querySelector(`[data-interactable-browser-${hook}]`).getAttribute('aria-label')
+    );
+  const named = (name) => [
+    rendered('FABRICATE.Canvas.Browser.PlaceEntryOnScene', { name }),
+    rendered('FABRICATE.Canvas.Browser.PlaceEntryRegionOnly', { name }),
+  ];
+
+  it('draws a Tool, a Gathering task and an entry on the same anatomy', async () => {
+    const root = await harness.mount({
+      services: services({ ...POPULATED, kinds: [DOWNTIME_KIND] }),
+    });
+    const tool = root.querySelector(':scope #fab-ib-panel-tools .fab-ib-row');
+    const entry = root.querySelector(':scope [data-interactable-browser-entry="guild"]');
+    tab(root, 'tasks').click();
+    await settle();
+    const task = root.querySelector(':scope #fab-ib-panel-tasks .fab-ib-row');
+    const anatomy = (row) =>
+      [
+        row.classList.contains('fab-ib-row'),
+        row.getAttribute('draggable'),
+        Boolean(row.querySelector(':scope > .fabricate-list-row .fab-medallion')),
+      ].join(',');
+    assert.deepEqual([tool, task, entry].map(anatomy), [
+      'true,true,true',
+      'true,true,true',
+      'true,true,true',
+    ]);
+  });
+
+  it("names each place button with its row's name", async () => {
+    const root = await harness.mount({
+      services: services({ ...POPULATED, kinds: [DOWNTIME_KIND] }),
+    });
+    assert.deepEqual(
+      placeNames(root.querySelector(':scope #fab-ib-panel-tools .fab-ib-row')),
+      named('Forge')
+    );
+    assert.deepEqual(
+      placeNames(root.querySelector(':scope [data-interactable-browser-entry="guild"]')),
+      named('Guildhall board')
+    );
+    tab(root, 'tasks').click();
+    await settle();
+    assert.deepEqual(
+      placeNames(root.querySelector(':scope #fab-ib-panel-tasks .fab-ib-row')),
+      named('Mine ore')
+    );
+  });
+
+  it("draws a Tool's own picture and a task's leaf", async () => {
+    const root = await harness.mount({
+      services: services({
+        tools: [{ id: 'forge', label: 'Forge', img: 'icons/forge.webp' }],
+        tasks: POPULATED.tasks,
+      }),
+    });
+    const picture = root.querySelector(':scope #fab-ib-panel-tools .fab-ib-row .fab-medallion-img');
+    assert.equal(picture?.getAttribute('src'), 'icons/forge.webp');
+    tab(root, 'tasks').click();
+    await settle();
+    const leaf = root.querySelector(':scope #fab-ib-panel-tasks .fab-ib-row .fab-medallion i');
+    assert.equal(leaf?.classList.contains('fa-leaf'), true);
+  });
+
+  it('places a Tool with or without its marker', async () => {
+    const placed = [];
+    const root = await harness.mount({ services: services({ ...POPULATED, placed }) });
+    const row = root.querySelector(':scope #fab-ib-panel-tools .fab-ib-row');
+    row.querySelector('[data-interactable-browser-place]').click();
+    row.querySelector('[data-interactable-browser-place-region]').click();
+    await settle();
+    assert.deepEqual(
+      placed.map((request) => JSON.parse(request).visualMode),
+      ['marker', 'none']
+    );
   });
 });

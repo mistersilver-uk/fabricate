@@ -690,6 +690,7 @@ A Canvas Interactable a companion module owns, identified by `extension: { provi
 #### Interactable Kind
 
 What a companion registers to place its own entries as Extension Interactables, keyed by `providerId` and `kind`.
+It has nothing to do with Tools, which have no kind.
 
 [Notes](docs/domain/terms.md#interactable-kind)
 

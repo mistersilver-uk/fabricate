@@ -4,6 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
 
 import { buildInteractableDragPayload } from '../../src/canvas/interactableDragPayload.js';
@@ -94,7 +95,22 @@ describe('registerInteractableKind', () => {
     assert.throws(register({ describePrompt: async () => null }), TypeError);
   });
 
-  it('keeps the registration hooks silent', () => {
+  it('emits no hook when a kind registers or leaves', () => {
+    const called = [];
+    const spy = (name) => {
+      called.push(name);
+    };
+    Object.assign(globalThis, { Hooks: { callAll: spy, call: spy } });
+    try {
+      const { registry } = registryWith();
+      registry.publicApi.registerInteractableKind(descriptor())();
+    } finally {
+      delete globalThis.Hooks;
+    }
+    assert.equal(called.length, 0);
+  });
+
+  it("shapes both of the factory's hook payloads with hookPayload", () => {
     const emitted = [];
     const registry = createExtensionRegistry({
       validateProvider: () => {},
@@ -115,7 +131,14 @@ describe('registerInteractableKind', () => {
   });
 
   it('is not bound to the published API', () => {
-    assert.equal(globalThis.game?.fabricate?.api?.interactableExtensions, undefined);
+    const golden = JSON.parse(
+      readFileSync(
+        new URL('../fixtures/fabricateBootContract.golden.json', import.meta.url),
+        'utf8'
+      )
+    );
+    assert.equal(golden.apiKeys.includes('playerExtensions'), true);
+    assert.equal(golden.apiKeys.includes('interactableExtensions'), false);
     assert.equal(interactableExtensions.listKinds().length, 0);
   });
 });
@@ -136,6 +159,42 @@ describe('a kind that fails is contained', () => {
     assert.equal(errors.length, 1);
   });
 
+  const throwingAnswers = {
+    getter: () => [
+      {
+        ...ENTRY,
+        get entryId() {
+          throw new Error('getter');
+        },
+      },
+    ],
+    iterator: () => {
+      const answer = [ENTRY];
+      answer[Symbol.iterator] = () => {
+        throw new Error('iterator');
+      };
+      return answer;
+    },
+  };
+
+  for (const [name, listEntries] of Object.entries(throwingAnswers)) {
+    it(`contains a throwing ${name} in the browser's sections and in a drop`, () => {
+      const { registry, errors } = registryWith();
+      registry.publicApi.registerInteractableKind(descriptor({ listEntries }));
+      const [section] = registry.listKindSections();
+      assert.deepEqual([section.key, section.groups.length], ['fixture:board', 0]);
+      const payload = buildInteractableDragPayload({
+        interactableType: 'extension',
+        providerId: 'fixture',
+        kind: 'board',
+        entryId: 'guild',
+      });
+      const drop = classifyInteractableDrop(payload, { getExtensionEntry: registry.findEntry });
+      assert.equal(drop, null);
+      assert.equal(errors.length, 1);
+    });
+  }
+
   it('drops a malformed or repeated entry and keeps the rest', () => {
     const { registry } = registryWith();
     registry.publicApi.registerInteractableKind(
@@ -144,6 +203,7 @@ describe('a kind that fails is contained', () => {
           ENTRY,
           { ...ENTRY, name: 'Again' },
           { ...ENTRY, entryId: 'x', markerHidden: 'no' },
+          { ...ENTRY, entryId: ' spaced', name: 'Spaced' },
         ],
       })
     );
@@ -285,7 +345,7 @@ describe('listInteractables', () => {
     const { scene } = sceneWith([copy], { tiles: [original] });
     const { registry } = registryWith({ getScenes: () => [scene] });
     const [row] = registry.publicApi.listInteractables({ providerId: 'fixture', kind: 'board' });
-    assert.deepEqual([row.marker, row.markerUuid, row.madeMarker], ['tile', null, false]);
+    assert.deepEqual([row.marker, row.markerUuid, row.madeMarker], ['none', null, false]);
   });
 
   it('answers nothing to a player', () => {
@@ -297,12 +357,101 @@ describe('listInteractables', () => {
     );
   });
 
-  it('plans the whole region when Fabricate made it and nothing else is on it', () => {
+  it('plans the whole region only when Fabricate made it and this row is all it holds', () => {
     const behavior = extensionBehavior('b1', 'guild');
     const { region } = sceneWith([behavior]);
-    assert.equal(planExtensionRemoval(region, behavior, null).removal, 'region');
+    assert.equal(planExtensionRemoval(region, behavior).plan.scope, 'region');
     const { region: promoted } = sceneWith([behavior], { owned: false });
-    assert.equal(planExtensionRemoval(promoted, behavior, null).removal, 'behavior');
+    assert.equal(planExtensionRemoval(promoted, behavior).plan.scope, 'behavior');
+  });
+});
+
+const TOOL_ROW = Object.freeze({
+  type: 'fabricate.interactable',
+  system: {
+    interactableType: 'tool',
+    sourceUuid: 'Fabricate.s.tool.t',
+    systemId: 's',
+    toolId: 't',
+  },
+});
+
+function madeMarker(behaviorId, calls) {
+  return {
+    id: `t-${behaviorId}`,
+    uuid: `Scene.s1.Tile.t-${behaviorId}`,
+    flags: {
+      fabricate: {
+        isInteractableVisual: true,
+        linkedRegionUuid: 'Scene.s1.Region.r1',
+        linkedBehaviorId: behaviorId,
+        madeMarker: true,
+      },
+    },
+    delete: async () => {
+      calls.push(`delete tile t-${behaviorId}`);
+    },
+  };
+}
+
+function sharedRegion(neighbour) {
+  const calls = [];
+  const placed = extensionBehavior('b1', 'guild', {
+    mode: 'marker',
+    uuid: 'Scene.s1.Tile.t-b1',
+    documentName: 'Tile',
+  });
+  const { scene, region } = sceneWith([placed, neighbour].filter(Boolean), {
+    tiles: [madeMarker('b1', calls)],
+  });
+  Object.assign(region, {
+    delete: async () => {
+      calls.push('delete region');
+    },
+    deleteEmbeddedDocuments: async (name, ids) => {
+      calls.push(`delete ${name} ${ids.join(',')}`);
+    },
+    unsetFlag: async (scope, key) => {
+      calls.push(`unset ${scope}.${key}`);
+    },
+  });
+  return { scene, region, calls };
+}
+
+describe('a row that shares its made region', () => {
+  const neighbours = {
+    'another extension row': () => extensionBehavior('b2', 'mira'),
+    'a tool row': () => ({ ...TOOL_ROW, id: 'b2' }),
+  };
+
+  for (const [name, neighbour] of Object.entries(neighbours)) {
+    it(`beside ${name}, lists and removes this behaviour and its own marker only`, async () => {
+      const { scene, region, calls } = sharedRegion(neighbour());
+      const { registry } = registryWith({ getScenes: () => [scene], resolveUuid: () => region });
+      const row = registry.publicApi
+        .listInteractables({ providerId: 'fixture', kind: 'board' })
+        .find((listed) => listed.behaviorId === 'b1');
+      const result = await registry.publicApi.removeInteractable(row);
+      assert.deepEqual(
+        [row.removal, row.madeMarker, result.removal, result.markerRemoved],
+        ['behavior', true, 'behavior', true]
+      );
+      assert.deepEqual(calls, ['delete RegionBehavior b1', 'delete tile t-b1']);
+    });
+  }
+});
+
+describe('the listing and the removal read one plan', () => {
+  it('lists a lone row on its made region as the region, and removes that', async () => {
+    const { scene, region, calls } = sharedRegion(null);
+    const { registry } = registryWith({ getScenes: () => [scene], resolveUuid: () => region });
+    const [row] = registry.publicApi.listInteractables({ providerId: 'fixture', kind: 'board' });
+    const result = await registry.publicApi.removeInteractable(row);
+    assert.deepEqual(
+      [row.removal, row.madeMarker, result.removal, result.markerRemoved],
+      ['region', true, 'region', true]
+    );
+    assert.deepEqual(calls, ['delete region', 'delete tile t-b1']);
   });
 });
 
@@ -327,16 +476,7 @@ describe('removeInteractable', () => {
   });
 
   it('answers notFound, refused for a library row or a player, and failed', async () => {
-    const tool = {
-      id: 'b1',
-      type: 'fabricate.interactable',
-      system: {
-        interactableType: 'tool',
-        sourceUuid: 'Fabricate.s.tool.t',
-        systemId: 's',
-        toolId: 't',
-      },
-    };
+    const tool = { ...TOOL_ROW, id: 'b1' };
     const { region } = sceneWith([tool]);
     const ref = { regionUuid: region.uuid, behaviorId: 'b1' };
     assert.equal(
@@ -522,6 +662,24 @@ describe('the manager places an entry and tells the GM where', () => {
     assert.deepEqual(infos, [
       'FABRICATE.Canvas.Interactable.ExtensionPlaced|Guildhall board|Millbrook',
     ]);
+  });
+
+  it("refuses a player's drop before asking the kind for its entries", () => {
+    const { manager } = harness(ENTRY);
+    const warned = [];
+    globalThis.game.user.isGM = false;
+    globalThis.ui.notifications.warn = (message) => {
+      warned.push(message);
+    };
+    let asked = 0;
+    manager._resolutionDeps = () => ({
+      getExtensionEntry: () => {
+        asked += 1;
+        return ENTRY;
+      },
+    });
+    assert.equal(manager._onDrop(null, drop('marker')), false);
+    assert.deepEqual([asked, warned.length], [0, 1]);
   });
 
   it('says only GMs can see a hidden marker', async () => {

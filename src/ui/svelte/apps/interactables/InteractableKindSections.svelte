@@ -2,8 +2,8 @@
 <!--
   One section per registered Interactable Kind in the GM interactable browser, after the crafting
   system's own sources. The heading is the kind's own label, rows are grouped by each entry's
-  `group`, and a row offers the same three affordances as a Tool or Task row: a drag, "Place
-  region + Tile" and "Place region only (no marker)". With no kind registered it draws nothing.
+  `group`, and each row is the same `ListRow` row a Tool or Task row is, with a drag and the two
+  place buttons named for the entry. With no kind registered it draws nothing.
 
   Props:
   - services: the browser's bag. `listExtensionKinds()` answers the sections, as
@@ -62,7 +62,7 @@
     });
   }
 
-  function place(section, entry, visualMode = 'marker') {
+  function place(section, entry, visualMode) {
     services?.placeExtensionOnScene?.({
       providerId: section.providerId,
       kind: section.kind,
@@ -100,7 +100,7 @@
           <ul class="fab-ib-kind-list">
             {#each group.entries as entry (entry.entryId)}
               <li
-                class="fab-ib-kind-row"
+                class="fab-ib-row"
                 data-interactable-browser-entry={entry.entryId}
                 use:dragSource={{ getPayload: () => payload(section, entry) }}
               >
@@ -114,17 +114,19 @@
                   {#snippet trailing()}
                     <IconButton
                       ariaLabel={localizeOr(
-                        'FABRICATE.Canvas.Browser.PlaceOnScene',
-                        'Place region + Tile'
+                        'FABRICATE.Canvas.Browser.PlaceEntryOnScene',
+                        'Place {name}: region + Tile',
+                        { name: entry.name }
                       )}
-                      onclick={() => place(section, entry)}
+                      onclick={() => place(section, entry, 'marker')}
                       data-interactable-browser-place=""
                       icon="fas fa-cubes"
                     />
                     <IconButton
                       ariaLabel={localizeOr(
-                        'FABRICATE.Canvas.Browser.PlaceRegionOnly',
-                        'Place region only (no marker)'
+                        'FABRICATE.Canvas.Browser.PlaceEntryRegionOnly',
+                        'Place {name}: region only (no marker)',
+                        { name: entry.name }
                       )}
                       onclick={() => place(section, entry, 'none')}
                       data-interactable-browser-place-region=""
@@ -142,10 +144,12 @@
 {/each}
 
 <style>
+  /* With the column's own gap, a kind section sits the ramp's 16px below what precedes it. */
   .fab-ib-kind {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
+    margin-block-start: var(--fab-space-1);
   }
 
   .fab-ib-kind-title {
@@ -168,12 +172,12 @@
     gap: var(--fab-space-1);
   }
 
-  .fab-ib-kind-row {
+  .fab-ib-row {
     cursor: grab;
   }
 
   /* Applied at runtime by the `dragSource` action, which Svelte's static analysis cannot see. */
-  :global(.fab-ib-kind-row.fab-dragging) {
+  :global(.fab-ib-row.fab-dragging) {
     opacity: 0.5;
   }
 </style>

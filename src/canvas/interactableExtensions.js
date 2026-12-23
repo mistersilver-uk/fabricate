@@ -3,7 +3,7 @@
  * in Place interactables and stores what it places as an Extension Interactable. It is built on the
  * shared `createExtensionRegistry` and is not yet bound to `game.fabricate.api`, so nothing can
  * register until it is. Every provider call is fault-contained: a throw is logged once per
- * provider and read as no answer.
+ * provider and failure, and read as no answer.
  */
 
 import {
@@ -16,9 +16,9 @@ import { resolveLinkedVisual } from './linkedVisuals/linkedInteractableVisual.js
 import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
 import {
   executeInteractableRemoval,
-  findMadeMarker,
+  isFabricateOwnedRegion,
   isRemovableMadeMarker,
-  planInteractableDeletion,
+  readRegionBehaviors,
 } from './regions/interactableDeletion.js';
 import {
   markerNamesBehavior,
@@ -40,6 +40,7 @@ const CALLBACKS = Object.freeze(['listEntries', 'describePrompt', 'onInteract'])
 const REQUIRED_ENTRY_STRINGS = Object.freeze(['entryId', 'name', 'regionName', 'markerTexture']);
 const OPTIONAL_ENTRY_STRINGS = Object.freeze(['img', 'icon', 'tint']);
 const MARKER_NAMES = Object.freeze({ Tile: 'tile', Drawing: 'drawing', Token: 'token' });
+const NO_MARKER = Object.freeze({ name: 'none', doc: null, documentName: null });
 
 /** The registry key of one kind. */
 export function interactableKindKey(providerId, kind) {
@@ -72,15 +73,19 @@ function validateDescriptor(descriptor, isModuleActive) {
   }
 }
 
-/** PURE. One entry as Core reads it, or null when a required field is missing or malformed. */
+/**
+ * PURE. One entry as Core reads it, or null when a required field is missing or malformed. An
+ * `entryId` with surrounding spaces is refused, since it is stored as the companion gave it.
+ */
 export function normalizeKindEntry(entry) {
   if (!entry || typeof entry !== 'object') return null;
   for (const field of REQUIRED_ENTRY_STRINGS) {
     if (typeof entry[field] !== 'string' || entry[field].trim() === '') return null;
   }
+  if (entry.entryId !== entry.entryId.trim()) return null;
   if (typeof entry.markerHidden !== 'boolean') return null;
   const normalized = {
-    entryId: entry.entryId.trim(),
+    entryId: entry.entryId,
     name: entry.name.trim(),
     group: typeof entry.group === 'string' ? entry.group.trim() : '',
     regionName: entry.regionName.trim(),
@@ -103,19 +108,6 @@ export function groupKindEntries(entries) {
   return [...groups].map(([name, rows]) => Object.freeze({ name, entries: Object.freeze(rows) }));
 }
 
-/**
- * PURE. What Fabricate's delete would remove for one row: the whole region or only the behaviour,
- * and whether the marker goes too. The listing and the delete read this one planner.
- */
-export function planExtensionRemoval(region, behavior, marker) {
-  const behaviorId = behavior?.id ?? behavior?._id ?? null;
-  const plan = planInteractableDeletion(region, { targetBehaviorId: behaviorId });
-  return {
-    removal: plan.scope === 'region' ? 'region' : 'behavior',
-    madeMarker: isRemovableMadeMarker(marker?.doc, marker?.documentName, behavior),
-  };
-}
-
 function iterate(collection) {
   if (!collection) return [];
   if (Array.isArray(collection)) return collection;
@@ -124,19 +116,47 @@ function iterate(collection) {
   return [];
 }
 
-// A marker whose reverse flag names another behaviour, as a copied region's link does, is not this
-// row's, so it reads as unresolved.
-function markerOf(system, scene, behavior) {
+// The row's own marker. One whose reverse flag names another behaviour, as a copied region's link
+// does, is not this row's, so the row reads as having none.
+function ownMarker(system, scene, behavior) {
   const linked = system?.linkedVisual ?? {};
-  if (linked.mode === 'none' || !linked.uuid) return { name: 'none', resolved: null };
+  if (linked.mode === 'none' || !linked.uuid) return NO_MARKER;
   const resolved = resolveLinkedVisual(system, { scene });
-  const own = resolved && markerNamesBehavior(resolved.doc, behavior) ? resolved : null;
-  return { name: MARKER_NAMES[linked.documentName] ?? 'none', resolved: own };
+  if (resolved && !markerNamesBehavior(resolved.doc, behavior)) return NO_MARKER;
+  return {
+    name: MARKER_NAMES[linked.documentName] ?? 'none',
+    doc: resolved?.doc ?? null,
+    documentName: resolved?.documentName ?? null,
+  };
+}
+
+// The whole region goes only when Fabricate made it and this row is all it holds. Otherwise only
+// this behaviour goes, and the region keeps its ownership flag.
+function removalPlanFor(region, behaviorId) {
+  const behaviors = readRegionBehaviors(region);
+  const alone = behaviors.length === 1 && String(behaviors[0].id) === String(behaviorId);
+  if (alone && isFabricateOwnedRegion(region)) return { scope: 'region' };
+  return { scope: 'behavior', behaviorIds: [behaviorId], clearRegionOwnershipFlag: false };
+}
+
+/**
+ * EDGE read. What Fabricate's delete does to one row: the `plan` for the region or behaviour, the
+ * row's own `marker`, and the `madeMarker` document that goes after it, else null. The listing
+ * reports this plan and the removal executes it.
+ */
+export function planExtensionRemoval(region, behavior, { scene = region?.parent ?? null } = {}) {
+  const behaviorId = behavior?.id ?? behavior?._id ?? null;
+  const marker = ownMarker(readInteractableBehaviorSystem(behavior), scene, behavior);
+  const removable = isRemovableMadeMarker(marker.doc, marker.documentName, behavior);
+  return {
+    plan: removalPlanFor(region, behaviorId),
+    marker,
+    madeMarker: removable ? marker.doc : null,
+  };
 }
 
 function interactableRow({ scene, region, behavior, system }) {
-  const marker = markerOf(system, scene, behavior);
-  const removal = planExtensionRemoval(region, behavior, marker.resolved);
+  const { plan, marker, madeMarker } = planExtensionRemoval(region, behavior, { scene });
   return Object.freeze({
     entryId: system.extension.entryId,
     sceneUuid: String(scene?.uuid ?? ''),
@@ -146,8 +166,9 @@ function interactableRow({ scene, region, behavior, system }) {
     behaviorId: String(behavior?.id ?? behavior?._id ?? ''),
     levelIds: Object.freeze(iterate(region?.levels).map(String)),
     marker: marker.name,
-    markerUuid: typeof marker.resolved?.doc?.uuid === 'string' ? marker.resolved.doc.uuid : null,
-    ...removal,
+    markerUuid: typeof marker.doc?.uuid === 'string' ? marker.doc.uuid : null,
+    removal: plan.scope,
+    madeMarker: madeMarker !== null,
   });
 }
 
@@ -198,37 +219,48 @@ export async function removeExtensionInteractable(ref, { resolveUuid }) {
   if (system?.interactableType !== EXTENSION_INTERACTABLE_TYPE) {
     return { outcome: 'refused', removal: null, markerRemoved: false };
   }
-  const behaviorId = behavior.id ?? behavior._id ?? null;
-  const plan = planInteractableDeletion(region, { targetBehaviorId: behaviorId });
-  const madeMarker = findMadeMarker(behavior, { scene: region.parent ?? null });
+  const { plan, madeMarker } = planExtensionRemoval(region, behavior);
   const result = await executeInteractableRemoval(region, plan, { madeMarker });
   return {
     outcome: result.removed ? 'removed' : 'failed',
-    removal: plan.scope === 'region' ? 'region' : 'behavior',
+    removal: plan.scope,
     markerRemoved: result.markerRemoved,
   };
 }
 
-/** A kind's entries, contained: a throw reads as none, and a malformed or repeated entry is dropped. */
+/**
+ * A kind's entries, contained: a throw anywhere in the read, the iteration or an entry's fields
+ * reads as none, and a malformed or repeated entry is dropped.
+ */
 function readKindEntries(record, reportOnce) {
   if (!record) return [];
-  let answer;
   try {
-    answer = record.listEntries();
+    const answer = record.listEntries();
+    if (!Array.isArray(answer)) return [];
+    const seen = new Set();
+    const entries = [];
+    for (const raw of answer) {
+      const entry = normalizeKindEntry(raw);
+      if (!entry || seen.has(entry.entryId)) continue;
+      seen.add(entry.entryId);
+      entries.push(entry);
+    }
+    return entries;
   } catch (error) {
-    reportOnce(record.providerId, 'failed to list its entries:', error);
+    reportOnce(record.providerId, 'listEntries', error);
     return [];
   }
-  if (!Array.isArray(answer)) return [];
-  const seen = new Set();
-  const entries = [];
-  for (const raw of answer) {
-    const entry = normalizeKindEntry(raw);
-    if (!entry || seen.has(entry.entryId)) continue;
-    seen.add(entry.entryId);
-    entries.push(entry);
-  }
-  return entries;
+}
+
+// Reports once per provider and failing callback, so one failure never silences another.
+function createReportOnce(reportError) {
+  const reported = new Set();
+  return (providerId, callback, error) => {
+    const key = `${providerId}\u{0}${callback}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    reportError(`Fabricate | Interactable kind "${providerId}" failed in ${callback}:`, error);
+  };
 }
 
 function defaultIsModuleActive(id) {
@@ -246,14 +278,7 @@ export function createInteractableExtensions({
   resolveUuid = (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
   reportError = console.error,
 } = {}) {
-  const reported = new Set();
-
-  function reportOnce(providerId, message, error) {
-    if (reported.has(providerId)) return;
-    reported.add(providerId);
-    reportError(`Fabricate | Interactable kind "${providerId}" ${message}`, error);
-  }
-
+  const reportOnce = createReportOnce(reportError);
   const registry = createExtensionRegistry({
     validateProvider: () => {},
     registeredHook: '',
@@ -296,6 +321,19 @@ export function createInteractableExtensions({
 
   const readEntries = (record) => readKindEntries(record, reportOnce);
 
+  // The browser's sections, one per registered kind, with its entries grouped.
+  function listKindSections() {
+    return listKinds().map((record) =>
+      Object.freeze({
+        key: record.id,
+        providerId: record.providerId,
+        kind: record.kind,
+        label: record.label,
+        groups: groupKindEntries(readEntries(record)),
+      })
+    );
+  }
+
   function findEntry({ providerId, kind, entryId } = {}) {
     const record = getKind(providerId, kind);
     return readEntries(record).find((entry) => entry.entryId === entryId) ?? null;
@@ -322,6 +360,7 @@ export function createInteractableExtensions({
     getKind,
     listKinds,
     readEntries,
+    listKindSections,
     findEntry,
     subscribeKinds: registry.subscribeSurfaceIds,
   });

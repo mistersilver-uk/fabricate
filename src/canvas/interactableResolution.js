@@ -42,6 +42,11 @@ function readFabricatePayload(data) {
   return payload && typeof payload === 'object' ? payload : null;
 }
 
+/** PURE. Whether a drop names an Interactable Kind's entry, read without asking its companion. */
+export function isExtensionDrop(data) {
+  return readFabricatePayload(data)?.interactableType === EXTENSION_INTERACTABLE_TYPE;
+}
+
 /**
  * Classify a `dropCanvasData` payload, or null so Foundry handles the drop. An explicit
  * `data.fabricate` payload wins; otherwise a uuid resolves through `resolveItemUuidToTool`.
