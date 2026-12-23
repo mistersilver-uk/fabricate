@@ -724,14 +724,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Reward selection is by authored order, so the preview never re-sorts by chance.
-  const DETAIL = 'FABRICATE.App.Gathering.Detail';
   const REWARD_HINTS = {
-    allDrops: `${DETAIL}.AwardModeAll`,
-    highestRankedDrop: `${DETAIL}.AwardModeHighest`,
-    limitedDrops: `${DETAIL}.AwardModeLimited:${JSON.stringify({ x: scrambledBreakdown('limitedDrops').awardLimit })}`,
+    allDrops: 'FABRICATE.App.Gathering.Detail.AwardModeAll',
+    highestRankedDrop: 'FABRICATE.App.Gathering.Detail.AwardModeHighest',
+    limitedDrops: 'FABRICATE.App.Gathering.Detail.AwardModeLimited:{"x":2}',
+    rarestDrop: 'FABRICATE.App.Gathering.Detail.AwardModeRarest',
+    limitedRarestDrops: 'FABRICATE.App.Gathering.Detail.AwardModeLimitedRarest:{"x":2}',
   };
-  for (const awardMode of ['allDrops', 'highestRankedDrop', 'limitedDrops']) {
+  for (const awardMode of Object.keys(REWARD_HINTS)) {
     it(`keeps the drops in authored row order under ${awardMode}, each chance its own figure`, async () => {
       const { services } = makeServices(listing([environment()]), scrambledBreakdown(awardMode));
       await mountView(services);

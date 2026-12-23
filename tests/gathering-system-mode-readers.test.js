@@ -147,7 +147,7 @@ for (const [label, slice, fires] of [
   test(`complications fire only for a progressive resolution: ${label}`, async () => {
     const { engine, system, task } = world({ slice });
     const outcome = { checkResult: { resolutionMeta: { awardedResultIds: ['stage-1'] } } };
-    const fired = await engine._fireGatheringComplications({ actor: null, system, task, outcome });
+    const fired = await engine._fireComplications({ actor: null, system, task, outcome });
     assert.equal(fired !== null, fires);
   });
 }

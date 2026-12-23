@@ -104,10 +104,10 @@ function biomeCase(aggregation) {
 
 // A blind site of one d100 task and one event that fails the attempt: event rolls of 10 and 90
 // give a success and a failure. The reveal keys name who each reveal was recorded for.
-function revealCase(revealPolicy, revealScope) {
+function revealCase(revealPolicy, revealScope, label = `${revealPolicy} to ${revealScope}`) {
   const id = `reveal-${revealPolicy}-${revealScope}`;
   return {
-    label: `blind reveal ${revealPolicy} to ${revealScope}`,
+    label: `blind reveal ${label}`,
     slice: {
       rules: { eventPolicy: 'failureWithEvent', revealPolicy, revealScope },
       events: [event(`${id}-event`, 50)],
@@ -257,7 +257,8 @@ export const WORLD_CASES = [
   },
   revealCase('onSuccess', 'actor'),
   revealCase('onAttempt', 'user'),
-  revealCase('onAttempt', 'party'),
+  // The gatherer is in no party, so the party scope falls back to the actor's own key.
+  revealCase('onAttempt', 'party', 'onAttempt to party, with no party: the actor fallback'),
   revealCase('onAttempt', 'global'),
   toolCase('failureOnBreak'),
   toolCase('successDespiteBreak'),

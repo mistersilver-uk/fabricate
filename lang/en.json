@@ -2386,6 +2386,8 @@
           "AwardModeHighest": "Finds are listed in priority order: the first successful find on the list is awarded.",
           "AwardModeAll": "Every successful find is awarded.",
           "AwardModeLimited": "Finds are listed in priority order: the first {x} successful finds on the list are awarded.",
+          "AwardModeRarest": "The rarest successful find is awarded: the one with the lowest chance, the first on the list winning a tie.",
+          "AwardModeLimitedRarest": "The {x} rarest successful finds are awarded: the ones with the lowest chances, the first on the list winning a tie.",
           "EventImpactSuccess": "If an event occurs, your gather still succeeds.",
           "EventImpactFailure": "If an event occurs, the gather fails.",
           "RequiresTimeOfDay": "Requires time of day: {values}",

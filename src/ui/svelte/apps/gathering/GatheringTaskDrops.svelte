@@ -5,8 +5,8 @@
   `YieldScale` in authored row order, and one `RowDisclosure` beneath
   the scale that opens every drop's modifier breakdown, each headed by its drop.
 
-  Reward selection takes rows by authored rank, so the list never re-sorts by chance. Each row
-  states the engine's own `threshold`, the effective roll its find needs.
+  Rows keep authored order under every reward selection mode and never re-sort by chance. Each
+  row states the engine's own `threshold`, the effective roll its find needs.
 
   Data comes from `services.getGatheringDropBreakdown` (resolved lazily by the
   parent for the selected task); `breakdown` is
@@ -66,6 +66,12 @@
         });
       case 'highestRankedDrop':
         return localize('FABRICATE.App.Gathering.Detail.AwardModeHighest');
+      case 'rarestDrop':
+        return localize('FABRICATE.App.Gathering.Detail.AwardModeRarest');
+      case 'limitedRarestDrops':
+        return localize('FABRICATE.App.Gathering.Detail.AwardModeLimitedRarest', {
+          x: Number(breakdown?.awardLimit ?? 1),
+        });
       default:
         return '';
     }

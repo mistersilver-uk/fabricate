@@ -26,6 +26,7 @@ import {
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
+import { normalizeGatheringRules as _normalizeGatheringRules } from '../../../systems/gatheringRules.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
@@ -207,32 +208,6 @@ const DEFAULT_GATHERING_BIOME_METADATA = Object.freeze({
   urban: Object.freeze({ label: 'Urban', icon: 'fas fa-city', colorToken: 'mist' }),
   ruins: Object.freeze({ label: 'Ruins', icon: 'fas fa-archway', colorToken: 'rose' }),
   wasteland: Object.freeze({ label: 'Wasteland', icon: 'fas fa-skull', colorToken: 'mauve' }),
-});
-const GATHERING_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops', 'limitedDrops']);
-const GATHERING_EVENT_POLICIES = new Set(['successWithEvent', 'failureWithEvent']);
-const GATHERING_TOOL_BREAKAGE_POLICIES = new Set(['failureOnBreak', 'successDespiteBreak']);
-const GATHERING_BIOME_MODIFIER_AGGREGATIONS = new Set([
-  'cumulative',
-  'strongestOfEach',
-  'dominant',
-]);
-const GATHERING_BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
-const GATHERING_REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
-const GATHERING_REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
-const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
-const DEFAULT_GATHERING_RULES = Object.freeze({
-  rewardSelectionMode: 'highestRankedDrop',
-  rewardLimit: 1,
-  eventSelectionMode: 'allDrops',
-  eventLimit: 1,
-  eventPolicy: 'successWithEvent',
-  toolBreakagePolicy: 'failureOnBreak',
-  biomeModifierAggregation: 'strongestOfEach',
-  blindCandidateGate: 'attemptableOnly',
-  revealPolicy: 'never',
-  revealScope: 'actor',
-  eventVisibility: 'encounterChance',
-  dropModifierMode: 'additive',
 });
 
 // --- Module-private helper functions ---
@@ -450,9 +425,6 @@ function _normalizeGatheringDropRow(row = {}, randomID = _fallbackRandomID) {
 }
 
 const GATHERING_CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
-// Mirrors GatheringRichStateService: `dropModifierMode` is one global system setting, never
-// overridable per modifier.
-const GATHERING_DROP_MODIFIER_MODES = new Set(['additive', 'multiplicative']);
 
 /** Normalize one modifier-library entry on the write path; the manager is the authority. */
 function _normalizeSystemModifier(entry = {}) {
@@ -615,79 +587,6 @@ function _normalizeGatheringEvent(event = {}, randomID = _fallbackRandomID) {
       event.characterModifiers,
       randomID
     ),
-  };
-}
-
-function _normalizePositiveInteger(value, fallback = 1) {
-  const number = Number(value);
-  if (!Number.isFinite(number) || number < 1) return fallback;
-  return Math.max(1, Math.floor(number));
-}
-
-function _normalizeGatheringRules(rules = {}) {
-  const rewardSelectionMode = GATHERING_DROP_SELECTION_MODES.has(rules?.rewardSelectionMode)
-    ? rules.rewardSelectionMode
-    : DEFAULT_GATHERING_RULES.rewardSelectionMode;
-  // Accept the legacy hazard-schema rule keys on read (imported or pre-1.0.0-migration config) so
-  // the intended rules survive until the startup migration rewrites them.
-  const rawEventSelectionMode = rules?.eventSelectionMode ?? rules?.hazardSelectionMode;
-  const eventSelectionMode = GATHERING_DROP_SELECTION_MODES.has(rawEventSelectionMode)
-    ? rawEventSelectionMode
-    : DEFAULT_GATHERING_RULES.eventSelectionMode;
-  const rawEventPolicy = (() => {
-    const value = rules?.eventPolicy ?? rules?.hazardPolicy;
-    if (value === 'successWithHazard') return 'successWithEvent';
-    if (value === 'failureWithHazard') return 'failureWithEvent';
-    return value;
-  })();
-  const eventPolicy = GATHERING_EVENT_POLICIES.has(rawEventPolicy)
-    ? rawEventPolicy
-    : DEFAULT_GATHERING_RULES.eventPolicy;
-  const toolBreakagePolicy = GATHERING_TOOL_BREAKAGE_POLICIES.has(rules?.toolBreakagePolicy)
-    ? rules.toolBreakagePolicy
-    : DEFAULT_GATHERING_RULES.toolBreakagePolicy;
-  const biomeModifierAggregation = GATHERING_BIOME_MODIFIER_AGGREGATIONS.has(
-    rules?.biomeModifierAggregation
-  )
-    ? rules.biomeModifierAggregation
-    : DEFAULT_GATHERING_RULES.biomeModifierAggregation;
-  const blindCandidateGate = GATHERING_BLIND_CANDIDATE_GATES.has(rules?.blindCandidateGate)
-    ? rules.blindCandidateGate
-    : DEFAULT_GATHERING_RULES.blindCandidateGate;
-  const revealPolicy = GATHERING_REVEAL_POLICIES.has(rules?.revealPolicy)
-    ? rules.revealPolicy
-    : DEFAULT_GATHERING_RULES.revealPolicy;
-  const revealScope = GATHERING_REVEAL_SCOPES.has(rules?.revealScope)
-    ? rules.revealScope
-    : DEFAULT_GATHERING_RULES.revealScope;
-  const rawEventVisibility = rules?.eventVisibility ?? rules?.hazardVisibility;
-  const eventVisibility = GATHERING_EVENT_VISIBILITIES.has(rawEventVisibility)
-    ? rawEventVisibility
-    : DEFAULT_GATHERING_RULES.eventVisibility;
-  // Generalized drop-modifier mode. Read the new key, then the legacy `characterModifierMode`
-  // (read-time compatibility only, not a migration), then the default. Never
-  // emit the legacy key.
-  const dropModifierMode = GATHERING_DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
-    ? rules.dropModifierMode
-    : GATHERING_DROP_MODIFIER_MODES.has(rules?.characterModifierMode)
-      ? rules.characterModifierMode
-      : DEFAULT_GATHERING_RULES.dropModifierMode;
-  return {
-    rewardSelectionMode,
-    rewardLimit: _normalizePositiveInteger(rules?.rewardLimit, DEFAULT_GATHERING_RULES.rewardLimit),
-    eventSelectionMode,
-    eventLimit: _normalizePositiveInteger(
-      rules?.eventLimit ?? rules?.hazardLimit,
-      DEFAULT_GATHERING_RULES.eventLimit
-    ),
-    eventPolicy,
-    toolBreakagePolicy,
-    biomeModifierAggregation,
-    blindCandidateGate,
-    revealPolicy,
-    revealScope,
-    eventVisibility,
-    dropModifierMode,
   };
 }
 
