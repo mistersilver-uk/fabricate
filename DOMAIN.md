@@ -677,15 +677,27 @@ The interface a custom currency macro honors.
 
 #### Canvas Interactable
 
-A Fabricate Tool station or Gathering-Task shortcut placed on the Foundry canvas, **region-first**: a **Scene Region** (the _where_) carrying a custom **`fabricate.interactable` Region Behaviour** (the _what happens_ — a `RegionBehaviorType` that OWNS the authoritative state) plus an optional **linked visual** (the _what it looks like_).
+A Fabricate Tool station or Gathering-Task shortcut, or a companion's Extension Interactable, placed on the Foundry canvas, **region-first**: a **Scene Region** (the _where_) carrying a custom **`fabricate.interactable` Region Behaviour** (the _what happens_ — a `RegionBehaviorType` that OWNS the authoritative state) plus an optional **linked visual** (the _what it looks like_).
 
 [Notes](docs/domain/terms.md#canvas-interactable)
+
+#### Extension Interactable
+
+A Canvas Interactable a companion module owns, identified by `extension: { providerId, kind, entryId }`.
+
+[Notes](docs/domain/terms.md#extension-interactable)
 
 #### Linked Visual
 
 The marker a Canvas Interactable points at: a **Tile** (default), a **Drawing** (labelled zone), or an existing **GM-placed Token**.
 
 [Notes](docs/domain/terms.md#linked-visual)
+
+#### Made Marker
+
+A Tile or Drawing Linked Visual that Fabricate created, stamped `madeMarker: true`, which Fabricate's own delete removes with its interactable.
+
+[Notes](docs/domain/terms.md#made-marker)
 
 #### Gathering-Task Interactable Shortcut
 
@@ -1813,7 +1825,7 @@ Gathering Environment
 
 Canvas Interactable (Scene Region + fabricate.interactable Region Behaviour)
 |- behavior.system (authoritative state)
-|  |- interactableType (tool | gatheringTask) / sourceUuid / systemId / toolId|taskId / name
+|  |- interactableType (tool | gatheringTask | extension) / sourceUuid / systemId / toolId|taskId / name
 |  |- environmentId (gatheringTask; resolved at drop — shortcut into environment.nodeRuntime[taskId] for the linked default only)
 |  |- taskNodeLink (linked | unlinked)
 |  |- node (unlinked-only independent pool: capacity/current/depletionTiming/depletedBehavior/respawn; null when linked)

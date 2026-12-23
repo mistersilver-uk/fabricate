@@ -1,13 +1,19 @@
 /**
- * One active-GM pass reconciling every linked Tile marker: `hidden` for all interactables, plus a
- * gatheringTask's depletion image swap (`data-models/spec.md` § Linked Visual reverse flags,
- * requirement 2, which owns both rules and the `markerAvailableImg` stash).
+ * One active-GM pass reconciling every linked Tile and Drawing marker: `hidden` for all
+ * interactables, plus a gatheringTask Tile's depletion image swap (`data-models/spec.md`
+ * § Linked Visual reverse flags, requirement 2, which owns both rules and the
+ * `markerAvailableImg` stash).
  * `resolveMarkerImage` is pure; `syncInteractableMarkers` is the no-throw, idempotent edge.
  */
 
 import { numberOrNull } from './coercion.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import { resolveMarkerHidden } from './interactableRegionActivation.js';
-import { readInteractableBehaviorSystem, isInteractableVisual } from './interactableRegionFlags.js';
+import {
+  isInteractableVisual,
+  markerNamesBehavior,
+  readInteractableBehaviorSystem,
+} from './interactableRegionFlags.js';
 
 /** Depleted at `current <= 0`; with no runtime entry, fall back to the task's own node count. */
 function isNodeDepleted(environment, task, taskId) {
@@ -103,88 +109,86 @@ export async function syncInteractableMarkers({
   }
 }
 
-async function syncOneBehavior(
-  behavior,
-  scene,
-  { resolveEnvironment, resolveTask, applyTileImage }
-) {
+// The marker kinds whose `hidden` the sync writes. `resolveMarkerImage` keeps the image swap to a Tile.
+const SYNCED_MARKER_KINDS = Object.freeze(['Tile', 'Drawing']);
+
+async function syncOneBehavior(behavior, scene, deps) {
   try {
     const system = readInteractableBehaviorSystem(behavior);
-    if (!system) return;
-    if (system.linkedVisual?.documentName !== 'Tile' || !system.linkedVisual?.uuid) return;
+    // No Extension Interactable kind is registered, so its marker is left as it is.
+    if (!system || system.interactableType === EXTENSION_INTERACTABLE_TYPE) return;
+    const documentName = system.linkedVisual?.documentName;
+    if (!SYNCED_MARKER_KINDS.includes(documentName) || !system.linkedVisual?.uuid) return;
 
-    const tile = resolveTile(system.linkedVisual.uuid, scene);
-    if (!tile) return;
+    const marker = resolveMarker(system.linkedVisual.uuid, scene, documentName);
+    if (!marker) return;
 
     // Ownership guard. This is the only mutation edge firing with NO user action, so a behaviour
-    // whose `linkedVisual.uuid` drifted onto a foreign tile would rewrite it on every scene load.
-    if (!isInteractableVisual(tile)) {
+    // whose `linkedVisual.uuid` drifted onto a foreign marker would rewrite it on every scene load.
+    if (!isInteractableVisual(marker)) {
       console.warn(
-        'Fabricate | Skipped marker sync: the linked tile is not a Fabricate interactable visual',
+        'Fabricate | Skipped marker sync: the linked marker is not a Fabricate interactable visual',
         { uuid: system.linkedVisual.uuid }
       );
       return;
     }
+    // A copied region still links the original's marker, which only the original may change.
+    if (behavior.parent?.uuid && !markerNamesBehavior(marker, behavior)) return;
 
     const update = {};
-
     const desiredHidden = resolveMarkerHidden(system);
-    if ((tile?.hidden === true) !== desiredHidden) {
+    if ((marker?.hidden === true) !== desiredHidden) {
       update.hidden = desiredHidden;
     }
-
     if (system.interactableType === 'gatheringTask') {
-      const scoped = system.taskNodeLink === 'unlinked' && system.node;
-      const environment =
-        !scoped && system.environmentId
-          ? (resolveEnvironment?.(system.environmentId) ?? null)
-          : null;
-      const task =
-        !scoped && system.systemId && system.taskId
-          ? (resolveTask?.(system.systemId, system.taskId) ?? null)
-          : null;
-      if (scoped || (environment && task)) {
-        // Prefer a stashed available image, else the current tile texture, else the task img.
-        const stashed = tile?.flags?.fabricate?.markerAvailableImg;
-        const currentSrc = tile?.texture?.src ?? null;
-        const availableImg =
-          typeof stashed === 'string' && stashed.trim()
-            ? stashed.trim()
-            : typeof currentSrc === 'string' && currentSrc.trim()
-              ? currentSrc.trim()
-              : (task?.img ?? '');
-
-        const decision = resolveMarkerImage({
-          behaviorSystem: system,
-          environment,
-          task,
-          availableImg,
-        });
-        if (decision) {
-          if (decision.desiredImg && decision.desiredImg !== currentSrc) {
-            update.texture = { src: decision.desiredImg };
-          }
-          // Stash on the FIRST swap only, so a later restore targets the GM's actual marker.
-          if (
-            decision.depleted &&
-            !(typeof stashed === 'string' && stashed.trim()) &&
-            availableImg
-          ) {
-            update.flags = { fabricate: { markerAvailableImg: availableImg } };
-          }
-        }
-      }
+      Object.assign(update, depletionImageUpdate(system, marker, deps));
     }
 
     if (Object.keys(update).length > 0) {
-      await applyTileImage(tile, update);
+      await deps.applyTileImage(marker, update);
     }
   } catch {
     // Defensive: one bad behaviour must not abort the whole scan.
   }
 }
 
-function resolveTile(uuid, scene) {
+/** A gatheringTask Tile's texture and stash fields, or `{}` when nothing resolves or changes. */
+function depletionImageUpdate(system, tile, { resolveEnvironment, resolveTask }) {
+  const scoped = system.taskNodeLink === 'unlinked' && system.node;
+  const environment =
+    !scoped && system.environmentId ? (resolveEnvironment?.(system.environmentId) ?? null) : null;
+  const task =
+    !scoped && system.systemId && system.taskId
+      ? (resolveTask?.(system.systemId, system.taskId) ?? null)
+      : null;
+  if (!scoped && !(environment && task)) return {};
+
+  // Prefer a stashed available image, else the current tile texture, else the task img.
+  const stashed = tile?.flags?.fabricate?.markerAvailableImg;
+  const hasStash = typeof stashed === 'string' && stashed.trim() !== '';
+  const currentSrc = tile?.texture?.src ?? null;
+  const availableImg = hasStash
+    ? stashed.trim()
+    : typeof currentSrc === 'string' && currentSrc.trim()
+      ? currentSrc.trim()
+      : (task?.img ?? '');
+
+  const decision = resolveMarkerImage({ behaviorSystem: system, environment, task, availableImg });
+  if (!decision) return {};
+  const update = {};
+  if (decision.desiredImg && decision.desiredImg !== currentSrc) {
+    update.texture = { src: decision.desiredImg };
+  }
+  // Stash on the FIRST swap only, so a later restore targets the GM's actual marker.
+  if (decision.depleted && !hasStash && availableImg) {
+    update.flags = { fabricate: { markerAvailableImg: availableImg } };
+  }
+  return update;
+}
+
+const EMBEDDED_COLLECTION = Object.freeze({ Tile: 'tiles', Drawing: 'drawings' });
+
+function resolveMarker(uuid, scene, documentName) {
   let doc;
   try {
     doc = globalThis.fromUuidSync?.(uuid) ?? null;
@@ -194,7 +198,7 @@ function resolveTile(uuid, scene) {
   if (!doc && scene) {
     const id = uuid.includes('.') ? uuid.split('.').pop() : uuid;
     try {
-      doc = scene.tiles?.get?.(id) ?? null;
+      doc = scene[EMBEDDED_COLLECTION[documentName]]?.get?.(id) ?? null;
     } catch {
       doc = null;
     }

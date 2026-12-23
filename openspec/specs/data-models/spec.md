@@ -4874,7 +4874,8 @@ All authoritative per-interactable state lives in the behaviour `system`:
 
 ```js
 behavior.system = {
-  interactableType: 'tool' | 'gatheringTask', // initial "tool" (unconfigured sentinel)
+  interactableType: 'tool' | 'gatheringTask' | 'extension', // initial "tool" (unconfigured sentinel)
+  extension: { providerId: string | null, kind: string | null, entryId: string | null }, // extension rows only
   sourceUuid: string, // the Fabricate Tool / Gathering Task source identity; initial "Fabricate.unconfigured.tool" (non-resolvable sentinel)
   systemId: string, // initial "unconfigured" (sentinel)
   toolId: string | null, // tool interactables
@@ -4931,7 +4932,7 @@ Requirements:
    Such a behaviour is **UNCONFIGURED** (`isUnconfiguredInteractable`: sentinel/empty `sourceUuid` or `systemId`, or a missing type-appropriate id) and is **concealed/inert** — the on-enter prompt does NOT fire (`shouldPromptOnEnter` ⇒ `isConcealed`), its marker is hidden from players (`resolveMarkerHidden`), and activation is **denied, never thrown** (`validateActivationRequest` returns `UNCONFIGURED` → `FABRICATE.Canvas.Interactable.Denied.Unconfigured`).
    A GM configures its identity (type → crafting system → tool/task → environment) from the rich config panel via the pure `planConfigureSource`, which writes the canonical `sourceUuid` (`buildInteractableSourceUuid`) through the existing GM-routed `updateBehavior` seam and never persists a partial identity; once configured it activates exactly like a drag/drop-placed interactable.
    A freshly-created interactable behaviour **never inherits another interactable's linked visual**: an inherited `linkedVisual.uuid` (Foundry region-duplication) is neutralised at creation so two interactables never share one marker.
-   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/hooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
+   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/interactableBehaviorHooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
    Fabricate's own drag/drop placement paths are unchanged — they pre-build a complete `system` and never go through the unconfigured path.
 6. **Token-presence re-validation is canvas-independent.** `validateActivationRequest`'s containment re-check — confirming the activating token is still inside the interactable's region before granting — MUST be resolvable without the validating GM's rendered canvas, since the active GM may not be viewing the requester's scene.
    It consults Foundry's authoritative token→region membership (`TokenDocument#regions`) first, then Foundry's own containment test, and only then a geometric test derived from the token document rather than its placeable.
@@ -4939,6 +4940,19 @@ Requirements:
    Activation is denied `TOKEN_NOT_INSIDE` (`FABRICATE.Canvas.Interactable.Denied.NotInside`) only when the first source to return a determinate answer reports the token outside, and is admitted when no source returns one.
    The seam is `regionContainsTokenDocument` in `src/canvas/regionHitTest.js`; `InteractableManager#_tokenInsideRegion` is a thin loop over it that keeps the pre-existing "any token of the requesting actor is inside" admission.
 7. **The controlled-token re-trigger honours elevation.** The `controlToken` / "interact here" re-prompt that re-offers the interact prompt for a token already inside an eligible region MUST test the token's own elevation against the region's elevation band rather than assuming elevation `0`, so an elevation-banded region can re-prompt a token standing in it.
+8. **A companion's Extension Interactable is stored on the same behaviour.** `interactableType: "extension"` marks a row a companion module owns, identified by `extension: { providerId, kind, entryId }`.
+   Its `sourceUuid` and `systemId` hold the fixed sentinels `"Fabricate.extension"` and `"extension"`, which carry no id, and `parseInteractableSourceUuid` reads no library source from them.
+   It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
+   A row with any of the three ids blank is UNCONFIGURED.
+   The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
+   No Fabricate placement path creates an Extension Interactable, and one that exists is inert.
+   It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
+   Manage and the config panel list no row for it, the marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
+   A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
+   A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
+   The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
+   An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
 
 ### Region-level ownership & provenance-aware deletion
 
@@ -4962,6 +4976,13 @@ Requirements:
    The confirm copy states which will happen (whole region vs only the Fabricate interactable).
 3. **Safe legacy default.** A region created before this flag existed carries no ownership stamp, so its provenance is unknown; unknown provenance is treated as **promoted (do-not-destroy)** — the conservative choice that can never destroy user data.
    The cost is that a legacy Fabricate-created region may be left behind as an empty Region after its interactable is removed; that is a harmless leftover the GM can delete by hand, never data loss.
+4. **The made marker goes after the plan.** Both delete paths read the linked marker before anything is deleted (`findMadeMarker`) and apply the plan through `executeInteractableRemoval`.
+   It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
+   A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
+   A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
+   A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
+   The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
+   A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
 
 ### Uninstall-safe world cleanup
 
@@ -4992,6 +5013,9 @@ visual.flags.fabricate = {
   isInteractableVisual: true,
   linkedRegionUuid: string,
   linkedBehaviorId: string,
+  // Stamped only on a Tile or Drawing Fabricate created, so Fabricate's delete may take it.
+  // A relink writes null.
+  madeMarker?: true | null,
   // Stashed on the FIRST env-node depletion image swap so the available state can
   // be restored to the GM's actual marker texture on recharge (Tile markers only).
   markerAvailableImg?: string
@@ -5012,8 +5036,9 @@ Requirements:
      The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` (+ `system.node.depletedBehavior.swapImage`) for an unlinked one.
      The decision (`resolveMarkerImage`) is pure; the sync (`syncInteractableMarkers`) is **active-GM-gated, no-throw, and idempotent**, reacting to the `gatheringEnvironments` setting change (gather decrement + world-time respawn) and `canvasReady`.
      Every other client sees the change through normal Foundry document sync.
-   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
-     A LOCKED interactable's marker stays visible.
+   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile or Drawing marker is hidden from players (`hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
+     A LOCKED interactable's marker stays visible, and a Token marker is never written.
+     The pass writes nothing for an Extension Interactable row, since no kind is registered yet.
 3. A missing linked visual resolves cleanly to null — the interactable still functions (the central advantage of the region-first model).
    Recovery follows `linkedVisual.missingPolicy`, and `recreate` auto-recreates a **Tile only**: a missing Drawing or Token degrades to `warn`, because re-minting either would guess at authored geometry, a label, and colours the behaviour does not record.
    The decision is pure (`planMissingPolicy` in `src/canvas/linkedVisuals/linkedInteractableVisual.js`); only the recreate is an edge.
@@ -5024,6 +5049,9 @@ Requirements:
 5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
    `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
    The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
+6. **A made marker is hidden from its first frame.** Every path that creates a marker (placement, promotion, recreate and the region-only upgrades) writes `hidden: resolveMarkerHidden(system)` in the create payload and stamps `madeMarker: true` (`buildMadeMarkerFlags`).
+   The region-only upgrades reveal the interactable in the same write that links the marker, so their marker starts visible unless the interactable is disabled or unconfigured.
+   `relinkVisual` writes `madeMarker: null` on the selected document, and the provenance-stamp allowlist accepts that leaf only as `null`.
 
 ### Gathering-Task Node State — linked to the task by default, optionally unlinked/independent
 

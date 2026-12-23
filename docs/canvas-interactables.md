@@ -88,6 +88,7 @@ The three settings differ in what players see.
 | **Locked** | Shown | Visible |
 
 You always see a hidden marker yourself.
+A tile or drawing marker is hidden from players from the moment Fabricate makes it, if the interactable is hidden, disabled or not yet configured.
 Use **Locked** when players should know the thing is there but cannot use it yet.
 Its prompt appears, and pressing **Interact** is denied with "This is locked."
 
@@ -138,9 +139,13 @@ An independent supply has no depleted-image setting in its configuration.
 **Delete interactable** asks first and cannot be undone.
 If Fabricate created the region and nothing else is on it, the whole region goes.
 A region you drew yourself, or one carrying other behaviours, keeps its shape and its other behaviours.
-Choose **Delete interactable + visual** to take a tile or drawing marker with it.
-Plain **Delete interactable** leaves the marker on the scene.
+A tile or drawing marker that Fabricate made goes with the interactable, and the question says so.
+A marker you relinked, or one placed by an earlier version of Fabricate, is yours to keep.
+For one of those, choose **Delete interactable + visual** to take it too, or plain **Delete interactable** to leave it on the scene.
 A token is never deleted.
+If deleting the interactable fails, its marker stays.
+
+Deleting the region through Foundry's own controls removes only the region, so its marker stays on the scene.
 
 ## Manage the interactables on a scene
 
@@ -148,7 +153,7 @@ Select **Manage interactables** in the same **Fabricate** group.
 The panel lists every interactable on the current scene with its type, source, state and marker.
 A source that has since been deleted shows **Unresolved**, and a row with no source yet shows **Needs configuration**.
 Each row has **Open configuration**, **Jump to region** and **Delete interactable**.
-Deleting from here leaves the marker on the scene.
+Deleting from here takes a marker Fabricate made, and leaves any other marker on the scene.
 
 To make an interactable out of a region you already drew, of any shape, use **Promote region to interactable**.
 
