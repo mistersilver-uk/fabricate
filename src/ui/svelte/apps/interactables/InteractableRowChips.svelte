@@ -6,15 +6,17 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `row` | a row from `buildInteractableRow` | required | Carries `interactableType`, `sourceLabel`, `sourceResolved`, `sourceConfigured`, `sourceId`, `state` and `markerStatus`. |
+  | `row` | a row from `buildInteractableRow` | required | Carries `interactableType`, `kind`, `sourceLabel`, `sourceResolved`, `sourceConfigured`, `sourceId`, `state` and `markerStatus`. |
 
   Invariants:
-  - The source chip is one of three, by what the row knows: neutral with the resolved label, warning `Unresolved` when a configured Tool or Task no longer resolves, warning `Needs configuration` when no source is chosen.
+  - The source chip reads what the row knows: neutral with the resolved label, warning `Unresolved` when a configured Tool or Task no longer resolves, warning `Needs configuration` when no source is chosen.
+  - An Extension Interactable's type chip is its kind's label, or the provider's module title when the kind is not registered. When the kind is not active, cannot be read or no longer lists the entry, its source chip is a short warning with the full sentence as its `title` and as visually hidden text.
   - The unresolved chip carries the source id as its `title` and as visually hidden text, both only when the id is known; the unconfigured chip carries no id, and no internal sentinel reaches any of them.
 -->
 <script>
   import { localizeOr } from '../../util/localizeOr.js';
   import Chip from '../../components/Chip.svelte';
+  import { kindStatusCopy } from './kindStatusCopy.js';
 
   let { row } = $props();
 
@@ -42,6 +44,7 @@
   }
 
   function typeLabel(interactableType) {
+    if (row.kind) return row.kind.label;
     return interactableType === 'gatheringTask'
       ? localizeOr('FABRICATE.Canvas.Manage.TypeGatheringTask', 'Gathering task')
       : localizeOr('FABRICATE.Canvas.Manage.TypeTool', 'Tool');
@@ -60,6 +63,8 @@
     return badges;
   }
 
+  const kindCopy = $derived(kindStatusCopy(row.kind));
+
   const sourceIdText = $derived(
     localizeOr('FABRICATE.Canvas.Manage.UnresolvedSourceId', 'Source not found: {id}', {
       id: row.sourceId,
@@ -76,6 +81,13 @@
       'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigTitle',
       'Needs configuration'
     )}</Chip
+  >
+{:else if kindCopy}
+  <Chip
+    tone="warning"
+    title={kindCopy.sentence}
+    data-interactable-manager-chip-source={kindCopy.hook}
+    >{kindCopy.chip}<span class="visually-hidden">{` ${kindCopy.sentence}`}</span></Chip
   >
 {:else if !row.sourceResolved}
   <Chip

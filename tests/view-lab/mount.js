@@ -205,7 +205,7 @@ function readParams() {
     // frames rather than the whole corpus.
     interactable: params.get('interactable') ?? null,
     noInteractables: params.get('noInteractables') === '1',
-    // `interactableKinds` registers the lab's test Interactable Kind, `populated` or `empty`.
+    // `interactableKinds` registers the lab's test kinds, in a state `labInteractables.js` names.
     interactableKinds: params.get('interactableKinds') ?? null,
     // view-lab-region:end
     // The Graph rail placeholder is advertised only behind the experimental toggle, so a case that

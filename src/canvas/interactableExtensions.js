@@ -233,14 +233,15 @@ export async function removeExtensionInteractable(ref, { resolveUuid }) {
 }
 
 /**
- * A kind's entries, contained: a throw anywhere in the read, the iteration or an entry's fields
- * reads as none, and a malformed or repeated entry is dropped.
+ * A kind's entries, contained: `{ readable, entries }`. A throw anywhere in the read, the iteration
+ * or an entry's fields, or an answer that is not an array, is unreadable with no entries. A
+ * malformed or repeated entry is dropped.
  */
-function readKindEntries(record, reportOnce) {
-  if (!record) return [];
+function readKindEntryList(record, reportOnce) {
+  if (!record) return { readable: false, entries: [] };
   try {
     const answer = record.listEntries();
-    if (!Array.isArray(answer)) return [];
+    if (!Array.isArray(answer)) throw new TypeError('listEntries did not answer an array');
     const seen = new Set();
     const entries = [];
     for (const raw of answer) {
@@ -249,10 +250,10 @@ function readKindEntries(record, reportOnce) {
       seen.add(entry.entryId);
       entries.push(entry);
     }
-    return entries;
+    return { readable: true, entries };
   } catch (error) {
     reportOnce(record.providerId, 'listEntries', error);
-    return [];
+    return { readable: false, entries: [] };
   }
 }
 
@@ -271,6 +272,27 @@ function defaultIsModuleActive(id) {
   return globalThis.game?.modules?.get?.(id)?.active === true;
 }
 
+// A provider's module title, or its id when no such module is installed.
+function defaultModuleTitle(id) {
+  const title = globalThis.game?.modules?.get?.(id)?.title;
+  return typeof title === 'string' && title.trim() ? title.trim() : String(id ?? '');
+}
+
+const KIND_REGISTRY_OPTIONS = Object.freeze({
+  validateProvider: () => {},
+  registeredHook: '',
+  unregisteredHook: '',
+  apiPropertyName: 'interactableExtensions',
+  registerMethodName: 'registerInteractableKindRecord',
+  getProviderMethodName: 'getInteractableKind',
+  listSurfaceIdsMethodName: 'listInteractableKindKeys',
+  conflictNoun: 'Fabricate interactable kind',
+  errorNoun: 'interactable kind',
+  subscriberFailureMessage: 'Fabricate | Interactable kind subscriber failed:',
+  emitHook: () => {},
+  hookPayload: () => null,
+});
+
 /**
  * The registry and the readers Core's canvas surfaces use. `publicApi` is what a later release
  * binds as `game.fabricate.api.interactableExtensions`.
@@ -281,23 +303,10 @@ export function createInteractableExtensions({
   getScenes = () => globalThis.game?.scenes ?? [],
   resolveUuid = (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
   reportError = console.error,
+  moduleTitle = defaultModuleTitle,
 } = {}) {
   const reportOnce = createReportOnce(reportError);
-  const registry = createExtensionRegistry({
-    validateProvider: () => {},
-    registeredHook: '',
-    unregisteredHook: '',
-    apiPropertyName: 'interactableExtensions',
-    registerMethodName: 'registerInteractableKindRecord',
-    getProviderMethodName: 'getInteractableKind',
-    listSurfaceIdsMethodName: 'listInteractableKindKeys',
-    conflictNoun: 'Fabricate interactable kind',
-    errorNoun: 'interactable kind',
-    subscriberFailureMessage: 'Fabricate | Interactable kind subscriber failed:',
-    reportError,
-    emitHook: () => {},
-    hookPayload: () => null,
-  });
+  const registry = createExtensionRegistry({ ...KIND_REGISTRY_OPTIONS, reportError });
   const registerRecord = registry.publicApi.registerInteractableKindRecord;
 
   function registerInteractableKind(descriptor) {
@@ -323,7 +332,8 @@ export function createInteractableExtensions({
     return registry.listInteractableKindKeys().map((key) => registry.getInteractableKind(key));
   }
 
-  const readEntries = (record) => readKindEntries(record, reportOnce);
+  const readEntryList = (record) => readKindEntryList(record, reportOnce);
+  const readEntries = (record) => readEntryList(record).entries;
 
   // The browser's sections, one per registered kind, with its entries grouped.
   function listKindSections() {
@@ -364,6 +374,8 @@ export function createInteractableExtensions({
     getKind,
     listKinds,
     readEntries,
+    readEntryList,
+    moduleTitle,
     listKindSections,
     findEntry,
     subscribeKinds: registry.subscribeSurfaceIds,

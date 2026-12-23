@@ -5,6 +5,7 @@
  * Only the resolve and the create/relink writes are edges — every decision here is pure.
  */
 
+import { EXTENSION_INTERACTABLE_TYPE } from '../regions/extensionInteractableIdentity.js';
 import { resolveMarkerHidden } from '../regions/interactableRegionActivation.js';
 import {
   buildLinkedVisualFlags,
@@ -24,14 +25,19 @@ function buildRelinkFlags({ regionUuid, behaviorId }) {
   return { fabricate: { ...fabricate, madeMarker: null } };
 }
 
-/** Whether a new marker for `behavior` starts hidden: concealed now, or after `reveal` un-hides. */
-function newMarkerHidden(behavior, { reveal = false } = {}) {
+/**
+ * Whether a new marker for `behavior` starts hidden: concealed now, or after `reveal` un-hides.
+ * An Extension Interactable's marker is hidden too unless the caller passes its listed entry's
+ * `markerHidden: false`, so a kind that is off or an entry that is gone never shows one.
+ */
+function newMarkerHidden(behavior, { reveal = false, markerHidden } = {}) {
   const system = readInteractableBehaviorSystem(behavior) ?? {};
-  if (!reveal) return resolveMarkerHidden(system);
-  return resolveMarkerHidden({
-    ...system,
-    presentation: { ...system.presentation, hidden: false },
-  });
+  const kindHides =
+    system.interactableType === EXTENSION_INTERACTABLE_TYPE && markerHidden !== false;
+  const concealed = reveal
+    ? resolveMarkerHidden({ ...system, presentation: { ...system.presentation, hidden: false } })
+    : resolveMarkerHidden(system);
+  return concealed || kindHides;
 }
 
 /**
@@ -179,6 +185,7 @@ export async function createLinkedDrawing({
   strokeColor,
   fillColor,
   reveal = false,
+  markerHidden,
 } = {}) {
   if (!scene) return null;
   const region = behavior?.parent ?? null;
@@ -206,7 +213,7 @@ export async function createLinkedDrawing({
       y,
       width,
       height,
-      hidden: newMarkerHidden(behavior, { reveal }),
+      hidden: newMarkerHidden(behavior, { reveal, markerHidden }),
     });
   } catch {
     return null;
@@ -241,6 +248,7 @@ export async function createLinkedTile({
   width,
   height,
   reveal = false,
+  markerHidden,
 } = {}) {
   if (!scene) return null;
   const region = behavior?.parent ?? null;
@@ -250,7 +258,7 @@ export async function createLinkedTile({
 
   let tileData;
   try {
-    const hidden = newMarkerHidden(behavior, { reveal });
+    const hidden = newMarkerHidden(behavior, { reveal, markerHidden });
     tileData = buildLinkedTileData({
       regionUuid,
       behaviorId,
@@ -398,10 +406,20 @@ async function writeNewMarkerLink(behavior, marker, documentName, { reveal, deps
  */
 export async function recreateLinkedTile(
   behavior,
-  { scene, texture, x, y, width, height, reveal = false } = {},
+  { scene, texture, x, y, width, height, reveal = false, markerHidden } = {},
   deps = {}
 ) {
-  const tile = await createLinkedTile({ scene, behavior, texture, x, y, width, height, reveal });
+  const tile = await createLinkedTile({
+    scene,
+    behavior,
+    texture,
+    x,
+    y,
+    width,
+    height,
+    reveal,
+    markerHidden,
+  });
   if (!tile) return null;
   await writeNewMarkerLink(behavior, tile, 'Tile', { reveal, deps });
   return tile;
@@ -414,7 +432,7 @@ export async function recreateLinkedTile(
  */
 export async function recreateLinkedDrawing(
   behavior,
-  { scene, x, y, width, height, text, strokeColor, fillColor, reveal = false } = {},
+  { scene, x, y, width, height, text, strokeColor, fillColor, reveal = false, markerHidden } = {},
   deps = {}
 ) {
   const drawing = await createLinkedDrawing({
@@ -428,6 +446,7 @@ export async function recreateLinkedDrawing(
     strokeColor,
     fillColor,
     reveal,
+    markerHidden,
   });
   if (!drawing) return null;
   await writeNewMarkerLink(behavior, drawing, 'Drawing', { reveal, deps });

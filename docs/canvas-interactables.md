@@ -152,8 +152,10 @@ Deleting the region through Foundry's own controls removes only the region, so i
 Select **Manage interactables** in the same **Fabricate** group.
 The panel lists every interactable on the current scene with its type, source, state and marker.
 A source that has since been deleted shows **Unresolved**, and a row with no source yet shows **Needs configuration**.
-Each row has **Open configuration**, **Jump to region** and **Delete interactable**.
+Each row has three icon buttons, named after the row, to open its configuration, jump to its region and delete it.
 Deleting from here takes a marker Fabricate made, and leaves any other marker on the scene.
+A row another module placed shows that module's kind as its type.
+If that module is off, can't be read or no longer has the entry, the row shows **Not active**, **Can't be read** or **Entry missing**, and you can still delete it.
 
 To make an interactable out of a region you already drew, of any shape, use **Promote region to interactable**.
 
@@ -167,6 +169,10 @@ The region keeps its shape.
 A gathering task uses its default environment or asks with the dialog.
 Alt does not apply here.
 A region-only promotion is hidden from players until you turn that off.
+
+Another module that adds an interactable kind shows up as a **Source type** of its own, with its entries as the sources.
+It needs no crafting system or name, and that module decides who can see it.
+If the scene has no region yet, the card says to draw one first.
 
 ## Use an interactable (players)
 
