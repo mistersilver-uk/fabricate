@@ -1,14 +1,15 @@
 <!--
   THE BAR THAT REPORTS WHAT JUST HAPPENED, OR WHAT IS WRONG RIGHT NOW. `library.html` states the
   routing rule: a CALLOUT is documentation — always true, stays put — while a NOTICE is state. The
-  specimen states this component's API in full and it is followed VERBATIM. An import-free leaf.
+  specimen states this component's API in full and it is followed VERBATIM. Its one import is the
+  shared focus tooltip.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `tone` | `'danger'` \| `'warning'` \| `'info'` \| `'success'` \| `'accent'` | `'danger'` | Changes the edge, the fill, the glyph's ink and the title's ink, NEVER the geometry or type scale. An unknown tone falls back to `danger`, the unmodified specimen. |
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
-  | `action` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. A non-blank `ariaLabel` is the button's whole accessible name and MUST contain the visible `label` (WCAG 2.5.3). Only `disabled: true` makes it unavailable, as `Button`'s `unavailable` does: `aria-disabled` and `is-unavailable`, never `disabled`, so it keeps focus and its place in the tab order, a press calls nothing, and a non-blank `disabledReason` is described to assistive tech and drawn as the hover tooltip. An update that flips the state keeps the same button, so focus held on it stays. |
+  | `action` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. A non-blank `ariaLabel` is the button's whole accessible name and MUST contain the visible `label` (WCAG 2.5.3). Only `disabled: true` makes it unavailable, as `Button`'s `unavailable` does: `aria-disabled` and `is-unavailable`, never `disabled`, so it keeps focus and its place in the tab order, a press calls nothing, and a non-blank `disabledReason` is described to assistive tech and drawn as the tooltip, on hover and on keyboard focus. An update that flips the state keeps the same button, so focus held on it stays. |
   | `secondAction` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
   | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
@@ -67,7 +68,9 @@
   twelfth `secondAction`, for a decision a reader settles in one of two ways where it is reported.
 -->
 <script>
-  import { untrack } from 'svelte';
+  import { getContext, untrack } from 'svelte';
+
+  import { createFocusTooltip } from '../util/focusTooltip.svelte.js';
 
   let {
     tone = 'danger',
@@ -127,14 +130,34 @@
   const describedOf = (member, ...ids) => {
     const [described, reasoned] = ids;
     return (
-      [member.description ? described : '', reasonOf(member) ? reasoned : '']
+      [member?.description ? described : '', reasonOf(member) ? reasoned : '']
         .filter(Boolean)
         .join(' ') || undefined
     );
   };
 
+  // The `APP_TOOLTIPS` facade, by its registry key (`util/appLocalizer.js`).
+  const tooltips = getContext(Symbol.for('fabricate.appTooltips'));
+  const nodes = $state({ first: undefined, second: undefined });
+  const tip = createFocusTooltip(tooltips, {
+    current: (key) => ({ text: reasonOf(key === 'first' ? action : secondAction), off: false }),
+    keys: ['first', 'second'],
+  });
+  const closeOnEscape = (event) => {
+    if (event.key === 'Escape') tip.close();
+  };
+
+  /** Foundry's tooltip takes `aria-describedby` while open and strips it on close: keep `ids`. */
+  const keepReason = (node, member, ...ids) =>
+    node && reasonOf(member)
+      ? tooltips?.holdDescribedBy?.(node, () => describedOf(member, ...ids), true)
+      : undefined;
+  $effect(() => keepReason(nodes.first, action, descriptionId, reasonId));
+  $effect(() => keepReason(nodes.second, secondAction, secondId, secondReasonId));
+
   /** A press: nothing when unavailable, else `member.onClick` or the top-level `fallback`. */
   function press(event, member, fallback) {
+    tip.close();
     if (off(member)) event.preventDefault();
     else pressOf(member.onClick, fallback)?.(event);
   }
@@ -159,6 +182,10 @@
       aria-disabled={off(action) ? 'true' : undefined}
       aria-describedby={describedOf(action, descriptionId, reasonId)}
       data-tooltip-text={reasonOf(action) || undefined}
+      bind:this={nodes.first}
+      onfocus={(event) => tip.open(event, 'first')}
+      onblur={() => tip.close()}
+      onkeydown={closeOnEscape}
       onclick={(event) => press(event, action, onAction)}>{action.label}</button
     >
     {#if action.description}<span class="fab-notice-hidden" id={descriptionId}
@@ -181,6 +208,10 @@
       aria-disabled={off(secondAction) ? 'true' : undefined}
       aria-describedby={describedOf(secondAction, secondId, secondReasonId)}
       data-tooltip-text={reasonOf(secondAction) || undefined}
+      bind:this={nodes.second}
+      onfocus={(event) => tip.open(event, 'second')}
+      onblur={() => tip.close()}
+      onkeydown={closeOnEscape}
       onclick={(event) => press(event, secondAction, onSecondAction)}>{secondAction.label}</button
     >
     {#if secondAction.description}<span class="fab-notice-hidden" id={secondId}

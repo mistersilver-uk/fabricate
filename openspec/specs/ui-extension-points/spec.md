@@ -1202,7 +1202,7 @@ Each group states the accepted values of every key that entry publishes.
     The companion passes no other member: one this line does not state is private, and a function in it is M10.
     `ariaLabel` is optional final display text that replaces the button's name and MUST contain the visible `label`, and a blank or non-string value leaves the label as the name.
     `disabled` `true`, the boolean alone, draws the button unavailable as `Button`'s `unavailable` does: still focusable and in the tab order, marked `aria-disabled`, and a press calls nothing.
-    `disabledReason` is optional final display text, used only while `disabled` is `true`, that describes the button to assistive technology and shows as its tooltip on hover.
+    `disabledReason` is optional final display text, used only while `disabled` is `true`, that describes the button to assistive technology and shows as its tooltip, on hover and on keyboard focus.
   - `onAction` is an optional callback, called with no argument each time the action button is pressed.
   - `secondAction` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, as `action` is, each member read as `action`'s, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
     As with `action`, the companion passes no other member, and a function in it is M10.

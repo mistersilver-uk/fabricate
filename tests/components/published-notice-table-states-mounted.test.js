@@ -12,6 +12,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { flushSync } from 'svelte';
 
+import { escapeKey, keyboardFocus, withTooltip } from '../helpers/keyboardTooltipProbe.js';
 import {
   PUBLISHED_ADAPTER,
   PUBLISHED_COMPILED_MODULES,
@@ -75,6 +76,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const handle of handles) handle.destroy();
   for (const shell of targets) shell.remove();
+  delete globalThis.game.tooltip;
   assert.deepEqual(reports, [], 'the seam reported nothing');
   assert.deepEqual(escaped, [], 'nothing was thrown past the seam');
 });
@@ -91,6 +93,30 @@ const KINDS = Object.freeze([
   ['action', '[data-notice-action]', 'onAction'],
   ['secondAction', '[data-notice-second-action]', 'onSecondAction'],
 ]);
+
+it('describes each action of each notice by its own words', async () => {
+  const words = [];
+  const buttons = [];
+  for (const notice of ['Wren', 'Bram']) {
+    const member = (verb) => ({ label: verb, disabled: true, disabledReason: `${verb} ${notice}` });
+    const { target } = mountEntry('Notice', {
+      title: notice,
+      action: member('Approve'),
+      onAction() {},
+      secondAction: member('Return'),
+      onSecondAction() {},
+    });
+    for (const [, selector] of KINDS) buttons.push(target.querySelector(selector));
+    words.push(`Approve ${notice}`, `Return ${notice}`);
+  }
+  await settle();
+  const ids = buttons.map((button) => button.getAttribute('aria-describedby'));
+  assert.equal(new Set(ids).size, 4);
+  assert.deepEqual(
+    ids.map((id) => document.querySelector(`[id="${id}"]`)?.textContent.trim()),
+    words
+  );
+});
 
 for (const [key, selector, callback] of KINDS) {
   describe(`the published Notice ${key} states`, () => {
@@ -132,6 +158,59 @@ for (const [key, selector, callback] of KINDS) {
       assert.ok(document.activeElement === button);
       button.click();
       assert.deepEqual(calls, []);
+    });
+
+    for (const [how, close] of [
+      ['blur', (button) => button.blur()],
+      ['Escape', (button) => button.dispatchEvent(escapeKey(button))],
+      ['a press', (button) => button.click()],
+    ]) {
+      it(`shows the reason on keyboard focus until ${how}, describing it throughout`, async () => {
+        const tooltip = withTooltip();
+        const { target } = mountNotice({ disabled: true, disabledReason: 'Offline.' });
+        await settle();
+        const button = target.querySelector(selector);
+        keyboardFocus(button);
+        await settle();
+        assert.ok(tooltip.element === button, 'opened');
+        assert.deepEqual(tooltip.calls.at(-1)?.[2], { text: 'Offline.' });
+        assert.deepEqual(describedText(target, button), ['Offline.'], 'said once while open');
+        close(button);
+        await settle();
+        assert.ok(!tooltip.element, 'closed');
+        assert.deepEqual(describedText(target, button), ['Offline.'], 'and still said after');
+      });
+    }
+
+    it('keeps its reason described once a hover tooltip Foundry opened has closed', async () => {
+      const tooltip = withTooltip();
+      const { target } = mountNotice({ disabled: true, disabledReason: 'Offline.' });
+      await settle();
+      const button = target.querySelector(selector);
+      tooltip.activate(button, { text: 'Offline.' });
+      await settle();
+      tooltip.deactivate();
+      await settle();
+      assert.deepEqual(describedText(target, button), ['Offline.']);
+    });
+
+    it('opens no tooltip on focus while it is available, and closes one when it becomes so', async () => {
+      const tooltip = withTooltip();
+      const { target, handle, props } = mountNotice({ disabledReason: 'Offline.' });
+      await settle();
+      const button = target.querySelector(selector);
+      keyboardFocus(button);
+      await settle();
+      assert.deepEqual(tooltip.calls, []);
+      button.blur();
+      const label = props[key].label;
+      handle.update({ ...props, [key]: { label, disabled: true, disabledReason: 'Offline.' } });
+      await settle();
+      keyboardFocus(button);
+      assert.ok(tooltip.element === button);
+      handle.update({ ...props, [key]: { label } });
+      await settle();
+      assert.ok(!tooltip.element, 'an available button keeps no reason open');
     });
 
     it('keeps the same button and its focus when an update disables then enables it', async () => {

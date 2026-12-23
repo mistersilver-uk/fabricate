@@ -141,7 +141,7 @@ const REVEAL_ROW_MODULE = 'src/ui/svelte/util/revealRow.js';
 
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
-    ...['Button', 'IconButton', 'Stepper'].map((name) => [
+    ...['Button', 'IconButton', 'Notice', 'Stepper'].map((name) => [
       `${COMPONENTS}/${name}.svelte`,
       [FOCUS_TOOLTIP_MODULE],
     ]),

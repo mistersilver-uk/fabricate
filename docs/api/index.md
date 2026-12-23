@@ -3006,7 +3006,7 @@ An `action` with no non-blank string `label`, or with no function to call (`onAc
 Pass no other member: one this line does not state is private, and a function in it throws `"action" must not hold a function`.
 `ariaLabel` is optional final display text that REPLACES the button's name, so it MUST contain the visible `label`, which is what lets a voice-control user say what they see, and a blank or non-string value leaves the label as the name.
 `disabled` `true` draws the button unavailable, as [`Button`](#button)'s `unavailable` does: dimmed, still focusable and in the tab order, marked `aria-disabled`, and a press calls nothing, so `onAction` hears none; only the boolean `true` counts.
-`disabledReason` is optional final display text, drawn only while `disabled` is `true`, that the button is described by for assistive technology and shows as its tooltip on hover, so say there why it cannot be pressed.
+`disabledReason` is optional final display text, drawn only while `disabled` is `true`, that the button is described by for assistive technology and shows as its tooltip, on hover and on keyboard focus, so say there why it cannot be pressed.
 `onAction` is an optional callback, called with no argument each time the action button is pressed.
 `secondAction` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, as `action` is, each member read as `action`'s, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
 As with `action`, pass no other member: a function in it throws `"secondAction" must not hold a function`.
