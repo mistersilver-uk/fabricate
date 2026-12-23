@@ -453,7 +453,7 @@ function seedChecks(system, state) {
 
 /**
  * Seed a `checkPreviewState` onto the lab content before the runtime boots: the checks, gathering's
- * routed economy, and Idrin's smithing rank of 4 (six dice), which Vosk lacks.
+ * routed system mode, and Idrin's smithing rank of 4 (six dice), which Vosk lacks.
  */
 export function seedCheckPreviewState(content, actors, stateId) {
   const state = LAB_CHECK_PREVIEW_STATES[stateId];
@@ -464,7 +464,7 @@ export function seedCheckPreviewState(content, actors, stateId) {
     content.recipes.find((recipe) => recipe.id === recipeId).checkTierId = checkTierId;
   }
   const gathering = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
-  gathering.economy = { ...gathering.economy, resolutionMode: 'routed' };
+  gathering.resolutionMode = 'routed';
   const idrin = actors.find((actor) => actor.id === 'lab-actor-idrin');
   idrin.system.skills = { ...idrin.system.skills, smith: { rank: 4 } };
   stampMomentum(actors, state.momentum ?? {});

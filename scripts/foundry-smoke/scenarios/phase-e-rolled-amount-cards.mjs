@@ -198,15 +198,16 @@ async function armManualD4(page, systemId) {
   }, systemId);
 }
 
-/** The gather fixture's task made Direct with one fixed Mystic Herb; returns the task's name. */
+/** The gather fixture's system made Simple and its task given one fixed Mystic Herb; returns the
+ * task's name. */
 async function makeTaskDirect(page, { systemId, taskId, componentId }) {
   return await page.evaluate(
     async ({ systemId, taskId, componentId }) => {
       const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
       const task = config?.systems?.[systemId]?.tasks?.find((entry) => entry?.id === taskId);
       if (!task) throw new Error(`gathering task ${taskId} is not seeded`);
+      config.systems[systemId].resolutionMode = 'simple';
       Object.assign(task, {
-        resolutionMode: 'straight',
         resultGroups: [
           {
             id: 'smoke-rolled-yield',

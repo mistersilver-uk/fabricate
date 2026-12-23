@@ -533,6 +533,13 @@ function seedGatheringTaskMode(content, mode) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   const task = structuredClone(slice.tasks.find((entry) => entry.id === 'hb-task-slowbloom'));
   const replaceTask = (entry) => (entry.id === task.id ? task : entry);
+  // The system stores the case's mode, so the startup election keeps the task as authored.
+  const storedMode = keepsDrops[mode] ?? (mode.startsWith('straight') ? 'simple' : 'routed');
+  slice.resolutionMode = storedMode;
+  system.gatheringCraftingCheck = {
+    ...system.gatheringCraftingCheck,
+    enabled: storedMode !== 'simple',
+  };
   if (keepsDrops[mode]) {
     task.resolutionMode = keepsDrops[mode];
     if (mode === 'reward-rule') {
@@ -853,6 +860,7 @@ function seedCheckOverride(content, state) {
       ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task) }
       : entry;
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
+  slice.resolutionMode = 'routed';
   slice.tasks = slice.tasks.map(retask);
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(retask);
 }

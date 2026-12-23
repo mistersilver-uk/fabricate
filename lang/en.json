@@ -1748,6 +1748,7 @@
           "Alchemy": "Alchemy",
           "Iterative": "Iterative",
           "straight": "Direct",
+          "simple": "No roll",
           "d100": "d100",
           "routed": "Check",
           "progressive": "Progressive"
