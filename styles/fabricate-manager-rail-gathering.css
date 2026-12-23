@@ -573,6 +573,27 @@
   min-width: 0;
 }
 
+/* A divided body draws a rule between its visible direct children: a published card's children sit in the seam's `display: contents` hosts, so the same rule reaches through up to two of them. */
+.fabricate-card > .fab-card-body.is-divided {
+  gap: 0;
+}
+
+.fabricate-card > .fab-card-body.is-divided > :not([hidden]) ~ :not([hidden]),
+.fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]),
+.fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--fab-space-3);
+  padding-top: var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+}
+
+@media (forced-colors: active) {
+  .fabricate-card > .fab-card-body.is-divided > :not([hidden]) ~ :not([hidden]),
+  .fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]),
+  .fabricate-card > .fab-card-body.is-divided > [style*='display: contents'] > [style*='display: contents'] > :not([hidden]) ~ :not([hidden]) {
+    border-top-color: canvastext;
+  }
+}
+
 .fabricate-card.is-fill > .fab-card-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -631,7 +652,7 @@
   min-width: 0;
 }
 
-.fabricate-card .fab-card-heading > .fab-card-title {
+.fabricate-card .fab-card-heading .fab-card-title {
   margin: 0;
   padding: 0;
   border: 0;
@@ -652,6 +673,30 @@
   font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* `chips`: the chips sit beside the title on its line and wrap beneath it once the two do not fit; the title keeps its natural width, capped at the row, so the chips never shorten it. */
+.fabricate-card .fab-card-heading > .fab-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip) var(--fab-space-2);
+  min-width: 0;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-title {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-chips {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* `noteInline`: the note follows the title on its line, and the head centres the trailing controls on them. */

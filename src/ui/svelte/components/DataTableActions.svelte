@@ -5,7 +5,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `[{ id, label, icon, role, disabled, disabledReason }]` | `[]` | Read by `actionsCell` in `util/dataTableCells.js`. |
+  | `value` | `[{ id, label, ariaLabel, icon, role, disabled, disabledReason }]` | `[]` | Read by `actionsCell` in `util/dataTableCells.js`. |
   | `stem` | string | `''` | The table's id stem, which `actionElementId` joins with the row key and the action id. |
   | `rowKey` | any | — | The row's key, handed back on a press. |
   | `ariaDescribedBy` | string | `undefined` | The row header's id, which describes each action. |
@@ -28,11 +28,14 @@
 
   const act = (action) => onAction?.(rowKey, action.id);
 
+  // The name a button speaks: `ariaLabel` when given, else `label`.
+  const nameOf = (action) => action.ariaLabel || action.label;
+
   // An icon action's tooltip is its only visible name, so an unavailable one shows the name and then the reason; a worded action shows its name, so its tooltip is the reason alone.
   function iconTooltip(action) {
     if (!action.disabledReason) return undefined;
     return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
-      name: action.label,
+      name: nameOf(action),
       reason: action.disabledReason,
     });
   }
@@ -44,7 +47,7 @@
       <IconButton
         id={actionElementId(stem, rowKey, action.id)}
         icon={action.icon}
-        ariaLabel={action.label}
+        ariaLabel={nameOf(action)}
         role={action.role}
         size="28"
         unavailable={action.disabled}
@@ -61,6 +64,7 @@
         unavailable={action.disabled}
         description={action.disabledReason}
         tooltip={action.disabledReason}
+        ariaLabel={action.ariaLabel || undefined}
         aria-describedby={ariaDescribedBy}
         onclick={() => act(action)}>{action.label}</Button
       >

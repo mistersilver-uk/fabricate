@@ -95,20 +95,38 @@ export function chipCell(value) {
 }
 
 /**
- * A text cell's value as `{ text, chip }`: a plain object's `text` as written, '' when it is not
- * text, and its `chip` read as a chip cell's; any other value is the text itself, with no chip.
+ * A text cell's value as `{ text, chip, sub }`: a plain object's `text` as written, '' when it is not
+ * text, its `chip` read as a chip cell's and its `sub` trimmed, '' when blank; any other value is the
+ * text itself, with no chip and no second line.
  */
 export function textCell(value) {
-  if (!isPlainObject(value)) return { text: value ?? '', chip: null };
-  return { text: written(value.text), chip: chipCell(value.chip) };
+  if (!isPlainObject(value)) return { text: value ?? '', chip: null, sub: '' };
+  const sub = filled(value.sub) ? written(value.sub).trim() : '';
+  return { text: written(value.text), chip: chipCell(value.chip), sub };
+}
+
+const ALIGN_CLASSES = Object.freeze({ center: 'is-align-center', end: 'is-align-end' });
+/** A figure and an actions cell sit at the column's end unless the column says otherwise. */
+const END_KINDS = new Set(['figure', 'actions']);
+
+/** The classes a column writes on its header and cells: `base`, its alignment, face, kind and rung. */
+export function cellClass(base, column, at) {
+  const kind = cellKind(column);
+  const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
+  const mono = column.mono || kind === 'figure';
+  const muted = kind === 'text' && column.muted === true;
+  const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', muted && 'is-muted'];
+  return [base, ALIGN_CLASSES[align], ...flags, hideBelowClass(column, at)]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** A figure cell's text: a string or a number as written, anything else blank. */
 export const figureCell = written;
 
 /**
- * An actions cell's value as the actions it draws, each `{ id, label, icon, role, disabled,
- * disabledReason }`: an item that is not a plain object, or has a blank `id` or `label`, is dropped,
+ * An actions cell's value as the actions it draws, each `{ id, label, ariaLabel, icon, role,
+ * disabled, disabledReason }`, `ariaLabel` the name that replaces `label` when it is text, else '': an item that is not a plain object, or has a blank `id` or `label`, is dropped,
  * and so is a later action whose id's text form, `String(id)`, an earlier one already holds.
  */
 export function actionsCell(value) {
@@ -125,6 +143,7 @@ export function actionsCell(value) {
     .map((action) => ({
       id: action.id,
       label: written(action.label),
+      ariaLabel: typeof action.ariaLabel === 'string' ? action.ariaLabel.trim() : '',
       icon: typeof action.icon === 'string' ? action.icon : '',
       role: typeof action.role === 'string' ? action.role : '',
       disabled: action.disabled === true,

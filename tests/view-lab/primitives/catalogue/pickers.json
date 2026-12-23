@@ -617,6 +617,23 @@
     }
   },
   {
+    "spec": "<TintSwatches>",
+    "cap": "colour square — Azure chosen, the button form",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TintSwatches.svelte",
+    "inset": 4,
+    "note": "The button form at rest: one 38px square filled with the chosen tint; its panel is the picker's grid form, which the Lab holds as its own row.",
+    "undrawn": {
+      "Colour": "the button's accessible name with the chosen tint's, Colour, Azure; the drawing names no control",
+      "azure": "the chosen tint's key, which the drawing draws as the square's fill"
+    },
+    "props": {
+      "value": "azure",
+      "ariaLabel": "Colour",
+      "form": "button"
+    }
+  },
+  {
     "spec": "<TintPicker> <Menu>",
     "cap": "anchored menu — opened from the keyboard, the first item focused",
     "draws": ":scope > div",

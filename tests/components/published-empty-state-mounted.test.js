@@ -84,6 +84,26 @@ function mountPanel(props = {}) {
 /** A node's authored classes, without Svelte's scope hash. */
 const classesOf = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
 
+describe('the published EmptyState, fill', () => {
+  it('writes is-fill beside the root for true, none for false, and removes it when an update omits it', async () => {
+    const { handle, panel } = mountPanel({ fill: true });
+    await settle();
+    const root = panel();
+    assert.deepEqual(classesOf(root), ['manager-empty', 'is-fill']);
+    assert.equal(handle.update({ title: 'Nothing here' }), true);
+    await settle();
+    assert.ok(panel() === root, 'the same root');
+    assert.deepEqual(classesOf(panel()), ['manager-empty']);
+    handle.destroy();
+    for (const fill of [false, null]) {
+      const drawn = mountPanel({ fill });
+      await settle();
+      assert.ok(!classesOf(drawn.panel()).includes('is-fill'), JSON.stringify(fill));
+      drawn.handle.destroy();
+    }
+  });
+});
+
 describe('the published EmptyState, compact, inline and note', () => {
   for (const key of ['compact', 'inline', 'note']) {
     it(`writes is-${key} beside the root, and removes it when an update omits it`, async () => {
@@ -157,7 +177,7 @@ describe('the published EmptyState, compact, inline and note', () => {
 
   it('refuses a key it does not publish beside them', () => {
     const target = companionTarget(targets);
-    for (const key of ['field', 'fill', 'contextClass']) {
+    for (const key of ['field', 'contextClass']) {
       assert.throws(() => ui().mount('EmptyState', { target, props: { [key]: true } }), {
         name: 'TypeError',
         message: /is not a data attribute/u,

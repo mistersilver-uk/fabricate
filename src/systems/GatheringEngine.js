@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the hub-alias rename spells `normalizeList` as the longer canonical `iterableToArray`, which Prettier wraps onto five more lines; no logic was added.
+// ratchet-exempt(file-size): an attempt records its realms on its run through the one realm reading eligibility uses, and its completion hook says whether it was blind, from facts the engine already holds.
 import { DEFAULT_GATHERING_EVENT_IMG } from '../gatheringImageDefaults.js';
 import {
   classifyGatheringToolStates,
@@ -1780,6 +1780,19 @@ export class GatheringEngine {
     return { realmsEnabled: true, currentRealms };
   }
 
+  /** The realm ids an attempt records: the current realms, less those hidden from the viewer, or
+   * `null` when the reading throws, which never fails the attempt. */
+  _attemptRealmIds(args) {
+    try {
+      return this._currentRealmSummary(args)
+        .currentRealms.map((realm) => realm.id)
+        .filter(Boolean);
+    } catch (error) {
+      console.warn('Fabricate | Gathering attempt realms could not be read', error);
+      return null;
+    }
+  }
+
   /**
    * The listing-level current-realm context for the header chip, independent of the selected
    * environment. Realms go through `_currentRealmSummary` for identical redaction, and the keys
@@ -2574,6 +2587,7 @@ export class GatheringEngine {
     }
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     const runData = this._waitingRunData({
+      actor,
       system,
       environment,
       task,
@@ -2633,6 +2647,7 @@ export class GatheringEngine {
 
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     const runData = this._waitingRunData({
+      actor,
       system,
       environment,
       task,
@@ -2856,6 +2871,7 @@ export class GatheringEngine {
    * @param {boolean} args.opaqueBlind Whether this viewer sees the task as blind.
    */
   _waitingRunData({
+    actor = null,
     system,
     environment,
     task,
@@ -2874,6 +2890,7 @@ export class GatheringEngine {
       // falls back to the manager's default, right for a direct in-session start.
       userId: idOf(viewer),
     };
+    if (!opaqueBlind) runData.realmIds = this._attemptRealmIds({ system, viewer, actor });
     if (versionedContext) {
       runData.lifecycleVersion = 1;
       runData.completionMode = versionedContext.completionMode || 'manual';
@@ -3252,7 +3269,8 @@ export class GatheringEngine {
     }
   }
 
-  _terminalHistoryWrite({ viewer, system, environment, task, outcome, checkResult, plan }) {
+  _terminalHistoryWrite(context) {
+    const { viewer, actor, system, environment, task, outcome, checkResult, plan } = context;
     const characterModifierSnapshot = outcome?.characterModifierSnapshot ?? null;
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
     if (opaqueBlind) {
@@ -3287,15 +3305,15 @@ export class GatheringEngine {
       this._richHistoryPayload({ environment, task, viewer, characterModifierSnapshot })
     );
 
-    return {
-      runData: {
-        craftingSystemId: stringOrNull(system.id),
-        environmentId: stringOrNull(environment.id),
-        taskId: stringOrNull(task.id),
-        userId: idOf(viewer),
-      },
-      payload,
+    const runData = {
+      craftingSystemId: stringOrNull(system.id),
+      environmentId: stringOrNull(environment.id),
+      taskId: stringOrNull(task.id),
+      userId: idOf(viewer),
     };
+    // A matured run keeps the realms of its start: `completeRun` takes only identity from here.
+    if (!context.waitingRun) runData.realmIds = this._attemptRealmIds({ system, viewer, actor });
+    return { runData, payload };
   }
 
   _richHistoryPayload({
@@ -3565,6 +3583,7 @@ export class GatheringEngine {
         checkResult,
         complications: state.complications,
         initiatedBy,
+        waitingRun: context.waitingRun,
       });
       return versionedJournalOutcome(state.response);
     });
@@ -4247,6 +4266,7 @@ export class GatheringEngine {
     // Already redacted by `_commitTerminalSideEffects`; never widen it here.
     complications = [],
     initiatedBy = 'immediate',
+    waitingRun = null,
   }) {
     await this._maybeRevealBlindTask({ actor, environment, task, status });
     const opaqueBlind = this._isOpaqueBlindTask({ environment, viewer });
@@ -4304,7 +4324,7 @@ export class GatheringEngine {
     // completion is gated to the primary GM, as `updateWorldTime` fires on every client.
     const timedOnNonPrimaryGM = initiatedBy === 'timed' && this.isPrimaryGM() !== true;
     if (!timedOnNonPrimaryGM) {
-      this.hookPublisher?.publishAttemptCompleted({
+      this._publishAttemptCompleted({
         viewer,
         actor,
         system,
@@ -4317,10 +4337,24 @@ export class GatheringEngine {
         checkResult,
         opaqueBlind,
         initiatedBy,
+        waitingRun,
       });
     }
 
     return response;
+  }
+
+  /** Publish the completion hook. A run started blind, under the `blind:` task marker, stays
+   * blind, and redacted for a player, after its environment turns targeted. */
+  _publishAttemptCompleted({ viewer, environment, opaqueBlind, waitingRun, ...attempt }) {
+    const startedBlind = isBlindWaitingTaskId(waitingRun?.taskId);
+    this.hookPublisher?.publishAttemptCompleted({
+      ...attempt,
+      viewer,
+      environment,
+      opaqueBlind: opaqueBlind || (startedBlind && viewer?.isGM !== true),
+      blind: environment?.selectionMode === 'blind' || startedBlind,
+    });
   }
 
   /**

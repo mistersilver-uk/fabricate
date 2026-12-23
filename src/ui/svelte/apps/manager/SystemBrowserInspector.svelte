@@ -237,7 +237,7 @@
     </div>
   </InspectorCard>
 
-  <InspectorCard aria-label={text('FABRICATE.Admin.Manager.EnabledFeatures', 'Enabled features')}>
+  <InspectorCard ariaLabel={text('FABRICATE.Admin.Manager.EnabledFeatures', 'Enabled features')}>
     <h3 class="manager-card-title">
       {text('FABRICATE.Admin.Manager.EnabledFeatures', 'Enabled features')}
     </h3>
@@ -258,7 +258,7 @@
     <InspectorCard
       class="manager-condition-shortcut-card"
       data-systems-gathering-conditions=""
-      aria-label={text('FABRICATE.Admin.Manager.GlobalConditions', 'Global conditions')}
+      ariaLabel={text('FABRICATE.Admin.Manager.GlobalConditions', 'Global conditions')}
     >
       <h3 class="manager-card-title">
         {text('FABRICATE.Admin.Manager.GlobalConditions', 'Global conditions')}

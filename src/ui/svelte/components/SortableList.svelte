@@ -289,9 +289,14 @@
             dragIndex = -1;
           }
         : undefined}
-      ondragover={ordered ? (event) => event.preventDefault() : undefined}
+      ondragover={ordered
+        ? (event) => {
+            // Only a row in the air is claimed, so text dropped on a field in the row lands there.
+            if (dragIndex >= 0) event.preventDefault();
+          }
+        : undefined}
       ondrop={(event) => {
-        if (!ordered) return;
+        if (!ordered || dragIndex < 0) return;
         event.preventDefault();
         dropOn(index);
       }}

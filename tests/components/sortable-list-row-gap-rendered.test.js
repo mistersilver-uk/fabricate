@@ -1,6 +1,7 @@
 /**
  * The rows of a `SortableList` sit on the list's own `gap`, measured in Chromium
- * beneath Foundry core's `ul li { margin-bottom: 0.25rem }`, which the row must reset.
+ * beneath Foundry core's `ul li { margin-bottom: 0.25rem }`, which the row must reset; and a long
+ * one-line name a caller draws in its row is cut, never doubling the row's height.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -87,5 +88,28 @@ describe('SortableList row spacing, rendered', () => {
     });
     assert.ok(gap > 0, 'the list declares a row gap');
     assert.deepEqual(spacing, [gap, gap], 'each pair of rows is one list gap apart');
+  });
+
+  it('cuts a long one-line name in the caller’s row and keeps the controls beside it', async () => {
+    const { heights, cut, controls } = await tab.evaluate(() => {
+      const list = document.querySelector('.fabricate-sortable-list');
+      const rows = [...list.querySelectorAll(':scope > .fabricate-sortable-list-row')];
+      list.style.width = '300px';
+      const name = document.createElement('span');
+      name.textContent = 'An extraordinarily long progressive stage name that cannot fit';
+      name.style.cssText =
+        'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      rows[1].querySelector('.fabricate-sortable-list-content').replaceChildren(name);
+      const box = rows[1].getBoundingClientRect();
+      const rocker = rows[1].querySelector('.fabricate-sortable-list-rocker');
+      return {
+        heights: rows.map((row) => row.getBoundingClientRect().height),
+        cut: name.scrollWidth > name.clientWidth,
+        controls: box.right - rocker.getBoundingClientRect().right,
+      };
+    });
+    assert.equal(heights[1], heights[0], 'the row is no taller');
+    assert.ok(cut, 'the name is cut');
+    assert.ok(controls > 0 && controls < 20, `the moves end ${controls}px from the row's end`);
   });
 });

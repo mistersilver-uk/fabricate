@@ -256,10 +256,10 @@ test('the snippet-trigger naming route reads the element the spread lands on', (
   const snippetSites = popover.callSites.filter((site) => site.snippetSource('trigger'));
   assert.equal(
     snippetSites.length,
-    4,
-    `${snippetSites.length} call sites hand the primitive a \`trigger\` snippet; four do — ` +
-      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder " +
-      "and `RouteSources`' Assign. A different number means the route has " +
+    5,
+    `${snippetSites.length} call sites hand the primitive a \`trigger\` snippet; five do — ` +
+      "`IconPicker`, `EssenceSourceSelector`, `ComponentSalvageCard`'s salvage adder, " +
+      "`RouteSources`' Assign and `TintSwatches`' button form. A different number means the route has " +
       'gained or lost a caller and the figures in this file need re-measuring.'
   );
   const setPickerSnippetSites = setPickerSites.filter((site) => site.snippetSource('trigger'));

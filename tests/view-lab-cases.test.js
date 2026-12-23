@@ -2375,6 +2375,15 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '[data-lab-pagination="compact"] [data-pagination-page]',
       styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
     },
+    // `showPage`: the label drawn in flow with room, and held off the screen again on a narrower bar.
+    {
+      selector: '[data-lab-pagination="paged"] [data-pagination-page]',
+      styles: 'position: static; clip-path: none',
+    },
+    {
+      selector: '[data-lab-pagination="pagedNarrow"] [data-pagination-page]',
+      styles: 'position: absolute; clip-path: inset(50%)',
+    },
   ],
   // The published icon picker: the trigger's and the pinned row's corners, and the
   // focused query field's want of a ring of its own.

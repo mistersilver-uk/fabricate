@@ -2285,7 +2285,7 @@ test('neither the filter bar nor the card declares a font floor or a focus pair'
         typed.filter(ownText).map((rule) => rule.selectorText),
         root === '.fabricate-card'
           ? [
-              '.fabricate-card .fab-card-heading > .fab-card-title',
+              '.fabricate-card .fab-card-heading .fab-card-title',
               '.fabricate-card .fab-card-heading > .fab-card-note',
             ]
           : [],
