@@ -586,8 +586,11 @@ const CARD_FAMILY_RULES = Object.freeze(
     '.fabricate-card .fab-card-identity > .fab-card-leading',
     '.fabricate-card > .fab-card-head > .fab-card-trailing',
     '.fabricate-card .fab-card-identity > .fab-card-heading',
-    '.fabricate-card .fab-card-heading > .fab-card-title',
+    '.fabricate-card .fab-card-heading .fab-card-title',
     '.fabricate-card .fab-card-heading > .fab-card-note',
+    '.fabricate-card .fab-card-heading > .fab-card-title-row',
+    '.fabricate-card .fab-card-title-row > .fab-card-title',
+    '.fabricate-card .fab-card-title-row > .fab-card-chips',
     ...CARD_TONES.map((tone) => `${CARD_TONED(tone)} .fab-card-note`),
   ].map(CARD_SHEET)
 );
@@ -1368,6 +1371,7 @@ describe('each entry matches its component declaration', () => {
       sheetReach({ ...card, standaloneRoot: undefined }, sheet),
       [
         'fab-card-body',
+        'fab-card-chips',
         'fab-card-footer',
         'fab-card-head',
         'fab-card-heading',
@@ -1375,6 +1379,7 @@ describe('each entry matches its component declaration', () => {
         'fab-card-leading',
         'fab-card-note',
         'fab-card-title',
+        'fab-card-title-row',
         'fab-card-trailing',
         'fabricate-card',
       ].map((name) => `src/ui/svelte/components/InspectorCard.svelte: ${name}`),
@@ -3243,13 +3248,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 45 selectors: its 29 family rules, two data-hook rules, and fourteen no published card can match', () => {
+  it('names the card root in 49 selectors: its 32 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      45,
+      48,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3312,6 +3317,7 @@ describe('the module sheet and every component style against the published Inspe
           'footer',
           'bodyLabel',
           'flush',
+          'chips',
         ],
         'fabricate',
       ],

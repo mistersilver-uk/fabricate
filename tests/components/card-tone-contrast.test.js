@@ -26,7 +26,7 @@ const card = (selector, property) => declaredToken(sheet, selector, property, SH
 const well = (selector, property) => declaredToken(rulesIn(corpus[WELL]), selector, property, WELL);
 
 const fillOf = (tone) => card(CARD(tone), 'background');
-const TITLE = card('.fabricate-card .fab-card-heading > .fab-card-title', 'color');
+const TITLE = card('.fabricate-card .fab-card-heading .fab-card-title', 'color');
 const NOTE = card('.fabricate-card .fab-card-heading > .fab-card-note', 'color');
 const TONED_NOTE = card(`${CARD('warning')} .fab-card-note`, 'color');
 const LABEL = declaredToken(rulesIn(corpus[KICKER]), '.fab-kicker', 'color', KICKER);

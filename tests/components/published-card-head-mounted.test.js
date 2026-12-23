@@ -36,7 +36,7 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard describes its head and tone', () => {
-  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel and flush after children', () => {
+  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush and chips after children', () => {
     assert.deepEqual(ui().describe('InspectorCard').props, {
       children: { kind: 'slot', required: false },
       tone: { kind: 'data', required: false },
@@ -48,6 +48,7 @@ describe('the published InspectorCard describes its head and tone', () => {
       footer: { kind: 'slot', required: false },
       bodyLabel: { kind: 'data', required: false },
       flush: { kind: 'data', required: false },
+      chips: { kind: 'slot', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
   });
@@ -160,6 +161,35 @@ describe('the published InspectorCard head', () => {
     assert.equal(button.update({ children: 'Manage', onclick: () => {} }), true);
     handle.destroy();
     assert.equal(button.update({ children: 'Manage', onclick: () => {} }), false, 'ended with it');
+  });
+});
+
+describe('the published InspectorCard chips', () => {
+  it('draws the chips slot beside the title, inside the heading, and no row without it', async () => {
+    const { handle, card } = await mountCard({ ...HEAD, chips: true });
+    const row = card().querySelector('.fab-card-heading > .fab-card-title-row');
+    assert.deepEqual(
+      [...row.children].map((node) => node.className.split(' ')[0]),
+      ['fab-card-title', 'fab-card-chips']
+    );
+    assert.ok(row.lastElementChild.contains(handle.slot('chips')), 'the slot is in the chips span');
+    assert.equal(handle.slot('chips').localName, 'span');
+    assert.equal(
+      [...card().querySelector('.fab-card-heading').children].map((node) => node.localName).join(),
+      'div,p',
+      'the note follows the title row'
+    );
+    assert.equal(handle.update(HEAD), true);
+    await settle();
+    assert.ok(!card().querySelector('.fab-card-title-row'), 'no row once the chips go');
+    assert.ok(card().querySelector('.fab-card-heading > h3.fab-card-title'), 'the title stays');
+    handle.destroy();
+  });
+
+  it('draws no chips without a title', async () => {
+    const { handle, card } = await mountCard({ chips: true, children: true });
+    assert.ok(!card().querySelector('.fab-card-chips, .fab-card-head'));
+    handle.destroy();
   });
 });
 
