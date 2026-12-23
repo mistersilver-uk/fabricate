@@ -2510,10 +2510,16 @@ Hooks.once('i18nInit', () => {
   Hooks.once('ready', tryRegisterBoards);
 });
 
-// Foundry raises this on every client, so each one tells its own Fabricate to read the kind again.
-Hooks.on('updateSetting', (setting) => {
-  if (setting.key !== `${MODULE_ID}.boards`) return;
-  game.fabricate?.api?.interactableExtensions?.refreshInteractables({ providerId: MODULE_ID });
+// A world setting's `onChange` runs on every client, for its first save and every later one.
+Hooks.once('init', () => {
+  game.settings.register(MODULE_ID, 'boards', {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () =>
+      game.fabricate?.api?.interactableExtensions?.refreshInteractables({ providerId: MODULE_ID }),
+  });
 });
 ```
 
@@ -2522,7 +2528,8 @@ Hooks.on('updateSetting', (setting) => {
 - `registerInteractableKind(descriptor)` registers one kind and answers its unregister, which you may call more than once.
   It throws a `TypeError` for a malformed descriptor and an `Error` when `providerId` and `kind` are already registered.
 - `refreshInteractables({ providerId })` reads your kind again on the client that calls it, and sends nothing to the others.
-  Call it on every client when your data changes, from a hook Foundry raises on each of them.
+  Call it on every client when your data changes, such as from a world setting's `onChange`.
+  An `updateSetting` hook alone misses the first save, which raises `createSetting`.
   An open Place interactables or Manage interactables window redraws, a showing prompt is asked again and closes when you answer `null`, and on the active GM's client your markers are reconciled.
   It never throws.
 - `listInteractables({ providerId, kind, entryId? })` answers every placed entry of the kind across every scene, read now, on a GM's client, and `[]` on a player's.
