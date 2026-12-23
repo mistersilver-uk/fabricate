@@ -29,6 +29,7 @@
     "getGatheringLocationService": "function",
     "getGatheringPartyStore": "function",
     "getGatheringRealmStore": "function",
+    "getGatheringRunCounts": "function",
     "getKnowledgeSnapshot": "function",
     "getModuleVersion": "function",
     "getPlayerCharacterActors": "function",
@@ -47,6 +48,7 @@
     "getWorldTimeComponents": "function",
     "getWorldUsers": "function",
     "isFabricateReady": "function",
+    "isGM": "function",
     "localize": "function",
     "notify": "object",
     "onFabricateDataChanged": "function",
@@ -173,6 +175,10 @@
       "sceneUuid": "Scene.stage"
     },
     "getFoundrySystemId": "dnd5e",
+    "getGatheringRunCounts": {
+      "kept": 2,
+      "legacy": 1
+    },
     "getKnowledgeSnapshot": {
       "characters": [
         {
@@ -463,6 +469,7 @@
       }
     ],
     "isFabricateReady": true,
+    "isGM": true,
     "localize": "[FABRICATE.Key:{\"count\":2}]",
     "resolveToolSource": {
       "description": "",
