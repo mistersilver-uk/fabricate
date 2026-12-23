@@ -4991,6 +4991,7 @@ Requirements:
    The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
 10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
    The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   A row off the scene the client views raises nothing, because its press would open nothing.
    Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
    A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
    The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
@@ -5081,6 +5082,7 @@ Requirements:
    A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
    Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
    A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   So is a link into the copy's own scene that names a missing marker, or one with no reverse flag, as a macro that creates a linked region leaves it, because it names no other row's marker.
    A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
    A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
 3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.

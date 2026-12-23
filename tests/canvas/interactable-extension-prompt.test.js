@@ -228,6 +228,14 @@ describe('the prompt for an Extension Interactable', () => {
     });
   }
 
+  it('raises nothing, asks nothing, for a token moved in on a scene this client is not viewing', () => {
+    const { enter } = world();
+    registerKind();
+    globalThis.canvas.scene = { id: 'scene-2' };
+    enter();
+    assert.deepEqual([seen, kind.asked], [[], []]);
+  });
+
   it('leaves a tool prompt as it was', () => {
     const { enter } = world({ system: interactableSystem() });
     registerKind();

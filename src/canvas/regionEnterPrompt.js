@@ -131,10 +131,12 @@ export function askExtensionPrompt(system, actorId, deps) {
 
 /**
  * An Extension Interactable's prompt: the kind's label once, as its action, with no name or prompt
- * text. The press opens the entry on this client, once, however often the button is pressed. A
- * caller that has just asked the kind passes its `label`.
+ * text, and only on the scene this client views, where the press works. The press opens the entry on
+ * this client, once, however often the button is pressed. A caller that has just asked the kind
+ * passes its `label`.
  */
 export function raiseExtensionPrompt({ system, ref, actorId, label: known = null }, deps) {
+  if (!deps.viewsScene(ref.sceneId)) return false;
   const label = known ?? askExtensionPrompt(system, actorId, deps);
   if (!label) return false;
   const behaviorRef = behaviorRefOf(ref);

@@ -47,6 +47,7 @@ function promptDeps(behaviors) {
     }),
     currentUser: () => ({ ...PLAYER }),
     currentUserId: () => 'u-1',
+    viewsScene: () => true,
     requestActivation: () => {},
     behaviorsContainingToken: () => behaviors.map((behavior) => ({ behavior })),
   };
