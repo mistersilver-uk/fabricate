@@ -93,6 +93,9 @@ before(async () => {
   ]);
   const html = [
     ...sized,
+    place('resized', 'scrolling', 900),
+    place('rtl', 'scrolling', 480, 'direction:rtl'),
+    place('destroyed', 'scrolling', 480),
     place('muted', 'muted', 900),
     place('plain', 'plain', 900),
     place('selected', 'selected', 900),
@@ -115,7 +118,8 @@ before(async () => {
   await tab.waitForFunction(() => typeof globalThis.fabricatePinCaption === 'function');
   await tab.evaluate(() => {
     for (const scroll of document.querySelectorAll('.fabricate-data-table-scroll')) {
-      globalThis.fabricatePinCaption(scroll);
+      const pin = globalThis.fabricatePinCaption(scroll);
+      if (scroll.closest('[data-spot="destroyed"]')) globalThis.fabricateDestroyPin = pin.destroy;
     }
   });
 });
@@ -163,6 +167,42 @@ describe('a DataTable caption beside a sideways scroll, rendered', () => {
       assert.ok(after.captionRight <= after.view + 1, 'the caption is no wider than the view');
     });
   }
+
+  it('follows the box when it narrows while scrolled, with no scroll to say so', async () => {
+    await captionAfter('resized', 60);
+    await tab.evaluate(() => {
+      document.querySelector('[data-spot="resized"]').style.width = '480px';
+    });
+    const after = await captionAfter('resized', 60);
+    assert.equal(after.moved, 60, 'still scrolled');
+    assert.ok(after.captionRight <= after.view + 1, `${after.captionRight} in ${after.view}`);
+  });
+
+  it('keeps its heading in view in a right-to-left table', async () => {
+    const before = await captionAfter('rtl', 0);
+    const after = await captionAfter('rtl', -250);
+    assert.ok(after.moved < -100, `scrolled ${after.moved}px`);
+    const fromStart = ({ view, headingRight }) => view - headingRight;
+    assert.ok(Math.abs(fromStart(after) - fromStart(before)) < 1, 'the heading holds its place');
+  });
+
+  it('stops following once destroyed', async () => {
+    const held = () =>
+      tab.evaluate(() =>
+        document
+          .querySelector('[data-spot="destroyed"] .fabricate-data-table-scroll')
+          .style.getPropertyValue('--fab-data-table-view')
+      );
+    await captionAfter('destroyed', 100);
+    const width = await held();
+    assert.match(width, /px$/);
+    await tab.evaluate(() => {
+      globalThis.fabricateDestroyPin();
+      document.querySelector('[data-spot="destroyed"]').style.width = '400px';
+    });
+    await captionAfter('destroyed', 160);
+    assert.equal(await held(), width, 'neither the resize nor the scroll is read');
+  });
 
   it('writes the view’s width only while the table is scrolled sideways, and drops it at the edge', async () => {
     const view = (spot, left, width = '') =>

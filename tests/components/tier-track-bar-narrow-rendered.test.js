@@ -96,6 +96,8 @@ before(async () => {
           const style = getComputedStyle(name);
           return {
             text: name.textContent,
+            top: Math.round(box(li).top),
+            width: box(li).width,
             clipped:
               name.scrollWidth > name.clientWidth + 1 ||
               name.scrollHeight > name.clientHeight + 1 ||
@@ -133,4 +135,11 @@ describe('TierTrack bar layout, names at every width', () => {
       );
     });
   }
+
+  it('wraps a long ladder onto a second row rather than squeeze its columns', () => {
+    const lines = (id) => new Set(rows[id].map(({ top }) => top)).size;
+    assert.deepEqual([lines('9-1280'), lines('4-480'), lines('9-480')], [1, 1, 2]);
+    const rem = 16;
+    for (const tier of rows['9-320']) assert.ok(tier.width >= 3.5 * rem - 0.5, tier.text);
+  });
 });

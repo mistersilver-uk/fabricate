@@ -4,17 +4,36 @@ export const overflows = (node) =>
 
 /**
  * Writes `--fab-data-table-view`, the width `node` shows, on `node` while it is scrolled sideways
- * and removes it at its left edge, so a caption wider than the table can hold the width of the view.
- * It reads the box on a scroll, so a table nobody scrolls is left alone and nothing is observed.
+ * and removes it at its starting edge, so a caption wider than the table can hold the width of the
+ * view. It reads the box on a scroll, and on a resize only while scrolled, so a table nobody
+ * scrolls is left alone and nothing is observed. A right-to-left box scrolls to negative offsets.
  */
 export function pinCaption(node) {
+  let observer = null;
+  const release = () => {
+    observer?.disconnect();
+    observer = null;
+  };
+  const write = () => node.style.setProperty('--fab-data-table-view', `${node.clientWidth}px`);
   const hold = () => {
-    if (node.scrollLeft > 0)
-      node.style.setProperty('--fab-data-table-view', `${node.clientWidth}px`);
-    else node.style.removeProperty('--fab-data-table-view');
+    if (node.scrollLeft === 0) {
+      release();
+      node.style.removeProperty('--fab-data-table-view');
+      return;
+    }
+    write();
+    const { ResizeObserver } = node.ownerDocument?.defaultView ?? {};
+    if (observer || typeof ResizeObserver !== 'function') return;
+    observer = new ResizeObserver(write);
+    observer.observe(node);
   };
   node.addEventListener('scroll', hold, { passive: true });
-  return { destroy: () => node.removeEventListener('scroll', hold) };
+  return {
+    destroy() {
+      node.removeEventListener('scroll', hold);
+      release();
+    },
+  };
 }
 
 /**

@@ -882,10 +882,10 @@
   text-align: left;
 }
 
-/* While the table scrolls sideways its caption holds the width of the view and stays at its left edge, so the heading, count and search stay in reach; `pinCaption` writes the view's width only then. */
+/* While the table scrolls sideways its caption holds the width of the view and stays at its starting edge, so the heading, count and search stay in reach; `pinCaption` writes the view's width only then. */
 .fabricate-data-table .fabricate-data-table-caption:not(.visually-hidden) {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   box-sizing: border-box;
   width: var(--fab-data-table-view, 100%);
 }
