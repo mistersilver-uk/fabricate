@@ -7,6 +7,7 @@ import { FABRICATE_SETTINGS_NAMESPACE, SETTING_KEYS } from './settings.js';
 const CRAFTING_SYSTEMS_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.CRAFTING_SYSTEMS}`;
 const RECIPES_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.RECIPES}`;
 const GATHERING_ENVIRONMENTS_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.GATHERING_ENVIRONMENTS}`;
+const GATHERING_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.GATHERING_CONFIG}`;
 const PLAYER_CHARACTER_TYPES_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES}`;
 const CURRENCY_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.CURRENCY_CONFIG}`;
 const TRAVEL_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.TRAVEL_CONFIG}`;
@@ -158,6 +159,16 @@ export function handleFabricateSettingChange(settingKey, targets = {}) {
     // `load()` only reads, so there is no `updateSetting` write loop.
     gatheringEnvironmentStore?.load?.();
     callAll?.('fabricate.gatheringEnvironmentsChanged');
+    return true;
+  }
+  if (settingKey === GATHERING_CONFIG_KEY) {
+    // Readers read the setting live, so nothing reloads; open listings and the Journal re-read it.
+    const scopes = everySystemScopes(craftingSystemManager, [
+      INVALIDATION_DOMAINS.RESOLUTION_CONFIG,
+    ]);
+    if (scopes.length > 0) {
+      emitCraftingDataChanged(craftingDataChange({ source: 'systems', scopes }), callAll);
+    }
     return true;
   }
   const worldStoreLeg = WORLD_STORE_LEGS.find((leg) => leg.key === settingKey);

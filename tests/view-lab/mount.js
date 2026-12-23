@@ -90,6 +90,8 @@ function readParams() {
     // Which crafting system the manager opens on.
     system: params.get('system') ?? null,
     gatheringTaskMode: params.get('gatheringTaskMode') ?? null,
+    // Herbalism's gathering slice stores this system mode, for the hosted mode cards.
+    gatheringSystemMode: params.get('gatheringSystemMode') ?? null,
     // A recipe result naming no component, for the result row's suggestion list.
     resultRowState: params.get('resultRowState') ?? null,
     // A custom check-modifier pick authored on the herbalism salvage component and gathering task.
@@ -794,8 +796,6 @@ async function afterLoaded(module) {
  */
 const LAB_SPECIMENS = Object.freeze({
   'bulk-edit-panel-shell': () => import('./fixtures/BulkEditPanelShellStates.svelte'),
-  // Gathering settings' resolution mode section, in the state its `modeState` query names.
-  'gathering-resolution-mode': () => import('./fixtures/GatheringResolutionModeStates.svelte'),
   // The published tier track, mounted through the seam a companion calls.
   'published-tier-track': () => import('./fixtures/PublishedTierTrack.svelte'),
   'published-tier-track-bar': () => import('./fixtures/PublishedTierTrackBar.svelte'),
@@ -1187,6 +1187,7 @@ async function boot() {
         noInteractables: params.noInteractables,
         noSceneRegions: params.noSceneRegions,
         gatheringTaskMode: params.gatheringTaskMode,
+        gatheringSystemMode: params.gatheringSystemMode,
         resultRowState: params.resultRowState,
         subjectModifierPicks: params.subjectModifierPicks,
         runeworkCheckMode: params.runeworkCheckMode,

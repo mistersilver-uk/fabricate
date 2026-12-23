@@ -5208,7 +5208,7 @@ function routedGroupMatchError({ outcomeName, matched, task, checkResult, allowM
   });
 }
 
-function validateTaskConfiguration(task, system = null) {
+export function validateTaskConfiguration(task, system = null) {
   const errors = [];
   const resolutionMode = runtimeResolutionBranch(task);
   const resultGroups = iterableToArray(task?.resultGroups);

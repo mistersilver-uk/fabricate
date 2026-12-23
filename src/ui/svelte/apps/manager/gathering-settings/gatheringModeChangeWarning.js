@@ -99,8 +99,8 @@ function taskRows({ taskCount, unusedCount, needsResults, ready }, labels, { say
 
 /**
  * Choosing Simple turns a check that is on off; leaving Simple, or choosing d100 (whose Checks page
- * has no switch), turns it on. Between Routed and Progressive the stored switch is kept, so only an
- * off one is stated.
+ * has no switch), turns it on. Otherwise the stored switch is kept, so a Routed or Progressive
+ * result with it off, from any mode, is the blocking warning.
  */
 function checkRow(fromMode, toMode, checkEnabled, { say }) {
   const turnedOn = () =>
@@ -113,7 +113,7 @@ function checkRow(fromMode, toMode, checkEnabled, { say }) {
   }
   if (fromMode === 'simple') return turnedOn();
   if (toMode === 'd100') return checkEnabled ? null : turnedOn();
-  if (fromMode === 'd100' || checkEnabled) return null;
+  if (checkEnabled) return null;
   const [head, rest] = [say('checkBlockedHead'), say('checkBlockedText')];
   return row('check', 'warning', 'fa-triangle-exclamation', head, rest);
 }

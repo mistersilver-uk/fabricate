@@ -90,6 +90,9 @@
 </script>
 
 {#snippet title()}{localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.Title')}{/snippet}
+<!-- The glyph Crafting settings leads its resolution mode heading with. -->
+{#snippet glyph()}<i class="gathering-mode-glyph fas fa-diagram-project" aria-hidden="true"
+  ></i>{/snippet}
 {#snippet intro()}{fill(localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.Intro'), {
     system: systemName,
   })}{/snippet}
@@ -103,7 +106,7 @@
 {/snippet}
 
 <div class="gathering-mode-section" bind:this={root} {...rest}>
-  <InspectorCard {title} note={intro} data-gathering-mode-card="">
+  <InspectorCard {title} leading={glyph} note={intro} data-gathering-mode-card="">
     <div class="gathering-mode-body">
       <RadioCardGroup
         legend={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.Title')}
@@ -145,6 +148,11 @@
     flex-direction: column;
     gap: var(--fab-space-5);
     min-width: 0;
+  }
+
+  .gathering-mode-glyph {
+    color: var(--fab-text-secondary);
+    font-size: 0.75rem;
   }
 
   /* The cards reflow against this card's width, not the manager's. */

@@ -217,11 +217,19 @@ describe('a staged gathering mode change', () => {
         checkOf('routed', 'd100', true),
         checkOf('progressive', 'd100', false),
         checkOf('simple', 'd100', false),
-        checkOf('d100', 'routed', false),
         checkOf('routed', 'progressive', true),
         checkOf('progressive', 'routed', false),
       ],
-      [turnedOff, null, turnedOn, turnedOn, null, turnedOn, turnedOn, null, null, blocked]
+      [turnedOff, null, turnedOn, turnedOn, null, turnedOn, turnedOn, null, blocked]
+    );
+    // Leaving d100 keeps the switch, so an off one blocks a Routed or Progressive result too.
+    assert.deepEqual(
+      [checkOf('d100', 'routed', false), checkOf('d100', 'progressive', false)],
+      [blocked, blocked]
+    );
+    assert.deepEqual(
+      [checkOf('d100', 'routed', true), checkOf('d100', 'progressive', true)],
+      [null, null]
     );
     // Only an explicit false is off.
     assert.deepEqual(

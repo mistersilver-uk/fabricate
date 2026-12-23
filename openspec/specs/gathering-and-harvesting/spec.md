@@ -1041,6 +1041,21 @@ The start gate refuses it before anything is spent, and the listing shows the sa
 9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
+11. For a crafting system whose slice stores a valid mode, Gathering settings opens with the four mode cards, the saved mode badged Current.
+For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
+12. Pressing a card stages a mode and writes nothing.
+A staged mode other than the saved one shows a confirmation, and only its Save writes.
+13. The confirmation counts every task of the system.
+Each enabled task without a switch-off marker is ready or needs results by whether it passes the engine's start validation under the staged mode.
+A marked task is named, as one that can be switched on again, only when it would pass that validation.
+Runs in progress for the system are counted across every world actor.
+14. Saving writes only the slice's `resolutionMode`, into the setting as it stands at the write, so switching to another mode and back leaves every task deep-equal.
+15. Saving also sets the system's gathering check switch: choosing `simple` turns it off, choosing `d100` or leaving `simple` turns it on, and a change between `routed` and `progressive` keeps it.
+The switch is turned on before the mode is written and turned off after it, so a save that fails part-way never leaves a mode that needs the check with the check off, and the same save repeated converges.
+A failed write is notified, and a refused or failed save keeps the confirmation open while the saved mode is unchanged.
+Only a GM may save.
+16. For a system that stores a mode, the task editor draws no per-task mode picker.
+17. A change to the world `gatheringConfig` setting announces `resolution-config` for every crafting system on every client, so open gathering listings and the Journal read it again.
 
 ## Straight Gathering Resolution
 

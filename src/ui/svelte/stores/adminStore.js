@@ -1328,6 +1328,7 @@ export function createAdminStore(services) {
     selectedSystemId,
     refresh,
     confirmDiscardDirty: _confirmDiscardDirtyDraft,
+    gatheringConfig: _currentGatheringConfig,
   });
   const iterative = createIterativeLibrarySection({
     services,
@@ -1921,10 +1922,7 @@ export function createAdminStore(services) {
     }
   }
 
-  /**
-   * Re-read the persisted gathering config into viewState, for when an external surface changes it
-   * and dependent derivations must update without reopening the app.
-   */
+  /** Re-read the persisted gathering config into viewState after another surface wrote it. */
   function refreshGatheringConfig() {
     viewState.update((state) => ({
       ...state,

@@ -29,7 +29,7 @@ import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
-import { CASES as managerGatheringModeSpecimensCases } from './view-lab-cases/managerGatheringModeSpecimens.js';
+import { CASES as managerGatheringModeCases } from './view-lab-cases/managerGatheringMode.js';
 import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
@@ -163,7 +163,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),
   caseFile('managerSpecimens', managerSpecimensCases),
-  caseFile('managerGatheringModeSpecimens', managerGatheringModeSpecimensCases),
+  caseFile('managerGatheringMode', managerGatheringModeCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),
   caseFile('publishedSelectTree', publishedSelectTreeCases),
   caseFile('publishedTreeTable', publishedTreeTableCases),

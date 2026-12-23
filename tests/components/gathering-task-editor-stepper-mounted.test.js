@@ -1019,6 +1019,20 @@ describe('the task identity art picker', () => {
   });
 });
 
+describe('the task editor under a system that stores its mode', () => {
+  it('draws no per-task mode picker and no legacy Progressive note', async () => {
+    const task = { ...taskFixture(), resolutionMode: 'progressive' };
+    const shown = await harness.mount({ task, resolutionMode: 'progressive' });
+    assert.ok(shown.querySelector('[data-gathering-task-resolution]'), 'a legacy task picks');
+    assert.ok(shown.querySelector('[data-gathering-progressive-legacy]'));
+    harness.remount();
+    const root = await harness.mount({ task, resolutionMode: 'progressive', modeFromSystem: true });
+    assert.ok(!root.querySelector('[data-gathering-task-resolution]'), 'no picker');
+    assert.ok(!root.querySelector('[data-gathering-progressive-legacy]'), 'no legacy note');
+    assert.ok(root.querySelector('[data-gathering-task-core-editor]'), 'the rest of the tab stays');
+  });
+});
+
 describe('the task editor`s four tabs', () => {
   // The cards each tab draws, under a routed task with every gated card on.
   const TAB_CARDS = {

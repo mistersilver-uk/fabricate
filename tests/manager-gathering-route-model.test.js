@@ -414,6 +414,8 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
       assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
       assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
+      const legacy = ['legacy', 'none stored, world below the version'].includes(label);
+      assert.equal(model.gatheringModeFromSystem, !legacy, 'tasks cannot override the mode');
     });
   }
 });

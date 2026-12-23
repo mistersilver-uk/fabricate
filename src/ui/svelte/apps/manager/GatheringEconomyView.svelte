@@ -1,12 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The GM authoring surface for a crafting system's gathering limitation economy, shown in the
-  gathering Settings tab as a single card: two independent toggle pills (Stamina / Resource nodes),
-  both of which can be on at once and neither of which on means no limit; the stamina regeneration
-  config stacked above a searchable, paginated list of player characters with editable stamina
-  pools; and, for resource nodes, a note pointing at the per-task node config.
+  The gathering Settings tab's first cards: the resolution mode cards, for a system that stores a
+  mode (written through `store`), then the limitation economy: two independent toggle pills
+  (Stamina / Resource nodes), both of which can be on at once and neither of which on means no
+  limit; the stamina regeneration config above a paginated list of player characters with editable
+  stamina pools; and, for resource nodes, a note pointing at the per-task node config.
 
-  All persistence goes through the GM-only `game.fabricate` endpoints on the injected `services`
+  The economy persists through the GM-only `game.fabricate` endpoints on the injected `services`
   bag (`getGatheringEconomy` / `setGatheringEconomy`, `getGatheringStaminaState` /
   `setGatheringStamina`).
 -->
@@ -22,8 +22,11 @@
   import { stepperLabels } from '../../components/stepperLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Select from '../../components/Select.svelte';
+  import GatheringResolutionModeSection from './gathering-settings/GatheringResolutionModeSection.svelte';
+  import { createGatheringModeRoute } from './gathering-settings/gatheringModeRoute.svelte.js';
 
-  let { services = null, systemId = '' } = $props();
+  let { services = null, systemId = '', store = null } = $props();
+  const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
 
   function text(key, fallback) {
     const value = localize(key);
@@ -32,10 +35,8 @@
 
   const UNITS = ['minutes', 'hours', 'days', 'weeks'];
 
-  // The two regeneration option lists, in the shared `<Select>`'s shape. Both are the
-  // `<option>` sets they replaced: same order, same values, same rendered text. The unit labels
-  // stay `Economy.Unit.*`'s singular capitalised forms, so the row still reads "Every [3] Minute";
-  // `DurationUnitPlural` exists and is deliberately NOT adopted here.
+  // The regeneration option lists. Unit labels stay `Economy.Unit.*`'s singular forms, so the row
+  // reads "Every [3] Minute"; `DurationUnitPlural` is not used here.
   const regenPolicyOptions = [
     {
       value: 'none',
@@ -71,8 +72,8 @@
     };
   }
 
-  // Retain the former system-level value in the read/write shape for compatibility.
-  // Resolution is authored per task now, so this view deliberately exposes no control for it.
+  // The economy's legacy mode, kept in its read/write shape and offered by no control; the mode
+  // cards write the gathering slice's own `resolutionMode`.
   const GATHERING_RESOLUTION_MODES = ['d100', 'progressive', 'routed'];
 
   // Reload economy + actor stamina whenever the selected system changes.
@@ -173,8 +174,7 @@
     void persistEconomy();
   }
 
-  // Max and starting stamina are expression templates (number or formula), rolled once per
-  // character at seed time.
+  // Max and starting stamina are expressions, rolled once per character at seed time.
   function updateStamina(patch) {
     economy.stamina = { ...economy.stamina, ...patch };
     void persistEconomy();
@@ -239,6 +239,19 @@
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
+  {#if mode.available}
+    <GatheringResolutionModeSection
+      systemName={mode.systemName}
+      savedMode={mode.saved}
+      stagedMode={mode.staged}
+      change={mode.change}
+      saving={mode.saving}
+      onStage={mode.stage}
+      onKeep={mode.keep}
+      onSave={mode.save}
+      data-gathering-mode-section=""
+    />
+  {/if}
   <InspectorCard class="manager-economy-card" data-economy-mode-card="">
     {#snippet title()}
       <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
@@ -281,11 +294,8 @@
     {/if}
 
     {#if economy.stamina.enabled}
-      <!-- Regen config and the actor-pool table are SIBLING full-width children of the card, not
-           two columns of one row. The actor table is a bulk-entry grid whose Current and Max cells
-           are steppers and needs 432px of row content, where the old sub-column afforded 366px.
-           Stacking gives the table the card's full width instead of buying it back by crushing the
-           actor name column below the point where a character is identifiable. -->
+      <!-- Regen config and the actor table are stacked full-width siblings: the table's stepper
+           cells need 432px, which a two-column row would take from the actor name. -->
       <div class="manager-economy-subsection" data-economy-regen-card>
         <h4 class="manager-economy-subtitle">
           <i class="fas fa-bolt" aria-hidden="true"></i><span
@@ -338,9 +348,7 @@
           class="manager-economy-regen-grid"
           class:is-single={economy.stamina.regen.policy !== 'overTime'}
         >
-          <!-- The shared `<Select>`'s own labelled form renders each caption and its select as
-               one column, so the captions ride `label=` and no wrapper is needed. The option
-               labels are carried verbatim. -->
+          <!-- `<Select>`'s labelled form stacks each caption over its select; no wrapper. -->
           <Select
             value={economy.stamina.regen.policy}
             options={regenPolicyOptions}
@@ -539,16 +547,8 @@
 </div>
 
 <style>
-  /* The width of the two regeneration controls. `.fabricate-select-trigger` declares no width
-     at all, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
-     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and
-     the unit
-     cell re-sized as the GM changed it.
-
-     Both are the primitive's own labelled form, whose `<Field>` emits `.fabricate-select-field`, so
-     the rule names `.fabricate-field` and reaches both. The `:global()` is anchored at
-     `.manager-economy-regen-grid`, which THIS component writes, so it keeps a scoping hash rather
-     than reaching every trigger in the document. */
+  /* `.fabricate-select-trigger` declares no width, so without this the two regeneration cells
+     differ and the unit cell resizes as it changes; anchored on this component's own grid. */
   .manager-economy-regen-grid :global(.fabricate-field .fabricate-select-trigger) {
     width: 100%;
   }

@@ -18,7 +18,10 @@ import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
 import { unmetRecipePrerequisites } from '../systems/iterative/attemptPrerequisites.js';
 import { actorSupplyRead } from '../systems/iterative/sessionSupply.js';
-import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange.js';
+import {
+  activeRunCountsBySystem,
+  activeSystemRunCount,
+} from '../systems/manager/resolutionModeChange.js';
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
 
@@ -163,6 +166,13 @@ function worldStoreServices() {
       activeIterativeRuns(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
     getActiveRunCountsBySystem: () =>
       activeRunCountsBySystem(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
+    getActiveGatheringRunCount: (systemId) =>
+      activeSystemRunCount(
+        game?.fabricate?.getGatheringRunManager?.() ?? null,
+        game?.actors,
+        systemId
+      ),
+    isGM: () => game?.user?.isGM === true,
     // GM Session Supply adjustments through the active GM; answers carry `requestId` and `retry`.
     adjustCraftingSessions: (request) =>
       game?.fabricate?.adjustCraftingSessions?.(request) ??

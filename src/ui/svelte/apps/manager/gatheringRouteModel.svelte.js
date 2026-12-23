@@ -596,13 +596,14 @@ function createResolution({ store }, library, tasks) {
     slice: library.selectedGatheringSystemConfig,
     world: store?.()?.gatheringWorld?.() ?? null,
   });
-  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
-  const gatheringResolutionMode = $derived(
+  const systemResolution = $derived(
     resolveGatheringResolution({
       ...context,
       legacyMode: context.slice.economy?.resolutionMode || 'd100',
-    }).mode
+    })
   );
+  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
+  const gatheringResolutionMode = $derived(systemResolution.mode);
   const gatheringTaskResolutionMode = $derived(
     resolveTaskResolution({ ...context, task: tasks.editing }).mode
   );
@@ -613,6 +614,10 @@ function createResolution({ store }, library, tasks) {
   return {
     get gatheringResolutionMode() {
       return gatheringResolutionMode;
+    },
+    /** Whether the system stores its own mode, which no task may override. */
+    get gatheringModeFromSystem() {
+      return systemResolution.source === 'system';
     },
     get gatheringTaskResolutionMode() {
       return gatheringTaskResolutionMode;

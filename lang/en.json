@@ -6927,7 +6927,8 @@
             "RunsTextOne": "finishes in the mode it started in.",
             "RunsTextMany": "finish in the mode they started in.",
             "SwitchedOffOne": "1 task switched off for {mode} can be switched on again: {names}.",
-            "SwitchedOffMany": "{count} tasks switched off for {mode} can be switched on again: {names}."
+            "SwitchedOffMany": "{count} tasks switched off for {mode} can be switched on again: {names}.",
+            "SaveFailed": "The mode change didn’t finish. Check the mode and the gathering check, then try again."
           }
         },
         "Gathering": {

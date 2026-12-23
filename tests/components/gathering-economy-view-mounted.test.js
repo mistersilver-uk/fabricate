@@ -25,6 +25,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { IMPLIED_MODULES } from '../helpers/impliedComponentModules.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -37,7 +38,10 @@ let mounted;
 let target;
 
 // This suite predates `createMountedComponentHarness` and still drives its own temp tree.
-const { writeCompiledSvelte, writeRawModule } = createSvelteCompiler(repoRoot, () => tempRoot);
+const { writeCompiledSvelte, writeRawModule, writeCompiledModule } = createSvelteCompiler(
+  repoRoot,
+  () => tempRoot
+);
 
 /**
  * A rolled economy actor row, spelling out only what a case actually varies.
@@ -147,6 +151,14 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     }
     // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
+    // The mode cards' closure, which the view's implied-module entry names.
+    for (const module of IMPLIED_MODULES.get(
+      'src/ui/svelte/apps/manager/GatheringEconomyView.svelte'
+    )) {
+      if (module.endsWith('.svelte.js')) writeCompiledModule(module);
+      else if (module.endsWith('.svelte')) writeCompiledSvelte(module);
+      else writeRawModule(module);
+    }
     writeCompiledSvelte('src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
     const mod = await import(
       pathToFileURL(join(tempRoot, 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte.js'))
