@@ -331,4 +331,49 @@ describe('LogList divided', () => {
       'the selected row keeps its edge in forced colours'
     );
   });
+
+  it('draws each published ink on its glyph, and the secondary ink for neutral or another', async () => {
+    const inks = ['success', 'danger', 'warning', 'info', 'accent', 'neutral', 'plum'];
+    const { root } = await mountDivided({
+      entries: inks.map((ink) => ({ key: ink, text: ink, icon: 'fa-circle', ink })),
+      rowActions: undefined,
+    });
+    const read = await inChromium(root, 900, () => {
+      const tokenInk = (token) => {
+        const probe = document.createElement('i');
+        probe.style.color = `var(${token})`;
+        document.querySelector('.fabricate').append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      };
+      return {
+        drawn: [...document.querySelectorAll('.fab-log-list-glyph')].map(
+          (glyph) => getComputedStyle(glyph).color
+        ),
+        expected: [
+          '--fab-success-text',
+          '--fab-danger-text',
+          '--fab-warning-text',
+          '--fab-info-text',
+          '--fab-accent-text',
+          '--fab-text-secondary',
+          '--fab-text-secondary',
+        ].map(tokenInk),
+      };
+    });
+    assert.deepEqual(read.drawn, read.expected);
+  });
+
+  it('leads with a 22px art tile in place of the glyph', async () => {
+    const { root } = await mountDivided({
+      entries: [{ ...ENTRIES[0], art: 'icons/svg/item-bag.svg' }],
+    });
+    const read = await inChromium(root, 900, () => {
+      const tile = document.querySelector('.fab-log-list-open > .fab-medallion');
+      const { width, height } = tile.getBoundingClientRect();
+      return { width, height, glyph: document.querySelector('.fab-log-list-glyph') === null };
+    });
+    assert.deepEqual(read, { width: 22, height: 22, glyph: true });
+  });
 });

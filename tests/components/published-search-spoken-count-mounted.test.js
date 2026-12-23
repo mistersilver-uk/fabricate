@@ -113,6 +113,14 @@ describe('the published SearchField countSpokenLabel', () => {
       assert.ok(read.shown, 'the short count is drawn');
       assert.deepEqual(read.spoken, [1, 1, 'absolute'], 'the spoken form takes no room');
       assert.equal(read.region, read.shownWidth, 'the region is as wide as the short count');
+      // Visually hidden: the page paints the same pixels with the spoken form and without it.
+      const withSpoken = await tab.screenshot();
+      await tab.evaluate(() => {
+        const spoken = document.querySelector('.fabricate-search-count-spoken');
+        spoken.style.visibility = 'hidden';
+      });
+      const without = await tab.screenshot();
+      assert.equal(withSpoken.equals(without), true, 'the spoken form paints nothing');
     } finally {
       await browser.close();
     }

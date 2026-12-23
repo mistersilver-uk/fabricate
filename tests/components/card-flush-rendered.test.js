@@ -46,7 +46,7 @@ const pager = (total) => ({
 });
 
 /** The seam's card holding `count` divided rows over an edge pager, as markup. */
-async function drawnCard(count, cardProps = {}) {
+async function drawnCard(count, cardProps = {}, pagerProps = {}) {
   const target = freshTarget();
   const card = ui().mount('InspectorCard', {
     target,
@@ -64,7 +64,10 @@ async function drawnCard(count, cardProps = {}) {
     target: card.slot('children'),
     props: { ariaLabel: 'Ended work', entries: entries(count), layout: 'divided' },
   });
-  const bar = ui().mount('Pagination', { target: card.slot('footer'), props: pager(count) });
+  const bar = ui().mount('Pagination', {
+    target: card.slot('footer'),
+    props: { ...pager(count), ...pagerProps },
+  });
   await settle();
   const markup = target.innerHTML;
   for (const handle of [bar, list, card]) handle.destroy();
@@ -90,6 +93,15 @@ describe('InspectorCard flush and fill, rendered', () => {
     const titled = await drawnCard(3, { title: 'History' });
     const plain = await drawnCard(3, { fill: false, flush: false });
     cells.push(`<div data-case="titled">${titled}</div>`, `<div data-case="plain">${plain}</div>`);
+    // `flush` takes the literal `true` alone; a footer with no edge pager keeps its own inset.
+    for (const [name, flush] of [
+      ['stringy', 'true'],
+      ['one', 1],
+    ]) {
+      cells.push(`<div data-case="${name}">${await drawnCard(3, { fill: false, flush })}</div>`);
+    }
+    const inset = await drawnCard(3, { fill: false }, { edge: false });
+    cells.push(`<div data-case="inset">${inset}</div>`);
     browser = await chromium.launch();
     tab = await browser.newPage({ viewport: { width: 900, height: 1400 } });
     await tab.setContent(
@@ -135,6 +147,7 @@ describe('InspectorCard flush and fill, rendered', () => {
           Math.abs(box(bar).left - edge.left) < 0.5 && Math.abs(box(bar).right - edge.right) < 0.5,
         barAtFoot: Math.abs(box(bar).bottom - edge.bottom) < 0.5,
         barRule: getComputedStyle(bar).borderTopWidth,
+        barInset: [getComputedStyle(bar).paddingLeft, getComputedStyle(bar).paddingRight],
         footerRule: footerStyle.borderTopWidth,
         footerPadding: footerStyle.padding,
         bodyScrolls: body.scrollHeight > body.clientHeight + 1,
@@ -157,6 +170,7 @@ describe('InspectorCard flush and fill, rendered', () => {
       assert.equal(at.barRule, '1px', 'the pager draws the one rule');
       assert.equal(at.footerRule, '0px', 'the footer draws no second rule');
       assert.equal(at.footerPadding, '0px', 'and no inset of its own');
+      assert.deepEqual(at.barInset, ['12px', '12px'], 'the pager insets its own content 12px');
       assert.ok(at.bodyMeetsBar, 'the rows’ box meets the pager');
       assert.equal(at.bodyScrolls, scrolls, `the rows ${scrolls ? '' : 'do not '}scroll`);
       if (!scrolls) assert.ok(at.lastRowInside, 'a short page ends above the pager');
@@ -186,5 +200,25 @@ describe('InspectorCard flush and fill, rendered', () => {
     ]);
     assert.equal(head, '16px 16px 8px');
     assert.equal(padding, '16px');
+  });
+
+  it('draws the padded card for any flush but the literal true', async () => {
+    const paddings = await tab.evaluate(() =>
+      ['stringy', 'one'].map(
+        (key) =>
+          getComputedStyle(document.querySelector(`[data-case="${key}"] .fabricate-card`)).padding
+      )
+    );
+    assert.deepEqual(paddings, ['16px', '16px']);
+  });
+
+  it('insets a flush card’s footer that holds no edge pager, under its rule', async () => {
+    const footer = await tab.evaluate(() => {
+      const style = getComputedStyle(
+        document.querySelector('[data-case="inset"] .fab-card-footer')
+      );
+      return [style.padding, style.borderTopWidth];
+    });
+    assert.deepEqual(footer, ['12px 16px 16px', '1px']);
   });
 });
