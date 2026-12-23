@@ -74,6 +74,20 @@ describe('the published TintSwatches button form', () => {
     });
   }
 
+  it('says no colours match when a search finds none', async () => {
+    const { handle, trigger } = await mountButton();
+    trigger().click();
+    await settle();
+    const query = document.querySelector('.fabricate-color-picker-popover input');
+    query.value = 'zzzz-no-such-colour';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    const panel = document.querySelector('.fabricate-color-picker-popover');
+    assert.equal(options().length, 0);
+    assert.ok(panel.textContent.includes('No colours match.'));
+    handle.destroy();
+  });
+
   it('opens the swatches on a press, with no manager window above, and one choice reaches onChange', async () => {
     const { handle, calls, trigger } = await mountButton();
     trigger().click();
