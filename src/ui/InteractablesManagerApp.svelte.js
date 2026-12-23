@@ -9,8 +9,10 @@ import {
   readInteractableBehaviorSystem,
 } from '../canvas/regions/interactableRegionFlags.js';
 import {
+  deletionPromptSuffix,
+  executeInteractableRemoval,
+  findMadeMarker,
   planInteractableDeletion,
-  executeInteractableDeletion,
 } from '../canvas/regions/interactableDeletion.js';
 import {
   resolveLinkedVisual,
@@ -246,29 +248,23 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         // Provenance-aware deletion: only a region Fabricate created is
         // deleted wholesale. A PROMOTED region (or one carrying foreign behaviours)
         // keeps its geometry + foreign behaviours — we remove only Fabricate's
-        // behaviour. The confirm copy states which will happen.
+        // behaviour. The marker Fabricate made goes with it, read before the delete.
+        // The confirm copy states which will happen.
         const plan = planInteractableDeletion(region, {
           targetBehaviorId: behavior?.id ?? behavior?._id ?? null
         });
-        const deletesRegion = plan.scope === 'region';
-        const promptKey = deletesRegion
-          ? 'FABRICATE.Canvas.Manage.DeletePromptRegion'
-          : 'FABRICATE.Canvas.Manage.DeletePromptBehaviour';
-        const promptFallback = deletesRegion
-          ? 'Delete this interactable? Fabricate created this region, so the whole region is deleted. This cannot be undone. (The linked marker, if any, is left on the scene.)'
-          : 'Remove this interactable? Your region and any other behaviours on it are kept — only the Fabricate interactable is removed. (The linked marker, if any, is left on the scene.)';
+        const madeMarker = findMadeMarker(behavior, { scene: region.parent ?? null });
+        const promptKey = `FABRICATE.Canvas.Manage.${deletionPromptSuffix(plan, madeMarker)}`;
         const confirmed = await confirmDialog({
           window: { title: this._t('FABRICATE.Canvas.Manage.DeleteTitle', 'Delete interactable') },
-          content: `<p>${this._t(promptKey, promptFallback)}</p>`,
+          content: `<p>${this._t(promptKey, promptKey)}</p>`,
           yes: { label: this._t('FABRICATE.Canvas.Manage.DeleteConfirm', 'Delete') },
           no: { label: this._t('FABRICATE.Canvas.Manage.DeleteCancel', 'Cancel') }
         });
         if (confirmed !== true) return false;
-        try {
-          await executeInteractableDeletion(region, plan);
-        } catch (_error) {
-          // Tolerate; refresh regardless.
-        }
+        // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
+        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, { madeMarker });
+        if (madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
         return true;
       },

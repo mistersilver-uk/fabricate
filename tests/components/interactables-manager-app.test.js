@@ -139,15 +139,15 @@ describe('InteractablesManagerApp singleton window', () => {
       'delete decides scope via the pure ownership plan'
     );
     assert.ok(
-      appSource.includes('executeInteractableDeletion(region, plan)'),
-      'delete applies the plan (region vs behaviour-only)'
+      appSource.includes('executeInteractableRemoval(region, plan, { madeMarker })'),
+      'delete applies the plan (region vs behaviour-only), then the made marker'
     );
     assert.ok(
       !appSource.includes('region.delete?.()'),
       'never wholesale-deletes the region directly (would destroy a promoted user region)'
     );
     assert.ok(
-      appSource.includes('DeletePromptRegion') && appSource.includes('DeletePromptBehaviour'),
+      appSource.includes('deletionPromptSuffix(plan, madeMarker)'),
       'confirm copy tells the GM whether the region or only the behaviour is removed'
     );
   });
