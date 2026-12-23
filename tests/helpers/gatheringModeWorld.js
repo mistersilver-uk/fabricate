@@ -31,6 +31,7 @@ function worldFor(worldCase, systemId, { timed }) {
       ...worldCase.check,
     },
     components: COMPONENTS,
+    ...worldCase.system,
   };
   const environment = {
     id: 'env-world',
@@ -42,6 +43,7 @@ function worldFor(worldCase, systemId, { timed }) {
     tasks: [],
     events: [],
     conditions: {},
+    ...worldCase.environment,
   };
   return { config, system, environment };
 }
@@ -74,6 +76,23 @@ function plain(value) {
   );
 }
 
+/** The fields a case opts into: the refusal codes, the events its record kept, and the reveal
+ * keys it wrote. */
+function observed(worldCase, { record, actor, response }) {
+  const fields = {};
+  const wants = new Set(worldCase.observe);
+  if (wants.has('refusal')) {
+    fields.refusal = (response?.blockedReasons ?? []).map((reason) => reason.code);
+  }
+  if (wants.has('events')) {
+    fields.events = (record?.checkResult?.events ?? []).map((event) => event.id);
+  }
+  if (wants.has('reveals')) {
+    fields.reveals = Object.keys(actor.getFlag('fabricate', 'gatheringState')?.reveals ?? {});
+  }
+  return fields;
+}
+
 /** The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. */
 export async function runWorldAttempt(worldCase, attempt, index) {
   const systemId = `system-${index}`;
@@ -86,6 +105,7 @@ export async function runWorldAttempt(worldCase, attempt, index) {
     actor: seededActor(systemId),
     rolls: attempt.rolls ?? [1],
     rollTotal: attempt.rollTotal ?? 18,
+    toolBreakage: worldCase.toolBreakage ?? null,
     worldTime: START_WORLD_TIME,
     matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
     richStateOptions: {
@@ -117,5 +137,6 @@ export async function runWorldAttempt(worldCase, attempt, index) {
       resolution: payload.run?.resolutionSnapshot ?? null,
       task: payload.task,
     })),
+    ...observed(worldCase, { record, actor: result.actor, response: result.response }),
   });
 }
