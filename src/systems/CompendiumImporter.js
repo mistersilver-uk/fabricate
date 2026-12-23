@@ -4,6 +4,7 @@
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
  */
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
+import { updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { assertGatheringConfigDropReferences } from './GatheringDropReferenceValidator.js';
 import { normalizeTravelConfig } from './gatheringRealms.js';
 import { resolveImportReferences, REFERENCE_KINDS } from './importReferenceResolver.js';
@@ -734,8 +735,9 @@ export class CompendiumImporter {
     const slice = config.system && typeof config.system === 'object' ? config.system : {};
     const shared = config.shared && typeof config.shared === 'object' ? config.shared : {};
 
-    const global = this._getSetting(GATHERING_CONFIG_KEY) || {};
-    const next = {
+    const read = () => this._getSetting(GATHERING_CONFIG_KEY) || {};
+    const write = (next) => this._setSetting(GATHERING_CONFIG_KEY, next);
+    await updateGatheringConfig({ read, write }, (global) => ({
       ...global,
       // replace-by-system-id
       systems: { ...global.systems, [systemId]: slice },
@@ -743,9 +745,7 @@ export class CompendiumImporter {
       vocabularies: { ...shared.vocabularies, ...global.vocabularies },
       // Preserve the world's current-condition state; only seed when absent.
       conditions: global.conditions || shared.conditions || {},
-    };
-
-    await this._setSetting(GATHERING_CONFIG_KEY, next);
+    }));
   }
 
   /** Fold the component source-item resolution into the unified reference report. */

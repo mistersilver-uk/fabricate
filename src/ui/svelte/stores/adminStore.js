@@ -113,6 +113,7 @@ import {
   normalizeGatheringConditionOptions as _normalizeGatheringConditionOptions,
   seedGatheringConditionOptions as _seedGatheringConditionOptions,
 } from './adminGatheringConditionOptions.js';
+import { createGatheringConfigEdit, unwritten } from './adminGatheringConfigEdit.js';
 import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,
@@ -1960,6 +1961,11 @@ export function createAdminStore(services) {
     viewState.update((state) => ({ ...state, gatheringConfig: _clonePlain(normalized) }));
     return normalized;
   }
+  const { edit: _editGatheringConfig, apply: _applyGatheringEdit } = createGatheringConfigEdit({
+    read: _currentGatheringConfig,
+    write: _saveGatheringConfig,
+    refresh,
+  });
 
   function _gatheringSystemConfig(config, systemId) {
     const id = String(systemId || get(selectedSystemId) || '');
@@ -4337,8 +4343,11 @@ export function createAdminStore(services) {
   }
 
   async function updateGatheringConditions(updates = {}) {
-    const config = _currentGatheringConfig();
-    const systemConfig = _gatheringSystemConfig(config, updates.systemId || get(selectedSystemId));
+    const systemId = updates.systemId || get(selectedSystemId);
+    return _applyGatheringEdit(_updateConditions, updates, systemId);
+  }
+  function _updateConditions(config, updates, systemId) {
+    const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const nextConditions = systemConfig.conditions;
     if (updates.weather !== undefined) {
@@ -4352,14 +4361,14 @@ export function createAdminStore(services) {
         nextConditions.timeOfDay.current = timeOfDay;
     }
     config.conditions = conditionSettingsToCurrent(nextConditions);
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
   async function updateGatheringVocabulary(kind, values) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULT_GATHERING_VOCABULARIES, kind)) return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateVocabulary, kind, values);
+  }
+  function _updateVocabulary(config, kind, values) {
     const nextValues = _normalizeGatheringTagList(values);
     config.vocabularies[kind] =
       nextValues.length > 0 ? nextValues : [...DEFAULT_GATHERING_VOCABULARIES[kind]];
@@ -4374,19 +4383,17 @@ export function createAdminStore(services) {
       config.conditions.timeOfDay =
         config.vocabularies.timeOfDay[0] || DEFAULT_GATHERING_CONDITIONS.timeOfDay;
     }
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
   async function toggleGatheringConditionEnabled(kind, enabled, systemId = get(selectedSystemId)) {
     if (!GATHERING_CONDITION_DIMENSIONS.has(kind)) return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_toggleConditionEnabled, kind, enabled, systemId);
+  }
+  function _toggleConditionEnabled(config, kind, enabled, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     systemConfig.conditions[kind].enabled = enabled === true;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4394,7 +4401,9 @@ export function createAdminStore(services) {
     if (!GATHERING_CONDITION_DIMENSIONS.has(kind)) return false;
     const option = _normalizeGatheringConditionOption(kind, value);
     if (!option) return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addConditionValue, kind, option, systemId);
+  }
+  function _addConditionValue(config, kind, option, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const setting = systemConfig.conditions[kind];
@@ -4402,8 +4411,6 @@ export function createAdminStore(services) {
       setting.values = [...setting.values, option];
     if (!setting.current) setting.current = option.id;
     config.conditions = conditionSettingsToCurrent(systemConfig.conditions);
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4416,7 +4423,9 @@ export function createAdminStore(services) {
     if (!GATHERING_CONDITION_DIMENSIONS.has(kind)) return false;
     const id = _normalizeGatheringConditionId(valueId);
     if (!id || !updates || typeof updates !== 'object') return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateConditionValue, kind, id, updates, systemId);
+  }
+  function _updateConditionValue(config, kind, id, updates, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const setting = systemConfig.conditions[kind];
@@ -4427,8 +4436,6 @@ export function createAdminStore(services) {
       return _applyGatheringConditionUpdate(kind, option, updates);
     });
     if (!changed) return false;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4436,7 +4443,9 @@ export function createAdminStore(services) {
     if (!GATHERING_CONDITION_DIMENSIONS.has(kind)) return false;
     const tag = _normalizeGatheringConditionId(value);
     if (!tag) return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_deleteConditionValue, kind, tag, systemId);
+  }
+  function _deleteConditionValue(config, kind, tag, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const setting = systemConfig.conditions[kind];
@@ -4447,7 +4456,7 @@ export function createAdminStore(services) {
     )
       return false;
     const nextValues = setting.values.filter((existing) => existing.id !== tag);
-    if (nextValues.length === setting.values.length) return true;
+    if (nextValues.length === setting.values.length) return unwritten(true);
     setting.values = nextValues;
     if (setting.values.every((option) => !(option.id === setting.current))) {
       setting.current = setting.values[0]?.id || DEFAULT_GATHERING_CONDITIONS[kind];
@@ -4465,8 +4474,6 @@ export function createAdminStore(services) {
       ),
     }));
     config.conditions = conditionSettingsToCurrent(systemConfig.conditions);
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4474,7 +4481,9 @@ export function createAdminStore(services) {
     if (!GATHERING_VOCABULARY_DIMENSIONS.has(kind)) return false;
     const option = _normalizeGatheringVocabularyOption(kind, value);
     if (!option) return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addVocabularyValue, kind, option, systemId);
+  }
+  function _addVocabularyValue(config, kind, option, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const vocabulary = systemConfig.vocabularies[kind] || { values: [] };
@@ -4482,8 +4491,6 @@ export function createAdminStore(services) {
       vocabulary.values = [...vocabulary.values, option];
     }
     systemConfig.vocabularies[kind] = vocabulary;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4496,7 +4503,9 @@ export function createAdminStore(services) {
     if (!GATHERING_VOCABULARY_DIMENSIONS.has(kind)) return false;
     const id = _normalizeGatheringVocabularyId(valueId);
     if (!id || !updates || typeof updates !== 'object') return false;
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateVocabularyValue, kind, id, updates, systemId);
+  }
+  function _updateVocabularyValue(config, kind, id, updates, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const vocabulary = systemConfig.vocabularies[kind] || { values: [] };
@@ -4526,8 +4535,6 @@ export function createAdminStore(services) {
     });
     if (!changed) return false;
     systemConfig.vocabularies[kind] = vocabulary;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -4557,12 +4564,17 @@ export function createAdminStore(services) {
     if (!GATHERING_VOCABULARY_DIMENSIONS.has(kind)) return false;
     const id = _normalizeGatheringVocabularyId(valueId);
     if (!id) return false;
-    const config = _currentGatheringConfig();
+    return _editGatheringConfig(
+      (config) => _deleteVocabularyValue(config, kind, id, systemId),
+      () => _pruneGatheringVocabularyFromEnvironments(systemId, kind, id)
+    );
+  }
+  function _deleteVocabularyValue(config, kind, id, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return false;
     const vocabulary = systemConfig.vocabularies[kind] || { values: [] };
     const nextValues = vocabulary.values.filter((option) => option.id !== id);
-    if (nextValues.length === vocabulary.values.length) return true;
+    if (nextValues.length === vocabulary.values.length) return unwritten(true);
     systemConfig.vocabularies[kind] = { values: nextValues };
     if (kind === 'biomes') {
       systemConfig.tasks = systemConfig.tasks.map((task) => ({
@@ -4578,27 +4590,26 @@ export function createAdminStore(services) {
         ),
       }));
     }
-    await _pruneGatheringVocabularyFromEnvironments(systemId, kind, id);
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
   async function updateGatheringRules(systemId = get(selectedSystemId), updates = {}) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateRules, systemId, updates);
+  }
+  function _updateRules(config, systemId, updates) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !updates || typeof updates !== 'object') return false;
     systemConfig.rules = _normalizeGatheringRules({
       ...systemConfig.rules,
       ...updates,
     });
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
   async function addGatheringLibraryTask(systemId = get(selectedSystemId)) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addLibraryTask, systemId);
+  }
+  function _addLibraryTask(config, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return null;
     const task = _normalizeGatheringTask(
@@ -4612,8 +4623,6 @@ export function createAdminStore(services) {
       _randomID
     );
     systemConfig.tasks = [...systemConfig.tasks, task];
-    await _saveGatheringConfig(config);
-    await refresh();
     return task;
   }
 
@@ -4725,7 +4734,13 @@ export function createAdminStore(services) {
     taskId,
     updates = {}
   ) {
-    const config = _currentGatheringConfig();
+    const notice = { systemId, kind: 'task' };
+    return _editGatheringConfig(
+      (config) => _updateLibraryTask(config, systemId, taskId, updates, notice),
+      () => _notifyGatheringLibraryRecordDisabled(notice)
+    );
+  }
+  function _updateLibraryTask(config, systemId, taskId, updates, notice) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !taskId) return false;
     const existing = systemConfig.tasks.find((task) => task.id === taskId);
@@ -4755,30 +4770,27 @@ export function createAdminStore(services) {
       }
     }
     systemConfig.tasks = systemConfig.tasks.map((task) => (task.id === taskId ? nextTask : task));
-    await _saveGatheringConfig(config);
-    _notifyGatheringLibraryRecordDisabled({
-      systemId,
-      oldRecord: existing,
-      nextRecord: systemConfig.tasks.find((task) => task.id === taskId),
-      kind: 'task',
-    });
-    await refresh();
+    Object.assign(notice, { oldRecord: existing, nextRecord: nextTask });
     return true;
   }
 
   async function deleteGatheringLibraryTask(systemId = get(selectedSystemId), taskId) {
-    const config = _currentGatheringConfig();
+    if (!(await _confirmStoredRecordDelete(systemId, taskId, 'task'))) return false;
+    return _applyGatheringEdit(_deleteLibraryRecord, systemId, taskId, 'task');
+  }
+
+  /** Asks outside the write turn about the record as stored now; false when nothing may go. */
+  async function _confirmStoredRecordDelete(systemId, id, kind) {
+    const systemConfig = _gatheringSystemConfig(_currentGatheringConfig(), systemId);
+    if (!systemConfig || !id) return false;
+    const record = systemConfig[`${kind}s`].find((entry) => entry.id === id);
+    return !record || _confirmGatheringLibraryRecordDelete({ systemId, record, kind });
+  }
+  /** Drops the record from the turn's read, so an edit made while the GM was asked stays. */
+  function _deleteLibraryRecord(config, systemId, id, kind) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
-    if (!systemConfig || !taskId) return false;
-    const task = systemConfig.tasks.find((task) => task.id === taskId);
-    if (
-      task &&
-      !(await _confirmGatheringLibraryRecordDelete({ systemId, record: task, kind: 'task' }))
-    )
-      return false;
-    systemConfig.tasks = systemConfig.tasks.filter((task) => task.id !== taskId);
-    await _saveGatheringConfig(config);
-    await refresh();
+    if (!systemConfig) return false;
+    systemConfig[`${kind}s`] = systemConfig[`${kind}s`].filter((entry) => entry.id !== id);
     return true;
   }
 
@@ -4833,7 +4845,9 @@ export function createAdminStore(services) {
   }
 
   async function duplicateGatheringLibraryTask(systemId = get(selectedSystemId), taskId) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_duplicateLibraryTask, systemId, taskId);
+  }
+  function _duplicateLibraryTask(config, systemId, taskId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !taskId) return null;
     const task = systemConfig.tasks.find((task) => task.id === taskId);
@@ -4853,13 +4867,13 @@ export function createAdminStore(services) {
       _randomID
     );
     systemConfig.tasks = [...systemConfig.tasks, duplicate];
-    await _saveGatheringConfig(config);
-    await refresh();
     return duplicate;
   }
 
   async function addGatheringLibraryEvent(systemId = get(selectedSystemId)) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addLibraryEvent, systemId);
+  }
+  function _addLibraryEvent(config, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig) return null;
     const event = _normalizeGatheringEvent(
@@ -4874,8 +4888,6 @@ export function createAdminStore(services) {
       _randomID
     );
     systemConfig.events = [...systemConfig.events, event];
-    await _saveGatheringConfig(config);
-    await refresh();
     return event;
   }
 
@@ -4884,42 +4896,32 @@ export function createAdminStore(services) {
     eventId,
     updates = {}
   ) {
-    const config = _currentGatheringConfig();
+    const notice = { systemId, kind: 'event' };
+    return _editGatheringConfig(
+      (config) => _updateLibraryEvent(config, systemId, eventId, updates, notice),
+      () => _notifyGatheringLibraryRecordDisabled(notice)
+    );
+  }
+  function _updateLibraryEvent(config, systemId, eventId, updates, notice) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !eventId) return false;
-    const existing = systemConfig.events.find((event) => event.id === eventId);
+    notice.oldRecord = systemConfig.events.find((event) => event.id === eventId);
     systemConfig.events = systemConfig.events.map((event) =>
       event.id === eventId ? _normalizeGatheringEvent({ ...event, ...updates }, _randomID) : event
     );
-    await _saveGatheringConfig(config);
-    _notifyGatheringLibraryRecordDisabled({
-      systemId,
-      oldRecord: existing,
-      nextRecord: systemConfig.events.find((event) => event.id === eventId),
-      kind: 'event',
-    });
-    await refresh();
+    notice.nextRecord = systemConfig.events.find((event) => event.id === eventId);
     return true;
   }
 
   async function deleteGatheringLibraryEvent(systemId = get(selectedSystemId), eventId) {
-    const config = _currentGatheringConfig();
-    const systemConfig = _gatheringSystemConfig(config, systemId);
-    if (!systemConfig || !eventId) return false;
-    const event = systemConfig.events.find((event) => event.id === eventId);
-    if (
-      event &&
-      !(await _confirmGatheringLibraryRecordDelete({ systemId, record: event, kind: 'event' }))
-    )
-      return false;
-    systemConfig.events = systemConfig.events.filter((event) => event.id !== eventId);
-    await _saveGatheringConfig(config);
-    await refresh();
-    return true;
+    if (!(await _confirmStoredRecordDelete(systemId, eventId, 'event'))) return false;
+    return _applyGatheringEdit(_deleteLibraryRecord, systemId, eventId, 'event');
   }
 
   async function duplicateGatheringLibraryEvent(systemId = get(selectedSystemId), eventId) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_duplicateLibraryEvent, systemId, eventId);
+  }
+  function _duplicateLibraryEvent(config, systemId, eventId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !eventId) return null;
     const event = systemConfig.events.find((event) => event.id === eventId);
@@ -4935,8 +4937,6 @@ export function createAdminStore(services) {
       _randomID
     );
     systemConfig.events = [...systemConfig.events, duplicate];
-    await _saveGatheringConfig(config);
-    await refresh();
     return duplicate;
   }
 
@@ -5090,7 +5090,9 @@ export function createAdminStore(services) {
     rowId,
     partial = {}
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addDropRowModifier, systemId, taskId, rowId, partial);
+  }
+  function _addDropRowModifier(config, systemId, taskId, rowId, partial) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !taskId || !rowId) return null;
     const modifierId = String(partial?.modifierId || _firstCharacterModifierId() || '').trim();
@@ -5117,8 +5119,6 @@ export function createAdminStore(services) {
       return row;
     });
     if (!changed) return null;
-    await _saveGatheringConfig(config);
-    await refresh();
     return created;
   }
 
@@ -5133,7 +5133,9 @@ export function createAdminStore(services) {
     refId,
     patch = {}
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateDropRowModifier, systemId, taskId, rowId, refId, patch);
+  }
+  function _updateDropRowModifier(config, systemId, taskId, rowId, refId, patch) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !taskId || !rowId || !refId) return false;
     const changed = _updateDropRowOnTask(systemConfig, taskId, rowId, (row) => {
@@ -5147,8 +5149,6 @@ export function createAdminStore(services) {
       return row;
     });
     if (!changed) return false;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -5159,7 +5159,9 @@ export function createAdminStore(services) {
     rowId,
     refId
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_deleteDropRowModifier, systemId, taskId, rowId, refId);
+  }
+  function _deleteDropRowModifier(config, systemId, taskId, rowId, refId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !taskId || !rowId || !refId) return false;
     const changed = _updateDropRowOnTask(systemConfig, taskId, rowId, (row) => {
@@ -5170,8 +5172,6 @@ export function createAdminStore(services) {
       return row;
     });
     if (!changed) return false;
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -5184,7 +5184,9 @@ export function createAdminStore(services) {
     eventId,
     partial = {}
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_addEventModifier, systemId, eventId, partial);
+  }
+  function _addEventModifier(config, systemId, eventId, partial) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !eventId) return null;
     const modifierId = String(partial?.modifierId || _firstCharacterModifierId() || '').trim();
@@ -5214,8 +5216,6 @@ export function createAdminStore(services) {
     systemConfig.events = systemConfig.events.map((existing, index) =>
       index === eventIndex ? nextEvent : existing
     );
-    await _saveGatheringConfig(config);
-    await refresh();
     return ref;
   }
 
@@ -5226,7 +5226,9 @@ export function createAdminStore(services) {
     refId,
     patch = {}
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_updateEventModifier, systemId, eventId, refId, patch);
+  }
+  function _updateEventModifier(config, systemId, eventId, refId, patch) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !eventId || !refId) return false;
     const eventIndex = systemConfig.events.findIndex((event) => event.id === eventId);
@@ -5246,8 +5248,6 @@ export function createAdminStore(services) {
     systemConfig.events = systemConfig.events.map((existing, hIndex) =>
       hIndex === eventIndex ? nextEvent : existing
     );
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
@@ -5257,7 +5257,9 @@ export function createAdminStore(services) {
     eventId,
     refId
   ) {
-    const config = _currentGatheringConfig();
+    return _applyGatheringEdit(_deleteEventModifier, systemId, eventId, refId);
+  }
+  function _deleteEventModifier(config, systemId, eventId, refId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);
     if (!systemConfig || !eventId || !refId) return false;
     const eventIndex = systemConfig.events.findIndex((event) => event.id === eventId);
@@ -5273,8 +5275,6 @@ export function createAdminStore(services) {
     systemConfig.events = systemConfig.events.map((existing, hIndex) =>
       hIndex === eventIndex ? nextEvent : existing
     );
-    await _saveGatheringConfig(config);
-    await refresh();
     return true;
   }
 
