@@ -132,6 +132,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       label: Object.freeze({ kind: 'data', required: true }),
       facts: Object.freeze({ kind: 'data', required: true }),
       badge: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

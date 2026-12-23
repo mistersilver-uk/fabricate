@@ -193,6 +193,21 @@ describe("InfoStrip's per-item props", () => {
   });
 });
 
+describe("InfoStrip's frame", () => {
+  it('reaches a companion, and can be put back', async () => {
+    const props = { label: 'Purse', facts: [{ value: '85 gp' }] };
+    const { target, handle } = mountLeaf('InfoStrip', { ...props, frame: 'none' });
+    const strip = () => target.querySelector('.fabricate-info-strip');
+    assert.equal(strip().getAttribute('aria-label'), props.label);
+    assert.ok(strip().querySelector('.fab-kicker') === null);
+    handle.update({ ...props, frame: 'box' });
+    await settle();
+    assert.equal(strip().hasAttribute('aria-label'), false);
+    assert.equal(strip().querySelector('.fab-kicker').textContent, props.label);
+    assert.deepEqual(reports, []);
+  });
+});
+
 describe('a key a leaf does not publish', () => {
   const UNPUBLISHED = [
     ['Avatar', 'class', 'is not a prop of Avatar'],

@@ -51,6 +51,50 @@ describe('InfoStrip', () => {
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
+  it('draws no kicker without its frame, and is still named by its label', async () => {
+    const label = 'Purse';
+    const root = await harness.mount({
+      label,
+      facts: FACTS,
+      frame: 'none',
+      ariaLabelledBy: 'elsewhere',
+    });
+    const strip = stripIn(root);
+    assert.equal(strip.classList.contains('is-frameless'), true);
+    assert.equal(strip.getAttribute('aria-label'), 'Purse');
+    assert.equal(strip.hasAttribute('aria-labelledby'), false);
+    assert.ok(strip.querySelector('.fab-kicker') === null);
+    assert.equal(strip.querySelectorAll('.fabricate-info-strip-fact').length, FACTS.length);
+  });
+
+  it('keeps its badge and note without its frame, with no kicker beside them', async () => {
+    const root = await harness.mount({
+      label: 'Purse',
+      facts: FACTS,
+      frame: 'none',
+      badge: { label: 'Low', tone: 'warning' },
+      note: 'Shared by the party.',
+      ariaLabel: 'Ignored',
+    });
+    const strip = stripIn(root);
+    assert.equal(strip.querySelectorAll('.manager-chip').length, 1);
+    assert.equal(strip.querySelectorAll('.fabricate-info-strip-note').length, 1);
+    assert.equal(strip.querySelectorAll('.fab-kicker').length, 0);
+    assert.notEqual(strip.getAttribute('aria-label'), 'Ignored');
+  });
+
+  it('is named by the caller without its frame when it has no label', async () => {
+    const root = await harness.mount({ facts: FACTS, frame: 'none', ariaLabelledBy: 'elsewhere' });
+    assert.equal(stripIn(root).getAttribute('aria-labelledby'), 'elsewhere');
+    assert.equal(stripIn(root).hasAttribute('aria-label'), false);
+  });
+
+  it('draws its frame for a value it does not know', async () => {
+    const root = await harness.mount({ label: 'Purse', facts: FACTS, frame: 'flush' });
+    assert.equal(stripIn(root).classList.contains('is-frameless'), false);
+    assert.equal(stripIn(root).querySelectorAll('.fab-kicker').length, 1);
+  });
+
   it('is a group named by its kicker, whatever other name it is handed', async () => {
     const root = await harness.mount({
       label: 'Crafting check',

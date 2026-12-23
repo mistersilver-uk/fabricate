@@ -8,6 +8,7 @@
   | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), and attributes (hooks, `title`) spread on the fact. |
   | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
+  | `frame` | `'box'` \| `'none'` | `'box'` | `none` drops the border, ground, corner and padding, and draws no kicker: `label` still names the group. For a strip inside a bar the caller already frames. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
 
   A detailed strip (any fact has a `detail`) draws each fact that has none as a lead line of mono text over the rest, its `label` read but not drawn, and each fact that has one as a column: the `label` as a 9px `Kicker`, the `value` in body type, then the `detail`. A column's glyph is not drawn.
@@ -26,6 +27,7 @@
     facts = [],
     badge = null,
     note = '',
+    frame = 'box',
     ariaLabelledBy = '',
     ariaLabel = '',
     class: extraClass = '',
@@ -34,20 +36,22 @@
 
   const uid = $props.id();
   const kickerId = `${uid}-kicker`;
-  const labelledBy = $derived(label ? kickerId : ariaLabelledBy);
+  const frameless = $derived(frame === 'none');
+  const kicker = $derived(frameless ? '' : label);
+  const labelledBy = $derived(kicker ? kickerId : label ? '' : ariaLabelledBy);
   const detailed = $derived(facts.some((fact) => fact.detail));
 </script>
 
 <div
-  class={['fabricate-info-strip', extraClass]}
+  class={['fabricate-info-strip', frameless && 'is-frameless', extraClass]}
   role="group"
   aria-labelledby={labelledBy || undefined}
-  aria-label={labelledBy ? undefined : ariaLabel || undefined}
+  aria-label={labelledBy ? undefined : label || ariaLabel || undefined}
   {...rest}
 >
-  {#if label || badge}
+  {#if kicker || badge}
     <div class="fabricate-info-strip-head">
-      {#if label}<span id={kickerId}><Kicker as="span">{label}</Kicker></span>{/if}
+      {#if kicker}<span id={kickerId}><Kicker as="span">{kicker}</Kicker></span>{/if}
       {#if badge}<Chip tone={badge.tone} tint={badge.tint}>{badge.label}</Chip>{/if}
     </div>
   {/if}
@@ -95,6 +99,13 @@
     border: 1px solid var(--fab-border);
     border-radius: 9px;
     background: var(--fab-bg-1);
+  }
+
+  .fabricate-info-strip.is-frameless {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
 
   .fabricate-info-strip-head {
