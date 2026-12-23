@@ -119,8 +119,10 @@ test('buildLinkedTileData shapes the tile create payload with the reverse linked
   assert.deepEqual(data.flags.fabricate, {
     isInteractableVisual: true,
     linkedRegionUuid: 'Scene.s1.Region.r1',
-    linkedBehaviorId: 'beh-1'
+    linkedBehaviorId: 'beh-1',
+    madeMarker: true
   });
+  assert.equal(data.hidden, false);
 });
 
 test('createLinkedTile creates the linked Tile via the scene + region/behaviour refs', async () => {
@@ -162,8 +164,10 @@ test('buildLinkedDrawingData shapes a labelled rectangle with the reverse linked
   assert.deepEqual(data.flags.fabricate, {
     isInteractableVisual: true,
     linkedRegionUuid: 'Scene.s1.Region.r1',
-    linkedBehaviorId: 'beh-1'
+    linkedBehaviorId: 'beh-1',
+    madeMarker: true
   });
+  assert.equal(data.hidden, false);
 });
 
 test('createLinkedDrawing creates a DrawingDocument carrying the reverse flag, defaulting the label to the interactable name', async () => {
@@ -314,7 +318,8 @@ test('relinkVisual derives documentName Token from a selected Token, writes the 
   assert.deepEqual(setNew.update.flags.fabricate, {
     isInteractableVisual: true,
     linkedRegionUuid: 'Scene.s1.Region.r1',
-    linkedBehaviorId: 'beh-1'
+    linkedBehaviorId: 'beh-1',
+    madeMarker: null
   });
 });
 
@@ -357,7 +362,8 @@ test('relinkVisual writes the reverse flag onto the new tile and clears it off t
   assert.deepEqual(setNew.update.flags.fabricate, {
     isInteractableVisual: true,
     linkedRegionUuid: 'Scene.s1.Region.r1',
-    linkedBehaviorId: 'beh-1'
+    linkedBehaviorId: 'beh-1',
+    madeMarker: null
   });
 });
 

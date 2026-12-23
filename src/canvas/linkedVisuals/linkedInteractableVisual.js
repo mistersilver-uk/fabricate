@@ -5,10 +5,33 @@
  * Only the resolve and the create/relink writes are edges — every decision here is pure.
  */
 
+import { resolveMarkerHidden } from '../regions/interactableRegionActivation.js';
 import {
   buildLinkedVisualFlags,
   readInteractableBehaviorSystem,
 } from '../regions/interactableRegionFlags.js';
+
+/** PURE. The reverse flags of a marker Fabricate creates, stamped `madeMarker` for its delete. */
+export function buildMadeMarkerFlags({ regionUuid, behaviorId } = {}) {
+  const { fabricate } = buildLinkedVisualFlags({ regionUuid, behaviorId });
+  return { fabricate: { ...fabricate, madeMarker: true } };
+}
+
+/** PURE. The relink stamp: the reverse flags with any `madeMarker` cleared, so a delete leaves it. */
+function buildRelinkFlags({ regionUuid, behaviorId }) {
+  const { fabricate } = buildLinkedVisualFlags({ regionUuid, behaviorId });
+  return { fabricate: { ...fabricate, madeMarker: null } };
+}
+
+/** Whether a new marker for `behavior` starts hidden: concealed now, or after `reveal` un-hides. */
+function newMarkerHidden(behavior, { reveal = false } = {}) {
+  const system = readInteractableBehaviorSystem(behavior) ?? {};
+  if (!reveal) return resolveMarkerHidden(system);
+  return resolveMarkerHidden({
+    ...system,
+    presentation: { ...system.presentation, hidden: false },
+  });
+}
 
 /**
  * EDGE. Resolves `behaviorSystem.linkedVisual` by uuid, falling back to a `{ scene }`-embedded
@@ -51,12 +74,22 @@ function lookupEmbedded(scene, documentName, docId) {
 }
 
 /**
- * PURE. The `TileDocument.create` payload, including the reverse linked-visual flags pointing
- * back at the owning Region and behaviour; the caller performs the create.
+ * PURE. The `TileDocument.create` payload of a made marker, with its `hidden` and the stamped
+ * reverse flags pointing back at the owning Region and behaviour; the caller performs the create.
  */
-export function buildLinkedTileData({ regionUuid, behaviorId, texture, x, y, width, height } = {}) {
-  const { fabricate } = buildLinkedVisualFlags({ regionUuid, behaviorId });
+export function buildLinkedTileData({
+  regionUuid,
+  behaviorId,
+  texture,
+  x,
+  y,
+  width,
+  height,
+  hidden = false,
+} = {}) {
+  const { fabricate } = buildMadeMarkerFlags({ regionUuid, behaviorId });
   return {
+    hidden: hidden === true,
     texture: {
       src: typeof texture === 'string' && texture.trim() ? texture.trim() : DEFAULT_LINKED_TILE_IMG,
     },
@@ -83,8 +116,8 @@ const DEFAULT_DRAWING_STROKE = '#ffaa00';
 const DEFAULT_DRAWING_FILL = '#ffaa00';
 
 /**
- * PURE. The `DrawingDocument.create` payload — a labelled rectangle plus the same reverse
- * linked-visual flags; the caller performs the create.
+ * PURE. The `DrawingDocument.create` payload of a made marker — a labelled rectangle with its
+ * `hidden` and the same stamped reverse flags; the caller performs the create.
  */
 export function buildLinkedDrawingData({
   regionUuid,
@@ -96,8 +129,9 @@ export function buildLinkedDrawingData({
   y,
   width,
   height,
+  hidden = false,
 } = {}) {
-  const { fabricate } = buildLinkedVisualFlags({ regionUuid, behaviorId });
+  const { fabricate } = buildMadeMarkerFlags({ regionUuid, behaviorId });
   const w =
     Number.isFinite(Number(width)) && Number(width) > 0
       ? Number(width)
@@ -113,6 +147,7 @@ export function buildLinkedDrawingData({
   const fill =
     typeof fillColor === 'string' && fillColor.trim() ? fillColor.trim() : DEFAULT_DRAWING_FILL;
   return {
+    hidden: hidden === true,
     x: Number(x ?? 0),
     y: Number(y ?? 0),
     shape: { type: 'r', width: w, height: h },
@@ -142,6 +177,7 @@ export async function createLinkedDrawing({
   text,
   strokeColor,
   fillColor,
+  reveal = false,
 } = {}) {
   if (!scene) return null;
   const region = behavior?.parent ?? null;
@@ -169,6 +205,7 @@ export async function createLinkedDrawing({
       y,
       width,
       height,
+      hidden: newMarkerHidden(behavior, { reveal }),
     });
   } catch {
     return null;
@@ -194,7 +231,16 @@ export async function createLinkedDrawing({
  * EDGE. Creates the linked Tile marker, preferring the V13-namespaced class and falling back to
  * the scene's `createEmbeddedDocuments`. No-throw: returns null when it could not be created.
  */
-export async function createLinkedTile({ scene, behavior, texture, x, y, width, height } = {}) {
+export async function createLinkedTile({
+  scene,
+  behavior,
+  texture,
+  x,
+  y,
+  width,
+  height,
+  reveal = false,
+} = {}) {
   if (!scene) return null;
   const region = behavior?.parent ?? null;
   const regionUuid = typeof region?.uuid === 'string' ? region.uuid : null;
@@ -203,7 +249,17 @@ export async function createLinkedTile({ scene, behavior, texture, x, y, width, 
 
   let tileData;
   try {
-    tileData = buildLinkedTileData({ regionUuid, behaviorId, texture, x, y, width, height });
+    const hidden = newMarkerHidden(behavior, { reveal });
+    tileData = buildLinkedTileData({
+      regionUuid,
+      behaviorId,
+      texture,
+      x,
+      y,
+      width,
+      height,
+      hidden,
+    });
   } catch {
     return null;
   }
@@ -307,7 +363,7 @@ export async function relinkVisual(
         sceneId: ref.sceneId,
         visualUuid: newUuid,
         documentName: newDocumentName,
-        update: { flags: buildLinkedVisualFlags({ regionUuid, behaviorId }) },
+        update: { flags: buildRelinkFlags({ regionUuid, behaviorId }) },
       });
     }
   }
@@ -316,35 +372,42 @@ export async function relinkVisual(
 }
 
 /**
- * EDGE. Creates a replacement Tile and writes its uuid back onto the behaviour through
- * `applyBehaviorUpdate`. Returns the created Tile, or null.
+ * The forward-link write for a new marker. `reveal` also sets the marker mode and clears
+ * `presentation.hidden` in the same write, for the region-only upgrades.
+ */
+async function writeNewMarkerLink(behavior, marker, documentName, { reveal, deps }) {
+  const ref = deps.identify?.(behavior);
+  const uuid = typeof marker?.uuid === 'string' ? marker.uuid : null;
+  if (!ref || !uuid) return;
+  const linkedVisual = reveal ? { uuid, documentName, mode: 'marker' } : { uuid, documentName };
+  const system = reveal ? { linkedVisual, presentation: { hidden: false } } : { linkedVisual };
+  await deps.applyBehaviorUpdate?.({ ...ref, update: { system } });
+}
+
+/**
+ * EDGE. Creates a replacement Tile, hidden when the interactable is concealed, and writes its
+ * uuid back onto the behaviour through `applyBehaviorUpdate`. Returns the created Tile, or null.
  */
 export async function recreateLinkedTile(
   behavior,
-  { scene, texture, x, y, width, height } = {},
-  { applyBehaviorUpdate, identify } = {}
+  { scene, texture, x, y, width, height, reveal = false } = {},
+  deps = {}
 ) {
-  const tile = await createLinkedTile({ scene, behavior, texture, x, y, width, height });
+  const tile = await createLinkedTile({ scene, behavior, texture, x, y, width, height, reveal });
   if (!tile) return null;
-  const ref = identify?.(behavior);
-  const uuid = typeof tile?.uuid === 'string' ? tile.uuid : null;
-  if (ref && uuid) {
-    await applyBehaviorUpdate?.({
-      ...ref,
-      update: { system: { linkedVisual: { uuid, documentName: 'Tile' } } },
-    });
-  }
+  await writeNewMarkerLink(behavior, tile, 'Tile', { reveal, deps });
   return tile;
 }
 
 /**
- * EDGE. Creates a replacement Drawing (also the region-only to Drawing-marker upgrade) and writes
- * its uuid back onto the behaviour through `applyBehaviorUpdate`. Returns the created Drawing, or null.
+ * EDGE. Creates a replacement Drawing (also the region-only to Drawing-marker upgrade), hidden
+ * when the interactable is concealed, and writes its uuid back onto the behaviour through
+ * `applyBehaviorUpdate`. Returns the created Drawing, or null.
  */
 export async function recreateLinkedDrawing(
   behavior,
-  { scene, x, y, width, height, text, strokeColor, fillColor } = {},
-  { applyBehaviorUpdate, identify } = {}
+  { scene, x, y, width, height, text, strokeColor, fillColor, reveal = false } = {},
+  deps = {}
 ) {
   const drawing = await createLinkedDrawing({
     scene,
@@ -356,16 +419,10 @@ export async function recreateLinkedDrawing(
     text,
     strokeColor,
     fillColor,
+    reveal,
   });
   if (!drawing) return null;
-  const ref = identify?.(behavior);
-  const uuid = typeof drawing?.uuid === 'string' ? drawing.uuid : null;
-  if (ref && uuid) {
-    await applyBehaviorUpdate?.({
-      ...ref,
-      update: { system: { linkedVisual: { uuid, documentName: 'Drawing' } } },
-    });
-  }
+  await writeNewMarkerLink(behavior, drawing, 'Drawing', { reveal, deps });
   return drawing;
 }
 

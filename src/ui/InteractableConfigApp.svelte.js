@@ -34,8 +34,10 @@ import {
 import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
 import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
 import {
+  deletionPromptSuffix,
+  executeInteractableRemoval,
+  findMadeMarker,
   planInteractableDeletion,
-  executeInteractableDeletion,
 } from '../canvas/regions/interactableDeletion.js';
 import { resolveMarkerHidden } from '../canvas/regions/interactableRegionActivation.js';
 import { choiceDialog, localize } from './svelte/util/foundryBridge.js';
@@ -126,11 +128,11 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
   }
 
   /**
-   * Reconcile the linked Tile marker's `hidden` to match the behaviour's current
+   * Reconcile the linked Tile or Drawing marker's `hidden` to match the behaviour's
    * concealment ({@link resolveMarkerHidden}: disabled OR explicitly hidden ⇒
    * hidden from players; locked ⇒ stays visible). Routes through the active-GM
    * visual-update edge and only writes when `hidden` actually differs. No-throw;
-   * a no-op when there is no linked Tile. Called right after a setEnabled/setHidden
+   * a no-op when there is no linked marker. Called right after a setEnabled/setHidden
    * write so the GM sees the visibility change immediately and players receive it.
    *
    * @returns {void|Promise<void>}
@@ -140,12 +142,12 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       const behavior = this._resolveBehavior();
       const system = readInteractableBehaviorSystem(behavior);
       if (!system) return undefined;
-      // Only a linked Tile is reconciled here (the marker-hidden semantics mirror
-      // the active-GM marker sync, which is Tile-scoped).
-      if (system.linkedVisual?.documentName !== 'Tile') return undefined;
+      // A linked Tile or Drawing is reconciled here, as the active-GM marker sync does.
+      const markerKinds = ['Tile', 'Drawing'];
+      if (!markerKinds.includes(system.linkedVisual?.documentName)) return undefined;
       const scene = behavior?.parent?.parent ?? null;
       const resolved = resolveLinkedVisual(system, { scene });
-      const tile = resolved?.documentName === 'Tile' ? resolved.doc : null;
+      const tile = markerKinds.includes(resolved?.documentName) ? resolved.doc : null;
       if (!tile) return undefined;
       const desiredHidden = resolveMarkerHidden(system);
       if ((tile?.hidden === true) === desiredHidden) return undefined; // already correct.
@@ -155,7 +157,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       return emitInteractableVisualUpdate({
         sceneId: ref.sceneId,
         visualUuid,
-        documentName: 'Tile',
+        documentName: resolved.documentName,
         update: { hidden: desiredHidden }
       });
     } catch (_error) {
@@ -296,14 +298,12 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const placement = center
           ? { x: center.x - size / 2, y: center.y - size / 2, width: size, height: size }
           : {};
-        const drawing = await recreateLinkedDrawing(behavior, { scene, ...placement }, {
+        // `reveal` writes marker mode and clears `presentation.hidden` with the link.
+        const drawing = await recreateLinkedDrawing(behavior, { scene, ...placement, reveal: true }, {
           applyBehaviorUpdate: applyInteractableBehaviorUpdate,
           identify: identifyRegionBehaviorRef
         });
         if (!drawing) return null;
-        // `recreateLinkedDrawing` writes uuid + documentName but leaves the prior
-        // mode; flip it to 'marker' so the visual resolves + un-hides.
-        await writeBehavior({ linkedVisual: { mode: 'marker' }, presentation: { hidden: false } });
         this._refresh();
         return drawing;
       },
@@ -320,14 +320,12 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const placement = center
           ? { x: center.x - size / 2, y: center.y - size / 2, width: size, height: size }
           : {};
-        const tile = await recreateLinkedTile(behavior, { scene, ...placement }, {
+        // `reveal` writes marker mode and clears `presentation.hidden` with the link.
+        const tile = await recreateLinkedTile(behavior, { scene, ...placement, reveal: true }, {
           applyBehaviorUpdate: applyInteractableBehaviorUpdate,
           identify: identifyRegionBehaviorRef
         });
         if (!tile) return null;
-        // `recreateLinkedTile` writes uuid + documentName but leaves the prior
-        // 'none' mode; flip it to 'marker' so the visual resolves + un-hides.
-        await writeBehavior({ linkedVisual: { mode: 'marker' }, presentation: { hidden: false } });
         this._refresh();
         return tile;
       },
@@ -479,38 +477,31 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const plan = planInteractableDeletion(region, {
           targetBehaviorId: behavior?.id ?? behavior?._id ?? null
         });
-        const deletesRegion = plan.scope === 'region';
-        // One 3-way choice: Cancel (no-op), Delete interactable (leave the linked
-        // marker), or Delete interactable + the linked visual marker. A linked
-        // Token is the GM's own document, so the "+ visual" option is suppressed
-        // for a Token (deleting the interactable never deletes the GM's token).
+        // A marker Fabricate made always goes with the interactable, read before the delete.
+        // Otherwise the choice is Delete (leave the marker), Delete + visual, or Cancel; a
+        // linked Token is the GM's own document, so "+ visual" is never offered for one.
+        const madeMarker = findMadeMarker(behavior, { scene: region?.parent ?? null });
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
         const isToken = linkedDocumentName === 'Token';
         const choices = [
           { action: 'delete', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteOnly', 'Delete interactable'), icon: 'fas fa-trash' }
         ];
-        if (!isToken) {
+        if (!isToken && !madeMarker) {
           choices.push({ action: 'deleteWithVisual', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteWithVisual', 'Delete interactable + visual'), icon: 'fas fa-trash-can' });
         }
         choices.push({ action: 'cancel', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteCancel', 'Cancel'), icon: 'fas fa-xmark' });
 
+        const promptKey = `FABRICATE.Canvas.Interactable.Config.${deletionPromptSuffix(plan, madeMarker)}`;
         const choice = await choiceDialog({
           title: this._t('FABRICATE.Canvas.Interactable.Config.DeleteTitle', 'Delete interactable'),
-          content: this._t(
-            deletesRegion
-              ? 'FABRICATE.Canvas.Interactable.Config.DeletePromptRegion'
-              : 'FABRICATE.Canvas.Interactable.Config.DeletePromptBehaviour',
-            deletesRegion
-              ? 'Fabricate created this region, so deleting the interactable deletes the whole region. This cannot be undone.'
-              : 'Your region and any other behaviours on it are kept — only the Fabricate interactable is removed.'
-          ),
+          content: this._t(promptKey, promptKey),
           choices,
           defaultAction: 'delete'
         });
         if (choice === 'cancel') return;
 
         // Never delete a Token marker (the option isn't offered; guard regardless).
-        if (choice === 'deleteWithVisual' && !isToken) {
+        if (choice === 'deleteWithVisual' && !isToken && !madeMarker) {
           const resolved = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), {
             scene: region?.parent ?? null
           });
@@ -524,7 +515,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
             });
           }
         }
-        try { await executeInteractableDeletion(region, plan); } catch (_error) { /* tolerate. */ }
+        await executeInteractableRemoval(region, plan, { madeMarker });
         void this.close();
       }
     };

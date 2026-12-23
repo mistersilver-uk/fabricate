@@ -4976,6 +4976,11 @@ Requirements:
    The confirm copy states which will happen (whole region vs only the Fabricate interactable).
 3. **Safe legacy default.** A region created before this flag existed carries no ownership stamp, so its provenance is unknown; unknown provenance is treated as **promoted (do-not-destroy)** — the conservative choice that can never destroy user data.
    The cost is that a legacy Fabricate-created region may be left behind as an empty Region after its interactable is removed; that is a harmless leftover the GM can delete by hand, never data loss.
+4. **The made marker goes after the plan.** Both delete paths read the linked marker before anything is deleted (`findMadeMarker`) and apply the plan through `executeInteractableRemoval`.
+   It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` and whose link round-tripped before the delete (`isRemovableMadeMarker`).
+   A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
+   The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
+   A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
 
 ### Uninstall-safe world cleanup
 
@@ -5006,6 +5011,9 @@ visual.flags.fabricate = {
   isInteractableVisual: true,
   linkedRegionUuid: string,
   linkedBehaviorId: string,
+  // Stamped only on a Tile or Drawing Fabricate created, so Fabricate's delete may take it.
+  // A relink writes null.
+  madeMarker?: true | null,
   // Stashed on the FIRST env-node depletion image swap so the available state can
   // be restored to the GM's actual marker texture on recharge (Tile markers only).
   markerAvailableImg?: string
@@ -5026,8 +5034,9 @@ Requirements:
      The depleted state is read from the **SHARED** `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` (+ `system.node.depletedBehavior.swapImage`) for an unlinked one.
      The decision (`resolveMarkerImage`) is pure; the sync (`syncInteractableMarkers`) is **active-GM-gated, no-throw, and idempotent**, reacting to the `gatheringEnvironments` setting change (gather decrement + world-time respawn) and `canvasReady`.
      Every other client sees the change through normal Foundry document sync.
-   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
-     A LOCKED interactable's marker stays visible.
+   - **Concealment (all interactables).** When the interactable is DISABLED (`state.enabled === false`) OR explicitly HIDDEN (`presentation.hidden === true`), the linked Tile or Drawing marker is hidden from players (`hidden = true`, GM-only), reconciled in the same active-GM pass (`resolveMarkerHidden`).
+     A LOCKED interactable's marker stays visible, and a Token marker is never written.
+     The pass writes nothing for an Extension Interactable row, since no kind is registered yet.
 3. A missing linked visual resolves cleanly to null — the interactable still functions (the central advantage of the region-first model).
    Recovery follows `linkedVisual.missingPolicy`, and `recreate` auto-recreates a **Tile only**: a missing Drawing or Token degrades to `warn`, because re-minting either would guess at authored geometry, a label, and colours the behaviour does not record.
    The decision is pure (`planMissingPolicy` in `src/canvas/linkedVisuals/linkedInteractableVisual.js`); only the recreate is an edge.
@@ -5038,6 +5047,9 @@ Requirements:
 5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
    `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
    The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
+6. **A made marker is hidden from its first frame.** Every path that creates a marker (placement, promotion, recreate and the region-only upgrades) writes `hidden: resolveMarkerHidden(system)` in the create payload and stamps `madeMarker: true` (`buildMadeMarkerFlags`).
+   The region-only upgrades reveal the interactable in the same write that links the marker, so their marker starts visible unless the interactable is disabled or unconfigured.
+   `relinkVisual` writes `madeMarker: null` on the selected document, and the provenance-stamp allowlist accepts that leaf only as `null`.
 
 ### Gathering-Task Node State — linked to the task by default, optionally unlinked/independent
 

@@ -1,0 +1,399 @@
+/**
+ * The made marker: a Tile or Drawing Fabricate creates starts with the interactable's `hidden`
+ * and carries `madeMarker`, and Fabricate's own delete takes it only after the region or
+ * behaviour delete succeeded and only while its link round-trips.
+ */
+
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+
+import {
+  buildMadeMarkerFlags,
+  createLinkedDrawing,
+  createLinkedTile,
+  recreateLinkedTile,
+  relinkVisual,
+} from '../../../src/canvas/linkedVisuals/linkedInteractableVisual.js';
+import {
+  deletionPromptSuffix,
+  executeInteractableRemoval,
+  findMadeMarker,
+  isRemovableMadeMarker,
+} from '../../../src/canvas/regions/interactableDeletion.js';
+import { syncInteractableMarkers } from '../../../src/canvas/regions/interactableMarkerDepletion.js';
+import { mayApplyInteractableVisualUpdate } from '../../../src/canvas/regions/interactableRegionFlags.js';
+
+const REGION_UUID = 'Scene.s1.Region.r1';
+const TILE_UUID = 'Scene.s1.Tile.t1';
+const DRAWING_UUID = 'Scene.s1.Drawing.d1';
+
+function toolSystem(overrides = {}) {
+  return {
+    interactableType: 'tool',
+    sourceUuid: 'Fabricate.sys1.tool.tool1',
+    systemId: 'sys1',
+    toolId: 'tool1',
+    name: 'Forge',
+    linkedVisual: { uuid: TILE_UUID, documentName: 'Tile', mode: 'marker', missingPolicy: 'warn' },
+    state: {
+      enabled: true,
+      consumed: false,
+      locked: false,
+      uses: { max: null, used: 0 },
+      cooldown: {},
+    },
+    presentation: { hidden: false },
+    ...overrides,
+  };
+}
+
+function behaviorWith(system) {
+  return { id: 'b1', type: 'fabricate.interactable', parent: { uuid: REGION_UUID }, system };
+}
+
+function recordingScene() {
+  const created = [];
+  const scene = {
+    created,
+    tiles: new Map(),
+    drawings: new Map(),
+    async createEmbeddedDocuments(type, payloads) {
+      const doc = { id: 'n1', uuid: `Scene.s1.${type}.n1`, ...payloads[0] };
+      created.push({ type, hidden: doc.hidden, madeMarker: doc.flags?.fabricate?.madeMarker });
+      return [doc];
+    },
+  };
+  return scene;
+}
+
+function markerDoc(uuid, fabricate = {}) {
+  return {
+    uuid,
+    flags: {
+      fabricate: {
+        isInteractableVisual: true,
+        linkedRegionUuid: REGION_UUID,
+        linkedBehaviorId: 'b1',
+        madeMarker: true,
+        ...fabricate,
+      },
+    },
+  };
+}
+
+describe('a made marker starts with its interactable hidden state', () => {
+  afterEach(() => {
+    delete globalThis.CONFIG;
+  });
+
+  it('stamps madeMarker on the reverse flags', () => {
+    const { fabricate } = buildMadeMarkerFlags({ regionUuid: REGION_UUID, behaviorId: 'b1' });
+    assert.equal(fabricate.madeMarker, true);
+    assert.equal(fabricate.isInteractableVisual, true);
+  });
+
+  it('creates a Tile hidden when the interactable is hidden', async () => {
+    const scene = recordingScene();
+    const behavior = behaviorWith(toolSystem({ presentation: { hidden: true } }));
+    await createLinkedTile({
+      scene,
+      behavior,
+      texture: 'x.webp',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+    });
+    assert.equal(scene.created[0].type, 'Tile');
+    assert.equal(scene.created[0].hidden, true);
+    assert.equal(scene.created[0].madeMarker, true);
+  });
+
+  it('creates a Drawing hidden when the interactable is disabled', async () => {
+    const scene = recordingScene();
+    const disabled = toolSystem({ state: { ...toolSystem().state, enabled: false } });
+    await createLinkedDrawing({ scene, behavior: behaviorWith(disabled), x: 0, y: 0 });
+    assert.equal(scene.created[0].type, 'Drawing');
+    assert.equal(scene.created[0].hidden, true);
+    assert.equal(scene.created[0].madeMarker, true);
+  });
+
+  it('creates a visible marker for a visible interactable', async () => {
+    const scene = recordingScene();
+    await createLinkedTile({ scene, behavior: behaviorWith(toolSystem()), texture: 'x.webp' });
+    assert.equal(scene.created[0].hidden, false);
+  });
+
+  it('a revealed upgrade starts visible, and writes the marker mode with the link in one update', async () => {
+    const scene = recordingScene();
+    const updates = [];
+    const behavior = behaviorWith(toolSystem({ presentation: { hidden: true } }));
+    await recreateLinkedTile(
+      behavior,
+      { scene, texture: 'x.webp', reveal: true },
+      {
+        identify: () => ({ sceneId: 's1', regionId: 'r1', behaviorId: 'b1' }),
+        applyBehaviorUpdate: (write) => {
+          updates.push(JSON.stringify(write.update));
+        },
+      }
+    );
+    assert.equal(scene.created[0].hidden, false);
+    assert.deepEqual(updates, [
+      JSON.stringify({
+        system: {
+          linkedVisual: { uuid: 'Scene.s1.Tile.n1', documentName: 'Tile', mode: 'marker' },
+          presentation: { hidden: false },
+        },
+      }),
+    ]);
+  });
+
+  it('a revealed upgrade of a disabled interactable still starts hidden', async () => {
+    const scene = recordingScene();
+    const disabled = toolSystem({ state: { ...toolSystem().state, enabled: false } });
+    await recreateLinkedTile(behaviorWith(disabled), { scene, texture: 'x.webp', reveal: true });
+    assert.equal(scene.created[0].hidden, true);
+  });
+});
+
+describe('a relinked marker is never a made marker', () => {
+  it('the relink stamp clears madeMarker on the selected document', async () => {
+    const stamps = [];
+    const behavior = behaviorWith(toolSystem({ linkedVisual: null }));
+    await relinkVisual(
+      behavior,
+      { uuid: TILE_UUID, documentName: 'Tile' },
+      {
+        identify: () => ({ sceneId: 's1', regionId: 'r1', behaviorId: 'b1' }),
+        applyBehaviorUpdate: () => {},
+        applyVisualUpdate: (write) => {
+          stamps.push(write.update.flags?.fabricate?.madeMarker);
+        },
+      }
+    );
+    assert.deepEqual(stamps, [null]);
+  });
+
+  it('the stamp guard accepts a cleared madeMarker and refuses a minted one', () => {
+    const stamp = (madeMarker) => ({
+      flags: {
+        fabricate: {
+          isInteractableVisual: true,
+          linkedRegionUuid: REGION_UUID,
+          linkedBehaviorId: 'b1',
+          madeMarker,
+        },
+      },
+    });
+    assert.equal(mayApplyInteractableVisualUpdate({ uuid: TILE_UUID }, stamp(null), null), true);
+    assert.equal(mayApplyInteractableVisualUpdate({ uuid: TILE_UUID }, stamp(true), null), false);
+  });
+});
+
+describe('isRemovableMadeMarker', () => {
+  const behavior = behaviorWith(toolSystem());
+
+  it('takes a stamped Tile whose link round-trips', () => {
+    assert.equal(isRemovableMadeMarker(markerDoc(TILE_UUID), 'Tile', behavior), true);
+  });
+
+  it('takes a stamped Drawing whose link round-trips', () => {
+    const drawn = behaviorWith(
+      toolSystem({ linkedVisual: { uuid: DRAWING_UUID, documentName: 'Drawing' } })
+    );
+    assert.equal(isRemovableMadeMarker(markerDoc(DRAWING_UUID), 'Drawing', drawn), true);
+  });
+
+  it('never takes a Token', () => {
+    const tokenUuid = 'Scene.s1.Token.k1';
+    const linked = behaviorWith(
+      toolSystem({ linkedVisual: { uuid: tokenUuid, documentName: 'Token' } })
+    );
+    assert.equal(isRemovableMadeMarker(markerDoc(tokenUuid), 'Token', linked), false);
+  });
+
+  it('leaves a marker made before the stamp, or a relinked one', () => {
+    assert.equal(
+      isRemovableMadeMarker(markerDoc(TILE_UUID, { madeMarker: undefined }), 'Tile', behavior),
+      false
+    );
+    assert.equal(
+      isRemovableMadeMarker(markerDoc(TILE_UUID, { madeMarker: null }), 'Tile', behavior),
+      false
+    );
+  });
+
+  it('leaves a stamped marker whose link no longer round-trips', () => {
+    const elsewhere = behaviorWith(
+      toolSystem({ linkedVisual: { uuid: 'Scene.s1.Tile.other', documentName: 'Tile' } })
+    );
+    assert.equal(isRemovableMadeMarker(markerDoc(TILE_UUID), 'Tile', elsewhere), false);
+  });
+});
+
+describe('findMadeMarker reads the marker before anything is deleted', () => {
+  afterEach(() => {
+    delete globalThis.fromUuidSync;
+  });
+
+  it('answers the linked made marker', () => {
+    const tile = markerDoc(TILE_UUID);
+    Object.assign(globalThis, { fromUuidSync: (uuid) => (uuid === TILE_UUID ? tile : null) });
+    assert.equal(findMadeMarker(behaviorWith(toolSystem()))?.uuid, TILE_UUID);
+  });
+
+  it('answers null for a GM tile relinked as the marker', () => {
+    const tile = markerDoc(TILE_UUID, { madeMarker: null });
+    Object.assign(globalThis, { fromUuidSync: () => tile });
+    assert.equal(findMadeMarker(behaviorWith(toolSystem())), null);
+  });
+});
+
+describe('executeInteractableRemoval', () => {
+  function ownedRegion(steps, { fails = false } = {}) {
+    const behavior = { id: 'b1', type: 'fabricate.interactable' };
+    return {
+      flags: { fabricate: { interactableRegion: true } },
+      behaviors: { contents: [behavior] },
+      async delete() {
+        steps.push('region');
+        if (fails) throw new Error('refused');
+      },
+    };
+  }
+
+  function marker(steps, { fails = false } = {}) {
+    return {
+      async delete() {
+        steps.push('marker');
+        if (fails) throw new Error('refused');
+      },
+    };
+  }
+
+  it('deletes the region first, then the made marker', async () => {
+    const steps = [];
+    const result = await executeInteractableRemoval(
+      ownedRegion(steps),
+      { scope: 'region' },
+      {
+        madeMarker: marker(steps),
+      }
+    );
+    assert.deepEqual(steps, ['region', 'marker']);
+    assert.equal(JSON.stringify(result), JSON.stringify({ removed: true, markerRemoved: true }));
+  });
+
+  it('leaves the marker when the region delete fails', async () => {
+    const steps = [];
+    const result = await executeInteractableRemoval(
+      ownedRegion(steps, { fails: true }),
+      { scope: 'region' },
+      {
+        madeMarker: marker(steps),
+      }
+    );
+    assert.deepEqual(steps, ['region']);
+    assert.equal(JSON.stringify(result), JSON.stringify({ removed: false, markerRemoved: false }));
+  });
+
+  it('reports a failed marker delete as markerRemoved false', async () => {
+    const steps = [];
+    const result = await executeInteractableRemoval(
+      ownedRegion(steps),
+      { scope: 'region' },
+      {
+        madeMarker: marker(steps, { fails: true }),
+      }
+    );
+    assert.equal(JSON.stringify(result), JSON.stringify({ removed: true, markerRemoved: false }));
+  });
+
+  it('deletes only the region when there is no made marker', async () => {
+    const steps = [];
+    const result = await executeInteractableRemoval(ownedRegion(steps), { scope: 'region' });
+    assert.deepEqual(steps, ['region']);
+    assert.equal(result.markerRemoved, false);
+  });
+});
+
+describe('deletionPromptSuffix', () => {
+  it('names the scope and whether the made marker goes too', () => {
+    assert.equal(deletionPromptSuffix({ scope: 'region' }, null), 'DeletePromptRegion');
+    assert.equal(deletionPromptSuffix({ scope: 'region' }, {}), 'DeletePromptRegionMarker');
+    assert.equal(deletionPromptSuffix({ scope: 'behavior' }, null), 'DeletePromptBehaviour');
+    assert.equal(deletionPromptSuffix({ scope: 'behavior' }, {}), 'DeletePromptBehaviourMarker');
+  });
+});
+
+describe('a native region delete leaves the marker', () => {
+  it('no Fabricate hook acts on a deleted region or behaviour', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(import.meta.dirname, '../../../src');
+    const sources = readdirSync(root, { recursive: true })
+      .filter((file) => String(file).endsWith('.js'))
+      .map((file) => readFileSync(join(root, String(file)), 'utf8'));
+    const hooked = sources.some((source) => /['"]delete(Region|RegionBehavior)['"]/.test(source));
+    assert.equal(hooked, false);
+  });
+});
+
+describe('the marker sync reconciles a Drawing marker too', () => {
+  afterEach(() => {
+    delete globalThis.fromUuidSync;
+  });
+
+  function drawingScene(system, drawing) {
+    return [
+      {
+        drawings: new Map([['d1', drawing]]),
+        regions: [{ behaviors: [{ type: 'fabricate.interactable', system }] }],
+      },
+    ];
+  }
+
+  it('hides a disabled interactable Drawing and never swaps its image', async () => {
+    const writes = [];
+    const drawing = { ...markerDoc(DRAWING_UUID), hidden: false };
+    const system = {
+      ...toolSystem({ interactableType: 'gatheringTask', taskId: 'task1', environmentId: 'env1' }),
+      state: { ...toolSystem().state, enabled: false },
+      linkedVisual: { uuid: DRAWING_UUID, documentName: 'Drawing', mode: 'marker' },
+    };
+    await syncInteractableMarkers({
+      scenes: drawingScene(system, drawing),
+      isActiveGM: () => true,
+      resolveEnvironment: () => ({ id: 'env1', nodeRuntime: { task1: { current: 0 } } }),
+      resolveTask: () => ({
+        id: 'task1',
+        img: 'a.webp',
+        nodes: { enabled: true, max: 1, current: 0, depletedBehavior: { swapImage: 'b.webp' } },
+      }),
+      applyTileImage: (_doc, update) => {
+        writes.push(JSON.stringify(update));
+      },
+    });
+    assert.deepEqual(writes, [JSON.stringify({ hidden: true })]);
+  });
+
+  it('writes nothing for an extension row', async () => {
+    const writes = [];
+    const drawing = { ...markerDoc(DRAWING_UUID), hidden: false };
+    const system = {
+      interactableType: 'extension',
+      extension: { providerId: 'p', kind: 'k', entryId: 'e' },
+      state: { enabled: false },
+      linkedVisual: { uuid: DRAWING_UUID, documentName: 'Drawing', mode: 'marker' },
+    };
+    await syncInteractableMarkers({
+      scenes: drawingScene(system, drawing),
+      isActiveGM: () => true,
+      applyTileImage: (_doc, update) => {
+        writes.push(JSON.stringify(update));
+      },
+    });
+    assert.equal(writes.length, 0);
+  });
+});

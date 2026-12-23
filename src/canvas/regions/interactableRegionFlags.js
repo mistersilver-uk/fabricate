@@ -392,11 +392,12 @@ export function isInteractableVisual(doc) {
   return readLinkedVisualRef(doc) !== null;
 }
 
-// The EXACT leaf paths the relink stamp may write, mirroring `buildLinkedVisualFlags`.
+// The EXACT leaf paths the relink stamp may write: `buildLinkedVisualFlags`, and `madeMarker: null`.
 const INTERACTABLE_VISUAL_STAMP_PATHS = Object.freeze([
   'flags.fabricate.isInteractableVisual',
   'flags.fabricate.linkedRegionUuid',
   'flags.fabricate.linkedBehaviorId',
+  'flags.fabricate.madeMarker',
 ]);
 
 /**
@@ -428,6 +429,7 @@ function isInteractableVisualStampOnly(update) {
   let stamped = false;
   for (const [path, value] of entries) {
     if (!INTERACTABLE_VISUAL_STAMP_PATHS.includes(path)) return false;
+    if (path === 'flags.fabricate.madeMarker' && value !== null) return false;
     if (path === 'flags.fabricate.isInteractableVisual') {
       if (value !== true) return false;
       stamped = true;

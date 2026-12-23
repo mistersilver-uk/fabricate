@@ -11,11 +11,10 @@ import {
   regionRectangleFor,
 } from './interactablePredicates.js';
 import { buildRegionSpawnRequest as shapeSpawnRequest } from './interactableResolution.js';
+import { buildMadeMarkerFlags } from './linkedVisuals/linkedInteractableVisual.js';
 import { buildInteractableRegionFlags } from './regions/interactableDeletion.js';
-import {
-  buildInteractableBehaviorSystem,
-  buildLinkedVisualFlags,
-} from './regions/interactableRegionFlags.js';
+import { resolveMarkerHidden } from './regions/interactableRegionActivation.js';
+import { buildInteractableBehaviorSystem } from './regions/interactableRegionFlags.js';
 
 /** The spawn request from a classified drop, with the icon texture and grid size read at the edge. */
 export function buildRegionSpawnRequest(
@@ -106,7 +105,8 @@ export async function spawnInteractableRegion(spawnRequest, deps) {
   // Region-only: no Tile, so no orphan and no ref to write back.
   if (!tile) return regionDoc;
 
-  const tileDoc = await createLinkedTile({ scene, tile, regionDoc, behavior }, deps);
+  const hidden = resolveMarkerHidden(behaviorSystem);
+  const tileDoc = await createLinkedTile({ scene, tile, regionDoc, behavior, hidden }, deps);
   if (!tileDoc) {
     // Roll back the orphan Region so the failed spawn leaves no trace.
     try {
@@ -139,15 +139,16 @@ async function createRegionDocument({ scene, region, behaviorSystem, tile }, dep
   }
 }
 
-/** The linked Tile carrying the reverse flags, or null when either id or the write is missing. */
-async function createLinkedTile({ scene, tile, regionDoc, behavior }, deps) {
+/** The made Tile marker with its `hidden`, or null when either id or the write is missing. */
+async function createLinkedTile({ scene, tile, regionDoc, behavior, hidden }, deps) {
   const regionUuid = typeof regionDoc?.uuid === 'string' ? regionDoc.uuid : null;
   const behaviorId = behavior?.id ?? behavior?._id ?? null;
   if (!regionUuid || !behaviorId) return null;
   const gridSize = deps.gridSize();
   try {
-    const { fabricate } = buildLinkedVisualFlags({ regionUuid, behaviorId });
+    const { fabricate } = buildMadeMarkerFlags({ regionUuid, behaviorId });
     return await deps.createTile(scene, {
+      hidden: hidden === true,
       texture: { src: tile?.texture?.src || DEFAULT_INTERACTABLE_IMG },
       x: Number(tile?.x ?? 0),
       y: Number(tile?.y ?? 0),

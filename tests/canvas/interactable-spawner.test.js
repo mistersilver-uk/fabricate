@@ -276,6 +276,25 @@ sealed('a spawn writes the Region, the linked Tile and the ref back', async () =
   assert.equal(calls.failures, 0);
 });
 
+sealed('a spawned Tile is a made marker carrying its interactable hidden state', async () => {
+  const { deps, calls } = collaborators();
+  deps.createRegion = regionWithBehavior(calls);
+
+  const visible = buildRegionSpawnRequest({ classification: toolDrop(), point: { x: 0, y: 0 } }, deps);
+  await spawnInteractableRegion(visible, deps);
+  const hidden = buildRegionSpawnRequest({ classification: toolDrop(), point: { x: 0, y: 0 } }, deps);
+  hidden.behaviorSystem.presentation = { ...hidden.behaviorSystem.presentation, hidden: true };
+  await spawnInteractableRegion(hidden, deps);
+
+  assert.deepEqual(
+    calls.tiles.map(({ data }) => [data.hidden, data.flags.fabricate.madeMarker]),
+    [
+      [false, true],
+      [true, true],
+    ]
+  );
+});
+
 sealed('a region-only spawn creates no Tile and writes no ref back', async () => {
   const { deps, calls } = collaborators();
   deps.createRegion = regionWithBehavior(calls);

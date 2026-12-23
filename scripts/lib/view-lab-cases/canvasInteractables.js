@@ -263,6 +263,28 @@ export const CASES = Object.freeze([
     ],
   }),
   interactablesManagerCase({
+    id: 'interactables-manager-delete-made-marker',
+    label: 'Manage Interactables — delete confirm for an interactable with a made marker',
+    // `beyond`: the smoke never deletes an interactable, so there is no counterpart.
+    reaches: 'beyond',
+    smokeLabels: [],
+    steps: [
+      {
+        selector:
+          '.fab-im-row:has([data-interactable-manager-chip-marker="Tile"]) ' +
+          '[data-interactable-manager-delete]',
+      },
+    ],
+    // `dialog: 'open'` leaves the confirmation standing: the dialog is the state.
+    query: { dialog: 'open' },
+    expectSelector: '.application.dialog',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/InteractablesManagerApp\.svelte\.js$/,
+      /^src\/canvas\/regions\/interactableDeletion\.js$/,
+    ],
+  }),
+  interactablesManagerCase({
     id: 'interactables-manager-empty',
     label: 'Manage Interactables — scene with no interactables',
     reaches: 'window',

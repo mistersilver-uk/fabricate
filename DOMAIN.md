@@ -693,6 +693,12 @@ The marker a Canvas Interactable points at: a **Tile** (default), a **Drawing** 
 
 [Notes](docs/domain/terms.md#linked-visual)
 
+#### Made Marker
+
+A Tile or Drawing Linked Visual that Fabricate created, stamped `madeMarker: true`, which Fabricate's own delete removes with its interactable.
+
+[Notes](docs/domain/terms.md#made-marker)
+
 #### Gathering-Task Interactable Shortcut
 
 A gathering-task interactable opens the gathering UI scoped to that environment + task (auto-selecting both).

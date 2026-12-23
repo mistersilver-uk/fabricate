@@ -200,6 +200,15 @@ export function seedLabInteractables(world) {
     y: 1000,
     width: 200,
     height: 200,
+    // A made marker of the locked Tool, so its delete confirm says the marker goes too.
+    flags: {
+      fabricate: {
+        isInteractableVisual: true,
+        linkedRegionUuid: declared.uuid,
+        linkedBehaviorId: LAB_INTERACTABLE_REFS.locked.behaviorId,
+        madeMarker: true,
+      },
+    },
   };
   scene.tiles = collectionOf([markerTile]);
   world.documents?.set?.(MARKER_TILE_UUID, markerTile);
