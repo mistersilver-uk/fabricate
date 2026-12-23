@@ -152,7 +152,7 @@ Deleting the region through Foundry's own controls removes only the region, so i
 Select **Manage interactables** in the same **Fabricate** group.
 The panel lists every interactable on the current scene with its type, source, state and marker.
 A source that has since been deleted shows **Unresolved**, and a row with no source yet shows **Needs configuration**.
-Each row has **Open configuration**, **Jump to region** and **Delete interactable**.
+Each row has three icon buttons, named after the row, to open its configuration, jump to its region and delete it.
 Deleting from here takes a marker Fabricate made, and leaves any other marker on the scene.
 
 To make an interactable out of a region you already drew, of any shape, use **Promote region to interactable**.

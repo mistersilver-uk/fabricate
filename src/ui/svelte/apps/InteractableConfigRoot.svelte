@@ -31,6 +31,7 @@
   import { describeVisualStatus, describeActivationGate } from '../../interactableConfigView.js';
   import { buildSystemLabelMap, systemDisplayLabel } from '../util/systemDisambiguation.js';
   import Chip from '../components/Chip.svelte';
+  import InteractableConfigKind from './InteractableConfigKind.svelte';
   import Field from '../components/Field.svelte';
   import Button from '../components/Button.svelte';
   import Notice from '../components/Notice.svelte';
@@ -76,6 +77,8 @@
     return services?.summarize?.() ?? null;
   });
   const view = $derived(snapshot?.view ?? null);
+  // An Extension Interactable's kind, which replaces the source picker; null for a library row.
+  const kind = $derived(snapshot?.kind ?? null);
   const worldTime = $derived(snapshot?.now ?? null);
 
   const sourceLabel = $derived.by(() => {
@@ -366,121 +369,119 @@
           text('FABRICATE.Canvas.Interactable.Config.Untitled', 'Untitled interactable')}
       </h2>
       <Chip tone="secondary"
-        >{view.interactableType === 'tool'
-          ? text('FABRICATE.Canvas.Interactable.Config.TypeTool', 'Tool station')
-          : text('FABRICATE.Canvas.Interactable.Config.TypeTask', 'Gathering task')}</Chip
+        >{kind?.label ??
+          (view.interactableType === 'tool'
+            ? text('FABRICATE.Canvas.Interactable.Config.TypeTool', 'Tool station')
+            : text('FABRICATE.Canvas.Interactable.Config.TypeTask', 'Gathering task'))}</Chip
       >
     </header>
 
-    <!-- Identity / source. Prominent "Needs configuration" state while
-         unconfigured; collapsed re-target affordance once configured. -->
-    <section class="fab-ic-section fab-ic-identity" data-interactable-identity-section>
-      {#if unconfigured}
-        <!-- The hook rides `Notice`'s rest spread, which exists for hooks: the Foundry smoke
-             and the View Lab both locate `data-interactable-needs-config`, and this root's
-             source contract asserts it is present. It is written `=""` rather than bare,
-             because a bare hook on a component tag renders `="true"`; every reader of it is a
-             presence selector.
-
-             THE SECTION'S OWN ACCENT BOX LEFT WITH THE BANNER rather than being retargeted.
-             `is-unconfigured` sat on the SECTION, not on the bar, so keeping it would have
-             drawn a tinted, bordered box around a tinted, bordered notice - one state painted
-             twice, in two different colour families. The `warning` tone is where that
-             statement lives now. -->
-        <Notice
-          tone="warning"
-          title={text(
-            'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigTitle',
-            'Needs configuration'
-          )}
-          detail={text(
-            'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigHint',
-            'This interactable has no source yet. It stays hidden and inert to players until you choose its type and source below.'
-          )}
-          data-interactable-needs-config=""
-        />
-      {:else}
-        <div class="fab-ic-identity-head">
-          <h3 class="fab-ic-section-title">
-            {text('FABRICATE.Canvas.Interactable.Config.Identity.Heading', 'Source')}
-          </h3>
-          <Button
-            aria-expanded={identityOpen}
-            onclick={() => (identityOpen = !identityOpen)}
-            data-interactable-identity-toggle=""
-          >
-            {identityOpen
-              ? text('FABRICATE.Canvas.Interactable.Config.Identity.Hide', 'Hide')
-              : text('FABRICATE.Canvas.Interactable.Config.Identity.Retarget', 'Change source')}
-          </Button>
-        </div>
-      {/if}
-
-      {#if showIdentityBody}
-        <div class="fab-ic-identity-body" data-interactable-identity-body>
-          <Select
-            label={text('FABRICATE.Canvas.Interactable.Config.Identity.TypeLabel', 'Type')}
-            value={selType}
-            options={typeOptions}
-            onChange={(next) => onSelectType(next)}
-            maxWidth={OPTION_PANEL_MAX_WIDTH}
-            triggerProps={{ 'data-interactable-identity-type': '' }}
-          />
-
-          <Select
-            label={text(
-              'FABRICATE.Canvas.Interactable.Config.Identity.SystemLabel',
-              'Crafting system'
+    <!-- Identity / source: a kind's section for an Extension Interactable. Otherwise a prominent
+         "Needs configuration" state while unconfigured, and a collapsed re-target once configured. -->
+    {#if kind}
+      <InteractableConfigKind {kind} />
+    {:else}
+      <section class="fab-ic-section fab-ic-identity" data-interactable-identity-section>
+        {#if unconfigured}
+          <!-- The smoke and the View Lab locate `data-interactable-needs-config` by presence. -->
+          <Notice
+            tone="warning"
+            title={text(
+              'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigTitle',
+              'Needs configuration'
             )}
-            value={selSystemId}
-            options={systemSelectOptions}
-            onChange={(next) => onSelectSystem(next)}
-            maxWidth={OPTION_PANEL_MAX_WIDTH}
-            triggerProps={{ 'data-interactable-identity-system': '' }}
+            detail={text(
+              'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigHint',
+              'This interactable has no source yet. It stays hidden and inert to players until you choose its type and source below.'
+            )}
+            data-interactable-needs-config=""
           />
-
-          <Select
-            label={selType === 'tool'
-              ? text('FABRICATE.Canvas.Interactable.Config.Identity.ToolLabel', 'Tool')
-              : text('FABRICATE.Canvas.Interactable.Config.Identity.TaskLabel', 'Gathering task')}
-            value={selReferenceId}
-            options={sourceSelectOptions}
-            disabled={!selSystemId}
-            onChange={(next) => (selReferenceId = next)}
-            maxWidth={OPTION_PANEL_MAX_WIDTH}
-            triggerProps={{ 'data-interactable-identity-source': '' }}
-          />
-
-          {#if selType === 'gatheringTask'}
-            <Select
-              label={text(
-                'FABRICATE.Canvas.Interactable.Config.Identity.EnvironmentLabel',
-                'Environment (optional)'
-              )}
-              value={selEnvironmentId}
-              options={environmentSelectOptions}
-              onChange={(next) => (selEnvironmentId = next)}
-              maxWidth={OPTION_PANEL_MAX_WIDTH}
-              triggerProps={{ 'data-interactable-identity-environment': '' }}
-            />
-          {/if}
-
-          <div class="fab-ic-actions fab-ic-actions-inline">
+        {:else}
+          <div class="fab-ic-identity-head">
+            <h3 class="fab-ic-section-title">
+              {text('FABRICATE.Canvas.Interactable.Config.Identity.Heading', 'Source')}
+            </h3>
             <Button
-              role="primary"
-              disabled={!canApplyIdentity}
-              onclick={applyIdentity}
-              data-interactable-identity-apply=""
+              aria-expanded={identityOpen}
+              onclick={() => (identityOpen = !identityOpen)}
+              data-interactable-identity-toggle=""
             >
-              <i class="fas fa-check" aria-hidden="true"></i>
-              <span
-                >{text('FABRICATE.Canvas.Interactable.Config.Identity.Apply', 'Apply source')}</span
-              >
+              {identityOpen
+                ? text('FABRICATE.Canvas.Interactable.Config.Identity.Hide', 'Hide')
+                : text('FABRICATE.Canvas.Interactable.Config.Identity.Retarget', 'Change source')}
             </Button>
           </div>
-        </div>
-      {/if}
-    </section>
+        {/if}
+
+        {#if showIdentityBody}
+          <div class="fab-ic-identity-body" data-interactable-identity-body>
+            <Select
+              label={text('FABRICATE.Canvas.Interactable.Config.Identity.TypeLabel', 'Type')}
+              value={selType}
+              options={typeOptions}
+              onChange={(next) => onSelectType(next)}
+              maxWidth={OPTION_PANEL_MAX_WIDTH}
+              triggerProps={{ 'data-interactable-identity-type': '' }}
+            />
+
+            <Select
+              label={text(
+                'FABRICATE.Canvas.Interactable.Config.Identity.SystemLabel',
+                'Crafting system'
+              )}
+              value={selSystemId}
+              options={systemSelectOptions}
+              onChange={(next) => onSelectSystem(next)}
+              maxWidth={OPTION_PANEL_MAX_WIDTH}
+              triggerProps={{ 'data-interactable-identity-system': '' }}
+            />
+
+            <Select
+              label={selType === 'tool'
+                ? text('FABRICATE.Canvas.Interactable.Config.Identity.ToolLabel', 'Tool')
+                : text('FABRICATE.Canvas.Interactable.Config.Identity.TaskLabel', 'Gathering task')}
+              value={selReferenceId}
+              options={sourceSelectOptions}
+              disabled={!selSystemId}
+              onChange={(next) => (selReferenceId = next)}
+              maxWidth={OPTION_PANEL_MAX_WIDTH}
+              triggerProps={{ 'data-interactable-identity-source': '' }}
+            />
+
+            {#if selType === 'gatheringTask'}
+              <Select
+                label={text(
+                  'FABRICATE.Canvas.Interactable.Config.Identity.EnvironmentLabel',
+                  'Environment (optional)'
+                )}
+                value={selEnvironmentId}
+                options={environmentSelectOptions}
+                onChange={(next) => (selEnvironmentId = next)}
+                maxWidth={OPTION_PANEL_MAX_WIDTH}
+                triggerProps={{ 'data-interactable-identity-environment': '' }}
+              />
+            {/if}
+
+            <div class="fab-ic-actions fab-ic-actions-inline">
+              <Button
+                role="primary"
+                disabled={!canApplyIdentity}
+                onclick={applyIdentity}
+                data-interactable-identity-apply=""
+              >
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span
+                  >{text(
+                    'FABRICATE.Canvas.Interactable.Config.Identity.Apply',
+                    'Apply source'
+                  )}</span
+                >
+              </Button>
+            </div>
+          </div>
+        {/if}
+      </section>
+    {/if}
 
     <!-- Editable identity -->
     <section class="fab-ic-section">
@@ -520,13 +521,14 @@
       >
         <div class="fab-ic-fact">
           <dt>
-            {view.interactableType === 'tool'
-              ? text('FABRICATE.Canvas.Interactable.Config.ToolLabel', 'Linked tool')
-              : text('FABRICATE.Canvas.Interactable.Config.TaskLabel', 'Linked gathering task')}
+            {kind?.label ??
+              (view.interactableType === 'tool'
+                ? text('FABRICATE.Canvas.Interactable.Config.ToolLabel', 'Linked tool')
+                : text('FABRICATE.Canvas.Interactable.Config.TaskLabel', 'Linked gathering task'))}
           </dt>
           <dd>
             <span class="fab-ic-fact-name"
-              >{sourceLabel ??
+              >{(kind ? kind.entry?.name : sourceLabel) ??
                 text('FABRICATE.Canvas.Interactable.Config.UnresolvedSource', 'Unresolved')}</span
             >
             {#if view.referenceId}<code class="fab-ic-fact-id">{view.referenceId}</code>{/if}
@@ -771,11 +773,7 @@
         </div>
       {/if}
 
-      <!-- NO `ariaLabel` BESIDE THE `label`. The native select carried both a caption span
-           and an `aria-label` repeating it; the labelled `<Select>` mints an id for its own
-           caption and points the trigger at it with `aria-labelledby`, which WINS over an
-           `aria-label` — so a second copy would be dead text free to drift from the caption
-           beside it. -->
+      <!-- No `ariaLabel` beside the `label`: `<Select>` names its trigger by its caption. -->
       <Select
         label={text(
           'FABRICATE.Canvas.Interactable.Config.MissingPolicyLabel',
@@ -820,10 +818,12 @@
 
     <!-- Primary action row -->
     <section class="fab-ic-section fab-ic-actions">
-      <Button role="primary" onclick={() => run(() => services?.testAsPlayer?.())}>
-        <i class="fas fa-play" aria-hidden="true"></i>
-        <span>{text('FABRICATE.Canvas.Interactable.Config.TestAsPlayer', 'Test as player')}</span>
-      </Button>
+      {#if !kind}
+        <Button role="primary" onclick={() => run(() => services?.testAsPlayer?.())}>
+          <i class="fas fa-play" aria-hidden="true"></i>
+          <span>{text('FABRICATE.Canvas.Interactable.Config.TestAsPlayer', 'Test as player')}</span>
+        </Button>
+      {/if}
       <Button onclick={() => services?.jumpToRegion?.()}>
         {text('FABRICATE.Canvas.Interactable.Config.JumpToRegion', 'Jump to region')}
       </Button>

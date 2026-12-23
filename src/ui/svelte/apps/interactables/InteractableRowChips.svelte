@@ -6,10 +6,11 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `row` | a row from `buildInteractableRow` | required | Carries `interactableType`, `sourceLabel`, `sourceResolved`, `sourceConfigured`, `sourceId`, `state` and `markerStatus`. |
+  | `row` | a row from `buildInteractableRow` | required | Carries `interactableType`, `kind`, `sourceLabel`, `sourceResolved`, `sourceConfigured`, `sourceId`, `state` and `markerStatus`. |
 
   Invariants:
-  - The source chip is one of three, by what the row knows: neutral with the resolved label, warning `Unresolved` when a configured Tool or Task no longer resolves, warning `Needs configuration` when no source is chosen.
+  - The source chip reads what the row knows: neutral with the resolved label, warning `Unresolved` when a configured Tool or Task no longer resolves, warning `Needs configuration` when no source is chosen.
+  - An Extension Interactable's type chip is its kind's label, or the providerId when the kind is not registered, and its source chip says when the kind is not active or the entry is gone.
   - The unresolved chip carries the source id as its `title` and as visually hidden text, both only when the id is known; the unconfigured chip carries no id, and no internal sentinel reaches any of them.
 -->
 <script>
@@ -42,6 +43,7 @@
   }
 
   function typeLabel(interactableType) {
+    if (row.kind) return row.kind.label;
     return interactableType === 'gatheringTask'
       ? localizeOr('FABRICATE.Canvas.Manage.TypeGatheringTask', 'Gathering task')
       : localizeOr('FABRICATE.Canvas.Manage.TypeTool', 'Tool');
@@ -75,6 +77,22 @@
     >{localizeOr(
       'FABRICATE.Canvas.Interactable.Config.Identity.NeedsConfigTitle',
       'Needs configuration'
+    )}</Chip
+  >
+{:else if row.kind?.status === 'kindOff'}
+  <Chip tone="warning" data-interactable-manager-chip-source="kind-off"
+    >{localizeOr(
+      'FABRICATE.Canvas.Manage.KindNotActive',
+      "{providerId} is not active, so this can't prompt anyone. You can still delete it.",
+      { providerId: row.kind.providerId }
+    )}</Chip
+  >
+{:else if row.kind?.status === 'missing'}
+  <Chip tone="warning" data-interactable-manager-chip-source="missing"
+    >{localizeOr(
+      'FABRICATE.Canvas.Manage.EntryMissing',
+      'Missing: this {label} entry no longer exists.',
+      { label: row.kind.label }
     )}</Chip
   >
 {:else if !row.sourceResolved}

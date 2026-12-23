@@ -26,6 +26,7 @@ const harness = createMountedComponentHarness({
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/systemDisambiguation.js',
+    'src/ui/svelte/apps/interactables/promoteKindSources.js',
   ],
   runeModules: TYPEAHEAD_RUNE_MODULES,
   compiledModules: [

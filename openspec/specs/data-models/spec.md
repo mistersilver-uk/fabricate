@@ -4947,7 +4947,7 @@ Requirements:
    The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
    Fabricate places one only for a registered Interactable Kind (requirement 9), and an existing row stays inert.
    It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
-   Manage and the config panel list no row for it, the marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   The marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
    A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
@@ -4971,6 +4971,14 @@ Requirements:
    The region then keeps its ownership flag while only Fabricate's rows share it, and loses it when a behaviour that is not Fabricate's does, so no later delete takes a region the GM uses.
    A marker whose reverse flag names another behaviour, as a copied region's does, is not the row's, so the row lists `marker: 'none'`.
    `removeInteractable` answers `removed`, `notFound`, `refused` or `failed`.
+   Manage's Delete and the config panel's Delete run the same `planExtensionRemoval` for any region that holds an Extension Interactable, through `planRowRemoval` (`src/canvas/interactableExtensionRows.js`).
+   Manage lists the row with its kind's `label` as its type, or the `providerId` when the kind is not registered, and its entry's `name` as its source.
+   It warns with `FABRICATE.Canvas.Manage.KindNotActive` when the kind is not registered, and with "Missing: this {label} entry no longer exists." when the kind no longer lists the entry.
+   Every row action is named after its row: "Open configuration for {name}", "Jump to the region of {name}" and "Delete {name}".
+   Promote region to interactable offers each kind as a source type named by its `label`, with its entries grouped by `group`, and asks for no crafting system or name.
+   `decidePromoteExtension` builds the row and `attachPromotedBehavior` adds only the behaviour, so the region keeps its name and is never stamped `interactableRegion`.
+   The config panel shows the kind's `label` on its type chip and its linked fact, the hint `FABRICATE.Canvas.Interactable.Config.KindHint` in place of the source picker, the same kind or entry warning as Manage, and no Test as player.
+   A Tile or Drawing marker Fabricate makes for the row is hidden unless the kind lists the entry with `markerHidden: false`, and a Tile takes the entry's `markerTexture`.
 
 ### Region-level ownership & provenance-aware deletion
 

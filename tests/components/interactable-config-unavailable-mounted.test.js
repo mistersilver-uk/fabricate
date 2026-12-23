@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 
+import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   MARKS_AND_NOTICES_COMPILED_MODULES,
@@ -22,12 +23,14 @@ const harness = createMountedComponentHarness({
     'src/utils/scalars.js',
     'src/ui/svelte/util/systemDisambiguation.js',
     'src/ui/svelte/components/stepperLabels.js',
+    ...LOCALIZE_OR_RAW_MODULES,
   ],
   compiledModules: [
     ...SELECT_COMPILED_MODULES,
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/components/StatusToggle.svelte',
     'src/ui/svelte/components/Stepper.svelte',
+    'src/ui/svelte/apps/InteractableConfigKind.svelte',
     'src/ui/svelte/apps/InteractableConfigRoot.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/InteractableConfigRoot.svelte',

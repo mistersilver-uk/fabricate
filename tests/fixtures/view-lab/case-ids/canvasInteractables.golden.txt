@@ -8,9 +8,13 @@ interactables-config-configured
 interactables-config-needs-configuration
 interactables-config-source-open
 interactables-config-tool
+interactables-config-extension
+interactables-config-extension-off
 interactables-config-locked
 interactables-config-disabled
 interactables-manager-list
+interactables-manager-extension-rows
+interactables-manager-promote-kind
 interactables-manager-promote
 interactables-manager-region-open
 interactables-manager-delete-made-marker

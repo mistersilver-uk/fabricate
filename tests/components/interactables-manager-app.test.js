@@ -135,11 +135,11 @@ describe('InteractablesManagerApp singleton window', () => {
 
   it('routes delete through the provenance-aware plan/execute helpers, never a bare region.delete', () => {
     assert.ok(
-      appSource.includes('planInteractableDeletion(region'),
-      'delete decides scope via the pure ownership plan'
+      appSource.includes('planRowRemoval(region, behavior)'),
+      'delete decides scope via the one row-removal plan Config and removeInteractable share'
     );
     assert.ok(
-      appSource.includes('executeInteractableRemoval(region, plan, { madeMarker })'),
+      /executeInteractableRemoval\(region, plan, \{\s*madeMarker,?\s*\}\)/.test(appSource),
       'delete applies the plan (region vs behaviour-only), then the made marker'
     );
     assert.ok(
@@ -153,15 +153,16 @@ describe('InteractablesManagerApp singleton window', () => {
   });
 
   it('promotes through the pure decision + the SHARED behaviour-system builder (no second builder)', () => {
-    assert.ok(appSource.includes("import { decidePromoteRegion }"), 'imports the pure promote decision');
+    assert.match(appSource, /import \{[^}]*\bdecidePromoteRegion\b[^}]*\}/, 'imports the pure promote decision');
     assert.ok(appSource.includes('decidePromoteRegion({'), 'promote delegates to the pure decision');
+    assert.ok(appSource.includes('decidePromoteExtension({'), "a kind's entry takes its own decision");
     assert.ok(
       appSource.includes('buildBehaviorSystem: (spawn) => buildInteractableBehaviorSystem(spawn)'),
       'promotion uses the same buildInteractableBehaviorSystem builder'
     );
     assert.ok(
-      appSource.includes("region.createEmbeddedDocuments('RegionBehavior'"),
-      'attaches the behaviour to the existing (any-shape) region'
+      appSource.includes('attachPromotedBehavior(region, decision.behaviorSystem)'),
+      'attaches the behaviour to the existing (any-shape) region, and writes nothing else to it'
     );
   });
 
@@ -179,6 +180,22 @@ describe('InteractablesManagerApp singleton window', () => {
     assert.ok(
       appSource.includes('applyBehaviorUpdate: applyInteractableBehaviorUpdate'),
       'marker recreate writes the linkedVisual ref back via the active-GM edge'
+    );
+  });
+
+  it("reads a companion's rows and kinds from the registry, and gives its marker the entry's options", () => {
+    assert.ok(
+      appSource.includes('describeExtension: ({ system }) => describeExtensionRow(system)'),
+      'each extension row reads its kind and entry'
+    );
+    assert.ok(
+      appSource.includes('listExtensionKinds: () => interactableExtensions.listKindSections()'),
+      'the promote picker lists every registered kind'
+    );
+    assert.equal(
+      appSource.match(/\.\.\.kindMarker \}/g)?.length ?? 0,
+      2,
+      "both promote markers take the entry's texture and markerHidden"
     );
   });
 

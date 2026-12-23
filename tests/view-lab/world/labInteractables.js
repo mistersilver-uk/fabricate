@@ -2,6 +2,7 @@
 
 import { buildInteractableSourceUuid } from '../../../src/canvas/interactableResolution.js';
 import {
+  buildExtensionBehaviorSystem,
   buildInteractableBehaviorSystem,
   INTERACTABLE_BEHAVIOR_SUBTYPE,
   UNCONFIGURED_SOURCE_UUID,
@@ -24,10 +25,13 @@ const LAB_KIND_ENTRIES = Object.freeze([
 
 /**
  * Register the lab's test kind on `registry`: `populated` lists three entries in two groups, and
- * `empty` lists none. Answers the unregister.
+ * `empty` lists none. `placed` lists the three and puts the kind's rows on the lab scene in place of the library rows.
+ * Answers the unregister.
  */
 export function registerLabInteractableKind(registry, state = 'populated') {
   const entries = state === 'empty' ? [] : LAB_KIND_ENTRIES;
+  if (state === 'placed')
+    seedLabExtensionRows(globalThis.game?.scenes?.get?.(LAB_INTERACTABLE_SCENE_ID));
   return registry.publicApi.registerInteractableKind({
     apiVersion: 1,
     providerId: 'fabricate',
@@ -78,7 +82,48 @@ export const LAB_INTERACTABLE_REFS = Object.freeze({
     regionId: LAB_INTERACTABLE_REGION_ID,
     behaviorId: 'deep-gate-lost',
   }),
+  // The kind's rows `placed` seeds: one listed, one whose kind is not registered.
+  extension: Object.freeze({
+    sceneId: LAB_INTERACTABLE_SCENE_ID,
+    regionId: LAB_INTERACTABLE_REGION_ID,
+    behaviorId: 'deep-gate-post',
+  }),
+  extensionOff: Object.freeze({
+    sceneId: LAB_INTERACTABLE_SCENE_ID,
+    regionId: LAB_INTERACTABLE_REGION_ID,
+    behaviorId: 'deep-gate-notice',
+  }),
 });
+
+// A listed entry, an entry the kind no longer lists, and a kind no module registers.
+const LAB_EXTENSION_ROWS = Object.freeze([
+  { id: 'deep-gate-post', name: 'Gate post', providerId: 'fabricate', entryId: 'gate-post' },
+  { id: 'deep-gate-retired', name: 'Old post', providerId: 'fabricate', entryId: 'retired-post' },
+  { id: 'deep-gate-notice', name: 'Notice', providerId: 'lab-absent', entryId: 'notice' },
+]);
+
+/** Seed the lab kind's rows as the only rows of `scene`'s region, in place. No-op without one. */
+function seedLabExtensionRows(scene) {
+  const region = scene?.regions?.get?.(LAB_INTERACTABLE_REGION_ID);
+  if (!region?.behaviors) return;
+  const rows = LAB_EXTENSION_ROWS.map(({ id, name, providerId, entryId }) =>
+    behaviorDocument({
+      region,
+      id,
+      name,
+      system: buildExtensionBehaviorSystem({
+        extension: {
+          providerId,
+          kind: providerId === 'fabricate' ? 'lab-posts' : 'boards',
+          entryId,
+        },
+        name,
+        linkedVisual: { mode: 'none' },
+      }),
+    })
+  );
+  region.behaviors = collectionOf(rows);
+}
 
 /** The Tile document the tool interactable's marker resolves to. */
 const MARKER_TILE_UUID = 'Scene.lab-map.Tile.deep-gate-marker';

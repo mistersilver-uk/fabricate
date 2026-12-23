@@ -52,13 +52,22 @@ export function planClearVisualLink(_system) {
   return { system: { linkedVisual: { uuid: null, documentName: null, mode: 'none' } } };
 }
 
+const SUMMARY_TYPES = Object.freeze([...INTERACTABLE_TYPES, EXTENSION_INTERACTABLE_TYPE]);
+
+/** The type's Tool, Task or entry id, else null. */
+function summaryReferenceId(view) {
+  if (view.interactableType === EXTENSION_INTERACTABLE_TYPE) return view.extension?.entryId ?? null;
+  return view.interactableType === 'tool' ? (view.toolId ?? null) : (view.taskId ?? null);
+}
+
 /**
- * The panel's view model for one tool or task interactable, else null.
+ * The panel's view model for one tool, task or Extension Interactable, else null. An extension
+ * row's view also carries its `extension` ids.
  * `resolveVisual` is injected so the missing/ok status is testable without Foundry.
  */
 export function summarizeInteractable(system, { resolveVisual = resolveLinkedVisual } = {}) {
   const view = asSystemView(system);
-  if (!view || !INTERACTABLE_TYPES.includes(view.interactableType)) return null;
+  if (!view || !SUMMARY_TYPES.includes(view.interactableType)) return null;
 
   const linked =
     view.linkedVisual && typeof view.linkedVisual === 'object' ? view.linkedVisual : {};
@@ -100,7 +109,8 @@ export function summarizeInteractable(system, { resolveVisual = resolveLinkedVis
     taskNodeLink,
     node: nodeSummary,
     systemId: view.systemId || '',
-    referenceId: view.interactableType === 'tool' ? (view.toolId ?? null) : (view.taskId ?? null),
+    referenceId: summaryReferenceId(view),
+    extension: view.extension ? { ...view.extension } : null,
     toolId: view.toolId ?? null,
     taskId: view.taskId ?? null,
     environmentId: view.environmentId ?? null,
