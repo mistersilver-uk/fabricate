@@ -85,20 +85,20 @@ before(async () => {
     spots.push(spot);
     return `<div data-spot="${spot}" class="${spot.startsWith('pinned') ? 'pinned' : ''}" style="width:${width}px;margin:8px 0;${style}">${drawn[key]}</div>`;
   };
-  const html = [900, 480]
-    .flatMap((width) => [
-      place(`scrolling-${width}`, 'scrolling', width),
-      place(`short-${width}`, 'short', width),
-      place(`pinned-${width}`, 'pinned', width, 'position:relative'),
-      place(`empty-${width}`, 'emptyFill', width, 'height:360px'),
-    ])
-    .concat([
-      place('muted', 'muted', 900),
-      place('plain', 'plain', 900),
-      place('selected', 'selected', 900),
-      place('falsy', 'falsy', 900),
-      place('empty-plain', 'emptyPlain', 900, 'height:360px'),
-    ]);
+  const sized = [900, 480].flatMap((width) => [
+    place(`scrolling-${width}`, 'scrolling', width),
+    place(`short-${width}`, 'short', width),
+    place(`pinned-${width}`, 'pinned', width, 'position:relative'),
+    place(`empty-${width}`, 'emptyFill', width, 'height:360px'),
+  ]);
+  const html = [
+    ...sized,
+    place('muted', 'muted', 900),
+    place('plain', 'plain', 900),
+    place('selected', 'selected', 900),
+    place('falsy', 'falsy', 900),
+    place('empty-plain', 'emptyPlain', 900, 'height:360px'),
+  ];
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   const page = dataTablePage(html.join('')).replace(
@@ -165,7 +165,7 @@ describe('a DataTable caption beside a sideways scroll, rendered', () => {
   }
 
   it('writes the view’s width only while the table is scrolled sideways, and drops it at the edge', async () => {
-    const view = (spot, left, width) =>
+    const view = (spot, left, width = '') =>
       tab.evaluate(
         async ([at, scrollTo, boxWidth]) => {
           const frames = () =>
@@ -302,7 +302,7 @@ const pinnedAfter = (spot, by) =>
       const scroller = host.querySelector('.fabricate-data-table-scroll');
       host.scrollIntoView({ block: 'center' });
       scroller.scrollLeft = left;
-      const cell = host.querySelector('tbody > tr.is-selected > .fabricate-data-table-cell');
+      const cell = host.querySelector(':scope tbody > tr.is-selected > .fabricate-data-table-cell');
       const box = cell.getBoundingClientRect();
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       return {

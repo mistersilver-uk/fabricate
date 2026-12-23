@@ -1140,8 +1140,7 @@
   padding-block: var(--fab-space-3);
 }
 
-/* A filled table's empty message takes the room the table has, from the frame's top to its pager. */
-/* A table's own `height` leaves its caption out, so the scroll box lays the table out as a flex item, which stretches it caption and all. */
+/* A filled table's empty message takes the room the table has, from the frame's top to its pager. A table's own `height` leaves its caption out, so the scroll box lays the table out as a flex item, which stretches it caption and all. */
 .fabricate-data-table.is-fill .fabricate-data-table-scroll:has(.fabricate-data-table-status) {
   display: flex;
   flex-direction: column;

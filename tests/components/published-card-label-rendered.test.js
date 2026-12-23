@@ -16,7 +16,7 @@ const { mountEntry } = publishedEntrySeam('fab-card-label-rendered-');
 const CASES = Object.freeze({
   named: { ariaLabel: 'Standing', children: true },
   titled: { ariaLabel: 'Standing', title: 'Ashen Company', children: true },
-  blank: { ariaLabel: '   ', children: true },
+  blank: { ariaLabel: ' '.repeat(3), children: true },
   bare: { children: true },
 });
 

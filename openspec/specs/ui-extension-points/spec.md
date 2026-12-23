@@ -1093,7 +1093,7 @@ Each group states the accepted values of every key that entry publishes.
   - `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
   - `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: the companion mounts a published `Medallion` there, at `size` `34` for the design system's head tile, or an `Avatar`.
     On a toned card, the companion gives the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
-  - `chips` is a content slot whose element is a `<span>`, drawn beside the title on its line, for chips that say what the card is, such as a published [`Chip`](#chip) for a party's standing.
+  - `chips` is a content slot whose element is a `<span>`, drawn beside the title on its line, for chips that say what the card is, such as a published `Chip` for a party's standing.
     Where the title and the chips do not fit on one line, the chips wrap beneath the title and wrap among themselves, and they never shorten the title, which keeps its width and wraps only at the head's own.
     The chips sit after the heading in the DOM and outside it, so they are read after the title and never join its name; like `note`, they draw nothing without a `title`.
   - `trailing` is a content slot whose element is a `<span>`, drawn after the heading at the far edge of the head, for controls that act on the whole card, such as a published `Button` or `IconButton`.

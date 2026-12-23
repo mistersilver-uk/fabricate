@@ -305,7 +305,7 @@ describe('a text cell with a chip beside its words', () => {
       sub: '',
     });
     assert.deepEqual(cells.textCell({ text: 'Wren', sub: '  Ashfall  ' }).sub, 'Ashfall');
-    for (const sub of [7, '   ', null, {}]) {
+    for (const sub of [7, ' '.repeat(3), null, {}]) {
       assert.equal(cells.textCell({ text: 'Wren', sub }).sub, sub === 7 ? '7' : '', String(sub));
     }
     for (const value of ['Idle', 4, null, undefined]) {

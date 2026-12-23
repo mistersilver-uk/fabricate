@@ -120,7 +120,7 @@ after(async () => {
 
 describe('TierTrack bar layout, names at every width', () => {
   for (const { id, tiers } of ROWS) {
-    it(`draws all ${tiers.length} names whole at ${id.split('-')[1]}px`, () => {
+    it(`draws all ${tiers.length} names whole at ${id.split('-', 2)[1]}px`, () => {
       for (const tier of rows[id]) {
         assert.equal(tier.clipped, false, `${tier.text} is cut off`);
         assert.equal(tier.figureWhole, true, `${tier.text}'s figure is cut off`);

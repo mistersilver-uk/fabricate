@@ -168,22 +168,27 @@ describe('the published InspectorCard head', () => {
 describe('the published InspectorCard chips', () => {
   it('draws the chips slot beside the title, inside the heading, and no row without it', async () => {
     const { handle, card } = await mountCard({ ...HEAD, chips: true });
-    const row = card().querySelector('.fab-card-heading > .fab-card-title-row');
+    const row = card().querySelector(':scope .fab-card-heading > .fab-card-title-row');
     assert.deepEqual(
-      [...row.children].map((node) => node.className.split(' ')[0]),
+      [...row.children].map((node) => node.className.split(' ', 1)[0]),
       ['fab-card-title', 'fab-card-chips']
     );
     assert.ok(row.lastElementChild.contains(handle.slot('chips')), 'the slot is in the chips span');
     assert.equal(handle.slot('chips').localName, 'span');
     assert.equal(
-      [...card().querySelector('.fab-card-heading').children].map((node) => node.localName).join(),
+      [...card().querySelector(':scope .fab-card-heading').children]
+        .map((node) => node.localName)
+        .join(','),
       'div,p',
       'the note follows the title row'
     );
     assert.equal(handle.update(HEAD), true);
     await settle();
     assert.ok(!card().querySelector('.fab-card-title-row'), 'no row once the chips go');
-    assert.ok(card().querySelector('.fab-card-heading > h3.fab-card-title'), 'the title stays');
+    assert.ok(
+      card().querySelector(':scope .fab-card-heading > h3.fab-card-title'),
+      'the title stays'
+    );
     handle.destroy();
   });
 
@@ -214,7 +219,7 @@ describe('the published InspectorCard ariaLabel', () => {
   });
 
   it('draws no name for a blank or non-text value', async () => {
-    for (const ariaLabel of ['', '   ', 7, true, null, {}]) {
+    for (const ariaLabel of ['', ' '.repeat(3), 7, true, null, {}]) {
       const { handle, card } = await mountCard({ ariaLabel, children: true });
       assert.ok(!card().hasAttribute('aria-label'), JSON.stringify(ariaLabel));
       handle.destroy();
