@@ -3,6 +3,7 @@
  * check's own base and tier adjustments: a salvage-enabled component's or a routed
  * gathering task's kept override, outside any check draft.
  */
+import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { overrideInvalidForKind } from '../component/overridePlayerSees.js';
 
@@ -25,7 +26,7 @@ export function salvageOverrideEntries(components) {
  */
 export function gatheringOverrideEntries(tasks) {
   return (Array.isArray(tasks) ? tasks : [])
-    .filter((task) => task?.resolutionMode === 'routed')
+    .filter((task) => runtimeTaskMode(task) === 'routed')
     .map((task) => ({
       name: trimmed(task?.name) || String(task?.id ?? ''),
       adjustment: task?.adjustmentOverride,

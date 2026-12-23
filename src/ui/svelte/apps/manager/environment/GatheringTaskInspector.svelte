@@ -23,6 +23,7 @@
     editing = false,
     task = null,
     editingTask = null,
+    taskResolutionMode = null,
     selectedDrop = null,
     /* The task and drop cards' shared readers. */
     activeGatheringTaskEnvironmentCount = () => 0,
@@ -78,6 +79,9 @@
     onDeleteDropCharacterModifier = () => {},
     onSetDropCharacterModifierOverride = () => {},
   } = $props();
+
+  // The resolved mode from the route model; a direct mount without one reads the task's own.
+  const dropMode = $derived(taskResolutionMode ?? (editingTask?.resolutionMode || 'd100'));
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -193,7 +197,7 @@
   {/if}
 
   {#if editing}
-    {#if (editingTask?.resolutionMode || 'd100') === 'd100' && selectedDrop}
+    {#if dropMode === 'd100' && selectedDrop}
       <div class="manager-drop-inspector-stack" data-gathering-task-drop-inspector>
         <InspectorCard class="manager-drop-editor-header-card">
           <h3 class="manager-card-title">
@@ -347,7 +351,7 @@
           />
         </div>
       </div>
-    {:else if (editingTask?.resolutionMode || 'd100') === 'd100'}
+    {:else if dropMode === 'd100'}
       <InspectorCard data-gathering-task-drop-inspector="">
         <h3 class="manager-card-title">
           {text('FABRICATE.Admin.Manager.Environment.Tasks.SelectedDrop', 'Selected drop rule')}

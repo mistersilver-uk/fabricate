@@ -277,11 +277,12 @@ function activationFor(system, drafts, gatheringResolutionMode, store) {
       optional: (system?.salvageResolutionMode || 'simple') === 'simple',
       enabled: drafts.salvageCheckActive.draft,
     },
-    // The gathering check's shape is the gathering economy's resolution mode.
+    // The gathering check's shape is the system's resolved gathering mode; Simple is check-off
+    // only, so its switch reads off whatever the stored flag says.
     gathering: {
       mode: gatheringResolutionMode,
       optional: gatheringResolutionMode === 'd100',
-      enabled: drafts.gatheringCheckActive.draft,
+      enabled: gatheringResolutionMode !== 'simple' && drafts.gatheringCheckActive.draft,
     },
   };
 }
@@ -445,7 +446,7 @@ function draftAccessors(drafts) {
 }
 
 /** The editors' update callbacks, the rail's Active switch, and the live alchemy-flag write. */
-function draftHandlers(drafts, { store, selectedSystem }) {
+function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode }) {
   const writer = (key) => (next) => {
     drafts[key].draft = next;
   };
@@ -474,6 +475,8 @@ function draftHandlers(drafts, { store, selectedSystem }) {
         drafts.alchemyCheckMode.draft = on ? 'simple' : 'none';
         return;
       }
+      // Simple is check-off only: its gathering switch is locked off and stages nothing.
+      if (kind === 'gathering' && gatheringResolutionMode?.() === 'simple') return;
       if (ACTIVITIES.includes(kind)) drafts[`${kind}CheckActive`].draft = on;
     },
     // Alchemy behaviour flags persist live rather than staging.

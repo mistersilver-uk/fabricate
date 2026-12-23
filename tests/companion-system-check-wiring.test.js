@@ -25,6 +25,7 @@ import {
   systemCheckRollResult,
 } from '../src/systems/companionSystemCheckContract.js';
 import { creditWorldCurrency } from '../src/systems/currencyAffordance.js';
+import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 
 import {
   FabricateFacadeUnderTest,
@@ -356,12 +357,17 @@ describe('the facade rolls through its production seams', () => {
     };
   }
 
-  function standUp(user, { gathering } = {}) {
+  /** `gathering` is `sys-2`'s raw gathering slice, read through the real rich-state service. */
+  function standUp(user, { gathering, check = {} } = {}) {
     const owned = makeFacadeActor('owned', { ownerUserIds: [PLAYER.id] });
     owned.getRollData = () => ({ skill: 14 });
     installFacadeGame({ user, actors: [owned] });
-    const system = salvagingSystem();
-    const economies = [];
+    const base = salvagingSystem();
+    const system = {
+      ...base,
+      gatheringCraftingCheck: { ...base.gatheringCraftingCheck, ...check },
+    };
+    const config = { systems: { 'sys-2': gathering } };
     // The injected check seams claim the opposite role, so only the production `isGm` can pass.
     const bag = makeSeams({ isGm: !user.isGM, system: makeSystem() });
     const facade = new FabricateFacadeUnderTest({
@@ -372,14 +378,11 @@ describe('the facade rolls through its production seams', () => {
       gatheringRichStateService:
         gathering === undefined
           ? null
-          : {
-              systemEconomy: (systemId) => {
-                economies.push(systemId);
-                return { resolutionMode: gathering };
-              },
-            },
+          : new GatheringRichStateService({
+              getSetting: (key) => (key === 'gatheringConfig' ? config : null),
+            }),
     });
-    return { facade, owned, bag, economies };
+    return { facade, owned, bag };
   }
 
   for (const [user, callSite] of [
@@ -433,13 +436,13 @@ describe('the facade rolls through its production seams', () => {
   it("reads gathering's mode from the system's economy, and d100 with no service", async () => {
     installClient();
     installRoll();
-    const routed = standUp(GM, { gathering: 'routed' });
+    const routed = standUp(GM, { gathering: { economy: { resolutionMode: 'routed' } } });
     const read = await routed.facade.describeSystemCheck({
       systemId: 'sys-2',
       checkKind: 'gathering',
     });
     assert.equal(read.resolutionMode, 'routed');
-    assert.deepEqual(routed.economies, ['sys-2']);
+    assert.equal(read.enabled, true);
     const rolled = await routed.facade.rollSystemCheck({
       actorId: 'owned',
       callSite: gmAction,
@@ -455,4 +458,36 @@ describe('the facade rolls through its production seams', () => {
     });
     assert.deepEqual([fallback.resolutionMode, fallback.enabled], [null, false]);
   });
+
+  const ROUTED_CASES = [
+    ['a stored routed mode with its check on', { resolutionMode: 'routed' }, {}, true],
+    [
+      'a stored routed mode with its check off',
+      { resolutionMode: 'routed' },
+      { enabled: false },
+      false,
+    ],
+    [
+      'a legacy routed economy with its check off',
+      { economy: { resolutionMode: 'routed' } },
+      { enabled: false },
+      true,
+    ],
+  ];
+  for (const [label, gathering, check, enabled] of ROUTED_CASES) {
+    it(`reads ${label} through the rich-state resolution`, async () => {
+      installClient();
+      installRoll();
+      const { facade } = standUp(GM, { gathering, check });
+      const request = { systemId: 'sys-2', checkKind: 'gathering' };
+      const read = await facade.describeSystemCheck(request);
+      assert.deepEqual([read.resolutionMode, read.enabled], ['routed', enabled]);
+      const rolled = await facade.rollSystemCheck({
+        ...request,
+        actorId: 'owned',
+        callSite: gmAction,
+      });
+      assert.equal(rolled.outcome, enabled ? O.rolled : O.checkModeUnsupported);
+    });
+  }
 });

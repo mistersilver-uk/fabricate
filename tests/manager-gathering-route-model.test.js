@@ -50,7 +50,7 @@ describe('gatheringRouteModel', () => {
   });
 
   /** One model over a live view state, route and gates, with the rail's writes logged. */
-  function openModel({ viewState = viewStateFor(), system = {}, validateTask } = {}) {
+  function openModel({ viewState = viewStateFor(), system = {}, validateTask, world = null } = {}) {
     const live = new SvelteMap([
       ['viewState', viewState],
       ['system', { id: 'alchemy', features: { gathering: true }, ...system }],
@@ -60,7 +60,7 @@ describe('gatheringRouteModel', () => {
     ]);
     const railWrites = [];
     const model = createGatheringRouteModel({
-      store: () => ({ validateGatheringLibraryTask: validateTask }),
+      store: () => ({ validateGatheringLibraryTask: validateTask, gatheringWorld: () => world }),
       viewState: () => live.get('viewState'),
       view: () => live.get('view'),
       selectedSystem: () => live.get('system'),
@@ -381,6 +381,39 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.selectedGatheringTaskStaminaEnabled, stamina);
       assert.equal(model.selectedGatheringTaskNodesEnabled, nodes);
       assert.equal(model.gatheringResolutionMode, economy.resolutionMode || 'd100');
+    });
+  }
+
+  // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
+  // world version with none stored, decides what every gathering reader sees.
+  const AT = '2.0.0';
+  const worldAt = (version) => ({
+    gatheringModeVersion: AT,
+    getSetting: (key) => (key === 'migrationVersion' ? version : null),
+  });
+  const MODE_CASES = [
+    { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
+    { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
+    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: false },
+    { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.9.0'), system: 'progressive', task: 'straight', groups: true },
+    { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
+    { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
+  ];
+  for (const { label, slice, world = null, system, task, groups } of MODE_CASES) {
+    it(`reads every gathering mode through the resolver: ${label}`, () => {
+      const tasks = [{ id: 't1', name: 'Moon herbs', resolutionMode: 'straight', resultGroups: [] }];
+      const viewState = viewStateFor({ tasks });
+      Object.assign(viewState.gatheringConfig.systems.alchemy, slice, {
+        economy: { resolutionMode: 'progressive' },
+      });
+      const { model } = openModel({ viewState, world });
+      model.selectedGatheringTaskId = 't1';
+      flushSync();
+      assert.equal(model.gatheringResolutionMode, system, 'system mode');
+      assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
+      assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
+      assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
     });
   }
 });

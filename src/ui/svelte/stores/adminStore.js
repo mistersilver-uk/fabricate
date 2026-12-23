@@ -64,7 +64,7 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { isGatheringTaskMode } from '../../../systems/gatheringTaskModes.js';
+import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
 import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
@@ -724,7 +724,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
     DEFAULT_GATHERING_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, systemConfig] of Object.entries(raw?.systems || {})) {
-    systems[String(systemId)] = {
+    systems[String(systemId)] = withStoredSliceMode(systemConfig, {
       rules: _normalizeGatheringRules(systemConfig?.rules),
       conditions: _normalizeGatheringSystemConditions(systemConfig?.conditions, {
         vocabularies,
@@ -748,7 +748,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
       // system and is projected as `selectedSystem.modifiers`. This projection is an allowlist, so
       // omitting the key is what makes the old location invisible rather than merely stale.
       ...(systemConfig?.economy && { economy: _clonePlain(systemConfig.economy) }),
-    };
+    });
   }
   return {
     vocabularies,
@@ -3156,7 +3156,7 @@ export function createAdminStore(services) {
           const componentId = componentIdByToolId.get(String(raw ?? '').trim());
           if (componentId) reference(componentId, 'requiredBy', named);
         }
-        for (const row of _gatheringProductionResults(task)) {
+        for (const row of _gatheringProductionResults(task, gatheringSystems[systemId])) {
           // `componentId ?? systemItemId` is the pair `normalizeItemDrop` coalesces, so a row
           // authored under either name reaches the same component.
           const componentId = String(row?.componentId ?? row?.systemItemId ?? '').trim();
@@ -3167,9 +3167,8 @@ export function createAdminStore(services) {
     return usage;
   }
 
-  function _gatheringProductionResults(task) {
-    const mode = isGatheringTaskMode(task?.resolutionMode) ? task.resolutionMode : 'd100';
-    if (mode === 'd100') {
+  function _gatheringProductionResults(task, slice) {
+    if (storedTaskBranch(task, slice, services) === 'd100') {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
     }
@@ -4722,6 +4721,7 @@ export function createAdminStore(services) {
     return task;
   }
 
+  const gatheringWorld = () => ({ getSetting: (key) => services.getSetting?.(key) });
   function _selectedGatheringSystem(systemId = get(selectedSystemId)) {
     return services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null;
   }
@@ -4743,8 +4743,7 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    const mode = isGatheringTaskMode(task.resolutionMode) ? task.resolutionMode : 'd100';
-    switch (mode) {
+    switch (storedTaskBranch(task, _currentGatheringConfig()?.systems?.[systemId], services)) {
       case 'd100': {
         errors.push(
           ...validateDropRows(task.dropRows, label, {
@@ -6609,6 +6608,7 @@ export function createAdminStore(services) {
     deleteEssences,
     cancelEssenceDraft,
     updateGatheringConditions,
+    gatheringWorld,
     updateGatheringVocabulary,
     toggleGatheringConditionEnabled,
     addGatheringConditionValue,

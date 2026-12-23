@@ -409,7 +409,7 @@
     // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
     // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
-    gatheringTasks: () => $viewState.gatheringConfig?.systems?.[selectedSystemId]?.tasks ?? [],
+    gatheringTasks: () => gathering.resolvedGatheringTasks,
   });
   const iterativeRoute = createIterativeRouteModel({
     store: () => store,
@@ -991,10 +991,7 @@
   const componentEditShowEssences = $derived(componentShowEssencesFor(componentForEdit));
   // Progressive difficulty is authored from the right inspector but STAGED into the component
   // editor's save flow (it persists on Save, not on change).
-  const gatheringProgressive = $derived(
-    $viewState.gatheringConfig?.systems?.[selectedSystemId]?.economy?.resolutionMode ===
-      'progressive'
-  );
+  const gatheringProgressive = $derived(gathering.gatheringResolutionMode === 'progressive');
   // The system-scoped half of that question, shared by three surfaces:
   // the single-component editor control, the browser row's read-only DC badge and the
   // inspector's DC line.
@@ -4869,6 +4866,7 @@
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
             editingGatheringTask={gathering.editingGatheringTask}
+            gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
             selectedGatheringDrop={gathering.selectedGatheringDrop}
             activeGatheringTaskEnvironmentCount={gathering.activeGatheringTaskEnvironmentCount}
             gatheringTaskAvailability={gathering.gatheringTaskAvailability}

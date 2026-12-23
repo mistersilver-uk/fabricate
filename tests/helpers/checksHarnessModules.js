@@ -43,6 +43,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   // component and task editors warn with.
   'src/ui/svelte/apps/manager/checks/checkOverrideReadiness.js',
   'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
+  // Both read a task's mode through the gathering resolution accessors.
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringTaskModes.js',
+  'src/utils/exportVersion.js',
   // The studio's eight converted option vocabularies.
   'src/ui/svelte/apps/manager/checks/checksSelectOptions.js',
   // The Validation route's focus half.

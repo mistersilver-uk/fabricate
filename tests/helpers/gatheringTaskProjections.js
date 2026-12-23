@@ -26,9 +26,14 @@ function richService(task) {
 }
 
 async function storeTask(task) {
+  return (await openStore({ tasks: [task] })).projectedSlice().tasks[0];
+}
+
+/** An admin store over one system's raw gathering `slice`, its projected slice and its settings. */
+async function openStore(slice) {
   const createAdminStore = await loadAdminStore();
   const settings = new Map([
-    ['gatheringConfig', { systems: { 'sys-1': { tasks: [task] } } }],
+    ['gatheringConfig', { systems: { 'sys-1': slice } }],
     ['lastManagedCraftingSystem', ''],
   ]);
   const store = createAdminStore({
@@ -39,7 +44,23 @@ async function storeTask(task) {
   });
   await store.refresh();
   const { get } = await import('svelte/store');
-  return get(store.viewState).gatheringConfig.systems['sys-1'].tasks[0];
+  const projectedSlice = () => get(store.viewState).gatheringConfig.systems['sys-1'];
+  return { store, settings, projectedSlice };
+}
+
+/** One raw gathering slice through the rich-state read, the store projection and a store save. */
+export async function projectGatheringSlice(slice) {
+  const { store, settings, projectedSlice } = await openStore(structuredClone(slice));
+  const read = projectedSlice();
+  await store.updateGatheringRules('sys-1', { eventLimit: 2 });
+  const service = new GatheringRichStateService({
+    getSetting: () => ({ systems: { 'sys-1': structuredClone(slice) } }),
+  });
+  return {
+    library: service._config().systems['sys-1'],
+    store: read,
+    saved: settings.get('gatheringConfig').systems['sys-1'],
+  };
 }
 
 export async function projectGatheringTask(task) {

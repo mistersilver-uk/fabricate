@@ -4,6 +4,7 @@ import { cloneJson, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 import { checkRollHandoff, postCheckRoll } from './checkRollOutput.js';
 import { carryAdditionalDice } from './countCheckRoll.js';
 import { isBlindWaitingTaskId } from './gatheringEngineInternals.js';
+import { runtimeTaskMode } from './gatheringResolutionMode.js';
 import { authorizedPreparedDecision, validatedPreparedDecision } from './preparedDecisionPolicy.js';
 
 const D100 = '1d100';
@@ -12,12 +13,12 @@ const NO_BONUS = Object.freeze({ total: 0, roll: null });
 
 /** A d100 task prompts only on a run started untimed, so a later time edit never changes it. */
 export function offersD100Prompt({ task, run }) {
-  return task?.resolutionMode === 'd100' && !run?.timeGate;
+  return runtimeTaskMode(task) === 'd100' && !run?.timeGate;
 }
 
 /** A routed or progressive task always resolves through a player check. */
 export function gatheringTaskRequiresPlayerCheck(task) {
-  return ['routed', 'progressive'].includes(stringOrNull(task?.resolutionMode));
+  return ['routed', 'progressive'].includes(runtimeTaskMode(task));
 }
 
 /** Whether resolving this run asks its player for a check: what execute prompts for. */

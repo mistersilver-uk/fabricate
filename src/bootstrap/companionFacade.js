@@ -465,8 +465,12 @@ export const companionFacade = {
       ...this._companionCheckSeams(),
       isGm: game.user?.isGM === true,
       resolveSystem: (systemId) => this.craftingSystemManager?.getSystem?.(systemId) ?? null,
-      readGatheringMode: (system) =>
-        this.gatheringRichStateService?.systemEconomy?.(system?.id)?.resolutionMode ?? 'd100',
+      // `{ mode, checkEnabled }`; with no gathering service, the legacy d100 with its check on.
+      readGatheringResolution: (system) =>
+        this.gatheringRichStateService?.gatheringResolution?.(system) ?? {
+          mode: 'd100',
+          checkEnabled: true,
+        },
       librariesStore: this.characterLibrariesStore ?? null,
       runRouted: runFormulaRouted,
     };
