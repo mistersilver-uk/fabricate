@@ -48,15 +48,15 @@
   let { services = null } = $props();
 
   /**
-   * The widest an option panel in this window may open, in px: this window's declared width, so
-   * the cap never binds and each full-column trigger's own box decides, as in the config panel.
+   * The widest an option panel here may open, in px: the window's own width, so it never binds.
    * `iconPickerPopover` floors it at the available viewport width.
    */
   const OPTION_PANEL_MAX_WIDTH = 560;
 
   // Rows and kinds re-pull on this: a promote or delete, and a kind coming, going or refreshing.
-  let tick = $state(0);
-  $effect(() => services?.subscribeExtensionChanges?.(() => (tick += 1)));
+  // Never read when written: a subscription calls at once, and a read there would loop the effect.
+  let tick = $state.raw({});
+  $effect(() => services?.subscribeExtensionChanges?.(() => (tick = {})));
 
   function text(key, fallback = key) {
     const translated = localize(key);
@@ -80,7 +80,7 @@
 
   async function remove(ref) {
     const deleted = await services?.deleteInteractable?.(ref);
-    if (deleted) tick += 1;
+    if (deleted) tick = {};
   }
 
   // --- Promote panel state -------------------------------------------------
@@ -184,7 +184,7 @@
       promoteName = '';
       selectedRegionId = '';
       showPromote = false;
-      tick += 1;
+      tick = {};
     }
   }
 </script>

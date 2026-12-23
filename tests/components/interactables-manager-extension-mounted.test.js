@@ -146,6 +146,7 @@ describe('Manage Interactables with a companion kind', () => {
         listRows: () => rows,
         subscribeExtensionChanges: (listener) => {
           notify = listener;
+          listener(); // The registry calls each listener at once.
           return () => {
             stops += 1;
           };
@@ -259,7 +260,10 @@ describe('Manage Interactables with a companion kind', () => {
     const root = await promoteWith({
       listExtensionKinds: () => kinds,
       listToolsForSystem: () => [{ id: 'anvil', name: 'Anvil' }],
-      subscribeExtensionChanges: (listener) => void (notify = listener),
+      subscribeExtensionChanges: (listener) => {
+        notify = listener;
+        listener();
+      },
       promote: async (request) => {
         requests.push(request);
       },
