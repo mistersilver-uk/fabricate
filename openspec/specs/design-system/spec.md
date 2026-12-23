@@ -3146,7 +3146,7 @@ It then draws one muted line, "+N more", where N is `more` plus every bar past t
 The table sorts nothing, so a sortable progress column's order is the mean of every bar's clamped `value`, a row with no bar counting 0, which the caller computes.
 An identity cell is `{ label, sub, art, icon }`: a 28px tile, then the label at weight 600 in `--fab-text` over `sub`, and a value that is not a plain object with a label draws nothing.
 `sub` MUST read at 4.5:1 on every row ground: `--fab-text-muted` on the table's own ground, and `--fab-text-secondary` on a selected, hovered, info- or danger-toned row, where the muted ink falls short; the progress cell's percentage and "+N more" line follow the same rule (`text-muted-ground-contrast.test.js`).
-A long label or `sub` MUST NOT widen its column: each MUST cut with an ellipsis, carrying its full text as a `title`, before the column goes below its `minWidth`, because the lines add nothing to the column's min-content; without a floor the column MAY narrow to the tile (`data-table-identity-rendered.test.js`).
+A long label or `sub` MUST NOT widen its column: each MUST wrap onto further lines, breaking a word too long for the column, carrying its full text as a `title` and cutting nothing, before the column goes below its `minWidth`, because the lines add nothing to the column's min-content; without a floor the column MAY narrow to the tile (`data-table-identity-rendered.test.js`).
 The tile is an `Avatar` of `art`, or of the label's initials, unless the value names an `icon`, which marks a record: then it is a `Medallion` of `art`, or of the glyph.
 Art that cannot draw MUST fall back to the initials or the glyph: a video path is never drawn, and an image whose load fails is replaced until `art` names another path.
 The tile is decoration, so the label and `sub` are the cell's words, and the initials MUST NOT join the name.
@@ -3195,7 +3195,7 @@ A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text c
 
 - **WHEN** the drawn columns' `minWidth` floors add up to more than the box the table scrolls in
 - **THEN** every drawn column keeps its floor and the table scrolls sideways
-- **AND** a long identity name cuts with an ellipsis inside its column's floor rather than widen it
+- **AND** a long identity name wraps inside its column's floor rather than widen it
 
 #### Scenario: A filled table keeps its frame and pager over few rows
 

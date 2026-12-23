@@ -5788,7 +5788,8 @@ A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `ve
 `describe('DataTable')` lists only the `columns` key, not the kinds it takes, so check `describe('EditorTabs').props` for `fill`, which shipped with the progress cell, before you rely on the column, and draw the share in text where it is absent.
 An `'identity'` cell draws a record's name from `{ label, sub, art, icon }`: `label` and `sub` are final display text, `art` is an image path and `icon` the Font Awesome classes of a glyph, and a value that is not a plain object with a non-blank `label` draws nothing.
 It draws a 28px tile, then `label` at weight 600 over `sub`, which is in the muted ink on the table's own ground and the secondary ink on a selected, hovered or toned row.
-A long `label` or `sub` never widens the column: each is cut with an ellipsis, carrying its full text as its `title`, before the column goes below its `minWidth`, so give an identity column a `minWidth` to keep its names readable.
+A long `label` or `sub` never widens the column: each wraps onto further lines, whole words first and a word too long for the column broken, carrying its full text as its `title`, before the column goes below its `minWidth`, so give an identity column a `minWidth` to keep its names readable.
+Nothing is cut, so a row with a long name is taller than its neighbours.
 Without one, a narrow table can narrow the column to the tile.
 For a character's portrait, pass `art` and no `icon`: the tile is an [`Avatar`](#avatar) of `art`, else of the label's initials.
 For a record, pass `icon`: the tile is a [`Medallion`](#medallion) of `art`, else of the glyph, and the glyph's tint can't be set.

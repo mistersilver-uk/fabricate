@@ -12,8 +12,8 @@
     apart, are the cell's text and an identity row header button's name
     (`data-table-identity-mounted.test.js`).
   - The label and sub add nothing to the column's min-content: they ask their full width where the
-    table has it, and cut with an ellipsis, the full text kept as `title`, before the column falls
-    below its `minWidth`; without a floor the column may narrow to the tile.
+    table has it, and wrap onto further lines, the full text kept as `title`, before the column
+    falls below its `minWidth`; without a floor the column may narrow to the tile.
   - Art that cannot draw falls back: `identityCell` drops a video path, and an image that fails to
     load (its `error`, caught in the capture phase, since it does not bubble) draws the initials or
     the glyph until `art` names another path.
@@ -82,9 +82,7 @@
   .fabricate-data-table-identity-label,
   .fabricate-data-table-identity-sub {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .fabricate-data-table-identity-label {

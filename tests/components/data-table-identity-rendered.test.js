@@ -1,6 +1,6 @@
 /**
  * The published `DataTable`'s identity cell and the layout it leans on, measured in Chromium on the
- * markup the seam draws: a long name cutting before its column falls below its floor, art that
+ * markup the seam draws: a long name wrapping before its column falls below its floor, art that
  * cannot draw falling back, the row-header button's focus ring enclosing the tile, the second line's
  * ink on every row ground, the first column never hidden, and a table with a rung in a flex
  * row.
@@ -85,7 +85,7 @@ const TABLES = {
 
 const SPOTS = [
   ...['plain', 'width', 'floor', 'floorButton'].flatMap((key) =>
-    [1200, 420, 300].map((width) => [key, width])
+    [1200, 480, 420, 300].map((width) => [key, width])
   ),
   ['art', 900],
   ['grounds', 900],
@@ -128,6 +128,7 @@ const longAt = (spot) =>
       column: host.querySelector(':scope tbody th').getBoundingClientRect().width,
       shown: label.clientWidth,
       full: label.scrollWidth,
+      height: label.getBoundingClientRect().height,
       title: label.title,
       scrolls: scroll.scrollWidth > scroll.clientWidth,
     };
@@ -140,10 +141,12 @@ describe('a long identity name, rendered', () => {
   });
 
   for (const key of ['plain', 'width']) {
-    it(`cuts with an ellipsis, keeping its full text as title, rather than widen a ${key} column`, async () => {
-      for (const width of [420, 300]) {
+    it(`wraps onto more lines, cutting nothing, rather than widen a ${key} column`, async () => {
+      const one = (await longAt('plain-1200')).height;
+      for (const width of [480, 420, 300]) {
         const at = await longAt(`${key}-${width}`);
-        assert.ok(at.shown < at.full, `${width}: the label is cut`);
+        assert.ok(width > 300 || at.height > one * 1.5, `${width}: the label wraps`);
+        assert.ok(at.full <= at.shown, `${width}: nothing of the label is cut`);
         assert.equal(at.title, LONG);
         assert.equal(at.scrolls, false, `${width}: the name does not push the table wider`);
       }
@@ -151,11 +154,13 @@ describe('a long identity name, rendered', () => {
   }
 
   for (const key of ['floor', 'floorButton']) {
-    it(`holds a ${key} column at its floor, cutting the name, and scrolls the table below it`, async () => {
-      for (const width of [420, 300]) {
+    it(`holds a ${key} column at its floor, wrapping the name, and scrolls the table below it`, async () => {
+      const one = (await longAt('plain-1200')).height;
+      for (const width of [480, 420, 300]) {
         const at = await longAt(`${key}-${width}`);
         assert.ok(Math.abs(at.column - 192) < 0.5, `${width}: the column is ${at.column}px`);
-        assert.ok(at.shown < at.full && at.shown > 100, `${width}: the label shows ${at.shown}px`);
+        assert.ok(width > 300 || at.height > one * 1.5, `${width}: the label wraps`);
+        assert.ok(at.full <= at.shown && at.shown > 100, `${width}: all ${at.shown}px show`);
         assert.equal(
           at.scrolls,
           width === 300,
