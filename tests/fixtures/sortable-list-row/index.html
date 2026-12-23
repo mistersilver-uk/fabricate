@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SortableList row slot — the published list with a companion's own line</title>
+    <!--
+      Served by `tests/components/published-sortable-list-row-rendered.test.js` from a Vite dev
+      server, so `mount.js` mounts the REAL `SortableList` with its `row` slot through the real
+      published seam, inside a Fabricate window.
+    -->
+    <link rel="stylesheet" href="/@sortable-list-row-styles/fabricate.css" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 8px;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+      }
+
+      .fixture-line {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .fixture-name {
+        flex: 0 0 auto;
+        width: 14rem;
+      }
+
+      .fixture-time {
+        flex: 0 0 auto;
+        width: 5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="fabricate fabricate-app" data-fixture-window>
+      <div data-fixture-target></div>
+    </div>
+    <script type="module" src="./mount.js"></script>
+  </body>
+</html>

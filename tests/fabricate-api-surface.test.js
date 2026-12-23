@@ -1298,6 +1298,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           expandedId: optional,
           onToggle: { kind: 'callback', required: false },
           body: { kind: 'itemSlot', required: false },
+          row: { kind: 'itemSlot', required: false },
         },
         rest: true,
         root: 'fabricate',

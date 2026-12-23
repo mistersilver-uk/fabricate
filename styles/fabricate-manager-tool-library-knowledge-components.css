@@ -2209,11 +2209,11 @@
   background: var(--fab-accent-soft);
 }
 
-/* Never wraps: a long record name would push the trailing cluster onto a second line and double the row's height, so the content line is what flexes instead. */
+/* Wraps only where the content's own minimum cannot sit beside the controls, so a long record name, which shrinks to its longest word, never doubles the row's height, while a row of fields too wide for the line drops below the controls, which stay in the row. */
 .fabricate-sortable-list-line {
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--fab-space-3);
   min-width: 0;
@@ -2222,10 +2222,10 @@
 
 .fabricate-sortable-list-content {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   align-items: center;
   gap: var(--fab-space-3);
-  min-width: 0;
+  min-width: min-content;
 }
 
 /* The published form's line, drawn when a caller passes no `row`: the record's name over its muted detail. */
