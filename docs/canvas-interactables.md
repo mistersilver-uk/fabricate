@@ -174,8 +174,10 @@ Alt does not apply here.
 A region-only promotion is hidden from players until you turn that off.
 
 Another module that adds an interactable kind shows up as a **Source type** of its own, with its entries as the sources.
-A module adds one through Fabricate's [Canvas Interactable Extension]({% link api/index.md %}#canvas-interactable-extension).
 It needs no crafting system or name, and that module decides who can see it.
+If the module changes its entries while the window is open, the lists update by themselves.
+If the entry you picked has gone, choose another before you promote.
+(For module authors: see the [Canvas Interactable Extension]({% link api/index.md %}#canvas-interactable-extension).)
 If the scene has no region yet, the card says to draw one first.
 
 ## Use an interactable (players)

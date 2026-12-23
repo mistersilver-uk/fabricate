@@ -442,6 +442,7 @@
         "PromoteSystem": "Crafting system",
         "PromoteSourceType": "Source type",
         "PromoteSource": "Source",
+        "PromoteSourcePlaceholder": "Choose a source…",
         "PromoteNoSources": "No sources in this system.",
         "PromoteNoEntries": "{label} has no entries to place yet.",
         "PromoteName": "Name (optional)",

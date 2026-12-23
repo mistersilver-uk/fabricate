@@ -33,7 +33,9 @@
   import SegmentedControl from '../../components/SegmentedControl.svelte';
   import InteractableRowChips from './InteractableRowChips.svelte';
   import {
+    keptReference,
     kindForSourceType,
+    kindHasGone,
     kindPromoteSource,
     kindSources,
     markerOptions,
@@ -52,7 +54,7 @@
    */
   const OPTION_PANEL_MAX_WIDTH = 560;
 
-  // Rows re-pull on this tick: after a promote or delete, and when a kind comes, goes or refreshes.
+  // Rows and kinds re-pull on this: a promote or delete, and a kind coming, going or refreshing.
   let tick = $state(0);
   $effect(() => services?.subscribeExtensionChanges?.(() => (tick += 1)));
 
@@ -97,19 +99,22 @@
 
   // 'tool' | 'gatheringTask' | a kind's source type
   let sourceType = $state('tool');
-  const kinds = $derived(services?.listExtensionKinds?.() ?? []);
+  const kinds = $derived.by(() => {
+    void tick;
+    return services?.listExtensionKinds?.() ?? [];
+  });
   const pickedKind = $derived(kindForSourceType(sourceType, kinds));
 
   // True when a system has a selectable source of the CURRENT source type, so the
   // default selection prefers a source-bearing system over an empty same-named
   // duplicate (the "No sources in this system." state).
   function systemHasSources(systemId) {
-    if (!systemId) return false;
-    const list =
-      sourceType === 'tool'
-        ? (services?.listToolsForSystem?.(systemId) ?? [])
-        : (services?.listTasksForSystem?.(systemId) ?? []);
-    return list.length > 0;
+    return Boolean(systemId) && systemSources(systemId).length > 0;
+  }
+
+  function systemSources(systemId) {
+    if (sourceType === 'tool') return services?.listToolsForSystem?.(systemId) ?? [];
+    return services?.listTasksForSystem?.(systemId) ?? [];
   }
 
   let selectedSystemId = $state('');
@@ -130,12 +135,7 @@
     return services?.listRegions?.() ?? [];
   });
 
-  const sources = $derived.by(() => {
-    if (pickedKind) return kindSources(pickedKind);
-    return sourceType === 'tool'
-      ? (services?.listToolsForSystem?.(selectedSystemId) ?? [])
-      : (services?.listTasksForSystem?.(selectedSystemId) ?? []);
-  });
+  const sources = $derived(pickedKind ? kindSources(pickedKind) : systemSources(selectedSystemId));
 
   const regionSelectOptions = $derived(regionOptions(regions, text));
 
@@ -148,15 +148,14 @@
   const visualModeOptions = markerOptions(text).visualMode;
   const markerKindOptions = markerOptions(text).markerKind;
 
-  // Reset the picked source when the system or the type changes so we never carry
-  // a stale reference across systems.
+  // Never carry a stale pick across systems, types or a kind's refresh, nor swap in another for it.
+  let sourcesFrom = '';
   $effect(() => {
-    void selectedSystemId;
-    void sourceType;
-    const ids = (sources ?? []).map((s) => String(s.id));
-    if (!ids.includes(selectedReferenceId)) {
-      selectedReferenceId = ids[0] ?? '';
-    }
+    const gone = kindHasGone(sourceType, kinds);
+    if (gone) sourceType = 'tool';
+    const from = `${sourceType}|${selectedSystemId}`;
+    selectedReferenceId = keptReference(sources, selectedReferenceId, gone || from === sourcesFrom);
+    sourcesFrom = from;
   });
 
   const canPromote = $derived(
@@ -282,6 +281,7 @@
       <Select
         label={text('FABRICATE.Canvas.Manage.PromoteSource', 'Source')}
         value={selectedReferenceId}
+        placeholder={text('FABRICATE.Canvas.Manage.PromoteSourcePlaceholder', 'Choose a source…')}
         options={sourceSelectOptions}
         onChange={(next) => (selectedReferenceId = next)}
         maxWidth={OPTION_PANEL_MAX_WIDTH}

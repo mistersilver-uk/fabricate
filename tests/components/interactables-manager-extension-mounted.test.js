@@ -252,6 +252,54 @@ describe('Manage Interactables with a companion kind', () => {
     );
   });
 
+  it('never swaps in another source when the picked entry or its kind goes away', async () => {
+    let kinds = SECTIONS;
+    let notify = null;
+    const requests = [];
+    const root = await promoteWith({
+      listExtensionKinds: () => kinds,
+      listToolsForSystem: () => [{ id: 'anvil', name: 'Anvil' }],
+      subscribeExtensionChanges: (listener) => void (notify = listener),
+      promote: async (request) => {
+        requests.push(request);
+      },
+    });
+    openPromote(root);
+    const source = '[data-interactable-manager-source]';
+    const refresh = (next) => {
+      kinds = next;
+      notify();
+      flushSync();
+    };
+    const read = () => [
+      root.querySelector(source).title,
+      root.querySelector('[data-interactable-manager-promote-confirm]').disabled,
+    ];
+    chooseSelectOption(root, '[data-interactable-manager-region]', 'r9');
+    root
+      .querySelector('[data-interactable-manager-source-type-option="kind:fixture:board"]')
+      .click();
+    flushSync();
+    const [boards, people] = SECTIONS[0].groups;
+    const renamed = { ...boards, entries: [{ entryId: 'guild', name: 'Harbour board' }] };
+    refresh([{ ...SECTIONS[0], groups: [renamed, people] }]);
+    assert.deepEqual(read(), ['Harbour board', false], 'a rename keeps the pick');
+    refresh([{ ...SECTIONS[0], groups: [people] }]);
+    assert.deepEqual(read(), ['', true], 'a removed entry leaves nothing picked');
+    assert.equal(
+      root.querySelector(source).textContent.trim(),
+      manage('PromoteSourcePlaceholder', {})
+    );
+    chooseSelectOption(root, source, 'mara');
+    assert.deepEqual(read(), ['Mara the fence', false]);
+    refresh([]);
+    assert.deepEqual(read(), ['', true], 'a removed kind leaves nothing picked');
+    root.querySelector('[data-interactable-manager-promote-confirm]').click();
+    assert.equal(requests.length, 0);
+    chooseSelectOption(root, source, 'anvil');
+    assert.deepEqual(read(), ['Anvil', false], 'and a tool can be picked in its place');
+  });
+
   it('keeps focus on the source type track through a change', async () => {
     const root = await promoteWith({});
     openPromote(root);
