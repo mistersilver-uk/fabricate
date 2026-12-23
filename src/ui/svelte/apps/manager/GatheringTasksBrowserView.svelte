@@ -9,7 +9,7 @@
   import Button from '../../components/Button.svelte';
   import IconButton from '../../components/IconButton.svelte';
   import ActionMenu from '../../components/ActionMenu.svelte';
-  import StatusToggle from '../../components/StatusToggle.svelte';
+  import Notice from '../../components/Notice.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import Select from '../../components/Select.svelte';
@@ -18,6 +18,8 @@
     createGatheringTasksBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
+  import GatheringTaskStatusCell from './gathering-task/GatheringTaskStatusCell.svelte';
+  import * as switchOffCopy from './gathering-task/gatheringSwitchOffCopy.js';
 
   let {
     tasks = [],
@@ -33,13 +35,10 @@
     onDuplicateTask = () => {},
     onDeleteTask = () => {},
     onToggleTaskEnabled = () => {},
-    // ── The view-state is lifted ────────────────────────────────────────────
-    // Search, the filter axes, the page AND the system-switch sentinel all live on one
-    // object the manager root owns and binds here. Opening a record switches `currentView`
-    // to the editor route, which unmounts this component; held locally every control was
-    // reset by the trip out and back. The SENTINEL has to come too: a component-local one
-    // re-initialises to '' on the remount, so the reset effect below would read the return
-    // as a system switch and wipe the very state this object exists to preserve.
+    // A switched-off task's readiness, or null (as for every task without a stored system mode).
+    switchOffOf = () => null,
+    // The root owns search, filters, page and the system-switch sentinel, because opening a record
+    // unmounts this view and local state would reset on the way back.
     browserState = $bindable(null),
   } = $props();
 
@@ -47,13 +46,19 @@
   const ui = $derived(browserState ?? ownBrowserState);
 
   const searchTerm = $derived(String(ui.searchTerm || ''));
-  const statusFilter = $derived(ui.statusFilter || 'all');
+  // "Switched off" falls back to all once no task is left to show under it.
+  const statusFilter = $derived(
+    ui.statusFilter === 'switchedOff' && !notice ? 'all' : ui.statusFilter || 'all'
+  );
   const biomeFilter = $derived(ui.biomeFilter || 'all');
   const availabilityFilter = $derived(ui.availabilityFilter || 'all');
   const pageIndex = $derived(ui.pageIndex || 0);
   const pageSize = $derived(ui.pageSize || DEFAULT_BROWSER_PAGE_SIZE);
 
   const taskList = $derived(Array.isArray(tasks) ? tasks : []);
+  const switchedOffCount = $derived(taskList.filter((task) => switchOffOf(task)).length);
+  const notice = $derived(switchOffCopy.switchedOffNotice(switchedOffCount));
+  const switchedOffLabel = switchOffCopy.switchedOffChipLabel();
   const systemConfig = $derived(gatheringConfig?.systems?.[selectedSystemId] || {});
   const weatherCondition = $derived(systemConfig.conditions?.weather || {});
   const timeCondition = $derived(systemConfig.conditions?.timeOfDay || {});
@@ -64,7 +69,6 @@
       ...vocabularyIds(systemConfig.vocabularies?.biomes?.values),
     ])
   );
-  // The toolbar's three filter vocabularies.
   const statusSelectOptions = $derived([
     {
       value: 'all',
@@ -72,6 +76,7 @@
     },
     { value: 'active', label: text('FABRICATE.Admin.Manager.StatusActive', 'Active') },
     { value: 'disabled', label: text('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled') },
+    ...(switchedOffCount > 0 ? [{ value: 'switchedOff', label: switchedOffLabel }] : []),
   ]);
   const biomeSelectOptions = $derived([
     { value: 'all', label: text('FABRICATE.Admin.Manager.Environment.BiomeAll', 'All biomes') },
@@ -107,7 +112,8 @@
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'active' && task.enabled !== false) ||
-        (statusFilter === 'disabled' && task.enabled === false);
+        (statusFilter === 'disabled' && task.enabled === false) ||
+        (statusFilter === 'switchedOff' && Boolean(switchOffOf(task)));
       const taskBiomes = Array.isArray(task.biomes) ? task.biomes : [];
       const matchesBiome = biomeFilter === 'all' || taskBiomes.includes(biomeFilter);
       const availability = availabilityState(task);
@@ -204,11 +210,8 @@
     return vocabularyEntry(kind, id).label;
   }
 
-  // The facet's own face, routed once here. A biome carries an authored colour,
-  // so it takes the primitive's `tint` - "this chip IS that colour" - and the style string
-  // states the exact value, because a biome may hold a hex and `tint` validates bare
-  // `--fab-tag-*` keys only. Time of day and weather have no authored colour: their purple
-  // and amber are the family's, and they are stated as TONES so a theme owns them.
+  // A biome's authored colour is a `tint` plus the exact style value, since `tint` validates
+  // `--fab-tag-*` keys only; time of day and weather are family TONES, so a theme owns them.
   function biomeChips(task) {
     const values = Array.isArray(task?.biomes) ? task.biomes : [];
     return values
@@ -250,17 +253,7 @@
     ).trim();
   }
 
-  // The two commands that left the row's three-button cluster for the overflow menu.
-  // Edit stays an `<IconButton>` — it is the row's primary act — and Duplicate and Delete are
-  // built as data so the shared `<ActionMenu>` owns the trigger, the portaled panel and the
-  // keyboard contract that three loose buttons never had.
-  // The menu items name the command, not the row. `ActionMenu`'s `label` is both the
-  // visible text and the `menuitem`'s accessible name, and the shipped callers that predate this
-  // conversion — `ComponentBrowserInspector` and `environment/CompositionList` — both spell it as a
-  // generic verb ("Delete component", "Move up"). The row is identified by the trigger the menu was
-  // opened from, so repeating its name in every item widens the panel to restate what the reader
-  // just acted on. This is also why `Recipe.DuplicateNamed` and `Component.DeleteNamed` are already
-  // orphaned in `lang/en.json`: the earlier conversions retired the same `{name}` copy.
+  // Duplicate and Delete as `ActionMenu` data, named by the command: the trigger names the row.
   function rowMenuItems() {
     return [
       {
@@ -327,11 +320,24 @@
 
 <div
   class="manager-gathering-panel manager-gathering-panel-tasks"
+  class:has-switched-off-notice={notice}
   id={panelId}
   role="tabpanel"
   aria-labelledby={labelledBy}
   data-gathering-tasks-browser
 >
+  {#if notice}
+    <div class="manager-gathering-tasks-notice">
+      <Notice
+        tone="warning"
+        icon="fas fa-flag"
+        title={notice.title}
+        detail={notice.detail}
+        action={{ label: notice.actionLabel, onClick: () => (ui.statusFilter = 'switchedOff') }}
+        data-gathering-tasks-switched-off-notice=""
+      />
+    </div>
+  {/if}
   <FilterBar
     class="manager-task-toolbar"
     ariaLabel={text('FABRICATE.Admin.Manager.Environment.Tasks.Filters', 'Gathering task filters')}
@@ -348,8 +354,7 @@
         'Search gathering tasks'
       )}
     />
-    <!-- Spans, not labels: a label forwards a caption click into the trigger and re-opens its
-         panel, so each caption names its trigger through an instance-scoped id. -->
+    <!-- Spans, not labels: a label forwards a caption click and re-opens its trigger's panel. -->
     <span class="manager-filter">
       <span id={`${instanceId}-status-filter`}
         >{text('FABRICATE.Admin.Manager.StatusFilter', 'Status')}</span
@@ -447,9 +452,8 @@
         >
       </EmptyState>
     {:else}
-      <!-- A list, not a table: see `SystemsBrowserView` for the whole reasoning. The
-           column strip stays as the VISUAL header over the shared grid and is `aria-hidden`,
-           because a `columnheader` outside a `table` names nothing. -->
+      <!-- A list, not a table (see `SystemsBrowserView`): the column strip is a visual header,
+           `aria-hidden` because a `columnheader` outside a `table` names nothing. -->
       <div
         class="manager-gathering-tasks-table"
         role="list"
@@ -477,7 +481,16 @@
             >
               <img class="manager-gathering-task-thumb" src={taskImage(task)} alt="" />
               <span class="manager-system-copy">
-                <span class="manager-system-name" title={taskName(task)}>{taskName(task)}</span>
+                {#if switchOffOf(task)}
+                  <span class="manager-recipe-name-row">
+                    <span class="manager-system-name" title={taskName(task)}>{taskName(task)}</span>
+                    <Chip tone="warning" icon="fas fa-flag" data-gathering-task-switched-off=""
+                      >{switchedOffLabel}</Chip
+                    >
+                  </span>
+                {:else}
+                  <span class="manager-system-name" title={taskName(task)}>{taskName(task)}</span>
+                {/if}
                 {#if task.description}
                   <span class="manager-system-description" title={task.description}
                     >{task.description}</span
@@ -500,26 +513,13 @@
                 >
               {/each}
             </div>
-            <span
-              class="manager-labeled-cell manager-status-cell"
-              data-label={stackedLabel('FABRICATE.Admin.Manager.StatusFilter', 'Status')}
-            >
-              <StatusToggle
-                on={task.enabled !== false}
-                label={task.enabled === false
-                  ? text('FABRICATE.Admin.Manager.StatusOff', 'Off')
-                  : text('FABRICATE.Admin.Manager.StatusOn', 'On')}
-                ariaLabel={text(
-                  'FABRICATE.Admin.Manager.Environment.Tasks.ToggleNamed',
-                  'Toggle {name}'
-                ).replace('{name}', taskName(task))}
-                onclick={(event) => {
-                  event.stopPropagation();
-                  onToggleTaskEnabled(selectedSystemId, task.id, task.enabled === false);
-                }}
-                onkeydown={(event) => event.stopPropagation()}
-              />
-            </span>
+            <GatheringTaskStatusCell
+              {task}
+              switchOff={switchOffOf(task)}
+              name={taskName(task)}
+              label={stackedLabel('FABRICATE.Admin.Manager.StatusFilter', 'Status')}
+              onToggle={(enabled) => onToggleTaskEnabled(selectedSystemId, task.id, enabled)}
+            />
             <span
               class="manager-action-group manager-labeled-cell"
               data-label={stackedLabel('FABRICATE.Admin.Manager.Column.Actions', 'Actions')}

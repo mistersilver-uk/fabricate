@@ -1,6 +1,6 @@
 <!--
-  THE manager's on/off switch: a track, a knob and an optional reading beside them. An import-free
-  leaf taking already-localized strings.
+  THE manager's on/off switch: a track, a knob and an optional reading beside them. A leaf taking
+  already-localized strings, importing only Svelte's `getContext` for the tooltip facade.
 
   Props:
   | prop | values | default | contract |
@@ -11,6 +11,7 @@
   | `label` / `ariaLabel` | pre-localized string or snippet / string | `''` | The reading beside the switch and the accessible name, each dropped when empty. A string is the capped reading Fabricate's own rows draw; a snippet, which is what the published `text` key arrives as, is the switch's name, drawn uncapped in `has-name` and naming the button where `ariaLabel` is empty. A site naming its switch through `aria-labelledby` passes that attribute through the rest spread. |
   | `disabled` | boolean | `false` | The `button` host's own attribute and the `checkbox` host's `<input>` attribute; meaningless on `indicator`. |
   | `unavailable` | boolean | `false` | The `button` host's readable disabled form, as `Button`'s: `aria-disabled` and the `is-disabled` face, never `disabled`, so the switch keeps its tab stop and its description, and the press is swallowed. Meaningless on the other hosts. |
+  | `description` | pre-localized string | `''` | The `button` host's accessible description, as `Button`'s: drawn hidden inside the button, named after the caller's own `aria-describedby`, and held there beside Foundry's open tooltip unless that tooltip's text, a `data-tooltip-text` or `data-tooltip` the rest spread draws, is the description's. Not a published key, so a published switch draws none and its `aria-describedby` lands as passed. A blank string writes none; the other hosts ignore it. |
   | `onclick` / `onChange(checked)` / `trailing` | functions / snippet | no-op / no-op / `undefined` | The `button` host's handler, forwarded verbatim; the `checkbox` host's, named for the value because the `<input>` is an implementation detail of that host; and content rendered after the label. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
@@ -44,9 +45,12 @@
     literal space starting an `{#if}` block is trimmed by the compiler and `{' '}` is what
     `svelte/no-useless-mustaches` exists to flag.
   - No scoped `<style>`: every rule that paints this switch is rooted at `fabricate-toggle`, and
-    this family has no application-rooted residue.
+    this family has no application-rooted residue. The description's `display: none` is inline and
+    important, because a host rule that sets `display` beats the UA `[hidden]` rule.
 -->
 <script>
+  import { getContext } from 'svelte';
+
   let {
     as = 'button',
     on = false,
@@ -58,9 +62,15 @@
     onChange = () => {},
     trailing = undefined,
     semantics = 'pressed',
+    description = '',
+    'aria-describedby': describedByIds = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
+
+  // The `APP_TOOLTIPS` facade, by its registry key (`util/appLocalizer.js`).
+  const tooltips = getContext(Symbol.for('fabricate.appTooltips'));
+  let element = $state(null);
 
   const HOST_CLASSES = Object.freeze({
     indicator: 'is-locked',
@@ -105,6 +115,26 @@
   const SPACE = ' ';
 
   const accessibleName = $derived(ariaLabel || undefined);
+
+  const descriptionId = $props.id();
+  const descriptionText = $derived(
+    host === 'button' && typeof description === 'string' && description.trim() !== ''
+      ? description
+      : ''
+  );
+  const describedBy = $derived(
+    descriptionText ? [describedByIds, descriptionId].filter(Boolean).join(' ') : describedByIds
+  );
+  // Foundry's tooltip says the tooltip text a caller drew on the button, read there, so a
+  // description that is the same text is not said again.
+  const tooltipOf = (node) =>
+    node.getAttribute('data-tooltip-text') ?? node.getAttribute('data-tooltip') ?? '';
+  $effect(() => {
+    if (descriptionText && element) {
+      const repeats = descriptionText.trim() === tooltipOf(element).trim();
+      return tooltips?.holdDescribedBy?.(element, () => describedBy, repeats);
+    }
+  });
 </script>
 
 {#snippet face()}
@@ -123,13 +153,20 @@
       checked={on}
       {disabled}
       aria-label={accessibleName}
+      aria-describedby={describedByIds}
       onchange={(event) => onChange(event.currentTarget.checked)}
       {...rest}
     />
     {@render face()}
   </label>
 {:else if isIndicator}
-  <span class={classes} role="img" aria-label={accessibleName} {...rest}>
+  <span
+    class={classes}
+    role="img"
+    aria-label={accessibleName}
+    aria-describedby={describedByIds}
+    {...rest}
+  >
     {@render face()}
   </span>
 {:else}
@@ -142,10 +179,16 @@
     aria-checked={isSwitch ? on : undefined}
     aria-label={accessibleName}
     aria-disabled={refused ? 'true' : undefined}
+    aria-describedby={describedBy}
     {disabled}
     onclick={press}
     {...rest}
+    bind:this={element}
   >
-    {@render face()}
+    {@render face()}{#if descriptionText}<span
+        id={descriptionId}
+        hidden
+        style:display|important="none">{descriptionText}</span
+      >{/if}
   </button>
 {/if}

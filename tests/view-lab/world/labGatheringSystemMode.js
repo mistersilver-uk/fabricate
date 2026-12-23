@@ -15,6 +15,17 @@ const SEEDS = Object.freeze({
   simple: { mode: 'simple', check: false },
   'routed-check-off': { mode: 'routed', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
+  // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
+  'd100-waiting': { mode: 'd100', check: true, waiting: true },
+  // The longest callout: a long task and system name, and the reason with the longest copy.
+  'd100-waiting-long': {
+    mode: 'd100',
+    check: true,
+    waiting: true,
+    name: LONG_NAME,
+    marker: { mode: 'straight', reason: 'limitedRewards' },
+    taskName: 'Cut Icecap Fronds from the Frozen Shelf below the Glass-Cold Northern Falls',
+  },
 });
 
 const successGroup = (id, componentId) => [
@@ -22,14 +33,16 @@ const successGroup = (id, componentId) => [
 ];
 
 /** Herbalism's tasks with the two authored for other modes, as new objects. */
-function seededTasks(tasks) {
+function seededTasks(tasks, { waiting = false, marker = null, taskName = null } = {}) {
   return tasks.map((task) => {
     if (task.id === 'hb-task-ridgemoss') {
       return { ...task, resultGroups: successGroup(task.id, 'hb-bitterbark') };
     }
     if (task.id !== 'hb-task-icecap') return task;
-    const modeSwitchOff = { mode: 'routed', reason: 'otherMode' };
-    return { ...task, modeSwitchOff, resultGroups: successGroup(task.id, 'hb-frostcap') };
+    const modeSwitchOff = marker ?? { mode: 'routed', reason: 'otherMode' };
+    const marked = { ...task, modeSwitchOff, resultGroups: successGroup(task.id, 'hb-frostcap') };
+    if (taskName) marked.name = taskName;
+    return waiting ? { ...marked, dropRows: [] } : marked;
   });
 }
 
@@ -39,7 +52,7 @@ export function seedGatheringSystemMode(content, flag) {
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
-  slice.tasks = seededTasks(slice.tasks);
+  slice.tasks = seededTasks(slice.tasks, seed);
   system.gatheringCraftingCheck = {
     ...system.gatheringCraftingCheck,
     enabled: seed.check,

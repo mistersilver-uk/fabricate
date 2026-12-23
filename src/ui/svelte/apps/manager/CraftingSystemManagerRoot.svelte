@@ -181,8 +181,7 @@
   // Which provider currently holds the Downtime surface, and which one has already failed to mount.
   let downtimeProviderSnapshot = $state(null);
   let downtimeFaultedProvider = $state(null);
-  // Bumped by `context.requestRemount()`. The host's mount effect keys on the context
-  // object, so a new identity is the whole re-render mechanism.
+  // Bumped by `context.requestRemount()`: the mount effect keys on the context object's identity.
   let downtimeContextRevision = $state(0);
   // The chrome the live companion mount has asked Core to render, or null for "use what the active
   // tab declared at registration".
@@ -323,8 +322,7 @@
   let systemDetailsDraft = $state({ name: '', description: '' });
   let systemDetailsDirty = $state(false);
   let systemDetailsReseedNonce = $state(0);
-  // Staged progressive-difficulty value for the component being edited (number or
-  // null). Seeded on edit-entry; persisted with the rest of the draft on Save.
+  // The edited component's staged progressive difficulty (number or null), saved with its draft.
   let componentDifficultyDraft = $state(null);
   let recipeEditSaving = $state(false);
   let recipeSaveFailed = $state(false);
@@ -374,8 +372,7 @@
   // The selected Downtime preview is owned here rather than inside the extension host
   // because the rail, the page header and the breadcrumb all name it.
   let worldDowntimeTabId = $state('tracking');
-  // The recipe selected on the Access surface (visibility=restricted); drives the
-  // GrantAccessInspector aside.
+  // The recipe selected on the restricted Access surface, which the GrantAccessInspector shows.
   let selectedRecipeIdForAccess = $state('');
   // World-item options fed to the recipe-item editor's Overview link picker.
   let worldItemOptions = $state([]);
@@ -405,9 +402,8 @@
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
-    // Readiness reads the raw records overrides live on: every component's persisted
-    // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
-    // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
+    // Readiness reads the raw records overrides live on (every component's `salvage`, every task),
+    // which feed the rail's nav badge, so both thunks stay behind `$derived` in the route model.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
     gatheringTasks: () => gathering.resolvedGatheringTasks,
   });
@@ -2493,13 +2489,13 @@
     editRecipe: (id) => editRecipe(id),
     editEnvironment: (id) => drafts.editEnvironment(id),
     editComponent: (id) => editComponent(id),
+    editGatheringTask: (id) => drafts.editGatheringTask(id),
     openCounter: iterativeRoute.openCounter,
     openAction: iterativeRoute.openAction,
     openSessions: iterativeRoute.openSessions,
   });
 
-  // Activating the PARENT opens the group and routes to the first available child, which is
-  // what makes the retained `checks` id a redirect rather than a dead route.
+  // Activating the parent routes to its first available child: the `checks` id is a redirect.
   function activateChecksParent() {
     navRail.expandGroup('checks');
     setView(resolveChecksRedirect(checks.checksNavArgs));
@@ -4417,6 +4413,7 @@
         nodesEnabled={gathering.selectedGatheringTaskNodesEnabled}
         resolutionMode={gathering.gatheringTaskResolutionMode}
         modeFromSystem={gathering.gatheringModeFromSystem}
+        switchOff={gathering.gatheringTaskSwitchOff}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
         checkConfig={selectedSystem?.gatheringCraftingCheck?.routed ?? null}
         previewActors={overridePreviewActors}
@@ -4865,6 +4862,7 @@
             displayedGatheringTab={gathering.displayedGatheringTab}
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
+            selectedTaskSwitchOff={gathering.gatheringTaskSwitchOff}
             editingGatheringTask={gathering.editingGatheringTask}
             gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
             selectedGatheringDrop={gathering.selectedGatheringDrop}

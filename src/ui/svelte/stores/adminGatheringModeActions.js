@@ -12,6 +12,8 @@ import {
   gatheringModeChangeInput,
 } from '../../../systems/manager/gatheringModeChange.js';
 
+import { createGatheringSwitchOnActions } from './adminGatheringSwitchOnActions.js';
+
 const SETTING = 'gatheringConfig';
 // Each refusal's notice, by reason: a failed write is an error, any other refusal a warning.
 const NOTICES = Object.freeze({
@@ -111,5 +113,9 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
     }
   }
 
-  return { previewGatheringModeChange, setGatheringSystemMode };
+  return {
+    previewGatheringModeChange,
+    setGatheringSystemMode,
+    ...createGatheringSwitchOnActions({ services, gatheringConfig, refresh }),
+  };
 }

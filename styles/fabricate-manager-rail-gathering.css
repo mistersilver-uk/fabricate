@@ -1333,6 +1333,16 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+/* The switched-off notice takes its own track above the toolbar, only while it shows. */
+.fabricate-manager .manager-gathering-panel-tasks.has-switched-off-notice {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+/* Inset as the filter bar is when it opens the panel, which it no longer does. */
+.fabricate-manager .manager-gathering-tasks-notice {
+  margin: var(--fab-space-3) var(--fab-space-3) 0;
+}
+
 .fabricate-manager .manager-gathering-panel-events {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }

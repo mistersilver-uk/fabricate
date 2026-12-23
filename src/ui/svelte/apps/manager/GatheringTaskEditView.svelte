@@ -33,6 +33,8 @@
     resolutionMode = null,
     // True when the system stores its own mode: the Overview then draws no per-task mode picker.
     modeFromSystem = false,
+    // The saved task's switch-on readiness after a mode conversion switched it off, or null.
+    switchOff = null,
     routedOutcomeTiers = [],
     // The routed gathering check, whose evaluation picks the override field, and the Preview-as
     // roster and lookup its Player sees line resolves with.
@@ -101,7 +103,14 @@
 
   const readiness = $derived(
     gatheringTaskValidation(
-      { task, mode: taskResolutionMode, validation, routedOutcomeTiers, rewardRules },
+      {
+        task,
+        mode: taskResolutionMode,
+        validation,
+        routedOutcomeTiers,
+        rewardRules,
+        switchedOff: Boolean(switchOff),
+      },
       text
     )
   );
@@ -245,6 +254,7 @@
           {task}
           {taskResolutionMode}
           {modeFromSystem}
+          {switchOff}
           {nodesEnabled}
           {environmentOptions}
           {onPickImagePath}

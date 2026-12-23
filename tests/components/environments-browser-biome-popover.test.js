@@ -28,6 +28,8 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-env-biome-popover-',
   rawModules: [
+    'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
+    'src/ui/svelte/apps/manager/gathering-settings/gatheringModeChangeWarning.js',
     // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/gatheringImageDefaults.js',
@@ -99,6 +101,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/ListState.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte',
+    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStatusCell.svelte',
     'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte',
     'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
     'src/ui/svelte/components/Chip.svelte',

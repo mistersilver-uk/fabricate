@@ -67,7 +67,6 @@ import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js'
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
-import { evaluateSystemValidation } from '../../../systems/systemValidation.js';
 import {
   localizeRecipeActivationError,
   localizeRecipeActivationParts,
@@ -122,6 +121,7 @@ import { validateGatheringResultGroups } from './adminGatheringResultValidation.
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { buildSystemValidationReport } from './systemValidationReport.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,

@@ -593,7 +593,7 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
  * The selected system's gathering mode, and its tasks and editing task read under it. The mode
  * never reads the crafting system, so an edit to the system rebuilds none of these.
  */
-function createResolution({ store }, library, tasks) {
+function createResolution({ store, selectedSystemId }, library, tasks) {
   const context = $derived({
     slice: library.selectedGatheringSystemConfig,
     world: store?.()?.gatheringWorld?.() ?? null,
@@ -613,9 +613,16 @@ function createResolution({ store }, library, tasks) {
   const resolvedGatheringTasks = $derived(
     withResolvedTaskModes(library.gatheringTaskDefinitions, context)
   );
+  // The saved task's readiness, since switching on writes the saved task and not the draft.
+  const gatheringTaskSwitchOff = $derived(
+    store?.()?.gatheringTaskSwitchOff?.(selectedSystemId?.(), tasks.selected) ?? null
+  );
   return {
     get gatheringResolutionMode() {
       return gatheringResolutionMode;
+    },
+    get gatheringTaskSwitchOff() {
+      return gatheringTaskSwitchOff;
     },
     /** Whether the system stores its own mode, which no task may override. */
     get gatheringModeFromSystem() {

@@ -1,0 +1,6 @@
+manager-gathering-tasks-browse-switched-off
+manager-gathering-tasks-browse-switched-off-filtered
+manager-gathering-tasks-browse-switched-off-narrow
+manager-gathering-task-editor-switched-off
+manager-gathering-task-editor-switched-off-ready
+manager-gathering-task-editor-switched-off-narrow

@@ -2,7 +2,9 @@
   The gathering task editor's Overview tab: the task's identity, its resolution mode and
   its resource node. A legacy Progressive task is told, before the mode card, that leaving it is
   one-way. Under `modeFromSystem` the system's stored mode applies and neither is drawn, so no
-  task can appear to override it. Every write goes through `onUpdateTask(patch)`.
+  task can appear to override it. A task a mode conversion switched off is told why above its
+  identity, and its switch stays unavailable until `switchOff` reads ready. Every write goes
+  through `onUpdateTask(patch)`.
 -->
 <script>
   import ArtPicker from '../../../components/ArtPicker.svelte';
@@ -16,12 +18,14 @@
   import { defaultEnvironmentOptions } from '../gatheringTaskSelectOptions.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskNodesCard from './GatheringTaskNodesCard.svelte';
+  import { switchOffCallout, switchOffSwitchHint } from './gatheringSwitchOffCopy.js';
 
   let {
     text,
     task,
     taskResolutionMode,
     modeFromSystem = false,
+    switchOff = null,
     nodesEnabled = false,
     environmentOptions = [],
     onPickImagePath = null,
@@ -62,7 +66,12 @@
     name: `${instanceId}-name`,
     defaultEnvironment: `${instanceId}-default-environment`,
     defaultEnvironmentHint: `${instanceId}-default-environment-hint`,
+    switchHint: `${instanceId}-switch-hint`,
   };
+  // Readiness exists only for a marked task in a system that stores its mode, so any other task,
+  // a marked one with no stored mode included, draws nothing new.
+  const marker = $derived(switchOff?.marker ?? null);
+  const waiting = $derived(Boolean(marker) && switchOff.ready !== true);
   const environmentSelectOptions = $derived(
     defaultEnvironmentOptions(environmentOptions || [], text)
   );
@@ -87,6 +96,21 @@
     onUpdateTask({ defaultEnvironmentId: id || null });
   }
 </script>
+
+{#if marker}
+  <Callout
+    tone="warning"
+    icon="fas fa-flag"
+    text={switchOffCallout({
+      taskName: task.name,
+      systemName: switchOff.systemName,
+      mode: switchOff.mode,
+      marker,
+      ready: !waiting,
+    })}
+    data-gathering-task-switched-off-callout={marker.reason}
+  />
+{/if}
 
 <GatheringTaskCard
   class="manager-task-core-card"
@@ -128,18 +152,23 @@
               )
           )}
           data-gathering-task-field="enabled"
+          unavailable={waiting}
+          aria-describedby={marker ? captionIds.switchHint : undefined}
+          data-validation-target={marker ? 'gathering-task-enabled' : undefined}
           onclick={() => onUpdateTask({ enabled: task.enabled === false })}
         />
-        <p class="manager-muted">
-          {task.enabled === false
-            ? text(
-                'FABRICATE.Admin.Manager.Environment.Tasks.DisabledHint',
-                'Players cannot attempt this task while it is disabled.'
-              )
-            : text(
-                'FABRICATE.Admin.Manager.Environment.Tasks.EnabledHint',
-                'This task is available when its gates match.'
-              )}
+        <p class="manager-muted" id={marker ? captionIds.switchHint : undefined}>
+          {marker
+            ? switchOffSwitchHint(!waiting)
+            : task.enabled === false
+              ? text(
+                  'FABRICATE.Admin.Manager.Environment.Tasks.DisabledHint',
+                  'Players cannot attempt this task while it is disabled.'
+                )
+              : text(
+                  'FABRICATE.Admin.Manager.Environment.Tasks.EnabledHint',
+                  'This task is available when its gates match.'
+                )}
         </p>
       </div>
     </div>
