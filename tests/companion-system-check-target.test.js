@@ -61,6 +61,29 @@ describe('describeSystemCheck answers the slot target', () => {
     }
   });
 
+  it('answers the character value the roll grades against', async () => {
+    installClient();
+    installRoll(13);
+    const actor = { ...skilled(9), id: 'actor-skilled' };
+    for (const mode of ['simple', 'routedByCheck']) {
+      const system = makeSystem({ mode, marked: [], check: { evaluation: SKILL } });
+      const rolled = await roll({ actor }, makeSeams({ system }));
+      assert.equal(rolled.evaluation.target, 11);
+      assert.equal(targetOf(system, { actor }).actorValue, 11);
+    }
+  });
+
+  it('answers a gathering slot by the economy mode it follows', () => {
+    const system = makeSystem();
+    const targetIn = (gatheringMode) =>
+      describeSystemCheck(
+        { ...REFERENCE, checkKind: 'gathering' },
+        makeSeams({ system, gatheringMode }).seams
+      ).target;
+    assert.equal(targetIn('routed').value, 10);
+    assert.equal(targetIn('progressive'), null);
+  });
+
   it('answers a character value as its default adjustment, and its value only for an actor', () => {
     const system = makeSystem({ check: { evaluation: SKILL } });
     assert.deepEqual(targetOf(system), {
