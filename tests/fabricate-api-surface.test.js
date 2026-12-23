@@ -1004,10 +1004,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           tints: optional,
           labels: optional,
+          form: optional,
         },
         rest: false,
         root: 'any',
-        overlays: false,
+        overlays: true,
       },
       PickerRow: {
         version: 1,

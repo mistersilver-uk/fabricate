@@ -1143,7 +1143,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-nine focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio, its trigger and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1204,6 +1204,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Stepper.svelte: button',
       'src/ui/svelte/components/Stepper.svelte: input',
       'src/ui/svelte/components/Stepper.svelte: input',
+      'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TintSwatches.svelte: button',
       'src/ui/svelte/components/TreeTable.svelte: div',

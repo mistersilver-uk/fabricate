@@ -2446,7 +2446,7 @@ The published components, in publication order:
 | `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `disabled`, `head` (slot), `body` (slot) | yes |
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
-| `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels` | no |
+| `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels`, `form` | no |
 | `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot) | yes |
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
@@ -5457,6 +5457,13 @@ The strip draws no caption, so draw the same words as visible text beside it, an
 Each swatch is named by its tint's text in `labels`, or else by Fabricate's own name for the tint, which is English and is not localized.
 A swatch has no text of its own, so its name is all a reader hears of it: in a world whose language is not English pass `labels` for every tint you draw, in the world's language.
 An entry for a tint the strip does not draw names nothing.
+`form` is `'strip'` or `'button'`, and `'strip'` is the default: `'button'` draws one 38px square button in place of the strip, filled with the chosen tint, for a colour that sits beside a field instead of taking a row of its own.
+Pressing the square, or pressing Enter or Space on it, opens the same swatches as a panel of square tiles in rows of four, and choosing a tile closes the panel, returns focus to the square and calls `onChange` with the tile's key, exactly as the strip does.
+`value`, `tints`, `labels` and `onChange` mean the same in both forms, so you can swap one form for the other by changing `form` alone.
+Any other `form`, `'Button'` among them, draws the strip, because Fabricate coerces nothing.
+The square is named by `ariaLabel`, a comma and the chosen tint's name, as "Colour, Azure", and is named by `ariaLabel` alone while `value` checks no tint, so pass the words your visible caption draws.
+The panel needs no Fabricate window around `target`: it opens on the layer above your own window, dialog or popout, keeps inside that window, and is drawn by Fabricate's styles wherever `target` is.
+Pass an `overlayHost` inside the same Fabricate window, or none, as [Overlays](#overlays) states, and in your own dialog or window pass none.
 The strip draws no No-colour radio, because `allowNone` is not published, so once a swatch is checked the strip offers no way back to none; where your record may hold no colour, draw that choice as a control of your own beside it.
 
 - The group is one Tab stop: Tab reaches the checked swatch, or the first swatch where none is checked, and Tab again leaves the group.
@@ -5464,6 +5471,9 @@ The strip draws no No-colour radio, because `allowNone` is not published, so onc
 - Home moves focus to the first swatch and End to the last; each of these keys also chooses the swatch it moves to, as a radio group does, and is not passed on, and an arrow key held with Alt, Control or Meta is left to the browser.
 - Every swatch carries `data-keyboard-focus`, so Foundry runs no keybinding, a canvas pan among them, while one holds focus.
 - An `update` keeps every swatch that is still drawn, so focus stays where it is while the check moves; `destroy` removes them, so where a swatch holds focus, move focus first.
+
+The square keeps the tint as its fill under forced colours, and its edge takes the system `Highlight` colour under the pointer, while keyboard focus draws Fabricate's ring.
+The panel's selected tile is marked by `aria-selected` and an inset ring, as the strip's checked swatch is.
 
 The checked swatch is marked by a two-tone ring and by `aria-checked`, so colour never carries the choice alone: a 2px inset ring drawn inside its colour in `--fab-biome-icon-foreground`, which clears 3:1 on every tint in all seven palettes, 3.09:1 at the least, and a 2px outer ring in `--fab-text` drawn in the swatch's own padding, which clears 3:1 on the strip's ground, so on any tint and ground one of the two does.
 The choice's non-visual carrier is `aria-checked`, and its visual mark is that dark ring, which is measured against the swatch's colour, not the ground around it, so on a near-black ground it reads only against the tint.

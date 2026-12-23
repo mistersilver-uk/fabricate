@@ -1595,6 +1595,8 @@ Home and End move it to the first and the last, and each move also chooses that 
 Space, Enter and a press choose the focused swatch, and choosing the checked swatch reports nothing.
 The `TintSwatches` swatch keeps its own ring, the picker's 2px accent outline inset by 2px on the swatch's edge, so it composes with the checked swatch's two-tone ring.
 Its palette is Fabricate's tints alone, a subset in a caller's order at most, because the checked ring is measured against those tints; under forced colours each swatch keeps its tint and its ring and the checked swatch's edge takes `Highlight`.
+`TintSwatches`' `button` form MUST draw one 38px square button whose fill is the chosen tint, named by its `ariaLabel`, a comma and the chosen tint's name, which opens the picker's grid form below with the strip's tints and names, and a choice there MUST call `onChange` with the tint key as a strip radio does.
+That form MUST work with no manager window above it, in a dialog and in a popout, under forced colours its fill keeps the tint and its edge takes `Highlight` under the pointer, and the published `form` key accepts `'strip'` or `'button'` alone, any other value drawing the strip.
 Its popover is the picker's grid form: the swatches are square tiles, `option`s of a `listbox` named by the same label, each carrying `aria-selected`, true on the selected tile alone; free hex, where offered, is the panel's caller footer above the key hints, and No colour, where offered, is the picker's `footerAction`.
 A switch (`StatusToggle`) announces its state through its closed `semantics` prop.
 `pressed`, the default, is for a staged edit that the caller's own Save applies: `aria-pressed` on a plain `<button>`, a toggle button that reports a pressed state.

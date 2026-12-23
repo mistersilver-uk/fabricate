@@ -4098,6 +4098,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">The strip <code>&lt;TintPicker&gt;</code>&rsquo;s inline layout draws and the published seam draws: 28px cells at least 44px wide in auto-fit tracks that fill the column, 6px apart, each a 1px <code>--fab-border</code> edge at radius 7 around a radius-6 swatch 3px inside it.
           The checked swatch carries the 2px inset ring in <code>--fab-biome-icon-foreground</code>; keyboard focus is the 2px accent outline inset by 2px, and pointer hover the outset 2px accent outline at a 1px offset, never a fill.</span>
         </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">colour square &mdash; Azure chosen, the button form</span>
+        <div style="box-sizing:border-box;width:38px;height:38px;padding:2px;border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-overlay-light-06)">
+          <div style="height:100%;border-radius:6px;background:var(--fab-tag-azure)"></div>
+        </div>
+        <span class="k-hint">The button form: a 38px square, a 1px <code>--fab-border</code> edge at radius 9 around a radius-6 fill in the chosen tint, named by the group&rsquo;s name, a comma and the tint&rsquo;s name.
+          Pointer hover takes the accent edge, keyboard focus the module ring, and pressing it opens the picker&rsquo;s grid panel of the same swatches.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -4113,7 +4121,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>TintSwatches.svelte</code>&rsquo;s <code>$props()</code>.</li>
-          <li><b>value</b> a tint key, matched exactly, default <code>&apos;&apos;</code> &mdash; any other value checks no swatch &middot; <b>tints</b> an array of tint keys, drawn in its order once each, an unknown key dropped; absent, or naming no tint, all ten &middot; <b>labels</b> <code>{ [tint]: text }</code>, final display text naming a swatch, else Fabricate&rsquo;s own tint name</li>
+          <li><b>value</b> a tint key, matched exactly, default <code>&apos;&apos;</code> &mdash; any other value checks no swatch &middot; <b>tints</b> an array of tint keys, drawn in its order once each, an unknown key dropped; absent, or naming no tint, all ten &middot; <b>labels</b> <code>{ [tint]: text }</code>, final display text naming a swatch, else Fabricate&rsquo;s own tint name &middot; <b>form</b> <code>&apos;strip&apos;</code> or <code>&apos;button&apos;</code>, default <code>&apos;strip&apos;</code> &mdash; <code>&apos;button&apos;</code> draws one 38px square filled with the chosen tint, named by <b>ariaLabel</b>, a comma and the tint&rsquo;s name, which opens the same swatches as a panel of square tiles; published, and any other value draws the strip</li>
           <li><b>ariaLabel</b> string, the group&rsquo;s name, required by contract &middot; <b>noneLabel</b> and <b>noneChecked</b> &mdash; a leading No-colour radio, drawn only beside <b>onClear</b>, and whether it is checked</li>
           <li><b>Event contract:</b> <b>onChange</b>(token) when a swatch that is not checked is chosen &middot; <b>onClear</b>() when the No-colour radio is; the strip draws no state of its own</li>
         </ul>

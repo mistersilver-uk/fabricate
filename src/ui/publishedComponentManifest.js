@@ -766,10 +766,12 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       tints: Object.freeze({ kind: 'data' }),
       labels: Object.freeze({ kind: 'data' }),
+      form: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
     standaloneRoot: true,
+    overlays: true,
   }),
   ...REQUIREMENT_EDITOR_ENTRIES,
   Object.freeze({

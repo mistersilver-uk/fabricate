@@ -2797,6 +2797,13 @@ Each group states the accepted values of every key that entry publishes.
     Each swatch is named by its tint's text in `labels`, or else by Fabricate's own name for the tint, which is English and is not localized.
     A swatch has no text of its own, so its name is all a reader hears of it: in a world whose language is not English the companion passes `labels` for every tint it draws, in the world's language.
     An entry for a tint the strip does not draw names nothing.
+  - `form` is `'strip'` or `'button'`, defaulting to `'strip'`: `'button'` draws one 38px square button in place of the strip, filled with the chosen tint, which opens the same swatches as a panel of square tiles in rows of four.
+    A press, Enter or Space on the square opens the panel, and choosing a tile closes it, returns focus to the square and calls `onChange` with the tile's key.
+    `value`, `tints`, `labels` and `onChange` mean the same in both forms, so the companion swaps one form for the other by changing `form` alone.
+    Any other value draws the strip, because Fabricate coerces nothing.
+    The square is named by `ariaLabel`, a comma and the chosen tint's name, and by `ariaLabel` alone while `value` checks no tint.
+    The panel needs no Fabricate window around `target`: it opens on the layer over the companion's own window, dialog or popout, keeps inside that window, and takes the overlay-host rules of the other entries that open an overlay.
+    Under forced colours the square keeps its tint and its edge takes the system `Highlight` colour under the pointer.
     The strip draws no No-colour radio, because `allowNone` is not published, so once a swatch is checked the strip offers no way back to none; where its record may hold no colour, the companion draws that choice as a control of its own beside it.
   - The group is one Tab stop: Tab reaches the checked swatch, or the first swatch where none is checked, and Tab again leaves the group.
     ArrowRight and ArrowDown move focus to the next swatch and ArrowLeft and ArrowUp to the previous, wrapping at each end, along the order the swatches are drawn in and never to the row below; under `direction: rtl`, read from the focused swatch, ArrowLeft moves to the next and ArrowRight to the previous, and ArrowUp and ArrowDown keep their order.
