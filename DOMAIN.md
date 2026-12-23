@@ -697,7 +697,7 @@ It has nothing to do with Tools, which have no kind.
 
 #### Interactable Kind Registry
 
-The page-session registry, `interactableExtensions`, that holds every registered Interactable Kind, published to companions as `game.fabricate.api.interactableExtensions`.
+The page-session registry, `interactableExtensions`, that holds every registered Interactable Kind.
 
 [Notes](docs/domain/terms.md#interactable-kind-registry)
 
