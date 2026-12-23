@@ -56,9 +56,11 @@ const measure = () =>
           zone: box(zone),
           overflow: zone.scrollWidth - zone.clientWidth,
           copy: box(host.querySelector('.manager-item-drop-zone-copy')),
-          name: box(host.querySelector('.manager-item-drop-zone-copy > strong')),
+          name: box(host.querySelector(':scope .manager-item-drop-zone-copy > strong')),
           actions: box(host.querySelector('.manager-item-drop-zone-actions')),
-          buttons: [...host.querySelectorAll('.manager-item-drop-zone-actions button')].map(box),
+          buttons: [...host.querySelectorAll(':scope .manager-item-drop-zone-actions button')].map(
+            box
+          ),
           extras: [...host.querySelectorAll('[data-item-drop-zone-action]')].map(box),
         },
       ];
@@ -158,5 +160,6 @@ for (const variant of ['one', 'two', 'long']) {
     const { zone, copy, buttons, overflow } = measured[`narrow-${variant}`];
     assert.ok(overflow <= 0, 'the card does not overflow sideways');
     assert.ok(buttons.every((button) => inside(button, zone) && button.top >= copy.bottom - 1));
+    assert.ok(same(buttons.slice(-2).map((button) => button.top)), 'copy and unlink share one row');
   });
 }
