@@ -465,13 +465,24 @@ Spec reference: openspec/specs/data-models/spec.md
 It carries only reverse flags (`isInteractableVisual`, `linkedRegionUuid`, `linkedBehaviorId`) — it **never OWNS interactable state**.
 **Deleting the visual does NOT destroy the interactable** (recovery governed by `linkedVisual.missingPolicy`: `ignore`/`warn`/`recreate`); a missing visual is a clean no-op.
 The marker is presentation-only in the sense that it holds no node pool/state of its own, but it now **reflects two GM-controlled facts** about its owning behaviour: (1) **node depletion** — when the active node is depleted (`current <= 0`) and the task/node configures `depletedBehavior.swapImage`, the linked **Tile** marker swaps its texture to that image and flips back on recharge (SHIPPED — `interactableMarkerDepletion.js`, active-GM sync; the available image is stashed at `flags.fabricate.markerAvailableImg` and restored).
-The depleted state is read from the shared `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (issue 302); and (2) **concealment** — when the interactable is DISABLED (`state.enabled === false`) or explicitly HIDDEN (`presentation.hidden === true`), the linked Tile marker is hidden from players (`tile.hidden = true`, GM-only).
+The depleted state is read from the shared `environment.nodeRuntime[taskId]` for a task-linked interactable, or from the behaviour's OWN `system.node.current` for an unlinked one (issue 302); and (2) **concealment** — when the interactable is DISABLED (`state.enabled === false`) or explicitly HIDDEN (`presentation.hidden === true`), the linked Tile or Drawing marker is hidden from players (`hidden = true`, GM-only).
 A LOCKED interactable's marker stays visible.
 The reflection is driven by the active node + concealment state.
 
 Canonical mapping: `behavior.system.linkedVisual`, `src/canvas/linkedVisuals/linkedInteractableVisual.js`, `buildLinkedVisualFlags`/`readLinkedVisualRef`, `src/canvas/regions/interactableMarkerDepletion.js` (`resolveMarkerImage`/`syncInteractableMarkers`), `resolveMarkerHidden` in `interactableRegionActivation.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
+
+## Made Marker
+
+Placement, promotion, recreate and the region-only upgrades each create one, with `hidden` already matching the interactable.
+Fabricate's own delete reads it first, deletes the region or behaviour, and removes the marker only when that succeeded and its link round-trips.
+A Token, a marker the GM relinked (`madeMarker: null`) and one made before the stamp are never removed.
+A Region deleted through Foundry's own controls leaves its marker on the scene.
+
+Canonical mapping: `buildMadeMarkerFlags` in `linkedInteractableVisual.js`, `findMadeMarker`/`isRemovableMadeMarker`/`executeInteractableRemoval` in `interactableDeletion.js`
+
+Spec reference: openspec/specs/data-models/spec.md
 
 ## Gathering-Task Interactable Shortcut
 

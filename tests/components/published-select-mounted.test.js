@@ -674,6 +674,7 @@ describe('the published Select’s searchable form', () => {
     const { version, props } = ui().describe('Select');
     assert.equal(version, 1);
     for (const key of [
+      'invalid',
       'showSearch',
       'searchPlaceholder',
       'filteredCountTemplate',
@@ -795,6 +796,20 @@ describe('the published Select’s searchable form', () => {
     assert.ok(!document.querySelector('[role="dialog"]'));
     assert.ok(document.activeElement === trigger());
     assert.deepEqual(calls, []);
+  });
+
+  it('marks the trigger invalid while invalid is set, and clears it when it is not', async () => {
+    const { trigger, update, calls } = mountSelect({ value: 10, invalid: true });
+    assert.equal(trigger().getAttribute('aria-invalid'), 'true');
+    await open(trigger());
+    rows()[1].click();
+    flushSync();
+    await settle();
+    assert.deepEqual(calls, [[25]], 'an invalid select still opens and reports a choice');
+    assert.equal(update({ invalid: false }), true);
+    flushSync();
+    await settle();
+    assert.equal(trigger().hasAttribute('aria-invalid'), false);
   });
 
   it('matches a hint only under matchHint', async () => {

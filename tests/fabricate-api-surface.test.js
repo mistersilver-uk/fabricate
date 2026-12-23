@@ -660,6 +660,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           size: optional,
           fill: optional,
           icon: optional,
+          invalid: optional,
           showSearch: optional,
           searchLabel: { kind: 'data', required: false, requiredWhen: 'showSearch' },
           searchPlaceholder: optional,
