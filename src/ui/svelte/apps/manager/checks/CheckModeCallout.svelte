@@ -8,14 +8,23 @@
   `InfoStrip`, whose facts are mono figures under a kicker where these are words under a title,
   and a paragraph plus a fact list under one title is two shapes wearing one name.
 
-  Props: activity / mode / alchemyCheckMode; outcomeCount, for the `{count} tiers` fact.
+  Props: activity / mode / alchemyCheckMode; outcomeCount, for the `{count} tiers` fact;
+  `onOpenMode`, when set, draws a "Resolution mode" button that opens where the mode is chosen.
 -->
 <script>
+  import Button from '../../../components/Button.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { localizeOr } from '../../../util/localizeOr.js';
   import { interpolate } from './checksCopy.js';
   import { describeCheckMode } from './checkModeCallout.js';
 
-  let { activity = '', mode = '', alchemyCheckMode = '', outcomeCount = 0 } = $props();
+  let {
+    activity = '',
+    mode = '',
+    alchemyCheckMode = '',
+    outcomeCount = 0,
+    onOpenMode = null,
+  } = $props();
 
   function text(entry) {
     const translated = localize(entry.key);
@@ -45,5 +54,11 @@
         {/each}
       </ul>
     </div>
+    {#if onOpenMode}
+      <Button class="manager-checks-mode-callout-action" data-checks-mode-open onclick={onOpenMode}>
+        <span>{localizeOr('FABRICATE.Admin.Manager.Checks.Mode.OpenResolutionMode')}</span>
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </Button>
+    {/if}
   </section>
 {/if}

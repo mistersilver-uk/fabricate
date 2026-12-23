@@ -1,17 +1,20 @@
 /**
  * System validation's Gathering Resolution Mode findings, for a system whose gathering slice
- * stores its mode: each task a mode conversion switched off. A system with no stored mode raises
- * none.
+ * stores its mode: each task a mode conversion switched off, and a gathering check that is off
+ * while the mode needs it. A system with no stored mode raises neither.
  */
-import { savableGatheringMode } from './gatheringModeChoice.js';
+import { resolveGatheringResolution } from './gatheringResolutionMode.js';
 import { switchOffMarkerOf } from './gatheringSwitchOffMarker.js';
+import { resolvesWithoutRoll } from './gatheringTaskModes.js';
 
 /** `gathering` is `{ slice, tasks, world }`: the system's raw slice, its tasks and the world. */
 export function collectGatheringModeIssues(system, gathering) {
   if (system?.features?.gathering !== true || !gathering) return [];
-  if (!savableGatheringMode(gathering.slice, gathering.world)) return [];
+  const { slice, world } = gathering;
+  const resolution = resolveGatheringResolution({ slice, system, world });
+  if (resolution.source !== 'system') return [];
   const tasks = Array.isArray(gathering.tasks) ? gathering.tasks : [];
-  return tasks
+  const issues = tasks
     .filter((task) => switchOffMarkerOf(task))
     .map((task) => ({
       kind: 'task',
@@ -22,4 +25,16 @@ export function collectGatheringModeIssues(system, gathering) {
       code: 'taskSwitchedOff',
       message: 'The task was switched off when the system moved to one gathering mode.',
     }));
+  if (!resolution.checkEnabled && !resolvesWithoutRoll(resolution.mode)) {
+    issues.push({
+      kind: 'system',
+      entityKind: 'gatheringCheck',
+      entityId: null,
+      entityName: String(system?.name ?? ''),
+      severity: 'critical',
+      code: 'gatheringCheckOff',
+      message: 'The gathering check is off, but the gathering mode needs it.',
+    });
+  }
+  return issues;
 }

@@ -75,6 +75,10 @@ const KIND_LINK_LABELS = {
   event: ['FABRICATE.Admin.Manager.SystemOverview.LinkEvent', 'Open gathering event'],
   salvage: ['FABRICATE.Admin.Manager.SystemOverview.LinkSalvage', 'Open component'],
   gatheringTask: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
+  gatheringCheck: [
+    'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringCheck',
+    'Open gathering check',
+  ],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -235,6 +239,10 @@ const ISSUE_LABELS = {
   taskSwitchedOff: [
     'IssueTaskSwitchedOff',
     'Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.',
+  ],
+  gatheringCheckOff: [
+    'IssueGatheringCheckOff',
+    'The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.',
   ],
   alchemySignatureCollision: [
     'IssueAlchemySignatureCollision',
