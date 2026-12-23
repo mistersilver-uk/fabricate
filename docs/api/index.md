@@ -2775,7 +2775,8 @@ A Fabricate that predates `children` refuses it with `"children" is not a data a
 
 `InfoStrip` draws a read-only strip of current values under a kicker.
 `label` is required and is the kicker, which names the group.
-`facts` is required and is `{ icon?, label?, value }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+`facts` is required and is `{ icon?, label?, value, prose? }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+`prose` is `true` for a value that is a name or a sentence rather than a figure, and sets it in body type; anything else keeps the figure's mono type, and a Fabricate that predates `prose` ignores it.
 A fact takes no other member: `props`, which the component would spread onto the fact as attributes, is dropped from a copy of every fact on `mount` and on `update` and is never written.
 A `data-action`, a `class`, a `title` or an `aria-label` there reaches no element, and your own object is unchanged.
 Put a hook or a tooltip on your own `target` element, and carry each fact's meaning in its `label` and `value` text.

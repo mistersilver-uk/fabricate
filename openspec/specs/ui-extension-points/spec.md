@@ -1000,7 +1000,8 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates `children` refuses it with `"children" is not a data attribute`, which `describe('StatBox').props` shows; adding it is additive, and the entry stays at `version` 1.
 - **`InfoStrip`.**
   - `label` is required and is the kicker, which names the group.
-  - `facts` is required and is `{ icon?, label?, value }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+  - `facts` is required and is `{ icon?, label?, value, prose? }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+    `prose` is `true` alone for a value that is a name or a sentence rather than a figure, and sets it in body type.
   - A fact takes no `props` member: it is a stripped member, dropped and never written (see the publishable subset).
   - `badge` is `{ label, tone }` or `null`, with `tone` one of `positive`, `warning`, `danger`, `info`, `neutral` and `accent`.
   - `frame` is optional, `box` (the default) or `none`: `none` draws no border, ground, corner or padding and does not draw `label`, which still names the group.

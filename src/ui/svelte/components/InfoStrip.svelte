@@ -5,7 +5,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | string | `''` | The kicker, already localized; when drawn it names the group. |
-  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), and attributes (hooks, `title`) spread on the fact. |
+  | `facts` | `{ icon, label?, value, detail?, prose?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), `prose: true` for a value that is a name or a sentence rather than a figure, set in body type, and attributes (hooks, `title`) spread on the fact. |
   | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `frame` | `'box'` \| `'none'` | `'box'` | `none` drops the border, ground, corner and padding, and draws no kicker: `label` still names the group. For a strip inside a bar the caller already frames. |
@@ -82,7 +82,9 @@
         <span {...fact.props} class="fabricate-info-strip-fact">
           {#if fact.icon}<i class={fact.icon} aria-hidden="true"></i>{/if}
           {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
-          <span class="fabricate-info-strip-value">{fact.value}</span>
+          <span class={['fabricate-info-strip-value', fact.prose === true && 'is-prose']}
+            >{fact.value}</span
+          >
         </span>
       {/each}
     </div>
@@ -205,5 +207,11 @@
     font-size: 13px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+
+  .fabricate-info-strip-value.is-prose {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
   }
 </style>

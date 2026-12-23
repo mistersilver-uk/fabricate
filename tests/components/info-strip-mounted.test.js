@@ -83,6 +83,22 @@ describe('InfoStrip', () => {
     assert.notEqual(strip.getAttribute('aria-label'), 'Ignored');
   });
 
+  it('marks a value as prose for the literal true alone', async () => {
+    const root = await harness.mount({
+      label: 'Place',
+      facts: [
+        { value: 'Millbrook Vale', prose: true },
+        { value: '85 gp' },
+        { value: '85 gp', prose: 'true' },
+      ],
+    });
+    const values = [...stripIn(root).querySelectorAll('.fabricate-info-strip-value')];
+    assert.deepEqual(
+      values.map((value) => value.classList.contains('is-prose')),
+      [true, false, false]
+    );
+  });
+
   it('is named by the caller without its frame when it has no label', async () => {
     const root = await harness.mount({ facts: FACTS, frame: 'none', ariaLabelledBy: 'elsewhere' });
     assert.equal(stripIn(root).getAttribute('aria-labelledby'), 'elsewhere');
