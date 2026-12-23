@@ -3166,6 +3166,11 @@ Each group states the accepted values of every key that entry publishes.
     `'staged'` buffers the panel's choices and writes them on its Apply, which writes only a change, and the panel's Clear all buffers the empty membership.
     Escape, an outside press, the Add and focus leaving the panel discard the buffer, and Escape and Shift+Tab return focus to the button that opened the panel.
     `'choose'` writes each choice as it is made and draws no token run, for a session whose working set the companion draws itself.
+  - `doneLabel` is final display text, and in `'choose'` a non-blank one draws a footer in the panel with a button of that name and a polite status line counting the chosen members.
+    The button closes the panel and returns focus to whatever opened it, and writes nothing, since each choice is already written.
+    `chosenTemplate` is final display text in which Fabricate replaces `{count}` with the number of chosen members, the footer's status line, and absent Fabricate's English "{count} selected" is drawn.
+    Both are ignored in `'staged'`, and `'choose'` without `doneLabel` draws no footer, a non-string value counting as blank.
+  - `matchMeta` is `true` or `false` and defaults to `false`: `true` lets the query match an option's `meta` as well as its `label`, ignoring case, and `false` matches the `label` alone.
   - `maxTokens` is a whole number of 0 or more, the tokens drawn before the count of the rest, defaulting to `3`, and any other value draws `3`; the count is a button that opens the panel.
   - `removableTokens` is `true` or `false` and defaults to `false`; `true` draws each token with a remove control that writes the smaller membership at once, in `'staged'` too, announced by a polite status line.
   - `label` is required, waived by `ariaLabel`, and is final display text drawn as the token run's caption, which names the token group and the panel.

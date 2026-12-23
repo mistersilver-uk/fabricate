@@ -11,6 +11,8 @@
   | `maxTokens` | integer | `3` | Tokens drawn before the `+N more` button, which is named "and N more" and opens the panel. |
   | `moreTemplate` | localized template | `Common.SetPicker.More` | The `+N more` button's words over `{count}`; given, they also name it in place of "and N more". |
   | `removeTemplate` | localized template | `Common.SetPicker.Remove` | Each removable token's remove control's name over `{name}`, the token's label. |
+  | `doneLabel` / `chosenTemplate` | strings | `''` / `Common.SetPicker.Selected` | `choose` only, ignored in `staged`: a non-blank `doneLabel` draws a footer in the panel, the polite count of chosen members over `{count}` in `chosenTemplate` and one button of that name which closes the panel and returns focus to whatever opened it. It writes nothing, since each choice is already written; without it the panel is unchanged, and a non-string is blank. |
+  | `matchMeta` | boolean | `false` | Opt-in: a query matches an option's `meta` as well as its `label`, as `Select`'s `matchHint` does for `hint`; off, only the label is searched. |
   | `removableTokens` | boolean | `false` | Opt-in: each token is an `info` `tag-run` chip whose cross writes the smaller membership at once, announced by a polite `[data-set-picker-status]` line; off, a token is a read-only `row` chip and the panel is the one way to remove. |
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
@@ -48,7 +50,11 @@
   import { fill } from '../../../utils/fillPlaceholders.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
-  import { membershipChange, stagedMembership } from '../util/pickerOptionModel.js';
+  import {
+    labelOrMetaSubstringFilter,
+    membershipChange,
+    stagedMembership,
+  } from '../util/pickerOptionModel.js';
 
   let {
     value = [],
@@ -58,6 +64,9 @@
     onChange,
     maxTokens = 3,
     removableTokens = false,
+    doneLabel = '',
+    chosenTemplate = '',
+    matchMeta = false,
     label = '',
     ariaLabel = '',
     searchLabel = '',
@@ -93,6 +102,8 @@
   const hiddenCount = $derived(committed.length - tokens.length);
   const name = $derived(label || ariaLabel);
   const ownMore = $derived(typeof moreTemplate === 'string' && moreTemplate.trim() !== '');
+  const hasDone = $derived(!staged && typeof doneLabel === 'string' && doneLabel.trim() !== '');
+  const ownChosen = $derived(typeof chosenTemplate === 'string' && chosenTemplate.trim() !== '');
   const ownRemove = $derived(typeof removeTemplate === 'string' && removeTemplate.trim() !== '');
 
   /** A removable token's remove control's name: the caller's template, else the localized one. */
@@ -215,6 +226,21 @@
   </div>
 {/snippet}
 
+{#snippet doneFooter({ close })}
+  <div class="fabricate-set-picker-footer" data-set-picker-footer>
+    <span class="fabricate-set-picker-selected" role="status" data-set-picker-chosen
+      >{ownChosen
+        ? fill(chosenTemplate, { count: committed.length })
+        : localizeOr('FABRICATE.Common.SetPicker.Selected', '{count} selected', {
+            count: committed.length,
+          })}</span
+    >
+    <div class="fabricate-set-picker-actions">
+      <Button data-set-picker-done="" onclick={() => close()}>{doneLabel}</Button>
+    </div>
+  </div>
+{/snippet}
+
 {#snippet panel()}
   <SearchablePopover
     bind:open={() => open, setOpen}
@@ -240,7 +266,8 @@
     searchLabel={searchLabel || localizeOr('FABRICATE.Common.SetPicker.Search', 'Search…')}
     emptyDetail={emptyLabel}
     option={optionRow}
-    footer={staged ? stagedFooter : undefined}
+    filterOptions={matchMeta === true ? labelOrMetaSubstringFilter : undefined}
+    footer={staged ? stagedFooter : hasDone ? doneFooter : undefined}
     onSelect={select}
   />
 {/snippet}
