@@ -780,7 +780,8 @@ It answers `{ success, enabled, name, product, resolutionMode, formula, target, 
 `source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
 `compare` is `'meet'` or `'exceed'` under a sum and `null` under a count, and `adjustmentKind` is `'add'` or `'multiply'` under a character value and `null` under any other source.
 `actorValue` is a character value's target for the actor `actorId` names, by the rule that ranks `defaultModifierIds`, and `null` without such an actor, when the value does not resolve, or under any other source.
-`target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, a dynamic DC, and a mode that rolls none.
+`target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, and a mode that rolls none.
+A slot whose DC a macro sets answers its stored DC, because that is what `rollSystemCheck` grades against.
 A non-GM answer carries the same `target`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
 `modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
 A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.

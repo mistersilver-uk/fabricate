@@ -118,7 +118,7 @@ function resolveSlotTarget(config, actor, active = {}) {
 
 /**
  * The slot's own target, `source` named by the override that replaces it, or `null` where there is
- * no single one: a progressive slot, a fixed routed slot graded by its ranges, or a dynamic DC. A
+ * no single one: a progressive slot, or a fixed routed slot graded by its ranges. A
  * character value answers its default adjustment, and `actorValue` only for a readable actor.
  */
 function slotTarget(slot, actor) {
@@ -126,7 +126,6 @@ function slotTarget(slot, actor) {
   if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
   if (slot.slot === 'routed' && config.type === 'fixed') return null;
   const source = difficultyField(config);
-  if (source === 'dc' && config.dcMode === 'dynamic') return null;
   const evaluation = activeCheckEvaluation(config);
   const values = {
     dc: () => resolveSlotTarget(config, null).target ?? null,

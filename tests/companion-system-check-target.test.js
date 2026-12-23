@@ -53,9 +53,12 @@ describe('describeSystemCheck answers the slot target', () => {
   it('answers the DC the roll grades against', async () => {
     installClient();
     installRoll(13);
-    const system = makeSystem({ marked: [], check: { dc: 11 } });
-    const rolled = await roll({}, makeSeams({ system }));
-    assert.equal(targetOf(system).value, rolled.evaluation.target);
+    for (const check of [{ dc: 11 }, { dc: 11, dcMode: 'dynamic', macroUuid: 'Macro.dc' }]) {
+      const system = makeSystem({ marked: [], check });
+      const rolled = await roll({}, makeSeams({ system }));
+      assert.equal(targetOf(system).value, 11);
+      assert.equal(rolled.evaluation.target, 11);
+    }
   });
 
   it('answers a character value as its default adjustment, and its value only for an actor', () => {
@@ -88,7 +91,6 @@ describe('describeSystemCheck answers the slot target', () => {
       makeSystem({ mode: 'routedByCheck', check: { type: 'fixed' } }),
     ],
     ['a progressive slot', makeSystem({ mode: 'progressive' })],
-    ['a dynamic DC', makeSystem({ check: { dcMode: 'dynamic', macroUuid: 'Macro.dc' } })],
   ];
   for (const [label, system] of NONE) {
     it(`answers null for ${label}`, () => {
