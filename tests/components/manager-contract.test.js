@@ -132,6 +132,7 @@ const BOOTSTRAP_MODULES = [
   'src/bootstrap/gatheringFacade.js',
   'src/bootstrap/gatheringRuntime.js',
   'src/bootstrap/hooks.js',
+  'src/bootstrap/interactableBehaviorHooks.js',
   'src/bootstrap/iterativeRollDie.js',
   'src/bootstrap/journalFacade.js',
   'src/bootstrap/journalGatheringTools.js',
@@ -406,8 +407,7 @@ describe('CraftingSystemManager source contract', () => {
     names: ['loadCraftingSystemManagerAppClass'],
   });
 
-  // One row per `src/bootstrap/` module, since a structure contract has ONE target: a static manager
-  // import in any of them defeats the chunk split; `../ui/…` is the spelling a directory down.
+  // One row per `src/bootstrap/` module: a static `../ui/…` manager import defeats the chunk split.
   for (const module of BOOTSTRAP_MODULES) {
     defineStructureContract(
       `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`,

@@ -59,6 +59,7 @@ test('buildInteractableBehaviorSchema produces the full field set with a fake fi
   assert.deepEqual(Object.keys(schema).sort(), [
     'activation',
     'environmentId',
+    'extension',
     'interactableType',
     'linkedVisual',
     'name',
@@ -73,7 +74,7 @@ test('buildInteractableBehaviorSchema produces the full field set with a fake fi
   ]);
 
   assert.equal(schema.interactableType.kind, 'StringField');
-  assert.deepEqual(schema.interactableType.options.choices, ['tool', 'gatheringTask']);
+  assert.deepEqual(schema.interactableType.options.choices, ['tool', 'gatheringTask', 'extension']);
   assert.equal(schema.interactableType.options.blank, false);
   // Unconfigured-sentinel initials keep the three identity fields required/blank:false
   // while letting the native empty-system instantiation produce a valid-but-unconfigured behaviour.

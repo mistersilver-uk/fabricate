@@ -4,10 +4,13 @@
  * Native "+ Add Behavior" creation is ALLOWED and born unconfigured; the one creation-time
  * mutation is neutralising an INHERITED `linkedVisual`, since Foundry's region duplication clones
  * it verbatim and would leave two interactables sharing one marker.
- * The no-throw `preCreateRegionBehavior` edge that applies these lives in `src/main.js`.
+ * The update guard keeps a behaviour from becoming, or ceasing to be, an Extension Interactable.
+ * The no-throw edges that apply these live in `src/bootstrap/interactableBehaviorHooks.js`.
  */
 
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import {
+  flattenUpdatePaths,
   isInteractableRegionBehavior,
   isUnconfiguredInteractable,
   coerceString,
@@ -80,4 +83,31 @@ export function buildUnconfiguredSentinelPatch(system) {
   }
 
   return { changed: true, patch };
+}
+
+/**
+ * PURE. May this update apply to an existing behaviour? It refuses moving `interactableType` to or
+ * from `extension` and changing any `system.extension` value. A path that resends the current
+ * value passes, so a full sheet submit of an unchanged row is allowed.
+ */
+export function mayApplyInteractableBehaviorUpdate(behavior, changes) {
+  if (!isInteractableRegionBehavior(behavior)) return true;
+  const current = behavior?._source?.system ?? behavior?.system ?? {};
+  return flattenUpdatePaths(changes).every(([path, value]) => {
+    if (path === 'system.interactableType') {
+      return !movesAcrossExtension(current.interactableType, value);
+    }
+    if (path === 'system.extension' || path.startsWith('system.extension.')) {
+      return value === readPath(current, path.slice('system.'.length));
+    }
+    return true;
+  });
+}
+
+function movesAcrossExtension(from, to) {
+  return from !== to && [from, to].includes(EXTENSION_INTERACTABLE_TYPE);
+}
+
+function readPath(source, dottedPath) {
+  return dottedPath.split('.').reduce((node, key) => node?.[key], source);
 }

@@ -2,16 +2,69 @@
  * Sheet registration and tile-discoverability decisions for the GM Interactable config panel,
  * kept pure so the live `DocumentSheetConfig.registerSheet` call and the HUD hook in `main.js`
  * stay thin.
- * The registered sheet is the CORE `RegionBehaviorConfig`, because the rich `InteractableConfigApp`
- * is not a DocumentSheet: registering it would leave `behavior.sheet` unresolvable and the edit
- * pencil dead, so the panel is reached from the Tile/Token HUD entry instead.
+ * The registered sheet subclasses the CORE `RegionBehaviorConfig`, because the rich
+ * `InteractableConfigApp` is not a DocumentSheet: registering it would leave `behavior.sheet`
+ * unresolvable and the edit pencil dead, so the panel is reached from the Tile/Token HUD entry.
  */
 
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import {
   INTERACTABLE_BEHAVIOR_SUBTYPE,
+  INTERACTABLE_TYPES,
   readLinkedVisualRef,
   isInteractableVisual,
 } from './interactableRegionFlags.js';
+
+const TYPE_PATH = 'system.interactableType';
+const EXTENSION_PATH = 'system.extension';
+// The identity an Extension Interactable's sheet never shows: its placement sets it.
+const EXTENSION_HIDDEN_PATHS = Object.freeze([
+  TYPE_PATH,
+  'system.sourceUuid',
+  'system.systemId',
+  'system.toolId',
+  'system.taskId',
+  'system.environmentId',
+  'system.taskNodeLink',
+  'system.node',
+]);
+
+/**
+ * PURE. The core sheet's form nodes without the `extension` fields. A tool or task row's type
+ * select offers only the library types, and an extension row shows none of its identity fields.
+ */
+export function filterInteractableSheetFields(fieldsets, system) {
+  const isExtension = system?.interactableType === EXTENSION_INTERACTABLE_TYPE;
+  const keep = (node) => {
+    const path = String(node?.field?.fieldPath ?? '');
+    if (path === EXTENSION_PATH || path.startsWith(`${EXTENSION_PATH}.`)) return false;
+    return !(isExtension && EXTENSION_HIDDEN_PATHS.includes(path));
+  };
+  const narrow = (node) =>
+    !isExtension && node?.field?.fieldPath === TYPE_PATH
+      ? { ...node, field: withChoices(node.field, INTERACTABLE_TYPES) }
+      : node;
+  return (Array.isArray(fieldsets) ? fieldsets : [])
+    .map((node) =>
+      Array.isArray(node?.fields) ? { ...node, fields: node.fields.filter(keep).map(narrow) } : node
+    )
+    .filter((node) => (Array.isArray(node?.fields) ? node.fields.length > 0 : keep(node)));
+}
+
+// The field itself, its `choices` alone shadowed, so its path, label and input type stay its own.
+function withChoices(field, choices) {
+  return Object.create(field, { choices: { value: [...choices], enumerable: true } });
+}
+
+/** The registered sheet class: the core sheet with {@link filterInteractableSheetFields} applied. */
+export function createInteractableBehaviorConfigClass(RegionBehaviorConfig) {
+  return class FabricateInteractableBehaviorConfig extends RegionBehaviorConfig {
+    _getFields() {
+      const fieldsets = typeof super._getFields === 'function' ? super._getFields() : [];
+      return filterInteractableSheetFields(fieldsets, this.document?._source?.system);
+    }
+  };
+}
 
 /** Hand an error to the injected reporter; a throwing reporter must not break the no-throw contract. */
 function report(onError, error) {
