@@ -6,6 +6,7 @@
  */
 
 import { numberOrNull } from './coercion.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import { resolveMarkerHidden } from './interactableRegionActivation.js';
 import { readInteractableBehaviorSystem, isInteractableVisual } from './interactableRegionFlags.js';
 
@@ -110,7 +111,8 @@ async function syncOneBehavior(
 ) {
   try {
     const system = readInteractableBehaviorSystem(behavior);
-    if (!system) return;
+    // An Extension Interactable's marker is left as it is.
+    if (!system || system.interactableType === EXTENSION_INTERACTABLE_TYPE) return;
     if (system.linkedVisual?.documentName !== 'Tile' || !system.linkedVisual?.uuid) return;
 
     const tile = resolveTile(system.linkedVisual.uuid, scene);
