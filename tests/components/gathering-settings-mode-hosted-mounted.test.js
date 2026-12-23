@@ -6,16 +6,44 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { writable } from 'svelte/store';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { ECONOMY_VIEW_MODULES } from '../helpers/gatheringEconomyViewModules.js';
+import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n } from '../helpers/localizedCopy.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import {
+  PAGINATION_COMPILED_MODULES,
+  SEARCHABLE_POPOVER_RAW_MODULES,
+  SELECT_COMPILED_MODULES,
+  createMountedComponentHarness,
+} from '../helpers/svelte-component-harness.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte';
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-gathering-mode-hosted-',
-  rawModules: ECONOMY_VIEW_MODULES.rawModules,
-  compiledModules: [...ECONOMY_VIEW_MODULES.compiledModules, VIEW],
+  rawModules: [
+    ...FOUNDRY_BRIDGE_RAW_MODULES,
+    ...LOCALIZE_OR_RAW_MODULES,
+    ...SEARCHABLE_POPOVER_RAW_MODULES,
+    'src/ui/svelte/util/listReorderAnnouncement.js',
+    'src/ui/svelte/components/stepperLabels.js',
+  ],
+  compiledModules: [
+    ...PAGINATION_COMPILED_MODULES,
+    ...SELECT_COMPILED_MODULES,
+    'src/ui/svelte/components/Stepper.svelte',
+    'src/ui/svelte/components/Chip.svelte',
+    'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/InspectorCard.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/SearchField.svelte',
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/components/IconButton.svelte',
+    VIEW,
+  ],
   componentPath: VIEW,
 });
 
@@ -102,6 +130,20 @@ describe('Gathering settings resolution mode section (hosted)', () => {
     assert.ok(!panel(root), 'a landed save clears the selection');
   });
 
+  it("keeps a staged mode with its system, never showing it on another's cards", async () => {
+    const { store } = fakeStore({ resolutionMode: 'd100', tasks: [] });
+    store.viewState.update((state) => {
+      const systems = { ...state.gatheringConfig.systems, 'sys-2': { resolutionMode: 'd100' } };
+      return { ...state, gatheringConfig: { systems } };
+    });
+    const root = await mountHost(store);
+    await settled(() => card(root, 'routed').click());
+    await settled(() => harness.setProps({ systemId: 'sys-2' }));
+    assert.ok(!panel(root), 'the other system stages nothing');
+    await settled(() => harness.setProps({ systemId: 'sys-1' }));
+    assert.ok(panel(root), 'the staged mode is back with its system');
+  });
+
   it('keeps the confirmation open when the store refuses', async () => {
     const { store, calls } = fakeStore({ resolutionMode: 'd100', tasks: [] }, { refused: 'x' });
     const root = await mountHost(store);
@@ -109,5 +151,66 @@ describe('Gathering settings resolution mode section (hosted)', () => {
     await settled(() => panel(root).querySelector('[data-mode-change-apply]').click());
     assert.equal(calls.save.length, 1);
     assert.ok(panel(root), 'the staged mode stays');
+  });
+});
+
+describe('Gathering settings resolution mode, saved through the real admin store', () => {
+  const badged = (root) => root.querySelector('.is-active[data-gathering-mode-option]');
+  async function openReal() {
+    const settings = {
+      lastManagedCraftingSystem: 'sys-1',
+      gatheringConfig: { systems: { 'sys-1': { resolutionMode: 'd100', tasks: [] } } },
+    };
+    const system = makeSystem({ id: 'sys-1', gatheringCraftingCheck: { enabled: true } });
+    const store = createAdminStore(
+      createServices(system, [], [], { settings, systemWrites: [], isGM: () => true })
+    );
+    await store.refresh();
+    return { settings, store, root: await mountHost(store) };
+  }
+
+  it('moves the badge and closes the panel on a landed save, keeping focus on the card', async () => {
+    const scrolled = [];
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) {
+      scrolled.push([this.matches('[data-gathering-mode-change]'), options.block]);
+    };
+    try {
+      const { settings, root } = await openReal();
+      assert.equal(badged(root)?.dataset.gatheringModeOption, 'd100');
+      const routed = card(root, 'routed').querySelector('input');
+      routed.focus();
+      await settled(() => routed.click());
+      assert.deepEqual(scrolled, [[true, 'nearest']], 'the panel is scrolled into view');
+      const announcement = panel(root).querySelector('[data-mode-change-announcement]');
+      assert.ok(announcement.textContent.trim(), 'and its title is announced');
+      assert.ok(document.activeElement === routed, 'focus stays on the pressed card');
+      await settled(() => panel(root).querySelector('[data-mode-change-apply]').click());
+      await settled(() => {});
+      assert.equal(settings.gatheringConfig.systems['sys-1'].resolutionMode, 'routed');
+      assert.equal(badged(root)?.dataset.gatheringModeOption, 'routed', 'the badge moved');
+      assert.ok(!panel(root), 'the panel closed');
+    } finally {
+      Element.prototype.scrollIntoView = scrollIntoView;
+    }
+  });
+
+  it("re-reads the mode when another client's change raises the mode hook", async () => {
+    const listeners = new Map();
+    // ratchet-exempt(lint): the route subscribes through the Foundry Hooks global; restored below.
+    globalThis.Hooks = {
+      on: (name, fn) => (listeners.set(name, fn), 1),
+      off: (name) => listeners.delete(name),
+    };
+    try {
+      const { settings, root } = await openReal();
+      settings.gatheringConfig = { systems: { 'sys-1': { resolutionMode: 'simple', tasks: [] } } };
+      await settled(() =>
+        listeners.get('fabricate.gatheringModeChanged')?.({ systemIds: ['sys-1'] })
+      );
+      assert.equal(badged(root)?.dataset.gatheringModeOption, 'simple');
+    } finally {
+      delete globalThis.Hooks;
+    }
   });
 });

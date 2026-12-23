@@ -5,7 +5,10 @@
  */
 import { fromStore } from 'svelte/store';
 
-import { resolveGatheringResolution } from '../../../../../systems/gatheringResolutionMode.js';
+import {
+  GATHERING_MODE_CHANGED_HOOK,
+  savableGatheringMode,
+} from '../../../../../systems/gatheringModeChoice.js';
 
 /**
  * @param {object} seams
@@ -22,13 +25,19 @@ export function createGatheringModeRoute({ store, systemId }) {
     return viewState ? fromStore(viewState) : null;
   });
   const state = $derived(view?.current ?? {});
-  const resolution = $derived(
-    resolveGatheringResolution({
-      slice: state.gatheringConfig?.systems?.[systemId()] ?? null,
-      world: store()?.gatheringWorld?.() ?? null,
-    })
+  // The predicate the store's save is refused by, so the cards show exactly when a save can land.
+  const saved = $derived(
+    savableGatheringMode(
+      state.gatheringConfig?.systems?.[systemId()] ?? null,
+      store()?.gatheringWorld?.() ?? null
+    )
   );
-  const saved = $derived(resolution.mode);
+  // Another client's mode change re-reads the config, so these cards never offer a stale mode.
+  $effect(() => {
+    const hooks = globalThis.Hooks;
+    const id = hooks?.on?.(GATHERING_MODE_CHANGED_HOOK, () => store()?.refreshGatheringConfig?.());
+    return () => hooks?.off?.(GATHERING_MODE_CHANGED_HOOK, id);
+  });
   const stagedMode = $derived(
     staged?.systemId === systemId() && staged.mode !== saved ? staged.mode : null
   );
@@ -59,7 +68,7 @@ export function createGatheringModeRoute({ store, systemId }) {
 
   return {
     get available() {
-      return resolution.source === 'system';
+      return saved !== null;
     },
     get systemName() {
       return state.selectedSystem?.name ?? '';

@@ -80,9 +80,8 @@ import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
-  permitsFailureResults,
 } from '../../../utils/failureResultPolicy.js';
-import { normalizeRoutedName } from '../../../utils/routedOutcomeKeywords.js';
+import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 // The two authority tokens, imported rather than re-spelled: the write path reads
 // any third value as a CLEAR, so tokens, resolver and normalizer must share one set.
@@ -4623,12 +4622,6 @@ export function createAdminStore(services) {
     return services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null;
   }
 
-  function _activeGatheringRoutedTiers(system) {
-    const routed = system?.gatheringCraftingCheck?.routed;
-    const tiers = routed?.type === 'fixed' ? routed.fixedOutcomes : routed?.relativeOutcomes;
-    return Array.isArray(tiers) ? tiers.filter((tier) => tier?.id) : [];
-  }
-
   function _validateGatheringLibraryTaskForSystem(task, systemId = get(selectedSystemId)) {
     const resultErrors = [];
     if (!task || typeof task !== 'object') {
@@ -4670,28 +4663,10 @@ export function createAdminStore(services) {
       }
       case 'routed': {
         const groups = Array.isArray(task.resultGroups) ? task.resultGroups : [];
-        const tiers = _activeGatheringRoutedTiers(system);
-        const failureResultsAllowed = permitsFailureResults(
-          system?.gatheringCraftingCheck?.failureResultPolicy
+        resultErrors.push(
+          ...routedTierGroupErrors(groups, system, label),
+          ...validateGatheringResultGroups(groups, label)
         );
-        for (const tier of tiers) {
-          if (tier.success !== true && !failureResultsAllowed) continue;
-          const tierName = String(tier.name || tier.id).trim();
-          const normalizedTierName = normalizeRoutedName(tierName);
-          const matchCount = groups.filter(
-            (group) => normalizeRoutedName(group?.name) === normalizedTierName
-          ).length;
-          if (tier.success === true && matchCount !== 1) {
-            resultErrors.push(
-              `${label} check tier "${tierName}" requires exactly one matching result group`
-            );
-          } else if (tier.success !== true && matchCount > 1) {
-            resultErrors.push(
-              `${label} failure tier "${tierName}" allows at most one matching result group`
-            );
-          }
-        }
-        resultErrors.push(...validateGatheringResultGroups(groups, label));
         break;
       }
       default: {

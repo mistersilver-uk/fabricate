@@ -6063,6 +6063,7 @@
             "EncountersHint": "Browse reusable events before attaching them to environments.",
             "SettingsPlaceholderTitle": "Gathering settings",
             "SettingsPlaceholderHint": "Set system-level drop resolution and event rules for gathering.",
+            "SettingsModeHint": "Set how gathering attempts resolve, plus system-level limits and event rules.",
             "OpenTasks": "Review tasks",
             "OpenEvents": "Review events"
           },
@@ -6880,8 +6881,8 @@
           },
           "Routed": {
             "Label": "Routed by check",
-            "Description": "The gathering check’s outcome tier picks which result group is returned.",
-            "Changes": "outcome tiers · named result groups · difficulty"
+            "Description": "The gathering check’s outcome tier picks which result set is returned.",
+            "Changes": "outcome tiers · named result sets · difficulty"
           },
           "Progressive": {
             "Label": "Progressive",
@@ -6899,7 +6900,7 @@
           "Change": {
             "Title": "Switch {system} to {mode}?",
             "BodySeparate": "Nothing is deleted. {from} results are kept separately, so switching back restores them as they are now.",
-            "BodyShared": "Nothing is deleted. Both modes use the same result groups, so what you change after switching stays changed if you switch back.",
+            "BodyShared": "Nothing is deleted. Both modes use the same result sets, so what you change after switching stays changed if you switch back.",
             "KeepLabel": "Keep {mode}",
             "ApplyLabel": "Switch to {mode}",
             "More": "and {count} more",
@@ -6913,6 +6914,12 @@
             "NeedsOne": "1 task has no {mode} results yet",
             "NeedsMany": "{count} tasks have no {mode} results yet",
             "NeedsText": "and can’t be attempted until you add them: {names}.",
+            "ChangesOne": "1 task needs changes",
+            "ChangesMany": "{count} tasks need changes",
+            "ChangesTextOne": "before it can be attempted in {mode}: {names} — see Validation.",
+            "ChangesTextMany": "before they can be attempted in {mode}: {names} — see Validation.",
+            "FormulaHead": "The gathering check has no {mode} roll formula,",
+            "FormulaText": "so no task can be attempted until you add one in Checks › Gathering.",
             "ReadyOne": "1 task is ready",
             "ReadyMany": "{count} tasks are ready",
             "ReadyText": "for {mode}: {names}.",
@@ -6926,9 +6933,17 @@
             "RunsMany": "{count} runs in progress",
             "RunsTextOne": "finishes in the mode it started in.",
             "RunsTextMany": "finish in the mode they started in.",
+            "LegacyRunsOne": "1 run started before this version and will finish in {mode}.",
+            "LegacyRunsMany": "{count} runs started before this version and will finish in {mode}.",
             "SwitchedOffOne": "1 task switched off for {mode} can be switched on again: {names}.",
             "SwitchedOffMany": "{count} tasks switched off for {mode} can be switched on again: {names}.",
-            "SaveFailed": "The mode change didn’t finish. Check the mode and the gathering check, then try again."
+            "SaveFailed": "The mode change didn’t finish. Check the mode and the gathering check, then try again.",
+            "Refused": {
+              "notGM": "Only a GM can change the gathering mode.",
+              "unknownMode": "That gathering mode doesn’t exist, so nothing was changed.",
+              "noStoredMode": "This system doesn’t choose its gathering mode here yet, so nothing was changed.",
+              "noSystem": "That crafting system no longer exists, so nothing was changed."
+            }
           }
         },
         "Gathering": {

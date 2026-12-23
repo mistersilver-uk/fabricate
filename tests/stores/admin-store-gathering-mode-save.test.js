@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { queueGatheringConfigWrite } from '../../src/systems/gatheringConfigWriteQueue.js';
+import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 
@@ -20,8 +22,8 @@ const TASKS = Object.freeze([
  * A store over system `sys1`, whose raw gathering slice is `slice`, with `check` as its gathering
  * check. `log` records each write in order; `fail` names the write that throws.
  */
-function openStore({ slice, check = { enabled: true }, gm = true, fail = null } = {}) {
-  const system = makeSystem({ gatheringCraftingCheck: structuredClone(check) });
+function openStore({ slice, check = { enabled: true }, gm = true, fail = null, components } = {}) {
+  const system = makeSystem({ gatheringCraftingCheck: structuredClone(check), components });
   const settings = {
     lastManagedCraftingSystem: 'sys1',
     gatheringConfig: { systems: { sys1: slice } },
@@ -33,7 +35,7 @@ function openStore({ slice, check = { enabled: true }, gm = true, fail = null } 
     systemWrites: [],
     dialogCapture: { notifications },
     isGM: () => gm,
-    getActiveGatheringRunCount: (systemId) => (systemId === 'sys1' ? 2 : 0),
+    getGatheringRunCounts: (systemId) => (systemId === 'sys1' ? { kept: 2, legacy: 1 } : {}),
   });
   const manager = services.getCraftingSystemManager();
   const updateSystem = manager.updateSystem;
@@ -51,11 +53,11 @@ function openStore({ slice, check = { enabled: true }, gm = true, fail = null } 
   };
   const store = createAdminStore(services);
   const slice1 = () => settings.gatheringConfig.systems.sys1;
-  return { store, settings, system, log, notifications, slice1 };
+  return { store, services, settings, system, log, notifications, slice1 };
 }
 
 const save = (store, mode) => store.setGatheringSystemMode({ systemId: 'sys1', mode });
-const sliceOf = (mode, extra) => ({
+const sliceOf = (mode, extra = {}) => ({
   resolutionMode: mode,
   tasks: structuredClone(TASKS),
   ...extra,
@@ -69,6 +71,8 @@ describe('setGatheringSystemMode', () => {
       ['routed', false, 'd100', ['check true', 'mode d100']],
       ['routed', false, 'progressive', ['mode progressive']],
       ['progressive', true, 'routed', ['mode routed']],
+      ['simple', true, 'routed', ['mode routed']],
+      ['routed', true, 'routed', []],
     ];
     for (const [from, enabled, to, writes] of cases) {
       const { store, log, system, slice1 } = openStore({
@@ -114,18 +118,36 @@ describe('setGatheringSystemMode', () => {
       [{ slice: sliceOf('d100'), gm: false }, 'routed', 'notGM'],
     ];
     for (const [options, mode, reason] of refusals) {
-      const { store, settings, log } = openStore(options);
+      const { store, settings, log, notifications } = openStore(options);
       const before = structuredClone(settings.gatheringConfig);
       assert.deepEqual(await save(store, mode), { refused: reason });
       assert.deepEqual(log, []);
       assert.deepEqual(settings.gatheringConfig, before);
+      assert.equal(notifications.warn.length, 1, 'the refusal says why');
     }
+    const ghost = openStore({ slice: sliceOf('d100') });
+    ghost.settings.gatheringConfig.systems.ghost = sliceOf('d100');
+    const request = { systemId: 'ghost', mode: 'routed' };
+    assert.deepEqual(await ghost.store.setGatheringSystemMode(request), { refused: 'noSystem' });
+    assert.equal(ghost.settings.gatheringConfig.systems.ghost.resolutionMode, 'd100');
+  });
+
+  it('re-reads the stored mode inside its queue turn', async () => {
+    const { store, settings, log } = openStore({ slice: sliceOf('d100') });
+    const cleared = queueGatheringConfigWrite(async () => {
+      await new Promise((done) => setTimeout(done, 10));
+      delete settings.gatheringConfig.systems.sys1.resolutionMode;
+    });
+    assert.deepEqual(await save(store, 'routed'), { refused: 'noStoredMode' });
+    await cleared;
+    assert.deepEqual(log, []);
   });
 
   it('a failed write at any point is notified, refused, and converges on the same save', async () => {
     const ends = [
       ['simple', false, 'routed', 'check-true', 'simple', false],
-      ['d100', true, 'simple', 'check-false', 'simple', true],
+      // A failed check-off puts the old mode back, so the panel stays open for the same Save.
+      ['d100', true, 'simple', 'check-false', 'd100', true],
       // Simple ignores the check, so the check turned on before a failed mode write is harmless.
       ['simple', false, 'routed', 'mode', 'simple', true],
     ];
@@ -148,36 +170,103 @@ describe('setGatheringSystemMode', () => {
   });
 });
 
+describe('the gathering config write queue', () => {
+  /** A store and an economy service over one setting the server answers 20ms after each set. */
+  function latentWorld() {
+    const opened = openStore({ slice: sliceOf('d100'), check: { enabled: true } });
+    const { settings } = opened;
+    const answer = async (key, value) => {
+      await new Promise((done) => setTimeout(done, 20));
+      settings[key] = structuredClone(value);
+    };
+    opened.services.setSetting = answer;
+    const getSetting = (key) => settings[key];
+    const rich = new GatheringRichStateService({ getSetting, setSetting: answer, hooks: null });
+    const economy = () =>
+      rich.setSystemEconomy({ systemId: 'sys1', economy: { stamina: { enabled: true } } });
+    return { ...opened, economy };
+  }
+
+  it('keeps the economy write and the mode save, in either order', async () => {
+    for (const first of ['economy', 'mode']) {
+      const world = latentWorld();
+      const mode = () => save(world.store, 'routed');
+      await Promise.all(
+        first === 'economy' ? [world.economy(), mode()] : [mode(), world.economy()]
+      );
+      assert.equal(world.slice1().resolutionMode, 'routed', first);
+      assert.equal(world.slice1().economy.stamina.enabled, true, first);
+    }
+  });
+
+  it('leaves two concurrent saves with a mode and check that agree', async () => {
+    const world = latentWorld();
+    await Promise.all([save(world.store, 'simple'), save(world.store, 'routed')]);
+    assert.equal(world.slice1().resolutionMode, 'routed');
+    assert.equal(world.system.gatheringCraftingCheck.enabled, true);
+  });
+});
+
 describe('previewGatheringModeChange', () => {
-  it('grades enabled, unmarked tasks by the engine validation under the target mode', async () => {
-    const { store } = openStore({ slice: sliceOf('d100') });
-    assert.deepEqual(store.previewGatheringModeChange({ systemId: 'sys1', mode: 'simple' }), {
+  const preview = (options, mode) =>
+    openStore({ slice: sliceOf('d100'), ...options }).store.previewGatheringModeChange({
+      systemId: 'sys1',
+      mode,
+    });
+  const SUCCESS_TIER = {
+    type: 'fixed',
+    fixedOutcomes: [{ id: 's', name: 'Success', success: true }],
+  };
+
+  it('grades live tasks by what the start gate does after the save', async () => {
+    assert.deepEqual(preview({}, 'simple'), {
       taskCount: TASKS.length,
       unusedCount: 1,
       needsResults: [TASKS[0].name],
+      needsChanges: [],
       ready: [TASKS[1].name],
       switchedOff: [TASKS[3].name],
       checkEnabled: true,
+      formulaMissing: false,
       runCount: 2,
+      legacyRunCount: 1,
     });
   });
 
-  it('reads Routed through the system check: no formula, no task is ready', async () => {
-    const opened = (check) =>
-      openStore({ slice: sliceOf('d100'), check }).store.previewGatheringModeChange({
-        systemId: 'sys1',
-        mode: 'routed',
-      });
-    assert.deepEqual(opened({ enabled: false }).ready, []);
-    const formula = { enabled: false, routed: { rollFormula: '1d20' } };
-    assert.deepEqual(opened(formula).ready, [TASKS[1].name]);
-    assert.equal(opened(formula).checkEnabled, false);
+  it('blames a missing formula once, and readies no task while the check stays off', async () => {
+    const missing = preview({}, 'routed');
+    assert.deepEqual([missing.formulaMissing, missing.ready, missing.needsChanges], [true, [], []]);
+    const routed = { rollFormula: '1d20', ...SUCCESS_TIER };
+    const off = preview({ check: { enabled: false, routed } }, 'routed');
+    assert.deepEqual([off.formulaMissing, off.ready, off.needsChanges], [false, [], []]);
+  });
+
+  it('calls a task ready only when its awards can land: routed tiers and difficulties', async () => {
+    const untiered = preview(
+      { check: { enabled: true, routed: { rollFormula: '1d20' } } },
+      'routed'
+    );
+    assert.deepEqual([untiered.ready, untiered.needsChanges], [[], [TASKS[1].name]]);
+    const tiered = preview(
+      { check: { enabled: true, routed: { rollFormula: '1d20', ...SUCCESS_TIER } } },
+      'routed'
+    );
+    assert.deepEqual([tiered.ready, tiered.switchedOff], [[TASKS[1].name], []]);
+    const progressive = { enabled: true, progressive: { rollFormula: '1d20' } };
+    assert.deepEqual(preview({ check: progressive }, 'progressive').needsChanges, [TASKS[1].name]);
+    const components = [{ id: 'c1', name: 'Bark', difficulty: 1 }];
+    assert.deepEqual(preview({ check: progressive, components }, 'progressive').ready, [
+      TASKS[1].name,
+    ]);
+  });
+
+  it('reads an absent check switch as on', async () => {
+    assert.equal(preview({ check: {} }, 'simple').checkEnabled, true);
+    assert.equal(preview({ check: { enabled: false } }, 'simple').checkEnabled, false);
   });
 
   it('is null for a system with no stored mode and for the saved mode', async () => {
-    const legacy = openStore({ slice: { tasks: structuredClone(TASKS) } }).store;
-    assert.equal(legacy.previewGatheringModeChange({ systemId: 'sys1', mode: 'routed' }), null);
-    const stored = openStore({ slice: sliceOf('d100') }).store;
-    assert.equal(stored.previewGatheringModeChange({ systemId: 'sys1', mode: 'd100' }), null);
+    assert.equal(preview({ slice: { tasks: structuredClone(TASKS) } }, 'routed'), null);
+    assert.equal(preview({}, 'd100'), null);
   });
 });

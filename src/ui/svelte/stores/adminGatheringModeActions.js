@@ -1,8 +1,10 @@
 /**
  * The admin store's Gathering Resolution Mode writes: the confirmation's preview and the save.
- * Both act only for a system whose gathering slice stores a valid mode; any other system is
- * refused and nothing is written to it.
+ * Both act only for a system that `savableGatheringMode` lets choose a mode, the predicate the
+ * cards read too; any other system is refused, says why, and nothing is written to it.
  */
+import { queueGatheringConfigWrite } from '../../../systems/gatheringConfigWriteQueue.js';
+import { savableGatheringMode } from '../../../systems/gatheringModeChoice.js';
 import { withGatheringSystemMode } from '../../../systems/gatheringResolutionMode.js';
 import { isGatheringSystemMode } from '../../../systems/gatheringTaskModes.js';
 import {
@@ -11,17 +13,17 @@ import {
 } from '../../../systems/manager/gatheringModeChange.js';
 
 const SETTING = 'gatheringConfig';
-const SAVE_FAILED = 'FABRICATE.Admin.Manager.GatheringMode.Change.SaveFailed';
+// Each refusal's notice, by reason: a failed write is an error, any other refusal a warning.
+const NOTICES = Object.freeze({
+  writeFailed: 'FABRICATE.Admin.Manager.GatheringMode.Change.SaveFailed',
+  notGM: 'FABRICATE.Admin.Manager.GatheringMode.Change.Refused.notGM',
+  unknownMode: 'FABRICATE.Admin.Manager.GatheringMode.Change.Refused.unknownMode',
+  noStoredMode: 'FABRICATE.Admin.Manager.GatheringMode.Change.Refused.noStoredMode',
+  noSystem: 'FABRICATE.Admin.Manager.GatheringMode.Change.Refused.noSystem',
+});
 
-const refusal = (reason) => Object.freeze({ refused: reason });
 const refusedWrite = (reason) =>
   Object.assign(new Error(`Gathering mode write: ${reason}`), { reason });
-
-/** The mode `raw`'s slice for `systemId` stores, or null when it stores none or an invalid one. */
-function storedMode(raw, systemId) {
-  const mode = raw?.systems?.[systemId]?.resolutionMode;
-  return isGatheringSystemMode(mode) ? mode : null;
-}
 
 /**
  * @param {object} seams
@@ -32,10 +34,13 @@ function storedMode(raw, systemId) {
 export function createGatheringModeActions({ services, gatheringConfig, refresh }) {
   const readRaw = () => services.getSetting?.(SETTING) || {};
   const systems = () => services.getCraftingSystemManager?.() ?? null;
+  // The store's `gatheringWorld` seam bag, which the cards resolve through.
+  const world = { getSetting: (key) => services.getSetting?.(key) };
+  const savedMode = (systemId) => savableGatheringMode(readRaw().systems?.[systemId], world);
 
   /** The confirmation's input for switching `systemId` to `mode`, or null when no change applies. */
   function previewGatheringModeChange({ systemId, mode } = {}) {
-    const fromMode = storedMode(readRaw(), systemId);
+    const fromMode = savedMode(systemId);
     const system = systems()?.getSystem?.(systemId) ?? null;
     if (!fromMode || !system || !isGatheringSystemMode(mode) || mode === fromMode) return null;
     return gatheringModeChangeInput({
@@ -43,7 +48,7 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
       fromMode,
       toMode: mode,
       system,
-      runCount: services.getActiveGatheringRunCount?.(systemId) ?? 0,
+      runs: services.getGatheringRunCounts?.(systemId),
     });
   }
 
@@ -56,34 +61,51 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
   /** Writes only the slice's mode, into the setting as it stands at the write. */
   async function writeMode(systemId, mode) {
     const latest = readRaw();
-    if (!storedMode(latest, systemId)) throw refusedWrite('noStoredMode');
-    const slice = latest.systems[systemId];
+    const slice = latest.systems?.[systemId] ?? {};
     if (slice.resolutionMode === mode) return;
     const nextSystems = { ...latest.systems, [systemId]: withGatheringSystemMode(slice, mode) };
     await services.setSetting(SETTING, { ...latest, systems: nextSystems });
   }
 
   /**
-   * Switches `systemId` to `mode` and sets the gathering check by `gatheringCheckWrite`, answering
-   * `true`, or `{ refused }` with nothing further written. Turning the check on goes before the
-   * mode and turning it off after it, so no partial write leaves a mode that needs the check with
-   * it off; the same call again converges.
+   * One queue turn: the saved mode is read inside it. The check goes on before the mode and off
+   * after it, so no partial write leaves a mode that needs the check with it off; a failed
+   * check-off puts the old mode back, so the same Save can be pressed again.
    */
-  async function setGatheringSystemMode({ systemId, mode } = {}) {
-    if (services.isGM?.() !== true) return refusal('notGM');
-    if (!isGatheringSystemMode(mode)) return refusal('unknownMode');
-    const fromMode = storedMode(readRaw(), systemId);
-    if (!fromMode) return refusal('noStoredMode');
-    if (!systems()?.getSystem?.(systemId)) return refusal('noSystem');
+  async function saveTurn(systemId, mode) {
+    const fromMode = savedMode(systemId);
+    if (!fromMode) throw refusedWrite('noStoredMode');
     const check = gatheringCheckWrite(fromMode, mode);
+    if (check === true) await writeCheck(systemId, true);
+    await writeMode(systemId, mode);
+    if (check !== false) return;
     try {
-      if (check === true) await writeCheck(systemId, true);
-      await writeMode(systemId, mode);
-      if (check === false) await writeCheck(systemId, false);
+      await writeCheck(systemId, false);
+    } catch (error) {
+      await writeMode(systemId, fromMode);
+      throw error;
+    }
+  }
+
+  function refuse(reason) {
+    const key = NOTICES[reason] ?? NOTICES.writeFailed;
+    services.notify?.[reason === 'writeFailed' ? 'error' : 'warn']?.(
+      services.localize?.(key) ?? key
+    );
+    return Object.freeze({ refused: reason });
+  }
+
+  /** Switches `systemId` to `mode` in one queue turn: `true`, or `{ refused }`, notified. */
+  async function setGatheringSystemMode({ systemId, mode } = {}) {
+    if (services.isGM?.() !== true) return refuse('notGM');
+    if (!isGatheringSystemMode(mode)) return refuse('unknownMode');
+    if (!savedMode(systemId)) return refuse('noStoredMode');
+    if (!systems()?.getSystem?.(systemId)) return refuse('noSystem');
+    try {
+      await queueGatheringConfigWrite(() => saveTurn(systemId, mode));
       return true;
     } catch (error) {
-      services.notify?.error?.(services.localize?.(SAVE_FAILED) ?? SAVE_FAILED);
-      return refusal(error?.reason ?? 'writeFailed');
+      return refuse(error?.reason ?? 'writeFailed');
     } finally {
       await refresh();
     }

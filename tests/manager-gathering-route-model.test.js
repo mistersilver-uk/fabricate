@@ -416,6 +416,10 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
       const legacy = ['legacy', 'none stored, world below the version'].includes(label);
       assert.equal(model.gatheringModeFromSystem, !legacy, 'tasks cannot override the mode');
+      model.activeGatheringTab = 'settings';
+      flushSync();
+      const hint = legacy ? 'SettingsPlaceholderHint' : 'SettingsModeHint';
+      assert.equal(model.gatheringTabPageHint, localized(`${GATHERING}.GatheringTabs.${hint}`));
     });
   }
 });

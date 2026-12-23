@@ -12,6 +12,7 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
+import { queueGatheringConfigWrite } from './gatheringConfigWriteQueue.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depleteNodeOnce } from './gatheringNodeConfig.js';
@@ -142,9 +143,8 @@ export class GatheringRichStateService {
     // Interactable-scoped node seams; absent, every node uses the environment scope.
     resolveRegionBehavior = null,
     writeInteractableBehavior = null,
-    // GM-routed environment node depletion: the pool lives in the `gatheringEnvironments` world
-    // setting only a GM may update, so a player's decrement goes to the active GM
-    // (`gatheringNodeSocket.js`). Absent, the write applies in place, as on a GM client.
+    // A player's node decrement goes to the active GM (`gatheringNodeSocket.js`), since only a GM
+    // may update `gatheringEnvironments`; absent, the write applies in place, as on a GM client.
     depleteEnvironmentNode = null,
     // Extracted collaborators, default-constructed from this service's seams.
     staminaService = null,
@@ -307,9 +307,8 @@ export class GatheringRichStateService {
       environment?.eventOrder
     ).map((event) => applyEventDropRateAdjustment(normalizeEvent(event), environment));
 
-    // Modifiers are world-owned: one library in the `characterLibraries` setting
-    // serves check modifiers and these d100 references. The gathering config's old
-    // `characterModifiers` copy is retired by the 1.23.0 migration, with no read alias.
+    // Modifiers are world-owned: the `characterLibraries` library serves these d100 references;
+    // the config's `characterModifiers` copy is retired by the 1.23.0 migration, with no alias.
     const libraryCharacterModifiers = new Map();
     for (const entry of arrayOrEmpty(this._worldModifierLibrary(system))) {
       if (entry?.id) libraryCharacterModifiers.set(String(entry.id), cloneJson(entry));
@@ -1342,8 +1341,7 @@ export class GatheringRichStateService {
     return runtimeTask;
   }
 
-  /** Remove `systemId`'s gathering library state from the raw config, leaving other systems
-   * untouched. Resolves true when an entry was removed. */
+  /** Remove `systemId`'s gathering library state from the raw config; true when one was removed. */
   async removeSystem(systemId) {
     if (!systemId) return false;
     if (typeof this.getSetting !== 'function' || typeof this.setSetting !== 'function')
@@ -1369,17 +1367,19 @@ export class GatheringRichStateService {
     return this.setSetting(this.settingKey, cloneJson(config));
   }
 
-  /** Persist a system's economy block (stamina and node flags plus stamina regen) into the raw
-   * config beside its other library state; resolves the normalized block, or null. */
+  /** Queue a write of a system's economy block into the raw config; resolves it normalized, or null. */
   async setSystemEconomy({ systemId, economy } = {}) {
     if (!systemId || typeof this.setSetting !== 'function') return null;
     const target = String(systemId);
-    const raw =
-      (typeof this.getSetting === 'function' ? this.getSetting(this.settingKey) : null) || {};
-    const systems = { ...raw.systems };
     const normalized = normalizeGatheringEconomy(economy);
-    systems[target] = { ...systems[target], economy: cloneJson(normalized) };
-    await this.setSetting(this.settingKey, { ...raw, systems });
+    await queueGatheringConfigWrite(() => {
+      const raw = this.getSetting?.(this.settingKey) || {};
+      const systems = {
+        ...raw.systems,
+        [target]: { ...raw.systems?.[target], economy: cloneJson(normalized) },
+      };
+      return this.setSetting(this.settingKey, { ...raw, systems });
+    });
     this._callHook('fabricate.gathering.economyUpdated', {
       systemId: target,
       economy: cloneJson(normalized),

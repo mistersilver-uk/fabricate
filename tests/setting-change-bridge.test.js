@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
+import { createGatheringModeTracker, handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
 import {
   domainsForSystemFields,
@@ -97,18 +97,29 @@ describe('handleFabricateSettingChange', () => {
     );
   });
 
-  it('announces a gathering config change to every system, for the listing and the Journal', () => {
+  it('announces a gathering config change only for a system whose stored mode changed', () => {
+    let config = { systems: { a: { tasks: [] }, b: { resolutionMode: 'd100', tasks: [] } } };
+    const gatheringModes = createGatheringModeTracker(() => config);
     const emitted = [];
-    const handled = handleFabricateSettingChange(`fabricate.${SETTING_KEYS.GATHERING_CONFIG}`, {
-      craftingSystemManager: { getSystems: () => [{ id: 'a' }, { id: 'b' }] },
-      callAll: (hook, payload) => {
-        emitted.push([hook, payload]);
-      },
-    });
-    assert.equal(handled, true);
-    const scope = (systemId) => ({ systemId, domains: ['resolution-config'] });
+    const callAll = (hook, payload) => {
+      emitted.push([hook, payload]);
+    };
+    const write = (systemId, extra) => {
+      config = { systems: { ...config.systems, [systemId]: { ...config.systems[systemId], ...extra } } };
+      return handleFabricateSettingChange(`fabricate.${SETTING_KEYS.GATHERING_CONFIG}`, { gatheringModes, callAll });
+    };
+    // Stamina, node, condition, rule and task writes, and a mode-less system's, announce nothing.
+    for (const extra of [{ economy: { stamina: { enabled: true } } }, { conditions: {} }, { rules: {} }, { tasks: [{}] }]) {
+      assert.equal(write('b', extra), true);
+    }
+    write('a', { tasks: [{}], economy: { nodes: { enabled: true } } });
+    assert.deepEqual(emitted, []);
+    write('b', { resolutionMode: 'routed' });
+    write('b', { economy: {} });
+    const scope = { systemId: 'b', domains: ['resolution-config'] };
     assert.deepEqual(emitted, [
-      ['fabricate.craftingDataChanged', { source: 'systems', scopes: [scope('a'), scope('b')] }],
+      ['fabricate.craftingDataChanged', { source: 'systems', scopes: [scope] }],
+      ['fabricate.gatheringModeChanged', { systemIds: ['b'] }],
     ]);
     for (const store of [INVALIDATION_STORES.GATHERING, INVALIDATION_STORES.JOURNAL]) {
       assert.ok(STORE_DOMAINS[store].includes('resolution-config'), `${store} reloads on it`);

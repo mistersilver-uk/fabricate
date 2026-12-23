@@ -15,10 +15,13 @@ const SOURCES = Object.freeze([
 const SETTINGS = ['Gathering', { selector: '#manager-gathering-nav-settings' }];
 const SECTION = '.fabricate-manager [data-gathering-mode-section]';
 const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
+// The section once no change is staged.
+const CLOSED = `${SECTION}:not(:has([data-gathering-mode-change]))`;
 const PANEL = (mode) => `${SECTION} [data-gathering-mode-change="${mode}"]`;
 
-/** One frame of the hosted section; a `press`ed mode is staged and scrolled to its buttons. */
-function modeCase({ id, seed, label, press = null, ...rest }) {
+/** One frame of the hosted section; a `press`ed mode is staged and scrolled to its buttons, then
+ * the `end` steps run. */
+function modeCase({ id, seed, label, press = null, end = [], ...rest }) {
   const scroll = press
     ? [{ selector: `${PANEL(press)} [data-mode-change-apply]`, scroll: true }]
     : [];
@@ -33,6 +36,7 @@ function modeCase({ id, seed, label, press = null, ...rest }) {
       ...SETTINGS,
       ...(press ? [{ selector: `${SECTION} ${OPTION(press)}` }] : []),
       ...scroll,
+      ...end,
     ],
     ...(press && { position: Object.freeze({ width: 1280, height: 1000 }) }),
     expectView: 'environments',
@@ -92,5 +96,43 @@ export const CASES = Object.freeze([
     press: 'routed',
     label: 'a long system name wrapping in the intro and the confirmation title',
     expectSelector: `${PANEL('routed')} [data-mode-change-row="needs"]`,
+  }),
+  modeCase({
+    id: 'manager-gathering-mode-switched',
+    seed: 'd100',
+    press: 'routed',
+    end: [{ selector: `${PANEL('routed')} [data-mode-change-apply]` }],
+    label: 'Switch pressed: Routed by check saved and badged Current, the panel closed',
+    expectSelector: `${CLOSED} ${OPTION('routed')}.is-active [data-radio-card-badge]`,
+  }),
+  modeCase({
+    id: 'manager-gathering-mode-kept',
+    seed: 'd100',
+    press: 'routed',
+    end: [{ selector: `${PANEL('routed')} [data-mode-change-keep]` }],
+    label: 'Keep pressed: d100 roll still Current, the panel closed',
+    expectSelector: `${CLOSED} ${OPTION('d100')}.is-active [data-radio-card-badge]`,
+  }),
+  managerCase({
+    id: 'manager-gathering-mode-task-editor',
+    label: 'Manager — Gathering task editor for a system that stores its mode: no mode picker',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'd100' },
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '[data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/gathering-task\/GatheringTaskOverviewTab\.svelte$/,
+    ],
   }),
 ]);

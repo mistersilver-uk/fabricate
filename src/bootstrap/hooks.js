@@ -14,7 +14,10 @@ import {
 } from '../canvas/regions/interactableConfigSheet.js';
 import { PUBLICATION_HOOKS } from '../config/hooks.js';
 import { notifyUnresolvedItemDescriptions } from '../config/repairItemData.js';
-import { handleFabricateSettingChange } from '../config/settingChangeBridge.js';
+import {
+  createGatheringModeTracker,
+  handleFabricateSettingChange,
+} from '../config/settingChangeBridge.js';
 import { getSetting, SETTING_KEYS, FABRICATE_SETTINGS_NAMESPACE } from '../config/settings.js';
 import { stackQuantityPathPresetFor } from '../config/stackQuantityPathPresets.js';
 import { registerCountRoll } from '../systems/countRoll.js';
@@ -362,7 +365,11 @@ function registerSettingChangeBridge(io) {
   const { fabricate } = io;
   // The handler takes the `Setting` document only, since the two hooks differ in their second
   // argument; collaborators resolve per call, shared so the two listeners cannot drift.
+  const gatheringModes = createGatheringModeTracker(() =>
+    getSetting(SETTING_KEYS.GATHERING_CONFIG)
+  );
   const fabricateSettingChangeTargets = () => ({
+    gatheringModes,
     craftingSystemManager: fabricate.craftingSystemManager,
     recipeManager: fabricate.recipeManager,
     gatheringEnvironmentStore: fabricate.gatheringEnvironmentStore,

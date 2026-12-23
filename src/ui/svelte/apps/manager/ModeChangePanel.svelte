@@ -17,6 +17,8 @@
   Rest spread: `{...rest}` lands on the card's `<section>` and carries the caller's `data-*` hook.
 
   Invariants:
+  - On mount and on each new title it scrolls into view (nearest, instant under reduced motion) and
+    writes the title into its status region a tick later, so it is announced; focus stays put.
   - Save is `unavailable` while `warning.blocked` is set, described by that sentence, and `danger`
     while a `migrate` row deletes.
 -->
@@ -35,6 +37,19 @@
   } = $props();
 
   let applyElement = $state(null);
+  let announcer = $state(null);
+  let announced = $state('');
+
+  $effect(() => {
+    const title = warning.title;
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    announcer
+      ?.closest('section')
+      ?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    // A region announces a change, so the title lands after the panel does.
+    const timer = setTimeout(() => (announced = title), 0);
+    return () => clearTimeout(timer);
+  });
   const deletes = $derived(
     warning.rows.some((row) => row.id === 'migrate' && row.tone === 'danger')
   );
@@ -51,6 +66,9 @@
 <!-- ratchet-exempt(design-system): the spread carries only the caller's `data-*-mode-change` hook -->
 <InspectorCard tone="accent" {title} note={warning.body ? note : undefined} role="status" {...rest}>
   <div class="mode-change-body">
+    <span class="visually-hidden" bind:this={announcer} data-mode-change-announcement=""
+      >{announced}</span
+    >
     <ul class="mode-change-rows">
       {#each warning.rows as row (row.id)}
         <li class={`mode-change-row is-${row.tone}`} data-mode-change-row={row.id}>

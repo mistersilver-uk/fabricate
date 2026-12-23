@@ -1,8 +1,8 @@
 /**
  * The confirmation Gathering settings draws while a system mode change is staged, in the shape
- * `ModeChangePanel` draws: what every task keeps, the results left unused, the tasks that need or
- * have results for the new mode, the check switch, the runs in progress and the switched-off tasks
- * that may return. Built from plain counts and names; a counted row is omitted at zero.
+ * `ModeChangePanel` draws: what every task keeps, the results left unused, the tasks that need
+ * results or changes or are ready, a missing formula, the check switch, the runs in progress and the
+ * switched-off tasks that may return. Built from plain counts and names; a counted row is omitted at zero.
  */
 import { fill } from '../../../../../utils/fillPlaceholders.js';
 import { gatheringModeLabel } from '../gatheringModeOptions.js';
@@ -30,6 +30,12 @@ const KEYS = Object.freeze({
   needsOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.NeedsOne',
   needsMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.NeedsMany',
   needsText: 'FABRICATE.Admin.Manager.GatheringMode.Change.NeedsText',
+  changesOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.ChangesOne',
+  changesMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.ChangesMany',
+  changesTextOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.ChangesTextOne',
+  changesTextMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.ChangesTextMany',
+  formulaHead: 'FABRICATE.Admin.Manager.GatheringMode.Change.FormulaHead',
+  formulaText: 'FABRICATE.Admin.Manager.GatheringMode.Change.FormulaText',
   readyOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.ReadyOne',
   readyMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.ReadyMany',
   readyText: 'FABRICATE.Admin.Manager.GatheringMode.Change.ReadyText',
@@ -43,6 +49,8 @@ const KEYS = Object.freeze({
   runsMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.RunsMany',
   runsTextOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.RunsTextOne',
   runsTextMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.RunsTextMany',
+  legacyRunsOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.LegacyRunsOne',
+  legacyRunsMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.LegacyRunsMany',
   switchedOffOne: 'FABRICATE.Admin.Manager.GatheringMode.Change.SwitchedOffOne',
   switchedOffMany: 'FABRICATE.Admin.Manager.GatheringMode.Change.SwitchedOffMany',
 });
@@ -64,7 +72,8 @@ function copyOf(text) {
   return { say, count, named };
 }
 
-function taskRows({ taskCount, unusedCount, needsResults, ready }, labels, { say, count, named }) {
+function taskRows(tasks, labels, { say, count, named }) {
+  const { taskCount, unusedCount, needsResults, needsChanges, ready, formulaMissing } = tasks;
   const { from, to, separate } = labels;
   return [
     taskCount > 0 &&
@@ -85,6 +94,26 @@ function taskRows({ taskCount, unusedCount, needsResults, ready }, labels, { say
         'fa-flag',
         count(needsResults.length, 'needsOne', 'needsMany', { mode: to }),
         say('needsText', { names: named(needsResults, 'moreSeeValidation') })
+      ),
+    needsChanges.length > 0 &&
+      row(
+        'changes',
+        'warning',
+        'fa-wrench',
+        count(needsChanges.length, 'changesOne', 'changesMany'),
+        count(needsChanges.length, 'changesTextOne', 'changesTextMany', {
+          mode: to,
+          names: named(needsChanges),
+        })
+      ),
+    // One cause for every task: none is also blamed while the system has no formula.
+    formulaMissing &&
+      row(
+        'formula',
+        'warning',
+        'fa-triangle-exclamation',
+        say('formulaHead', { mode: to }),
+        say('formulaText')
       ),
     ready.length > 0 &&
       row(
@@ -120,8 +149,9 @@ function checkRow(fromMode, toMode, checkEnabled, { say }) {
 
 /**
  * The confirmation for `fromMode` to `toMode`. `taskCount` counts every task; `unusedCount` those
- * holding `fromMode` results. `needsResults` and `ready` name, between them, the enabled tasks not
- * marked switched off; `switchedOff` names only the marked tasks that validate in `toMode`.
+ * holding `fromMode` results. `needsResults` (no results), `needsChanges` and `ready` name graded
+ * live tasks; `switchedOff` the marked tasks that validate in `toMode`. `legacyRunCount` counts the
+ * runs with no start snapshot.
  * `checkEnabled` is on unless exactly `false`; `text(key)` is the host's localizer.
  */
 export function gatheringModeChangeWarning({
@@ -131,9 +161,12 @@ export function gatheringModeChangeWarning({
   taskCount = 0,
   unusedCount = 0,
   needsResults = [],
+  needsChanges = [],
   ready = [],
   checkEnabled = true,
+  formulaMissing = false,
   runCount = 0,
+  legacyRunCount = 0,
   switchedOff = [],
   text,
 }) {
@@ -149,7 +182,9 @@ export function gatheringModeChangeWarning({
     taskCount,
     unusedCount,
     needsResults: namesOf(needsResults),
+    needsChanges: namesOf(needsChanges),
     ready: namesOf(ready),
+    formulaMissing: formulaMissing === true,
   };
   const returning = namesOf(switchedOff);
   const runsText = runCount === 1 ? 'runsTextOne' : 'runsTextMany';
@@ -164,6 +199,15 @@ export function gatheringModeChangeWarning({
         'fa-hourglass-half',
         count(runCount, 'runsOne', 'runsMany'),
         say(runsText)
+      ),
+    // A run started before run snapshots resolves in whatever mode is saved when it finishes.
+    legacyRunCount > 0 &&
+      row(
+        'legacyRuns',
+        'info',
+        'fa-hourglass-half',
+        '',
+        count(legacyRunCount, 'legacyRunsOne', 'legacyRunsMany', { mode: labels.to })
       ),
     returning.length > 0 &&
       row(

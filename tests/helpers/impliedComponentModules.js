@@ -313,6 +313,7 @@ export const IMPLIED_MODULES = Object.freeze(
         ...['fillPlaceholders', 'localizeWithFallback', 'exportVersion', 'scalars'].map(
           (name) => `src/utils/${name}.js`
         ),
+        'src/systems/gatheringModeChoice.js',
         'src/systems/gatheringResolutionMode.js',
         'src/systems/gatheringTaskModes.js',
         ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(

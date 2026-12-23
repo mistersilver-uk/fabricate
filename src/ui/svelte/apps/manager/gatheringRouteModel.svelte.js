@@ -77,6 +77,8 @@ const gatheringNavItems = [
   },
 ];
 
+const SETTINGS_MODE_HINT = 'FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsModeHint';
+
 /** The shell's names for one library record's selection, draft and editor state. */
 export const TASK_FIELDS = Object.freeze({
   selectedId: 'selectedGatheringTaskId',
@@ -676,6 +678,12 @@ export function createGatheringRouteModel(inputs = {}) {
       },
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
+      },
+      // A system that stores its mode chooses it on Settings, so its subtitle says so.
+      get gatheringTabPageHint() {
+        const choosesMode =
+          tabs.displayedGatheringTab === 'settings' && resolution.gatheringModeFromSystem;
+        return choosesMode ? text(SETTINGS_MODE_HINT, '') : tabs.gatheringTabPageHint;
       },
       reselectTask() {
         if (!tasks.reselect(canShowEnvironments())) drops.selectedGatheringDropId = '';

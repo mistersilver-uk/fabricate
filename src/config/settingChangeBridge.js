@@ -1,4 +1,6 @@
 import { craftingDataChange, emitCraftingDataChanged } from '../systems/craftingDataChange.js';
+import { GATHERING_MODE_CHANGED_HOOK } from '../systems/gatheringModeChoice.js';
+import { isGatheringSystemMode } from '../systems/gatheringTaskModes.js';
 import { domainsForSystemFields, INVALIDATION_DOMAINS } from '../systems/invalidationDomains.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
@@ -135,6 +137,28 @@ function runWorldStoreLeg(leg, targets) {
   }
 }
 
+/** Each system's valid stored gathering mode in a raw `gatheringConfig`. */
+function storedGatheringModes(config) {
+  const systems = config?.systems && typeof config.systems === 'object' ? config.systems : {};
+  const modes = Object.entries(systems).map(([id, slice]) => [id, slice?.resolutionMode]);
+  return new Map(modes.filter(([, mode]) => isGatheringSystemMode(mode)));
+}
+
+/** What `read()` stores as each system's mode, seeded now: `changed()` names the systems whose
+ * stored mode differs from the last read, so a world with no stored mode never names one. */
+export function createGatheringModeTracker(read) {
+  let seen = storedGatheringModes(read());
+  return {
+    changed() {
+      const next = storedGatheringModes(read());
+      const ids = [...new Set([...seen.keys(), ...next.keys()])];
+      const changed = ids.filter((id) => seen.get(id) !== next.get(id));
+      seen = next;
+      return changed;
+    },
+  };
+}
+
 /** A replicated world-setting change, into the local hooks the player app listens on. */
 export function handleFabricateSettingChange(settingKey, targets = {}) {
   const { craftingSystemManager, recipeManager, gatheringEnvironmentStore, callAll } = targets;
@@ -162,12 +186,13 @@ export function handleFabricateSettingChange(settingKey, targets = {}) {
     return true;
   }
   if (settingKey === GATHERING_CONFIG_KEY) {
-    // Readers read the setting live, so nothing reloads; open listings and the Journal re-read it.
-    const scopes = everySystemScopes(craftingSystemManager, [
-      INVALIDATION_DOMAINS.RESOLUTION_CONFIG,
-    ]);
-    if (scopes.length > 0) {
+    // Readers read the setting live; only a stored mode change re-reads listings, Journal, cards.
+    const systemIds = targets.gatheringModes?.changed() ?? [];
+    if (systemIds.length > 0) {
+      const domains = [INVALIDATION_DOMAINS.RESOLUTION_CONFIG];
+      const scopes = systemIds.map((systemId) => ({ systemId, domains }));
       emitCraftingDataChanged(craftingDataChange({ source: 'systems', scopes }), callAll);
+      callAll?.(GATHERING_MODE_CHANGED_HOOK, { systemIds });
     }
     return true;
   }

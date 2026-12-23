@@ -5148,7 +5148,7 @@ function resolveProgressiveAward({ system, task, checkResult }) {
   };
 }
 
-function difficultyForResult(system, result) {
+export function difficultyForResult(system, result) {
   const componentId = stringOrNull(result?.componentId ?? result?.systemItemId);
   if (!componentId) return null;
   const component = resolvedComponentsFor(system).find((entry) => entry?.id === componentId);

@@ -1045,17 +1045,29 @@ While the marker is present, the store and library projections keep it and read 
 For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
 12. Pressing a card stages a mode and writes nothing.
 A staged mode other than the saved one shows a confirmation, and only its Save writes.
-13. The confirmation counts every task of the system.
-Each enabled task without a switch-off marker is ready or needs results by whether it passes the engine's start validation under the staged mode.
-A marked task is named, as one that can be switched on again, only when it would pass that validation.
-Runs in progress for the system are counted across every world actor.
+13. The confirmation counts every task of the system, and grades each enabled task without a switch-off marker by what the start gate does after the save.
+A task is ready only when it holds results for the staged mode, passes the engine's task validation, can land its awards, and the start gate under the saved check switch would let it start.
+Routed awards land only through a success tier with exactly one matching result set; a Progressive result needs a difficulty.
+A task with no results for the staged mode needs results; any other failing task needs changes, named with a pointer to Validation.
+When the system check has no roll formula for a Routed or Progressive mode, the confirmation shows one row naming the formula and blames no task for it.
+When the check stays off and the staged mode needs it, no task is called ready.
+A marked task is named, as one that can be switched on again, only when it would be ready but for the check.
+Runs in progress for the system are counted across every world actor: a run with a start snapshot keeps its mode, and a run started before snapshots existed is counted apart, as finishing in the staged mode.
 14. Saving writes only the slice's `resolutionMode`, into the setting as it stands at the write, so switching to another mode and back leaves every task deep-equal.
 15. Saving also sets the system's gathering check switch: choosing `simple` turns it off, choosing `d100` or leaving `simple` turns it on, and a change between `routed` and `progressive` keeps it.
-The switch is turned on before the mode is written and turned off after it, so a save that fails part-way never leaves a mode that needs the check with the check off, and the same save repeated converges.
+The switch is turned on before the mode is written and turned off after it, so a save that fails part-way never leaves a mode that needs the check with the check off.
+A failed check-off puts the old mode back, so the same save can be repeated.
 A failed write is notified, and a refused or failed save keeps the confirmation open while the saved mode is unchanged.
-Only a GM may save.
-16. For a system that stores a mode, the task editor draws no per-task mode picker.
-17. A change to the world `gatheringConfig` setting announces `resolution-config` for every crafting system on every client, so open gathering listings and the Journal read it again.
+Only a GM may save, and every refused save tells the GM why.
+The cards and the save read one predicate, so a system the cards show for can be saved.
+16. Every write of the `gatheringConfig` setting on one client runs in one queue, each reading the setting inside its turn, so the mode save and the economy writes never lose each other's change.
+The save reads the saved mode, and writes the check and the mode, in the same turn.
+Two GMs saving on two clients at once are not serialised; the last write wins.
+17. For a system that stores a mode, the task editor draws no per-task mode picker, and the Gathering settings subtitle names the resolution mode.
+18. Staging a mode scrolls the confirmation into view, without smooth motion under reduced motion, and announces its title without moving focus; Crafting settings' confirmation does the same.
+19. A change to the world `gatheringConfig` setting announces `resolution-config` only for the crafting systems whose stored mode changed since that client last read the setting.
+A world with no stored mode never announces, and stamina, node, condition, rule and task writes announce nothing.
+The announcement reloads open gathering listings and the Journal, and refreshes open mode cards on every other client.
 
 ## Straight Gathering Resolution
 

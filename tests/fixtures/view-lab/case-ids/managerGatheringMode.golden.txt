@@ -5,3 +5,6 @@ manager-gathering-mode-change-to-simple
 manager-gathering-mode-change-check-off-warning
 manager-gathering-mode-change-narrow
 manager-gathering-mode-long-system-name
+manager-gathering-mode-switched
+manager-gathering-mode-kept
+manager-gathering-mode-task-editor

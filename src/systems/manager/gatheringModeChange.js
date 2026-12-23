@@ -1,9 +1,15 @@
 /**
  * A Gathering Resolution Mode change: the check switch it writes and its confirmation's counts.
- * Tasks are graded by the engine's start validation, so the two cannot disagree.
+ * A task is graded by what the start gate and the award path will do after the save, through the
+ * engine's own rules.
  */
-import { arrayOrEmpty } from '../../utils/scalars.js';
-import { validateTaskConfiguration } from '../GatheringEngine.js';
+import { arrayOrEmpty, stringOrNull } from '../../utils/scalars.js';
+import { difficultyForResult, validateTaskConfiguration } from '../GatheringEngine.js';
+import { isBlindWaitingTaskId } from '../gatheringEngineInternals.js';
+import { startTaskRefusal } from '../gatheringResolutionMode.js';
+import { activeGatheringRoutedTiers, routedTierGroupErrors } from '../gatheringRoutedTierErrors.js';
+import { normalizeRunSnapshot } from '../gatheringRunSnapshot.js';
+import { hasActiveCheck } from '../salvageCheckUsability.js';
 
 /** The check switch a change writes: off for Simple, on for d100 or leaving Simple, else `null`. */
 export function gatheringCheckWrite(fromMode, toMode) {
@@ -14,28 +20,83 @@ export function gatheringCheckWrite(fromMode, toMode) {
 
 /** Whether `task` holds results that `mode` reads: d100 its drop rows, every other mode its groups. */
 function holdsResultsFor(task, mode) {
-  const results = mode === 'd100' ? task?.dropRows : task?.resultGroups;
-  return arrayOrEmpty(results).length > 0;
+  return arrayOrEmpty(mode === 'd100' ? task?.dropRows : task?.resultGroups).length > 0;
 }
 
-/** Live tasks are graded under `toMode`; a switched-off one is named only when it would validate. */
-export function gatheringModeChangeInput({ tasks, fromMode, toMode, system, runCount = 0 }) {
+/** Whether `mode` rolls a system formula that `check` lacks. */
+function formulaMissing(check, mode) {
+  if (mode !== 'routed' && mode !== 'progressive') return false;
+  return !hasActiveCheck(check?.[mode], stringOrNull(check?.[mode]?.rollFormula));
+}
+
+/** The award path's known failures: an unrouted tier, a Progressive result with no difficulty. */
+function awardFindings(task, mode, system) {
+  const groups = arrayOrEmpty(task?.resultGroups);
+  if (mode === 'routed') {
+    const untiered = activeGatheringRoutedTiers(system).length === 0;
+    return untiered ? ['untiered'] : routedTierGroupErrors(groups, system, '');
+  }
+  if (mode !== 'progressive') return [];
+  const results = groups.flatMap((group) => arrayOrEmpty(group?.results));
+  return results.some((result) => difficultyForResult(system, result) === null)
+    ? ['difficulty']
+    : [];
+}
+
+/**
+ * Each task's grade after the save: `empty` (no results for `toMode`), `formula`, `changes` (a
+ * validation or award finding), `check` (the start gate refuses it) or `ready`.
+ */
+function gradeFor({ fromMode, toMode, system }) {
+  const check = system?.gatheringCraftingCheck;
+  const checkAfter = gatheringCheckWrite(fromMode, toMode) ?? check?.enabled !== false;
+  const noFormula = formulaMissing(check, toMode);
+  return (task) => {
+    if (!holdsResultsFor(task, toMode)) return 'empty';
+    if (noFormula) return 'formula';
+    const checkEnabled = toMode !== 'simple' && checkAfter;
+    const runtime = { ...task, enabled: true, resolutionMode: toMode, checkEnabled };
+    const errors = validateTaskConfiguration(runtime, system);
+    if (errors.length + awardFindings(task, toMode, system).length > 0) return 'changes';
+    return startTaskRefusal(runtime) ? 'check' : 'ready';
+  };
+}
+
+/** `{ kept, legacy }` active runs of `systemId`: those with a start snapshot keep their mode. */
+export function gatheringRunCounts(runManager, actors, systemId, blindSecret = () => null) {
+  const counts = { kept: 0, legacy: 0 };
+  for (const actor of actors ?? []) {
+    for (const run of runManager?.getActiveRuns?.(actor) ?? []) {
+      if (String(run?.craftingSystemId ?? '') !== String(systemId)) continue;
+      // An opaque-blind run keeps its snapshot only in its GM-only secret.
+      const raw = isBlindWaitingTaskId(run?.taskId)
+        ? blindSecret(run?.id)?.snapshot
+        : run?.economyEvidence?.runtimeSnapshot;
+      counts[normalizeRunSnapshot(raw)?.task ? 'kept' : 'legacy'] += 1;
+    }
+  }
+  return counts;
+}
+
+/** The confirmation's input; live tasks are graded, a switched-off one named when it validates. */
+export function gatheringModeChangeInput({ tasks, fromMode, toMode, system, runs = {} }) {
   const list = arrayOrEmpty(tasks);
-  const fits = new Map(
-    list.map((task) => [
-      task,
-      validateTaskConfiguration({ ...task, resolutionMode: toMode }, system).length === 0,
-    ])
-  );
-  const names = (keep) => list.filter(keep).map((task) => String(task?.name ?? ''));
+  const grade = gradeFor({ fromMode, toMode, system });
+  const grades = new Map(list.map((task) => [task, grade(task)]));
   const live = (task) => task?.enabled !== false && !task?.modeSwitchOff;
+  const names = (keep) => list.filter(keep).map((task) => String(task?.name ?? ''));
+  const graded = (...wanted) => names((task) => live(task) && wanted.includes(grades.get(task)));
+  const validates = (task) => ['ready', 'check'].includes(grades.get(task));
   return {
     taskCount: list.length,
     unusedCount: list.filter((task) => holdsResultsFor(task, fromMode)).length,
-    needsResults: names((task) => live(task) && !fits.get(task)),
-    ready: names((task) => live(task) && fits.get(task)),
-    switchedOff: names((task) => Boolean(task?.modeSwitchOff) && fits.get(task)),
+    needsResults: graded('empty'),
+    needsChanges: graded('changes'),
+    ready: graded('ready'),
+    switchedOff: names((task) => Boolean(task?.modeSwitchOff) && validates(task)),
     checkEnabled: system?.gatheringCraftingCheck?.enabled !== false,
-    runCount,
+    formulaMissing: formulaMissing(system?.gatheringCraftingCheck, toMode),
+    runCount: runs.kept ?? 0,
+    legacyRunCount: runs.legacy ?? 0,
   };
 }
