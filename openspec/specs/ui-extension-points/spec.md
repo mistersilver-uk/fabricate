@@ -1113,7 +1113,8 @@ Each group states the accepted values of every key that entry publishes.
     A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host.
     A malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
   - With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone the footer follows the body at the card's content height.
-  - `flush` is `true` or `false` and defaults to `false`; only the literal `true` draws the card with no padding, so content in the content slot runs to the card's edges, as a list's card does with a divided `LogList`; any other value, `'true'` and `1` included, draws the padded card, and nothing is coerced.
+  - `flush` is `true` or `false` and defaults to `false`.
+    Only the literal `true` draws the card with no padding, so content in the content slot runs to the card's edges, as a list's card does with a divided `LogList`; any other value, `'true'` and `1` included, draws the padded card, and nothing is coerced.
     A flush card's head keeps the card's inset, and with a body, under `fill` or a `footer`, the head, the body and the footer meet with no gap; a filled flush body that is a Tab stop draws its focus ring inside its own edge, as the card has no padding to hold it.
     A flush card's footer keeps its 1px rule across the card's whole width and insets what the companion draws in it, except where it holds a compact `Pagination` at its `edge`: then the pager runs the card's full width at its foot and draws the one rule and its own inset, at the divided list's row inset, and the footer adds neither.
     A list's card is `fill` and `flush` with a divided `LogList` in the content slot and an `edge` pager in the footer: the rows run to the edges and scroll between the head and the pager, and a short page leaves the pager at the foot.
