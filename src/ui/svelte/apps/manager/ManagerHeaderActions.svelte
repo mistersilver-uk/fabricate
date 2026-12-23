@@ -54,7 +54,7 @@
     saveWorldComponentEntry = () => {},
     createWorldEssence = () => {},
     downtimeCoreFallback = false,
-    downtimeHeaderStatus = null,
+    downtimeHeaderStatuses = [],
     downtimeHeaderActions = [],
     runDowntimeHeaderAction = () => {},
     travelSaving = false,
@@ -163,7 +163,12 @@
   Component catalogue only while it carries the Premium advert.
 -->
 {#if (currentView !== 'tools' && currentView !== 'tool-edit' && !isWorldRulesRoute && !isWorldScopedRoute) || currentView === 'world-essences' || currentView === 'world-essence-entry' || currentView === 'world-tool-entry' || currentView === 'world-component-entry' || (currentView === 'world-components' && header.premiumIconsAdVisible)}
-  <div class="manager-header-actions" role="group" aria-label={header.actionsLabel}>
+  <div
+    class="manager-header-actions"
+    class:is-crowded={currentView === 'world-downtime' && downtimeHeaderStatuses.length > 1}
+    role="group"
+    aria-label={header.actionsLabel}
+  >
     {#if header.premiumIconsAdVisible}
       <ManagerPremiumIconsAd {text} onDismiss={header.dismissPremiumIconsAd} />
     {/if}
@@ -235,16 +240,15 @@
         </Button>
       {:else}
         <!-- The status chip leads the group, where every core editor puts its own chip. -->
-        {#if downtimeHeaderStatus}
+        {#each downtimeHeaderStatuses as status, index (index)}
           <Chip
-            tone={downtimeHeaderStatus.tone}
+            tone={status.tone}
             truncate
             density="header"
             data-downtime-chrome-status
-            title={downtimeHeaderStatus.tooltip ?? downtimeHeaderStatus.label}
-            >{downtimeHeaderStatus.label}</Chip
+            title={status.tooltip ?? status.label}>{status.label}</Chip
           >
-        {/if}
+        {/each}
         {#each downtimeHeaderActions as action (action.id)}
           {#if action.href}
             <a

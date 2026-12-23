@@ -320,6 +320,10 @@
     flex-wrap: wrap;
   }
 
+  .fabricate-page-header .manager-header-actions.is-crowded {
+    max-width: none;
+  }
+
   .fabricate-manager .manager-task-card-header {
     align-items: stretch;
     flex-direction: column;

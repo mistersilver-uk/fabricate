@@ -55,6 +55,8 @@ export const ORDERED_AND_LINK_ENTRIES = Object.freeze([
       onCopy: Object.freeze({ kind: 'callback', args: 1 }),
       onUnlink: Object.freeze({ kind: 'callback' }),
       onRelink: Object.freeze({ kind: 'callback' }),
+      actions: Object.freeze({ kind: 'data' }),
+      onAction: Object.freeze({ kind: 'callback', args: 2 }),
     }),
     rest: false,
     root: 'fabricate',

@@ -46,7 +46,7 @@ Every header action carries `fabricate-button is-size-38`.
 - **A companion drives Core's own route chrome at runtime, so a drill-down does not render its identity inside the panel.**
 Re-registering per drill-down would flash Core's preview and remount the companion, so the seam restates chrome on the live mount instead, and a companion that opens an editor does not render a back/delete/save header of its own inside the panel — a visible departure from every other Manager screen — and Core's header is what changes.
 - **`setRouteChrome(chrome)` restates the live mount's chrome and never remounts it.**
-`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork and `status` for a state indicator, so a companion learns one chrome vocabulary rather than two.
+`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork and `status` or `statuses` for state indicators, so a companion learns one chrome vocabulary rather than two.
 Every field is optional.
 - **A chrome update REPLACES, never merges.**
 Each call states the whole runtime chrome, a field is unset by omitting it, and the whole runtime layer is unset with `null` or `{}`, which mean the same thing.
@@ -68,6 +68,9 @@ Validation precedes any state change, so no update is half-applied, and the refu
 Both a provider tab and a chrome update **refuse a key they do not name** rather than ignoring it, so a mistyped field fails at the call site rather than leaving the previous value on screen with nothing to explain it.
 - **Core renders runtime chrome through its own primitives, not a second set.**
 `status` renders as the Manager's one `Chip` in the same tone Core's own editors use for staged changes, defaulting to the warning tone so a one-field `{ label }` reproduces the "Unsaved" chip exactly.
+  `statuses` is a list of the same `{ label, tone?, tooltip? }` entries, each drawn as one such chip, in order, after `status` when both are given.
+  A `statuses` that is not an array, or holds an entry that is malformed, is refused like a malformed `status`, citing the entry, and an empty list draws no chip and is the same as stating none.
+  Beside more than one chip the action cluster stops at 60% of the header width, so a long list truncates its chips and wraps the buttons rather than pushing the title out.
 `icon` or `image` — mutually exclusive — renders the same medallion identity block the recipe and component editors render, at the same size and through the same classes.
 Header artwork is runtime-only and off by default, which preserves this route's plain header while letting a drill-down look like one.
 Localization stays the companion's: Core renders the strings it is given, as it already does for `title` and `subtitle`.
@@ -513,6 +516,7 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `chips`, `ariaLabel`, `fill`, `footer`, `flush` and `divided` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
 - `Callout`'s `actionsPlacement` and `Notice`'s `assertive` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; an `actionsPlacement` outside its two values draws `'inline'`, and an `assertive` that is not `true`, or at a tone other than `danger`, draws the polite status.
 - `StageBars`' `track` and a stage's `shares` were added at `version` 1, `track` as a `data` key and `shares` as a member of each item of `stages`: an added optional key or member is additive, so the entry's `version` did not change; a Fabricate that predates `track` refuses it with `"track" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `shares` draws each stage in its state's paint and refuses nothing, which `describe` cannot show.
+- `LinkField`'s `actions` and `onAction` were added to its entry at `version` 1 as a `data` key and a callback: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of LinkField`, which `describe` shows by leaving the key out of `props`.
 - `FillBar`'s `neutralBand` was added to its entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"neutralBand" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - A `StageBars` stage's `title` was added at `version` 1 as a member of each item of `stages`: an added optional member is additive, so the entry's `version` did not change, and a Fabricate that predates it draws no tooltip and refuses nothing, which `describe` cannot show.
 - `StatBox`'s `children` was added to its entry at `version` 1 as a content slot: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"children" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
@@ -3343,7 +3347,14 @@ Each group states the accepted values of every key that entry publishes.
   - `copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
   - `unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
   - `relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
-  - Fabricate's own words for those actions are:
+  - `actions` is an array of `{ id, label, icon?, ariaLabel? }`, extra actions drawn on a linked card only while `onAction` is passed, ahead of the copy and unlink actions so unlink keeps the trailing place.
+    `id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
+    An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
+    An entry without an `icon` is a text button showing `label`.
+    The actions draw in the order given, in the card's own tab order, and wrap onto further rows in a narrow field.
+    They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
+  - `onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
+  - Fabricate's own words for the copy, unlink and Relink actions are:
     - copy, "Copy UUID";
     - unlink, "Unlink";
     - Relink, "Relink".

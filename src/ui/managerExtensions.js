@@ -54,12 +54,13 @@ const NAV_TAB_BADGE = 'Fabricate World navigation tab badge';
 // The first four are exactly `OPTIONAL_TAB_FIELDS`, so a companion learns one vocabulary. `icon`
 // and `image` have no registration counterpart: artwork is how a drill-down says it is
 // one, and a tab that declared it could never turn it off.
-const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([
-  ...OPTIONAL_TAB_FIELDS,
-  'icon',
-  'image',
+const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([...OPTIONAL_TAB_FIELDS, 'icon', 'image']);
+const ROUTE_CHROME_FIELDS = Object.freeze([
+  ...ROUTE_CHROME_TEXT_FIELDS,
+  'status',
+  'statuses',
+  'actions',
 ]);
-const ROUTE_CHROME_FIELDS = Object.freeze([...ROUTE_CHROME_TEXT_FIELDS, 'status', 'actions']);
 const ROUTE_CHROME_STATUS_FIELDS = Object.freeze(['label', 'tone', 'tooltip']);
 // A SUBSET of the tones `Chip` paints, and the subset is the point: a tone Core does not name is
 // refused with a message rather than dropped silently by the primitive.
@@ -124,7 +125,9 @@ function validateActionTarget(action, label) {
   const hasHref = action.href !== undefined;
   const hasSelect = action.onSelect !== undefined;
   if (hasHref === hasSelect) {
-    throw new TypeError(`${label} action "${action.id}" must declare exactly one of href, onSelect`);
+    throw new TypeError(
+      `${label} action "${action.id}" must declare exactly one of href, onSelect`
+    );
   }
   if (hasSelect && typeof action.onSelect !== 'function') {
     throw new TypeError(`${label} action "${action.id}" onSelect must be a function`);
@@ -192,25 +195,36 @@ export function managerHeaderActionClass(action) {
   return modifier ? `${HEADER_ACTION_BASE_CLASSES} ${modifier}` : HEADER_ACTION_BASE_CLASSES;
 }
 
-function normalizeStatus(status) {
+function normalizeStatus(status, label = `${ROUTE_CHROME} status`) {
   if (!status || typeof status !== 'object' || Array.isArray(status)) {
-    throw new TypeError(`${ROUTE_CHROME} status must be an object`);
+    throw new TypeError(`${label} must be an object`);
   }
-  refuseUnknownKeys(status, ROUTE_CHROME_STATUS_FIELDS, `${ROUTE_CHROME} status`);
-  requireNonEmptyString(status.label, `${ROUTE_CHROME} status requires a non-empty label`);
+  refuseUnknownKeys(status, ROUTE_CHROME_STATUS_FIELDS, label);
+  requireNonEmptyString(status.label, `${label} requires a non-empty label`);
   if (status.tooltip !== undefined) {
-    requireNonEmptyString(status.tooltip, `${ROUTE_CHROME} status requires a non-empty tooltip`);
+    requireNonEmptyString(status.tooltip, `${label} requires a non-empty tooltip`);
   }
   if (status.tone !== undefined && !ROUTE_CHROME_STATUS_TONES.includes(status.tone)) {
-    throw new TypeError(
-      `${ROUTE_CHROME} status tone must be one of ${ROUTE_CHROME_STATUS_TONES.join(', ')}`
-    );
+    throw new TypeError(`${label} tone must be one of ${ROUTE_CHROME_STATUS_TONES.join(', ')}`);
   }
   return Object.freeze({
     label: status.label,
     tone: status.tone ?? DEFAULT_STATUS_TONE,
     tooltip: status.tooltip,
   });
+}
+
+function normalizeStatuses(statuses) {
+  if (!Array.isArray(statuses)) throw new TypeError(`${ROUTE_CHROME} statuses must be an array`);
+  return Object.freeze(
+    statuses.map((entry, index) => normalizeStatus(entry, `${ROUTE_CHROME} statuses[${index}]`))
+  );
+}
+
+// The chips a header draws, in order: `status` first, then each `statuses` entry.
+export function routeChromeStatuses(chrome) {
+  if (!chrome) return [];
+  return [...(chrome.status ? [chrome.status] : []), ...(chrome.statuses ?? [])];
 }
 
 // Exported because the runtime channel owns no contract of its own: the shape a companion may
@@ -234,6 +248,11 @@ export function normalizeRouteChrome(chrome) {
     throw new TypeError(`${ROUTE_CHROME} declares both icon and image, which are exclusive`);
   }
   if (chrome.status !== undefined) normalized.status = normalizeStatus(chrome.status);
+  // An empty list states no chips, so it is dropped and `{ statuses: [] }` is the same as `{}`.
+  if (chrome.statuses !== undefined) {
+    const statuses = normalizeStatuses(chrome.statuses);
+    if (statuses.length > 0) normalized.statuses = statuses;
+  }
   if (chrome.actions !== undefined) {
     validateActions(chrome.actions, ROUTE_CHROME);
     // Copied and frozen: Core must not render from an array a companion can still splice. The

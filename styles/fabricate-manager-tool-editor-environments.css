@@ -915,7 +915,7 @@
 
   .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-actions {
     grid-column: 2 / -1;
-    flex-direction: row;
+    flex-flow: row wrap;
     justify-content: flex-end;
   }
 }
