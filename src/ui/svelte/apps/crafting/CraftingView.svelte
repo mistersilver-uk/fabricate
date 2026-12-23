@@ -20,8 +20,10 @@
   import RunSummaryPanel from './RunSummaryPanel.svelte';
   import ItemDetailsProvider from './ItemDetailsProvider.svelte';
   import PlayerViewState from '../PlayerViewState.svelte';
+  import { resolveStartingRecipe } from './startingRecipe.js';
 
-  let { services = null } = $props();
+  // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
+  let { services = null, startingSelection = null } = $props();
 
   const store = $derived(services?.crafting ?? null);
   const sourcesStore = $derived(services?.craftingSources ?? null);
@@ -258,6 +260,25 @@
     sourcesStore?.load();
     sourcesStore?.setCraftingActor(actorId);
     store?.load();
+  });
+
+  // A starting recipe applies once per request, against a settled listing, and only when the
+  // listing carries it; the request is spent either way, so a later load never applies it.
+  let appliedRequestId = null;
+  $effect(() => {
+    const requestId = startingSelection?.requestId ?? null;
+    if (!startingSelection?.recipeId || requestId === appliedRequestId) return;
+    if (!store?.loadedOnce || store.loading) return;
+    appliedRequestId = requestId;
+    const start = resolveStartingRecipe({
+      recipeId: startingSelection.recipeId,
+      summaries,
+      visibleRecipes: store.visibleRecipes,
+      pageSize: store.pageSize,
+    });
+    if (!start) return;
+    if (start.recipeId !== store.selectedRecipeId) store.select(start.recipeId);
+    if (start.page !== null) store.setPage(start.page);
   });
 
   // Scene-linked availability can change when the player navigates scenes.

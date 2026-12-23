@@ -581,6 +581,18 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
 - The one-tab rule governs the **Crafting / Alchemy pair only**, not the rail as a whole: if only one of those two tab types exists, show that one without a tab bar for the pair.
 - If both exist, show the tab bar and default to last-used or Crafting.
 
+### Opening On A Starting Selection
+
+- `getFabricateAppClass().show('crafting', { recipeId })` opens the player window on Crafting with that recipe selected, and `show('gathering', { taskId })` with no `environmentId` opens it on Gathering with that task selected (`ui-gathering-app/spec.md` §Task Selection).
+- It holds whether the window is closed, open on another tab, or open on a companion's tab.
+- The recipe or task is resolved against the player's own listing, so one that listing does not carry — hidden, undiscovered or deleted — opens the tab exactly as a plain `show(tab)` does and reveals nothing about it.
+- A listed recipe is selected and the recipe list turns to the page holding its row under the current search and filters, which it does not change.
+  A recipe already selected is not re-selected, so its ingredient choices survive.
+- It is a starting selection, decided once against a settled listing.
+  The player may choose otherwise at once, and a later `show` without the id, leaving the tab, or closing the window drops it, so it is never restored.
+  Each `show` that names an id is a new request and applies again.
+- An id is read only on its own tab: `recipeId` on Crafting, `taskId` on Gathering.
+
 ### Crafting Tab
 
 #### Player Crafting Projection

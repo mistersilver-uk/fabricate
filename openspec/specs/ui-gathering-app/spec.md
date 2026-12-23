@@ -159,6 +159,12 @@ If the environment is `blind`:
 - still show task-derived time requirement, stamina cost, node availability, and requirement summaries where useful and safe to reveal
 - GM users may inspect full task, node, condition, risk, encounter, and diagnostic detail
 
+A `show('gathering', { taskId })` with no `environmentId` selects that task once, under `ui-crafting-app/spec.md` §Opening On A Starting Selection:
+
+- it opens the first non-locked environment whose visible tasks carry the task, preferring the one already selected
+- an interactable scope (`environmentId` and `taskId` together) keeps its own meaning and takes precedence
+- a task in no non-locked environment's visible tasks, such as an undiscovered blind task, leaves the default selection
+
 ### Drop Preview
 
 A selected visible d100 task's inspector previews its drop rows under "What you might find".

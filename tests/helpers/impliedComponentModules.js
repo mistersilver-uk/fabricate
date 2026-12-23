@@ -145,6 +145,10 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    [
+      'src/ui/svelte/apps/crafting/CraftingView.svelte',
+      ['src/ui/svelte/apps/crafting/startingRecipe.js'],
+    ],
     ...['AwardPill', 'ProgressiveStageRow'].map((name) => [
       `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
       ITEM_OPENING_MODULES,

@@ -2275,6 +2275,30 @@ A new context object is created — never mutated — whenever one of its values
 The converse holds too, and you can rely on it: while none of the values above changes, the context keeps its identity and your surface is **not** remounted.
 So opening the window, another companion registering or unregistering, and any other republication that leaves your surface's values alone all leave your mounted content in place, with its scroll position, focus, and in-flight state intact.
 
+### Opening Crafting Or Gathering On A Recipe Or Task
+
+When your surface asks the player to craft a recipe or gather something, open the tab with it already selected:
+
+```javascript
+const App = game.fabricate.api.getFabricateAppClass();
+await App.show('crafting', { recipeId: 'recipe-healing-draught' });
+await App.show('gathering', { taskId: 'task-moonpetal' });
+```
+
+It works whether the window is closed, open on another tab, or open on your own surface.
+
+- `recipeId` selects that recipe in Crafting and turns the recipe list to the page that holds it.
+  A search or filter the player set stays as it is, so the row may be filtered out of the list while the recipe still opens in the detail pane.
+- `taskId` without an `environmentId` selects that task in Gathering, in an unlocked environment that lists it for the player.
+  The environment the player already has open is used when it lists the task, and otherwise the first one in the list that does.
+  With an `environmentId` as well, `taskId` keeps its existing meaning, the interactable scope a map interactable opens.
+- A recipe or task the player cannot see, such as one hidden from them, an undiscovered task in a blind environment, or one that no longer exists, opens the tab exactly as a plain `show(tab)` would.
+  Nothing shows that it exists.
+- It is a starting selection.
+  The player can choose something else at once, and leaving the tab, closing the window, or a later `show` without the id does not bring it back.
+  Calling `show` again with the same id selects it again.
+- Each id is read only on its own tab, so `recipeId` on `show('gathering')` and `taskId` on `show('crafting')` are ignored.
+
 ### The Panel's Layout Contract
 
 The element handed to `mount` is a bare `div` inside the player window's content area, and it declares exactly `height: 100%; min-height: 0` and nothing else.

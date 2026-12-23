@@ -271,6 +271,7 @@ Core renders a provider's `label` verbatim and localizes only its own tab labels
 **`icon` is a full Font Awesome class list**, rendered verbatim, and Core prefixes the family only for its own tabs.
 - **Core reads only the documented tab fields.**
 Any other field on a provider tab is ignored, so a field Core does not validate can never reach the rendered rail.
+- A companion opens Crafting on a recipe or Gathering on a task with `show('crafting', { recipeId })` or `show('gathering', { taskId })`, under `ui-crafting-app/spec.md` §Opening On A Starting Selection.
 - A player provider **adds** tabs and never replaces Core content.
 It carries no route chrome and no header actions, because the player window has no route header, breadcrumb trail or header-action group.
 - A conflicting provider on the same surface, an unsupported version, an empty or duplicated tab set, a malformed tab, an id outside the permitted shape, or an asynchronous mount fails with a deterministic error.

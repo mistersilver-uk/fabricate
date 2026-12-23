@@ -3,11 +3,8 @@
   GatheringView is the player gathering tab content. It fetches the actor's
   gathering listing on mount via services.listGatheringForActor() and renders
   one of: loading, error, empty (incl. no-actor), or the populated 3-column
-  layout. The left column is the Environments list; the center (slightly larger)
-  and right columns are inert placeholders this iteration.
-
-  selectedId is owned here so it survives re-renders of the list; it is
-  highlight-only — no center-column wiring yet.
+  layout: the Environments list, the selected environment's detail, and the
+  selected task's or event's inspector. Every selection is owned here.
 -->
 <script>
   import {
@@ -47,6 +44,8 @@
     // (rather than the generic first-attemptable default). Null on a manual open.
     scopedEnvironmentId = null,
     scopedTaskId = null,
+    // The window's `show()` request; only its `taskId` is read here.
+    startingSelection = null,
   } = $props();
 
   // The shared actor-selection store (services.actorBar). Existing tests mount
@@ -74,11 +73,14 @@
   // most once, and only when the store seed is still empty AND the resolved id
   // is a player character present in the bar's selectable list.
   let backstopApplied = $state(false);
-  // The scope value (`env|task`) most recently applied to the selection, so an
-  // interactable-granted env+task auto-selection applies once per distinct scope
-  // (re-applied when the window re-opens against a different env+task) without
-  // clobbering a subsequent manual navigation within the same session.
+  // The interactable scope (`env|task`) last applied, so it applies once per distinct scope.
   let appliedScopeKey = $state(null);
+  // The starting-task request last spent; a load spends it whether or not the task is offered.
+  let appliedRequestId = null;
+  const pendingStartingTaskId = () =>
+    startingSelection?.taskId && startingSelection.requestId !== appliedRequestId
+      ? startingSelection.taskId
+      : null;
 
   // A listing is "populated" only when an actor is selected and at least one
   // environment is present. Missing listing / no selected actor / no
@@ -153,14 +155,10 @@
       listing = result ?? null;
       const listingEnvironments = Array.isArray(listing?.environments) ? listing.environments : [];
 
-      // Interactable-granted env+task scope: when the session was opened from a
-      // canvas gathering-task interactable, auto-navigate to the scoped environment
-      // and open the scoped task — once per distinct scope (re-applied on re-open
-      // against a different env+task), so a later manual pick within the session is
-      // not clobbered. The scoped env may be present but "locked"; the activation
-      // already validated it, so we select it regardless of the default's
-      // non-locked filter. The pure decision (incl. the "apply once per scope"
-      // gating and the locked-scope override) lives in resolveScopedGatheringSelection.
+      // An interactable scope or a starting task picks the environment and task; the
+      // decision, its once-per-scope gating and the locked-scope override, is pure.
+      const startingTaskId = pendingStartingTaskId();
+      if (startingTaskId) appliedRequestId = startingSelection.requestId;
       const scopeDecision = resolveScopedGatheringSelection({
         environments: listingEnvironments,
         scopedEnvironmentId,
@@ -169,6 +167,7 @@
         currentSelectedId: selectedId,
         currentTaskId: selectedTaskId,
         defaultResolver: resolveDefaultSelection,
+        startingTaskId,
       });
       appliedScopeKey = scopeDecision.appliedScopeKey;
       selectedId = scopeDecision.selectedEnvironmentId;
@@ -284,15 +283,12 @@
     load();
   });
 
-  // Re-apply the interactable env+task scope when the window is re-opened against a
-  // different gathering-task interactable (the host pushes new scoped ids via
-  // updateProps). A quiet re-load re-runs the scope auto-selection in `load()`
-  // without flashing the spinner. Tracks only the scope key so a manual navigation
-  // within the same session does not re-trigger it.
+  // A new interactable scope or starting task pushed onto the open window re-runs the
+  // selection through a quiet load; a manual pick changes neither, so it never re-triggers.
   $effect(() => {
     const scopeKey =
       scopedEnvironmentId && scopedTaskId ? `${scopedEnvironmentId}|${scopedTaskId}` : null;
-    if (scopeKey && scopeKey !== appliedScopeKey) {
+    if ((scopeKey && scopeKey !== appliedScopeKey) || pendingStartingTaskId()) {
       load(true);
     }
   });
