@@ -46,6 +46,7 @@
   const lockedLabel = $derived(
     localize('FABRICATE.App.Gathering.Environments.LockedAria', { name })
   );
+  const rowLabel = $derived({ 'aria-label': lockedLabel });
 
   // Realm lock: the environment itself is out of the party's current realm. The
   // engine surfaces this as a locked teaser carrying location.available === false
@@ -146,6 +147,7 @@
 {/snippet}
 
 {#if locked}
+  <!-- ratchet-exempt(design-system): the spread carries one `aria-label`, the inert row's own name; `ariaLabel` names an open button, which a locked row has none of -->
   <ListRow
     {name}
     density="default"
@@ -155,7 +157,7 @@
     data-environment-id={id}
     data-locked="true"
     data-selection-mode={selectionMode}
-    ariaLabel={lockedLabel}
+    {...rowLabel}
     title={lockedLabel}
     openProps={{}}
     leading={thumb}

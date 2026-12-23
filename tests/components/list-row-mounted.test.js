@@ -114,17 +114,6 @@ const DENSE_MATRIX = Object.freeze([
     '<div class="fabricate-list-row probe-caller" data-probe-row="b1" data-list-row="dense">' +
       `${BOX}${NAME('Bronze')}</div>`,
   ],
-  [
-    'a name on a root with a role',
-    { name: 'Bronze', role: 'listitem', ariaLabel: 'Bronze, locked' },
-    '<div class="fabricate-list-row" aria-label="Bronze, locked" role="listitem" data-list-row="dense">' +
-      `${BOX}${NAME('Bronze')}</div>`,
-  ],
-  [
-    'no name on a root without a role',
-    { name: 'Bronze', ariaLabel: 'Bronze, locked' },
-    `<div class="fabricate-list-row" data-list-row="dense">${BOX}${NAME('Bronze')}</div>`,
-  ],
 ]);
 
 /** The sheet's dense rules as shipped before the selectable form existed. */

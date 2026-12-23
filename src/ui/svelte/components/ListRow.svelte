@@ -14,7 +14,7 @@
      `chevron` (with `onOpen`, unpublished) ends the open button with a hidden chevron, a mark and not a
      control, so a press on it opens the row.
      `ariaLabel` names the open button in place of its content, which keeps the visible `name`;
-     blank, `openProps['aria-label']` stands. Without `onOpen` it names a root given a `role`. `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
+     blank, `openProps['aria-label']` stands. `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
      keeps the button's description while Foundry's tooltip rewrites it.
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
      open control, so a click between two radios presses neither while the rest of the aside still
@@ -214,7 +214,6 @@
   class={rowClass}
   aria-current={onOpen ? undefined : currentToken}
   aria-busy={onOpen ? undefined : busyToken}
-  aria-label={!onOpen && rest.role ? labelled : undefined}
   {...rest}
   data-list-row={isDefault ? 'default' : 'dense'}
 >
