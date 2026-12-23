@@ -24,7 +24,6 @@ import {
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
-import { GATHERING_EVENT_VISIBILITIES } from '../../../systems/gatheringEventVisibility.js';
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
@@ -230,6 +229,7 @@ const GATHERING_BIOME_MODIFIER_AGGREGATIONS = new Set([
 const GATHERING_BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
 const GATHERING_REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
 const GATHERING_REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
+const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
 const DEFAULT_GATHERING_RULES = Object.freeze({
   rewardSelectionMode: 'highestRankedDrop',
   rewardLimit: 1,
