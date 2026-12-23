@@ -2839,7 +2839,7 @@ With neither `fill` nor `footer` the card is drawn as it always was, and with a 
 `divided` is `true` or `false` and defaults to `false`.
 Only the literal `true` draws a 1px rule in the border colour between the elements you draw in the content slot, with the same space above and below it and no rule before the first element or after the last, for setting rows or sections that are separate yet share one card.
 It works on whatever elements you draw there: one element, an empty slot, and a first element that is `hidden` draw no rule where there is nothing to divide, and a child you hide with the `hidden` attribute is passed over.
-A child you hide with your own `display: none` style still counts, so use the `hidden` attribute.
+A child you hide with your own `display: none` style still counts, so use the `hidden` attribute, and draw each section as a direct child with a box of its own, because a wrapper you style `display: contents` draws no rule.
 The rule stays drawn under forced colours, in the system text colour.
 Any other value, `'true'` and `1` included, draws the children directly in the card as before, and nothing is coerced.
 `flush` is `true` or `false` and defaults to `false`.
@@ -5467,6 +5467,7 @@ An entry for a tint the strip does not draw names nothing.
 Pressing the square, or pressing Enter or Space on it, opens the same swatches as a panel of square tiles in rows of four, and choosing a tile closes the panel, returns focus to the square and calls `onChange` with the tile's key, exactly as the strip does.
 `value`, `tints`, `labels` and `onChange` mean the same in both forms, so you can swap one form for the other by changing `form` alone.
 Any other `form`, `'Button'` among them, draws the strip, because Fabricate coerces nothing.
+A Fabricate that predates `form` refuses it with `"form" is not a prop of TintSwatches`, and `describe('TintSwatches').props` shows whether the running one publishes it.
 The square is named by `ariaLabel`, a comma and the chosen tint's name, as "Colour, Azure", and is named by `ariaLabel` alone while `value` checks no tint, so pass the words your visible caption draws.
 The panel needs no Fabricate window around `target`: it opens on the layer above your own window, dialog or popout, keeps inside that window, and is drawn by Fabricate's styles wherever `target` is.
 Pass an `overlayHost` inside the same Fabricate window, or none, as [Overlays](#overlays) states, and in your own dialog or window pass none.
@@ -6109,7 +6110,9 @@ An item's host is the same element across a close, a reopen and a reorder, so wh
 An item's host is the same element across a reorder, so what you drew in it is kept; it is released when its item leaves `items` or `row` stops being `true`, and it works with `alwaysOpen` beside the body.
 Pressing or typing in the controls you draw in a host never starts a drag, moves a row or opens one, so an arrow key, Space or Enter there reaches your own field alone; only the row's grip arms a drag and takes the arrow keys that reorder.
 A move still speaks its sentence with the item's `label`, so keep `label` the words you want read, and focus still lands on the moved row's grip.
-The line wraps where the width is too narrow for your content beside the controls: your content drops below the grip, the number, the moves and the delete, which stay inside the row and reachable.
+The line wraps where the width is too narrow for your content beside the controls: the moves and the delete drop below your content and stay at the row's end, inside the row and reachable.
+Text dragged onto a field you draw in a host drops into that field, and only a row lifted by its grip is dropped as a row.
+A Fabricate that predates `row` refuses it with `"row" is not a data attribute`, and `describe('SortableList').props` shows whether the running one publishes it.
 Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
 
 - the grip, "Reorder {name} — use the up and down arrow keys";

@@ -3310,7 +3310,8 @@ Each group states the accepted values of every key that entry publishes.
     An item's host is the same element across a reorder, and is released when its item leaves `items` or `row` stops being `true`; it works with `alwaysOpen` beside the body.
     A press or a key in a control the companion draws in a host never starts a drag, moves a row or opens one, and only the row's grip arms a drag and takes the arrow keys that reorder.
     A move speaks its sentence with the item's `label`, and focus lands on the moved row's grip.
-    The line wraps where the width is too narrow for the companion's content beside the controls, which stay inside the row and reachable.
+    The line wraps where the width is too narrow for the companion's content beside the controls, the moves and the delete staying at the row's end, inside the row and reachable.
+    Text dragged onto a field in a host drops into that field; only a row lifted by its grip is dropped as a row.
   - Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
     - the grip, "Reorder {name} — use the up and down arrow keys";
     - the rocker, "Move {name} up" and "Move {name} down";

@@ -71,7 +71,7 @@
   }
 
   /* One track from nothing to the longest line: the lines add nothing to the column's min-content, so
-     the column gives way to its floor and the lines cut, yet ask their full width wherever it is free. */
+     the column gives way to its floor and the lines wrap, yet ask their full width wherever it is free. */
   .fabricate-data-table-identity-text {
     display: grid;
     grid-template-columns: minmax(0, max-content);

@@ -65,6 +65,7 @@ const readRow = (page, id) =>
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       read[part] = {
         mid: box.top + box.height / 2,
+        fromEnd: rowBox.right - box.right,
         inside: box.left >= rowBox.left && box.right <= rowBox.right && box.bottom <= rowBox.bottom,
         reached: Boolean(hit && node.contains(hit)),
       };
@@ -102,6 +103,11 @@ describe('the published SortableList row slot at 480px', () => {
         for (const [part, { inside, reached }] of Object.entries(read)) {
           assert.ok(inside && reached, `${part} is inside the row and reached by a press`);
         }
+        assert.ok(read.rocker.mid > read.name.mid + 10, 'the moves are on the second line');
+        assert.ok(
+          read.remove.fromEnd < 20,
+          `the delete is ${read.remove.fromEnd}px from the row's end`
+        );
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         assert.ok(width <= 480, 'the page does not scroll sideways');
       },
@@ -137,6 +143,28 @@ describe('the keys and the pointer in the published SortableList row slot', () =
       await page.mouse.up();
       assert.deepEqual(await reorders(page), []);
       assert.deepEqual(await order(page), ['prep', 'cast', 'cure']);
+    }));
+
+  it('leave text dropped on a field to the field, and claim only a row lifted by its grip', () =>
+    inFixture('', async (page) => {
+      const claimed = await page.evaluate(() => {
+        const field = document.querySelector('[aria-label="Name of Cast"]');
+        const grip = document.querySelector('[data-sortable-grip="cure"]');
+        const fire = (node, type) => {
+          const event = new DragEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: new DataTransfer(),
+          });
+          node.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        const text = [fire(field, 'dragover'), fire(field, 'drop')];
+        fire(grip, 'dragstart');
+        return { text, row: [fire(field, 'dragover'), fire(field, 'drop')] };
+      });
+      assert.deepEqual(claimed, { text: [false, false], row: [true, true] });
+      assert.deepEqual(await reorders(page), [[2, 1]]);
     }));
 
   it('still move a row by the grip’s arrow key, announce it by its label, and focus its grip', () =>

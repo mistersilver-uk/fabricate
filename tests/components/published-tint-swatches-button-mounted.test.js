@@ -108,6 +108,18 @@ describe('the published TintSwatches button form', () => {
     handle.destroy();
   });
 
+  it('keeps its panel open across an update, and marks the new tint', async () => {
+    const { handle, trigger } = await mountButton();
+    trigger().click();
+    await settle();
+    assert.equal(handle.update({ ...BASE, value: 'rose', onChange() {} }), true);
+    await settle();
+    assert.equal(trigger().getAttribute('aria-expanded'), 'true');
+    const chosen = options().filter((row) => row.getAttribute('aria-selected') === 'true');
+    assert.deepEqual(tokensOf(chosen), ['rose']);
+    handle.destroy();
+  });
+
   it('leaves no panel behind on destroy', async () => {
     const { handle, trigger } = await mountButton();
     trigger().click();

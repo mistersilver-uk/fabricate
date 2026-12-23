@@ -2111,7 +2111,8 @@ The list owns three disclosure modes: a single-open accordion, an always-open mo
 The always-open mode is REQUIRED wherever the body is the entire subject of the surface, because a single-expand accordion on such a surface defaults to showing nothing and ships unseen.
 
 `SortableList` is the one LIST implementation of this requirement.
-`SortableList`'s published `row` item slot MUST draw a companion's host on the row's own line in place of the label and detail, MUST leave a press or a key in the host's controls from starting a drag, moving a row or toggling one, and MUST let the line wrap, its grip, rocker and delete staying inside the row, where the content's minimum cannot sit beside them.
+`SortableList`'s published `row` item slot MUST draw a companion's host on the row's own line in place of the label and detail, MUST leave a press or a key in the host's controls from starting a drag, moving a row or toggling one, and MUST let that host's line wrap where the content's minimum cannot sit beside the controls, its rocker and delete moving to a second line at the row's end and its grip staying inside the row.
+A list drawing no such host MUST keep its line on one row, its content shrinking instead, so a long record name is cut and never doubles the row's height.
 Where the opener is a chevron beside the row's content, `RowDisclosure` is that control; where the opener is the whole header, the header is itself the button and cannot nest the component, because a button may not contain a button.
 The three modes MUST be encoded as the two booleans the list already declares rather than as a mode enum: `expandable` with `alwaysOpen` false is the accordion, `alwaysOpen` is the always-open mode, and `expandable` false is the plain collapsed list.
 A row that opens in place but carries no order of its own renders the list with its reorder disabled — no grip, no rocker, no reorder callback required — rather than a grip that reorders nothing.
