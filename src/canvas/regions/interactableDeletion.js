@@ -11,7 +11,7 @@ import { resolveLinkedVisual } from '../linkedVisuals/linkedInteractableVisual.j
 
 import {
   INTERACTABLE_BEHAVIOR_SUBTYPE,
-  isInteractableVisual,
+  markerNamesAnother,
   markerNamesBehavior,
   readInteractableBehaviorSystem,
   visualLinkRoundTrips,
@@ -149,7 +149,7 @@ export function isRemovableMadeMarker(doc, documentName, behavior) {
 export function markerBelongsElsewhere(behavior, { scene } = {}) {
   try {
     const doc = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), { scene })?.doc;
-    return isInteractableVisual(doc) && !markerNamesBehavior(doc, behavior);
+    return markerNamesAnother(doc, behavior);
   } catch {
     return false;
   }

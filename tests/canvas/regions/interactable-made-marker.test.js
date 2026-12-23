@@ -257,6 +257,28 @@ describe('a copied interactable never takes the original’s marker', () => {
     });
   }
 
+  it('relinking a copy leaves the original’s marker flags, and relinking the original clears them', async () => {
+    const tile = markerDoc(TILE_UUID);
+    Object.assign(globalThis, { fromUuidSync: () => tile });
+    const writesFor = async (behavior) => {
+      const written = [];
+      await relinkVisual(
+        behavior,
+        { uuid: DRAWING_UUID, documentName: 'Drawing' },
+        {
+          identify: () => ({ sceneId: 's1', regionId: 'r1', behaviorId: behavior.id }),
+          applyVisualUpdate: ({ visualUuid }) => {
+            written.push(visualUuid);
+          },
+        }
+      );
+      return written;
+    };
+    const copy = { ...original, id: 'b2', parent: { uuid: 'Scene.s1.Region.r2' } };
+    assert.deepEqual(await writesFor(copy), [DRAWING_UUID]);
+    assert.deepEqual(await writesFor(original), [TILE_UUID, DRAWING_UUID]);
+  });
+
   it('a marker with no Fabricate flags belongs to nobody else', () => {
     Object.assign(globalThis, { fromUuidSync: () => ({ uuid: TILE_UUID }) });
     assert.equal(markerBelongsElsewhere(original), false);

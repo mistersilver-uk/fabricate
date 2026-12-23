@@ -147,7 +147,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       const markerKinds = ['Tile', 'Drawing'];
       if (!markerKinds.includes(system.linkedVisual?.documentName)) return undefined;
       const scene = behavior?.parent?.parent ?? null;
-      const resolved = resolveLinkedVisual(system, { scene });
+      const resolved = markerBelongsElsewhere(behavior, { scene }) ? null : resolveLinkedVisual(system, { scene });
       const tile = markerKinds.includes(resolved?.documentName) ? resolved.doc : null;
       if (!tile) return undefined;
       const desiredHidden = resolveMarkerHidden(system);
@@ -337,14 +337,14 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         // A linked Token is the GM's OWN document (e.g. a merchant NPC) — it is
         // never ours to destroy. So when the marker is a Token, do NOT offer the
         // "delete" option at all; the only safe removal is Unlink (leave the token
-        // on the scene). Tile/Drawing markers were created by Fabricate and keep
-        // the full 3-way choice.
+        // on the scene). A copied region's link names the original's marker, so it gets the same.
+        // Other Tile/Drawing markers keep the full 3-way choice.
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
-        const isToken = linkedDocumentName === 'Token';
+        const keepsVisual = linkedDocumentName === 'Token' || markerBelongsElsewhere(behavior, { scene: behavior?.parent?.parent ?? null });
         const choices = [
           { action: 'unlink', label: this._t('FABRICATE.Canvas.Interactable.Config.RemoveVisualUnlink', 'Unlink only'), icon: 'fas fa-link-slash' }
         ];
-        if (!isToken) {
+        if (!keepsVisual) {
           choices.push({ action: 'delete', label: this._t('FABRICATE.Canvas.Interactable.Config.RemoveVisualDelete', 'Unlink + delete marker'), icon: 'fas fa-trash' });
         }
         choices.push({ action: 'cancel', label: this._t('FABRICATE.Canvas.Interactable.Config.RemoveVisualCancel', 'Cancel'), icon: 'fas fa-xmark' });
@@ -357,9 +357,9 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         });
         if (choice === 'cancel') return; // Do NOT clear the link.
 
-        // Never delete a Token marker (belt-and-suspenders: the choice isn't even
+        // Never delete a marker that isn't this interactable's (the choice isn't even
         // offered, but guard the edge regardless).
-        if (choice === 'delete' && !isToken) {
+        if (choice === 'delete' && !keepsVisual) {
           const resolved = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), {
             scene: behavior?.parent?.parent ?? null
           });

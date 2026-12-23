@@ -400,6 +400,11 @@ export function markerNamesBehavior(doc, behavior) {
   );
 }
 
+/** PURE. Do the marker's own flags name a behaviour other than this one? */
+export function markerNamesAnother(doc, behavior) {
+  return readLinkedVisualRef(doc) !== null && !markerNamesBehavior(doc, behavior);
+}
+
 /** Does this document carry a well-formed reverse flag? Never enough alone to authorize a write. */
 export function isInteractableVisual(doc) {
   return readLinkedVisualRef(doc) !== null;

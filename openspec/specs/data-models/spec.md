@@ -4978,7 +4978,7 @@ Requirements:
    The cost is that a legacy Fabricate-created region may be left behind as an empty Region after its interactable is removed; that is a harmless leftover the GM can delete by hand, never data loss.
 4. **The made marker goes after the plan.** Both delete paths read the linked marker before anything is deleted (`findMadeMarker`) and apply the plan through `executeInteractableRemoval`.
    It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
-   A pasted region or a duplicated scene keeps its link to the original's marker, so its delete leaves that marker, its "+ visual" choice is not offered, and the marker sync does not write it.
+   A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
    A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
    A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
    The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.

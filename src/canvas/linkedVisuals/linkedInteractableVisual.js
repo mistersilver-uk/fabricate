@@ -8,6 +8,7 @@
 import { resolveMarkerHidden } from '../regions/interactableRegionActivation.js';
 import {
   buildLinkedVisualFlags,
+  markerNamesAnother,
   readInteractableBehaviorSystem,
 } from '../regions/interactableRegionFlags.js';
 
@@ -339,6 +340,12 @@ export async function relinkVisual(
   const prior = behavior?.system?.linkedVisual ?? null;
   const priorUuid = typeof prior?.uuid === 'string' && prior.uuid.trim() ? prior.uuid.trim() : null;
   const priorDocumentName = typeof prior?.documentName === 'string' ? prior.documentName : null;
+  // A copied region links the original's marker, whose flags are not this behaviour's to clear.
+  const priorScene = behavior?.parent?.parent ?? null;
+  const priorDoc = priorUuid
+    ? resolveLinkedVisual(behavior.system, { scene: priorScene })?.doc
+    : null;
+  const clearsPrior = !markerNamesAnother(priorDoc, behavior);
 
   await applyBehaviorUpdate?.({ ...ref, update: { system: patch } });
 
@@ -350,7 +357,7 @@ export async function relinkVisual(
     const newDocumentName = patch.linkedVisual.documentName;
 
     // Clear the OLD marker first (when one exists and is a different document).
-    if (priorUuid && priorUuid !== newUuid) {
+    if (priorUuid && priorUuid !== newUuid && clearsPrior) {
       await applyVisualUpdate({
         sceneId: ref.sceneId,
         visualUuid: priorUuid,
