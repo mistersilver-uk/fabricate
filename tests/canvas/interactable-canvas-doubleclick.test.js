@@ -37,18 +37,19 @@ function makeFakeStage() {
   };
 }
 
-test('register() binds neither canvasReady nor a canvas.stage pointerdown listener', () => {
+test('register() installs no canvas.stage pointerdown listener, even once the canvas is ready', () => {
   const saved = snapshot();
   try {
     const boundHooks = [];
-    globalThis.Hooks = { on: (name) => boundHooks.push(name) };
+    globalThis.Hooks = { on: (name, handler) => boundHooks.push({ name, handler }) };
     const stage = makeFakeStage();
     globalThis.canvas = { stage, tiles: { placeables: [] } };
     globalThis.game = {};
 
     new InteractableManager().register();
 
-    assert.equal(boundHooks.includes('canvasReady'), false, 'canvasReady is no longer bound');
+    // canvasReady only re-reads a showing Extension Interactable prompt.
+    for (const { name, handler } of boundHooks) if (name === 'canvasReady') handler();
     assert.equal(stage.listeners.pointerdown, undefined, 'no stage pointerdown listener is installed');
     assert.notEqual(stage[STAGE_FLAG], true, 'the stage idempotency flag is never set');
   } finally {

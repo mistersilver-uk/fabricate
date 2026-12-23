@@ -4945,9 +4945,9 @@ Requirements:
    It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
    A row with any of the three ids blank is UNCONFIGURED.
    The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
-   Fabricate places one only for a registered Interactable Kind (requirement 9), and an existing row stays inert.
-   It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
-   The marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   Fabricate places one only for a registered Interactable Kind (requirement 9), and it prompts only through its kind (requirement 10).
+   The activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
+   The library marker sync leaves its marker to its kind (requirement 11), and `planConfigureSource` never re-sources it as a tool or task.
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
    A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
@@ -4982,13 +4982,37 @@ Requirements:
    Past three source types, or with a kind label over 16 characters, the source type is a select rather than a segmented track.
    A kind that lists nothing reads `FABRICATE.Canvas.Manage.PromoteNoEntries`, and a scene with no region reads `FABRICATE.Canvas.Manage.PromoteNoRegions`.
    `decidePromoteExtension` builds the row and `attachPromotedBehavior` adds only the behaviour, so the region keeps its name and is never stamped `interactableRegion`.
-   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text or Relink selected.
+   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text, Relink selected or Who can activate.
    A working row shows the hint `FABRICATE.Canvas.Interactable.Config.Kind.Hint` in place of the source picker.
    A kind that is not registered shows the `Kind.NotActiveTitle` notice with no hint, its fact value reads `Kind.NotAvailable`, and Status reads the Manage chip.
    An unreadable kind or a missing entry shows its Manage sentence as the notice, and its chip as the fact value and Status.
    That Status comes before Disabled, Locked and every other gate.
    A Tile or Drawing marker Fabricate makes for the row is hidden unless the kind lists the entry with `markerHidden: false`, and a Tile takes the entry's `markerTexture`.
    The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
+10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
+   The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
+   A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
+   The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
+   Tool and gathering prompts are unchanged.
+   Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
+   A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
+   Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
+   A second press of the same prompt opens nothing.
+   A `describePrompt` or `onInteract` that throws or answers a promise is reported once per provider and callback per page session, the promise's rejection is handled, and the next entry works.
+   The registry's internal `refreshInteractables({ providerId })` re-reads the showing prompt of that provider, closing it when its row no longer prompts and showing the kind's new label when it changed.
+   The manager re-reads it the same way when a kind registers or unregisters, on `canvasReady`, and when a behaviour changes, and leaves a prompt another prompt replaced alone.
+   It binds no delete hook, and a press on a row that has gone opens nothing and closes the prompt.
+   An entry its kind withholds from a player leaves no trace on that client: no prompt, flash, socket message, chat or console line.
+   **Who can activate** changes nothing here, as for a library row, and the config panel does not draw it for this row.
+11. **An Extension Interactable's marker follows its kind on the active GM's client.** `createExtensionMarkerSync` (`src/canvas/extensionMarkerSync.js`) reconciles the `hidden` of each row's Tile or Drawing marker when its kind calls `refreshInteractables({ providerId })`, and for every provider when a kind registers or unregisters and on `canvasReady`.
+   It walks every placed scene, not only the viewed one, and only the active GM writes, so a second GM connected writes nothing.
+   A listed entry's marker takes `rowMarkerHidden`, and the marker of an entry that is gone is hidden and never shown.
+   A kind that is not registered or whose entries cannot be read writes nothing.
+   It never writes a Token, a marker whose flags name another behaviour, or one whose `hidden` already matches.
+   Each scene and document type takes at most one `updateEmbeddedDocuments` per pass, planned as it is written so a marker deleted meanwhile is not in it.
+   A pass waits for the one before it to land, and passes queued meanwhile merge into one, so a hidden marker is never written visible in between.
 
 ### Region-level ownership & provenance-aware deletion
 
@@ -5031,6 +5055,7 @@ Requirements:
 
 1. **GM-invocable cleanup.** Fabricate MUST expose a GM-invocable, uninstall-safe cleanup — `game.fabricate.cleanupInteractables()` — that a GM runs BEFORE disabling/uninstalling.
    It is a plain API method (no rendered UI control), runnable from a macro/console, GM-gated, no-throw, and confirmed via `DialogV2` with a summary (behaviours + markers + scenes).
+   The summary's `kinds` counts the Extension Interactables it removes per kind, under the kind's label or, for a kind that is not registered, its module's title, and the prompt lists each as `FABRICATE.Canvas.Cleanup.Kind` ("{count} {label}") with the label escaped.
 2. **Removes only what Fabricate owns.** The cleanup removes EXACTLY: every `fabricate.interactable` behaviour (`isInteractableRegionBehavior`, via `region.deleteEmbeddedDocuments('RegionBehavior', …)`), Fabricate's own **Tile/Drawing** markers (`isInteractableVisual` reverse flag, via `scene.deleteEmbeddedDocuments`), and clears the region-ownership stamp (`flags.fabricate.interactableRegion`).
    The pure decision `decideWorldInteractableCleanup` (scenes → id-keyed removal set + summary) and the thin edge `executeWorldInteractableCleanup` live in `src/canvas/regions/interactableCleanup.js`.
 3. **Never deletes user data — with one documented asymmetry.** The cleanup NEVER deletes a parent Region (even a Fabricate-created one — an empty leftover region is a harmless artefact, unlike single-interactable deletion which may delete a created region wholesale), NEVER removes a foreign behaviour, and NEVER deletes a **Token** marker.
@@ -5038,7 +5063,30 @@ Requirements:
    The **asymmetry**: Tile/Drawing markers carrying the reverse flag ARE deleted — and because `relinkVisual` stamps the reverse flag onto ANY selected Tile/Drawing/Token, a Tile/Drawing the GM DREW THEMSELVES and then relinked as a marker is deleted too (only Tokens are exempted from deletion).
    This matches the explicit "delete tiles/drawings" scope; the GM must **unlink** such a hand-drawn marker (config panel "Remove") before cleanup/uninstall to keep it, and the docs state this caveat.
    Selection is fail-closed: a document without a well-formed reverse flag (`readLinkedVisualRef` → non-empty `linkedRegionUuid` + `linkedBehaviorId`) is never selected.
+   A Tile or Drawing with the reverse flag is removed whether or not it carries `madeMarker`, so a marker made before that stamp existed still goes.
    Legacy/unflagged provenance is handled conservatively (behaviour removed, region kept), and an empty world is a no-op.
+
+### Copied scenes and regions
+
+Foundry's sidebar Duplicate saves a Scene clone whose embedded documents keep their ids (`keepEmbeddedIds` defaults to `true`, checked in 13.351 and 14.365).
+A Region created with embedded behaviours, as a paste does, fires `createRegion` and no `preCreateRegionBehavior`, so its behaviours skip the creation guard's link neutralizer.
+Either way a copy arrives with `linkedVisual.uuid` and its marker's reverse flag naming the original.
+
+Requirements:
+
+1. **The active GM repairs a copy.** `registerCopyRepairHooks` (`src/canvas/regions/interactableCopyRepair.js`) binds `createScene` and `createRegion`, and only the active GM writes.
+   It binds no delete hook.
+2. **A link follows the marker the copy brought, or is cleared.** `planCopyRepair` takes each interactable behaviour with a link.
+   A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
+   Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
+   A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
+   A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
+3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.
+4. **Behaviours first, in batches.** `applyCopyRepair` writes each region's behaviours in one update before any marker, then one update per marker type, and a refused write never stops the rest.
+5. **A copy never reaches the original's marker.** Until the repair lands, the existing guards hold: `markerNamesBehavior` keeps a delete, the marker sync and the kind's marker reconcile off a marker whose reverse flag names another behaviour.
+   So the kind's marker pass, the one `canvasReady` runs when the copy is first viewed included, writes nothing for a copy until both its link and its marker's reverse flag name it.
+   The repair writes links and reverse flags only, and the reconcile writes only `hidden`, so neither undoes the other.
 
 ### Linked Visual reverse flags (holds no state; reflects env depletion + concealment)
 

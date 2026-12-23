@@ -10,6 +10,8 @@
     "renderTokenHUD",
     "preCreateRegionBehavior",
     "preUpdateRegionBehavior",
+    "createScene",
+    "createRegion",
     "chatMessage",
     "createItem",
     "createItem"
@@ -25,6 +27,8 @@
     "renderTokenHUD",
     "preCreateRegionBehavior",
     "preUpdateRegionBehavior",
+    "createScene",
+    "createRegion",
     "chatMessage",
     "createItem",
     "createItem",
@@ -32,6 +36,8 @@
     "createItem",
     "dropCanvasData",
     "controlToken",
+    "canvasReady",
+    "updateRegionBehavior",
     "fabricate.craftingSystemsChanged",
     "renderItemDirectory",
     "updateItem",
@@ -49,15 +55,15 @@
   "callAllLog": [
     {
       "name": "fabricate.journalRunAuthorityRestored",
-      "registrationsBefore": 13
+      "registrationsBefore": 15
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 30
+      "registrationsBefore": 34
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 30
+      "registrationsBefore": 34
     }
   ],
   "socketListenerCount": 1,

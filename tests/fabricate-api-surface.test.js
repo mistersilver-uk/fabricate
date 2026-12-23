@@ -1183,7 +1183,14 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           value: optional,
           options: required,
           ...Object.fromEntries(
-            ['commit', 'maxTokens', 'removableTokens'].map((key) => [key, optional])
+            [
+              'commit',
+              'maxTokens',
+              'removableTokens',
+              'doneLabel',
+              'chosenTemplate',
+              'matchMeta',
+            ].map((key) => [key, optional])
           ),
           label: required,
           ...Object.fromEntries(

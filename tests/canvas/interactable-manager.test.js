@@ -136,7 +136,7 @@ function recordingKeybindings() {
   return { calls, keybindings: { register: (ns, id, def) => calls.push({ ns, id, def }) } };
 }
 
-test('register() binds ONLY dropCanvasData + controlToken, once, and registers no keybinding', () => {
+test('register() binds the drop, control and prompt-refresh hooks, once, and registers no keybinding', () => {
   const saved = snapshotGlobals();
   try {
     const registrations = [];
@@ -149,8 +149,8 @@ test('register() binds ONLY dropCanvasData + controlToken, once, and registers n
     manager.register();
 
     const hooks = registrations.map(r => r.hook).sort();
-    assert.deepEqual(hooks, ['controlToken', 'dropCanvasData'], 'only the region-first hooks are bound');
-    assert.equal(registrations.length, 2, 'each hook is bound only once');
+    assert.deepEqual(hooks, ['canvasReady', 'controlToken', 'dropCanvasData', 'updateRegionBehavior']);
+    assert.equal(registrations.length, 4, 'each hook is bound only once');
     assert.equal(manager._registered, true);
     assert.equal(calls.length, 0, 'the keybinding is registered at init, never from register()');
   } finally {

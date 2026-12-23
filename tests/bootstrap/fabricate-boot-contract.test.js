@@ -647,8 +647,8 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
 
 test('the boot contract golden is not vacuous', () => {
   const golden = JSON.parse(readFileSync(GOLDEN_PATH, 'utf8'));
-  assert.equal(golden.hookEventsAtYield.length, 13);
-  assert.equal(golden.hookEventsAfterReady.length, 30);
+  assert.equal(golden.hookEventsAtYield.length, 15);
+  assert.equal(golden.hookEventsAfterReady.length, 34);
   assert.equal(golden.socketListenerCount, 1);
   assert.equal(golden.instanceProperties.length, 49);
   assert.equal(golden.prototypeProperties.length, 149);

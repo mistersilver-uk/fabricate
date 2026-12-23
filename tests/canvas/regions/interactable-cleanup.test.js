@@ -11,6 +11,7 @@ import {
 import {
   decideSceneInteractableCleanup,
   decideWorldInteractableCleanup,
+  describeCleanupKinds,
   executeWorldInteractableCleanup,
   planHasWork,
 } from '../../../src/canvas/regions/interactableCleanup.js';
@@ -46,6 +47,7 @@ describe('decideWorldInteractableCleanup', () => {
         visualsDeleted: 0,
         visualFlagsCleared: 0,
         regionFlagsCleared: 0,
+        kinds: [],
       },
     });
     assert.equal(planHasWork(decideWorldInteractableCleanup([])), false);
@@ -117,6 +119,7 @@ describe('decideWorldInteractableCleanup', () => {
       visualsDeleted: 2,
       visualFlagsCleared: 1,
       regionFlagsCleared: 1,
+      kinds: [],
     });
   });
 
@@ -257,5 +260,63 @@ describe('executeWorldInteractableCleanup', () => {
       visualFlagsCleared: 0,
       regionFlagsCleared: 0,
     });
+  });
+});
+
+describe('the summary per kind', () => {
+  const extensionRow = (id, providerId, kind) => ({
+    id,
+    type: FAB,
+    system: { interactableType: 'extension', extension: { providerId, kind, entryId: 'e' } },
+  });
+  const world = () => [
+    {
+      id: 's1',
+      regions: makeCollection([
+        {
+          id: 'r1',
+          behaviors: makeCollection([
+            extensionRow('a', 'fx', 'board'),
+            extensionRow('b', 'fx', 'board'),
+            { id: 't', type: FAB, system: { interactableType: 'tool' } },
+          ]),
+        },
+      ]),
+    },
+    {
+      id: 's2',
+      regions: makeCollection([{ id: 'r2', behaviors: makeCollection([extensionRow('c', 'fy', 'npc')]) }]),
+    },
+  ];
+
+  it("counts each kind's rows under its label, in the order they are found", () => {
+    const labels = { 'fx:board': 'Downtime boards', 'fy:npc': 'Fy People' };
+    const describeRow = (system) => ({
+      label: labels[`${system.extension.providerId}:${system.extension.kind}`],
+    });
+    const { summary } = decideWorldInteractableCleanup(world(), { describeRow });
+    assert.deepEqual(summary.kinds, [
+      { label: 'Downtime boards', count: 2 },
+      { label: 'Fy People', count: 1 },
+    ]);
+    assert.equal(summary.behaviorsRemoved, 4);
+  });
+
+  it("names a kind that is not registered by its module, as the registry's row read does", () => {
+    const { summary } = decideWorldInteractableCleanup(world());
+    assert.deepEqual(summary.kinds.map(({ label, count }) => `${count} ${label}`), ['2 fx', '1 fy']);
+  });
+
+  it('lists each kind as "{count} {label}", escaped, and nothing when there are none', () => {
+    const format = (key, data) => `${key}|${data.count} ${data.label}`;
+    assert.deepEqual(
+      [describeCleanupKinds([{ label: '<b>Boards</b>', count: 2 }], format), describeCleanupKinds([], format)],
+      ['<ul><li>FABRICATE.Canvas.Cleanup.Kind|2 &lt;b&gt;Boards&lt;/b&gt;</li></ul>', '']
+    );
+  });
+
+  it('still removes a reverse-flagged marker that carries no made stamp', () => {
+    const scene = { id: 's1', tiles: makeCollection([{ id: 'old', flags: visualFlags() }]) };
+    assert.deepEqual(decideSceneInteractableCleanup(scene).deleteVisuals, [{ documentName: 'Tile', id: 'old' }]);
   });
 });
