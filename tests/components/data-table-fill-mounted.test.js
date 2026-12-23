@@ -217,6 +217,25 @@ describe('a DataTable that fills its box', () => {
   });
 });
 
+describe('a DataTable scrolled sideways', () => {
+  const VIEW = '--fab-data-table-view';
+
+  it('holds its caption to the view’s width while scrolled, and lets go at the left edge', async () => {
+    const root = await harness.mount(base());
+    const scroll = scrollOf(root);
+    Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 300 });
+    assert.equal(scroll.style.getPropertyValue(VIEW), '', 'nothing before a scroll');
+    for (const [left, held] of [
+      [120, '300px'],
+      [0, ''],
+    ]) {
+      scroll.scrollLeft = left;
+      scroll.dispatchEvent(new Event('scroll'));
+      assert.equal(scroll.style.getPropertyValue(VIEW), held, `at ${left}`);
+    }
+  });
+});
+
 describe('a DataTable whose pager persists', () => {
   const pager = (root) => root.querySelector('.fabricate-pagination');
 
@@ -273,11 +292,39 @@ describe('a text cell with a chip beside its words', () => {
     assert.deepEqual(cells.textCell({ text: 3, chip: LIMIT }), {
       text: '3',
       chip: cells.chipCell(LIMIT),
+      sub: '',
     });
-    assert.deepEqual(cells.textCell({ text: 'Idle', chip: '  ' }), { text: 'Idle', chip: null });
-    assert.deepEqual(cells.textCell({ chip: 'Busy' }), { text: '', chip: cells.chipCell('Busy') });
+    assert.deepEqual(cells.textCell({ text: 'Idle', chip: '  ' }), {
+      text: 'Idle',
+      chip: null,
+      sub: '',
+    });
+    assert.deepEqual(cells.textCell({ chip: 'Busy' }), {
+      text: '',
+      chip: cells.chipCell('Busy'),
+      sub: '',
+    });
+    assert.deepEqual(cells.textCell({ text: 'Wren', sub: '  Ashfall  ' }).sub, 'Ashfall');
+    for (const sub of [7, '   ', null, {}]) {
+      assert.equal(cells.textCell({ text: 'Wren', sub }).sub, sub === 7 ? '7' : '', String(sub));
+    }
     for (const value of ['Idle', 4, null, undefined]) {
-      assert.deepEqual(cells.textCell(value), { text: value ?? '', chip: null }, String(value));
+      assert.deepEqual(
+        cells.textCell(value),
+        { text: value ?? '', chip: null, sub: '' },
+        String(value)
+      );
+    }
+  });
+
+  it('marks a column muted only for a text column given the literal true', () => {
+    const classes = (column) => cells.cellClass('cell', column, 1).split(' ');
+    assert.ok(classes({ key: 'a', muted: true }).includes('is-muted'));
+    for (const muted of ['true', 1, false, undefined]) {
+      assert.ok(!classes({ key: 'a', muted }).includes('is-muted'), String(muted));
+    }
+    for (const cell of ['chip', 'figure', 'actions', 'progress', 'identity']) {
+      assert.ok(!classes({ key: 'a', cell, muted: true }).includes('is-muted'), cell);
     }
   });
 

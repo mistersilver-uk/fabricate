@@ -3162,7 +3162,10 @@ The empty state's `{ label, icon }` action draws its glyph before the label, as 
 With no caption drawn, the header row MUST take the third spacing step above and below its labels, a loading, error or empty state MUST take it above, and a table that draws its heading MUST keep both as they were (`data-table-fill-rendered.test.js`).
 `pagerPersistent` MUST draw the pager while `perPage` is set however few rows there are, as `Pagination`'s `persistent` does.
 `fill` MUST make the table take the height of the box it is placed in, a block with a height, a flex column or a grid row, and set no height of its own: its rows scroll inside the frame between a header row that stays at the top and the pager and footer, which stay at the bottom, and few rows leave the frame full height with the pager at its foot, each row at its own height (`data-table-fill-rendered.test.js`).
-The caption, when drawn, scrolls with the rows.
+The caption, when drawn, scrolls up with the rows.
+While the table scrolls sideways its caption MUST keep the width of the scroll box and stay at its left edge, so the heading, the count and the search stay in view, and a table that does not scroll sideways MUST draw it as before (`data-table-polish-rendered.test.js`).
+A filled table's empty state MUST fill the room the frame has under the caption and above the pager and footer, and any other table's MUST keep its own height.
+A text column's `muted` `true`, and only the literal, MUST ink its words in `--fab-text-muted`, and a text value's `sub` MUST draw a second line under the words in `--fab-text-muted`; on a selected, hovered or toned row both MUST take `--fab-text-secondary`, where the muted ink falls under 4.5:1.
 The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included.
 While its rows overflow, the scroll box MUST be a region named by the heading and count and a Tab stop drawing the accent ring inside the frame on all four sides, over the held header row, so the keyboard scrolls it; while they fit it MUST add no Tab stop, except that a region holding focus stays one until focus leaves it.
 A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text cell's chip or an action's glyph MUST render the HTML it rendered before (`data-table-mounted.test.js`).

@@ -5716,17 +5716,19 @@ const surface = fabUi.mount('EditorValidationSurface', {
 
 `DataTable` draws the design system's table (`<DataTable>` in the design-system library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
 A list whose rows are not compared column by column is a list of [`ListRow`](#listrow)s, not a table.
-`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, minWidth, moreTemplate, hideBelow }`, one for each column in order.
+`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, muted, rowHeader, sortable, width, minWidth, moreTemplate, hideBelow }`, one for each column in order.
 `key` is the row member the column reads, unique among the columns.
 `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
 `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
 `mono` `true` draws its values in the mono face.
+`muted` `true` draws a `'text'` column's words in the muted ink, as `ListRow`'s `muted` does; only the literal `true` does, and on a selected, hovered or toned row, where the muted ink is hard to read, the words take the secondary ink.
 `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
 `sortable` `true` draws the header as a sort button while you pass `onSort`.
 
 `width` is a CSS length, the width the column prefers; when the window is narrow, the table can still make the column narrower than that.
 `minWidth` is a CSS length the column never goes below.
 When the columns' floors don't fit, the table scrolls sideways in its own box.
+While it does, the caption keeps the width of that box and stays at its left edge, so the heading, the count and your `search` stay in view.
 Leave `minWidth` out and the column sizes as it did before; a value the browser can't read sets nothing, as with `width`.
 `hideBelow` is `480`, `640`, `900` or `1024`.
 While the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and they leave the accessibility tree together, so a narrow window keeps the columns you can't spare.
@@ -5740,7 +5742,8 @@ A `'text'` cell draws a string or number as written, and nothing for `null` or a
 A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
-A `'text'` cell also takes `{ text, chip }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
+A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
+`sub` is final display text drawn as a second line under the words and chip, in the muted ink, as an `'identity'` cell's `sub` is; a blank or non-text `sub` draws no line, and a selected, hovered or toned row draws it in the secondary ink.
 A blank `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
 A `'progress'` cell draws a task's bars from `{ bars, more, empty }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and no further bars, and `more` is a whole number of further bars you do not list.
@@ -5814,7 +5817,7 @@ The table draws the `rows` you pass, so pass one page's rows.
 `fill` `true` makes the table take the height of the box you place it in, so give that box a height: a block with a set height, a flex column or a grid row with one, where the table takes all of it.
 In a box with no height of its own, the table draws at its rows' height, as without `fill`.
 The rows scroll inside the frame between a header row that stays at the top, on the frame's own opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom; few rows leave the frame full height with the pager at its foot.
-The caption, when drawn, scrolls with the rows, so pair `fill` with `headingHidden` where the screen already titles the table.
+The caption, when drawn, scrolls up with the rows, so pair `fill` with `headingHidden` where the screen already titles the table.
 While the rows overflow the box, the scrolling region is a Tab stop named by the heading and count, as a region landmark, drawing Fabricate's focus ring inside the frame, and the arrow keys, Page Up, Page Down, Home and End scroll it; while they fit it adds no Tab stop.
 Where the rows come to fit while the region holds focus, it stays a Tab stop until focus leaves it.
 Do not wrap a filled table in a scrolling box of your own: it scrolls its own rows.
@@ -5824,6 +5827,7 @@ Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any v
 `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
 `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label, icon }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search, with the Font Awesome classes `icon` names as its glyph before the label.
 Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` and `icon` is dropped from the copy; an `icon` that is blank or not a string draws no glyph.
+In a `fill` table the empty state fills the room the frame has under the caption and above the pager and `footer`; in any other table it draws at its own height.
 `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
 `selectedKey` is the key of the row drawn as selected, compared with `===`.
 `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
@@ -5840,6 +5844,7 @@ A published mount has no localizer, so the words Fabricate draws itself, the loa
 Its frame, rows and cells come from Fabricate's module sheet, rooted at `.fabricate-data-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `DataTable needs a Fabricate window ancestor`.
 A `data-*` prop lands on the table's root.
 A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
+A Fabricate that predates a column's `muted` and a text value's `sub` refuses neither and draws neither: the words come out in the usual ink and without the second line.
 A Fabricate that predates `fill`, `pagerPersistent` and `headingHidden`, added at `version` 1, refuses each with `"fill" is not a data attribute`, and `describe('DataTable').props` leaves them out, so check for `fill` there before you pass any of them.
 It also draws a `'text'` cell's `{ text, chip }` as "[object Object]" and drops an empty action's `icon`, which `describe` cannot show, so draw the chip in its own `'chip'` column where `fill` is absent.
 
