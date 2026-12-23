@@ -27,6 +27,8 @@ Downtime Studio covers five areas, one for each tab of the preview.
 - **Settings** holds campaign-wide rules and your own categories.
 
 Your players get a job board where they browse and take work, hand in items, report objectives done and see their work history.
+Place a noticeboard or a person on a scene, and a player who moves their token there is asked whether to open it.
+It opens straight to the work on offer there.
 
 ## Look around the preview
 
