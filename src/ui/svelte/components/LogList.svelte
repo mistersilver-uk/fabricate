@@ -476,11 +476,11 @@
   }
 
   .fab-log-list.is-divided .fab-log-list-open:has(> .fab-log-list-glyph) {
-    --fab-log-list-lead: calc(14px + var(--fab-space-2));
+    --fab-log-list-lead: 22px; /* the 14px glyph and the line's 8px gap */
   }
 
   .fab-log-list.is-divided .fab-log-list-open:has(> :global(.fab-medallion)) {
-    --fab-log-list-lead: calc(22px + var(--fab-space-2));
+    --fab-log-list-lead: 30px; /* the 22px art and the line's 8px gap */
   }
 
   .fab-log-list.is-divided .fab-log-list-text {
