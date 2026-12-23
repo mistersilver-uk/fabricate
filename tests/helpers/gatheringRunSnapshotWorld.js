@@ -26,7 +26,7 @@ export function stubFormulaRoll(base) {
       this.formula = String(formula);
     }
     async evaluate() {
-      const numbers = this.formula.replaceAll(/\d*d\d+/g, String(base)).match(/-?\d+/g) ?? [];
+      const numbers = this.formula.replaceAll(/\d{0,3}d\d{1,4}/g, String(base)).match(/-?\d+/g) ?? [];
       const total = numbers.reduce((sum, entry) => sum + Number(entry), 0);
       return { total, dice: [{ number: 1, faces: 20, total: base }] };
     }
