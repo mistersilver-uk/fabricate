@@ -1,3 +1,5 @@
+import { pressCrumbKeepingFocus } from './downtime/crumbFocus.js';
+
 /**
  * The manager page header's breadcrumb trail as `PageHeader` crumbs: the world root or
  * the crafting-system root, then one chain per route. A crumb is `{ label, onSelect? }` plus its
@@ -53,18 +55,31 @@ function worldTravelCrumbs({ text, worldTravelTab }) {
   ];
 }
 
+const DOWNTIME_LEAF_HOOK = Object.freeze({ 'data-breadcrumb-downtime-leaf': '' });
+
+/** A companion's own trail: each crumb with an action asks the channel to run it. */
+function companionTrailCrumbs(crumbs, channel) {
+  return crumbs.map((crumb, index) => {
+    const hooks = { 'data-breadcrumb-downtime-crumb': String(index), title: crumb.label };
+    if (index === crumbs.length - 1) return here(crumb.label, { ...hooks, ...DOWNTIME_LEAF_HOOK });
+    return crumb.onSelect
+      ? link(crumb.label, () => pressCrumbKeepingFocus(channel, crumb), hooks)
+      : here(crumb.label, hooks);
+  });
+}
+
 /** The tab crumb names the tab, so whoever owns the tab owns its navigation. */
 function worldDowntimeCrumbs(input) {
-  const { text, downtimeTabCrumb, downtimeLeafCrumb } = input;
+  const { text, downtimeTrail: trail = {}, downtimeChromeChannel: channel } = input;
+  const root = here(text('FABRICATE.Admin.Manager.World.Downtime.Title', 'Downtime'));
+  if (trail.crumbs) return [root, ...companionTrailCrumbs(trail.crumbs, channel)];
   const tabHook = { 'data-breadcrumb-downtime-tab': input.worldDowntimeTabId };
   return [
-    here(text('FABRICATE.Admin.Manager.World.Downtime.Title', 'Downtime')),
-    input.downtimeTabCrumbNavigable
-      ? link(downtimeTabCrumb, () => input.downtimeChromeChannel.reselect(), tabHook)
-      : here(downtimeTabCrumb, tabHook),
-    ...(downtimeLeafCrumb
-      ? [here(downtimeLeafCrumb, { 'data-breadcrumb-downtime-leaf': '' })]
-      : []),
+    root,
+    trail.tabNavigable
+      ? link(trail.tabCrumb, () => channel.reselect(), tabHook)
+      : here(trail.tabCrumb, tabHook),
+    ...(trail.leafCrumb ? [here(trail.leafCrumb, DOWNTIME_LEAF_HOOK)] : []),
   ];
 }
 

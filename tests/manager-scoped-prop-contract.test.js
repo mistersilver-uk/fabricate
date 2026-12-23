@@ -138,6 +138,8 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './crafting/craftingNav.js',
   './crafting/craftingVisibility.js',
   './downtime/WorldDowntimeExtensionHost.svelte',
+  // The Downtime trail below its root crumb, from the live chrome and the active tab.
+  './downtime/downtimeTrail.js',
   './downtime/routeChromeChannel.js',
   './downtime/worldDowntimePreviewProvider.js',
   // The gathering, travel and environment inspector branch lives in this rail. The rail owns the

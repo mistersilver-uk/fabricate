@@ -20,8 +20,11 @@
   import RunSummaryPanel from './RunSummaryPanel.svelte';
   import ItemDetailsProvider from './ItemDetailsProvider.svelte';
   import PlayerViewState from '../PlayerViewState.svelte';
+  import { openStartingRecipe } from './startingRecipe.js';
+  import { revealRow } from '../../util/revealRow.js';
 
-  let { services = null } = $props();
+  // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
+  let { services = null, startingSelection = null } = $props();
 
   const store = $derived(services?.crafting ?? null);
   const sourcesStore = $derived(services?.craftingSources ?? null);
@@ -260,6 +263,20 @@
     store?.load();
   });
 
+  // A starting recipe applies once per request, against a settled listing, and only when the
+  // listing carries it; the request is spent either way, so a later load never applies it.
+  let appliedRequestId = null;
+  let container = $state(null);
+  $effect(() => {
+    const requestId = startingSelection?.requestId ?? null;
+    if (!startingSelection?.recipeId || requestId === appliedRequestId) return;
+    if (!store?.loadedOnce || store.loading) return;
+    appliedRequestId = requestId;
+    const start = openStartingRecipe(store, { recipeId: startingSelection.recipeId, summaries });
+    const isRow = (row) => row.dataset.recipeId === start?.recipeId;
+    if (start) revealRow(() => container, '[data-recipe-id]', isRow);
+  });
+
   // Scene-linked availability can change when the player navigates scenes.
   $effect(() => subscribeSceneChange(() => store?.load(true)));
 
@@ -276,7 +293,7 @@
 <PlayerViewState branches={viewStates}>
   <!-- The detail pane's rows and the run summary open item details through this provider's host. -->
   <ItemDetailsProvider recipe={selectedRecipe} actorName={actorBar?.selectedActor?.name ?? ''}>
-    <div class="crafting-view-container">
+    <div class="crafting-view-container" bind:this={container}>
       <div class="crafting-view-grid" data-crafting-state="populated">
         <div class="crafting-view-column crafting-view-column-left">
           <RecipeBrowser

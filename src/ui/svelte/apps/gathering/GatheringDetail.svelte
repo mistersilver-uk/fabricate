@@ -47,6 +47,8 @@
     busy = false,
     selectedTaskId = null,
     onSelectTask = null,
+    // A starting task to turn to and scroll into view: `{ taskId }`, a new object per request.
+    revealed = null,
     activeTab = 'tasks',
     onTabChange = null,
     selectedEventId = null,
@@ -284,6 +286,7 @@
           {activeTasks}
           {selectedTaskId}
           {onSelectTask}
+          {revealed}
           {envId}
           {eventVisibility}
           {eventChance}
