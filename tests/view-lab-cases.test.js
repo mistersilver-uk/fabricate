@@ -3334,12 +3334,10 @@ test('the capture runner threads the per-case console allowance into the render'
   ).map((viewCase) => viewCase.id);
   assert.deepEqual(
     declaring,
-    // The Knowledge error frame's rejected read is rethrown by the store, and a failed
-    // roll-under or counting craft or salvage raises the resolved-failure toast the lab reports as
-    // a warning. The GM complication card's skipped macro is reported as a warning beside the card
-    // that names it. A refused Tool save raises the store's own failure toast. A thrown Iterative
-    // Attempt command is logged by the attempt store before it reads as unanswered. A refused
-    // iterative enable is logged as the plain refused enable is.
+    // A rejected Knowledge read is rethrown by the store, and a failed roll-under or counting
+    // craft or salvage, a refused Tool save and a GM complication card's skipped macro each raise
+    // a toast the lab reports. A thrown Iterative Attempt and a refused enable are logged by their
+    // stores, and a companion kind that throws is logged once by the registry.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
@@ -3356,6 +3354,8 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-count-zero-penalty',
       'player-crafting-roll-result-count-disadvantage-zero',
       'player-journal-iterative-thrown',
+      'interactables-config-extension-unreadable',
+      'interactables-manager-extension-rows',
     ],
     'a case gained or lost a console-error allowance; the console gate is what makes a lab frame ' +
       'evidence, so widening it is an accepted edit rather than an incidental one'

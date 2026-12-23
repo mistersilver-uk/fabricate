@@ -160,14 +160,14 @@ describe('InteractableConfigApp shell', () => {
   );
 
   defineStructureContract('recreate creates a replacement tile', seam('createReplacementTile'), {
-    calls: ['_assertGM', 'recreateLinkedTile'],
+    calls: ['_assertGM', 'recreateLinkedTile', '_kindMarker'],
   });
 
   defineStructureContract(
     'the Create-drawing-marker seam creates a Drawing and flips to a visible marker',
     seam('createDrawingMarker'),
     {
-      calls: ['_assertGM', 'recreateLinkedDrawing'],
+      calls: ['_assertGM', 'recreateLinkedDrawing', '_kindMarker'],
       property: [['reveal', true]],
     }
   );
@@ -176,7 +176,7 @@ describe('InteractableConfigApp shell', () => {
     'and the Create-marker upgrade reuses recreateLinkedTile for the same flip',
     seam('createMarker'),
     {
-      calls: ['_assertGM', 'recreateLinkedTile'],
+      calls: ['_assertGM', 'recreateLinkedTile', '_kindMarker'],
       property: [['reveal', true]],
     }
   );
@@ -212,10 +212,9 @@ describe('InteractableConfigApp shell', () => {
     'delete decides scope via the pure ownership plan and applies it',
     seam('deleteInteractable'),
     {
-      calls: ['_assertGM', 'planInteractableDeletion', 'findMadeMarker', 'markerBelongsElsewhere', 'deletionPromptSuffix', 'executeInteractableRemoval', 'choiceDialog', 'emitInteractableVisualDelete'],
+      calls: ['_assertGM', 'planRowRemoval', 'confirmedRemoval', 'markerBelongsElsewhere', 'deletionPromptSuffix', 'executeInteractableRemoval', 'choiceDialog', 'emitInteractableVisualDelete'],
       callsWith: [
-        ['planInteractableDeletion', 'region'],
-        ['findMadeMarker', 'behavior'],
+        ['planRowRemoval', 'region'],
         ['executeInteractableRemoval', 'plan'],
       ],
       property: [
@@ -230,7 +229,7 @@ describe('InteractableConfigApp shell', () => {
   defineStructureContract(
     'missing-visual recovery reuses applyMissingPolicy',
     seam('applyMissingVisualPolicy'),
-    { calls: ['_assertGM', 'applyMissingPolicy', 'recreateLinkedTile', '_refresh'] }
+    { calls: ['_assertGM', 'applyMissingPolicy', 'recreateLinkedTile', '_kindMarker', '_refresh'] }
   );
 
   defineStructureContract('GM-guards every mutating action seam (defense in depth)', { file: APP, member: '_assertGM' }, {
@@ -280,7 +279,8 @@ describe('InteractableConfigApp shell', () => {
     'the hidden reconcile routes the active-GM visual-update edge for a tile or drawing',
     { file: APP, member: '_reconcileMarkerHidden' },
     {
-      calls: ['resolveMarkerHidden', 'markerBelongsElsewhere', 'resolveLinkedVisual', 'emitInteractableVisualUpdate'],
+      // `rowMarkerHidden`, so a marker its kind hides is never revealed by a toggle.
+      calls: ['rowMarkerHidden', 'markerBelongsElsewhere', 'resolveLinkedVisual', 'emitInteractableVisualUpdate'],
       reads: ['system.linkedVisual.documentName', 'tile.hidden', 'ref.sceneId', 'resolved.documentName'],
       keys: ['hidden', 'update'],
       names: ['desiredHidden', 'visualUuid', 'markerKinds'],

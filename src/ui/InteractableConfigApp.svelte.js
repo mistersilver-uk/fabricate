@@ -1,23 +1,11 @@
-import SvelteApplicationMixin from './svelte/SvelteApplicationMixin.svelte.js';
-import InteractableConfigRoot from './svelte/apps/InteractableConfigRoot.svelte';
-import { registerInteractableConfigApp } from './appFactory.js';
+import {
+  confirmedRemoval,
+  describeExtensionRow,
+  extensionMarkerOptions,
+  planRowRemoval,
+  rowMarkerHidden,
+} from '../canvas/interactableExtensionRows.js';
 import { InteractableManager } from '../canvas/InteractableManager.js';
-import {
-  planSetEnabled,
-  planSetLocked,
-  planClearVisualLink,
-  planSetTaskNodeLink,
-  planRestockScopedNode,
-  planConfigureSource,
-  summarizeInteractable
-} from '../canvas/regions/interactableConfigActions.js';
-import {
-  listSystemOptions,
-  listToolSourceOptions,
-  listTaskSourceOptions,
-  resolveInteractableSourceLabel
-} from './interactableSourceLibrary.js';
-import { normalizeNodeConfig } from '../systems/gatheringNodeConfig.js';
 import {
   applyInteractableBehaviorUpdate,
   emitInteractableBehaviorWrite,
@@ -31,16 +19,33 @@ import {
   applyMissingPolicy,
   resolveLinkedVisual
 } from '../canvas/linkedVisuals/linkedInteractableVisual.js';
-import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
-import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
+import {
+  planSetEnabled,
+  planSetLocked,
+  planClearVisualLink,
+  planSetTaskNodeLink,
+  planRestockScopedNode,
+  planConfigureSource,
+  summarizeInteractable
+} from '../canvas/regions/interactableConfigActions.js';
 import {
   deletionPromptSuffix,
   executeInteractableRemoval,
-  findMadeMarker,
   markerBelongsElsewhere,
-  planInteractableDeletion,
 } from '../canvas/regions/interactableDeletion.js';
-import { resolveMarkerHidden } from '../canvas/regions/interactableRegionActivation.js';
+import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
+import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
+import { normalizeNodeConfig } from '../systems/gatheringNodeConfig.js';
+
+import { registerInteractableConfigApp } from './appFactory.js';
+import {
+  listSystemOptions,
+  listToolSourceOptions,
+  listTaskSourceOptions,
+  resolveInteractableSourceLabel
+} from './interactableSourceLibrary.js';
+import InteractableConfigRoot from './svelte/apps/InteractableConfigRoot.svelte';
+import SvelteApplicationMixin from './svelte/SvelteApplicationMixin.svelte.js';
 import { choiceDialog, localize } from './svelte/util/foundryBridge.js';
 
 /**
@@ -130,8 +135,9 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
 
   /**
    * Reconcile the linked Tile or Drawing marker's `hidden` to match the behaviour's
-   * concealment ({@link resolveMarkerHidden}: disabled OR explicitly hidden ⇒
-   * hidden from players; locked ⇒ stays visible). Routes through the active-GM
+   * concealment ({@link rowMarkerHidden}: disabled OR explicitly hidden ⇒ hidden from players;
+   * locked ⇒ stays visible; an Extension Interactable's marker stays hidden unless its listed
+   * entry shows it, so this never reveals one its kind hides). Routes through the active-GM
    * visual-update edge and only writes when `hidden` actually differs. No-throw;
    * a no-op when there is no linked marker. Called right after a setEnabled/setHidden
    * write so the GM sees the visibility change immediately and players receive it.
@@ -150,7 +156,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       const resolved = markerBelongsElsewhere(behavior, { scene }) ? null : resolveLinkedVisual(system, { scene });
       const tile = markerKinds.includes(resolved?.documentName) ? resolved.doc : null;
       if (!tile) return undefined;
-      const desiredHidden = resolveMarkerHidden(system);
+      const desiredHidden = rowMarkerHidden(system);
       if ((tile?.hidden === true) === desiredHidden) return undefined; // already correct.
       const ref = identifyRegionBehaviorRef(behavior);
       const visualUuid = typeof tile?.uuid === 'string' ? tile.uuid : null;
@@ -200,7 +206,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const view = summarizeInteractable(behavior, {
           resolveVisual: (s) => resolveLinkedVisual(s, { scene: behavior?.parent?.parent ?? null })
         });
-        return { view, ref: this._ref ?? null, now: now() };
+        return { view, ref: this._ref ?? null, now: now(), kind: describeExtensionRow(system) };
       },
       // Resolve the live tool/task label for display (the panel shows id + label).
       resolveSourceLabel: () => {
@@ -279,7 +285,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior();
         const scene = behavior?.parent?.parent ?? globalThis.canvas?.scene ?? null;
         if (!behavior || !scene) return null;
-        const tile = await recreateLinkedTile(behavior, { scene }, {
+        const tile = await recreateLinkedTile(behavior, { scene, ...this._kindMarker(behavior) }, {
           applyBehaviorUpdate: applyInteractableBehaviorUpdate,
           identify: identifyRegionBehaviorRef
         });
@@ -300,7 +306,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           ? { x: center.x - size / 2, y: center.y - size / 2, width: size, height: size }
           : {};
         // `reveal` writes marker mode and clears `presentation.hidden` with the link.
-        const drawing = await recreateLinkedDrawing(behavior, { scene, ...placement, reveal: true }, {
+        const drawing = await recreateLinkedDrawing(behavior, { scene, ...placement, ...this._kindMarker(behavior), reveal: true }, {
           applyBehaviorUpdate: applyInteractableBehaviorUpdate,
           identify: identifyRegionBehaviorRef
         });
@@ -322,7 +328,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           ? { x: center.x - size / 2, y: center.y - size / 2, width: size, height: size }
           : {};
         // `reveal` writes marker mode and clears `presentation.hidden` with the link.
-        const tile = await recreateLinkedTile(behavior, { scene, ...placement, reveal: true }, {
+        const tile = await recreateLinkedTile(behavior, { scene, ...placement, ...this._kindMarker(behavior), reveal: true }, {
           applyBehaviorUpdate: applyInteractableBehaviorUpdate,
           identify: identifyRegionBehaviorRef
         });
@@ -460,7 +466,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           scene: behavior?.parent?.parent ?? null,
           behavior,
           notify: (key) => this._warn(key),
-          recreate: (b, params) => recreateLinkedTile(b, params, {
+          recreate: (b, params) => recreateLinkedTile(b, { ...params, ...this._kindMarker(b) }, {
             applyBehaviorUpdate: applyInteractableBehaviorUpdate,
             identify: identifyRegionBehaviorRef
           })
@@ -471,18 +477,11 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         const behavior = this._resolveBehavior();
         const region = behavior?.parent ?? null;
         if (!region) return;
-        // Provenance-aware deletion: only a region Fabricate created is
-        // deleted wholesale. A PROMOTED region (or one carrying foreign behaviours)
-        // keeps its geometry + foreign behaviours — we remove only Fabricate's
-        // behaviour. The confirm copy states which will happen.
-        const plan = planInteractableDeletion(region, {
-          targetBehaviorId: behavior?.id ?? behavior?._id ?? null
-        });
-        // A marker Fabricate made always goes with the interactable, read before the delete.
-        // Otherwise the choice is Delete (leave the marker), Delete + visual, or Cancel; a
-        // linked Token is the GM's own document, and a copied region links the original's marker,
-        // so "+ visual" is never offered for either.
-        const madeMarker = findMadeMarker(behavior, { scene: region?.parent ?? null });
+        // Only a region Fabricate made goes wholesale, and a marker Fabricate made goes with the
+        // row. Otherwise the choice is Delete, Delete + visual, or Cancel. "+ visual" is never
+        // offered for a linked Token, the GM's own, or for a copied region's original marker.
+        const asked = planRowRemoval(region, behavior);
+        const { plan, madeMarker } = asked;
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
         const keepsVisual = linkedDocumentName === 'Token' || markerBelongsElsewhere(behavior, { scene: region?.parent ?? null });
         const choices = [
@@ -501,6 +500,9 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           defaultAction: 'delete'
         });
         if (choice === 'cancel') return;
+        // The row is resolved again, because it may have gone while the dialog was open.
+        const final = confirmedRemoval(this._resolveBehavior(), asked);
+        if (!final) return void this.close();
 
         // Never delete a marker that isn't this interactable's (the option isn't offered; guard regardless).
         if (choice === 'deleteWithVisual' && !keepsVisual && !madeMarker) {
@@ -517,8 +519,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
             });
           }
         }
-        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, { madeMarker });
-        if (madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
+        const { removed, markerRemoved } = await executeInteractableRemoval(final.region, final.plan, { madeMarker: final.madeMarker });
+        if (final.madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         void this.close();
       }
     };
@@ -561,6 +563,11 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
   }
 
   /** Request a `gmTest` activation as the controlled token's actor; with no actor, warn and request nothing. */
+  /** A companion entry's marker texture and first `hidden`, or nothing for a library row. */
+  _kindMarker(behavior) {
+    return extensionMarkerOptions(readInteractableBehaviorSystem(behavior));
+  }
+
   _testAsPlayer() {
     const behavior = this._assertGM() ? this._resolveBehavior() : null;
     if (!behavior) return undefined;

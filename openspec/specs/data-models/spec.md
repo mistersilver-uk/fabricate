@@ -4947,7 +4947,7 @@ Requirements:
    The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
    Fabricate places one only for a registered Interactable Kind (requirement 9), and an existing row stays inert.
    It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
-   Manage and the config panel list no row for it, the marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   The marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
    A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
@@ -4971,6 +4971,24 @@ Requirements:
    The region then keeps its ownership flag while only Fabricate's rows share it, and loses it when a behaviour that is not Fabricate's does, so no later delete takes a region the GM uses.
    A marker whose reverse flag names another behaviour, as a copied region's does, is not the row's, so the row lists `marker: 'none'`.
    `removeInteractable` answers `removed`, `notFound`, `refused` or `failed`.
+   Manage's Delete and the config panel's Delete run the same `planExtensionRemoval` for any region that holds an Extension Interactable, through `planRowRemoval` (`src/canvas/interactableExtensionRows.js`).
+   A planner that throws removes only this behaviour and no marker, and each Delete plans again after the GM confirms.
+   A kind's entries are read once per listing, and a `listEntries` that throws or answers anything but an array reads as unreadable rather than as a missing entry.
+   Manage lists the row with its kind's `label` as its type, or the provider's module title (its id when it is not installed) when the kind is not registered, and its entry's `name` as its source.
+   A kind that is not registered, an unreadable kind and a missing entry each show a short warning chip from `FABRICATE.Canvas.Manage.Kind` (`NotActiveChip`, `UnreadableChip`, `EntryMissingChip`).
+   The chip carries its full sentence (`NotActive`, `Unreadable`, `EntryMissing`) as its `title` and as visually hidden text.
+   Every row action is named after its row: "Open configuration for {name}", "Jump to the region of {name}" and "Delete {name}".
+   Promote region to interactable offers each kind as a source type named by its `label`, with its entries grouped by `group`, and asks for no crafting system or name.
+   Past three source types, or with a kind label over 16 characters, the source type is a select rather than a segmented track.
+   A kind that lists nothing reads `FABRICATE.Canvas.Manage.PromoteNoEntries`, and a scene with no region reads `FABRICATE.Canvas.Manage.PromoteNoRegions`.
+   `decidePromoteExtension` builds the row and `attachPromotedBehavior` adds only the behaviour, so the region keeps its name and is never stamped `interactableRegion`.
+   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text or Relink selected.
+   A working row shows the hint `FABRICATE.Canvas.Interactable.Config.Kind.Hint` in place of the source picker.
+   A kind that is not registered shows the `Kind.NotActiveTitle` notice with no hint, its fact value reads `Kind.NotAvailable`, and Status reads the Manage chip.
+   An unreadable kind or a missing entry shows its Manage sentence as the notice, and its chip as the fact value and Status.
+   That Status comes before Disabled, Locked and every other gate.
+   A Tile or Drawing marker Fabricate makes for the row is hidden unless the kind lists the entry with `markerHidden: false`, and a Tile takes the entry's `markerTexture`.
+   The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
 
 ### Region-level ownership & provenance-aware deletion
 

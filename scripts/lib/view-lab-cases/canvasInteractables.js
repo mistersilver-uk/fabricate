@@ -229,6 +229,53 @@ export const CASES = Object.freeze([
       /^src\/ui\/InteractableConfigApp\.svelte\.js$/,
     ],
   }),
+  configCase({
+    id: 'interactables-config-extension',
+    label: "Interactable config — a test companion's entry, with the kind's hint",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactable: 'extension', interactableKinds: 'placed' },
+    steps: [],
+    expectSelector:
+      '.fabricate-interactable-config:not(:has([data-interactable-identity-section])) ' +
+      '[data-interactable-kind-section] [data-interactable-kind-hint]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/InteractableConfigKind\.svelte$/,
+      /^src\/ui\/svelte\/apps\/InteractableConfigRoot\.svelte$/,
+      /^src\/canvas\/interactableExtensionRows\.js$/,
+    ],
+  }),
+  configCase({
+    id: 'interactables-config-extension-off',
+    label: "Interactable config — an entry whose companion's kind is not active",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactable: 'extensionOff', interactableKinds: 'placed' },
+    steps: [],
+    expectSelector: '[data-interactable-kind-section] [data-interactable-kind-status="kind-off"]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/InteractableConfigKind\.svelte$/,
+      /^src\/canvas\/interactableExtensionRows\.js$/,
+    ],
+  }),
+  configCase({
+    id: 'interactables-config-extension-unreadable',
+    label: "Interactable config — an entry whose companion's kind does not answer",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactable: 'extensionUnreadable', interactableKinds: 'placed' },
+    steps: [],
+    expectSelector: '[data-interactable-kind-section] [data-interactable-kind-status="unreadable"]',
+    // The lab's notices kind throws by design, and the registry logs that once.
+    allowedConsoleErrors: [/Interactable kind "fabricate" failed in listEntries/],
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/kindStatusCopy\.js$/,
+      /^src\/canvas\/interactableExtensionRows\.js$/,
+    ],
+  }),
   stateToggleCase('locked', 'disabled', 'a locked Tool interactable, Locked pressed'),
   stateToggleCase(
     'disabled',
@@ -252,6 +299,116 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/interactables\//,
       /^src\/ui\/InteractablesManagerApp\.svelte\.js$/,
       /^src\/canvas\/regions\/interactableSceneScan\.js$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-extension-rows',
+    label:
+      "Manage Interactables — a test companion's rows: listed, missing, unreadable, not active",
+    // `beyond`: no companion registers a kind until the seam is published, so the smoke has none.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'placed' },
+    steps: [],
+    expectSelector:
+      '.fab-im-list:has([data-interactable-manager-chip-source="missing"]):has(' +
+      '[data-interactable-manager-chip-source="unreadable"]) ' +
+      '[data-interactable-manager-chip-source="kind-off"]',
+    // The lab's notices kind throws by design, and the registry logs that once.
+    allowedConsoleErrors: [/Interactable kind "fabricate" failed in listEntries/],
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/InteractableRowChips\.svelte$/,
+      /^src\/canvas\/regions\/interactableSceneScan\.js$/,
+      /^src\/canvas\/interactableExtensionRows\.js$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-promote-kind',
+    label: "Manage Interactables — promote to a test companion's entry, its entries grouped",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'populated' },
+    steps: [
+      { selector: '[data-interactable-manager-promote-toggle]' },
+      { selector: '[data-interactable-manager-source-type-option="kind:fabricate:lab-posts"]' },
+      { selector: '[data-interactable-manager-source]' },
+    ],
+    expectSelector:
+      '.fabricate-interactables-manager > .fabricate-select-popover ' +
+      '[data-popover-option="ferryman"]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/promoteKindSources\.js$/,
+      /^src\/ui\/svelte\/apps\/interactables\/InteractablesManagerRoot\.svelte$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-promote-kind-empty',
+    label: "Manage Interactables — promote to a test companion's kind that lists nothing",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'empty' },
+    steps: [
+      { selector: '[data-interactable-manager-promote-toggle]' },
+      { selector: '[data-interactable-manager-source-type-option="kind:fabricate:lab-posts"]' },
+    ],
+    expectSelector: '.fab-im-promote [data-interactable-manager-source]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/promoteKindSources\.js$/,
+      /^src\/ui\/svelte\/apps\/interactables\/InteractablesManagerRoot\.svelte$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-promote-no-regions',
+    label: 'Manage Interactables — promote on a scene with no region drawn',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'bare' },
+    steps: [{ selector: '[data-interactable-manager-promote-toggle]' }],
+    expectSelector: '.fab-im-promote [data-interactable-manager-no-regions]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/promoteKindSources\.js$/,
+      /^src\/ui\/svelte\/apps\/interactables\/InteractablesManagerRoot\.svelte$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-promote-many-types',
+    label: 'Manage Interactables — four source types, offered as a select',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'many' },
+    steps: [
+      { selector: '[data-interactable-manager-promote-toggle]' },
+      { selector: '[data-interactable-manager-source-type]' },
+    ],
+    expectSelector:
+      '.fabricate-interactables-manager > .fabricate-select-popover ' +
+      '[data-popover-option="kind:fabricate:lab-people"]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/promoteKindSources\.js$/,
+      /^src\/ui\/svelte\/apps\/interactables\/InteractablesManagerRoot\.svelte$/,
+    ],
+  }),
+  interactablesManagerCase({
+    id: 'interactables-manager-promote-long-entry',
+    label: "Manage Interactables — a companion's long entry name, trimmed in its picker",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'many' },
+    steps: [
+      { selector: '[data-interactable-manager-promote-toggle]' },
+      ...chooseSelectOption('[data-interactable-manager-source-type]', 'kind:fabricate:lab-people'),
+      ...chooseSelectOption('[data-interactable-manager-source]', 'warden'),
+    ],
+    expectSelector: '.fab-im-promote [data-interactable-manager-source]',
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/promoteKindSources\.js$/,
+      /^src\/ui\/svelte\/apps\/interactables\/InteractablesManagerRoot\.svelte$/,
     ],
   }),
   interactablesManagerCase({
