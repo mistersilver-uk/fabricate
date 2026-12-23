@@ -733,6 +733,38 @@ describe('the published Select’s searchable form', () => {
     assert.ok(!court.hasAttribute('aria-disabled'), 'nor is disabled');
   });
 
+  it('draws a heading over each run of options that share a group, in drawn order', async () => {
+    const options = [
+      { value: 'a', label: 'Ashen Company', group: 'Parties' },
+      { value: 'b', label: 'Brinemoor Watch', group: 'Parties' },
+      { value: 'w', label: 'Wren', group: 'Characters' },
+      { value: 'n', label: 'Nobody' },
+    ];
+    const { trigger } = mountSelect({ ...SEARCHABLE, options });
+    await open(trigger());
+    const headings = [...document.querySelectorAll('.manager-travel-popover-group-label')];
+    assert.deepEqual(
+      headings.map((heading) => heading.textContent.trim()),
+      ['Parties', 'Characters']
+    );
+    const groups = [...document.querySelectorAll('[role="group"]')];
+    assert.deepEqual(
+      groups.map((group) => group.querySelectorAll('[role="option"]').length),
+      [2, 1, 1]
+    );
+  });
+
+  it('draws no heading for an option whose group is not text', async () => {
+    const options = [1, {}, '', null].map((group, at) => ({
+      value: `v${at}`,
+      label: `O${at}`,
+      group,
+    }));
+    const { trigger } = mountSelect({ ...SEARCHABLE, options });
+    await open(trigger());
+    assert.equal(document.querySelectorAll('.manager-travel-popover-group-label').length, 0);
+  });
+
   it('offers the create row for an unmatched query, named by createTemplate, and calls onCreate once with the trimmed query', async () => {
     const created = recorder();
     const { trigger, calls } = mountSelect({ ...SEARCHABLE, onCreate: created.record });
