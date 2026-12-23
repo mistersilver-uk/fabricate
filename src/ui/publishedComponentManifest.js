@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): two optional data keys, Select's icon and Pagination's ruled, join the one registry that lists every published component; no logic was added.
+// ratchet-exempt(file-size): optional data keys, as Select's icon and Pagination's ruled and showPage, join the one registry that lists every published component; no logic was added.
 /**
  * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
  * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
@@ -541,6 +541,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ruled: Object.freeze({ kind: 'data' }),
       perPageAriaLabel: Object.freeze({ kind: 'data', contains: 'perPageLabel' }),
       edge: Object.freeze({ kind: 'data' }),
+      showPage: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',

@@ -476,6 +476,39 @@
     var(--fab-section-inset, var(--fab-space-2));
 }
 
+/* `showPage`: a compact bar draws its page label between the arrows. The bar measures itself, so the label can give way to the hidden form it had before, still in the accessibility tree, ahead of the range, which keeps its 60px, and the bar takes the width of the box it sits in. */
+.fabricate-pagination.fabricate-pagination.is-compact.has-page {
+  container: fabricate-pagination / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.fabricate-pagination.is-compact.has-page .manager-pagination-page {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* 400px holds the range, both arrows, the label and the per-page control on one row; a bar with no per-page control needs 260px. */
+@container fabricate-pagination (width < 400px) {
+  .fabricate-pagination.has-page:not(.is-page-lean) .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container fabricate-pagination (width < 260px) {
+  .fabricate-pagination.has-page .manager-pagination-page {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .fabricate-pagination.is-compact .manager-pagination-summary {
   flex: 1 1 60px;
   min-width: 60px;

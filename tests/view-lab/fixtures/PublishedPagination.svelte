@@ -1,15 +1,15 @@
 <!--
-  A View Lab specimen, not a Fabricate surface. It mounts three `Pagination`s through
+  A View Lab specimen, not a Fabricate surface. It mounts five `Pagination`s through
   the page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent browse bar of
   60 records at 25 a page on its second page, at the default density; a compact reagent rail of
-  40 records at 10 a page; and the same rail unruled on a 240px ground, too narrow for one row. The browse bar's `onPageChange` passes the reached page back in its own
+  40 records at 10 a page; and the same rail unruled on a 240px ground, too narrow for one row; and the rail with `showPage` on a 440px ground, which draws its page label, and on a 320px one, which takes it back. The browse bar's `onPageChange` passes the reached page back in its own
   `update`, before it returns, and writes its index on the ground's
   `data-lab-pagination-page`; the rail's `onPageSizeChange` passes the chosen size back with the
   first page, and writes it on `data-lab-pagination-size`. Nothing else writes either. Every word
   is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for
   `?specimen=published-pagination` only.
 
-  Each ground is a 600px column on `--fab-bg-2`, the narrow one's 240px; each target is a plain block. A case addresses a
+  Each ground is a 600px column on `--fab-bg-2`, the narrow one's 240px, the paged ones' 440px and 320px; each target is a plain block. A case addresses a
   ground by `data-lab-pagination` and a target by `data-lab-pagination-target`, each naming its
   pager.
 -->
@@ -60,11 +60,54 @@
       rangeTemplate: '{first}–{last} of {total} reagents',
       pageTemplate: 'Page {page} of {total}',
     },
+    paged: {
+      totalCount: 40,
+      pageSize: 10,
+      pageIndex: 0,
+      pageSizeOptions: [10, 25],
+      density: 'compact',
+      showPage: true,
+      ariaLabel: 'Paged rail pages',
+      navLabel: 'Paged rail page navigation',
+      previousLabel: 'Previous paged rail page',
+      nextLabel: 'Next paged rail page',
+      perPageLabel: 'Per page',
+      rangeTemplate: '{first}–{last} of {total} reagents',
+      pageTemplate: 'Page {page} of {total}',
+    },
+    pagedNarrow: {
+      totalCount: 40,
+      pageSize: 10,
+      pageIndex: 0,
+      pageSizeOptions: [10, 25],
+      density: 'compact',
+      showPage: true,
+      ariaLabel: 'Paged narrow rail pages',
+      navLabel: 'Paged narrow rail page navigation',
+      previousLabel: 'Previous paged narrow rail page',
+      nextLabel: 'Next paged narrow rail page',
+      perPageLabel: 'Per page',
+      rangeTemplate: '{first}–{last} of {total} reagents',
+      pageTemplate: 'Page {page} of {total}',
+    },
   });
 
-  const targets = $state({ browse: null, compact: null, narrow: null });
-  const pages = $state({ browse: undefined, compact: undefined, narrow: undefined });
-  const sizes = $state({ browse: undefined, compact: undefined, narrow: undefined });
+  const targets = $state({
+    browse: null,
+    compact: null,
+    narrow: null,
+    paged: null,
+    pagedNarrow: null,
+  });
+  const none = {
+    browse: undefined,
+    compact: undefined,
+    narrow: undefined,
+    paged: undefined,
+    pagedNarrow: undefined,
+  };
+  const pages = $state({ ...none });
+  const sizes = $state({ ...none });
 
   for (const key of Object.keys(PAGERS)) {
     $effect(() => {
@@ -124,5 +167,13 @@
 
   .published-pagination-ground[data-lab-pagination='narrow'] {
     width: 240px;
+  }
+
+  .published-pagination-ground[data-lab-pagination='paged'] {
+    width: 440px;
+  }
+
+  .published-pagination-ground[data-lab-pagination='pagedNarrow'] {
+    width: 320px;
   }
 </style>

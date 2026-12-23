@@ -7817,6 +7817,27 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">The compact bar is a rail row: transparent, zero inline padding, one line.
           The page-position label is visually hidden and keeps its accessible name; the <b>Per page</b> caption stays visible and names the segmented control.</span>
         </div>
+      <div class="unit" style="width:440px">
+        <span class="cap">pagination &mdash; compact, with the page label</span>
+        <div style="display:flex;align-items:center;gap:var(--fab-space-2);padding:var(--fab-space-2) 0 0;border-top:1px solid var(--fab-border);font-size:9.5px;color:var(--fab-text-muted)">
+          <span style="flex:1 1 60px;min-width:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Showing 1&ndash;12 of 38</span>
+          <div style="display:flex;gap:var(--fab-space-2);align-items:center">
+            <button class="k-btn icon s26 dis"><svg class="i"><use href="#i-cl"/></svg></button>
+            <span style="text-align:center;font-size:11.5px;font-weight:600;color:var(--fab-text);white-space:nowrap">Page 1 of 4</span>
+            <button class="k-btn icon s26"><svg class="i"><use href="#i-cr"/></svg></button>
+          </div>
+          <div style="display:flex;gap:var(--fab-space-2);align-items:center">
+            <span>Per page</span>
+            <div class="k-seg inline">
+              <button>6</button>
+              <button class="sel">12</button>
+              <button>24</button>
+            </div>
+          </div>
+        </div>
+        <span class="k-hint"><code>showPage</code> draws the page-position label between the arrows while there is more than one page.
+          Under 400px of bar width (260px with no page-size control) the label goes back to its visually hidden form, still named, before the range shortens.</span>
+        </div>
       <div class="unit">
         <span class="cap">filter bar &mdash; inline form, with sort</span>
         <div style="display:flex;gap:var(--fab-space-2);align-items:center;flex-wrap:wrap;padding:var(--fab-space-3);background:var(--fab-bg-1);border:1px solid var(--fab-border);border-radius:9px">
@@ -7862,6 +7883,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>density</b> default | compact &mdash; a compact bar too narrow for its three parts shortens the range to 60px, then wraps the page-size control, then the arrows, under it</li>
           <li><b>ruled</b> boolean = true &mdash; only <code>false</code> takes the top rule off, for a pager its caller already frames</li>
           <li><b>edge</b> = false — with <code>compact</code>, the bar closes a pane section: its rule spans the section and it pads itself by <code>--fab-section-inset</code> inline and below; published, so a companion&rsquo;s pager closes its own frame, and only the literal <code>true</code> sets it</li>
+          <li><b>showPage</b> = false &mdash; with <code>compact</code> and more than one page, draws the page-position label between the arrows; only the literal <code>true</code> sets it, and a bar under 400px wide (260px with no page-size control) takes the label back to its visually hidden form before the range shortens</li>
           <li>Count and pager are localized <b>whole sentences</b>, never a plural noun injected into a template</li>
           <li class="k-hint"><b>SHIPPED</b> &mdash; the page-size control is a <code>SegmentedControl</code>, hooked by <code>data-pagination-size</code> and named by the visible <b>Per page</b> caption through <code>aria-labelledby</code>.
             Its options are the sorted union of <code>pageSizeOptions</code> and <code>pageSize</code>, and under two options neither the control nor its caption is rendered.

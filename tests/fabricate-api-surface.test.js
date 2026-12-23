@@ -817,6 +817,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ruled: optional,
           perPageAriaLabel: optional,
           edge: optional,
+          showPage: optional,
         },
         rest: false,
         root: 'any',

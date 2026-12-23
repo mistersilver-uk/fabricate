@@ -890,8 +890,8 @@ const BROWSE_PREVIOUS = `${pagerGround('browse')} [data-pagination-prev]`;
 const compactSegment = (value) =>
   `${pagerGround('compact')} label.manager-segment:has(> input[value="${value}"])`;
 
-/** Sized to the fixture's two 600px grounds and its 240px one, one above another. */
-const PAGER_WINDOW = Object.freeze({ width: 720, height: 340 });
+/** Sized to the fixture's two 600px grounds and its 240px, 440px and 320px ones, one above another. */
+const PAGER_WINDOW = Object.freeze({ width: 720, height: 560 });
 
 /** The icon picker fixture's ground, which is also its overlay host, its target, trigger and list. */
 const ICON_GROUND = '[data-lab-icon-picker]';
@@ -3211,7 +3211,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-pagination-size-specimen',
     label:
-      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next',
+      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next. Under those, the same rail with showPage on a 440px column, whose page label Page 1 of 4 shows between its arrows on the one row, and on a 320px column, which takes the label back to its hidden form and keeps its whole range',
     // Beyond the smoke: a companion mounts it through `api.ui` and is told of each size chosen.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3229,6 +3229,8 @@ export const CASES = Object.freeze([
         target: `${pagerTarget('narrow')} .manager-pagination-size`,
       },
       { container: '.window-content', target: pagerGround('narrow') },
+      { container: pagerGround('paged'), target: pagerTarget('paged') },
+      { container: pagerGround('pagedNarrow'), target: pagerTarget('pagedNarrow') },
     ],
     expectLayout: {
       controls: [
@@ -3240,6 +3242,15 @@ export const CASES = Object.freeze([
         {
           selector: `${pagerGround('compact')} [data-pagination-page]`,
           styles: 'position: absolute; width: 1px; height: 1px; clip-path: inset(50%)',
+        },
+        // `showPage`: drawn in flow with room, held off the screen again on the narrower column.
+        {
+          selector: `${pagerGround('paged')} [data-pagination-page]`,
+          styles: 'position: static; clip-path: none',
+        },
+        {
+          selector: `${pagerGround('pagedNarrow')} [data-pagination-page]`,
+          styles: 'position: absolute; clip-path: inset(50%)',
         },
       ],
     },

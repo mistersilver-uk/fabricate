@@ -206,7 +206,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published Pagination', () => {
-  it('describes the nineteen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the twenty keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('Pagination');
     assert.deepEqual(Object.keys(described.props), [
       'totalCount',
@@ -228,6 +228,7 @@ describe('the published Pagination', () => {
       'ruled',
       'perPageAriaLabel',
       'edge',
+      'showPage',
     ]);
     assert.deepEqual(described.props.onPageChange, { kind: 'callback', required: true });
     assert.deepEqual([described.root, described.overlays, described.rest], ['any', false, false]);

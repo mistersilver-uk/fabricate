@@ -73,6 +73,7 @@ When an update disables or removes the arrow that holds focus, and focus has not
 Pagination is published through `game.fabricate.api.ui`.
 A pager given `landmarks="nav"` MUST leave its root `<section>` unnamed, so it is no region and its nav, named by `navLabel`, is its one landmark, and every other value draws both.
 A pager given `ruled` `false` MUST draw no top rule, at either density, and only the literal `false` does; the default draws it.
+A compact pager given `showPage` `true`, and only the literal, MUST draw its page-position label between the arrows while there is more than one page, and MUST take it back to its visually hidden form, still in the accessibility tree, under 400px of bar width (260px with no page-size control) before the range shortens; the default draws the label hidden, as before.
 A non-blank `perPageAriaLabel` MUST name the page-size radiogroup in place of the caption, which stays drawn and whose words the published seam holds the name to containing.
 Each default leaves Fabricate's own pagers unchanged, and `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks and reads the names in Chromium.
 Journal browse density uses the 38px search shell, named by `ariaLabel`, inline Select (the search and filter controls) and spacing tokens, and four default Active and four Finished entries still share the wide window's vertical budget.
