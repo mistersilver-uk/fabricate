@@ -1,13 +1,14 @@
 /**
- * The admin store's only writer of the `gatheringConfig` setting. Each edit runs on the config read
- * inside one write-queue turn, so it never writes over a change another writer made since it was
- * asked.
+ * The admin store's only writer of the `gatheringConfig` setting outside the mode save. Each edit runs
+ * on the config read inside one write-queue turn, so it never writes over a change another writer
+ * made since it was asked.
  */
 import {
   NO_CHANGE,
   refuseAwaitingChange,
   updateGatheringConfig,
 } from '../../../systems/gatheringConfigWriteQueue.js';
+
 import { clonePlain } from './adminStoreInternals.js';
 
 const SETTING = 'gatheringConfig';

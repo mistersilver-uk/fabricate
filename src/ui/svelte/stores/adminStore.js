@@ -4560,7 +4560,7 @@ export function createAdminStore(services) {
     if (!GATHERING_VOCABULARY_DIMENSIONS.has(kind)) return false;
     const id = _normalizeGatheringVocabularyId(valueId);
     if (!id) return false;
-    // The prune runs first and outside the turn, as before: environments validate against the
+    // The prune runs first and outside the turn: environments validate against the
     // library that still holds the value, and a failed prune leaves the value for a retry.
     const held = _gatheringSystemConfig(_currentGatheringConfig(), systemId);
     if (!held) return false;
