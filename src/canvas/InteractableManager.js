@@ -200,7 +200,7 @@ class InteractableManager {
   /**
    * Keep a showing Extension Interactable prompt true to its row and kind: re-read it when a kind
    * refreshes or (un)registers, the canvas changes scene, or a behaviour changes.
-   * A kind's refresh or (un)registering also reconciles its markers. Answers the unsubscribe.
+   * All but a changed behaviour also reconcile the markers. Answers the unsubscribe.
    */
   _subscribeExtensionPrompt() {
     const prompt = (scope) => this._refreshExtensionPrompt(scope);
@@ -215,8 +215,10 @@ class InteractableManager {
     };
     const hooks = globalThis.Hooks;
     // No delete hook: a native delete is left to Foundry, and a press on a gone row opens nothing.
-    const names = ['canvasReady', 'updateRegionBehavior'];
-    const ids = hooks?.on ? names.map((name) => [name, hooks.on(name, all)]) : [];
+    const handlers = { canvasReady: kinds, updateRegionBehavior: all };
+    const ids = hooks?.on
+      ? Object.entries(handlers).map(([name, handler]) => [name, hooks.on(name, handler)])
+      : [];
     const stops = [
       interactableExtensions.subscribeRefresh(refresh),
       interactableExtensions.subscribeKinds(kinds),

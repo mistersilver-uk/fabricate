@@ -227,11 +227,11 @@ describe('the reconcile pass', () => {
     });
     let passes = 0;
     const sync = createExtensionMarkerSync({
-      scenes: () => scenes,
-      isActiveGM: () => {
+      scenes: () => {
         passes += 1;
-        return true;
+        return scenes;
       },
+      isActiveGM: () => true,
       // The marker changes only once the write lands, as a server round trip does.
       update: async (scene, documentName, updates) => {
         writes.push(`${scene.id} ${documentName} ${JSON.stringify(updates)}`);
@@ -274,6 +274,50 @@ describe('the reconcile pass', () => {
     await sync.schedule({});
     assert.deepEqual(writes, ['s2 Tile [{"_id":"marker-b1","hidden":false}]']);
   });
+
+  it('leaves out a marker deleted while an earlier write was in flight', async () => {
+    registerKind('fx', [entry('kept', true)]);
+    const scenes = [
+      sceneWith('s1', [
+        { id: 'b1', entryId: 'kept' },
+        { id: 'b2', entryId: 'kept', kind: 'Drawing' },
+        { id: 'b3', entryId: 'kept', kind: 'Drawing' },
+      ]),
+      sceneWith('s2', [
+        { id: 'b1', entryId: 'kept' },
+        { id: 'b2', entryId: 'kept' },
+      ]),
+    ];
+    const sync = createExtensionMarkerSync({
+      scenes: () => scenes,
+      isActiveGM: () => true,
+      // As Foundry does: a batch naming a document that is gone is refused whole.
+      update: async (scene, documentName, updates) => {
+        for (const { _id } of updates) assert.ok(scene[COLLECTION[documentName]].has(_id));
+        update(scene, documentName, updates);
+        scenes[0].drawings.delete('marker-b2');
+        scenes[1].tiles.delete('marker-b1');
+      },
+    });
+    await sync.schedule({});
+    assert.deepEqual(writes, [
+      's1 Tile [{"_id":"marker-b1","hidden":true}]',
+      's1 Drawing [{"_id":"marker-b3","hidden":true}]',
+      's2 Tile [{"_id":"marker-b2","hidden":true}]',
+    ]);
+  });
+
+  it('stops once another GM becomes the active one', async () => {
+    registerKind('fx', [entry('kept', true)]);
+    const scenes = ['s1', 's2'].map((id) => sceneWith(id, [{ id: 'b1', entryId: 'kept' }]));
+    const sync = createExtensionMarkerSync({
+      scenes: () => scenes,
+      isActiveGM: () => writes.length === 0,
+      update,
+    });
+    await sync.schedule({});
+    assert.deepEqual(writes, ['s1 Tile [{"_id":"marker-b1","hidden":true}]']);
+  });
 });
 
 describe('through the manager', () => {
@@ -312,6 +356,30 @@ describe('through the manager', () => {
       's1 Tile [{"_id":"marker-b1","hidden":false}]',
       's1 Tile [{"_id":"marker-b1","hidden":true}]',
     ]);
+  });
+
+  it('hides the marker of a row disabled outside Config when the canvas is next ready', async () => {
+    const hooks = {};
+    const savedHooks = globalThis.Hooks;
+    Object.assign(globalThis, {
+      Hooks: { on: (name, handler) => (hooks[name] = handler), off: () => {} },
+    });
+    try {
+      connect();
+      const [scene] = globalThis.game.scenes.contents;
+      scene.tiles.get('marker-b1').hidden = false;
+      registerKind('fz', [entry('shown', false)]);
+      await settle();
+      const [behavior] = scene.regions.contents[0].behaviors.contents;
+      behavior.system.state = { ...behavior.system.state, enabled: false };
+      hooks.canvasReady();
+      await settle();
+      assert.deepEqual(writes, ['s1 Tile [{"_id":"marker-b1","hidden":true}]']);
+    } finally {
+      stop?.();
+      stop = null;
+      Object.assign(globalThis, { Hooks: savedHooks });
+    }
   });
 
   it('a second GM who is not the active one writes nothing', async () => {

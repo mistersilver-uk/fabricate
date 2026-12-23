@@ -5006,12 +5006,12 @@ Requirements:
    It binds no delete hook, and a press on a row that has gone opens nothing and closes the prompt.
    An entry its kind withholds from a player leaves no trace on that client: no prompt, flash, socket message, chat or console line.
    **Who can activate** changes nothing here, as for a library row, and the config panel does not draw it for this row.
-11. **An Extension Interactable's marker follows its kind on the active GM's client.** `createExtensionMarkerSync` (`src/canvas/extensionMarkerSync.js`) reconciles the `hidden` of each row's Tile or Drawing marker when its kind calls `refreshInteractables({ providerId })`, and for every provider when a kind registers or unregisters.
+11. **An Extension Interactable's marker follows its kind on the active GM's client.** `createExtensionMarkerSync` (`src/canvas/extensionMarkerSync.js`) reconciles the `hidden` of each row's Tile or Drawing marker when its kind calls `refreshInteractables({ providerId })`, and for every provider when a kind registers or unregisters and on `canvasReady`.
    It walks every placed scene, not only the viewed one, and only the active GM writes, so a second GM connected writes nothing.
    A listed entry's marker takes `rowMarkerHidden`, and the marker of an entry that is gone is hidden and never shown.
    A kind that is not registered or whose entries cannot be read writes nothing.
    It never writes a Token, a marker whose flags name another behaviour, or one whose `hidden` already matches.
-   Each scene and document type takes at most one `updateEmbeddedDocuments` per pass.
+   Each scene and document type takes at most one `updateEmbeddedDocuments` per pass, planned as it is written so a marker deleted meanwhile is not in it.
    A pass waits for the one before it to land, and passes queued meanwhile merge into one, so a hidden marker is never written visible in between.
 
 ### Region-level ownership & provenance-aware deletion

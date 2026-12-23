@@ -1,6 +1,6 @@
 /**
  * The active GM's reconcile of each Extension Interactable's Tile or Drawing marker `hidden`
- * against its kind, run when a kind refreshes its interactables or a kind registers or goes.
+ * against its kind, run when a kind refreshes its interactables, a kind registers or goes, or the canvas is ready.
  * Every placed scene is walked, and each scene and marker document type takes one batched update.
  */
 
@@ -40,8 +40,8 @@ export function extensionMarkerTarget(system, reader) {
 
 /** The row's own Tile or Drawing marker on `scene` and its `hidden` target, or null. */
 function markerChange(behavior, scene, { providerId, reader }) {
-  // A library row has no `extension`, and `extensionMarkerTarget` answers null for it.
   const system = readInteractableBehaviorSystem(behavior);
+  if (system?.interactableType !== 'extension') return null;
   if (providerId && system?.extension?.providerId !== providerId) return null;
   const resolved = resolveLinkedVisual(system, { scene });
   const marker = resolved?.doc;
@@ -96,14 +96,20 @@ export function createExtensionMarkerSync({ scenes, isActiveGM, update }) {
   let running = Promise.resolve();
 
   async function pass(providerId) {
-    if (isActiveGM?.() !== true) return;
-    for (const { scene, documentName, updates } of planExtensionMarkerUpdates(scenes?.(), {
-      providerId,
-    })) {
-      try {
-        await update(scene, documentName, updates);
-      } catch {
-        // One scene's refused write leaves the others to reconcile.
+    const reader = createKindReader();
+    for (const scene of iterate(scenes?.())) {
+      for (const kind of MARKER_KINDS) {
+        if (isActiveGM?.() !== true) return;
+        // PLANNED AS IT IS WRITTEN: Foundry refuses a whole batch naming one deleted marker.
+        const batch = planExtensionMarkerUpdates([scene], { providerId, reader }).find(
+          ({ documentName }) => documentName === kind
+        );
+        if (!batch) continue;
+        try {
+          await update(scene, kind, batch.updates);
+        } catch {
+          // One refused write leaves the others to reconcile.
+        }
       }
     }
   }
