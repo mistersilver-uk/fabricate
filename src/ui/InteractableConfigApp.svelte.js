@@ -37,6 +37,7 @@ import {
   deletionPromptSuffix,
   executeInteractableRemoval,
   findMadeMarker,
+  markerBelongsElsewhere,
   planInteractableDeletion,
 } from '../canvas/regions/interactableDeletion.js';
 import { resolveMarkerHidden } from '../canvas/regions/interactableRegionActivation.js';
@@ -479,14 +480,15 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         });
         // A marker Fabricate made always goes with the interactable, read before the delete.
         // Otherwise the choice is Delete (leave the marker), Delete + visual, or Cancel; a
-        // linked Token is the GM's own document, so "+ visual" is never offered for one.
+        // linked Token is the GM's own document, and a copied region links the original's marker,
+        // so "+ visual" is never offered for either.
         const madeMarker = findMadeMarker(behavior, { scene: region?.parent ?? null });
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
-        const isToken = linkedDocumentName === 'Token';
+        const keepsVisual = linkedDocumentName === 'Token' || markerBelongsElsewhere(behavior, { scene: region?.parent ?? null });
         const choices = [
           { action: 'delete', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteOnly', 'Delete interactable'), icon: 'fas fa-trash' }
         ];
-        if (!isToken && !madeMarker) {
+        if (!keepsVisual && !madeMarker) {
           choices.push({ action: 'deleteWithVisual', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteWithVisual', 'Delete interactable + visual'), icon: 'fas fa-trash-can' });
         }
         choices.push({ action: 'cancel', label: this._t('FABRICATE.Canvas.Interactable.Config.DeleteCancel', 'Cancel'), icon: 'fas fa-xmark' });
@@ -500,8 +502,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         });
         if (choice === 'cancel') return;
 
-        // Never delete a Token marker (the option isn't offered; guard regardless).
-        if (choice === 'deleteWithVisual' && !isToken && !madeMarker) {
+        // Never delete a marker that isn't this interactable's (the option isn't offered; guard regardless).
+        if (choice === 'deleteWithVisual' && !keepsVisual && !madeMarker) {
           const resolved = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), {
             scene: region?.parent ?? null
           });
@@ -515,7 +517,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
             });
           }
         }
-        await executeInteractableRemoval(region, plan, { madeMarker });
+        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, { madeMarker });
+        if (madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         void this.close();
       }
     };

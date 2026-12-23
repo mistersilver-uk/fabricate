@@ -263,7 +263,8 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         });
         if (confirmed !== true) return false;
         // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
-        await executeInteractableRemoval(region, plan, { madeMarker });
+        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, { madeMarker });
+        if (madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
         return true;
       },

@@ -387,6 +387,19 @@ export function readLinkedVisualRef(doc) {
   return { regionUuid, behaviorId };
 }
 
+/**
+ * PURE. Do the marker's own flags name THIS behaviour? A pasted region or a duplicated scene keeps
+ * its forward link to the original's marker, whose flags still name the original.
+ */
+export function markerNamesBehavior(doc, behavior) {
+  const ref = readLinkedVisualRef(doc);
+  return (
+    ref !== null &&
+    ref.regionUuid === behavior?.parent?.uuid &&
+    ref.behaviorId === (behavior?.id ?? behavior?._id)
+  );
+}
+
 /** Does this document carry a well-formed reverse flag? Never enough alone to authorize a write. */
 export function isInteractableVisual(doc) {
   return readLinkedVisualRef(doc) !== null;

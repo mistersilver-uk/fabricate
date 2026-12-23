@@ -9,7 +9,11 @@
 import { numberOrNull } from './coercion.js';
 import { EXTENSION_INTERACTABLE_TYPE } from './extensionInteractableIdentity.js';
 import { resolveMarkerHidden } from './interactableRegionActivation.js';
-import { readInteractableBehaviorSystem, isInteractableVisual } from './interactableRegionFlags.js';
+import {
+  isInteractableVisual,
+  markerNamesBehavior,
+  readInteractableBehaviorSystem,
+} from './interactableRegionFlags.js';
 
 /** Depleted at `current <= 0`; with no runtime entry, fall back to the task's own node count. */
 function isNodeDepleted(environment, task, taskId) {
@@ -128,6 +132,8 @@ async function syncOneBehavior(behavior, scene, deps) {
       );
       return;
     }
+    // A copied region still links the original's marker, which only the original may change.
+    if (behavior.parent?.uuid && !markerNamesBehavior(marker, behavior)) return;
 
     const update = {};
     const desiredHidden = resolveMarkerHidden(system);

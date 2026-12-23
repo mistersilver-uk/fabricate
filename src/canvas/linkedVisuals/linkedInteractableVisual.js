@@ -311,6 +311,7 @@ export function buildClearLinkedVisualFlags() {
         isInteractableVisual: null,
         linkedRegionUuid: null,
         linkedBehaviorId: null,
+        madeMarker: null,
       },
     },
   };

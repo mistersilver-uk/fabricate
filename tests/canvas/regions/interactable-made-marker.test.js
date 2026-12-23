@@ -19,6 +19,7 @@ import {
   executeInteractableRemoval,
   findMadeMarker,
   isRemovableMadeMarker,
+  markerBelongsElsewhere,
 } from '../../../src/canvas/regions/interactableDeletion.js';
 import { syncInteractableMarkers } from '../../../src/canvas/regions/interactableMarkerDepletion.js';
 import { mayApplyInteractableVisualUpdate } from '../../../src/canvas/regions/interactableRegionFlags.js';
@@ -232,6 +233,36 @@ describe('isRemovableMadeMarker', () => {
   });
 });
 
+// A copy keeps the original's forward link: a pasted region has new ids, and a duplicated scene
+// keeps them under a new scene uuid.
+describe('a copied interactable never takes the original’s marker', () => {
+  const original = behaviorWith(toolSystem());
+  afterEach(() => {
+    delete globalThis.fromUuidSync;
+  });
+
+  for (const [copied, id, regionUuid] of [
+    ['a pasted region', 'b2', 'Scene.s1.Region.r2'],
+    ['a duplicated scene', 'b1', 'Scene.s2.Region.r1'],
+    ['a second behaviour on the region', 'b2', REGION_UUID],
+  ]) {
+    it(copied, () => {
+      const copy = { ...original, id, parent: { uuid: regionUuid } };
+      const tile = markerDoc(TILE_UUID);
+      Object.assign(globalThis, { fromUuidSync: () => tile });
+      assert.equal(isRemovableMadeMarker(tile, 'Tile', copy), false);
+      assert.equal(findMadeMarker(copy), null);
+      assert.equal(markerBelongsElsewhere(copy), true);
+      assert.equal(markerBelongsElsewhere(original), false);
+    });
+  }
+
+  it('a marker with no Fabricate flags belongs to nobody else', () => {
+    Object.assign(globalThis, { fromUuidSync: () => ({ uuid: TILE_UUID }) });
+    assert.equal(markerBelongsElsewhere(original), false);
+  });
+});
+
 describe('findMadeMarker reads the marker before anything is deleted', () => {
   afterEach(() => {
     delete globalThis.fromUuidSync;
@@ -376,6 +407,29 @@ describe('the marker sync reconciles a Drawing marker too', () => {
       },
     });
     assert.deepEqual(writes, [JSON.stringify({ hidden: true })]);
+  });
+
+  it('leaves the original’s marker alone when a copied region links it', async () => {
+    const drawing = { ...markerDoc(DRAWING_UUID), hidden: false };
+    const system = toolSystem({
+      state: { ...toolSystem().state, enabled: false },
+      linkedVisual: { uuid: DRAWING_UUID, documentName: 'Drawing', mode: 'marker' },
+    });
+    const writesFor = async (id, regionUuid) => {
+      let writes = 0;
+      const behavior = { ...behaviorWith(system), id, parent: { uuid: regionUuid } };
+      await syncInteractableMarkers({
+        scenes: [{ drawings: new Map([['d1', drawing]]), regions: [{ behaviors: [behavior] }] }],
+        isActiveGM: () => true,
+        applyTileImage: () => {
+          writes += 1;
+        },
+      });
+      return writes;
+    };
+    assert.equal(await writesFor('b1', REGION_UUID), 1);
+    assert.equal(await writesFor('b2', 'Scene.s1.Region.r2'), 0);
+    assert.equal(await writesFor('b1', 'Scene.s2.Region.r1'), 0);
   });
 
   it('writes nothing for an extension row', async () => {

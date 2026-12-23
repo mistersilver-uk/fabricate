@@ -438,7 +438,7 @@ test('relinkVisual does not re-clear when the selection matches the prior link',
 
 test('buildClearLinkedVisualFlags nulls the reverse flag block', () => {
   assert.deepEqual(buildClearLinkedVisualFlags(), {
-    flags: { fabricate: { isInteractableVisual: null, linkedRegionUuid: null, linkedBehaviorId: null } }
+    flags: { fabricate: { isInteractableVisual: null, linkedRegionUuid: null, linkedBehaviorId: null, madeMarker: null } }
   });
 });
 

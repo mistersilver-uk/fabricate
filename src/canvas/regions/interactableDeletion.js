@@ -11,6 +11,8 @@ import { resolveLinkedVisual } from '../linkedVisuals/linkedInteractableVisual.j
 
 import {
   INTERACTABLE_BEHAVIOR_SUBTYPE,
+  isInteractableVisual,
+  markerNamesBehavior,
   readInteractableBehaviorSystem,
   visualLinkRoundTrips,
 } from './interactableRegionFlags.js';
@@ -134,12 +136,23 @@ export async function executeInteractableDeletion(region, plan) {
 
 /**
  * PURE. May a Fabricate delete take this marker? Only a Tile or Drawing stamped `madeMarker` whose
- * link to `behavior` round-trips. A Token, or a marker the GM relinked, never qualifies.
+ * link to `behavior` round-trips and whose flags name it. A Token, a marker the GM relinked, or the
+ * original's marker reached from a copied region never qualifies.
  */
 export function isRemovableMadeMarker(doc, documentName, behavior) {
   if (documentName !== 'Tile' && documentName !== 'Drawing') return false;
   if (doc?.flags?.fabricate?.madeMarker !== true) return false;
-  return visualLinkRoundTrips(doc, behavior);
+  return visualLinkRoundTrips(doc, behavior) && markerNamesBehavior(doc, behavior);
+}
+
+/** EDGE. Is the linked marker another interactable's, as a copied region's is? No-throw. */
+export function markerBelongsElsewhere(behavior, { scene } = {}) {
+  try {
+    const doc = resolveLinkedVisual(readInteractableBehaviorSystem(behavior), { scene })?.doc;
+    return isInteractableVisual(doc) && !markerNamesBehavior(doc, behavior);
+  } catch {
+    return false;
+  }
 }
 
 /** EDGE. The made marker of `behavior`, read before anything is deleted, else null. No-throw. */
