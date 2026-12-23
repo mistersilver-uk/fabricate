@@ -90,7 +90,7 @@ The **Rules** panel beside the Settings tab decides how attempts turn out for ev
 | **Events** | Which triggered events count: **Highest ranked triggered event**, **All triggered events** or **Limit triggered events**. | **All triggered events** |
 | **Event limit** | How many events count when **Events** is **Limit triggered events**. It appears only then. | 1 |
 | **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails and awards nothing (**Gathering fails**). | **Gathering succeeds** |
-| **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details. | **Encounter chance** |
+| **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details, and an event that happens is always named in the result. | **Encounter chance** |
 | **Tool breakage outcome** | Whether an attempt whose required tool breaks fails (**Attempt fails on break**) or keeps its success (**Attempt succeeds despite break**). | **Attempt fails on break** |
 | **Modifier mode** | Whether every drop and event modifier adds percentage points (**Additive**) or scales the chance (**Multiplicative**). It cannot be overridden per modifier. | **Additive** |
 | **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |

@@ -1677,7 +1677,8 @@
           "Iterative": "Iterative",
           "straight": "Direct",
           "d100": "d100",
-          "routed": "Check"
+          "routed": "Check",
+          "progressive": "Progressive"
         },
         "Structure": {
           "MultiStep": "Multi-Step Recipe",
