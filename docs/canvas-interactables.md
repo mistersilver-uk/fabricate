@@ -217,6 +217,14 @@ The header shows **Station tool:** followed by the Tool's **Display label**, or 
   The same goes for a timed gathering run.
   Automatic completion as time passes never uses a station, so resolve those runs from the Journal while the station is active.
 
+## Copy a scene or a region
+
+When you duplicate a scene, its interactables follow the copy's own markers, so the original's markers stay as they are.
+When you paste a region, its interactables keep no marker, because a pasted region brings none with it.
+Use **Create marker** or **Relink selected** on the copy to give it one.
+A copied marker that no interactable in the new scene uses becomes an ordinary tile or drawing, so uninstall cleanup leaves it alone.
+A GM must be connected for any of this to happen.
+
 ## Before you uninstall Fabricate
 
 Interactables are stored as a Fabricate-only kind of region behaviour.
@@ -241,6 +249,7 @@ It asks you to confirm, then removes on every scene:
 - Fabricate's own tile and drawing markers
 - Fabricate's links on regions and on relinked tokens
 
+The confirm also lists how many entries of each other module's kind it removes.
 It keeps your regions, your tokens and every other region behaviour.
 An empty leftover region is harmless, and you can delete it by hand.
 
