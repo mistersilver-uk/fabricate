@@ -2499,7 +2499,8 @@ In `bar` each tier is one bar over a caption reading its `name` and `figure`: a 
 A reached tier's bar takes its `valence`: success, danger or neutral, and no accent fill is offered, so colour a faction ladder by each tier's sign, because an absent valence draws success.
 Each bar is a `progressbar` named "name figure" (the `figure` alone when it has no name), whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`.
 Because the value text carries the state, the current tier's percentage is not spoken: state it in `hint` or in your own text.
-A name that does not fit takes the ellipsis while the figure stays whole, and the caption's `title` reads both.
+A name that does not fit its column wraps onto more lines, breaking inside a word only where one is wider than the column, and the figure stays whole; no name is ever cut off.
+No column is narrower than 3.5rem, so a long ladder wraps onto a second row of tiers rather than squeeze its names, and the caption's `title` reads both.
 A Fabricate that predates `bar` draws it as `row` and one that predates `progress` refuses it with `"progress" is not a data attribute`; `describe('TierTrack').props.progress` shows which.
 
 ### Avatar

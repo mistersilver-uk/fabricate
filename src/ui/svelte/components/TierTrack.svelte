@@ -23,7 +23,9 @@
   - In `bar` a reached tier fills 100, the current one `progress` and an ahead one 0; each bar is a
     `progressbar` named "name figure" whose `aria-valuetext` is that tier's state text, and the
     caption (the current tier bold) is `aria-hidden`, because the bar's name already says it; the
-    name ellipsises and the figure stays whole, and a nameless tier is named by its figure.
+    name wraps in its column and is never cut off, the figure stays whole, columns are equal and
+    none is under 3.5rem so a long ladder wraps onto a second row, and a nameless tier is named by
+    its figure.
   - A reached tier's fill takes its `valence` (success, danger or neutral) and no accent is
     offered, so a caller colours a faction ladder by each tier's sign: an absent valence is success.
   - `valence` (`positive`, `negative`, `neutral`; absent reads positive, unknown neutral) tones a
@@ -220,10 +222,10 @@
     line-height: 1.5;
   }
 
+  /* Equal columns, none narrower than 3.5rem: a long ladder wraps onto a second row of tiers, so no name is ever cut off. */
   .is-bar > .fab-tier-track-list {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
     align-items: start;
     gap: var(--fab-space-chip);
   }
@@ -241,26 +243,23 @@
 
   .fab-tier-track-caption {
     display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--fab-space-1);
     min-width: 0;
     color: var(--fab-text-muted);
     font-size: 10px;
     line-height: 1.5;
-    white-space: nowrap;
   }
 
+  /* The name wraps in its column and breaks inside a word only when one is wider than the column. */
   .is-bar .fab-tier-track-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 
   .is-bar .fab-tier-track-figure {
     flex: none;
     color: inherit;
-  }
-
-  .is-bar .fab-tier-track-name + .fab-tier-track-figure {
-    margin-inline-start: var(--fab-space-1);
   }
 
   .is-bar .is-reached .fab-tier-track-caption {
