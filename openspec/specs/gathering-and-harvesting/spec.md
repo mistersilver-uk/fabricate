@@ -489,15 +489,16 @@ When implemented, modifiers must adjust gathering behavior only and must not rew
 
 ### Purpose
 
-Represent selected-system d100 reward and event behavior for all gathering environments in that crafting system.
+Represent the selected crafting system's gathering rules for reward and event selection, event outcome and visibility, biome modifiers, blind reveal, and progressive component complications.
+These rules apply to every gathering environment in that crafting system.
 
 ### Properties
 
 ```js
 GatheringRules = {
-  rewardSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops",
+  rewardSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops" | "rarestDrop" | "limitedRarestDrops",
   rewardLimit: number,
-  eventSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops",
+  eventSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops" | "rarestDrop" | "limitedRarestDrops",
   eventLimit: number,
   eventPolicy: "successWithEvent" | "failureWithEvent",
   toolBreakagePolicy: "failureOnBreak" | "successDespiteBreak",
@@ -507,6 +508,7 @@ GatheringRules = {
   revealScope: "actor" | "user" | "party" | "global",
   dropModifierMode: "additive" | "multiplicative",
   eventVisibility: "dangerLevelOnly" | "encounterChance" | "full",
+  progressiveComplications?: boolean,
 }
 ```
 
@@ -514,6 +516,16 @@ GatheringRules = {
 
 1. Rules are stored under `gatheringConfig.systems[systemId].rules`.
 2. Missing rules normalize to reward mode `highestRankedDrop`, reward limit `1`, event mode `allDrops`, event limit `1`, event policy `successWithEvent`, tool breakage policy `failureOnBreak`, biome aggregation `strongestOfEach`, blind candidate gate `attemptableOnly`, reveal policy `never`, reveal scope `actor`, drop modifier mode `additive`, and event visibility `encounterChance`.
+Missing `progressiveComplications` reads as `true`, which is the behaviour before the switch existed, and normalization stores the key only when it is `false`.
+Only a literal `false` switches complications off.
+A system with no authored rules keeps complications on.
+An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
+The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
+2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
+It is applied uniformly and cannot be overridden per modifier.
+It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
+On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
+See the d100 Resolution and Per-System Character Modifier Library sections for how additive and multiplicative contributions are resolved and aggregated.
 2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
 Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
 Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
@@ -522,11 +534,15 @@ Below `full`, a listed run also omits its per-event modifier contributions, whic
 A run's evidence is recorded at the tier of the viewer who started it, as a blind run's is, so it lists no candidate events to a GM when a player started it below `full`; this is the one exception to a GM always reading `full`.
 An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
 The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
-2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
-It is applied uniformly and cannot be overridden per modifier.
-It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
-On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
-See the d100 Resolution and Per-System Character Modifier Library sections for how additive and multiplicative contributions are resolved and aggregated.
+2c. `rarestDrop` and `limitedRarestDrops` select among the rows or events that dropped in this attempt by effective chance, the lowest first.
+Effective chance is the real chance this attempt: `finalDropRate` or `finalEventRate`, after condition, character and environment modifiers, plus the whole part (the floor) of the roll modifier recorded on the hit, clamped to `0..100`.
+The d100 face is a whole number, so a fractional modifier moves the real chance only by its floor.
+A row's roll modifier is the task's gathering modifier and the shared roll bonus, and an event's is its own event modifier and the shared roll bonus.
+A non-finite rate counts as the commonest.
+Ties go to the lower authored rank.
+`rarestDrop` keeps one hit, and `limitedRarestDrops` keeps the `rewardLimit` or `eventLimit` rarest hits, returned in authored rank order.
+`limitedDrops` and `limitedRarestDrops` share the one stored limit, and a limit at or above the number of hits keeps them all.
+The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never take a rarest value.
 3. Unknown selection modes normalize to their defaults.
 4. Unknown event policies normalize to `successWithEvent`.
 5. Unknown tool breakage policies normalize to `failureOnBreak`.
@@ -699,7 +715,8 @@ Biome modifiers are aggregated by the system biome aggregation (`strongestOfEach
 Gathering modifiers affect the d100 roll instead.
 8. `itemSelectionMode` is a legacy compatibility field.
 New Manager authoring and d100 runtime behavior use system Gathering Rules once they are authored.
-9. Row order is authoritative for `highestRankedDrop` and `limitedDrops`.
+9. Row order decides which rows `highestRankedDrop` and `limitedDrops` keep.
+In `rarestDrop` and `limitedRarestDrops` it only breaks ties between equal effective chances.
 10. Drop rows may reference per-system character modifiers.
 Character modifiers adjust the threshold side of d100 resolution and do not replace task visibility, pass/fail gates, stamina gates, node gates, or tool gates.
 11. A Gathering Task may declare stamina cost, node availability, risk overrides, encounter hooks, and condition or roll modifier providers where the selected gathering economy uses them.
@@ -1064,10 +1081,15 @@ Events are environment hazards rather than part of the gathering check, and one 
 5. Reward `highestRankedDrop` awards the first dropped item row in authored row order.
 6. Reward `allDrops` awards every dropped item row.
 7. Reward `limitedDrops` awards the first `rewardLimit` dropped item rows in authored row order.
+7a. `rarestDrop` for rewards awards the dropped item row with the lowest effective chance, the lower authored row order winning a tie.
+7b. `limitedRarestDrops` for rewards awards the `rewardLimit` dropped item rows with the lowest effective chance, in authored row order.
 8. System Gathering Rules select events after events roll once rules are authored.
 9. Event `highestRankedDrop` keeps the first dropped event in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
 10. Event `allDrops` keeps every dropped event.
 11. Event `limitedDrops` keeps the first `eventLimit` dropped events in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
+11a. `rarestDrop` for events keeps the dropped event with the lowest effective chance, the lower composed event order winning a tie.
+11b. `limitedRarestDrops` for events keeps the `eventLimit` dropped events with the lowest effective chance, in composed event order.
+Condition-blocked events are skipped before event rolling and selection in every mode.
 12. Event policy `successWithEvent` reports a successful gathering outcome with event evidence when events drop.
 13. Event policy `failureWithEvent` reports a failed gathering outcome with event evidence when events drop and must not award selected reward rows.
 14. Legacy `task.itemSelectionMode`, `environment.eventSelectionMode`, and `environment.eventPolicy` fields may be read only when a system has no authored `rules` object; authored system rules override them.
@@ -1983,7 +2005,7 @@ The shared d100 drop roll is never graded by a check evaluation.
 
 ### Component Complications
 
-A progressive gathering attempt fires the component complications its committed award earned, on the contract `resolution-modes/spec.md` § Component Complications defines for all three activities.
+A progressive gathering attempt fires the component complications its committed award earned, on the contract `resolution-modes/spec.md` § Component Complications defines, unless the system's `rules.progressiveComplications` is `false`.
 
 1. The firing point is inside the terminal side-effect commit, WITHIN the guard that decides whether the outcome awards results at all, and immediately AFTER the award.
    An outcome that guard refuses awarded nothing, so its stages never happened and it fires nothing.
@@ -1994,10 +2016,11 @@ A progressive gathering attempt fires the component complications its committed 
    That is the same rule the crafting misconfiguration gate states, and for the same reason: a GM authoring gap is not a narrative outcome.
 4. **The macro contract is CROSS-ACTIVITY and is defined in `recipes-and-steps/spec.md` § Complication Macros**, which this domain references rather than restates.
    Everything there applies unchanged to a gathering-fired complication: GM-authoritative execution, the addressing-only relay payload, the attested-sender and actor re-authorization rules, the drop when no GM is connected, and the tolerate-running-twice rule.
-5. Progressive gathering remains a legacy runtime path with no new authoring option.
-   Task normalization and composition preserve an existing progressive mode; straight and routed never substitute for its accumulated-budget resolution.
-   Its tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
-   No player-facing progressive gathering surface is built, because none is reachable.
+5. `rules.progressiveComplications` is the gathering-only switch for this contract, and crafting and salvage have no such switch.
+   When it is `false` the attempt fires nothing and runs no complication macro, whatever the award earned.
+   The value is read from the rules the attempt resolves against, which for a run with a start snapshot is the snapshot's, so editing it mid-run does not change that run.
+   Task normalization and composition preserve the progressive mode; straight and routed never substitute for its accumulated-budget resolution.
+   Progressive gathering's tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
 
 ## Execution Lifecycle
 

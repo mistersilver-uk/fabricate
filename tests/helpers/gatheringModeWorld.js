@@ -76,8 +76,8 @@ function plain(value) {
   );
 }
 
-/** The fields a case opts into: the refusal codes, the events its record kept, and the reveal
- * keys it wrote. */
+/** The fields a case opts into: the refusal codes, the events its record kept, the complications
+ * its journal recorded, and the reveal keys it wrote. */
 function observed(worldCase, { record, actor, response }) {
   const fields = {};
   const wants = new Set(worldCase.observe);
@@ -86,6 +86,15 @@ function observed(worldCase, { record, actor, response }) {
   }
   if (wants.has('events')) {
     fields.events = (record?.checkResult?.events ?? []).map((event) => event.id);
+  }
+  if (wants.has('complications')) {
+    // The versioned journal's receipt: the ids that fired, `{ count }` when blind, or null when
+    // the run kept no journal.
+    const effect = record?.executionJournal?.effects?.find(
+      (entry) => entry.effectId === 'complications'
+    );
+    const receipt = effect?.receipt ?? null;
+    fields.complications = Array.isArray(receipt) ? receipt.map((c) => c.complicationId) : receipt;
   }
   if (wants.has('reveals')) {
     fields.reveals = Object.keys(actor.getFlag('fabricate', 'gatheringState')?.reveals ?? {});
@@ -106,6 +115,10 @@ export async function runWorldAttempt(worldCase, attempt, index) {
     rolls: attempt.rolls ?? [1],
     rollTotal: attempt.rollTotal ?? 18,
     toolBreakage: worldCase.toolBreakage ?? null,
+    beforeStart: attempt.beforeStart ?? null,
+    beforeMature: attempt.beforeMature ?? null,
+    versioned: attempt.versioned ?? false,
+    resolvedCheckResult: attempt.resolvedCheckResult ?? null,
     worldTime: START_WORLD_TIME,
     matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
     richStateOptions: {

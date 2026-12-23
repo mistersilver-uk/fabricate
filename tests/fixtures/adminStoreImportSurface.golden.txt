@@ -23,6 +23,7 @@ import {
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
+import { normalizeGatheringRules as _normalizeGatheringRules } from '../../../systems/gatheringRules.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';

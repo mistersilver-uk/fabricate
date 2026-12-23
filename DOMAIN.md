@@ -113,7 +113,8 @@ A configured place where gathering occurs for one crafting system.
 
 #### Gathering Rules
 
-Selected crafting-system d100 policy for reward selection, reward limits, event selection, event limits, and event outcome.
+A crafting system's rules for reward and event selection, event outcome and visibility, and progressive complications.
+Rarest selection keeps the hits with the lowest real chance this attempt, ties going to the lower authored rank.
 
 [Notes](docs/domain/records.md#gathering-rules)
 

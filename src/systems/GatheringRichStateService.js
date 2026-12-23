@@ -12,7 +12,7 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
-import { GATHERING_EVENT_VISIBILITIES, visibleEvents } from './gatheringEventVisibility.js';
+import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depleteNodeOnce } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
@@ -31,6 +31,13 @@ import {
   readState,
   writeState,
 } from './gatheringRichStateInternals.js';
+import {
+  DROP_MODIFIER_MODES,
+  EVENT_POLICIES,
+  normalizeGatheringRules,
+  normalizeRuleLimit,
+  selectDrops,
+} from './gatheringRules.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import {
   LEGACY_DROP_SELECTION_MODES,
@@ -83,17 +90,7 @@ const DEFAULT_BIOME_METADATA = Object.freeze({
   ruins: Object.freeze({ label: 'Ruins', icon: 'fas fa-archway', colorToken: 'rose' }),
   wasteland: Object.freeze({ label: 'Wasteland', icon: 'fas fa-skull', colorToken: 'mauve' }),
 });
-const DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops', 'limitedDrops']);
-const EVENT_POLICIES = new Set(['successWithEvent', 'failureWithEvent']);
-const TOOL_BREAKAGE_POLICIES = new Set(['failureOnBreak', 'successDespiteBreak']);
-const BIOME_MODIFIER_AGGREGATIONS = new Set(['cumulative', 'strongestOfEach', 'dominant']);
-const BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
-const REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
-const REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
 const CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
-// The single system-wide `dropModifierMode`, never overridden per modifier; it covers character
-// and condition (weather, time-of-day, biome) modifiers.
-const DROP_MODIFIER_MODES = new Set(['additive', 'multiplicative']);
 
 /** The drop-modifier mode from the system setting alone, `'additive'` for any unknown value. */
 function resolveDropModifierMode(systemMode) {
@@ -112,20 +109,6 @@ const STAMINA_REGEN_POLICIES = new Set(['none', 'overTime']);
 const LEGACY_STAMINA_REGEN_POLICY_MAP = Object.freeze({ elapsedTime: 'overTime' });
 const STAMINA_REGEN_UNITS = new Set(['minutes', 'hours', 'days', 'weeks']);
 const SECONDS_PER_UNIT = Object.freeze({ minutes: 60, hours: 3600, days: 86_400, weeks: 604_800 });
-const DEFAULT_GATHERING_RULES = Object.freeze({
-  rewardSelectionMode: 'highestRankedDrop',
-  rewardLimit: 1,
-  eventSelectionMode: 'allDrops',
-  eventLimit: 1,
-  eventPolicy: 'successWithEvent',
-  toolBreakagePolicy: 'failureOnBreak',
-  biomeModifierAggregation: 'strongestOfEach',
-  blindCandidateGate: 'attemptableOnly',
-  revealPolicy: 'never',
-  revealScope: 'actor',
-  eventVisibility: 'encounterChance',
-  dropModifierMode: 'additive',
-});
 
 const BLOCKED_REASON_KEYS = Object.freeze({
   NODE_DEPLETED: 'FABRICATE.Gathering.Blocked.NodeDepleted',
@@ -2224,47 +2207,6 @@ function aggregateBiomeModifierValues(values = [], aggregation = 'strongestOfEac
   return maxPositive + minNegative;
 }
 
-function normalizeGatheringRules(rules = {}) {
-  return {
-    rewardSelectionMode: DROP_SELECTION_MODES.has(rules?.rewardSelectionMode)
-      ? rules.rewardSelectionMode
-      : DEFAULT_GATHERING_RULES.rewardSelectionMode,
-    rewardLimit: positiveInteger(rules?.rewardLimit, DEFAULT_GATHERING_RULES.rewardLimit),
-    eventSelectionMode: DROP_SELECTION_MODES.has(rules?.eventSelectionMode)
-      ? rules.eventSelectionMode
-      : DEFAULT_GATHERING_RULES.eventSelectionMode,
-    eventLimit: positiveInteger(rules?.eventLimit, DEFAULT_GATHERING_RULES.eventLimit),
-    eventPolicy: EVENT_POLICIES.has(rules?.eventPolicy)
-      ? rules.eventPolicy
-      : DEFAULT_GATHERING_RULES.eventPolicy,
-    toolBreakagePolicy: TOOL_BREAKAGE_POLICIES.has(rules?.toolBreakagePolicy)
-      ? rules.toolBreakagePolicy
-      : DEFAULT_GATHERING_RULES.toolBreakagePolicy,
-    biomeModifierAggregation: BIOME_MODIFIER_AGGREGATIONS.has(rules?.biomeModifierAggregation)
-      ? rules.biomeModifierAggregation
-      : DEFAULT_GATHERING_RULES.biomeModifierAggregation,
-    blindCandidateGate: BLIND_CANDIDATE_GATES.has(rules?.blindCandidateGate)
-      ? rules.blindCandidateGate
-      : DEFAULT_GATHERING_RULES.blindCandidateGate,
-    revealPolicy: REVEAL_POLICIES.has(rules?.revealPolicy)
-      ? rules.revealPolicy
-      : DEFAULT_GATHERING_RULES.revealPolicy,
-    revealScope: REVEAL_SCOPES.has(rules?.revealScope)
-      ? rules.revealScope
-      : DEFAULT_GATHERING_RULES.revealScope,
-    eventVisibility: GATHERING_EVENT_VISIBILITIES.has(rules?.eventVisibility)
-      ? rules.eventVisibility
-      : DEFAULT_GATHERING_RULES.eventVisibility,
-    // Read `dropModifierMode`, then the unreleased legacy `characterModifierMode` (a read-time
-    // shim), then the default; the legacy key is never emitted.
-    dropModifierMode: DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
-      ? rules.dropModifierMode
-      : DROP_MODIFIER_MODES.has(rules?.characterModifierMode)
-        ? rules.characterModifierMode
-        : DEFAULT_GATHERING_RULES.dropModifierMode,
-  };
-}
-
 function resolveRulesForAttempt(task = {}, environment = {}) {
   const normalized = normalizeGatheringRules(environment?.rules);
   if (environment?.useLegacyTaskItemSelectionMode !== true && environment?.rules) {
@@ -2278,20 +2220,11 @@ function resolveRulesForAttempt(task = {}, environment = {}) {
     eventSelectionMode: LEGACY_DROP_SELECTION_MODES.has(environment?.eventSelectionMode)
       ? environment.eventSelectionMode
       : normalized.eventSelectionMode,
-    eventLimit: positiveInteger(environment?.eventLimit, normalized.eventLimit),
+    eventLimit: normalizeRuleLimit(environment?.eventLimit, normalized.eventLimit),
     eventPolicy: EVENT_POLICIES.has(environment?.eventPolicy)
       ? environment.eventPolicy
       : normalized.eventPolicy,
   };
-}
-
-function selectDrops(drops, mode, limit = 1) {
-  if (mode === 'allDrops') return drops.map((drop) => cloneJson(drop));
-  const ranked = [...drops].sort((left, right) => Number(left.rank) - Number(right.rank));
-  if (mode === 'limitedDrops')
-    return ranked.slice(0, positiveInteger(limit, 1)).map((drop) => cloneJson(drop));
-  const highest = ranked[0];
-  return highest ? [cloneJson(highest)] : [];
 }
 
 function seedVocabulary(raw, defaults, normalizeId = normalizeTag) {
@@ -2432,9 +2365,4 @@ function sortRecordsByOrder(records, order) {
       return ai === bi ? a.index - b.index : ai - bi;
     })
     .map((entry) => entry.record);
-}
-
-function positiveInteger(value, fallback = 1) {
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 1 ? Math.floor(number) : Number(fallback || 1);
 }
