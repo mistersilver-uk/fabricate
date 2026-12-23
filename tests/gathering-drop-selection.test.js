@@ -1,6 +1,6 @@
 /**
  * Which of the rows or events that dropped each selection mode keeps. The rarest modes order hits
- * by effective chance, the final rate plus the roll modifier clamped to 0..100, and break a tie on
+ * by effective chance, the final rate plus the floored roll modifier clamped to 0..100, and break a tie on
  * the lower rank.
  */
 import assert from 'node:assert/strict';
@@ -11,8 +11,11 @@ import { isRankedSelection, keepsEveryHit, selectDrops } from '../src/systems/ga
 const hit = (id, rank, finalDropRate, modifier = 0) => ({ id, rank, finalDropRate, modifier });
 const ids = (drops) => drops.map((drop) => drop.id);
 
-// Ranks 0..3 with chances 40, 10, 25, 10: the rarest are b and d, tied, then c.
-const HITS = [hit('a', 0, 40), hit('b', 1, 10), hit('c', 2, 25), hit('d', 3, 10)];
+// Ranks 0..3 with chances 40, 10, 25, 10: the rarest are b and d, tied, then c. Frozen, so a
+// selection that sorts its input in place throws in every test that reads it.
+const HITS = Object.freeze(
+  [hit('a', 0, 40), hit('b', 1, 10), hit('c', 2, 25), hit('d', 3, 10)].map(Object.freeze)
+);
 
 test('each mode keeps its own hits from one set of drops', () => {
   assert.deepEqual(ids(selectDrops(HITS, 'highestRankedDrop')), ['a']);
@@ -57,6 +60,19 @@ test('the roll modifier is part of the chance, and the clamp makes ties', () => 
   assert.deepEqual(ids(selectDrops(bonus, 'rarestDrop')), ['never']);
 });
 
+test('a fractional modifier moves the chance by its floor, as the whole d100 face does', () => {
+  // [rows, expected rarest]: each pair ties only under the floor, so the lower rank wins.
+  const cases = [
+    [[hit('half', 0, 30, 0.5), hit('whole', 1, 30)], 'half'],
+    [[hit('minus', 0, 30, -0.5), hit('whole', 1, 29)], 'minus'],
+    [[hit('plus', 0, 30, 1.75), hit('whole', 1, 31)], 'plus'],
+    [[hit('minus', 0, 31, -1.25), hit('whole', 1, 29)], 'minus'],
+  ];
+  for (const [drops, expected] of cases) {
+    assert.deepEqual(ids(selectDrops(drops, 'rarestDrop')), [expected], ids(drops).join(','));
+  }
+});
+
 test('a limit at or above the hits keeps them all, and an invalid limit keeps one', () => {
   assert.deepEqual(ids(selectDrops(HITS, 'limitedRarestDrops', 4)), ['a', 'b', 'c', 'd']);
   assert.deepEqual(ids(selectDrops(HITS, 'limitedRarestDrops', 9)), ['a', 'b', 'c', 'd']);
@@ -69,7 +85,8 @@ test('a limit at or above the hits keeps them all, and an invalid limit keeps on
 });
 
 test('selection returns clones and never reorders its input', () => {
-  const input = HITS.map((drop) => ({ ...drop }));
+  // Neither rank nor chance order, so any in-place sort shows.
+  const input = [hit('c', 2, 25), hit('a', 0, 40), hit('d', 3, 10), hit('b', 1, 10)];
   const before = structuredClone(input);
   for (const mode of ['rarestDrop', 'limitedRarestDrops', 'highestRankedDrop', 'allDrops']) {
     const kept = selectDrops(input, mode, 2);

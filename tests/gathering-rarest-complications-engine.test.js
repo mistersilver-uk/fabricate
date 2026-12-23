@@ -6,10 +6,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { GatheringBlindRunStore } from '../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { GatheringEnvironmentStore } from '../src/systems/GatheringEnvironmentStore.js';
 
 import { COMPONENTS } from './fixtures/gatheringModeWorldCases.js';
 import { runWorldAttempt } from './helpers/gatheringModeWorld.js';
+import { resolvedCheck } from './helpers/real-gathering-attempt.js';
 
 const NODES = { enabled: true, max: 3, depletionTiming: 'onAttempt' };
 const row = (id, componentId, dropRate) => ({ id, componentId, quantity: 1, dropRate });
@@ -93,6 +96,16 @@ test('a legacy system with no stored rules never selects by rarity', async () =>
   assert.deepEqual(awards(result), ['Scrap']);
 });
 
+test('the legacy environment event selection refuses both rarest modes, on either key', () => {
+  const store = new GatheringEnvironmentStore({ randomID: () => 'env' });
+  for (const mode of ['rarestDrop', 'limitedRarestDrops', 'highestRankedDrop']) {
+    for (const key of ['eventSelectionMode', 'hazardSelectionMode']) {
+      const kept = store._normalizeEnvironment({ id: 'env', [key]: mode }).eventSelectionMode;
+      assert.equal(kept, mode === 'highestRankedDrop' ? mode : 'allDrops', `${key}=${mode}`);
+    }
+  }
+});
+
 // A 20% event an own modifier of +40 lifts to 60%, and a plain 40% event; rolls of 50 and 70 hit
 // both. By real chance the 40% event is the rarer.
 const EVENTS = [
@@ -164,14 +177,26 @@ const COMPLICATED = {
   ),
 };
 
+/** The real blind run store over an in-memory setting, so a blind timed run can mature. */
+function blindRunStore() {
+  let stored = {};
+  const setSetting = async (_key, value) => {
+    stored = value;
+  };
+  return new GatheringBlindRunStore({ getSetting: () => stored, setSetting, settingKey: 'blind' });
+}
+
 /** Each `_fireComplications` answer an attempt gave: the fired count, or null for none run. */
-async function complications({ rules, resolution = stages, ...run }) {
+async function complications({ rules, resolution = stages, blind = false, ...run }) {
   const fired = [];
   const result = await attempt({
     rules,
     tasks: [resolution('work')],
     system: COMPLICATED,
     rollTotal: 18,
+    observe: ['complications'],
+    ...(blind && { environment: { selectionMode: 'blind' }, taskId: null }),
+    ...(run.versioned && { resolvedCheckResult: resolvedCheck(true, 'success') }),
     beforeStart: ({ engine }) => {
       const fire = engine._fireComplications.bind(engine);
       engine._fireComplications = async (args) => {
@@ -179,6 +204,7 @@ async function complications({ rules, resolution = stages, ...run }) {
         fired.push(answer ? answer.fired.length : null);
         return answer;
       };
+      if (blind) engine.blindRunStore = blindRunStore();
     },
     ...run,
   });
@@ -197,34 +223,36 @@ test('an immediate progressive attempt fires complications unless the switch is 
   assert.deepEqual(off.fired, [null]);
 });
 
-test('a timed progressive run reads the switch from its start snapshot, both ways', async () => {
-  const flip = (rules, value) => () => {
-    rules.progressiveComplications = value;
-  };
-  const startedOn = {};
-  const on = await complications({
-    rules: startedOn,
-    timed: true,
-    beforeMature: flip(startedOn, false),
-  });
-  assert.deepEqual(on.fired, [1]);
-  const startedOff = { progressiveComplications: false };
-  const off = await complications({
-    rules: startedOff,
-    timed: true,
-    beforeMature: flip(startedOff, true),
-  });
-  assert.deepEqual(off.fired, [null]);
-});
+// [versioned, blind, timed, the switch at the start, the value it is edited to before maturity].
+const SWITCH_CASES = [false, true].flatMap((versioned) =>
+  [false, true].flatMap((blind) => [
+    [versioned, blind, false, undefined],
+    [versioned, blind, false, false],
+    [versioned, blind, true, undefined, false],
+    [versioned, blind, true, false, true],
+  ])
+);
 
-test('a blind progressive attempt honours the switch both ways', async () => {
-  const blind = { environment: { selectionMode: 'blind' }, taskId: null };
-  const on = await complications({ rules: {}, ...blind });
-  assert.deepEqual(awards(on.result), ['Scrap', 'Ore']);
-  assert.deepEqual(on.fired, [1]);
-  const off = await complications({ rules: { progressiveComplications: false }, ...blind });
-  assert.deepEqual(awards(off.result), ['Scrap', 'Ore']);
-  assert.deepEqual(off.fired, [null]);
+test('every progressive path reads the switch from the run start, the award unchanged', async () => {
+  for (const [versioned, blind, timed, start, editedTo] of SWITCH_CASES) {
+    const label = JSON.stringify({ versioned, blind, timed, start, editedTo });
+    const rules = start === undefined ? {} : { progressiveComplications: start };
+    const beforeMature = () => {
+      rules.progressiveComplications = editedTo;
+    };
+    const { result, fired } = await complications({ rules, versioned, blind, timed, beforeMature });
+    const fires = start !== false;
+    assert.equal(result.status, 'succeeded', label);
+    assert.deepEqual(awards(result), ['Scrap', 'Ore'], label);
+    if (!versioned) {
+      assert.deepEqual(fired, [fires ? 1 : null], label);
+      continue;
+    }
+    // Switched off, the journal records the no-op receipt and the seam never runs.
+    assert.deepEqual(fired, fires ? [1] : [], label);
+    const receipt = fires ? ['cx'] : [];
+    assert.deepEqual(result.complications, blind ? { count: receipt.length } : receipt, label);
+  }
 });
 
 test('other modes never fire complications, with the switch on', async () => {
@@ -261,12 +289,16 @@ test('the versioned complications effect is the no-op receipt when the switch is
   }
 });
 
-test('a progressive outcome with no awarded results fires nothing', async () => {
+test('a progressive outcome with no award report fires nothing, though its stage could', async () => {
   const engine = new GatheringEngine({});
-  const fired = await engine._fireComplications({
-    task: { resolutionMode: 'progressive', resultGroups: [] },
-    environment: { rules: {} },
-    outcome: { checkResult: { resolutionMeta: {} } },
-  });
-  assert.equal(fired, null);
+  const fire = (resolutionMeta) =>
+    engine._fireComplications({
+      system: COMPLICATED,
+      task: stages('work'),
+      environment: { rules: {} },
+      outcome: { checkResult: { resolutionMeta } },
+    });
+  assert.equal(await fire({}), null);
+  const control = await fire({ awardedResultIds: ['work-s1'], remaining: 0 });
+  assert.equal(control?.fired.length, 1, 'negative control: the stage fires once awarded');
 });

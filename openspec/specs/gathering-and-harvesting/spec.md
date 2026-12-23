@@ -519,8 +519,13 @@ GatheringRules = {
 Missing `progressiveComplications` reads as `true`, which is the behaviour before the switch existed, and normalization stores the key only when it is `false`.
 Only a literal `false` switches complications off.
 A system with no authored rules keeps complications on.
-An older Fabricate reads `rarestDrop` and `limitedRarestDrops` as its default selection mode and drops `progressiveComplications` on its next save, which re-enables complications.
+An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
 The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
+2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
+It is applied uniformly and cannot be overridden per modifier.
+It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
+On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
+See the d100 Resolution and Per-System Character Modifier Library sections for how additive and multiplicative contributions are resolved and aggregated.
 2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
 Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
 Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
@@ -530,18 +535,14 @@ A run's evidence is recorded at the tier of the viewer who started it, as a blin
 An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
 The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
 2c. `rarestDrop` and `limitedRarestDrops` select among the rows or events that dropped in this attempt by effective chance, the lowest first.
-Effective chance is the real chance this attempt: `finalDropRate` or `finalEventRate`, after condition, character and environment modifiers, plus the roll modifier recorded on the hit, clamped to `0..100`.
+Effective chance is the real chance this attempt: `finalDropRate` or `finalEventRate`, after condition, character and environment modifiers, plus the whole part (the floor) of the roll modifier recorded on the hit, clamped to `0..100`.
+The d100 face is a whole number, so a fractional modifier moves the real chance only by its floor.
 A row's roll modifier is the task's gathering modifier and the shared roll bonus, and an event's is its own event modifier and the shared roll bonus.
 A non-finite rate counts as the commonest.
 Ties go to the lower authored rank.
 `rarestDrop` keeps one hit, and `limitedRarestDrops` keeps the `rewardLimit` or `eventLimit` rarest hits, returned in authored rank order.
 `limitedDrops` and `limitedRarestDrops` share the one stored limit, and a limit at or above the number of hits keeps them all.
 The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never take a rarest value.
-2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
-It is applied uniformly and cannot be overridden per modifier.
-It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
-On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
-See the d100 Resolution and Per-System Character Modifier Library sections for how additive and multiplicative contributions are resolved and aggregated.
 3. Unknown selection modes normalize to their defaults.
 4. Unknown event policies normalize to `successWithEvent`.
 5. Unknown tool breakage policies normalize to `failureOnBreak`.
@@ -2019,7 +2020,7 @@ A progressive gathering attempt fires the component complications its committed 
    When it is `false` the attempt fires nothing and runs no complication macro, whatever the award earned.
    The value is read from the rules the attempt resolves against, which for a run with a start snapshot is the snapshot's, so editing it mid-run does not change that run.
    Task normalization and composition preserve the progressive mode; straight and routed never substitute for its accumulated-budget resolution.
-   Its tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
+   Progressive gathering's tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
 
 ## Execution Lifecycle
 

@@ -123,12 +123,13 @@ export function isRankedSelection(mode) {
   return mode === 'highestRankedDrop' || mode === 'limitedDrops';
 }
 
-/** A hit's real chance this attempt, its final rate plus its roll modifier, clamped to 0..100; a
- * non-finite or non-numeric rate counts as the commonest. */
+/** A hit's real chance this attempt: its final rate plus its roll modifier, clamped to 0..100.
+ * The d100 face is whole, so a fractional modifier moves the chance by its floor. A non-finite or
+ * non-numeric rate counts as the commonest. */
 function effectiveChance(drop) {
   const rate = drop?.finalDropRate;
   if (typeof rate !== 'number' || !Number.isFinite(rate)) return Infinity;
-  const modifier = Number.isFinite(drop?.modifier) ? drop.modifier : 0;
+  const modifier = Number.isFinite(drop?.modifier) ? Math.floor(drop.modifier) : 0;
   return Math.min(100, Math.max(0, rate + modifier));
 }
 

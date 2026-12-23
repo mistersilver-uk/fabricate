@@ -170,7 +170,7 @@ A `show('gathering', { taskId })` with no `environmentId` selects that task once
 
 A selected visible d100 task's inspector previews its drop rows under "What you might find".
 
-- The rows are one `YieldScale` in authored row order under every `rewardSelectionMode`: `allDrops` keeps every dropped row, `highestRankedDrop` and `limitedDrops` take the first by authored rank, and `rarestDrop` and `limitedRarestDrops` take the lowest effective chance, authored rank breaking a tie.
+- The rows are one `YieldScale` in authored row order under every `rewardSelectionMode`: `allDrops` keeps every dropped row, `highestRankedDrop` and `limitedDrops` take the first by authored rank, and `rarestDrop` and `limitedRarestDrops` take the lowest effective chance, authored rank breaking a tie, so a bonus that lifts several finds to certain makes them tie.
   Each row's modifier-adjusted chance is its figure and never re-sorts it.
 - Beneath its name each row states the effective roll its find needs, the engine's own `threshold` (`101 − finalDropRate` for that same modifier-adjusted chance), as "Effective roll N or higher" in the words the Journal's d100 preview uses; the task's gathering modifier and any situational bonus move the roll, never this figure, so no chance is stated as certain.
 - A drop row authored without a name takes its component's name.

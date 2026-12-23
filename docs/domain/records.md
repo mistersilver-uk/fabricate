@@ -145,7 +145,7 @@ Normalized by `normalizeGatheringRules` in `src/systems/gatheringRules.js`, the 
 Edited from Manager V2 Gathering Settings.
 Runtime d100 resolution uses `highestRankedDrop`, `allDrops`, `limitedDrops`, `rarestDrop` or `limitedRarestDrops` for rewards and events, plus `successWithEvent` or `failureWithEvent` for event outcome.
 `progressiveComplications: false` switches off the component complications of a progressive attempt, and an absent value reads as on.
-The rarest modes rank the hits of one attempt by `finalDropRate` plus the hit's recorded roll `modifier`, clamped to `0..100`, so an event's own modifier counts.
+The rarest modes rank the hits of one attempt by `finalDropRate` plus the floor of the hit's recorded roll `modifier`, clamped to `0..100`, so an event's own modifier counts.
 Rates are rounded integers, so ties are common, and the lower `rank` wins them; the kept hits are returned in rank order.
 "Highest-ranked" is a different idea: it means first in authored order, not lowest chance.
 
