@@ -1060,8 +1060,14 @@ A failed check-off puts the old mode back, so the same save can be repeated.
 A failed write is notified, and a refused or failed save keeps the confirmation open while the saved mode is unchanged.
 Only a GM may save, and every refused save tells the GM why.
 The cards and the save read one predicate, so a system the cards show for can be saved.
-16. The mode save and the economy writes of the `gatheringConfig` setting run in one queue on each client, each reading the setting inside its turn, so they never lose each other's change.
-The setting's other writers are not in that queue yet.
+16. Every writer of the `gatheringConfig` setting on a client runs in one queue: the mode save, the economy writes, the Gathering settings and library edits, the world conditions, the removal of a deleted system and a system import.
+Each writer reads the setting inside its turn and applies its change to that read, so no writer loses another's change.
+A turn holds no user wait: a delete asks before its turn, and its turn removes the record from the setting as it stands then, keeping any edit made while it asked.
+Deleting a vocabulary value prunes it from the environments before its turn, so a refused or failed prune leaves the library holding the value for a retry.
+A change that asks for another write only queues it, so nesting never deadlocks.
+A failed write reaches its caller as before, and the writes queued behind it still run.
+A write that never settles holds every later write on that client.
+The startup migration writes outside the queue, since it runs before any other writer exists on the client.
 The save reads the saved mode, and writes the check and the mode, in the same turn.
 Two GMs saving on two clients at once are not serialised; the last write wins.
 17. For a system that stores a mode, the task editor draws no per-task mode picker, and the Gathering settings subtitle names the resolution mode.
