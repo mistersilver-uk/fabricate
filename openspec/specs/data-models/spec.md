@@ -4945,9 +4945,9 @@ Requirements:
    It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
    A row with any of the three ids blank is UNCONFIGURED.
    The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
-   Fabricate places one only for a registered Interactable Kind (requirement 9), and an existing row stays inert.
-   It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
-   The marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   Fabricate places one only for a registered Interactable Kind (requirement 9), and it prompts only through its kind (requirement 10).
+   The activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
+   The library marker sync leaves its marker to its kind (requirement 11), and `planConfigureSource` never re-sources it as a tool or task.
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
    A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
@@ -4982,13 +4982,37 @@ Requirements:
    Past three source types, or with a kind label over 16 characters, the source type is a select rather than a segmented track.
    A kind that lists nothing reads `FABRICATE.Canvas.Manage.PromoteNoEntries`, and a scene with no region reads `FABRICATE.Canvas.Manage.PromoteNoRegions`.
    `decidePromoteExtension` builds the row and `attachPromotedBehavior` adds only the behaviour, so the region keeps its name and is never stamped `interactableRegion`.
-   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text or Relink selected.
+   The config panel shows the kind's `label`, or the module title, on its type chip and its linked fact, and no Test as player, Prompt text, Relink selected or Who can activate.
    A working row shows the hint `FABRICATE.Canvas.Interactable.Config.Kind.Hint` in place of the source picker.
    A kind that is not registered shows the `Kind.NotActiveTitle` notice with no hint, its fact value reads `Kind.NotAvailable`, and Status reads the Manage chip.
    An unreadable kind or a missing entry shows its Manage sentence as the notice, and its chip as the fact value and Status.
    That Status comes before Disabled, Locked and every other gate.
    A Tile or Drawing marker Fabricate makes for the row is hidden unless the kind lists the entry with `markerHidden: false`, and a Tile takes the entry's `markerTexture`.
    The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
+10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
+   The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
+   A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
+   The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
+   Tool and gathering prompts are unchanged.
+   Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
+   A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
+   Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
+   A second press of the same prompt opens nothing.
+   A `describePrompt` or `onInteract` that throws or answers a promise is reported once per provider and callback per page session, the promise's rejection is handled, and the next entry works.
+   The registry's internal `refreshInteractables({ providerId })` re-reads the showing prompt of that provider, closing it when its row no longer prompts and showing the kind's new label when it changed.
+   The manager re-reads it the same way when a kind registers or unregisters, on `canvasReady`, and when a behaviour changes, and leaves a prompt another prompt replaced alone.
+   It binds no delete hook, and a press on a row that has gone opens nothing and closes the prompt.
+   An entry its kind withholds from a player leaves no trace on that client: no prompt, flash, socket message, chat or console line.
+   **Who can activate** changes nothing here, as for a library row, and the config panel does not draw it for this row.
+11. **An Extension Interactable's marker follows its kind on the active GM's client.** `createExtensionMarkerSync` (`src/canvas/extensionMarkerSync.js`) reconciles the `hidden` of each row's Tile or Drawing marker when its kind calls `refreshInteractables({ providerId })`, and for every provider when a kind registers or unregisters and on `canvasReady`.
+   It walks every placed scene, not only the viewed one, and only the active GM writes, so a second GM connected writes nothing.
+   A listed entry's marker takes `rowMarkerHidden`, and the marker of an entry that is gone is hidden and never shown.
+   A kind that is not registered or whose entries cannot be read writes nothing.
+   It never writes a Token, a marker whose flags name another behaviour, or one whose `hidden` already matches.
+   Each scene and document type takes at most one `updateEmbeddedDocuments` per pass, planned as it is written so a marker deleted meanwhile is not in it.
+   A pass waits for the one before it to land, and passes queued meanwhile merge into one, so a hidden marker is never written visible in between.
 
 ### Region-level ownership & provenance-aware deletion
 

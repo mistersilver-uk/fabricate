@@ -24,3 +24,4 @@ interactables-manager-promote
 interactables-manager-region-open
 interactables-manager-delete-made-marker
 interactables-manager-empty
+interaction-prompt-kind-specimen

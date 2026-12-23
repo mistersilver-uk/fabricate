@@ -72,6 +72,8 @@ From there you can:
 
 The panel also shows **Who can activate** and **If the marker is missing**.
 Neither changes anything, so leave them as they are.
+The panel leaves out **Who can activate** for another module's entry, because that module decides.
+Its marker shows or hides as that module says, on every scene, and stays hidden once the entry is gone.
 
 **Test as player** needs a selected token that has an actor.
 It asks for the interaction as that actor, so a token standing outside the region is refused as it would be for a player.
@@ -184,6 +186,9 @@ Leaving the region closes the prompt.
 - A Tool station opens the **Crafting** tab with the station's Tool available.
 - A gathering point opens gathering with its environment and task already chosen.
   When you close that window while your token is still inside, the prompt comes back.
+- Another module's entry shows that module's own action on the button, such as **Read Guildhall board**, and opens that module's window.
+  The module decides who sees the prompt, so a player it hides the entry from gets none.
+  It opens without a GM, and the prompt comes back when you close the window with your token still inside.
 
 A GM checks each request, so a GM must be online.
 Without one you see "A GM must be online to gather here."

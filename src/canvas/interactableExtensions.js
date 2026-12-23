@@ -268,6 +268,22 @@ function createReportOnce(reportError) {
   };
 }
 
+// A thenable answer from a synchronous callback. Reading `then` may itself throw.
+function isThenable(value) {
+  return (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof value.then === 'function'
+  );
+}
+
+// A callback that answered a promise is reported as failed, and the promise's own rejection is
+// handled here, so it never surfaces as an unhandled rejection.
+function settleThenable(answer, report) {
+  report(new TypeError('answered a promise; this callback must be synchronous'));
+  Promise.resolve(answer).catch(() => {});
+}
+
 function defaultIsModuleActive(id) {
   return globalThis.game?.modules?.get?.(id)?.active === true;
 }
@@ -276,6 +292,76 @@ function defaultIsModuleActive(id) {
 function defaultModuleTitle(id) {
   const title = globalThis.game?.modules?.get?.(id)?.title;
   return typeof title === 'string' && title.trim() ? title.trim() : String(id ?? '');
+}
+
+/**
+ * The calls a prompt makes on a kind, and the refresh signal: `describePrompt`, `interact`,
+ * `refreshInteractables` and `subscribeRefresh`. Each is no-throw.
+ */
+function createPromptCalls({ getKind, reportOnce, reportError }) {
+  /**
+   * The prompt's action label for an entry, trimmed, or null: the kind is not registered, the
+   * callback throws, answers a promise or answers no label. Each failure is reported once.
+   */
+  function describePrompt(
+    { providerId, kind, entryId } = {},
+    { actorId = null, isGM = false } = {}
+  ) {
+    const record = getKind(providerId, kind);
+    if (!record) return null;
+    const report = (error) => reportOnce(record.providerId, 'describePrompt', error);
+    try {
+      const answer = record.describePrompt(Object.freeze({ kind, entryId, actorId, isGM }));
+      if (isThenable(answer)) {
+        settleThenable(answer, report);
+        return null;
+      }
+      const label = typeof answer?.label === 'string' ? answer.label.trim() : '';
+      return label || null;
+    } catch (error) {
+      report(error);
+      return null;
+    }
+  }
+
+  /** Open the entry on this client: `true` once the kind took it. No-throw. */
+  function interact(
+    { providerId, kind, entryId } = {},
+    { actorId = null, isGM = false, onClose } = {}
+  ) {
+    const record = getKind(providerId, kind);
+    if (!record) return false;
+    const report = (error) => reportOnce(record.providerId, 'onInteract', error);
+    try {
+      const answer = record.onInteract(Object.freeze({ kind, entryId, actorId, isGM, onClose }));
+      if (isThenable(answer)) settleThenable(answer, report);
+      return true;
+    } catch (error) {
+      report(error);
+      return false;
+    }
+  }
+
+  // On every client: each listener re-reads what it shows for this provider. No-throw.
+  const refreshListeners = new Set();
+  function refreshInteractables(scope = {}) {
+    const providerId = typeof scope?.providerId === 'string' ? scope.providerId : '';
+    if (!providerId) return;
+    // A Set skips a listener removed mid-walk, so one that unsubscribes is never called after.
+    for (const listener of refreshListeners) {
+      try {
+        listener(Object.freeze({ providerId }));
+      } catch (error) {
+        reportError('Fabricate | Interactable refresh listener failed:', error);
+      }
+    }
+  }
+  function subscribeRefresh(listener) {
+    refreshListeners.add(listener);
+    return () => refreshListeners.delete(listener);
+  }
+
+  return { describePrompt, interact, refreshInteractables, subscribeRefresh };
 }
 
 const KIND_REGISTRY_OPTIONS = Object.freeze({
@@ -302,7 +388,8 @@ export function createInteractableExtensions({
   isGM = () => globalThis.game?.user?.isGM === true,
   getScenes = () => globalThis.game?.scenes ?? [],
   resolveUuid = (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
-  reportError = console.error,
+  // Read at report time, so a console that is wrapped later still hears it.
+  reportError = (...args) => console.error(...args),
   moduleTitle = defaultModuleTitle,
 } = {}) {
   const reportOnce = createReportOnce(reportError);
@@ -378,6 +465,7 @@ export function createInteractableExtensions({
     moduleTitle,
     listKindSections,
     findEntry,
+    ...createPromptCalls({ getKind, reportOnce, reportError }),
     subscribeKinds: registry.subscribeSurfaceIds,
   });
 }

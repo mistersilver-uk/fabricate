@@ -32,6 +32,8 @@
     "createItem",
     "dropCanvasData",
     "controlToken",
+    "canvasReady",
+    "updateRegionBehavior",
     "fabricate.craftingSystemsChanged",
     "renderItemDirectory",
     "updateItem",
@@ -53,11 +55,11 @@
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 30
+      "registrationsBefore": 32
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 30
+      "registrationsBefore": 32
     }
   ],
   "socketListenerCount": 1,

@@ -802,9 +802,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-leaves': () => import('./fixtures/PublishedLeaves.svelte').then(afterLoaded),
   // Notices whose action reports each press through a callback, by the same seam.
   'published-controls': () => import('./fixtures/PublishedControls.svelte'),
-  // Steppers whose edits report each number through a callback, by the same seam.
+  // Steppers reporting each number, and search fields reporting each query, by the same seam.
   'published-values': () => import('./fixtures/PublishedValues.svelte'),
-  // Search fields whose bound value reports each query, by the same seam.
   'published-search': () => import('./fixtures/PublishedSearch.svelte'),
   // Search fields at each published size, each holding a trailing count, by the same seam.
   'published-search-forms': () => import('./fixtures/PublishedSearchForms.svelte'),
@@ -823,6 +822,7 @@ const LAB_SPECIMENS = Object.freeze({
   'published-stage-bars-forms': () => import('./fixtures/PublishedStageBarsForms.svelte'),
   // A centred fill bar's neutral band, beside a bar with none.
   'published-fill-bar-bands': () => import('./fixtures/PublishedFillBarBands.svelte'),
+  'interaction-prompt': () => import('./fixtures/InteractionPromptSpecimen.svelte'),
   // A field whose content slot holds a companion's caption, input and hint, by the same seam.
   'published-field': () => import('./fixtures/PublishedField.svelte'),
   // Fields at the published rungs, faces, number type and error state, by the same seam.

@@ -151,4 +151,5 @@ player-test-companion-surface
 interactables-browser-tools
 interactables-config-configured
 interactables-manager-list
+interaction-prompt-kind-specimen
 manager-recipe-edit-results-hidden-light
