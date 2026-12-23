@@ -6,6 +6,7 @@
 import { InteractableManager } from '../canvas/InteractableManager.js';
 import {
   decideWorldInteractableCleanup,
+  describeCleanupKinds,
   executeWorldInteractableCleanup,
   planHasWork,
 } from '../canvas/regions/interactableCleanup.js';
@@ -265,7 +266,9 @@ async function runInteractableWorldCleanup() {
         markers: summary.visualsDeleted,
         scenes: summary.scenesTouched,
       }
-    )}</p>`,
+    )}</p>${describeCleanupKinds(summary.kinds, (key, data) =>
+      t(key, `${data.count} ${data.label}`, data)
+    )}`,
     yes: { label: t('FABRICATE.Canvas.Cleanup.Confirm', 'Remove them') },
     no: { label: t('FABRICATE.Canvas.Cleanup.Cancel', 'Cancel') },
   });

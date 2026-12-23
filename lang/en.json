@@ -464,7 +464,8 @@
         "Prompt": "Remove {behaviors} Fabricate interactable(s) and {markers} marker(s) across {scenes} scene(s)? Your regions, tokens, and any other region behaviours are kept. Run this BEFORE disabling or uninstalling Fabricate.",
         "Confirm": "Remove them",
         "Cancel": "Cancel",
-        "Done": "Removed {behaviors} Fabricate interactable(s) and {markers} marker(s). You can now safely disable or uninstall Fabricate."
+        "Done": "Removed {behaviors} Fabricate interactable(s) and {markers} marker(s). You can now safely disable or uninstall Fabricate.",
+        "Kind": "{count} {label}"
       },
       "Browser": {
         "Title": "Interactable browser",

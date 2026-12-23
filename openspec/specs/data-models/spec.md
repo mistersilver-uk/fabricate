@@ -5055,6 +5055,7 @@ Requirements:
 
 1. **GM-invocable cleanup.** Fabricate MUST expose a GM-invocable, uninstall-safe cleanup — `game.fabricate.cleanupInteractables()` — that a GM runs BEFORE disabling/uninstalling.
    It is a plain API method (no rendered UI control), runnable from a macro/console, GM-gated, no-throw, and confirmed via `DialogV2` with a summary (behaviours + markers + scenes).
+   The summary's `kinds` counts the Extension Interactables it removes per kind, under the kind's label or, for a kind that is not registered, its module's title, and the prompt lists each as `FABRICATE.Canvas.Cleanup.Kind` ("{count} {label}") with the label escaped.
 2. **Removes only what Fabricate owns.** The cleanup removes EXACTLY: every `fabricate.interactable` behaviour (`isInteractableRegionBehavior`, via `region.deleteEmbeddedDocuments('RegionBehavior', …)`), Fabricate's own **Tile/Drawing** markers (`isInteractableVisual` reverse flag, via `scene.deleteEmbeddedDocuments`), and clears the region-ownership stamp (`flags.fabricate.interactableRegion`).
    The pure decision `decideWorldInteractableCleanup` (scenes → id-keyed removal set + summary) and the thin edge `executeWorldInteractableCleanup` live in `src/canvas/regions/interactableCleanup.js`.
 3. **Never deletes user data — with one documented asymmetry.** The cleanup NEVER deletes a parent Region (even a Fabricate-created one — an empty leftover region is a harmless artefact, unlike single-interactable deletion which may delete a created region wholesale), NEVER removes a foreign behaviour, and NEVER deletes a **Token** marker.
@@ -5062,7 +5063,29 @@ Requirements:
    The **asymmetry**: Tile/Drawing markers carrying the reverse flag ARE deleted — and because `relinkVisual` stamps the reverse flag onto ANY selected Tile/Drawing/Token, a Tile/Drawing the GM DREW THEMSELVES and then relinked as a marker is deleted too (only Tokens are exempted from deletion).
    This matches the explicit "delete tiles/drawings" scope; the GM must **unlink** such a hand-drawn marker (config panel "Remove") before cleanup/uninstall to keep it, and the docs state this caveat.
    Selection is fail-closed: a document without a well-formed reverse flag (`readLinkedVisualRef` → non-empty `linkedRegionUuid` + `linkedBehaviorId`) is never selected.
+   A Tile or Drawing with the reverse flag is removed whether or not it carries `madeMarker`, so a marker made before that stamp existed still goes.
    Legacy/unflagged provenance is handled conservatively (behaviour removed, region kept), and an empty world is a no-op.
+
+### Copied scenes and regions
+
+Foundry's sidebar Duplicate saves a Scene clone whose embedded documents keep their ids (`keepEmbeddedIds` defaults to `true`, checked in 13.351 and 14.365).
+A Region created with embedded behaviours, as a paste does, fires `createRegion` and no `preCreateRegionBehavior`, so its behaviours skip the creation guard's link neutralizer.
+Either way a copy arrives with `linkedVisual.uuid` and its marker's reverse flag naming the original.
+
+Requirements:
+
+1. **The active GM repairs a copy.** `registerCopyRepairHooks` (`src/canvas/regions/interactableCopyRepair.js`) binds `createScene` and `createRegion`, and only the active GM writes.
+   It binds no delete hook.
+2. **A link follows the marker the copy brought, or is cleared.** `planCopyRepair` takes each interactable behaviour with a link.
+   A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
+   Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
+   A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
+3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.
+4. **Behaviours first, in batches.** `applyCopyRepair` writes each region's behaviours in one update before any marker, then one update per marker type, and a refused write never stops the rest.
+5. **A copy never reaches the original's marker.** Until the repair lands, the existing guards hold: `markerNamesBehavior` keeps a delete, the marker sync and the kind's marker reconcile off a marker whose reverse flag names another behaviour.
+   So the kind's marker pass, the one `canvasReady` runs when the copy is first viewed included, writes nothing for a copy until both its link and its marker's reverse flag name it.
+   The repair writes links and reverse flags only, and the reconcile writes only `hidden`, so neither undoes the other.
 
 ### Linked Visual reverse flags (holds no state; reflects env depletion + concealment)
 

@@ -21,10 +21,10 @@ const toolRow = () => ({
   _source: { system: { interactableType: 'tool' } },
 });
 
-test('the create guard registers before the update guard', () => {
+test('the create guard registers before the update guard, then the copy repair', () => {
   assert.deepEqual(
     [...registeredHandlers().keys()],
-    ['preCreateRegionBehavior', 'preUpdateRegionBehavior']
+    ['preCreateRegionBehavior', 'preUpdateRegionBehavior', 'createScene', 'createRegion']
   );
 });
 
@@ -42,4 +42,43 @@ test('a throwing update read never blocks the update', () => {
     },
   };
   assert.equal(preUpdate(hostile, { system: { interactableType: 'extension' } }), undefined);
+});
+
+test('the copy repair writes only on the active GM', async () => {
+  const previous = { game: globalThis.game };
+  const writes = [];
+  const scene = {
+    uuid: 'Scene.copy',
+    tiles: { get: () => null },
+    regions: {
+      contents: [
+        {
+          id: 'r1',
+          uuid: 'Scene.copy.Region.r1',
+          updateEmbeddedDocuments: async () => {
+            writes.push('write');
+          },
+          behaviors: {
+            contents: [
+              {
+                id: 'b1',
+                type: 'fabricate.interactable',
+                system: { linkedVisual: { documentName: 'Tile', uuid: 'Scene.orig.Tile.m1' } },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+  const gm = { id: 'gm-1' };
+  try {
+    for (const activeGM of [{ id: 'gm-2' }, null, gm]) {
+      Object.assign(globalThis, { game: { user: gm, users: { activeGM } } });
+      await registeredHandlers().get('createScene')(scene);
+    }
+  } finally {
+    Object.assign(globalThis, previous);
+  }
+  assert.deepEqual(writes, ['write']);
 });
