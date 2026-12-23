@@ -182,6 +182,7 @@ describe('the module sheet and every component style against the published ListR
           'detailAlign',
           'current',
           'busy',
+          'frame',
           'ariaLabel',
         ],
         'fabricate',
