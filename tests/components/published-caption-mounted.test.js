@@ -133,13 +133,28 @@ describe('the published Caption', () => {
     const { handle, caption } = mountCaption({ text: TEXT, tone: 'danger' });
     const drawn = caption();
     assert.ok(drawn.classList.contains('is-danger'));
-    for (const tone of ['warning', 'Danger', ' danger', true, undefined]) {
+    for (const tone of ['Danger', ' danger', true, undefined]) {
       const props = { text: TEXT };
       if (tone !== undefined) props.tone = tone;
       assert.equal(handle.update(props), true);
       await settle();
       assert.ok(caption() === drawn, 'the same element');
       assert.ok(!drawn.classList.contains('is-danger'), `no danger for ${JSON.stringify(tone)}`);
+    }
+  });
+
+  it("writes is-warning for the tone 'warning' alone, and swaps it for danger", async () => {
+    const { handle, caption } = mountCaption({ text: TEXT, tone: 'warning' });
+    const toneOf = () => ['is-warning', 'is-danger'].filter((n) => caption().classList.contains(n));
+    assert.deepEqual(toneOf(), ['is-warning']);
+    for (const [tone, drawn] of [
+      ['danger', ['is-danger']],
+      ['Warning', []],
+      ['warning', ['is-warning']],
+    ]) {
+      assert.equal(handle.update({ text: TEXT, tone }), true);
+      await settle();
+      assert.deepEqual(toneOf(), drawn, tone);
     }
   });
 

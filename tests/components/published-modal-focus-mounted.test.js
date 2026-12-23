@@ -196,6 +196,34 @@ describe('trapFocus on the published Modal', () => {
     assert.deepEqual(heard, ['host']);
   });
 
+  it('leaves the first Escape on an open Select’s trigger to its list, and closes on the next', async () => {
+    const api = ui();
+    const modal = closedModal({ trapFocus: true }, { target: appTarget(), api });
+    modal.open();
+    const field = companionElement(modal.handle.slot('body'), 'div');
+    const options = [{ value: 'mira', label: 'Mira' }];
+    const props = { options, value: 'mira', ariaLabel: 'Who does it', onChange() {} };
+    handles.push(api.mount('Select', { target: field, props }));
+    flushSync();
+    const trigger = field.querySelector('button');
+    trigger.focus();
+    trigger.click();
+    flushSync();
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+    const leaked = [];
+    const leak = ({ key }) => {
+      leaked.push(key);
+    };
+    document.addEventListener('keydown', leak);
+    press(trigger, 'Escape');
+    document.removeEventListener('keydown', leak);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(modal.calls, [], 'the list alone closes');
+    assert.deepEqual(leaked, [], 'and Foundry never hears it, so no window closes');
+    press(trigger, 'Escape');
+    assert.deepEqual(modal.calls, [[]], 'the dialog hears the next one');
+  });
+
   it('counts the text "false" as true, and traps nothing once an update that opens it drops the key', async () => {
     const target = appTarget();
     const opener = focusedOpener(target);

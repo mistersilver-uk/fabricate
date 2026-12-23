@@ -5214,6 +5214,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint"><b>tone: danger</b> inks it <code>--fab-danger-text</code>, which clears 4.5:1 on the four grounds where the plain danger does not.</span>
       </div>
+      <div class="unit">
+        <span class="cap">the caption warning of what its control will do</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:var(--fab-space-1)">
+          <button class="k-btn" type="button" aria-describedby="k-caption-limit">Assign to Bram</button>
+          <p class="k-hint k-caption" id="k-caption-limit" style="margin:0;color:var(--fab-warning-text)">Bram is over the limit. You can still assign it.</p>
+        </div>
+        <span class="k-hint"><b>tone: warning</b> inks it <code>--fab-warning-text</code>; the words say the same, so the colour is never the only sign.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -5222,7 +5230,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>type</b> 10.5px, weight 400, line height 1.5, the body face</li>
           <li><b>ink</b> <code>--fab-text-muted</code>, not the specimen hint&rsquo;s <code>--fab-text-subtle</code>, which falls under 4.5:1 for small text in six of the seven palettes</li>
           <li><b>box</b> no margin, so the host&rsquo;s stack gap alone spaces it from its control; it wraps rather than truncating</li>
-          <li>One tone, <b>danger</b>, for a message about its own control, in <code>--fab-danger-text</code>; a caption that warns of the world is a <code>&lt;Callout&gt;</code> or a <code>&lt;Notice&gt;</code>.</li>
+          <li>Two tones: <b>danger</b>, for a message about its own control, in <code>--fab-danger-text</code>, and <b>warning</b>, for a consequence the user may still accept, in <code>--fab-warning-text</code>; a caption that warns of the world is a <code>&lt;Callout&gt;</code> or a <code>&lt;Notice&gt;</code>.</li>
         </ul>
       </div>
       <div>
@@ -5231,7 +5239,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li class="k-hint"><b>Read from <code>Caption.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
           <li><b>text</b> <span class="req">required</span> &mdash; already localized, drawn as text and never as markup</li>
           <li><b>id</b> &mdash; the caption&rsquo;s own id, so the control can name it in <code>aria-describedby</code>; a blank or non-string value writes none</li>
-          <li><b>tone</b> danger &mdash; inks the caption <code>--fab-danger-text</code>; any other value draws the muted caption</li>
+          <li><b>tone</b> danger &mdash; inks the caption <code>--fab-danger-text</code> &middot; warning &mdash; <code>--fab-warning-text</code>; any other value draws the muted caption</li>
           <li><b>class</b> an extra class, appended &middot; <b>...rest</b> on the <code>&lt;p&gt;</code>, written after the class, for a <code>data-*</code> hook</li>
           <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>text</b>, <b>id</b>, <b>tone</b> and the rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
         </ul>
