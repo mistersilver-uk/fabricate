@@ -12,6 +12,7 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
+import { GATHERING_EVENT_VISIBILITIES, visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depleteNodeOnce } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
@@ -83,7 +84,6 @@ const BIOME_MODIFIER_AGGREGATIONS = new Set(['cumulative', 'strongestOfEach', 'd
 const BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
 const REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
 const REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
-const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
 const CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
 // The single system-wide `dropModifierMode`, never overridden per modifier; it covers character
 // and condition (weather, time-of-day, biome) modifiers.
@@ -1049,11 +1049,7 @@ export class GatheringRichStateService {
       ),
       events: opaqueBlind
         ? arrayOrEmpty(environment?.events).map(() => ({ matched: true }))
-        : arrayOrEmpty(environment?.events).map((event) => ({
-            id: event.id,
-            name: event.name,
-            dropRate: event.dropRate,
-          })),
+        : visibleEvents(environment, viewer),
     };
   }
 
