@@ -235,6 +235,36 @@
         "OrphanedSystemMembershipsDetail": "{count} world link(s) name a crafting system that no longer exists: {names}. Nothing was removed.",
         "EquivalentEssenceCandidates": "{count} essence(s) look like the same essence in more than one system and were kept separate.",
         "EquivalentEssenceCandidatesDetail": "{count} essence(s) look like the same essence in more than one system and were kept separate: {names}. Review them under World › Essences."
+      },
+      "GatheringSystemModes": {
+        "SwitchedOff": "Fabricate switched off {count} gathering task(s) that do not fit their crafting system's gathering mode.",
+        "SwitchedOffDetail": "Fabricate switched off {count} gathering task(s) that do not fit their crafting system's gathering mode, and kept everything authored on them: {names}. Rebuild or delete them in each system's gathering tasks.",
+        "Converted": "Fabricate moved {count} gathering task(s) onto their crafting system's d100 roll. They award the same items.",
+        "ConvertedDetail": "{count} gathering task(s) now use the d100 roll and award the same items as before: {names}. They now offer the d100 roll, show it in chat and are recorded as d100. A negative bonus typed into the roll can make a drop miss.",
+        "LeftoverRowsDetail": "{count} of these task(s) already had d100 drop rows, which are kept but switched off: {names}.",
+        "SystemsDetail": "Each crafting system now has one gathering mode, the one most of its tasks used: {names}.",
+        "SystemEntry": "{system}: {mode}",
+        "SystemEntryTie": "{system}: {mode} (a tie)",
+        "TaskEntry": "{task} ({system})",
+        "SwitchedOffEntry": "{task} ({system}: {reason})",
+        "Overflow": "…and {count} more",
+        "Reason": {
+          "otherMode": "it was made for {mode}",
+          "limitedRewards": "the system awards only some of the drops that hit",
+          "gatheringModifier": "it adds a gathering modifier to the roll",
+          "environmentDropRate": "an environment changes its drop rates",
+          "choiceGroup": "it awards a choice",
+          "unsupportedResult": "it awards something a d100 drop cannot hold",
+          "emptyResults": "it awards nothing",
+          "severalResultSets": "it has more than one result set"
+        },
+        "Mode": {
+          "simple": "Simple",
+          "d100": "d100",
+          "routed": "Routed",
+          "progressive": "Progressive",
+          "straight": "Direct (no roll)"
+        }
       }
     },
     "Update": {
