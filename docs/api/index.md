@@ -2421,7 +2421,7 @@ The published components, in publication order:
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
 | `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush` | yes |
-| `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
+| `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `fill`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive`, `secondAction`, `onSecondAction` (callback) | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required), `unavailable` | yes |
@@ -2860,9 +2860,11 @@ Pass a title, a hint or both; with neither the panel is an empty box.
 `note` is `true` or `false`: `true` releases the panel itself, with no dashed edge, corner, fill or tile, as one quiet line at a popover's own type scale reading from the left, for the inside of a popover you have drawn.
 Where more than one is `true`, `inline` overrides what `compact` sets and `note` overrides what `inline` sets, and what the later does not set stands: with `inline` and `note` the panel is released and its stack stays a row.
 Each composes with `filtered`, which adds the muted ink.
+`fill` is `true` or `false`: `true` stretches the panel to the full width and height of `target`, which must have a height of its own, and centres its content in it, for an empty state that takes the whole of a column.
+The variant you chose keeps its appearance, and an empty message in a column that has no height of its own draws at its content's height.
 The content slot's children sit beside the hint under `inline`, and read from the left under `note`, so they are not centred there.
-Fabricate coerces none of `compact`, `inline` and `note` to a boolean, so only `true` and `false` are in the contract: the string `'false'` draws the class.
-A Fabricate that predates `compact`, `inline` and `note` refuses each with `"<key>" is not a data attribute`, and `describe('EmptyState').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+Fabricate coerces none of `compact`, `inline`, `note` and `fill` to a boolean, so only `true` and `false` are in the contract: the string `'false'` draws the class.
+A Fabricate that predates `compact`, `inline`, `note` or `fill` refuses each with `"<key>" is not a data attribute`, and `describe('EmptyState').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 `filtered` is `true` or `false`: `true` draws the plain panel, in the muted ink, with no tile or title, for filters that match nothing, which is not an absence of content, so pass `hint` alone with it.
 The hint is plain text, so a search term in it takes no emphasis.
 `children` is a content slot whose element is a `<div>`; the panel draws the content slot's children under the hint, in the column it spaces.

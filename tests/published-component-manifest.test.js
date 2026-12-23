@@ -516,7 +516,7 @@ const CARD = Object.freeze({
 });
 const EMPTY = Object.freeze({
   root: 'manager-empty',
-  writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note']),
+  writable: new Set(['is-filtered', 'is-compact', 'is-inline', 'is-note', 'is-fill']),
   ancestors: new Set([
     'manager-task-required-tools-scroll',
     'journal-detail-pane',
@@ -3382,7 +3382,10 @@ describe('the module sheet and every component style against the published Empty
     assert.equal(selectors.length, 3, 'the census EmptyState was published on');
     assert.deepEqual(
       publishedShapeOf('EmptyState'),
-      [['icon', 'title', 'hint', 'compact', 'inline', 'note', 'filtered', 'children'], 'any'],
+      [
+        ['icon', 'title', 'hint', 'compact', 'inline', 'note', 'filtered', 'fill', 'children'],
+        'any',
+      ],
       'a published key that writes a class reopens cannotMatchPublished'
     );
   });
@@ -3419,6 +3422,7 @@ describe('the module sheet and every component style against the published Empty
     '.manager-empty.is-compact',
     '.manager-empty.is-inline',
     '.manager-empty.is-note',
+    '.manager-empty.is-fill',
     '.manager-empty.is-note > div > i',
     '.manager-empty > div > p',
     '.manager-empty .companion-way-out',

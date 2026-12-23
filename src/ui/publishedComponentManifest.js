@@ -216,6 +216,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       inline: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       filtered: Object.freeze({ kind: 'data' }),
+      fill: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),
     rest: true,
