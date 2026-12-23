@@ -99,6 +99,11 @@ const CORPUS = [
     'src/utils/recipeActivationMessages.js',
     moduleAstOf('src/utils/recipeActivationMessages.js').ast,
   ],
+  // The routed tier findings the store's validator and the gathering mode change share.
+  [
+    'src/systems/gatheringRoutedTierErrors.js',
+    moduleAstOf('src/systems/gatheringRoutedTierErrors.js').ast,
+  ],
 ];
 const PAIRS = CORPUS.flatMap(([file, ast]) => [...fallbackPairs(ast)].map((p) => ({ file, ...p })));
 
@@ -119,8 +124,8 @@ const RESULT_GROUP_ALLOWED = [
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group ',
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group "',
   'src/ui/svelte/stores/adminStore.js:  Direct mode requires exactly one result group',
-  'src/ui/svelte/stores/adminStore.js: " allows at most one matching result group',
-  'src/ui/svelte/stores/adminStore.js: " requires exactly one matching result group',
+  'src/systems/gatheringRoutedTierErrors.js: " allows at most one matching result group',
+  'src/systems/gatheringRoutedTierErrors.js: " requires exactly one matching result group',
 ];
 
 /** What a node spells: a string literal, a regex pattern, a template chunk or Svelte markup text. */

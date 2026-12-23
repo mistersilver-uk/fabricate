@@ -1689,10 +1689,8 @@
     Array.isArray($viewState.selectedSystem?.tools) ? $viewState.selectedSystem.tools : []
   );
   const toolsNavCount = $derived(selectedGatheringSystemTools.length);
-  // Recipe-editor tools library: enrich each tool with its backing component's name (so an
-  // unlabelled tool can fall back to the component name rather than exposing a raw id, mirroring
-  // the tool inspector's `label || component.name` resolution) and image (so the recipe Tools
-  // section and picker show the component thumbnail instead of a generic tool glyph).
+  // Recipe-editor tools library: each tool with its component's name, the fallback for an
+  // unlabelled tool as in the tool inspector, and image, the Tools section's thumbnail.
   const recipeToolsLibrary = $derived(
     selectedGatheringSystemTools.map((tool) => {
       const component = (selectedSystem?.managedItemOptions || []).find(
@@ -4220,6 +4218,7 @@
         selectedEventId={gathering.selectedGatheringEvent?.id || gathering.selectedGatheringEventId}
         managedItemOptions={selectedSystem?.managedItemOptions || []}
         {services}
+        {store}
         onSelectGatheringTab={drafts.selectGatheringTab}
         onSelectGatheringTask={drafts.selectGatheringTask}
         onCreateGatheringTask={drafts.createGatheringTask}
@@ -4417,6 +4416,7 @@
         staminaEnabled={gathering.selectedGatheringTaskStaminaEnabled}
         nodesEnabled={gathering.selectedGatheringTaskNodesEnabled}
         resolutionMode={gathering.gatheringTaskResolutionMode}
+        modeFromSystem={gathering.gatheringModeFromSystem}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
         checkConfig={selectedSystem?.gatheringCraftingCheck?.routed ?? null}
         previewActors={overridePreviewActors}

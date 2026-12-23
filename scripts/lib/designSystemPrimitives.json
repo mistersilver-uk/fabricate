@@ -1304,6 +1304,17 @@
         "It is published, so it is shared.",
         "With `openOnEmpty` set to the literal `true`, focus or ArrowDown at a blank query lists every option."
       ]
+    },
+    {
+      "path": "src/ui/svelte/components/Caption.svelte",
+      "library": "<Caption>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The control caption: one line of muted 10.5px text under the control it documents, saying what a player sees or why a press is refused, and nothing about the world, which is a callout's standing statement.",
+        "Two callers: the published seam's adapter `publishedComponents.svelte.js`, through which the premium companion's Rewards tab draws it, and Gathering settings' resolution mode section, which captions the Simple card's check-off state."
+      ]
     }
   ],
   "notAPrimitive": [
@@ -1527,16 +1538,6 @@
       "why": [
         "The tree table: a `role=\"treegrid\"` named by its required `ariaLabel`, parent and child rows two levels deep compared down `DataTable`'s columns, with a roving row, a check column, child counts and locked rows told in words.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`; no core screen holds parent and child rows yet."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/Caption.svelte",
-      "library": "<Caption>",
-      "evidence": "broad",
-      "callers": ["src/ui/publishedComponents.svelte.js"],
-      "why": [
-        "The control caption: one line of muted 10.5px text under the control it documents, saying what a player sees or why a press is refused, and nothing about the world, which is a callout's standing statement.",
-        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`, through which the premium companion's Rewards tab draws it; Fabricate's own captions are still bare lines."
       ]
     },
     {

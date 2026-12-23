@@ -77,6 +77,8 @@ const gatheringNavItems = [
   },
 ];
 
+const SETTINGS_MODE_HINT = 'FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsModeHint';
+
 /** The shell's names for one library record's selection, draft and editor state. */
 export const TASK_FIELDS = Object.freeze({
   selectedId: 'selectedGatheringTaskId',
@@ -596,13 +598,14 @@ function createResolution({ store }, library, tasks) {
     slice: library.selectedGatheringSystemConfig,
     world: store?.()?.gatheringWorld?.() ?? null,
   });
-  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
-  const gatheringResolutionMode = $derived(
+  const systemResolution = $derived(
     resolveGatheringResolution({
       ...context,
       legacyMode: context.slice.economy?.resolutionMode || 'd100',
-    }).mode
+    })
   );
+  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
+  const gatheringResolutionMode = $derived(systemResolution.mode);
   const gatheringTaskResolutionMode = $derived(
     resolveTaskResolution({ ...context, task: tasks.editing }).mode
   );
@@ -613,6 +616,10 @@ function createResolution({ store }, library, tasks) {
   return {
     get gatheringResolutionMode() {
       return gatheringResolutionMode;
+    },
+    /** Whether the system stores its own mode, which no task may override. */
+    get gatheringModeFromSystem() {
+      return systemResolution.source === 'system';
     },
     get gatheringTaskResolutionMode() {
       return gatheringTaskResolutionMode;
@@ -671,6 +678,12 @@ export function createGatheringRouteModel(inputs = {}) {
       },
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
+      },
+      // A system that stores its mode chooses it on Settings, so its subtitle says so.
+      get gatheringTabPageHint() {
+        const choosesMode =
+          tabs.displayedGatheringTab === 'settings' && resolution.gatheringModeFromSystem;
+        return choosesMode ? text(SETTINGS_MODE_HINT, '') : tabs.gatheringTabPageHint;
       },
       reselectTask() {
         if (!tasks.reselect(canShowEnvironments())) drops.selectedGatheringDropId = '';

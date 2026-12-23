@@ -1,7 +1,8 @@
 <!--
   The gathering task editor's Overview tab: the task's identity, its resolution mode and
   its resource node. A legacy Progressive task is told, before the mode card, that leaving it is
-  one-way. Every write goes through `onUpdateTask(patch)`.
+  one-way. Under `modeFromSystem` the system's stored mode applies and neither is drawn, so no
+  task can appear to override it. Every write goes through `onUpdateTask(patch)`.
 -->
 <script>
   import ArtPicker from '../../../components/ArtPicker.svelte';
@@ -20,6 +21,7 @@
     text,
     task,
     taskResolutionMode,
+    modeFromSystem = false,
     nodesEnabled = false,
     environmentOptions = [],
     onPickImagePath = null,
@@ -191,44 +193,49 @@
   </div>
 </GatheringTaskCard>
 
-<!-- A standing statement, so a warning `Callout` before the card it qualifies: leaving Progressive
+{#if !modeFromSystem}
+  <!-- A standing statement, so a warning `Callout` before the card it qualifies: leaving Progressive
      is one-way. -->
-{#if taskResolutionMode === 'progressive'}
-  <Callout
-    tone="warning"
-    icon="fas fa-clock-rotate-left"
-    text={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.ProgressiveLegacy',
-      'This legacy task keeps its Progressive runtime behavior. Choose Direct, d100, or Check to replace it; Progressive is not available for new task authoring.'
-    )}
-    data-gathering-progressive-legacy
-  />
-{/if}
+  {#if taskResolutionMode === 'progressive'}
+    <Callout
+      tone="warning"
+      icon="fas fa-clock-rotate-left"
+      text={text(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.ProgressiveLegacy',
+        'This legacy task keeps its Progressive runtime behavior. Choose Direct, d100, or Check to replace it; Progressive is not available for new task authoring.'
+      )}
+      data-gathering-progressive-legacy
+    />
+  {/if}
 
-<GatheringTaskCard
-  class="manager-task-resolution-card"
-  title={text('FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Title', 'Gathering resolution')}
-  hint={text(
-    'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Hint',
-    'Choose how this task turns an attempt into gathered results.'
-  )}
-  data-gathering-task-resolution
->
-  <RadioCardGroup
-    legend={localizeOr(
+  <GatheringTaskCard
+    class="manager-task-resolution-card"
+    title={text(
       'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Title',
       'Gathering resolution'
     )}
-    options={localizeOptions(resolutionModeOptions)}
-    value={taskResolutionMode}
-    groupName={`gathering-task-resolution-${task.id}`}
-    columns={3}
-    layout="stacked"
-    legendVisible={false}
-    data-gathering-task-resolution-mode
-    optionDataAttr="data-gathering-task-resolution-option"
-    onChange={setTaskResolutionMode}
-  />
-</GatheringTaskCard>
+    hint={text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Hint',
+      'Choose how this task turns an attempt into gathered results.'
+    )}
+    data-gathering-task-resolution
+  >
+    <RadioCardGroup
+      legend={localizeOr(
+        'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Title',
+        'Gathering resolution'
+      )}
+      options={localizeOptions(resolutionModeOptions)}
+      value={taskResolutionMode}
+      groupName={`gathering-task-resolution-${task.id}`}
+      columns={3}
+      layout="stacked"
+      legendVisible={false}
+      data-gathering-task-resolution-mode
+      optionDataAttr="data-gathering-task-resolution-option"
+      onChange={setTaskResolutionMode}
+    />
+  </GatheringTaskCard>
+{/if}
 
 <GatheringTaskNodesCard {text} {task} {nodesEnabled} {onPickImagePath} {onUpdateTask} />
