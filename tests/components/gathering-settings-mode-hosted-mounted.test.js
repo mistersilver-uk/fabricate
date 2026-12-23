@@ -184,6 +184,8 @@ describe('Gathering settings resolution mode, saved through the real admin store
       assert.deepEqual(scrolled, [[true, 'nearest']], 'the panel is scrolled into view');
       const announcement = panel(root).querySelector('[data-mode-change-announcement]');
       assert.ok(announcement.textContent.trim(), 'and its title is announced');
+      const status = announcement.closest('[role="status"]');
+      assert.equal(status.getAttribute('aria-atomic'), 'false', 'the title alone, not every row');
       assert.ok(document.activeElement === routed, 'focus stays on the pressed card');
       await settled(() => panel(root).querySelector('[data-mode-change-apply]').click());
       await settled(() => {});

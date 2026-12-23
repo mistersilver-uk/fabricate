@@ -82,7 +82,7 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
     try {
       await writeCheck(systemId, false);
     } catch (error) {
-      await writeMode(systemId, fromMode);
+      await writeMode(systemId, fromMode).catch(() => {});
       throw error;
     }
   }

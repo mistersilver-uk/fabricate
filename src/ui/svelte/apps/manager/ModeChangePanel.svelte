@@ -64,7 +64,14 @@
 {#snippet note()}{warning.body}{/snippet}
 
 <!-- ratchet-exempt(design-system): the spread carries only the caller's `data-*-mode-change` hook -->
-<InspectorCard tone="accent" {title} note={warning.body ? note : undefined} role="status" {...rest}>
+<InspectorCard
+  tone="accent"
+  {title}
+  note={warning.body ? note : undefined}
+  role="status"
+  aria-atomic="false"
+  {...rest}
+>
   <div class="mode-change-body">
     <span class="visually-hidden" bind:this={announcer} data-mode-change-announcement=""
       >{announced}</span
