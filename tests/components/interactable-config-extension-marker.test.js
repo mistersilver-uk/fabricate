@@ -192,3 +192,48 @@ describe("the config panel's toggles and an Extension Interactable's marker", ()
     assert.equal(writes.join(','), 'hidden:true,hidden:false');
   });
 });
+
+describe("the config panel's delete", () => {
+  /** Press Delete and confirm it, on a scene that does or does not let the row go. */
+  async function deleteOn({ kept }) {
+    const { panel } = panelOn(extensionSystem(), { tileHidden: true });
+    const region = globalThis.game.scenes.get('scn1').regions.get('reg1');
+    region.behaviors = new Map([['beh1', region.behaviors.get('beh1')]]);
+    region.deleteEmbeddedDocuments = async (_name, [id]) => {
+      if (!kept) region.behaviors.delete(id);
+    };
+    const said = [];
+    const say = (what) => {
+      said.push(what);
+    };
+    Object.assign(globalThis, { ui: { notifications: { warn: say } } });
+    // Foundry's own clone keeps a button's callback, which the JSON fallback would drop.
+    globalThis.foundry.utils = { deepClone: (options) => ({ ...options }) };
+    globalThis.foundry.applications.api.DialogV2 = class {
+      constructor({ buttons }) {
+        this.buttons = buttons;
+      }
+      render() {
+        this.buttons.find((button) => button.action === 'delete').callback();
+        return this;
+      }
+    };
+    panel.close = () => say('closed');
+    try {
+      await panel._buildServices().deleteInteractable();
+    } finally {
+      delete globalThis.ui;
+      delete globalThis.foundry.applications.api.DialogV2;
+      delete globalThis.foundry.utils;
+    }
+    return said.join(',');
+  }
+
+  it('closes the panel once the row is gone', async () => {
+    assert.equal(await deleteOn({ kept: false }), 'closed');
+  });
+
+  it('warns and stays open when Foundry keeps the row', async () => {
+    assert.equal(await deleteOn({ kept: true }), 'FABRICATE.Canvas.Manage.NotDeleted');
+  });
+});

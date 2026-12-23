@@ -185,6 +185,14 @@ describe('Manage on a region that holds an Extension Interactable and a library 
     });
   }
 
+  it('warns, and answers false, when Foundry keeps the row', async () => {
+    const { region, calls } = sceneWith({ b1: EXTENSION, b2: TOOL });
+    region.deleteEmbeddedDocuments = async () => [];
+    confirm = async () => true;
+    assert.equal(await services().services.deleteInteractable(ref('b2')), false);
+    assert.equal(calls.join(','), 'warn FABRICATE.Canvas.Manage.NotDeleted');
+  });
+
   it('deletes nothing when the GM cancels', async () => {
     const { calls } = sceneWith({ b1: EXTENSION, b2: TOOL });
     confirm = async () => false;

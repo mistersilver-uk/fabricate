@@ -106,6 +106,7 @@ Choose **Recreate tile**, **Create drawing marker** or **Relink selected**, or *
 **Clear visual link** asks the same question as **Remove visual marker**.
 **Relink selected** points the interactable at the tile, drawing or token you have selected, which is how you attach one of your own tokens, such as a merchant.
 A region-only interactable offers **Create marker** and **Create drawing marker** instead.
+Another module's entry never offers **Relink selected**, because that module chooses its marker.
 
 **Remove visual marker** asks whether to unlink only or unlink and delete the marker.
 A token is never offered for deletion, because it is yours.
@@ -174,6 +175,9 @@ A region-only promotion is hidden from players until you turn that off.
 
 Another module that adds an interactable kind shows up as a **Source type** of its own, with its entries as the sources.
 It needs no crafting system or name, and that module decides who can see it.
+If the module changes its entries while the window is open, the lists update by themselves.
+If the entry you picked has gone, choose another before you promote.
+(For module authors: see the [Canvas Interactable Extension]({% link api/index.md %}#canvas-interactable-extension).)
 If the scene has no region yet, the card says to draw one first.
 
 ## Use an interactable (players)
@@ -221,7 +225,8 @@ The header shows **Station tool:** followed by the Tool's **Display label**, or 
 
 When you duplicate a scene, its interactables follow the copy's own markers, so the original's markers stay as they are.
 When you paste a region, its interactables keep no marker, because a pasted region brings none with it.
-Use **Create marker** or **Relink selected** on the copy to give it one.
+Use **Create marker** or **Create drawing marker** on the copy to give it one.
+For one of Fabricate's own interactables, **Relink selected** also works.
 A copied marker that no interactable in the new scene uses becomes an ordinary tile or drawing, so uninstall cleanup leaves it alone.
 A GM must be connected for any of this to happen.
 

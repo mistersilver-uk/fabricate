@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import {
   SMOKE_SOURCE,
-  assertLocatorsEmitted,
   emittingHalfOf,
   prefixedTokensIn,
 } from '../helpers/interactablesSmokeLocators.js';
@@ -21,6 +20,8 @@ import {
   BROWSER_WINDOW_CONTRACT,
   assertWindowContract,
 } from '../helpers/interactablesWindowContract.js';
+import { componentAstOf } from '../helpers/parsedSource.js';
+import { attributeNames } from '../helpers/svelteStructureContract.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appSource = readFileSync(
@@ -31,6 +32,7 @@ const rootSource = readFileSync(
   resolve(__dirname, '../../src/ui/svelte/apps/InteractableBrowserRoot.svelte'),
   'utf8'
 );
+const KIND_SECTIONS_FILE = 'src/ui/svelte/apps/interactables/InteractableKindSections.svelte';
 
 /** The primitives this window adopts. */
 const iconButtonSource = readFileSync(
@@ -398,24 +400,14 @@ describe('InteractableBrowserRoot body', () => {
     );
   });
 
-  // Every locator the Foundry smoke would drive against this window.
+  // Every locator the Foundry smoke drives against this window: a kind's section, entry and Place.
   // The config panel's copy of this clause scopes its scan with
   // `data-interactable-(?!manager-|browser-)`, and the manage panel's takes the `manager-` half.
-  it('has no smoke locators of its own, and reds here the day it gains one', () => {
-    const locators = prefixedTokensIn(SMOKE_SOURCE, 'data-interactable-browser-');
-    assertLocatorsEmitted({
-      locators,
-      rootSource,
-      floor: 0,
-      what: 'browser hooks',
-      root: 'the interactable browser root',
-    });
-    assert.deepEqual(
-      locators,
-      [],
-      'the Foundry smoke drives this window; raise the floor above to the number of hooks ' +
-        'it addresses so the loop stops being vacuous'
-    );
+  it('still emits every locator the Foundry smoke drives against this window', () => {
+    const hooks = prefixedTokensIn(SMOKE_SOURCE, 'data-interactable-browser-');
+    const kindHooks = attributeNames(componentAstOf(KIND_SECTIONS_FILE));
+    const missing = hooks.filter((hook) => !kindHooks.has(hook));
+    assert.deepEqual([hooks.length >= 3, missing], [true, []]);
   });
 
   // THE REDUCTION EVERY SCAN ABOVE STANDS ON.

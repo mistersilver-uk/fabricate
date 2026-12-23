@@ -16,13 +16,14 @@ import { readInteractableBehaviorSystem } from './regions/interactableRegionFlag
 
 /**
  * The behaviour a prompt was raised for and its kind's label, read now, or null: it is gone, is
- * not an Extension Interactable, is off the viewed scene, is concealed, or its kind withholds it.
+ * not an Extension Interactable, is off the scene this client views, is concealed, or its kind
+ * withholds it.
  */
 function liveExtensionRow({ ref, actorId }, deps) {
   const behavior = deps.resolveBehavior(ref);
   const system = readInteractableBehaviorSystem(behavior);
   if (system?.interactableType !== EXTENSION_INTERACTABLE_TYPE) return null;
-  if (String(deps.viewedScene()?.id ?? '') !== String(ref?.sceneId ?? '')) return null;
+  if (!deps.viewsScene(ref?.sceneId)) return null;
   if (!shouldPromptOnEnter(system)) return null;
   const label = askExtensionPrompt(system, actorId, deps);
   return label ? { behavior, system, label } : null;
