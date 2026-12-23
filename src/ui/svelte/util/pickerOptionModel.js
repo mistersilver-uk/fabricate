@@ -30,6 +30,18 @@ export function labelOrHintSubstringFilter(options, query) {
   );
 }
 
+/** `labelSubstringFilter` that also keeps a row whose `meta` contains the query. */
+export function labelOrMetaSubstringFilter(options, query) {
+  if (!query) return options;
+  return options.filter((option) =>
+    [option.label, option.meta].some((text) =>
+      String(text || '')
+        .toLowerCase()
+        .includes(query)
+    )
+  );
+}
+
 /**
  * Each option's drawn tree level and, at level 1, the label of the level-0 option above it and
  * whether that option draws a glyph. A numeric level of 1 or more draws at 1 and any other value

@@ -10468,6 +10468,35 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The count says how much the query matched, so a GM knows when to keep typing rather than keep scrolling.
           A staged member carries the accent ground and a trailing check; while the staged set differs from the committed one the footer says what Apply will add and remove (&ldquo;1 to add &middot; 1 to remove&rdquo;) and Apply is enabled.</span>
       </div>
+      <div class="unit">
+        <span class="cap">the session panel &mdash; a count and Done</span>
+        <div aria-label="Session members" style="box-sizing:border-box;width:240px;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:6px;display:flex;flex-direction:column;gap:4px;line-height:1.25">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 6px">
+            <span class="k-count" style="font-size:9px;color:var(--fab-text-muted)">3 of 3</span>
+          </div>
+          <div class="k-field" style="height:30px;padding:0 8px;border-radius:7px;border-color:var(--fab-accent-border);background:var(--fab-bg-0)">Search&hellip;</div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 8px;border-radius:7px;border:1px solid var(--fab-accent-border);background:var(--fab-surface-active)">
+              <span class="grow" style="font-size:13px;color:var(--fab-text)">Ada</span>
+              <svg class="i" style="color:var(--fab-accent)"><use href="#i-check"/></svg>
+            </div>
+            <div style="box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 8px;border-radius:7px;border:1px solid var(--fab-accent-border);background:var(--fab-surface-active)">
+              <span class="grow" style="font-size:13px;color:var(--fab-text)">Bo</span>
+              <svg class="i" style="color:var(--fab-accent)"><use href="#i-check"/></svg>
+            </div>
+            <div style="box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 8px;border-radius:7px;border:1px solid transparent">
+              <span class="grow" style="font-size:13px;color:var(--fab-text)">Cy</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid var(--fab-border)">
+            <span class="grow" style="font-size:11px;color:var(--fab-text-muted)">2 chosen</span>
+            <button class="k-btn" style="height:34px;min-height:34px;padding:0 16px;border-radius:9px;font-size:11.5px;font-weight:700">Done</button>
+          </div>
+        </div>
+        <span class="k-hint">The <code>choose</code> form writes each choice as it is made, so its footer has nothing to apply.
+          Passing <code>doneLabel</code> draws the count of chosen members, said politely, beside one Done button that only closes the panel and returns focus to what opened it.
+          Without it the panel draws no footer, and the staged form ignores it.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -10478,7 +10507,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>panel</b> <code>SearchablePopover</code> in its <code>multiple</code> mode &mdash; portalled, measured, flipped</li>
         <li><b>list</b> the panel grows with its matches to at most 380px, less where the window has less room, and the list scrolls inside it beyond that; it never grows the host, because the panel is portalled</li>
         <li><b>count</b> matched-of-total above the search, so the GM knows to refine</li>
-        <li><b>commit</b> <code>staged</code>: Clear and Apply in the panel footer &mdash; nothing writes on click, and Escape, an outside press or focus leaving the panel discards; <code>choose</code>: the session form, one write per choice, no token run and no footer</li>
+        <li><b>commit</b> <code>staged</code>: Clear and Apply in the panel footer &mdash; nothing writes on click, and Escape, an outside press or focus leaving the panel discards; <code>choose</code>: the session form, one write per choice, no token run and, unless <code>doneLabel</code> asks for one, no footer</li>
       </ul>
       </div>
       <div>
@@ -10490,6 +10519,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>commit</b> &lsquo;staged&rsquo; | &lsquo;choose&rsquo; = &lsquo;staged&rsquo;</li>
         <li><b>onChange</b>(next, {added, removed}) <span class="req">required</span></li>
         <li><b>maxTokens</b> number = 3 &mdash; tokens before the overflow count &middot; <b>moreTemplate</b> = &ldquo;+{count} more&rdquo; &mdash; the count&rsquo;s words, which also name it in place of &ldquo;and N more&rdquo;</li>
+        <li><b>doneLabel</b> = &lsquo;&rsquo; &mdash; <code>choose</code> only: a footer with a polite count and one Done that closes the panel &middot; <b>chosenTemplate</b> = &ldquo;{count} selected&rdquo; &mdash; the count&rsquo;s words</li>
+        <li><b>matchMeta</b> boolean = false &mdash; a query matches an option&rsquo;s <code>meta</code> as well as its label</li>
         <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once &middot; <b>removeTemplate</b> = &ldquo;Remove {name}&rdquo; &mdash; each cross&rsquo;s name over the token&rsquo;s label</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>

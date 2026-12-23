@@ -2217,6 +2217,7 @@ The session control is NOT bound by the two obligations above: it commits on cho
 What binds both is the ANNOUNCEMENT: a panel that marks several entries at once says so, whichever of the two it serves.
 A change proposing to stage such a control states which of the two it is, and the answer is decided by what reads the selection, not by how the control looks.
 The session form is `SetPicker`'s `commit="choose"`: it writes each choice as it is made, announces a multi-selectable list, and draws no token run, because the session control draws its working set itself; the crafting component sources bar is that control.
+A session form may draw a footer with a polite count of the chosen members and one Done button, by passing `doneLabel`, and Done only closes the panel and returns focus to what opened it, because each choice is already written.
 A `Typeahead` that appends one id per choice to a short list its caller renders — the recipe-item limits tab's required-knowledge and character-prerequisite fields, appending through `patchLearn`, and the gathering modifier editor's character-modifier search — is outside this requirement's subject for the same reason the session control is: it owns no token run, no bound and no staging.
 Two look-alikes are adjudicated out by their widgets.
 The recipe editor's Books & Scrolls tab renders remove-only rows that write per row, because a recipe joins a book only from the book's editor, so nothing in it is searched, bounded or staged.

@@ -1158,6 +1158,44 @@
     "note": "A boxed slot, because the panel is portalled to the window beneath the token run and its Add: 386 by 363 is the least box in which it opens at the Add's left edge, unclamped and unflipped. The act opens Add and types the query, nothing more, so the footer reads 2 selected and Apply stays disabled until something is staged. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes (3.64 to 4.10:1), so the drawing inks it in `--fab-text-muted`."
   },
   {
+    "spec": "<SetPicker>",
+    "cap": "the session panel — a count and Done",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SetPicker.svelte",
+    "fixture": "SetPickerChooseOpen",
+    "slot": {
+      "width": 386,
+      "height": 260
+    },
+    "props": {
+      "commit": "choose",
+      "doneLabel": "Done",
+      "chosenTemplate": "{count} chosen",
+      "value": ["ada", "bo"],
+      "options": [
+        {
+          "id": "ada",
+          "label": "Ada"
+        },
+        {
+          "id": "bo",
+          "label": "Bo"
+        },
+        {
+          "id": "cy",
+          "label": "Cy"
+        }
+      ],
+      "ariaLabel": "Session members"
+    },
+    "undrawn": {
+      "{count} chosen": "a template: the footer draws it filled, as 2 chosen",
+      "ada": "an option id",
+      "bo": "an option id"
+    },
+    "note": "A boxed slot, because the panel is portalled to the window beneath its Add. The act opens Add and nothing more, so the footer reads 2 chosen beside Done. The shipped 9px `--fab-text-subtle` count falls under 4.5:1 on bg-0 in six themes, so the drawing inks it in `--fab-text-muted`."
+  },
+  {
     "spec": "<RuleRow> <RuleSentence>",
     "cap": "unauthored — presets only",
     "draws": ":scope > div",

@@ -56,6 +56,9 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       commit: Object.freeze({ kind: 'data' }),
       maxTokens: Object.freeze({ kind: 'data' }),
       removableTokens: Object.freeze({ kind: 'data' }),
+      doneLabel: Object.freeze({ kind: 'data' }),
+      chosenTemplate: Object.freeze({ kind: 'data' }),
+      matchMeta: Object.freeze({ kind: 'data' }),
       label: Object.freeze({
         kind: 'data',
         required: true,
