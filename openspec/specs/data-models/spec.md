@@ -4953,7 +4953,7 @@ Requirements:
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
    The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
    An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
-9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and is not yet bound to `game.fabricate.api`.
+9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and published as `game.fabricate.api.interactableExtensions` (`ui-extension-points/spec.md` § Canvas Interactable Extension).
    `registerInteractableKind` refuses an unknown key, an `apiVersion` other than `1`, an inactive `providerId`, a `kind` outside `/^[a-z0-9-]{1,32}$/`, a blank `label`, and a missing or async `listEntries`, `describePrompt` or `onInteract`.
    It refuses a duplicate key and answers an idempotent unregister, and it emits no hooks.
    An entry needs a non-blank `entryId` without surrounding spaces, a non-blank `name`, `regionName` and `markerTexture`, and a boolean `markerHidden`, and a malformed or repeated entry is dropped.
@@ -4991,12 +4991,14 @@ Requirements:
    The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
 10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
    The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   A row off the scene the client views raises nothing, because its press would open nothing.
    Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
    A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
    The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
    Tool and gathering prompts are unchanged.
    Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
    A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   A client with Foundry's canvas turned off views no scene, so no row is off its viewed scene: it is prompted, its press opens the entry, and closing re-prompts it, as with a canvas.
    Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
    Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
    A second press of the same prompt opens nothing.
@@ -5040,6 +5042,7 @@ Requirements:
    It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
    A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
    A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
+   A delete that leaves the interactable in place SHALL warn the GM too, and the config panel then stays open.
    A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
    The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
    A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
@@ -5080,6 +5083,7 @@ Requirements:
    A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
    Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
    A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   So is a link into the copy's own scene that names a missing marker, or one with no reverse flag, as a macro that creates a linked region leaves it, because it names no other row's marker.
    A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
    A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
 3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.

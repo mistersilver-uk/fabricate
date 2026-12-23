@@ -866,6 +866,12 @@ Neither answers `success: true`.
 The hook name MUST be exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
 The contract is specified in `system-publication/spec.md`.
 
+## The Canvas Interactable Extension Seam
+
+`game.fabricate.api.interactableExtensions`, holding `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
+It is versioned by its own descriptor's `apiVersion: 1`, and the promise below applies to it as to a member: its four methods keep their names, arguments and answer shapes while that version is unchanged.
+The contract is specified in `ui-extension-points/spec.md` § Canvas Interactable Extension.
+
 ## The Compatibility Promise
 
 While `game.fabricate.api.companion.schemaVersion` is unchanged, every member of the declared set keeps its name, keeps accepting the arguments documented for it, and keeps answering in the documented shape.

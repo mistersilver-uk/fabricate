@@ -1708,6 +1708,7 @@
     "getFabricateAppClass",
     "getInteractableConfigAppClass",
     "getInteractablesManagerAppClass",
+    "interactableExtensions",
     "loadCraftingSystemManagerAppClass",
     "managerExtensions",
     "playerExtensions",

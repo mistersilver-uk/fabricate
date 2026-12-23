@@ -73,8 +73,9 @@ export class InteractableBrowserApp extends SvelteApplicationMixin(
           visualMode
         }),
       // One section per registered Interactable Kind; none until a companion registers one.
+      // Re-read when a kind comes or goes, and when it refreshes its interactables.
       listExtensionKinds: () => interactableExtensions.listKindSections(),
-      subscribeExtensionKinds: (listener) => interactableExtensions.subscribeKinds(listener),
+      subscribeExtensionKinds: (listener) => interactableExtensions.subscribeChanges(listener),
       placeExtensionOnScene: ({ providerId, kind, entryId, visualMode = 'marker' } = {}) =>
         InteractableManager.instance?.placeInteractableAtViewCenter?.({
           interactableType: 'extension',

@@ -58,6 +58,21 @@ export function kindSources(kind) {
   );
 }
 
+/** Whether a source type names a kind that is no longer registered. */
+export function kindHasGone(sourceType, kinds) {
+  return sourceType.startsWith(KIND_SOURCE_PREFIX) && !kindForSourceType(sourceType, kinds);
+}
+
+/**
+ * The picked source once its list may have changed. A new system or type starts on its first
+ * source. When the same list loses the pick, nothing is picked, so no other entry stands in for it.
+ */
+export function keptReference(sources, picked, sameList) {
+  const ids = sources.map((source) => String(source.id));
+  if (ids.includes(picked)) return picked;
+  return sameList ? '' : (ids[0] ?? '');
+}
+
 /**
  * The source list. An empty one is a single row that says why, which reports that there is nothing
  * to offer rather than a way to choose nothing.
