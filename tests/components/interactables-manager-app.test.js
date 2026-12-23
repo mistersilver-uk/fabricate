@@ -139,8 +139,8 @@ describe('InteractablesManagerApp singleton window', () => {
       'delete decides scope via the one row-removal plan Config and removeInteractable share'
     );
     assert.ok(
-      /executeInteractableRemoval\(region, plan, \{\s*madeMarker,?\s*\}\)/.test(appSource),
-      'delete applies the plan (region vs behaviour-only), then the made marker'
+      /final = planRowRemoval\(region, behavior\);\s*const \{ removed, markerRemoved \} = await executeInteractableRemoval\(region, final\.plan, \{\s*madeMarker: final\.madeMarker,?\s*\}\)/.test(appSource),
+      'delete plans again after the confirm and applies that plan, then the made marker'
     );
     assert.ok(
       !appSource.includes('region.delete?.()'),
@@ -185,8 +185,9 @@ describe('InteractablesManagerApp singleton window', () => {
 
   it("reads a companion's rows and kinds from the registry, and gives its marker the entry's options", () => {
     assert.ok(
-      appSource.includes('describeExtension: ({ system }) => describeExtensionRow(system)'),
-      'each extension row reads its kind and entry'
+      appSource.includes('const reader = createKindReader();') &&
+        appSource.includes('describeExtension: ({ system }) => describeExtensionRow(system, { reader })'),
+      'each extension row reads its kind and entry, through one reader per listing'
     );
     assert.ok(
       appSource.includes('listExtensionKinds: () => interactableExtensions.listKindSections()'),
@@ -329,7 +330,8 @@ describe('InteractablesManagerRoot body', () => {
     );
     // The emitting half, as its two sibling clauses read it.
     const selects = emittingHalfOf(rootSource).match(/<Select\b[\s\S]*?\/>/g) ?? [];
-    assert.equal(selects.length, 3, 'the promote card renders three shared selects');
+    // Region, system and source, and the source type once it no longer fits a track.
+    assert.equal(selects.length, 4, 'the promote card renders four shared selects');
     for (const tag of selects) {
       assert.ok(
         tag.includes('maxWidth={OPTION_PANEL_MAX_WIDTH}'),

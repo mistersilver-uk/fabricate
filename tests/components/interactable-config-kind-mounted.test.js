@@ -29,6 +29,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/systemDisambiguation.js',
     'src/ui/svelte/components/stepperLabels.js',
     ...LOCALIZE_OR_RAW_MODULES,
+    'src/ui/svelte/apps/interactables/kindStatusCopy.js',
   ],
   compiledModules: [
     ...SELECT_COMPILED_MODULES,
@@ -60,51 +61,107 @@ const SYSTEM = Object.freeze({
   name: 'Guildhall board',
   state: { enabled: true, locked: false },
 });
-const KIND = Object.freeze({ providerId: 'fixture', entryId: 'guild', label: 'Downtime boards' });
+const KIND = Object.freeze({
+  providerId: 'fixture',
+  moduleName: 'Fixture Boards',
+  entryId: 'guild',
+  label: 'Downtime boards',
+});
 const ENTRY = Object.freeze({ entryId: 'guild', name: 'Guildhall board' });
 
-async function mountKind(kind) {
+async function mountKind(kind, system = SYSTEM) {
   harness.remount();
-  const view = summarizeInteractable(SYSTEM, { resolveVisual: () => null });
+  const view = summarizeInteractable(system, { resolveVisual: () => null });
   return harness.mount({ services: { summarize: () => ({ view, kind }) } });
 }
 
 const config = (key, data) => rendered(`FABRICATE.Canvas.Interactable.Config.${key}`, data);
 const textOf = (root, selector) => root.querySelector(selector)?.textContent.trim() ?? '';
 
+const manage = (key, data) => rendered(`FABRICATE.Canvas.Manage.Kind.${key}`, data);
+const present = (root, selector) => root.querySelector(selector) !== null;
+
+/** The header chip, the linked fact's label, value and id, and Status. */
+const facts = (root) => [
+  textOf(root, '.fab-ic-header .manager-chip'),
+  textOf(root, '.fab-ic-fact dt'),
+  textOf(root, '.fab-ic-fact .fab-ic-fact-name'),
+  textOf(root, '.fab-ic-fact .fab-ic-fact-id'),
+  textOf(root, '[data-interactable-kind-gate]'),
+];
+
 test('an extension row reads its kind and its entry, with the ruled hint and no picker', async () => {
   const root = await mountKind({ ...KIND, status: 'ready', entry: ENTRY });
+  assert.deepEqual(facts(root), [
+    'Downtime boards',
+    'Downtime boards',
+    'Guildhall board',
+    'guild',
+    '',
+  ]);
+  assert.equal(textOf(root, '[data-interactable-kind-hint]'), config('Kind.Hint', KIND));
   assert.deepEqual(
     [
-      textOf(root, '.fab-ic-header .manager-chip'),
-      textOf(root, '.fab-ic-fact dt'),
-      textOf(root, '.fab-ic-fact .fab-ic-fact-name'),
-      textOf(root, '[data-interactable-kind-hint]'),
-    ],
-    ['Downtime boards', 'Downtime boards', 'Guildhall board', config('KindHint', KIND)]
-  );
-  const present = (selector) => root.querySelector(selector) !== null;
-  assert.deepEqual(
-    [
-      present('[data-interactable-identity-section]'),
-      present('[data-interactable-kind-status]'),
+      present(root, '[data-interactable-identity-section]'),
+      present(root, '[data-interactable-kind-status]'),
       root.textContent.includes(config('TestAsPlayer', {})),
-      present('[data-interactable-state-toggle="disabled"]'),
+      root.textContent.includes(config('PromptLabel', {})),
+      root.textContent.includes(config('RelinkSelected', {})),
+      present(root, '[data-interactable-state-toggle="disabled"]'),
+      root.textContent.includes(config('NameLabel', {})),
     ],
-    [false, false, false, true]
+    [false, false, false, false, false, true, true]
   );
 });
 
-test('a kind that is off, or an entry that is gone, is a warning named for it', async () => {
-  const off = await mountKind({ ...KIND, label: 'fixture', status: 'kindOff', entry: null });
-  const offStatus = textOf(off, '[data-interactable-kind-status="kind-off"]');
-  const missing = await mountKind({ ...KIND, status: 'missing', entry: null });
-  const missingStatus = textOf(missing, '[data-interactable-kind-status="missing"]');
+test('a kind that is not active names its module, ahead of every other gate', async () => {
+  const off = { ...KIND, label: 'Fixture Boards', status: 'kindOff', entry: null };
+  const disabled = { ...SYSTEM, state: { enabled: false, locked: true } };
+  const root = await mountKind(off, disabled);
+  assert.deepEqual(facts(root), [
+    'Fixture Boards',
+    'Fixture Boards',
+    config('Kind.NotAvailable', {}),
+    'guild',
+    manage('NotActiveChip', {}),
+  ]);
+  const notice = textOf(root, '[data-interactable-kind-status="kind-off"]');
   assert.deepEqual(
-    [offStatus, missingStatus],
     [
-      rendered('FABRICATE.Canvas.Manage.KindNotActive', { providerId: 'fixture' }),
-      rendered('FABRICATE.Canvas.Manage.EntryMissing', { label: 'Downtime boards' }),
+      notice.includes(config('Kind.NotActiveTitle', { module: 'Fixture Boards' })),
+      notice.includes(config('Kind.NotActiveDetail', {})),
+      present(root, '[data-interactable-kind-hint]'),
+    ],
+    [true, true, false]
+  );
+});
+
+test('an entry that is gone, or a kind that does not answer, is a warning named for it', async () => {
+  const read = async (status) => {
+    const root = await mountKind({ ...KIND, status, entry: null });
+    return [
+      textOf(root, `[data-interactable-kind-status="${status}"]`),
+      textOf(root, '.fab-ic-fact .fab-ic-fact-name'),
+      textOf(root, '[data-interactable-kind-gate]'),
+      present(root, '[data-interactable-kind-hint]'),
+    ];
+  };
+  const data = { module: 'Fixture Boards', label: 'Downtime boards' };
+  assert.deepEqual(
+    [await read('missing'), await read('unreadable')],
+    [
+      [
+        manage('EntryMissing', data),
+        manage('EntryMissingChip', {}),
+        manage('EntryMissingChip', {}),
+        false,
+      ],
+      [
+        manage('Unreadable', data),
+        manage('UnreadableChip', {}),
+        manage('UnreadableChip', {}),
+        false,
+      ],
     ]
   );
 });

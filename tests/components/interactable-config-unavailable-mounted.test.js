@@ -24,6 +24,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/systemDisambiguation.js',
     'src/ui/svelte/components/stepperLabels.js',
     ...LOCALIZE_OR_RAW_MODULES,
+    'src/ui/svelte/apps/interactables/kindStatusCopy.js',
   ],
   compiledModules: [
     ...SELECT_COMPILED_MODULES,

@@ -10,11 +10,16 @@ interactables-config-source-open
 interactables-config-tool
 interactables-config-extension
 interactables-config-extension-off
+interactables-config-extension-unreadable
 interactables-config-locked
 interactables-config-disabled
 interactables-manager-list
 interactables-manager-extension-rows
 interactables-manager-promote-kind
+interactables-manager-promote-kind-empty
+interactables-manager-promote-no-regions
+interactables-manager-promote-many-types
+interactables-manager-promote-long-entry
 interactables-manager-promote
 interactables-manager-region-open
 interactables-manager-delete-made-marker

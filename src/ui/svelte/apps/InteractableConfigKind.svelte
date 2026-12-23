@@ -6,18 +6,23 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `kind` | a row from `describeExtensionRow` | required | Carries `providerId`, `label` and `status`. |
+  | `kind` | a row from `describeExtensionRow` | required | Carries `moduleName`, `label` and `status`. |
 
   Invariants:
-  - A kind that is not active, or an entry that is gone, is a warning `Notice` naming it.
-  - The standing hint names the kind. The settings the window still shows for the row apply too.
+  - A kind that is not active, cannot be read or no longer lists the entry is a warning `Notice`
+    naming it, and the window then shows no hint about who can see the row.
+  - A working row's hint names the kind and the two controls here that still apply.
 -->
 <script>
   import { localizeOr } from '../util/localizeOr.js';
   import Callout from '../components/Callout.svelte';
   import Notice from '../components/Notice.svelte';
+  import { kindStatusCopy } from './interactables/kindStatusCopy.js';
 
   let { kind } = $props();
+
+  const copy = $derived(kindStatusCopy(kind));
+  const data = $derived({ module: kind.moduleName, label: kind.label });
 </script>
 
 <section class="fab-ic-section fab-ic-kind" data-interactable-kind-section>
@@ -25,31 +30,28 @@
     <Notice
       tone="warning"
       title={localizeOr(
-        'FABRICATE.Canvas.Manage.KindNotActive',
-        "{providerId} is not active, so this can't prompt anyone. You can still delete it.",
-        { providerId: kind.providerId }
+        'FABRICATE.Canvas.Interactable.Config.Kind.NotActiveTitle',
+        "{module} isn't active",
+        data
       )}
-      data-interactable-kind-status="kind-off"
+      detail={localizeOr(
+        'FABRICATE.Canvas.Interactable.Config.Kind.NotActiveDetail',
+        "This can't prompt anyone until it is. You can still delete it."
+      )}
+      data-interactable-kind-status={copy.hook}
     />
-  {:else if kind.status === 'missing'}
-    <Notice
-      tone="warning"
-      title={localizeOr(
-        'FABRICATE.Canvas.Manage.EntryMissing',
-        'Missing: this {label} entry no longer exists.',
-        { label: kind.label }
+  {:else if copy}
+    <Notice tone="warning" title={copy.sentence} data-interactable-kind-status={copy.hook} />
+  {:else}
+    <Callout
+      text={localizeOr(
+        'FABRICATE.Canvas.Interactable.Config.Kind.Hint',
+        '{label} decides who can see this. Hidden from players and Who can activate here still apply.',
+        data
       )}
-      data-interactable-kind-status="missing"
+      data-interactable-kind-hint=""
     />
   {/if}
-  <Callout
-    text={localizeOr(
-      'FABRICATE.Canvas.Interactable.Config.KindHint',
-      'Who can see this is set on {label}. The settings here still apply as well.',
-      { label: kind.label }
-    )}
-    data-interactable-kind-hint=""
-  />
 </section>
 
 <style>

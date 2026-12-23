@@ -10,12 +10,13 @@
 
   Invariants:
   - The source chip reads what the row knows: neutral with the resolved label, warning `Unresolved` when a configured Tool or Task no longer resolves, warning `Needs configuration` when no source is chosen.
-  - An Extension Interactable's type chip is its kind's label, or the providerId when the kind is not registered, and its source chip says when the kind is not active or the entry is gone.
+  - An Extension Interactable's type chip is its kind's label, or the provider's module title when the kind is not registered. When the kind is not active, cannot be read or no longer lists the entry, its source chip is a short warning with the full sentence as its `title` and as visually hidden text.
   - The unresolved chip carries the source id as its `title` and as visually hidden text, both only when the id is known; the unconfigured chip carries no id, and no internal sentinel reaches any of them.
 -->
 <script>
   import { localizeOr } from '../../util/localizeOr.js';
   import Chip from '../../components/Chip.svelte';
+  import { kindStatusCopy } from './kindStatusCopy.js';
 
   let { row } = $props();
 
@@ -62,6 +63,8 @@
     return badges;
   }
 
+  const kindCopy = $derived(kindStatusCopy(row.kind));
+
   const sourceIdText = $derived(
     localizeOr('FABRICATE.Canvas.Manage.UnresolvedSourceId', 'Source not found: {id}', {
       id: row.sourceId,
@@ -79,21 +82,12 @@
       'Needs configuration'
     )}</Chip
   >
-{:else if row.kind?.status === 'kindOff'}
-  <Chip tone="warning" data-interactable-manager-chip-source="kind-off"
-    >{localizeOr(
-      'FABRICATE.Canvas.Manage.KindNotActive',
-      "{providerId} is not active, so this can't prompt anyone. You can still delete it.",
-      { providerId: row.kind.providerId }
-    )}</Chip
-  >
-{:else if row.kind?.status === 'missing'}
-  <Chip tone="warning" data-interactable-manager-chip-source="missing"
-    >{localizeOr(
-      'FABRICATE.Canvas.Manage.EntryMissing',
-      'Missing: this {label} entry no longer exists.',
-      { label: row.kind.label }
-    )}</Chip
+{:else if kindCopy}
+  <Chip
+    tone="warning"
+    title={kindCopy.sentence}
+    data-interactable-manager-chip-source={kindCopy.hook}
+    >{kindCopy.chip}<span class="visually-hidden">{` ${kindCopy.sentence}`}</span></Chip
   >
 {:else if !row.sourceResolved}
   <Chip

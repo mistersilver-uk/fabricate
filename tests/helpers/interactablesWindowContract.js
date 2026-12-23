@@ -41,6 +41,7 @@ export const CONFIG_PANEL_CONTRACT = Object.freeze({
     'fab-ic-fact-list',
     'fab-ic-fact-muted',
     'fab-ic-fact-name',
+    'fab-ic-fact-warning',
     'fab-ic-facts',
     'fab-ic-header',
     'fab-ic-identity',

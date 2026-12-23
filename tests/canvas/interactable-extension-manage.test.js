@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  createKindReader,
   describeExtensionRow,
   extensionMarkerOptions,
   planRowRemoval,
@@ -37,6 +38,7 @@ const ENTRY = Object.freeze({
 function registry({ entries = [ENTRY], register = true } = {}) {
   const extensions = createInteractableExtensions({
     isModuleActive: (id) => id === 'fixture',
+    moduleTitle: (id) => (id === 'fixture' ? 'Fixture Boards' : id),
     isGM: () => true,
     reportError: () => {},
   });
@@ -53,6 +55,9 @@ function registry({ entries = [ENTRY], register = true } = {}) {
   }
   return extensions;
 }
+
+/** Describe options that read `extensions` through one fresh reader. */
+const through = (extensions) => ({ reader: createKindReader(extensions) });
 
 function extensionSystem(ids = IDS, linkedVisual = { mode: 'none', uuid: null }) {
   return {
@@ -153,19 +158,56 @@ describe('a new marker for an Extension Interactable', () => {
 });
 
 describe('an Extension Interactable row against its kind', () => {
-  it('reads ready, missing, or not active, with the kind label or the provider id', () => {
-    const ready = describeExtensionRow(extensionSystem(), { extensions: registry() });
-    const missing = describeExtensionRow(extensionSystem({ ...IDS, entryId: 'gone' }), {
-      extensions: registry(),
-    });
-    const off = describeExtensionRow(extensionSystem(), {
-      extensions: registry({ register: false }),
-    });
-    assert.deepEqual(
-      [ready, missing, off].map((row) => `${row.status}|${row.label}|${row.entry?.name ?? ''}`),
-      ['ready|Downtime boards|Guildhall board', 'missing|Downtime boards|', 'kindOff|fixture|']
+  it('reads ready, missing, unreadable or not active, with the kind label or the module title', () => {
+    const ready = describeExtensionRow(extensionSystem(), through(registry()));
+    const missing = describeExtensionRow(
+      extensionSystem({ ...IDS, entryId: 'gone' }),
+      through(registry())
     );
-    assert.equal(describeExtensionRow(TOOL_SYSTEM, { extensions: registry() }), null);
+    const throwing = registry({
+      entries: () => {
+        throw new Error('boom');
+      },
+    });
+    const unreadable = describeExtensionRow(extensionSystem(), through(throwing));
+    const notAList = describeExtensionRow(
+      extensionSystem(),
+      through(registry({ entries: () => 7 }))
+    );
+    const off = describeExtensionRow(extensionSystem(), through(registry({ register: false })));
+    const absent = describeExtensionRow(
+      extensionSystem({ ...IDS, providerId: 'absent' }),
+      through(registry())
+    );
+    assert.deepEqual(
+      [ready, missing, unreadable, notAList, off, absent].map(
+        (row) => `${row.status}|${row.label}|${row.moduleName}|${row.entry?.name ?? ''}`
+      ),
+      [
+        'ready|Downtime boards|Fixture Boards|Guildhall board',
+        'missing|Downtime boards|Fixture Boards|',
+        'unreadable|Downtime boards|Fixture Boards|',
+        'unreadable|Downtime boards|Fixture Boards|',
+        'kindOff|Fixture Boards|Fixture Boards|',
+        'kindOff|absent|absent|',
+      ]
+    );
+    assert.equal(describeExtensionRow(TOOL_SYSTEM, through(registry())), null);
+  });
+
+  it('asks each kind for its entries once per listing, however many rows it holds', () => {
+    let reads = 0;
+    const extensions = registry({
+      entries: () => {
+        reads += 1;
+        return [ENTRY];
+      },
+    });
+    const reader = createKindReader(extensions);
+    for (const entryId of ['guild', 'gone', 'guild']) {
+      describeExtensionRow(extensionSystem({ ...IDS, entryId }), { reader });
+    }
+    assert.equal(reads, 1);
   });
 
   it("gives a new marker the entry's texture and markerHidden, else hides it", () => {
@@ -182,7 +224,7 @@ describe('an Extension Interactable row against its kind', () => {
       registry({ register: false }),
       throwing,
     ].map((extensions) =>
-      JSON.stringify(extensionMarkerOptions(extensionSystem(), { extensions }))
+      JSON.stringify(extensionMarkerOptions(extensionSystem(), through(extensions)))
     );
     assert.deepEqual(options, [
       JSON.stringify({ markerHidden: false, texture: 'modules/fixture/board.svg' }),
@@ -202,7 +244,7 @@ describe('an Extension Interactable row against its kind', () => {
       behavior('b3', extensionSystem({ ...IDS, kind: 'person' })),
     ]);
     const rows = scanSceneInteractables(scene, {
-      describeExtension: ({ system }) => describeExtensionRow(system, { extensions }),
+      describeExtension: ({ system }) => describeExtensionRow(system, through(extensions)),
     });
     assert.deepEqual(
       rows.map((row) =>
@@ -211,7 +253,7 @@ describe('an Extension Interactable row against its kind', () => {
       [
         'extension|Guildhall board|Downtime boards|ready|guild',
         'extension|gone|Downtime boards|missing|gone',
-        'extension|guild|fixture|kindOff|guild',
+        'extension|guild|Fixture Boards|kindOff|guild',
       ]
     );
   });
@@ -301,6 +343,20 @@ describe('the removal plan for a region that holds an Extension Interactable', (
         await run([behavior('b1', extensionSystem())], 'b1', { owned: false }),
       ],
       ['delete region', 'delete RegionBehavior b1']
+    );
+  });
+
+  it('removes only the row, and no marker, when the planner cannot read the region', async () => {
+    const { region } = regionWith([behavior('b1', extensionSystem()), behavior('b2', TOOL_SYSTEM)]);
+    Object.defineProperty(region, 'parent', {
+      get() {
+        throw new Error('torn down');
+      },
+    });
+    const { plan, madeMarker } = planRowRemoval(region, region.behaviors.get('b1'));
+    assert.deepEqual(
+      [plan.scope, plan.behaviorIds.join(','), plan.clearRegionOwnershipFlag, madeMarker],
+      ['behavior', 'b1', false, null]
     );
   });
 

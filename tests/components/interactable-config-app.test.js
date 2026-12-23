@@ -279,7 +279,8 @@ describe('InteractableConfigApp shell', () => {
     'the hidden reconcile routes the active-GM visual-update edge for a tile or drawing',
     { file: APP, member: '_reconcileMarkerHidden' },
     {
-      calls: ['resolveMarkerHidden', 'markerBelongsElsewhere', 'resolveLinkedVisual', 'emitInteractableVisualUpdate'],
+      // `rowMarkerHidden`, so a marker its kind hides is never revealed by a toggle.
+      calls: ['rowMarkerHidden', 'markerBelongsElsewhere', 'resolveLinkedVisual', 'emitInteractableVisualUpdate'],
       reads: ['system.linkedVisual.documentName', 'tile.hidden', 'ref.sceneId', 'resolved.documentName'],
       keys: ['hidden', 'update'],
       names: ['desiredHidden', 'visualUuid', 'markerKinds'],

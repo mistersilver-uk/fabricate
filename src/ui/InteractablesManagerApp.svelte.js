@@ -1,6 +1,7 @@
 import { promptDropEnvironment } from '../canvas/environmentDialog.js';
 import { resolveDropEnvironment } from '../canvas/environmentResolution.js';
 import {
+  createKindReader,
   describeExtensionRow,
   extensionMarkerOptions,
   planRowRemoval,
@@ -213,10 +214,12 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       listRows: () => {
         const scene = this._scene();
         if (!scene) return [];
+        // One reader per listing, so each kind is asked for its entries once.
+        const reader = createKindReader();
         return scanSceneInteractables(scene, {
           resolveSourceLabel: ({ system }) => this._resolveSourceLabel(system),
           resolveVisualResolved: ({ system }) => resolveLinkedVisual(system, { scene }) !== null,
-          describeExtension: ({ system }) => describeExtensionRow(system),
+          describeExtension: ({ system }) => describeExtensionRow(system, { reader }),
         });
       },
       sceneName: () => this._scene()?.name ?? '',
@@ -266,11 +269,13 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
           no: { label: this._t('FABRICATE.Canvas.Manage.DeleteCancel', 'Cancel') },
         });
         if (confirmed !== true) return false;
+        // Planned again after the confirm, so a region that changed meanwhile is read as it is now.
         // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
-        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, {
-          madeMarker,
+        const final = planRowRemoval(region, behavior);
+        const { removed, markerRemoved } = await executeInteractableRemoval(region, final.plan, {
+          madeMarker: final.madeMarker,
         });
-        if (madeMarker && removed && !markerRemoved)
+        if (final.madeMarker && removed && !markerRemoved)
           this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
         return true;

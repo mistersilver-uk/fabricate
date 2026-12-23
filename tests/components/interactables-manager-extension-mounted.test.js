@@ -32,6 +32,7 @@ const harness = createMountedComponentHarness({
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/systemDisambiguation.js',
     'src/ui/svelte/apps/interactables/promoteKindSources.js',
+    'src/ui/svelte/apps/interactables/kindStatusCopy.js',
   ],
   runeModules: TYPEAHEAD_RUNE_MODULES,
   compiledModules: [
@@ -63,11 +64,12 @@ function extensionRow(behaviorId, name, kind) {
   };
 }
 
-const KIND = { providerId: 'fixture', label: 'Downtime boards' };
+const KIND = { providerId: 'fixture', moduleName: 'Fixture Boards', label: 'Downtime boards' };
 const ROWS = [
   extensionRow('ready', 'Guildhall board', { ...KIND, status: 'ready' }),
   extensionRow('missing', 'Old board', { ...KIND, status: 'missing' }),
-  extensionRow('off', 'Quiet board', { ...KIND, label: 'fixture', status: 'kindOff' }),
+  extensionRow('unread', 'Shy board', { ...KIND, status: 'unreadable' }),
+  extensionRow('off', 'Quiet board', { ...KIND, label: 'Fixture Boards', status: 'kindOff' }),
 ];
 
 const SECTIONS = [
@@ -103,12 +105,21 @@ describe('Manage Interactables with a companion kind', () => {
     assert.deepEqual(read('[data-interactable-manager-chip-type]'), [
       'Downtime boards',
       'Downtime boards',
-      'fixture',
+      'Downtime boards',
+      'Fixture Boards',
     ]);
-    assert.deepEqual(read('[data-interactable-manager-chip-source]'), [
-      'Guildhall board',
-      manage('EntryMissing', { label: 'Downtime boards' }),
-      manage('KindNotActive', { providerId: 'fixture' }),
+    const data = { module: 'Fixture Boards', label: 'Downtime boards' };
+    const chips = rows.slice(1).map((row) => {
+      const chip = row.querySelector('[data-interactable-manager-chip-source]');
+      const hidden = chip.querySelector('.visually-hidden')?.textContent.trim() ?? '';
+      const shown = chip.textContent.replace(hidden, '').trim();
+      return [chip.dataset.interactableManagerChipSource, shown, chip.title, hidden];
+    });
+    const copy = (hook, key) => [hook, manage(`Kind.${key}Chip`, {}), manage(`Kind.${key}`, data)];
+    assert.deepEqual(chips, [
+      [...copy('missing', 'EntryMissing'), manage('Kind.EntryMissing', data)],
+      [...copy('unreadable', 'Unreadable'), manage('Kind.Unreadable', data)],
+      [...copy('kind-off', 'NotActive'), manage('Kind.NotActive', data)],
     ]);
   });
 
@@ -162,6 +173,11 @@ describe('Manage Interactables with a companion kind', () => {
       "the entries sit under their kind's groups"
     );
     chooseSelectOption(root, '[data-interactable-manager-source]', 'mara');
+    assert.equal(
+      root.querySelector('[data-interactable-manager-source]').title,
+      'Mara the fence',
+      'a long entry name ellipsises in the trigger, so the trigger carries it whole'
+    );
     chooseSelectOption(root, '[data-interactable-manager-region]', 'r9');
     root.querySelector('[data-interactable-manager-promote-confirm]').click();
     await Promise.resolve();
@@ -178,4 +194,83 @@ describe('Manage Interactables with a companion kind', () => {
       ])
     );
   });
+
+  const promoteWith = (services) =>
+    harness.mount({
+      services: {
+        listRows: () => [],
+        listSystems: () => [{ id: 'sys', name: 'Smithing' }],
+        listToolsForSystem: () => [],
+        listRegions: () => [{ id: 'r9', name: 'Market square', hasInteractable: false }],
+        listExtensionKinds: () => SECTIONS,
+        ...services,
+      },
+    });
+  const openPromote = (root) => {
+    root.querySelector('[data-interactable-manager-promote-toggle]').click();
+    flushSync();
+  };
+
+  it('says when a kind has nothing to place, or the scene has no region to place it on', async () => {
+    const empty = [{ ...SECTIONS[0], groups: [] }];
+    const root = await promoteWith({ listRegions: () => [], listExtensionKinds: () => empty });
+    openPromote(root);
+    root
+      .querySelector('[data-interactable-manager-source-type-option="kind:fixture:board"]')
+      .click();
+    flushSync();
+    assert.deepEqual(
+      [
+        selectOptionLabels(root, '[data-interactable-manager-source]'),
+        root.querySelector('[data-interactable-manager-no-regions]')?.textContent.trim() ?? '',
+      ],
+      [[manage('PromoteNoEntries', { label: 'Downtime boards' })], manage('PromoteNoRegions', {})]
+    );
+  });
+
+  it('keeps focus on the source type track through a change', async () => {
+    const root = await promoteWith({});
+    openPromote(root);
+    const option = root.querySelector(
+      '[data-interactable-manager-source-type-option="kind:fixture:board"]'
+    );
+    option.focus();
+    option.click();
+    flushSync();
+    assert.equal(document.activeElement === option && option.isConnected, true);
+  });
+
+  for (const [name, kinds] of [
+    [
+      'a fourth source type',
+      [SECTIONS[0], { ...SECTIONS[0], key: 'fixture:people', kind: 'people', label: 'People' }],
+    ],
+    ['a long kind label', [{ ...SECTIONS[0], label: 'Downtime boards and notices' }]],
+  ]) {
+    it(`offers the source type as a select past ${name}, and keeps focus on it`, async () => {
+      const root = await promoteWith({ listExtensionKinds: () => kinds });
+      openPromote(root);
+      const trigger = '[data-interactable-manager-source-type]';
+      const value = `kind:${kinds.at(-1).key}`;
+      assert.deepEqual(
+        [
+          root.querySelector('[data-interactable-manager-source-type-option]') === null,
+          selectOptionLabels(root, trigger).at(-1),
+        ],
+        [true, kinds.at(-1).label]
+      );
+      chooseSelectOption(root, trigger, value);
+      flushSync();
+      // The popover hands focus back to its trigger after the next tick.
+      await new Promise((done) => setTimeout(done, 0));
+      const control = root.querySelector(trigger);
+      assert.deepEqual(
+        [
+          document.activeElement === control,
+          selectOptionLabels(root, '[data-interactable-manager-source]')[0],
+        ],
+        [true, 'Guildhall board']
+      );
+    });
+  }
 });

@@ -2,6 +2,7 @@ import {
   describeExtensionRow,
   extensionMarkerOptions,
   planRowRemoval,
+  rowMarkerHidden,
 } from '../canvas/interactableExtensionRows.js';
 import { InteractableManager } from '../canvas/InteractableManager.js';
 import {
@@ -31,7 +32,6 @@ import {
   executeInteractableRemoval,
   markerBelongsElsewhere,
 } from '../canvas/regions/interactableDeletion.js';
-import { resolveMarkerHidden } from '../canvas/regions/interactableRegionActivation.js';
 import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from '../canvas/regions/interactableRegionNodeAdapter.js';
 import { normalizeNodeConfig } from '../systems/gatheringNodeConfig.js';
@@ -134,8 +134,9 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
 
   /**
    * Reconcile the linked Tile or Drawing marker's `hidden` to match the behaviour's
-   * concealment ({@link resolveMarkerHidden}: disabled OR explicitly hidden ⇒
-   * hidden from players; locked ⇒ stays visible). Routes through the active-GM
+   * concealment ({@link rowMarkerHidden}: disabled OR explicitly hidden ⇒ hidden from players;
+   * locked ⇒ stays visible; an Extension Interactable's marker stays hidden unless its listed
+   * entry shows it, so this never reveals one its kind hides). Routes through the active-GM
    * visual-update edge and only writes when `hidden` actually differs. No-throw;
    * a no-op when there is no linked marker. Called right after a setEnabled/setHidden
    * write so the GM sees the visibility change immediately and players receive it.
@@ -154,7 +155,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
       const resolved = markerBelongsElsewhere(behavior, { scene }) ? null : resolveLinkedVisual(system, { scene });
       const tile = markerKinds.includes(resolved?.documentName) ? resolved.doc : null;
       if (!tile) return undefined;
-      const desiredHidden = resolveMarkerHidden(system);
+      const desiredHidden = rowMarkerHidden(system);
       if ((tile?.hidden === true) === desiredHidden) return undefined; // already correct.
       const ref = identifyRegionBehaviorRef(behavior);
       const visualUuid = typeof tile?.uuid === 'string' ? tile.uuid : null;
@@ -513,8 +514,10 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
             });
           }
         }
-        const { removed, markerRemoved } = await executeInteractableRemoval(region, plan, { madeMarker });
-        if (madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
+        // Planned again after the confirm, so a region that changed meanwhile is read as it is now.
+        const final = planRowRemoval(region, behavior);
+        const { removed, markerRemoved } = await executeInteractableRemoval(region, final.plan, { madeMarker: final.madeMarker });
+        if (final.madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         void this.close();
       }
     };

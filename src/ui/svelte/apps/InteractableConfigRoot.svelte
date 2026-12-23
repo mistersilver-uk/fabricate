@@ -32,6 +32,7 @@
   import { buildSystemLabelMap, systemDisplayLabel } from '../util/systemDisambiguation.js';
   import Chip from '../components/Chip.svelte';
   import InteractableConfigKind from './InteractableConfigKind.svelte';
+  import { kindFacts } from './interactables/kindStatusCopy.js';
   import Field from '../components/Field.svelte';
   import Button from '../components/Button.svelte';
   import Notice from '../components/Notice.svelte';
@@ -43,22 +44,9 @@
   let { services = null } = $props();
 
   /**
-   * The widest an option panel in this window may open, in px.
-   *
-   * An option list is never narrower than the control it drops from. A native `<select>`'s
-   * popup never is; the shared select's `form` rung caps its panel at 340px, which is narrower
-   * than a full-width trigger in this 480px window, so a 340px panel would hang under a 450px
-   * trigger.
-   *
-   * The number is this window's declared width rather than the trigger's measured one, which
-   * says the thing the cap is for: in this window the cap never binds, and the trigger's own
-   * box decides. `iconPickerPopover` computes `clamp(max(triggerWidth, minWidth), minWidth,
-   * maxWidth)` and floors `maxWidth` at the available viewport width, so raising it cannot
-   * push a panel off screen.
-   *
-   * Stated here rather than on the primitive's `form` rung because the rung serves the manager
-   * and the player app too, where a form control is one column of a much wider screen; this is
-   * per-site skin, which is what `maxWidth` is exposed for.
+   * The widest an option panel in this window may open, in px: this window's declared width, so
+   * the cap never binds and each full-width trigger's own box decides. `iconPickerPopover` floors
+   * it at the available viewport width. Per-site skin, which is what `maxWidth` is exposed for.
    */
   const OPTION_PANEL_MAX_WIDTH = 480;
 
@@ -79,6 +67,7 @@
   const view = $derived(snapshot?.view ?? null);
   // An Extension Interactable's kind, which replaces the source picker; null for a library row.
   const kind = $derived(snapshot?.kind ?? null);
+  const kindFact = $derived(kindFacts(kind));
   const worldTime = $derived(snapshot?.now ?? null);
 
   const sourceLabel = $derived.by(() => {
@@ -495,20 +484,23 @@
           aria-label={text('FABRICATE.Canvas.Interactable.Config.NameLabel', 'Name')}
         />
       </Field>
-      <Field as="label">
-        <span>{text('FABRICATE.Canvas.Interactable.Config.PromptLabel', 'Prompt text')}</span>
-        <input
-          type="text"
-          bind:value={promptDraft}
-          onchange={commitPrompt}
-          onblur={commitPrompt}
-          placeholder={text(
-            'FABRICATE.Canvas.Interactable.Config.PromptPlaceholder',
-            'Shown to players in the interaction prompt'
-          )}
-          aria-label={text('FABRICATE.Canvas.Interactable.Config.PromptLabel', 'Prompt text')}
-        />
-      </Field>
+      <!-- A companion's prompt names its own action, so an extension row has no prompt text. -->
+      {#if !kind}
+        <Field as="label">
+          <span>{text('FABRICATE.Canvas.Interactable.Config.PromptLabel', 'Prompt text')}</span>
+          <input
+            type="text"
+            bind:value={promptDraft}
+            onchange={commitPrompt}
+            onblur={commitPrompt}
+            placeholder={text(
+              'FABRICATE.Canvas.Interactable.Config.PromptPlaceholder',
+              'Shown to players in the interaction prompt'
+            )}
+            aria-label={text('FABRICATE.Canvas.Interactable.Config.PromptLabel', 'Prompt text')}
+          />
+        </Field>
+      {/if}
     </section>
 
     <!-- Read-only facts: an inline row — Linked task | Environment | Status. The
@@ -528,7 +520,7 @@
           </dt>
           <dd>
             <span class="fab-ic-fact-name"
-              >{(kind ? kind.entry?.name : sourceLabel) ??
+              >{(kindFact ? kindFact.value : sourceLabel) ??
                 text('FABRICATE.Canvas.Interactable.Config.UnresolvedSource', 'Unresolved')}</span
             >
             {#if view.referenceId}<code class="fab-ic-fact-id">{view.referenceId}</code>{/if}
@@ -551,9 +543,15 @@
         <div class="fab-ic-fact">
           <dt>{text('FABRICATE.Canvas.Interactable.Config.StatusLabel', 'Status')}</dt>
           <dd>
-            <span class="fab-ic-fact-muted"
-              >{text(activationGate.key, activationGate.fallback)}</span
-            >
+            {#if kindFact?.status}
+              <span class="fab-ic-fact-warning" data-interactable-kind-gate=""
+                >{kindFact.status}</span
+              >
+            {:else}
+              <span class="fab-ic-fact-muted"
+                >{text(activationGate.key, activationGate.fallback)}</span
+              >
+            {/if}
           </dd>
         </div>
       </dl>
@@ -729,9 +727,11 @@
               'Create drawing marker'
             )}
           </Button>
-          <Button onclick={() => run(() => services?.relinkSelected?.())}>
-            {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
-          </Button>
+          {#if !kind}
+            <Button onclick={() => run(() => services?.relinkSelected?.())}>
+              {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
+            </Button>
+          {/if}
           <Button onclick={() => run(() => services?.removeVisualMarker?.())}>
             {text('FABRICATE.Canvas.Interactable.Config.ClearVisualLink', 'Clear visual link')}
           </Button>
@@ -753,17 +753,21 @@
               )}</span
             >
           </Button>
-          <Button onclick={() => run(() => services?.relinkSelected?.())}>
-            {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
-          </Button>
+          {#if !kind}
+            <Button onclick={() => run(() => services?.relinkSelected?.())}>
+              {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
+            </Button>
+          {/if}
         </div>
       {:else if visualStatus.severity === 'ok'}
         <!-- Resolved (healthy) marker: still offer relink-to-a-different-doc and
              remove-from-panel, mirroring the missing-state affordances. -->
         <div class="fab-ic-actions fab-ic-actions-inline">
-          <Button onclick={() => run(() => services?.relinkSelected?.())}>
-            {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
-          </Button>
+          {#if !kind}
+            <Button onclick={() => run(() => services?.relinkSelected?.())}>
+              {text('FABRICATE.Canvas.Interactable.Config.RelinkSelected', 'Relink selected')}
+            </Button>
+          {/if}
           <Button onclick={() => run(() => services?.removeVisualMarker?.())}>
             {text(
               'FABRICATE.Canvas.Interactable.Config.RemoveVisualMarker',
@@ -787,19 +791,8 @@
       />
     </section>
 
-    <!-- Presentation toggles.
-
-         The hidden switch is the shared one, and the reason is a contrast measurement rather
-         than tidiness. A raw `<input type="checkbox">` with no box, border or `accent-color` is
-         drawn by the browser's own control, and under this window's `color-scheme: dark` that is
-         a flat dark square on a dark panel, measured at 1.15:1 against WCAG 2.2 SC 1.4.11's 3:1
-         for a UI-component boundary. The shared switch paints its own track and knob from the theme
-         tokens, so it carries its own contrast on any surface.
-
-         It is a switch rather than a checkbox for the routing reason as well: the library routes
-         an immediately-applied binary state to the toggle, and this panel already renders that
-         primitive. Its `label` is a state reading - "Hidden from players" describes the
-         interactable when the knob is on. -->
+    <!-- Presentation toggles. The hidden switch is the shared one: it paints its own track and
+         knob from the theme tokens, where a raw checkbox measured 1.15:1 on this dark panel. -->
     <section class="fab-ic-section">
       <StatusToggle
         on={view.presentation.hidden}
@@ -1025,6 +1018,10 @@
 
   .fab-ic-fact-muted {
     color: var(--fab-text-muted);
+  }
+
+  .fab-ic-fact-warning {
+    color: var(--fab-warning-text);
   }
 
   .fab-ic-visual-status {
