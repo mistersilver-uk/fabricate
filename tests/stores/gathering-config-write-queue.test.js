@@ -4,13 +4,14 @@ import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 
 import { NO_CHANGE, updateGatheringConfig } from '../../src/systems/gatheringConfigWriteQueue.js';
+import { createGatheringConfigEdit } from '../../src/ui/svelte/stores/adminGatheringConfigEdit.js';
 import {
   GATHERING_CONFIG_WRITERS as WRITERS,
   openGatheringWorld,
 } from '../helpers/gatheringConfigWriters.js';
 
-// The stored JSON of each writer's lone write, recorded before the writers joined the queue, so a
-// lone write stays byte-identical, key order included.
+// A digest of the JSON each writer stores alone, key order included: joining the queue must not
+// change a single byte of what an existing world stores.
 const LONE_WRITE_DIGESTS = Object.freeze({
   updateGatheringConditions: '0d78a98dedfac82d',
   updateGatheringVocabulary: '60686ae89a15ec35',
@@ -144,4 +145,88 @@ describe('the gatheringConfig write queue', () => {
     assert.equal(await updateGatheringConfig(io, () => NO_CHANGE), NO_CHANGE);
     assert.equal(await WRITERS.removeSystem(world), true);
   });
+});
+
+describe('deleting a biome prunes environments first, outside the turn', () => {
+  const WOODS = Object.freeze({
+    id: 'env1',
+    name: 'Woods',
+    craftingSystemId: 'sys1',
+    biomes: ['forest', 'swamp'],
+    selectionMode: 'targeted',
+    risk: 'safe',
+  });
+  const open = (options = {}) => openGatheringWorld({ environments: [WOODS], ...options });
+  const remove = ({ store }) => store.deleteGatheringVocabularyValue('biomes', 'forest', 'sys1');
+  const biomes = (world) => world.settings.gatheringEnvironments[0].biomes;
+  const vocabulary = (world) => world.sys1().vocabularies.biomes.values.map((value) => value.id);
+
+  it('removes the value from the environments and then from the library', async () => {
+    const world = open();
+    assert.equal(await remove(world), true);
+    assert.deepEqual(biomes(world), ['swamp']);
+    assert.ok(!vocabulary(world).includes('forest'));
+    assert.deepEqual(world.sys1().tasks[0].biomes, []);
+  });
+
+  it('is refused, writing no config, when the pruned environment would compose no task', async () => {
+    const world = open();
+    world.sys1().tasks = world.sys1().tasks.filter((task) => task.id === 't1');
+    const before = structuredClone(world.settings.gatheringConfig);
+    await assert.rejects(remove(world), /must have at least one task/);
+    assert.deepEqual(world.settings.gatheringConfig, before);
+    assert.deepEqual(biomes(world), ['forest', 'swamp']);
+  });
+
+  it('keeps the value after a failed prune, so a retry still prunes it', async () => {
+    let failing = true;
+    const world = open({ failWrite: (key) => failing && key === 'gatheringEnvironments' });
+    await assert.rejects(remove(world), /write refused/);
+    assert.ok(vocabulary(world).includes('forest'));
+    failing = false;
+    assert.equal(await remove(world), true);
+    assert.deepEqual(biomes(world), ['swamp']);
+    assert.ok(!vocabulary(world).includes('forest'));
+  });
+
+  it('keeps a library edit made while the environments were pruned', async () => {
+    const world = open({ latency: 5 });
+    const removing = remove(world);
+    await tick();
+    await WRITERS.updateGatheringLibraryTask(world);
+    assert.equal(await removing, true);
+    assert.equal(world.sys1().tasks[0].img, 'icons/fell.webp');
+    assert.ok(!vocabulary(world).includes('forest'));
+  });
+
+  it('answers true and writes nothing when the value is already gone', async () => {
+    const world = open();
+    assert.equal(
+      await world.store.deleteGatheringVocabularyValue('biomes', 'tundra', 'sys1'),
+      true
+    );
+    assert.equal(world.stored.length, 0);
+    assert.deepEqual(biomes(world), ['forest', 'swamp']);
+  });
+});
+
+it('refuses an admin store edit whose answer is a promise, writing nothing', async () => {
+  const writes = [];
+  const log = (entry) => {
+    writes.push(entry);
+  };
+  const { edit } = createGatheringConfigEdit({
+    services: { setSetting: async (key, value) => log(value) },
+    viewState: { update: () => log('view') },
+    read: () => ({}),
+    normalize: (config) => config,
+    refresh: async () => log('refresh'),
+  });
+  await assert.rejects(
+    edit(async () => true),
+    TypeError
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(await edit(() => true), true);
+  assert.deepEqual(writes, [{}, 'view', 'refresh']);
 });

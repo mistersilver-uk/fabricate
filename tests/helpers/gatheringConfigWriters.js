@@ -3,6 +3,7 @@
  * suite. `openGatheringWorld` answers each `setSetting` after `latency` ms, as a server does.
  */
 import { CompendiumImporter } from '../../src/systems/CompendiumImporter.js';
+import { GatheringEnvironmentStore } from '../../src/systems/GatheringEnvironmentStore.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 
@@ -35,14 +36,22 @@ export const baseGatheringConfig = () => ({
   },
 });
 
-/** One world: the admin store, the rich state service and an importer over one setting. */
-export function openGatheringWorld({ latency = 0, confirm = async () => true, failWrite } = {}) {
+/**
+ * One world: the admin store, the rich state service and an importer over one setting, with a
+ * real environment store when `environments` is given. `failWrite(key)` refuses a setting write.
+ */
+export function openGatheringWorld({
+  latency = 0,
+  confirm = async () => true,
+  failWrite,
+  environments,
+} = {}) {
   const settings = { lastManagedCraftingSystem: 'sys1', gatheringConfig: baseGatheringConfig() };
   const stored = [];
   let ids = 0;
   const setSetting = async (key, value) => {
     if (latency) await new Promise((done) => setTimeout(done, latency));
-    if (key === 'gatheringConfig' && failWrite?.(value)) throw new Error('write refused');
+    if (failWrite?.(key)) throw new Error('write refused');
     if (key === 'gatheringConfig') stored.push(JSON.stringify(value));
     settings[key] = structuredClone(value);
   };
@@ -56,6 +65,16 @@ export function openGatheringWorld({ latency = 0, confirm = async () => true, fa
     randomID: () => `id${++ids}`,
   });
   services.setSetting = setSetting;
+  if (environments) {
+    settings.gatheringEnvironments = structuredClone(environments);
+    const systemManager = services.getCraftingSystemManager();
+    const environmentStore = new GatheringEnvironmentStore({
+      getSetting,
+      setSetting,
+      systemManager,
+    });
+    services.getGatheringEnvironmentStore = () => environmentStore;
+  }
   const rich = new GatheringRichStateService({ getSetting, setSetting, hooks: null });
   const importer = new CompendiumImporter(null, null, { getSetting, setSetting });
   const sys1 = () => settings.gatheringConfig.systems.sys1;

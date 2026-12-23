@@ -1955,15 +1955,11 @@ export function createAdminStore(services) {
     });
   }
 
-  async function _saveGatheringConfig(config) {
-    const normalized = _normalizeGatheringConfig(config, _randomID);
-    await services.setSetting?.(GATHERING_CONFIG_SETTING, normalized);
-    viewState.update((state) => ({ ...state, gatheringConfig: _clonePlain(normalized) }));
-    return normalized;
-  }
   const { edit: _editGatheringConfig, apply: _applyGatheringEdit } = createGatheringConfigEdit({
+    services,
+    viewState,
     read: _currentGatheringConfig,
-    write: _saveGatheringConfig,
+    normalize: (config) => _normalizeGatheringConfig(config, _randomID),
     refresh,
   });
 
@@ -4564,10 +4560,13 @@ export function createAdminStore(services) {
     if (!GATHERING_VOCABULARY_DIMENSIONS.has(kind)) return false;
     const id = _normalizeGatheringVocabularyId(valueId);
     if (!id) return false;
-    return _editGatheringConfig(
-      (config) => _deleteVocabularyValue(config, kind, id, systemId),
-      () => _pruneGatheringVocabularyFromEnvironments(systemId, kind, id)
-    );
+    // The prune runs first and outside the turn, as before: environments validate against the
+    // library that still holds the value, and a failed prune leaves the value for a retry.
+    const held = _gatheringSystemConfig(_currentGatheringConfig(), systemId);
+    if (!held) return false;
+    if ((held.vocabularies[kind]?.values ?? []).every((option) => option.id !== id)) return true;
+    await _pruneGatheringVocabularyFromEnvironments(systemId, kind, id);
+    return _applyGatheringEdit(_deleteVocabularyValue, kind, id, systemId);
   }
   function _deleteVocabularyValue(config, kind, id, systemId) {
     const systemConfig = _gatheringSystemConfig(config, systemId);

@@ -1359,11 +1359,8 @@ export class GatheringRichStateService {
     const normalized = normalizeGatheringEconomy(economy);
     await this._updateConfig((stored) => {
       const raw = stored || {};
-      const systems = {
-        ...raw.systems,
-        [target]: { ...raw.systems?.[target], economy: cloneJson(normalized) },
-      };
-      return { ...raw, systems };
+      const slice = { ...raw.systems?.[target], economy: cloneJson(normalized) };
+      return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
     this._callHook('fabricate.gathering.economyUpdated', {
       systemId: target,
@@ -1681,6 +1678,7 @@ function normalizeSystemVocabularies(raw = {}, fallbackVocabularies = {}) {
 }
 
 const CONDITION_LABELS = Object.freeze({ weather: 'weather', timeOfDay: 'time-of-day' });
+
 /** `config` with the given current weather and time of day; an unknown tag throws. */
 function withCurrentConditions(config, { weather, timeOfDay } = {}) {
   let { conditions, systems } = config;
