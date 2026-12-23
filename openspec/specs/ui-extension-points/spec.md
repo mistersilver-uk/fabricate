@@ -3350,9 +3350,9 @@ Each group states the accepted values of every key that entry publishes.
   - `actions` is an array of `{ id, label, icon?, ariaLabel? }`, extra actions drawn on a linked card only while `onAction` is passed, ahead of the copy and unlink actions so unlink keeps the trailing place.
     `id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
     An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
-    An entry without an `icon` is a text button showing `label`.
-    The actions draw in the order given, in the card's own tab order, stacked in one column beside the identity.
-    In a field 234px wide or narrower they take their own row below the copy, and wrap onto further rows if they do not fit it.
+    An entry without an `icon` is a text button showing `label`, named by `ariaLabel` where one is given.
+    The actions draw in the order given, in the card's own tab order, in a row beside the identity, centred on the card's height, before the copy and unlink buttons, which stay stacked and last.
+    In a field 234px wide or narrower everything takes its own row below the copy, and wraps onto further rows if it does not fit.
     They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
   - `onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
   - Fabricate's own words for the copy, unlink and Relink actions are:

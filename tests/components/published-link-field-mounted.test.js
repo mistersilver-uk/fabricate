@@ -261,6 +261,7 @@ describe('the published LinkField', () => {
       assert.equal(button('pin').getAttribute('aria-label'), ACTIONS[2].ariaLabel);
       assert.ok(Boolean(button('sheet').querySelector('i')), 'an icon entry draws its glyph');
       assert.equal(button('notes').textContent.trim(), ACTIONS[1].label);
+    assert.equal(button('notes').getAttribute('aria-label'), ACTIONS[1].ariaLabel);
       assert.ok(!button('notes').querySelector('i'), 'an entry with no icon is a text button');
     });
 
