@@ -554,28 +554,40 @@ describe('DataTable', () => {
       { ...COLUMNS[1], sortable: true },
     ];
     const glyphs = [];
-    for (const sort of [{ key: 'name', dir: 'asc' }, { key: 'name', dir: 'desc' }, null]) {
+    const sorts = [
+      { key: 'name', dir: 'asc' },
+      { key: 'name', dir: 'desc' },
+      null,
+      { key: 'name', dir: 'sideways' },
+    ];
+    for (const sort of sorts) {
       const root = await harness.mount(base({ columns, sort, onSort: noop }));
       glyphs.push(
         [...root.querySelectorAll(':scope thead th')].map((th) => [
           th.getAttribute('aria-sort'),
           th.querySelector('i').className,
+          th.querySelector('button').classList.contains('is-sorted'),
         ])
       );
       harness.remount();
     }
     assert.deepEqual(glyphs, [
       [
-        ['ascending', 'fas fa-caret-up'],
-        ['none', 'fas fa-sort'],
+        ['ascending', 'fas fa-caret-up', true],
+        ['none', 'fas fa-sort', false],
       ],
       [
-        ['descending', 'fas fa-caret-down'],
-        ['none', 'fas fa-sort'],
+        ['descending', 'fas fa-caret-down', true],
+        ['none', 'fas fa-sort', false],
       ],
       [
-        ['none', 'fas fa-sort'],
-        ['none', 'fas fa-sort'],
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
+      ],
+      // A direction it does not know draws the idle face whole, never half of a sorted one.
+      [
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
       ],
     ]);
   });

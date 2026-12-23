@@ -317,7 +317,7 @@
                   <button
                     type="button"
                     class="fabricate-data-table-sort"
-                    class:is-sorted={direction(column) !== ''}
+                    class:is-sorted={ariaSort(column) !== 'none'}
                     data-keyboard-focus="true"
                     aria-describedby={sortDescription(column) ? sortId(column) : undefined}
                     onclick={() => onSort({ key: column.key, dir: nextDirection(column) })}
