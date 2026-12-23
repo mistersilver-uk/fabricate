@@ -406,6 +406,19 @@ describe('the hooks', () => {
     );
   });
 
+  it('leave the link of a region an undo brings back before its marker', async () => {
+    const link = { documentName: 'Tile', uuid: 'Scene.orig.Tile.m1' };
+    const scene = sceneOf('orig', { regions: [{ id: 'r1', behaviors: [{ id: 'b1', link }] }] });
+    register(true);
+    const createRegion = handlers.get('createRegion');
+    const region = scene.regions.get('r1');
+    writes = [];
+    await createRegion(region, { isUndo: true, keepId: true });
+    assert.deepEqual(writes, []);
+    await createRegion(region, {});
+    assert.equal(writes.length, 1, 'the same region pasted is repaired');
+  });
+
   it('write nothing on any other client', async () => {
     register(false);
     writes = [];

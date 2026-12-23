@@ -135,7 +135,9 @@ async function repairSafely(plan, isActiveGM) {
 /** Bind the active GM's repair to `createScene` and `createRegion`. */
 export function registerCopyRepairHooks({ hooks, isActiveGM }) {
   hooks.on('createScene', (scene) => repairSafely(() => planCopyRepair(scene), isActiveGM));
-  hooks.on('createRegion', (region) =>
-    repairSafely(() => planCopyRepair(region?.parent, [region]), isActiveGM)
-  );
+  hooks.on('createRegion', (region, options) => {
+    // AN UNDONE DELETE IS NO COPY: its marker comes back by an undo of its own, still linked.
+    if (options?.isUndo === true) return;
+    return repairSafely(() => planCopyRepair(region?.parent, [region]), isActiveGM);
+  });
 }

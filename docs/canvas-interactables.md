@@ -222,7 +222,8 @@ The header shows **Station tool:** followed by the Tool's **Display label**, or 
 When you duplicate a scene, its interactables follow the copy's own markers, so the original's markers stay as they are.
 When you paste a region, its interactables keep no marker, because a pasted region brings none with it.
 Use **Create marker** or **Relink selected** on the copy to give it one.
-A GM must be connected for either to happen.
+A copied marker that no interactable in the new scene uses becomes an ordinary tile or drawing, so uninstall cleanup leaves it alone.
+A GM must be connected for any of this to happen.
 
 ## Before you uninstall Fabricate
 

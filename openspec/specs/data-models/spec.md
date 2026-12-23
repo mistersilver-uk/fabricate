@@ -5080,6 +5080,7 @@ Requirements:
    A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
    Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
    A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
    A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
 3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.
 4. **Behaviours first, in batches.** `applyCopyRepair` writes each region's behaviours in one update before any marker, then one update per marker type, and a refused write never stops the rest.
