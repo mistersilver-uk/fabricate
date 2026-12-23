@@ -1006,18 +1006,23 @@ Each invocation owns immutable receipts captured at the write, including repeate
 ### Requirements
 
 1. A crafting system's gathering slice may store `gatheringConfig.systems[id].resolutionMode`, one of `simple`, `d100`, `routed` and `progressive`.
-Every reader of a gathering mode resolves it through one resolver, which returns the mode, whether the gathering check is on, and its source.
+One resolver returns a system's mode, whether its gathering check is on, and the source of both.
 2. A slice that stores a valid mode is the `system` source.
 Every task of that system resolves in that mode, whatever mode the task itself authors.
-The check is on unless `gatheringCraftingCheck.enabled` is `false`, and `simple` always resolves with the check off.
-3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration, is the `legacy` source.
+The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`, and `simple` always resolves with the check off.
+A normalized crafting system stores `enabled: false` when the flag was never set, so its check reads as off.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration version, is the `legacy` source.
 Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
-4. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
-5. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
+While no gathering-mode migration is registered, every world is below it.
+4. In a world at or above the gathering-mode migration version, a slice with no valid stored mode is the `system` source in `d100`.
+5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
+6. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
 A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.
-6. A start whose task mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF` before anything is spent.
-The refusal applies at the start gate only.
-7. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`.
+7. A task whose mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF`.
+The start gate refuses it before anything is spent, and the listing shows the same reason in place of a Start action, with the reason data a blind listing gives its other task blocks.
+8. The companion System Check reports a switched-off gathering check as `enabled: false` and refuses to roll it.
+9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
+10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
 
 ## Straight Gathering Resolution

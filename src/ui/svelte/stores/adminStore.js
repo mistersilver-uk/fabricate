@@ -3156,7 +3156,7 @@ export function createAdminStore(services) {
           const componentId = componentIdByToolId.get(String(raw ?? '').trim());
           if (componentId) reference(componentId, 'requiredBy', named);
         }
-        for (const row of _gatheringProductionResults(task, gatheringSystems[systemId], system)) {
+        for (const row of _gatheringProductionResults(task, gatheringSystems[systemId])) {
           // `componentId ?? systemItemId` is the pair `normalizeItemDrop` coalesces, so a row
           // authored under either name reaches the same component.
           const componentId = String(row?.componentId ?? row?.systemItemId ?? '').trim();
@@ -3167,9 +3167,8 @@ export function createAdminStore(services) {
     return usage;
   }
 
-  function _gatheringProductionResults(task, slice, system) {
-    const mode = storedTaskBranch(task, slice, system);
-    if (mode === 'd100') {
+  function _gatheringProductionResults(task, slice) {
+    if (storedTaskBranch(task, slice, services) === 'd100') {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
     }
@@ -4722,6 +4721,7 @@ export function createAdminStore(services) {
     return task;
   }
 
+  const gatheringWorld = () => ({ getSetting: (key) => services.getSetting?.(key) });
   function _selectedGatheringSystem(systemId = get(selectedSystemId)) {
     return services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null;
   }
@@ -4743,7 +4743,7 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    switch (storedTaskBranch(task, _currentGatheringConfig()?.systems?.[systemId], system)) {
+    switch (storedTaskBranch(task, _currentGatheringConfig()?.systems?.[systemId], services)) {
       case 'd100': {
         errors.push(
           ...validateDropRows(task.dropRows, label, {
@@ -6608,6 +6608,7 @@ export function createAdminStore(services) {
     deleteEssences,
     cancelEssenceDraft,
     updateGatheringConditions,
+    gatheringWorld,
     updateGatheringVocabulary,
     toggleGatheringConditionEnabled,
     addGatheringConditionValue,

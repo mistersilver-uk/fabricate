@@ -10,6 +10,7 @@ import {
   resolveTaskResolution,
   withResolvedTaskModes,
 } from '../../../../systems/gatheringResolutionMode.js';
+import { resolvesWithoutRoll } from '../../../../systems/gatheringTaskModes.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
 import {
@@ -586,11 +587,14 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
   };
 }
 
-/** The selected system's gathering resolution, and its tasks and editing task read under it. */
-function createResolution({ selectedSystem }, library, tasks) {
+/**
+ * The selected system's gathering mode, and its tasks and editing task read under it. The mode
+ * never reads the crafting system, so an edit to the system rebuilds none of these.
+ */
+function createResolution({ store }, library, tasks) {
   const context = $derived({
     slice: library.selectedGatheringSystemConfig,
-    system: selectedSystem?.(),
+    world: store?.()?.gatheringWorld?.() ?? null,
   });
   // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
   const gatheringResolutionMode = $derived(
@@ -640,7 +644,8 @@ export function createGatheringRouteModel(inputs = {}) {
   const resolution = createResolution(inputs, library, tasks);
   // Direct and Check own all their result authoring, so the drop inspector has nothing to show.
   const gatheringTaskResultGroupMode = $derived(
-    ['simple', 'straight', 'routed'].includes(resolution.gatheringTaskResolutionMode)
+    resolvesWithoutRoll(resolution.gatheringTaskResolutionMode) ||
+      resolution.gatheringTaskResolutionMode === 'routed'
   );
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(

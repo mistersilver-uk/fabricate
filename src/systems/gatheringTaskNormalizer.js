@@ -24,10 +24,14 @@ function dcOverrideOf(raw) {
   return Number.isFinite(n) ? Math.trunc(n) : null;
 }
 
-/** A stored switch-off marker as `{ mode, reason }`, or null; while present the task is disabled. */
+/** A stored switch-off marker as `{ mode, reason }`, or null unless both are nonempty strings;
+ * while present the task is disabled. */
 function modeSwitchOffOf(raw) {
-  if (!isPlainObject(raw)) return null;
-  return { mode: stringOrNull(raw.mode), reason: stringOrNull(raw.reason) };
+  const nonEmpty = (value) => (typeof value === 'string' ? stringOrNull(value) : null);
+  const marker = isPlainObject(raw)
+    ? { mode: nonEmpty(raw.mode), reason: nonEmpty(raw.reason) }
+    : null;
+  return marker?.mode && marker.reason ? marker : null;
 }
 
 /** The persisted projections' `enabled` and their marker, attached only when stored. */

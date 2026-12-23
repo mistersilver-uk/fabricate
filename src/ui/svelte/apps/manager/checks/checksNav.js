@@ -91,7 +91,7 @@ function countFor(issueCounts, id) {
  * @param {object} [args.features] Feature flags. `salvage` defaults ON; `gathering` is opt-in.
  * @param {string} [args.resolutionMode] The system's recipe resolution mode.
  * @param {string} [args.salvageResolutionMode] The salvage resolution mode.
- * @param {string} [args.gatheringResolutionMode] The gathering economy's mode. All three are
+ * @param {string} [args.gatheringResolutionMode] The system's resolved gathering mode. All three are
  *   carried onto their child as `mode`, so a caller reads one shape.
  * @param {Record<string, number>} [args.issueCounts] Per-activity counts. Validation's own is
  *   IGNORED if supplied and computed here, being the total of the three.

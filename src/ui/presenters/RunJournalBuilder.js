@@ -2229,7 +2229,7 @@ export class RunJournalBuilder {
     if (terminal) return this._gatheringHistoryYield(run, system);
     if (!context?.task) return null;
     const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
-    if (!['simple', 'straight', 'd100', 'routed'].includes(mode)) return null;
+    if (!resolvesWithoutRoll(mode) && !['d100', 'routed'].includes(mode)) return null;
     return {
       mode,
       entries: resolvesWithoutRoll(mode)

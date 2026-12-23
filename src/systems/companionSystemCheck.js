@@ -39,12 +39,17 @@ import { difficultyField } from './iterative/actionDifficulty.js';
 import { normalizeNullableSuccesses } from './normalize/checkEvaluation.js';
 import { normalizeIterativeCheck } from './normalize/iterativeCheck.js';
 
-/** Each kind's slot reader; gathering's mode lives on the world's gathering economy, read by seam. */
+/**
+ * Each kind's slot reader. Gathering's mode and check switch are the system's gathering
+ * resolution, read by seam; a switched-off gathering check carries `checkEnabled: false`.
+ */
 const SLOT_READERS = Object.freeze({
   crafting: (system) => resolveActiveCraftingCheckFormula(system),
   salvage: (system) => resolveActiveSalvageCheckFormula(system),
-  gathering: (system, seams) =>
-    resolveActiveGatheringCheckFormula(system, seams.readGatheringMode(system)),
+  gathering: (system, seams) => {
+    const { mode, checkEnabled } = seams.readGatheringResolution(system);
+    return { ...resolveActiveGatheringCheckFormula(system, mode), checkEnabled };
+  },
 });
 
 /** The slots this member rolls: a pass/fail grade or a routed tier; progressive is refused. */
@@ -67,7 +72,8 @@ const ROLL_MODES = Object.freeze(['publicroll', 'gmroll', 'blindroll', 'selfroll
 
 /**
  * The referenced slot, or a refusal: an unknown `checkKind` before an unknown system. `enabled`
- * is a rollable slot with a usable check, and an iterative system's check switched on.
+ * is a rollable slot with a usable check, an iterative system's check switched on, and a
+ * gathering check not switched off.
  */
 function resolveReference(request, seams) {
   const checkKind = request?.checkKind;
@@ -81,7 +87,11 @@ function resolveReference(request, seams) {
     slot.mode !== 'iterative' || normalizeIterativeCheck(system.iterative?.check).enabled;
   return {
     slot,
-    enabled: ROLLABLE_SLOTS.includes(slot.slot) && slot.checkUsable && switchedOn,
+    enabled:
+      ROLLABLE_SLOTS.includes(slot.slot) &&
+      slot.checkUsable &&
+      switchedOn &&
+      slot.checkEnabled !== false,
     context: buildCheckModifierContext(system, checkKind, null, seams.librariesStore),
   };
 }

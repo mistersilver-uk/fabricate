@@ -84,17 +84,19 @@ describe('gatheringTaskReadiness', () => {
     );
   });
 
-  it('passes a clean straight task on its name and its result set', () => {
-    const { rows } = gatheringTaskReadiness({
-      task: { name: 'Ore' },
-      mode: 'straight',
-      validation: { valid: true, errors: [] },
+  for (const mode of ['straight', 'simple']) {
+    it(`passes a clean ${mode} task on its name and its result set`, () => {
+      const { rows } = gatheringTaskReadiness({
+        task: { name: 'Ore' },
+        mode,
+        validation: { valid: true, errors: [] },
+      });
+      assert.deepEqual(statuses(rows), [
+        ['name', 'overview', 'pass'],
+        ['results', 'results', 'pass'],
+      ]);
     });
-    assert.deepEqual(statuses(rows), [
-      ['name', 'overview', 'pass'],
-      ['results', 'results', 'pass'],
-    ]);
-  });
+  }
 
   it('drops a blank error and trims the rest', () => {
     const { rows } = gatheringTaskReadiness({

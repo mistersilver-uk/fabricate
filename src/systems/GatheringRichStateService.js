@@ -273,7 +273,7 @@ export class GatheringRichStateService {
     const config = this._config();
     const systemId = String(system?.id || environment.craftingSystemId);
     const libraries = config.systems?.[systemId] || {};
-    const stamp = runtimeResolutionStamp({ slice: libraries, system, getSetting: this.getSetting });
+    const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
     const rawSystemConfig = rawConfig?.systems?.[systemId] || {};
@@ -1451,8 +1451,8 @@ export class GatheringRichStateService {
   /** The system's gathering resolution, a legacy system reading its economy's mode. */
   gatheringResolution(system) {
     const slice = this._config().systems?.[String(system?.id ?? '')];
-    const legacyMode = this._systemEconomy(system?.id).resolutionMode;
-    return resolveGatheringResolution({ slice, system, getSetting: this.getSetting, legacyMode });
+    const legacyMode = normalizeGatheringEconomy(slice?.economy ?? null).resolutionMode;
+    return resolveGatheringResolution({ slice, system, world: this, legacyMode });
   }
 
   /**

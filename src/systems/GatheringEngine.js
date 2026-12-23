@@ -91,6 +91,7 @@ import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
 import {
+  checkOffRefusal,
   isD100Task,
   runtimeResolutionBranch,
   runtimeTaskMode,
@@ -1119,13 +1120,14 @@ export class GatheringEngine {
       });
     }
 
-    if (startTaskRefusal(task)) {
+    const taskRefusal = startTaskRefusal(task);
+    if (taskRefusal) {
       return this._blockedStart({
         viewer,
         actor: selectedActor,
         environment,
         task,
-        reason: this._blockedReason(startTaskRefusal(task), {
+        reason: this._blockedReason(taskRefusal, {
           data: this._blindTaskData({ environment, task, viewer }),
         }),
       });
@@ -1848,17 +1850,17 @@ export class GatheringEngine {
     const blockedReasons = [];
     // A revealed blind task keeps its real reason data; an opaque one stays nulled.
     const redact = !transparent && this._isOpaqueBlindTask({ environment, viewer });
+    const taskData = redact ? null : { taskId: task.id };
     if (this._gamePaused()) {
       blockedReasons.push(this._blockedReason('GAME_PAUSED'));
     }
 
     if (this.runManager?.findActiveRunForTask?.(actor, task.id)) {
-      blockedReasons.push(
-        this._blockedReason('DUPLICATE_ACTIVE_RUN', {
-          data: redact ? null : { taskId: task.id },
-        })
-      );
+      blockedReasons.push(this._blockedReason('DUPLICATE_ACTIVE_RUN', { data: taskData }));
     }
+    // The start gate's own check-off refusal, so the listing offers no Start that always fails.
+    const checkOff = checkOffRefusal(task);
+    if (checkOff) blockedReasons.push(this._blockedReason(checkOff, { data: taskData }));
 
     const taskTools = this._resolveTaskTools({ environment, task });
     if (this._hasBlockedToolReferences(taskTools)) {

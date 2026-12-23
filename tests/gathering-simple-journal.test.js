@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { presentHistory } from '../src/ui/svelte/apps/journal/historyPresentation.js';
 
 import { gatheringFixture, runRealGatheringAttempt } from './helpers/real-gathering-attempt.js';
@@ -42,4 +44,50 @@ test('a Simple run records simple and reads as a straight run does', async () =>
     presentHistory(straight.entry, localize).summary
   );
   assert.equal(presentHistory(simple.entry, localize).summary.kind, 'none');
+});
+
+/** The Journal listing of one run of `mode`, `selectionMode` and `timeRequirement`, unmatured. */
+async function journalListing(mode, { selectionMode = 'targeted', timeRequirement = null } = {}) {
+  const fixture = gatheringFixture({
+    mode,
+    components: [SCRAP],
+    resultGroups: RESULTS,
+    selectionMode,
+    timeRequirement,
+  });
+  if (mode === 'simple') fixture.task.checkEnabled = false;
+  const result = await runRealGatheringAttempt(fixture);
+  assert.equal(result.error, null);
+  const builder = new RunJournalBuilder({
+    gatheringRunSource: new GatheringRunManager(),
+    getSystem: () => fixture.system,
+    getGatheringTask: () => fixture.task,
+    isGatheringIdentityHidden: (args) => result.engine.isHistoricalBlindIdentityHidden(args),
+    getResultItem: () => null,
+    getComponent: () => null,
+    localize: (key) => key,
+    nowWorldTime: () => 100,
+  });
+  return builder.buildListing({ actor: result.actor, viewer: { id: 'user-gathering' } });
+}
+
+test('a waiting timed Simple run previews its results as a waiting straight run does', async () => {
+  const timeRequirement = { minutes: 1 };
+  const [simple] = (await journalListing('simple', { timeRequirement })).activeRuns;
+  const [straight] = (await journalListing('straight', { timeRequirement })).activeRuns;
+  assert.equal(simple.gatheringYield.mode, 'simple');
+  assert.ok(simple.gatheringYield.entries.length > 0, 'the result set is previewed');
+  assert.deepEqual(
+    { ...simple.gatheringYield, mode: 'straight' },
+    straight.gatheringYield,
+    'and in the same shape'
+  );
+});
+
+test('a blind Simple run reveals nothing a blind straight run does not', async () => {
+  const simple = await journalListing('simple', { selectionMode: 'blind' });
+  const straight = await journalListing('straight', { selectionMode: 'blind' });
+  assert.equal(simple.history.length, 1);
+  assert.equal(JSON.stringify(simple).includes('simple'), false, 'the mode is not exposed');
+  assert.deepEqual(simple.history, straight.history);
 });

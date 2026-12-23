@@ -197,9 +197,9 @@ export function resolveActiveSalvageCheckFormula(system) {
 }
 
 /**
- * The gathering sibling. The mode is an argument, defaulting to `d100`, because it lives on the
- * gathering economy config rather than the crafting system. The shim runs before the emptiness
- * test, as in the crafting sibling.
+ * The gathering sibling. The mode is an argument, defaulting to `d100`, because the caller
+ * resolves it from the system's gathering slice rather than the crafting system. The shim runs
+ * before the emptiness test, as in the crafting sibling.
  */
 export function resolveActiveGatheringCheckFormula(system, resolutionMode = 'd100') {
   const mode = resolutionMode || 'd100';

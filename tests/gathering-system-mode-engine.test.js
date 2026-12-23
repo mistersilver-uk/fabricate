@@ -90,7 +90,11 @@ test('a task already in the stored mode resolves as the legacy world did, stampe
   const result = await attempt('mixed', 0, { slice: { resolutionMode: 'd100' } });
   const { checkEnabled, ...task } = result.published[0].task;
 
-  assert.equal(checkEnabled, true, 'an absent check flag reads as on for a stored mode');
+  assert.equal(
+    checkEnabled,
+    true,
+    'the raw fixture system, with no check flag, reads its check as on'
+  );
   assert.deepEqual({ ...result, published: [] }, { ...legacy, published: [] });
   assert.deepEqual(task, legacy.published[0].task);
 });

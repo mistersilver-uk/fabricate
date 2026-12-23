@@ -104,6 +104,14 @@ export const SPARSE_CASES = [
     task: { id: 't', enabled: true, modeSwitchOff: { mode: 'straight', reason: 'otherMode' } },
   },
   { label: 'empty switched-off marker', task: { id: 't', modeSwitchOff: {} } },
+  {
+    label: 'switched-off marker missing its reason',
+    task: { id: 't', modeSwitchOff: { mode: 'straight', reason: ' ' } },
+  },
+  {
+    label: 'switched-off marker with a non-string mode',
+    task: { id: 't', modeSwitchOff: { mode: 7, reason: 'otherMode' } },
+  },
   { label: 'malformed switched-off marker', task: { id: 't', modeSwitchOff: 'off' } },
 ];
 
