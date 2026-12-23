@@ -574,7 +574,7 @@ const CARD_FAMILY_RULES = Object.freeze(
     '.fabricate-card.fabricate-card.is-flush',
     '.fabricate-card.fabricate-card.is-flush:has',
     '.fabricate-card.is-flush > .fab-card-head',
-    '.fabricate-card.is-flush > .fab-card-body[tabindex]:focus-visible',
+    '.fabricate-card.is-flush > .fab-card-body[tabindex]',
     '.fabricate-card.is-flush > .fab-card-footer',
     '.fabricate-card.is-flush > .fab-card-footer:has',
     ...CARD_TONES.map(CARD_TONED),

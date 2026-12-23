@@ -510,7 +510,7 @@
 }
 
 /* With no padding to hold it, a flush card's scrolling body draws its ring inside its own edge. */
-.fabricate-card.is-flush > .fab-card-body[tabindex]:focus-visible {
+.fabricate-card.is-flush > .fab-card-body[tabindex] {
   outline-offset: -2px;
 }
 
