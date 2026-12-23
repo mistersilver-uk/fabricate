@@ -706,7 +706,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool, a tag — naming each cost by name or id and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. A GM or the owner of every actor may call it, it is addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
-| `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its combination rule and the library entries it offers. Not GM-gated and writes nothing. |
+| `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target, its combination rule and the library entries it offers. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -1228,15 +1228,21 @@ It names the slot the system's resolution mode rolls, with no recipe, component 
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`target` is the slot's own target, `{ source, value, compare, adjustmentKind, actorValue }`, resolved by the rule `rollSystemCheck` uses.
+`source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
+`compare` is `'meet'` or `'exceed'` under a sum and `null` under a count, and `adjustmentKind` is `'add'` or `'multiply'` under a character value and `null` under any other source.
+`actorValue` is a character value's target for the actor `actorId` names, by the rule that ranks `defaultModifierIds`, and `null` without such an actor, when the value does not resolve, or under any other source.
+`target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, a dynamic DC, and a mode that rolls none.
+A non-GM answer carries the same `target`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
 `modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
 A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
 `defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
-An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field `null` and both lists empty.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.

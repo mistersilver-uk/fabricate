@@ -20,7 +20,7 @@ import {
   resolveModifierPolicy,
   resolveSelectedCheckModifiers,
 } from './checkModifierResolver.js';
-import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
+import { activeCheckEvaluation, actorRollData, selectTargetAdjustment } from './checkTarget.js';
 import {
   CHECK_ROLL_DEFAULT_LABEL,
   COMPANION_CALL_SITES,
@@ -32,7 +32,7 @@ import {
   systemCheckDescription,
   systemCheckRollResult,
 } from './companionSystemCheckContract.js';
-import { resolveActivityCheck } from './countCheck.js';
+import { countRequired, resolveActivityCheck } from './countCheck.js';
 import { craftingCheckAnchorDc } from './craftingCheckRefusal.js';
 import { difficultyField } from './iterative/actionDifficulty.js';
 import { normalizeNullableSuccesses } from './normalize/checkEvaluation.js';
@@ -106,6 +106,44 @@ function modifierRow(id, entry, isGm) {
   };
 }
 
+/** The slot's target as the roll resolves it, with the active overrides and `actor`'s roll data. */
+function resolveSlotTarget(config, actor, active = {}) {
+  return resolveActivityCheck(config, {
+    anchor: craftingCheckAnchorDc(config, null),
+    override: active.adjustment ?? null,
+    required: active.successes ?? null,
+    readRollData: () => actorRollData(actor),
+  });
+}
+
+/**
+ * The slot's own target, `source` named by the override that replaces it, or `null` where there is
+ * no single one: a progressive slot, a fixed routed slot graded by its ranges, or a dynamic DC. A
+ * character value answers its default adjustment, and `actorValue` only for a readable actor.
+ */
+function slotTarget(slot, actor) {
+  const { config } = slot;
+  if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
+  if (slot.slot === 'routed' && config.type === 'fixed') return null;
+  const source = difficultyField(config);
+  if (source === 'dc' && config.dcMode === 'dynamic') return null;
+  const evaluation = activeCheckEvaluation(config);
+  const values = {
+    dc: () => resolveSlotTarget(config, null).target ?? null,
+    adjustment: () => selectTargetAdjustment(evaluation, null),
+    successes: () => countRequired(evaluation, null),
+  };
+  const resolved = source === 'adjustment' && actor ? resolveSlotTarget(config, actor) : null;
+  const compare = config.thresholdMode === 'exceed' ? 'exceed' : 'meet';
+  return {
+    source,
+    value: values[source](),
+    compare: evaluation.product === 'count' ? null : compare,
+    adjustmentKind: source === 'adjustment' ? evaluation.target.adjustmentKind : null,
+    actorValue: resolved?.ok ? resolved.target : null,
+  };
+}
+
 /** Describe the referenced slot; ungated, it writes nothing, and `seams.actor` only ranks. */
 export function describeSystemCheck(request, seams) {
   try {
@@ -120,6 +158,7 @@ export function describeSystemCheck(request, seams) {
       product: slot.config ? activeCheckEvaluation(slot.config).product : null,
       resolutionMode: slot.slot,
       formula: slot.rollFormula || null,
+      target: slotTarget(slot, seams.actor ?? null),
       modifierPolicy: resolveModifierPolicy(context),
       maxModifierPicks: Number.isFinite(maxPicks) ? maxPicks : null,
       defaultModifierIds: selectedModifierIds(context, seams.actor ?? null),
@@ -296,12 +335,7 @@ async function settleSystemCheck(request, seams) {
     ...(active.dc !== undefined && { dc: active.dc }),
     ...(active.compare && { thresholdMode: active.compare }),
   };
-  const resolved = resolveActivityCheck(config, {
-    anchor: craftingCheckAnchorDc(config, null),
-    override: active.adjustment ?? null,
-    required: active.successes ?? null,
-    readRollData: () => actorRollData(request.actor),
-  });
+  const resolved = resolveSlotTarget(config, request.actor, active);
   if (!resolved.ok) {
     return systemCheckRollResult(targetRefusalOutcome(resolved.reason, resolved.refusedInput));
   }

@@ -50,8 +50,8 @@ const ROLLED_OUTCOMES = Object.freeze([
 const frozenList = (list) => Object.freeze(Array.isArray(list) ? [...list] : []);
 
 /**
- * Build `describeSystemCheck`'s answer; a refusal answers every described field `null` and both
- * lists empty. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
+ * Build `describeSystemCheck`'s answer; a refusal answers every described field, `target`
+ * included, `null` and both lists empty. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
  */
 export function systemCheckDescription(outcome, record = null) {
   const read = outcome === COMPANION_OUTCOMES.read;
@@ -63,6 +63,7 @@ export function systemCheckDescription(outcome, record = null) {
     product: field('product'),
     resolutionMode: field('resolutionMode'),
     formula: field('formula'),
+    target: read && record?.target ? Object.freeze({ ...record.target }) : null,
     modifierPolicy: field('modifierPolicy'),
     maxModifierPicks: field('maxModifierPicks'),
     defaultModifierIds: frozenList(read ? record?.defaultModifierIds : null),
