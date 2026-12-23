@@ -100,6 +100,7 @@ function regionWith(behaviors, { owned = true } = {}) {
     },
     deleteEmbeddedDocuments: async (name, ids) => {
       calls.push(`delete ${name} ${ids.join(',')}`);
+      for (const id of ids) region.behaviors.delete(id);
     },
     unsetFlag: async () => {
       calls.push('unset flag');

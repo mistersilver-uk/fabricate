@@ -410,6 +410,7 @@ function sharedRegion(neighbour) {
     },
     deleteEmbeddedDocuments: async (name, ids) => {
       calls.push(`delete ${name} ${ids.join(',')}`);
+      for (const id of ids) region.behaviors.delete(id);
     },
     unsetFlag: async (scope, key) => {
       calls.push(`unset ${scope}.${key}`);

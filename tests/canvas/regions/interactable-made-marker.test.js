@@ -304,6 +304,45 @@ describe('findMadeMarker reads the marker before anything is deleted', () => {
 });
 
 describe('executeInteractableRemoval', () => {
+  // Foundry resolves a delete another module's `preDelete` hook refused as it does any other.
+  const refusing = (id) => {
+    const doc = { id, delete: async () => {} };
+    return Object.assign(doc, { collection: new Map([[id, doc]]) });
+  };
+
+  it('answers that a region or behaviour another module kept was not removed', async () => {
+    const marker = refusing('m-1');
+    const kept = { removed: false, markerRemoved: false };
+    assert.deepEqual(
+      await executeInteractableRemoval(
+        refusing('r-1'),
+        { scope: 'region' },
+        { madeMarker: marker }
+      ),
+      kept
+    );
+    const region = {
+      id: 'r-2',
+      behaviors: new Map([['b-1', { id: 'b-1' }]]),
+      deleteEmbeddedDocuments: async () => [],
+      unsetFlag: async () =>
+        assert.fail('the stamp was cleared from a region still holding the row'),
+    };
+    const plan = { scope: 'behavior', behaviorIds: ['b-1'], clearRegionOwnershipFlag: true };
+    assert.deepEqual(await executeInteractableRemoval(region, plan), kept);
+  });
+
+  it('answers that a marker another module kept is still there', async () => {
+    assert.deepEqual(
+      await executeInteractableRemoval(
+        { delete: async () => {} },
+        { scope: 'region' },
+        { madeMarker: refusing('m-1') }
+      ),
+      { removed: true, markerRemoved: false }
+    );
+  });
+
   function ownedRegion(steps, { fails = false } = {}) {
     const behavior = { id: 'b1', type: 'fabricate.interactable' };
     return {

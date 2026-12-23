@@ -107,8 +107,11 @@ export function planInteractableDeletion(region, { targetBehaviorId } = {}) {
   });
 }
 
+/** Is the document still in its collection? A delete another module's hook vetoes resolves as usual. */
+const survives = (doc) => doc?.collection?.get?.(doc.id) === doc;
+
 /**
- * The thin edge: `region.delete()`, else `deleteEmbeddedDocuments` plus `unsetFlag` when a
+ * The thin edge, answering whether the row is really gone: `region.delete()`, else `deleteEmbeddedDocuments` plus `unsetFlag` when a
  * Fabricate-owned region survives. The flag clear is no-throw; the caller wraps the deletion.
  */
 export async function executeInteractableDeletion(region, plan) {
@@ -117,12 +120,13 @@ export async function executeInteractableDeletion(region, plan) {
   if (plan.scope === 'region') {
     if (typeof region.delete !== 'function') return false;
     await region.delete();
-    return true;
+    return !survives(region);
   }
 
   const ids = Array.isArray(plan.behaviorIds) ? plan.behaviorIds.filter((id) => id != null) : [];
   if (ids.length > 0 && typeof region.deleteEmbeddedDocuments === 'function') {
     await region.deleteEmbeddedDocuments('RegionBehavior', ids);
+    if (ids.some((id) => region.behaviors?.get?.(id))) return false;
   }
   if (plan.clearRegionOwnershipFlag === true && typeof region.unsetFlag === 'function') {
     try {
@@ -183,7 +187,7 @@ export async function executeInteractableRemoval(region, plan, { madeMarker = nu
   }
   try {
     await madeMarker.delete();
-    return { removed, markerRemoved: true };
+    return { removed, markerRemoved: !survives(madeMarker) };
   } catch {
     // A marker left behind is harmless, and the GM can delete it by hand.
     return { removed, markerRemoved: false };
