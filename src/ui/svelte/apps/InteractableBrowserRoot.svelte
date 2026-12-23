@@ -152,7 +152,7 @@
   );
 
   // A task with no custom image persists the DEFAULT_GATHERING_TASK_IMG
-  // placeholder (stamped by `_normalizeGatheringTask`). Treat that placeholder OR
+  // placeholder (stamped by `normalizeStoreTask`). Treat that placeholder OR
   // an empty value as "no image" → show the leaf; render the task's own <img>
   // only for a REAL custom image.
   function taskCustomImage(img) {

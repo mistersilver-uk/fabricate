@@ -15,6 +15,7 @@ import {
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
+import { isGatheringTaskMode } from '../../systems/gatheringTaskModes.js';
 import {
   enrichHistoricalConsumption,
   historicalItemSources,
@@ -2259,7 +2260,7 @@ export class RunJournalBuilder {
     let mode = stringOrNull(run.resolutionSnapshot?.mode) || stringOrNull(task?.resolutionMode);
     if (result?.provider === 'd100') mode = 'd100';
     else if (Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
-    if (!['straight', 'd100', 'routed', 'progressive'].includes(mode)) return null;
+    if (!isGatheringTaskMode(mode)) return null;
     const evidence = gatheringHistoryEvidence({
       result: result ?? {},
       awards: run.createdResults,

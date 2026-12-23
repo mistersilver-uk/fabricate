@@ -148,7 +148,7 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
   it('owns gathering resolution on the task editor and keeps the economy selector inert', () => {
     assert.ok(editorSource.includes('data-gathering-task-resolution-mode'));
     assert.ok(editorSource.includes("onUpdateTask({ resolutionMode: mode })"));
-    assert.ok(editorSource.includes('KNOWN_RESOLUTION_MODES.has(task?.resolutionMode)'));
+    assert.ok(editorSource.includes('isGatheringTaskMode(task?.resolutionMode)'));
     assert.equal(economySource.includes('data-gathering-resolution-mode'), false);
     assert.equal(economySource.includes('setResolutionMode'), false);
   });
