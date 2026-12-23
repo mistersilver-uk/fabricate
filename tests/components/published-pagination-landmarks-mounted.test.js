@@ -1,8 +1,9 @@
 /**
- * The published `Pagination`'s `landmarks` and `perPageAriaLabel` on Fabricate's real
+ * The published `Pagination`'s `landmarks`, `perPageAriaLabel` and `edge` on Fabricate's real
  * Svelte runtime, under a Fabricate window root: `'nav'` leaves the root unnamed, so the nav is the
- * pager's one landmark, every other value draws both, and `perPageAriaLabel` names the page-size
- * radiogroup in place of the caption it must contain (M22), the caption still drawn.
+ * pager's one landmark, every other value draws both; `perPageAriaLabel` names the page-size
+ * radiogroup in place of the caption it must contain (M22), the caption still drawn; and a compact
+ * pager's literal `edge: true` closes its frame, any other pairing drawing the bar as before.
  * Limit: happy-dom computes no role or name, so
  * `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks in Chromium.
  */
@@ -200,5 +201,18 @@ describe('the published Pagination, perPageAriaLabel', () => {
         { kind: 'data', required: false },
       ]
     );
+  });
+});
+
+describe('the published Pagination, edge', () => {
+  it('closes a frame at full width with a compact `edge`, and only with both', async () => {
+    const edged = mountPager({ density: 'compact', edge: true });
+    await settle();
+    assert.ok(edged.bar().classList.contains('is-edge'), 'a compact edge pager closes the frame');
+    for (const overrides of [{ edge: true }, { density: 'compact', edge: 'true' }, {}]) {
+      const other = mountPager(overrides);
+      await settle();
+      assert.ok(!other.bar().classList.contains('is-edge'), JSON.stringify(overrides));
+    }
   });
 });

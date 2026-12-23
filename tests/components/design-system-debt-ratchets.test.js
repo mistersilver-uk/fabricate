@@ -1180,6 +1180,18 @@ const MANAGER = 'src/ui/svelte/apps/manager';
  */
 const STATE_TINTS = Object.freeze([
   [
+    `${COMPONENTS}/Notice.svelte`,
+    '.fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action], .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action]:hover',
+    'var(--fab-success)',
+    'the main action of a pair wears the primary button’s own face',
+  ],
+  [
+    `${COMPONENTS}/Notice.svelte`,
+    '.fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]) > .fab-notice-button[data-notice-action]:hover',
+    'var(--fab-success-strong)',
+    'the primary button’s own hover',
+  ],
+  [
     `${MANAGER}/BulkEditPanelShell.svelte`,
     ':global( .fabricate-manager .fabricate-button.fabricate-button.fab-bulk-edit-apply:not(:disabled):hover )',
     'var(--fab-accent-strong)',

@@ -2033,7 +2033,8 @@ A companion that intends to own its layout should own its scroller explicitly ra
 **The block size is definite at every Manager width, and the inline size is not guaranteed.**
 `height: 100%` on your own root resolves against a real height at every window size, because this route opts out of the shared narrow-width stack that turns the Manager body content-sized.
 The inline size makes no such promise: Fabricate enforces no minimum Manager window size and makes no no-horizontal-overflow guarantee for this panel — explicitly unlike the player seam, which is guaranteed at the player window's enforced 1024x640 floor.
-Measured across an ordinary width ladder the target's inline size runs from about 1178px down to about 378px.
+Measured across an ordinary width ladder the target's inline size runs from about 1178px down to about 478px at a 700px Manager, beside the rail.
+At a Manager 680px wide or narrower the rail stacks above the panel as a strip of at most 40% of the body's height and 320px, scrolling within itself, so the target is the Manager's whole width and the larger share of its height there, and its block size stays definite.
 Responsive behaviour inside the target is yours; if you want container queries, declare `container-type` on your own root.
 
 **`position: fixed` positions against the viewport unless your own root contains it.**
@@ -2419,13 +2420,13 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel` | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
-| `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
+| `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive`, `secondAction`, `onSecondAction` (callback) | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
-| `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
+| `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required), `unavailable` | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
-| `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
+| `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text), `countSpokenLabel` | yes |
 | `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `icon`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
 | `StageBars` | 1 | `any` | `stages` (required), `currentIndex`, `numbered`, `gap`, `track`, `ariaLabel` (required) | yes |
 | `Field` | 1 | `any` | `as` (required), `children` (slot), `size`, `face`, `type`, `invalid`, `align`, `readOnly` | yes |
@@ -2435,11 +2436,11 @@ The published components, in publication order:
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger`, `fill` | yes |
 | `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
-| `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `ruled`, `perPageAriaLabel` | no |
+| `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `ruled`, `perPageAriaLabel`, `edge` | no |
 | `IconPicker` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `listLabel` (required), `searchLabel` (required), `searchPlaceholder`, `noMatchesText` (required), `tint`, `iconOnly` | no |
 | `ActionMenu` | 1 | `any` | `items` (required), `ariaLabel` (required), `align`, `onSelect` (callback, required) | no |
 | `Modal` | 1 | `any` | `open`, `title` (required), `subtitle`, `icon`, `size`, `closeLabel` (required), `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose` (callback, required), `body` (slot), `footer` (slot) | no |
-| `ListRow` | 1 | `fabricate` | `name` (required), `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled`, `onOpen` (callback), `aside` (slot), `leading` (slot), `badges` (slot), `meta` (slot), `trailing` (slot), `markSize`, `density`, `layout`, `truncateName`, `detailAlign`, `current`, `busy` | yes |
+| `ListRow` | 1 | `fabricate` | `name` (required), `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled`, `onOpen` (callback), `aside` (slot), `leading` (slot), `badges` (slot), `meta` (slot), `trailing` (slot), `markSize`, `density`, `layout`, `truncateName`, `detailAlign`, `current`, `busy`, `ariaLabel` | yes |
 | `ToggleCard` | 1 | `any` | `title` (required), `sub`, `icon`, `on` (required), `semantics`, `onToggle` (callback, required), `tone` | no |
 | `SelectionCheckbox` | 1 | `any` | `checked` (required), `indeterminate`, `disabled`, `density`, `label` (text, required), `ariaLabel`, `onChange` (callback, required), `aria-describedby` (aria), `decorative`, `tone` | yes |
 | `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `disabled`, `head` (slot), `body` (slot) | yes |
@@ -2455,11 +2456,11 @@ The published components, in publication order:
 | `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
-| `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback) | yes |
+| `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback), `layout` | yes |
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
 | `FilterBar` | 1 | `any` | `ariaLabel` (required), `children` (slot) | yes |
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
-| `Caption` | 1 | `any` | `text` (required), `id` | yes |
+| `Caption` | 1 | `any` | `text` (required), `id`, `tone` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
@@ -2826,6 +2827,12 @@ A blank or non-string `bodyLabel` gives the body no name, and then it is no regi
 Mount a published [`Button`](#button) there to delete what the card shows.
 The footer keeps its own height, its children sit at the inline end and wrap among themselves, and with `false`, `undefined` or absence no host exists.
 With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone it follows the body at the card's content height.
+`flush` is `true` or `false` and defaults to `false`.
+Only the literal `true` draws the card with no padding, so content in the content slot runs to the card's edges, as a list's card does with a divided [`LogList`](#loglist); any other value, `'true'` and `1` included, draws the padded card, and nothing is coerced.
+A flush card's head keeps the card's inset, and with a body, under `fill` or a `footer`, the head, the body and the footer meet with no gap; a filled flush body that is a Tab stop draws its focus ring inside its own edge, as the card has no padding to hold it.
+A flush card's footer keeps its 1px rule across the card's whole width and insets what you draw in it, except where it holds a compact [`Pagination`](#pagination) at its `edge`: then the pager runs the card's full width at its foot and draws the one rule and its own inset, at the divided list's row inset, and the footer adds neither.
+So a list's card is `fill` and `flush` with a divided `LogList` in the content slot and an `edge` pager in the footer: the rows run to the edges and scroll between the head and the pager, and a short page leaves the pager at the foot.
+A Fabricate that predates `flush` refuses it with `"flush" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 A string, a number or a function passed as `footer` is refused as `"footer" is a slot and takes true or false`.
 A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host, while a malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
 A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
@@ -2889,6 +2896,11 @@ It repaints the edge, the fill, the glyph and the title; the glyph is hidden fro
 An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
 Pass no other member: one this line does not state is private, and a function in it throws `"action" must not hold a function`.
 `onAction` is an optional callback, called with no argument each time the action button is pressed.
+`secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+As with `action`, pass no other member: a function in it throws `"secondAction" must not hold a function`.
+`onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
+With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
+Beside a second action the action is the main act and takes the primary [`Button`](#button)'s filled `--fab-success` face, in `--fab-on-success` ink, and the second stays plain, so pass the main act of a decision as `action` and the other way out as `secondAction`, such as Approve and Return it, each `label` saying what it does; a notice with one action draws it plain, as before.
 The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so keep it short.
 The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
 `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
@@ -2910,11 +2922,12 @@ Fabricate inserts an alert already holding its text, in one change to the page, 
 While it stays mounted, an `update` that changes its text is expected to be announced as an alert too, and an alert is read whole, so most screen readers are expected to read the whole notice again, its action's label included, on any change to its text: change its text only when the fault itself changes.
 Never show two `assertive` notices at once: Fabricate arbitrates nothing between them, and a second alert interrupts the first, so where a second fault arrives, `update` the one you have or `destroy` it before you mount the next.
 A Fabricate that predates `assertive` refuses it with `"assertive" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 Fabricate removes no notice on a timer, so if you do, give a notice that carries an action no time limit.
 The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so change it only to report a change of state.
-An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it.
+An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` included.
 An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does, move focus first, as [Ownership and theme](#ownership-and-theme) states.
-The action button is the first `button` inside `target` and the dismiss control the last, so `target.querySelector('button')` reaches the action and the last of `target.querySelectorAll('button')` the dismissal.
+The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
 Reach them by that order and not by a `data-notice-*` name, which is the notice's own and private.
 In a host that replaces its content on render (DialogV2, a Handlebars part) the action button is a new element after every render: note in `_preRender` whether focus was inside `target` and, after mounting again in `_onRender`, focus the action button.
 The keyboard ring is the accent, 2px outside each button and inside the notice's own padding, and clears 3:1 against the notice's fill on the four grounds the label clears.
@@ -3259,10 +3272,10 @@ When none does, the switch is named by `ariaLabel`, so a mistyped id never leave
 `aria-describedby` is an `aria` prop: Fabricate writes it on the button.
 It is the id of one element of your own, or several ids separated by spaces, holding a sentence that is visible text beside the switch and that says what the setting does without repeating its name.
 Each id must exist in the tree that holds `target` while the switch is shown, and the element it names, which may sit beside `target` and need not be inside it, must not be `hidden`; an id that does not exist is skipped and the others are still read.
-The switch has no unavailable state at version 1.
-Keep the switch of a setting the user cannot change right now enabled.
-Answer its press with the reason, in a `Notice` or a notification of your own, and pass `on` unchanged; do not draw a setting that can never change here as a switch.
-Say that a setting is unavailable in the visible text `aria-describedby` points at too, so it is heard when the switch takes focus, not only after a press.
+`unavailable` is optional, and only `true` draws the switch that cannot be pressed right now, as a contract that has closed: the button carries `aria-disabled="true"` and the disabled face, never `disabled`, so it keeps its tab stop, its name and its description, and a press, by pointer, Enter or Space, calls nothing; any other value, `'true'` and `1` among them, draws the pressable switch, and nothing is coerced.
+Say why in the visible text `aria-describedby` points at, so the reason is heard when the switch takes focus; an `update` that passes `true` to a focused switch leaves focus on it, and one that clears it makes the next press call `onclick` again.
+A setting that can never change here is still not drawn as a switch.
+A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('StatusToggle').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 The switch's track is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog.
 Foundry gives a button a minimum height of 2em of its own font size, so in a Foundry window the switch's button is 24px tall at an inherited font size of 12px or less and 2em tall above that.
 Where Foundry resizes buttons by container it follows that rule instead (2rem inside a `.standard-form` or a dialog's button row, 2.5rem for a direct child of a form footer), and the 22px track is centred in the button.
@@ -3502,7 +3515,11 @@ How a screen reader treats a live region is the screen reader's, and it varies b
 While the user types, update `countLabel` after a short pause rather than on every keystroke, so each count does not queue behind the last.
 It is neither the input's name nor its description, so a screen reader that reaches the input reads `ariaLabel` alone, and reads the count after it in reading order.
 Its muted ink clears 4.5:1 on the shell over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and not over `--fab-bg-3`, so do not draw a search field over `--fab-bg-3`.
+`countSpokenLabel` is optional final display text, the count as a sentence, as "1 of 9 characters", for a `countLabel` too short to say it, as "1/9".
+With both given, the region holds the spoken form as visually hidden text and hides the short count from assistive technology, so a screen reader announces the sentence and the eye sees the short count; the spoken form takes no room in the shell.
+A spoken form with no `countLabel`, or one that is blank, draws nothing of its own, and the count is drawn as before; update both together, so the two always say the same count.
 A Fabricate that predates `density` and `countLabel` refuses each with `"<key>" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+A Fabricate that predates `countSpokenLabel` refuses it with `"countSpokenLabel" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 The field has no `name`, so it adds nothing to a form's data, and a form with `submitOnChange` still submits on the bubbling `change` the input fires when it loses focus after an edit.
 
 - Enter in the input, outside IME composition, cancels the implicit submission of the `<form>` the input is in, so the field never submits a form, and reports nothing.
@@ -3764,6 +3781,7 @@ The face is a dash and a missing fill, not a change of ink: the ink is `--fab-te
 The edge is the editable control's own and falls short of 3:1 on those grounds in every palette, so the face is a hint and the announced state carries the meaning: where the user must know the value cannot be edited, say so in a visible caption or hint.
 The dash stays in forced-colors mode, where the system colours replace the rest.
 `readOnly` keeps what `size`, `face`, `align` and `type` write, and with `invalid` the danger edge colour and fill are drawn over the dash.
+A glyph you draw in the field, as a lock beside the value, takes the quiet `--fab-text-subtle` ink while `readOnly` is `true`, so it reads as part of the locked face; it clears the 3:1 a glyph needs on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and a class of yours that sets its colour still wins where it is more specific.
 It never reaches a published `Stepper`, `Select` or `SearchField`, or a `<select>`, in the slot.
 A Fabricate that predates `size`, `face`, `type` and `invalid` refuses each with `"<key>" is not a data attribute`, and `describe('Field').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 A Fabricate that predates `align` refuses it with `"align" is not a data attribute`, so check `describe('Field').props.align` before you pass it; adding it is additive, and the entry stays at `version` 1.
@@ -4341,6 +4359,7 @@ While focus is inside the pager it stays drawn, and it is removed once focus lea
 Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
 `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
 `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager you already frame, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
+`edge` is `true` or `false` and defaults to `false`: with `density` `'compact'`, only the literal `true` makes the bar close the frame you draw it in, as a list's card, at the frame's full width, its top rule spanning the frame and the bar padding itself 8px inline and below, so place it flush in the frame rather than inside the frame's own padding; at `'default'`, or with any other value, `'true'` and `1` included, it changes nothing.
 A `'compact'` bar given less width than its range, arrows and page-size control need shortens the range with an ellipsis, to no less than 60px, and then wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
 `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
 `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
@@ -4366,7 +4385,8 @@ To return focus to the pager, focus `target.querySelector('button:not(:disabled)
 An arrow press bubbles one `click`, and the page-size control's clicks are as its section states, so count page turns from `onPageChange`, never from `click`.
 An arrow submits no `<form>`.
 A size choice fires a bubbling `change` as `SegmentedControl`'s section states, so a form with `submitOnChange` submits on it; read the size from `onPageSizeChange`, never from the form.
-It takes no rest keys, so a `data-*` key is refused, and so are `showPageSize`, `multiPageOnly`, `edge` and a `class`.
+A Fabricate that predates `edge` refuses it with `"edge" is not a prop of Pagination`, which `describe('Pagination').props` shows by leaving it out; adding it is additive, and the entry stays at `version` 1.
+It takes no rest keys, so a `data-*` key is refused, and so are `showPageSize`, `multiPageOnly` and a `class`.
 Its bar, arrows and ring come from Fabricate's module sheet, rooted at `.fabricate-pagination`, and it is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window or dialog.
 The arrows' keyboard ring is the accent, 2px wide and 2px clear of the arrow, so it reaches 4px beyond the arrow, and the page-size control's ring reaches as `SegmentedControl`'s section states.
 The ring clears 3:1 against the default bar's `--fab-bg-1` and, under `'compact'`, against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, in every palette, and falls short against `--fab-bg-3` in two, so mount a compact pager on one of those four grounds and leave room for the ring inside any edge of your own that clips.
@@ -4784,7 +4804,10 @@ Without `onOpen` it draws nothing focusable; with it, the button is the only foc
 `name` is required and is final display text, drawn as the row's name with its whole text as the name's native `title`, and with `onOpen` it opens the button's accessible name.
 `detail` is optional final display text drawn after the name, and `''` or absence draws none.
 `quantity` is a number or a string drawn at the row's end in tabular figures, `0` included, and `null` or absence draws none.
-With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice.
+With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice unless you pass `ariaLabel`.
+`ariaLabel` is optional final display text naming the button in place of its text, so a row with `meta` says its facts once, as the description, and not again in the name.
+It must contain `name` as one whole run, as "Open the Smithy board" for the name Smithy board, or the mount throws with M22; a blank or non-string `ariaLabel` is dropped, so the button keeps the name its text gives it, and without `onOpen` it names nothing.
+A Fabricate that predates `ariaLabel` refuses it with `"ariaLabel" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `art` is an image path drawn as the row's mark, with no alternative text, and `''` or absence draws `icon` instead.
 `icon` is a Font Awesome class string drawn as the mark where there is no `art` and hidden from assistive technology, and it defaults to `'fas fa-box'`.
 `tint` is one of `Avatar`'s tint keys, and it recolours the glyph alone, as `Medallion`'s does.
@@ -4929,7 +4952,7 @@ A Fabricate that predates `tone` refuses it with `"tone" is not a prop of Toggle
 `onToggle` is a required callback, called with no argument each time the switch is pressed, each repeat of a held Enter key included.
 Work out the new state from the `on` you last passed.
 It is not called by `mount`, `update` or `destroy`.
-The switch has no unavailable state at version 1, as [StatusToggle](#statustoggle) states, and the card takes no `disabled`.
+`ToggleCard` publishes no `unavailable` at version 1, though [StatusToggle](#statustoggle) does, and the card takes no `disabled`.
 A card is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog, and it grows to the width of `target`.
 It takes no rest props, so a `data-*` attribute is refused with `"<key>" is not a prop of ToggleCard`.
 Its padding, gap, corner, border and fill figures, its type figures, its colours beyond what this section and [StatusToggle](#statustoggle) state, and the hooks and classes Fabricate's own callers use are private.
@@ -5772,6 +5795,7 @@ The header row then takes its own room, equal above and below its labels, so the
 `sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so pass `rows` in that order.
 `onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
 A sortable header writes `aria-sort` while you pass `onSort`, `'ascending'` or `'descending'` on the sorted column and `'none'` on every other.
+Its glyph follows `aria-sort`: a caret up on the ascending column, a caret down on the descending one, and on every other sortable header the idle double caret, so a header not yet sorted never reads as ascending.
 `sortLabels` is `{ ascending, descending }`, final display text describing the order a sort button's press applies, as "Sorts A to Z", written as the button's accessible description; a member that is blank draws none.
 
 `perPage` is a whole number, the rows on a page, and the pager is drawn while it is 1 or more.
@@ -5949,8 +5973,15 @@ Each action is also described by its entry's `text`, so a user tabbing through t
 Keep an action's `id` when you swap its `label` or `icon`, as Hide becoming Show: the actions are keyed by `id`, so a new `id` draws a new button and focus leaves it.
 `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen: each action's `id` is `<idStem>-<entry key>-<action id>`, each key encoded as a `DataTable` action's is, and with none, Fabricate's own instance id is the stem.
 `onRowAction` is a callback, called with two arguments, the entry's `key` and the action's `id`, each as passed, when an available action is pressed; it is not called by `mount`, `update` or `destroy`.
+`layout` is `'cards'` or `'divided'` and defaults to `'cards'`: `'cards'` draws each entry as its own card, as above, and `'divided'` draws one flush list for a frame you draw around it, as a list's card, whose rows draw no edge, corner or fill of their own and are ruled apart by a 1px `--fab-border` line, the first row unruled, so the frame's own edge closes the list.
+A divided row leads with `icon` drawn as a bare glyph in its `ink`, or with `art` as a 22px tile, then the name with its `outcome` and `tag` chips beside it, then `sub` beside them in the secondary ink, as the person who did the work, and `when` at the row's far edge, just before the row's actions; its `chips` and `details` are drawn under that line.
+The line wraps whole parts: where the name and its chips leave no room, `sub` and `when` move onto a second line, `when` still at the far edge.
+The glyph or tile never leaves the name's side: a name too long for the room beside it wraps there, between words, and is never cut, and its chips wrap under it, so in a column as narrow as a 480px Manager's the name, the glyph and the chips take the first lines and only `sub` and `when` move to the next.
+A divided row keeps every state the cards draw: `selectedKey`'s row keeps its ground and takes a 2px accent edge at its start, which forced colours draw in the reader's highlight colour, a `tone: 'danger'` row the danger fill, a `hidden` row the deepest `--fab-bg-0` ground ruled dashed inside its bounds, as the card's dashed edge, with its name in the secondary ink, and its actions, struck chips, tag and details are drawn as the cards draw them.
+Any other `layout`, `'Divided'` included, draws `'cards'`; Fabricate coerces nothing.
 Its rest keys land on the list element, so hook the list with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so draw your own list there.
+A Fabricate that predates `layout` refuses it with `"layout" is not a data attribute`, which `describe('LogList').props` shows by leaving it out; adding it is additive, and the entry stays at `version` 1.
 The keys `rowActions`, `idStem` and `onRowAction`, and the entry members `sub`, `chips` and its `struck` and `struckLabel`, `icon`, `ink`, `hidden`, `tag`, `details` and `actions`, were added at `version` 1, so a Fabricate that predates them refuses `rowActions` with `"rowActions" is not a data attribute`, and likewise `idStem` and `onRowAction`, but silently ignores the new entry members; detect all of them through `describe('LogList').props.rowActions` before you pass any.
 `LogList`'s row, tile and type figures beyond what its section states, its classes, and its `action` snippet, which a mount refuses (M8), are private.
 
@@ -6002,7 +6033,9 @@ It is the only element Fabricate draws in `target`, it draws alike under any anc
 `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
 `id` is the caption's own `id`, a non-blank string, so your control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
 The `id` is yours, so keep it unique in the document.
-It takes no tone: a caption that warns is a `Callout` or a `Notice`.
+`tone` is optional and `'danger'` alone inks the caption `--fab-danger-text`, for a message under a control that says what is wrong with it, as a name already in use; any other value, `'Danger'` and `true` among them, draws the muted caption, and nothing is coerced.
+That ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, where the plain `--fab-danger` does not; a caption that warns of something about the world, rather than its control, is still a `Callout` or a `Notice`.
+A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 Its rest keys land on the `<p>`, so hook the caption with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so draw your own line there.
 `Caption`'s class is private.

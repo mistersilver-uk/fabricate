@@ -2133,6 +2133,53 @@
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "log list divided",
+    "draws": ":scope > div > div[role=\"list\"]",
+    "path": "src/ui/svelte/components/LogList.svelte",
+    "note": "The list alone replaces its drawing; the frame and the compact pager stay drawn, as a caller draws them around it.",
+    "props": {
+      "ariaLabel": "Ended work",
+      "layout": "divided",
+      "rowActions": [
+        { "id": "hide", "label": "Hide entry", "icon": "fa-eye-slash", "role": "ghost" }
+      ],
+      "entries": [
+        {
+          "key": "order",
+          "text": "The Apothecary’s Standing Order",
+          "sub": "Sela Marrow",
+          "when": "Day 12",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "chips": [{ "label": "60 gp", "tone": "positive" }]
+        },
+        {
+          "key": "forge",
+          "text": "Charcoal for the Forge",
+          "sub": "Odo Fenwick",
+          "when": "Day 8",
+          "icon": "fa-circle-xmark",
+          "ink": "danger",
+          "tone": "danger",
+          "outcome": { "icon": "fa-circle-xmark", "label": "Failed", "tone": "danger" },
+          "details": [{ "label": "Reason", "text": "The ink ran before the last folio was dry." }]
+        },
+        {
+          "key": "tavern",
+          "text": "Rebuild the Tavern",
+          "sub": "Sela Marrow, Odo Fenwick",
+          "when": "Day 11",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "hidden": true,
+          "tag": { "label": "Group", "tone": "info" },
+          "actions": [{ "id": "hide", "label": "Show entry", "icon": "fa-eye", "role": "ghost" }]
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "tier track",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/TierTrack.svelte",

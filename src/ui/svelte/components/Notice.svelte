@@ -9,6 +9,7 @@
   | `tone` | `'danger'` \| `'warning'` \| `'info'` \| `'success'` \| `'accent'` | `'danger'` | Changes the edge, the fill, the glyph's ink and the title's ink, NEVER the geometry or type scale. An unknown tone falls back to `danger`, the unmodified specimen. |
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
   | `action` | `{ label, onClick?, description? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. |
+  | `secondAction` | `{ label, onClick?, description? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
   | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
 
@@ -16,6 +17,7 @@
   - `onAction(event)` — called on each press of the action button when `action.onClick` is not a
     function, which wins when both are. The published seam passes it, because a function inside
     `action` is refused there.
+  - `onSecondAction(event)` — the same for the second action's button.
   - `onDismiss()` — called once, with no argument, when the dismiss control is pressed: after
     `dismissed` is set and before the flush, so the control still holds focus and the caller can
     move it before the notice leaves the DOM. Optional, because an internal caller dismisses with
@@ -52,7 +54,7 @@
     host's `.app button` rule would otherwise set, for the same reason; the pair is held equal to
     the module ring by `tests/published-component-controls.test.js`.
 
-  Eleven recorded deviations from the specimen's stated API: `action.description`, for
+  Twelve recorded deviations from the specimen's stated API: `action.description`, for
   an action whose effect its verb alone does not state; the `accent` tone, whose title and glyph
   take `--fab-accent-text` because the accent itself measures 4.48:1 in `ironblood-forge`, under AA;
   `font-variant-numeric: tabular-nums` on the detail; `icon`, load-bearing because two shipped states
@@ -61,7 +63,8 @@
   `onAction`, a top-level callback beside `action.onClick`; the action button's default role at
   every tone, where the danger specimen draws the danger role; and `onDismiss`, because a
   dismissal that removes a focused control without telling the caller breaks the "Fabricate
-  moves no focus" contract. The tenth is `assertive`, and the eleventh `is-single-line`.
+  moves no focus" contract. The tenth is `assertive`, the eleventh `is-single-line`, and the
+  twelfth `secondAction`, for a decision a reader settles in one of two ways where it is reported.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -73,6 +76,8 @@
     icon = '',
     action = null,
     onAction = undefined,
+    secondAction = null,
+    onSecondAction = undefined,
     onDismiss = undefined,
     dismissable = false,
     dismissLabel = '',
@@ -109,6 +114,9 @@
   const pressOf = (onClick, fallback) =>
     [onClick, fallback].find((candidate) => typeof candidate === 'function');
 
+  const labelled = $derived(isLabel(action?.label) || isLabel(secondAction?.label));
+  const secondId = `${uid}-second-description`;
+
   /** One dismissal per mount: a second press before the flush calls nothing. */
   function dismiss() {
     if (dismissed) return;
@@ -117,10 +125,43 @@
   }
 </script>
 
+{#snippet first()}
+  {#if isLabel(action?.label) && (typeof action.onClick === 'function' || typeof onAction === 'function')}
+    <button
+      type="button"
+      class="fab-notice-button"
+      data-keyboard-focus="true"
+      data-notice-action
+      aria-describedby={action.description ? descriptionId : undefined}
+      onclick={(event) => pressOf(action.onClick, onAction)?.(event)}>{action.label}</button
+    >
+    {#if action.description}<span class="fab-notice-hidden" id={descriptionId}
+        >{action.description}</span
+      >{/if}
+  {/if}
+{/snippet}
+
+{#snippet second()}
+  {#if isLabel(secondAction?.label) && (typeof secondAction.onClick === 'function' || typeof onSecondAction === 'function')}
+    <button
+      type="button"
+      class="fab-notice-button"
+      data-keyboard-focus="true"
+      data-notice-second-action
+      aria-describedby={secondAction.description ? secondId : undefined}
+      onclick={(event) => pressOf(secondAction.onClick, onSecondAction)?.(event)}
+      >{secondAction.label}</button
+    >
+    {#if secondAction.description}<span class="fab-notice-hidden" id={secondId}
+        >{secondAction.description}</span
+      >{/if}
+  {/if}
+{/snippet}
+
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
-    class:is-single-line={!detail && !evidence && (dismissable || isLabel(action?.label))}
+    class:is-single-line={!detail && !evidence && (dismissable || labelled)}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -131,18 +172,9 @@
       <div class="fab-notice-title">{title}</div>
       {#if detail}<div class="fab-notice-detail">{detail}</div>{/if}
     </div>
-    {#if isLabel(action?.label) && (typeof action.onClick === 'function' || typeof onAction === 'function')}
-      <button
-        type="button"
-        class="fab-notice-button"
-        data-keyboard-focus="true"
-        data-notice-action
-        aria-describedby={action.description ? descriptionId : undefined}
-        onclick={(event) => pressOf(action.onClick, onAction)?.(event)}>{action.label}</button
-      >
-      {#if action.description}<span class="fab-notice-hidden" id={descriptionId}
-          >{action.description}</span
-        >{/if}
+    <!-- One parent for one action or two, so a second coming or going never redraws the first. -->
+    {#if labelled}
+      <span class="fab-notice-actions">{@render second()}{@render first()}</span>
     {/if}
     {#if dismissable}
       <button
@@ -222,8 +254,45 @@
     max-width: max-content;
   }
 
-  .fab-notice-body + .fab-notice-button {
+  .fab-notice-body + .fab-notice-button,
+  .fab-notice-body + .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]),
+  .fab-notice-body
+    + .fab-notice-actions:not(:has(> [data-notice-second-action] ~ [data-notice-action]))
+    > .fab-notice-button {
     margin-left: auto;
+  }
+
+  /* One action is the notice's own flex item, as it always was; the group holds it in place. */
+  .fab-notice-actions:not(:has(> [data-notice-second-action] ~ [data-notice-action])) {
+    display: contents;
+  }
+
+  /* Two actions wrap as one group, the second before the action at the trailing edge, and wrap
+     between themselves inside a notice too narrow for both. */
+  .fab-notice-actions {
+    flex: 0 1 auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  /* Beside a second action, the action is the main act, on the primary button's success face. */
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action],
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action]:hover {
+    border-color: var(--fab-success-border);
+    color: var(--fab-on-success);
+    background: var(--fab-success);
+    font-weight: 700;
+  }
+
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action]:hover {
+    background: var(--fab-success-strong);
   }
 
   .fab-notice-title {

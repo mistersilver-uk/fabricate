@@ -1,7 +1,8 @@
 /**
  * The published `Caption` on Fabricate's real Svelte runtime, through a fresh seam registered with
  * the adapter's own table: one `<p>` drawing its text as text, its `id` written only when it is a
- * non-blank string, its rest hooks, its refusals, and the same drawing under a companion's shell.
+ * non-blank string, its `danger` tone, its rest hooks, its refusals, and the same drawing under a
+ * companion's shell.
  * Limit: happy-dom lays out nothing, so the face is `published-caption-rendered.test.js`'s.
  */
 import assert from 'node:assert/strict';
@@ -128,6 +129,20 @@ describe('the published Caption', () => {
     control.remove();
   });
 
+  it("writes is-danger for the tone 'danger' alone, and an update takes it off the same element", async () => {
+    const { handle, caption } = mountCaption({ text: TEXT, tone: 'danger' });
+    const drawn = caption();
+    assert.ok(drawn.classList.contains('is-danger'));
+    for (const tone of ['warning', 'Danger', ' danger', true, undefined]) {
+      const props = { text: TEXT };
+      if (tone !== undefined) props.tone = tone;
+      assert.equal(handle.update(props), true);
+      await settle();
+      assert.ok(caption() === drawn, 'the same element');
+      assert.ok(!drawn.classList.contains('is-danger'), `no danger for ${JSON.stringify(tone)}`);
+    }
+  });
+
   it('draws the same <p> directly in a companion’s own target, with no standalone root', () => {
     const { target, caption } = mountCaption({ text: TEXT }, companionTarget(targets));
     assert.ok(target.firstElementChild === caption());
@@ -139,7 +154,11 @@ describe('the published Caption', () => {
     ['an empty text', { text: '' }, 'Caption requires a non-empty "text"'],
     ['a text of white space alone', { text: ' \n ' }, 'Caption requires a non-blank string "text"'],
     ['a class', { text: TEXT, class: 'x' }, '"class" is not a data attribute'],
-    ['a tone', { text: TEXT, tone: 'warning' }, '"tone" is not a data attribute'],
+    [
+      'a function for tone',
+      { text: TEXT, tone: () => 'danger' },
+      '"tone" must not hold a function',
+    ],
   ]) {
     it(`refuses ${claim}, and renders nothing`, () => {
       const target = fabricateTarget(targets);

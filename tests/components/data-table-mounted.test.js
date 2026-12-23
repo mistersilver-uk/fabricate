@@ -547,4 +547,48 @@ describe('DataTable', () => {
     root = await harness.mount(base({ rows: rowsOf(7), perPage: 6, perPageOptions: [6, 12] }));
     assert.match(pagerText(root), /of 7/, 'neither count nor total: the rows passed');
   });
+
+  it('marks an idle sortable header with its own glyph, and each direction with its caret', async () => {
+    const columns = [
+      { ...COLUMNS[0], sortable: true },
+      { ...COLUMNS[1], sortable: true },
+    ];
+    const glyphs = [];
+    const sorts = [
+      { key: 'name', dir: 'asc' },
+      { key: 'name', dir: 'desc' },
+      null,
+      { key: 'name', dir: 'sideways' },
+    ];
+    for (const sort of sorts) {
+      const root = await harness.mount(base({ columns, sort, onSort: noop }));
+      glyphs.push(
+        [...root.querySelectorAll(':scope thead th')].map((th) => [
+          th.getAttribute('aria-sort'),
+          th.querySelector('i').className,
+          th.querySelector('button').classList.contains('is-sorted'),
+        ])
+      );
+      harness.remount();
+    }
+    assert.deepEqual(glyphs, [
+      [
+        ['ascending', 'fas fa-caret-up', true],
+        ['none', 'fas fa-sort', false],
+      ],
+      [
+        ['descending', 'fas fa-caret-down', true],
+        ['none', 'fas fa-sort', false],
+      ],
+      [
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
+      ],
+      // A direction it does not know draws the idle face whole, never half of a sorted one.
+      [
+        ['none', 'fas fa-sort', false],
+        ['none', 'fas fa-sort', false],
+      ],
+    ]);
+  });
 });

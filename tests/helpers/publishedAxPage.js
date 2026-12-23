@@ -21,8 +21,8 @@ import { renderedPageHead } from './renderedPageHead.js';
 import { createMountedComponentHarness } from './svelte-component-harness.js';
 
 /**
- * The markup of each `[id, entry, props]` case, in order, each mounted through one fresh seam, settled,
- * read and destroyed.
+ * The markup of each `[id, entry, props, slots]` case, in order, each mounted through one fresh seam,
+ * its slots filled with `slots`' markup by key, settled, read and destroyed.
  */
 async function drawnCases(tmpPrefix, cases) {
   const harness = createMountedComponentHarness({
@@ -41,9 +41,10 @@ async function drawnCases(tmpPrefix, cases) {
     const { createPublishedComponents } = await harness.loadRawModule(PUBLISHED_SEAM);
     const ui = shippedSeam({ createPublishedComponents, runtime, components, report() {} });
     const cells = await Promise.all(
-      cases.map(async ([id, name, props]) => {
+      cases.map(async ([id, name, props, slots = {}]) => {
         const target = fabricateTarget(shells);
         const handle = ui.mount(name, { target, props });
+        for (const [key, markup] of Object.entries(slots)) handle.slot(key).innerHTML = markup;
         await settle();
         const cell = `<div data-case="${id}">${target.innerHTML}</div>`;
         handle.destroy();

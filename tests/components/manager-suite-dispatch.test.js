@@ -25,7 +25,7 @@ const LAYOUT_DISPATCHER = 'manager-layout.test.js';
 
 /** Exact, not a floor: a floor admits a module nothing dispatches as long as the others stay. */
 const MOUNTED_COUNT = 17;
-const LAYOUT_COUNT = 9;
+const LAYOUT_COUNT = 10;
 
 const ENTRY_POINT = /^register[A-Za-z0-9]*Cases$/;
 

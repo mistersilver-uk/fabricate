@@ -199,6 +199,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/LogList.svelte': Object.freeze([
     'fabricate-journal-lifecycle-finished-failure',
     'fabricate-journal-lifecycle-finished-cancelled',
+    'manager-published-log-list-divided-specimen',
+    'manager-published-log-list-divided-specimen-480',
+    'manager-published-log-list-divided-specimen-260',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -496,6 +499,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-world-travel-map-normal',
     'manager-world-travel-map-empty',
     'manager-published-card-tones-specimen',
+    // The flush card filled round a divided list and an edge pager.
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1011,6 +1016,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The pager mounted through the published seam: a keyboard page turn and a size choice.
     'manager-published-pagination-specimen',
     'manager-published-pagination-size-specimen',
+    // The compact pager closing a companion's frame at its edge.
+    'manager-published-log-list-divided-specimen',
     // The three that mount it with and without a Fabricate root above its target.
     'published-standalone',
     'published-standalone-light',
@@ -1285,6 +1292,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-narrow',
     'manager-knowledge-narrow',
     'manager-tool-parity-06-breakage-900x700',
+    // The world downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
   ]),
 });
 

@@ -1415,11 +1415,19 @@
   margin-left: 16px;
 }
 
-/* Disabled, on every host: the button's attribute, the class form and the checkbox host's disabled input dim the whole switch and take no hover face. */
-.fabricate-toggle.fabricate-toggle.is-disabled,
+/* Disabled, on every host: the button's attribute and the checkbox host's disabled input dim the whole switch, which takes no focus, and take no hover face. */
 .fabricate-toggle.fabricate-toggle:disabled,
 .fabricate-toggle.fabricate-toggle:has(> .manager-tool-setting-toggle-input:disabled) {
   cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The class form, an unavailable switch, keeps its Tab stop, so it dims its track and reading and never the button, whose opacity would dim the keyboard ring drawn on it. */
+.fabricate-toggle.fabricate-toggle.is-disabled {
+  cursor: not-allowed;
+}
+
+.fabricate-toggle.fabricate-toggle.is-disabled > * {
   opacity: 0.45;
 }
 
@@ -1451,6 +1459,10 @@
     --fab-toggle-track-border: graytext;
     --fab-toggle-knob: graytext;
 
+    opacity: 1;
+  }
+
+  .fabricate-toggle.fabricate-toggle.is-disabled > * {
     opacity: 1;
   }
 
@@ -3728,6 +3740,11 @@
 .fabricate-field.fabricate-field.is-readonly textarea[readonly] {
   border-style: dashed;
   background: transparent;
+}
+
+/* A glyph a caller draws in a read-only field, as a lock beside its value, takes the quiet ink, so it reads as part of the locked face; it clears the 3:1 a glyph needs on the field's grounds. */
+.fabricate-field.fabricate-field.is-readonly i {
+  color: var(--fab-text-subtle);
 }
 
 /* The error state, the select trigger's danger edge and fill, on a control that also says so; the keyboard ring is drawn over the edge. */

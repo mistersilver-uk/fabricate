@@ -255,12 +255,13 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/IconButton.svelte`,
       ],
     ],
-    // The log list's row actions, read through the table's action model, its chip runs and kickers.
+    // The log list's entry readers and row actions, read through the table's action model, its chip runs and kickers.
     [
       `${COMPONENTS}/LogList.svelte`,
       [
         ...CONTEXT_LOCALIZER_MODULES,
         'src/ui/svelte/util/dataTableCells.js',
+        'src/ui/svelte/util/logListEntries.js',
         'src/utils/scalars.js',
         FOCUS_TOOLTIP_MODULE,
         `${COMPONENTS}/Button.svelte`,

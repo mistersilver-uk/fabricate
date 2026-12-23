@@ -190,7 +190,8 @@ It stops rescuing a companion the moment that companion absorbs its own content:
 Height alone does not remove the fallback.
 A companion that intends to own its layout should own its scroller explicitly rather than infer one from its height.
 - **The panel's block size is definite at every Manager width; its inline size is not guaranteed.**
-The World Downtime route is exempt from the shared narrow-width `.manager-body` stack, and that exemption is what keeps the host a definite-height grid rather than a content-sized one, so a later responsive change must preserve it.
+The World Downtime route is exempt from the shared narrow-width `.manager-body` stack, the content-sized column every other route takes, and that exemption is what keeps the host a definite-height grid rather than a content-sized one at every width, so a later responsive change must preserve it.
+Above 680px the rail sits beside the panel; at a Manager 680px wide or narrower the route stacks its rail above the panel too, but as its own bounded grid rather than the shared stack: the rail is a strip of at most 40% of the body's height and at most 320px, scrolling within itself, so the panel takes the Manager's whole width and the larger share of its height while its block size stays definite.
 Core enforces no minimum Manager window size and makes no no-horizontal-overflow promise for this panel — explicitly unlike the player seam, whose equivalent guarantee is stated at the player window's enforced 1024x640 floor.
 Responsive behaviour inside the target is the companion's, and a companion wanting container queries declares its own container on its own root.
 - **The Manager root is a stacking context, and that reaches into the panel.**
@@ -447,7 +448,8 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `Modal`'s `icon` and `size` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `scrim` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"scrim" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `width`, a free CSS length, is not published at version 1; publishing one later is additive.
-- `StatusToggle`'s `as`, `disabled`, `unavailable`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `as`, `disabled`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `unavailable` was added to the entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"unavailable" is not a data attribute`, which `describe` shows by leaving it out of `props`.
 - `StatusToggle`'s `semantics` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `StatusToggle`'s `label` was added to the entry at `version` 1, `ariaLabel` waiving it: every mount the entry admitted before, which passed a non-blank `ariaLabel`, is still admitted and draws the same, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"label" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SelectionCheckbox`'s `wrapper`, and so its bare form, is not published at version 1, and nor is a native `name`, `value` or `title` on its input.
@@ -465,7 +467,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
-- `Pagination`'s `showPageSize`, `multiPageOnly` and `edge` are not published at version 1; publishing one later is additive.
+- `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
 - `IconPicker`'s `disabled` and `bounds` are not published at version 1; publishing one later is additive.
 Its `triggerClass` and `triggerStyle` are never published, being a class and a style under other names, and nor are `onTriggerContextMenu` and `onTriggerKeydown`, which are called with an event.
 - `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1; publishing one later is additive.
@@ -505,7 +507,10 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `Button`'s and `IconButton`'s `description` was added to each entry at `version` 1 as a `data` key: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates it refuses it with `"description" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 `Button`'s component declares and writes its `aria-describedby` key itself, the companion's ids first and the description's after them, and writes no other `aria` key.
 - `Pagination`'s `landmarks`, `ruled` and `perPageAriaLabel` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of Pagination`, which `describe` shows by leaving the key out of `props`; a `landmarks` outside its two values draws `'both'`, so adding a value later is additive too.
-- `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
+- `Pagination`'s `edge` and `LogList`'s `layout` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed.
+  A Fabricate that predates `edge` refuses it with `"edge" is not a prop of Pagination`, and one that predates `layout` refuses it with `"layout" is not a data attribute`, which `describe` shows by leaving each key out of `props`.
+  A `layout` outside its two values draws `'cards'`, so adding a value later is additive too.
+- `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `fill`, `footer` and `flush` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
 - `Callout`'s `actionsPlacement` and `Notice`'s `assertive` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; an `actionsPlacement` outside its two values draws `'inline'`, and an `assertive` that is not `true`, or at a tone other than `danger`, draws the polite status.
 - `StageBars`' `track` and a stage's `shares` were added at `version` 1, `track` as a `data` key and `shares` as a member of each item of `stages`: an added optional key or member is additive, so the entry's `version` did not change; a Fabricate that predates `track` refuses it with `"track" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `shares` draws each stage in its state's paint and refuses nothing, which `describe` cannot show.
 - `FillBar`'s `neutralBand` was added to its entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"neutralBand" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
@@ -1108,6 +1113,12 @@ Each group states the accepted values of every key that entry publishes.
     A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host.
     A malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
   - With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone the footer follows the body at the card's content height.
+  - `flush` is `true` or `false` and defaults to `false`.
+    Only the literal `true` draws the card with no padding, so content in the content slot runs to the card's edges, as a list's card does with a divided `LogList`; any other value, `'true'` and `1` included, draws the padded card, and nothing is coerced.
+    A flush card's head keeps the card's inset, and with a body, under `fill` or a `footer`, the head, the body and the footer meet with no gap; a filled flush body that is a Tab stop draws its focus ring inside its own edge, as the card has no padding to hold it.
+    A flush card's footer keeps its 1px rule across the card's whole width and insets what the companion draws in it, except where it holds a compact `Pagination` at its `edge`: then the pager runs the card's full width at its foot and draws the one rule and its own inset, at the divided list's row inset, and the footer adds neither.
+    A list's card is `fill` and `flush` with a divided `LogList` in the content slot and an `edge` pager in the footer: the rows run to the edges and scroll between the head and the pager, and a short page leaves the pager at the foot.
+  - A Fabricate that predates `flush` refuses it with `"flush" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them.
     Adding them is additive, and the entry stays at `version` 1.
   - A card is never nested in a card: the design system has two container levels, and the second is the published `Well`, which the companion mounts in the card's content slot.
@@ -1153,6 +1164,11 @@ Each group states the accepted values of every key that entry publishes.
     An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
     The companion passes no other member: one this line does not state is private, and a function in it is M10.
   - `onAction` is an optional callback, called with no argument each time the action button is pressed.
+  - `secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+    As with `action`, the companion passes no other member, and a function in it is M10.
+  - `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
+  - With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
+    Beside a second action the action is the main act and takes the primary `Button`'s filled `--fab-success` face, in `--fab-on-success` ink, and the second stays plain, so the companion passes the main act of a decision as `action` and the other way out as `secondAction`, such as Approve and Return it, each `label` saying what it does; a notice with one action draws it plain, as before.
   - The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so the companion keeps it short.
   - The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
     `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
@@ -1174,11 +1190,12 @@ Each group states the accepted values of every key that entry publishes.
     While it stays mounted, an `update` that changes its text is expected to be announced as an alert too, and an alert is read whole, so most screen readers are expected to read the whole notice again, its action's label included, on any change to its text: the companion changes its text only when the fault itself changes.
     The companion never shows two `assertive` notices at once: Fabricate arbitrates nothing between them, and a second alert interrupts the first, so where a second fault arrives the companion updates the one it has or destroys it before it mounts the next.
   - A Fabricate that predates `assertive` refuses it with `"assertive" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
   - Fabricate removes no notice on a timer, and a companion that does gives a notice that carries an action no time limit.
   - The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so the companion changes it only to report a change of state.
-  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it.
+  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` included.
     An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does the companion moves focus first, as `### Interactive components` states.
-    The action button is the first `button` inside `target` and the dismiss control the last, so `target.querySelector('button')` reaches the action and the last of `target.querySelectorAll('button')` the dismissal.
+    The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
     In a host that replaces its content on render (DialogV2, a Handlebars part) the action button is a new element after every render: the companion notes in `_preRender` whether focus was inside `target` and, after mounting again in `_onRender`, focuses the action button.
     The keyboard ring is the accent, 2px outside each button and inside the notice's own padding, and clears 3:1 against the notice's fill on the four grounds the label clears.
   - `dismissable` is optional, `true` or `false`, and draws a dismiss control after the action.
@@ -1393,10 +1410,10 @@ Each group states the accepted values of every key that entry publishes.
   - `aria-describedby` is an `aria` key: Fabricate writes it on the button.
     It is the id of one element of the companion's, or several ids separated by spaces, holding a sentence that is visible text beside the switch and that says what the setting does without repeating its name.
     Each id exists in the tree that holds `target` while the switch is shown, and the element it names, which may be beside `target` and need not be inside it, is not `hidden`; an id that does not exist is skipped and the others are still read.
-  - The switch has no unavailable state at version 1.
-    A setting the user cannot change right now keeps its switch enabled.
-    Its press answers with the reason, in a `Notice` or a notification of the companion's, and `on` is passed unchanged; a setting that can never change here is not drawn as a switch.
-    A setting that is unavailable also says so in the visible text `aria-describedby` points at, so it is heard when the switch takes focus, not only after a press.
+  - `unavailable` is optional, and only `true` draws the switch that cannot be pressed right now, as a contract that has closed: the button carries `aria-disabled="true"` and the disabled face, never `disabled`, so it keeps its tab stop, its name and its description, and a press, by pointer, Enter or Space, calls nothing; any other value, `'true'` and `1` among them, draws the pressable switch, and nothing is coerced.
+    The companion says why in the visible text `aria-describedby` points at, so the reason is heard when the switch takes focus; an `update` that passes `true` to a focused switch leaves focus on it, and one that clears it makes the next press call `onclick` again.
+    A setting that can never change here is still not drawn as a switch.
+  - A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('StatusToggle').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Its track is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog.
     Foundry gives a button a minimum height of 2em of its own font size, so in a Foundry window the switch's button is 24px tall at an inherited font size of 12px or less and 2em tall above that.
     Where Foundry resizes buttons by container it follows that rule instead (2rem inside a `.standard-form` or a dialog's button row, 2.5rem for a direct child of a form footer), and the 22px track is centred in the button.
@@ -1544,7 +1561,11 @@ Each group states the accepted values of every key that entry publishes.
     While the user types, the companion updates `countLabel` after a short pause rather than on every keystroke, so each count does not queue behind the last.
     It is neither the input's name nor its description, so a screen reader that reaches the input reads `ariaLabel` alone, and reads the count after it in reading order.
     Its muted ink clears 4.5:1 on the shell over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and not over `--fab-bg-3`, so the companion does not draw a search field over `--fab-bg-3`.
+  - `countSpokenLabel` is optional final display text, the count as a sentence, as "1 of 9 characters", for a `countLabel` too short to say it, as "1/9".
+    With both given, the region holds the spoken form as visually hidden text and hides the short count from assistive technology, so a screen reader announces the sentence and the eye sees the short count; the spoken form takes no room in the shell.
+    A spoken form with no `countLabel`, or one that is blank, draws nothing of its own, and the count is drawn as before; the companion updates both together, so the two always say the same count.
   - A Fabricate that predates `density` and `countLabel` refuses each with `"<key>" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `countSpokenLabel` refuses it with `"countSpokenLabel" is not a data attribute`, and `describe('SearchField').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Enter in the input, outside IME composition, cancels the implicit submission of the `<form>` the input is in, so the field never submits a form, and reports nothing.
     The field has no `name`, so it adds nothing to a form's data, and a form with `submitOnChange` still submits on the bubbling `change` the input fires when it loses focus after an edit.
   - It stops the propagation of no key: every key reaches a companion's listener above `target`, the input holds Foundry's keybindings off, and Escape closes a window only where Interactive components says so.
@@ -1724,6 +1745,7 @@ Each group states the accepted values of every key that entry publishes.
     The edge is the editable control's own and falls short of 3:1 on those grounds in every palette, so the face is a hint and the announced state carries the meaning: where the user must know the value cannot be edited, the companion says so in a visible caption or hint.
     The dash stays in forced-colors mode, where the system colours replace the rest.
     `readOnly` keeps what `size`, `face`, `align` and `type` write, and with `invalid` the danger edge colour and fill are drawn over the dash.
+    A glyph the companion draws in the field, as a lock beside the value, takes the quiet `--fab-text-subtle` ink while `readOnly` is `true`, so it reads as part of the locked face; it clears the 3:1 a glyph needs on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and a class of the companion's that sets its colour still wins where it is more specific.
     It never reaches a published `Stepper`, `Select` or `SearchField`, or a `<select>`, in the slot.
   - A Fabricate that predates `size`, `face`, `type` and `invalid` refuses each with `"<key>" is not a data attribute`, and `describe('Field').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
     A Fabricate that predates `align` refuses it with `"align" is not a data attribute`, so the companion checks `describe('Field').props.align` before it passes it; adding it is additive, and the entry stays at `version` 1.
@@ -2079,6 +2101,7 @@ Each group states the accepted values of every key that entry publishes.
     Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
   - `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
   - `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager the companion already frames, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
+  - `edge` is `true` or `false`, and `false` when absent: with `density` `'compact'`, only the literal `true` makes the bar close the companion's frame at the frame's full width, its top rule spanning the frame and the bar padding itself 8px inline and below, so the companion places it flush in the frame rather than inside the frame's own padding; at `'default'`, or with any other value, `'true'` and `1` included, it changes nothing.
     A `'compact'` bar given less width than its range, arrows and page-size control need shortens the range with an ellipsis, to no less than 60px, and then wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
     `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
     `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
@@ -2352,7 +2375,10 @@ Each group states the accepted values of every key that entry publishes.
   - `name` is required and is final display text, drawn as the row's name with its whole text as the name's native `title`, and with `onOpen` it opens the button's accessible name.
   - `detail` is optional final display text drawn after the name, and `''` or absence draws none.
   - `quantity` is a number or a string drawn at the row's end in tabular figures, `0` included, and `null` or absence draws none.
-    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice.
+    With `onOpen` the button's accessible name is its text in the order it is drawn: `leading`, the name, `badges`, `meta`, the detail, then the quantity; `meta` is also the button's description, so it is read twice unless the companion passes `ariaLabel`.
+    `ariaLabel` is optional final display text naming the button in place of its text, so a row with `meta` says its facts once, as the description, and not again in the name.
+    It must contain `name` as one whole run, as "Open the Smithy board" for the name Smithy board, or the mount is refused with M22; a blank or non-string `ariaLabel` is dropped, so the button keeps the name its text gives it, and without `onOpen` it names nothing.
+    A Fabricate that predates `ariaLabel` refuses it with `"ariaLabel" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `art` is an image path drawn as the row's mark, with no alternative text, and `''` or absence draws `icon` instead.
   - `icon` is a Font Awesome class string drawn as the mark where there is no `art` and hidden from assistive technology, and it defaults to `'fas fa-box'`.
   - `tint` is one of `Avatar`'s tint keys, and it recolours the glyph alone, as `Medallion`'s does.
@@ -2462,7 +2488,7 @@ Each group states the accepted values of every key that entry publishes.
   - `onToggle` is a required callback, called with no argument each time the switch is pressed, each repeat of a held Enter key included.
     The companion works out the new state from the `on` it last passed.
     It is not called by `mount`, `update` or `destroy`.
-  - The switch has no unavailable state at version 1, as the `StatusToggle` group states, and the card takes no `disabled`.
+  - `ToggleCard` publishes no `unavailable` at version 1, though `StatusToggle` does, and the card takes no `disabled`.
   - A card is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog, and it grows to the width of `target`.
   - It takes no rest keys, so a `data-*` key is refused (M8).
 - **Private:** `ToggleCard`'s padding, gap, corner, border and fill figures, its type figures, its colours beyond what its group and the `StatusToggle` group state, the hooks and classes Fabricate's own callers use, and how Fabricate draws a card in its own windows.
@@ -3024,6 +3050,7 @@ Each group states the accepted values of every key that entry publishes.
   - `sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so the companion passes `rows` in that order.
     `onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
     A sortable header writes `aria-sort` while `onSort` is passed, `'ascending'` or `'descending'` on the sorted column and `'none'` on every other.
+    Its glyph follows `aria-sort`: a caret up on the ascending column, a caret down on the descending one, and on every other sortable header the idle double caret, so a header not yet sorted never reads as ascending.
   - `sortLabels` is `{ ascending, descending }`, final display text describing the order a sort button's press applies, as "Sorts A to Z", written as the button's accessible description; a member that is blank draws none.
   - `perPage` is a whole number, the rows on a page, and the pager is drawn while it is 1 or more.
     `page` is the zero-based index of the page shown and defaults to `0`.
@@ -3162,6 +3189,10 @@ Each group states the accepted values of every key that entry publishes.
     Keep an action's `id` when you swap its `label` or `icon`, as Hide becoming Show: the actions are keyed by `id`, so a new `id` draws a new button and focus leaves it.
   - `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen: each action's `id` is `<idStem>-<entry key>-<action id>`, each key encoded as a `DataTable` action's is, and with none, Fabricate's own instance id is the stem.
   - `onRowAction` is a callback, called with two arguments, the entry's `key` and the action's `id`, each as passed, when an available action is pressed; it is not called by `mount`, `update` or `destroy`.
+  - `layout` is `'cards'` or `'divided'` and defaults to `'cards'`: `'divided'` draws one flush list for a frame the companion draws around it, whose rows draw no edge, corner or fill of their own and are ruled apart by a 1px `--fab-border` line, the first row unruled.
+    A divided row leads with `icon` as a bare glyph in its `ink`, or `art` as a 22px tile, then the name with its `outcome` and `tag` chips, then `sub` in the secondary ink, and `when` at the row's far edge before its actions, with `chips` and `details` under that line; the line wraps whole parts, `sub` and `when` moving to a second line with `when` still at the far edge.
+    The glyph or tile never leaves the name's side: a name too long for the room beside it wraps there and is never cut, its chips wrapping under it, so in a column as narrow as a 480px Manager's only `sub` and `when` move to the next line.
+    A divided row keeps every state of the cards: the selected row keeps its ground and takes a 2px accent edge at its start, drawn in the reader's highlight colour under forced colours, a `danger` row the danger fill and a `hidden` row the `--fab-bg-0` ground, ruled dashed inside its bounds, with its name in the secondary ink; any other value, `'Divided'` included, draws `'cards'`.
   - Its rest keys land on the list element, so the companion hooks the list with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so the companion draws its own list there.
 - **`WorldClockChip`.**
@@ -3202,7 +3233,9 @@ Each group states the accepted values of every key that entry publishes.
   - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
   - `id` is the caption's own `id`, a non-blank string, so the companion's control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
     The `id` is the companion's, so it keeps it unique in the document.
-  - It takes no tone: a caption that warns is a `Callout` or a `Notice`.
+  - `tone` is optional and `'danger'` alone inks the caption `--fab-danger-text`, for a message under a control that says what is wrong with it, as a name already in use; any other value, `'Danger'` and `true` among them, draws the muted caption, and nothing is coerced.
+    That ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, where the plain `--fab-danger` does not; a caption that warns of something about the world, rather than its control, is still a `Callout` or a `Notice`.
+  - A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
 - **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8).
@@ -3845,7 +3878,7 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** Fabricate calls `onPageChange` once with `2`
 - **AND** once the companion's `update` passes `pageIndex: 2`, the summary and page label show the last page, the Next arrow is disabled and focus rests on the Previous arrow
 - **AND** a repeat of that held Enter on the Previous arrow presses nothing
-- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `edge` throws M8
+- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `showPageSize` throws M8
 
 #### Scenario: A published icon picker
 

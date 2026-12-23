@@ -156,6 +156,8 @@
     return { asc: 'ascending', desc: 'descending' }[direction(column)] ?? 'none';
   }
 
+  // An idle header's own mark, never readable as ascending.
+  const SORT_GLYPHS = { ascending: 'fa-caret-up', descending: 'fa-caret-down', none: 'fa-sort' };
   // The order a header's press applies, and the caller's words for it.
   const nextDirection = (column) => (direction(column) === 'asc' ? 'desc' : 'asc');
   function sortDescription(column) {
@@ -315,12 +317,12 @@
                   <button
                     type="button"
                     class="fabricate-data-table-sort"
-                    class:is-sorted={direction(column) !== ''}
+                    class:is-sorted={ariaSort(column) !== 'none'}
                     data-keyboard-focus="true"
                     aria-describedby={sortDescription(column) ? sortId(column) : undefined}
                     onclick={() => onSort({ key: column.key, dir: nextDirection(column) })}
                     >{column.label}<i
-                      class={`fas ${direction(column) === 'desc' ? 'fa-caret-down' : 'fa-caret-up'}`}
+                      class={`fas ${SORT_GLYPHS[ariaSort(column)]}`}
                       aria-hidden="true"
                     ></i>{#if sortDescription(column)}<span
                         id={sortId(column)}

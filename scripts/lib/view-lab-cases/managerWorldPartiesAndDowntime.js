@@ -672,4 +672,28 @@ export const CASES = Object.freeze([
       /^styles\/fabricate\.css$/,
     ],
   }),
+  // A companion's board in a narrow Manager: at 680px and under the rail stacks above it as a
+  // capped strip, so the board is handed the Manager's whole width.
+  managerCase({
+    id: 'manager-world-downtime-test-companion-stacked',
+    label: 'Manager — a TEST companion in a Manager narrow enough to stack the rail',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { system: 'lab-smithing', downtimeProvider: '1' },
+    // The board is scrolled into view under the stacked strip.
+    steps: [
+      { selector: '#manager-world-nav-downtime', press: 'Enter' },
+      { selector: '[data-downtime-extension-panel]', scroll: true },
+    ],
+    expectView: 'world-downtime',
+    expectSelector: '[data-downtime-extension-panel="ledger"]',
+    expectNoHorizontalOverflow: ['[data-world-downtime-host]', '.manager-main', '.manager-body'],
+    position: { width: 480, height: 640 },
+    kinds: ['manager', 'world', 'downtime', 'responsive'],
+    // The stacking rule is a module-sheet partial, which routes here through the sheet's override.
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/downtime\//,
+    ],
+  }),
 ]);

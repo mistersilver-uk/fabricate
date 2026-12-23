@@ -206,7 +206,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published Pagination', () => {
-  it('describes the eighteen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the nineteen keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('Pagination');
     assert.deepEqual(Object.keys(described.props), [
       'totalCount',
@@ -227,11 +227,10 @@ describe('the published Pagination', () => {
       'landmarks',
       'ruled',
       'perPageAriaLabel',
+      'edge',
     ]);
     assert.deepEqual(described.props.onPageChange, { kind: 'callback', required: true });
-    assert.equal(described.root, 'any');
-    assert.equal(described.overlays, false);
-    assert.equal(described.rest, false);
+    assert.deepEqual([described.root, described.overlays, described.rest], ['any', false, false]);
   });
 
   it('draws one region, updates it in place, then leaves target empty on destroy', async () => {
@@ -666,7 +665,7 @@ describe('a page-size choice in the published Pagination', () => {
 });
 
 describe('what the published Pagination refuses', () => {
-  for (const key of ['showPageSize', 'multiPageOnly', 'edge', 'class', 'data-x']) {
+  for (const key of ['showPageSize', 'multiPageOnly', 'class', 'data-x']) {
     it(`refuses ${key}, which it does not publish (M8)`, () => {
       assertRefused({ [key]: 'x' }, `"${key}" is not a prop of Pagination`);
     });

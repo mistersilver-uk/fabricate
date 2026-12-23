@@ -51,6 +51,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/gathering/EnvironmentCard.svelte': {
+    '<ListRow': 1,
+  },
   'src/ui/svelte/apps/inventory/detail/InventoryBookDetail.svelte': {
     '.inventory-detail-accordion-body padding: 0 var(--fab-space-2) var(--fab-space-2) calc(38px + var(--fab-space-2) + var(--fab-space-3))': 1,
   },

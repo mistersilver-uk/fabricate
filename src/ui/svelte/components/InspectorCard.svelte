@@ -6,7 +6,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `flush` | boolean | `false` | Emits `is-flush`, padding 0, for a card whose head and body inset themselves. Unpublished. |
+  | `flush` | boolean | `false` | Only `true` emits `is-flush`, padding 0, for content that runs to the card's edges: a head keeps the card's inset, and a footer holding an edge `Pagination` hands it the rule and the inset. |
   | `tone` | `''` \| `'warning'` \| `'success'` \| `'accent'` \| `'info'` | `''` | Emits `is-tone-<tone>`: the family's `-border` edge on its `-soft` fill, and a second, inset edge under forced colours. Anything else draws no tone. In-app callers: `accent` is Crafting Settings' mode-change warning, `success` the salvage ribbon and `info` the waiting salvage roll summary. |
   | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `fill` | boolean | `false` | Only `true` fills: the card takes the height of the box it is placed in, which must have one, its body scrolls under the head, and the footer stays at the bottom edge. Any other value, a string or a number included, draws the card at its content height. |
@@ -72,7 +72,7 @@
 
 <section
   class={classes}
-  class:is-flush={flush}
+  class:is-flush={flush === true}
   class:is-tone-warning={tone === 'warning'}
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
