@@ -1312,6 +1312,7 @@ describe('each entry matches its component declaration', () => {
         'LinkField.onCopy: 1',
         'LinkField.onUnlink: 0',
         'LinkField.onRelink: 0',
+        'LinkField.onAction: 2',
         'TreeTable.onToggle: 2',
         'TreeTable.onSelectRow: 1',
         'TreeTable.onCheck: 2',

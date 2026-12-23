@@ -52,7 +52,7 @@ const KEPT_OFF =
   'src/ui/svelte/apps/manager/checks/CheckAdditionalDiceFields.svelte: .manager-checks-additional-dice-macros :global(.fabricate-link-field)';
 
 /** The narrow reflow, which the linked card's own container answers whatever its ancestors. */
-const REFLOW = ['copy', 'actions'].map(
+const REFLOW = ['copy', 'actions', 'stack'].map(
   (part) =>
     `${SHEET}: .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-${part} sits inside @container`
 );
@@ -62,11 +62,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(FIELD, 'LinkField');
 
 describe('the module sheet and every component style against the published LinkField', () => {
-  it('names its root in 23 selectors, 22 of which a published field can match', () => {
+  it('names its root in 28 selectors, 27 of which a published field can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 23);
+    assert.equal(shipped.length, 28);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 22);
+    assert.equal(reachingOf(shipped).length, 27);
     assert.deepEqual(staleAncestors(FIELD, shipped, publishedManagerClasses()), []);
   });
 

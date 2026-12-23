@@ -1326,10 +1326,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
               'copyLabel',
               'unlinkLabel',
               'relinkLabel',
+              'actions',
             ].map((key) => [key, optional])
           ),
           ...Object.fromEntries(
-            ['onDrop', 'onCopy', 'onUnlink', 'onRelink'].map((key) => [
+            ['onDrop', 'onCopy', 'onUnlink', 'onRelink', 'onAction'].map((key) => [
               key,
               { kind: 'callback', required: false },
             ])

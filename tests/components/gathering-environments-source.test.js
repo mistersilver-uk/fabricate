@@ -77,7 +77,7 @@ describe('Fabricate app wiring for the gathering tab', () => {
     // `tab.tabId`, not `tab.id`: a rail entry is addressed by its ROUTE KEY
     // and carries the bare tab id separately, so a Core branch reads the bare id.
     assert.ok(rootSource.includes("tab.tabId === 'gathering'"), 'root should branch on the gathering tab');
-    assert.ok(rootSource.includes('<GatheringView {services} {scopedEnvironmentId} {scopedTaskId} />'), 'root should render GatheringView with services + the scoped env/task');
+    assert.ok(rootSource.includes('<GatheringView {services} {scopedEnvironmentId} {scopedTaskId} {startingSelection} />'), 'root should render GatheringView with services + the scoped env/task');
     assert.ok(
       !rootSource.includes('fabricate-app-placeholder'),
       'the coming-soon placeholder is absent'

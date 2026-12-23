@@ -10,6 +10,7 @@ import { isPlainObject } from '../utils/scalars.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
 import {
   buildCheckModifierContext,
+  knownModifierIds,
   makeRollDataExpressionResolver,
   resolveActiveCraftingCheckFormula,
   resolveActiveGatheringCheckFormula,
@@ -20,7 +21,7 @@ import {
   resolveModifierPolicy,
   resolveSelectedCheckModifiers,
 } from './checkModifierResolver.js';
-import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
+import { activeCheckEvaluation, actorRollData, selectTargetAdjustment } from './checkTarget.js';
 import {
   CHECK_ROLL_DEFAULT_LABEL,
   COMPANION_CALL_SITES,
@@ -32,7 +33,7 @@ import {
   systemCheckDescription,
   systemCheckRollResult,
 } from './companionSystemCheckContract.js';
-import { resolveActivityCheck } from './countCheck.js';
+import { countRequired, resolveActivityCheck } from './countCheck.js';
 import { craftingCheckAnchorDc } from './craftingCheckRefusal.js';
 import { difficultyField } from './iterative/actionDifficulty.js';
 import { normalizeNullableSuccesses } from './normalize/checkEvaluation.js';
@@ -106,6 +107,103 @@ function modifierRow(id, entry, isGm) {
   };
 }
 
+/** The slot's target as the roll resolves it, with the active overrides and `actor`'s roll data. */
+function resolveSlotTarget(config, actor, active = {}) {
+  return resolveActivityCheck(config, {
+    anchor: craftingCheckAnchorDc(config, null),
+    override: active.adjustment ?? null,
+    required: active.successes ?? null,
+    readRollData: () => actorRollData(actor),
+  });
+}
+
+/**
+ * The slot's own target, `source` named by the override that replaces it, or `null` where there is
+ * no single one: a progressive slot, or a fixed routed slot graded by its ranges. A
+ * character value answers its default adjustment, and `actorValue` only for a readable actor.
+ */
+function slotTarget(slot, actor, isGm) {
+  const { config } = slot;
+  if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
+  if (slot.slot === 'routed' && config.type === 'fixed') return null;
+  const source = difficultyField(config);
+  const evaluation = activeCheckEvaluation(config);
+  const values = {
+    dc: () => resolveSlotTarget(config, null).target ?? null,
+    adjustment: () => selectTargetAdjustment(evaluation, null),
+    successes: () => countRequired(evaluation, null),
+  };
+  const resolved = source === 'adjustment' && actor ? resolveSlotTarget(config, actor) : null;
+  const compare = config.thresholdMode === 'exceed' ? 'exceed' : 'meet';
+  return {
+    source,
+    value: values[source](),
+    direction: evaluation.product === 'count' ? null : evaluation.direction,
+    compare: evaluation.product === 'count' ? null : compare,
+    adjustmentKind: source === 'adjustment' ? evaluation.target.adjustmentKind : null,
+    expression: source === 'adjustment' ? shownTargetExpression(evaluation, isGm) : null,
+    actorValue: resolved?.ok ? resolved.target : null,
+  };
+}
+
+/**
+ * A character value's expression where Fabricate already shows it: to a GM, and to a player only
+ * under a roll-under check, whose roll prompt names it beside the target.
+ */
+function shownTargetExpression(evaluation, isGm) {
+  return isGm === true || evaluation.direction === 'under' ? evaluation.target.expression : null;
+}
+
+/** A face rule as stored, or `null` when it is off. */
+const faceRule = (rule, extra = {}) =>
+  rule.enabled ? { kind: rule.faces.kind, value: rule.faces.value, ...extra } : null;
+
+/** A pool term as stored, for a GM; a player gets a plain number, and `null` for an expression. */
+function shownPoolTerm(term, isGm) {
+  const plain = String(term ?? '').trim() !== '' && Number.isFinite(Number(term));
+  return isGm === true || plain ? term : null;
+}
+
+/**
+ * A count slot's dice pool as the roll reads it, or `null` for a summed slot and one that rolls
+ * none. A player is not told a character path, as the roll prompt shows only what it resolves to.
+ */
+function slotPool(slot, isGm) {
+  const { config } = slot;
+  if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
+  const evaluation = activeCheckEvaluation(config);
+  if (evaluation.product !== 'count') return null;
+  const { pool } = evaluation;
+  const { additionalDice } = pool;
+  return {
+    die: pool.die,
+    base: shownPoolTerm(pool.base, isGm),
+    threshold: shownPoolTerm(pool.threshold, isGm),
+    required: countRequired(evaluation, null),
+    direction: evaluation.direction,
+    compare: config.thresholdMode === 'exceed' ? 'exceed' : 'meet',
+    modifierDestination: pool.modifierDestination,
+    zeroPoolFails: pool.zeroPoolFails,
+    explode: faceRule(pool.explode, { once: pool.explode.once }),
+    cancel: faceRule(pool.cancel),
+    additionalDice: additionalDice.enabled
+      ? {
+          source: additionalDice.source,
+          path: isGm === true ? additionalDice.path : null,
+          max: additionalDice.max,
+          label: additionalDice.label,
+        }
+      : null,
+  };
+}
+
+/** The library ids this slot does not offer now, for a GM; a player answer is `null`. */
+function withheldModifierIds(context, isGm) {
+  if (isGm !== true) return null;
+  const offered = new Set(resolveEligibleModifierIds(context));
+  return [...knownModifierIds(context.catalogue)].filter((id) => !offered.has(id));
+}
+
 /** Describe the referenced slot; ungated, it writes nothing, and `seams.actor` only ranks. */
 export function describeSystemCheck(request, seams) {
   try {
@@ -120,12 +218,15 @@ export function describeSystemCheck(request, seams) {
       product: slot.config ? activeCheckEvaluation(slot.config).product : null,
       resolutionMode: slot.slot,
       formula: slot.rollFormula || null,
+      target: slotTarget(slot, seams.actor ?? null, seams.isGm),
+      pool: slotPool(slot, seams.isGm),
       modifierPolicy: resolveModifierPolicy(context),
       maxModifierPicks: Number.isFinite(maxPicks) ? maxPicks : null,
       defaultModifierIds: selectedModifierIds(context, seams.actor ?? null),
       modifiers: resolveEligibleModifierIds(context).map((id) =>
         modifierRow(id, byId.get(id), seams.isGm)
       ),
+      withheldModifierIds: withheldModifierIds(context, seams.isGm),
     });
   } catch (error) {
     console.error('Fabricate | Could not describe the system check', error);
@@ -296,12 +397,7 @@ async function settleSystemCheck(request, seams) {
     ...(active.dc !== undefined && { dc: active.dc }),
     ...(active.compare && { thresholdMode: active.compare }),
   };
-  const resolved = resolveActivityCheck(config, {
-    anchor: craftingCheckAnchorDc(config, null),
-    override: active.adjustment ?? null,
-    required: active.successes ?? null,
-    readRollData: () => actorRollData(request.actor),
-  });
+  const resolved = resolveSlotTarget(config, request.actor, active);
   if (!resolved.ok) {
     return systemCheckRollResult(targetRefusalOutcome(resolved.reason, resolved.refusedInput));
   }

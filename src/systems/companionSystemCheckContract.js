@@ -49,9 +49,20 @@ const ROLLED_OUTCOMES = Object.freeze([
 /** A frozen copy of a list, or `[]`. */
 const frozenList = (list) => Object.freeze(Array.isArray(list) ? [...list] : []);
 
+/** A frozen copy of a dice pool, its face rules and additional dice frozen too. */
+const frozenPool = (pool) =>
+  Object.freeze(
+    Object.fromEntries(
+      Object.entries(pool).map(([key, value]) => [
+        key,
+        value && typeof value === 'object' ? Object.freeze({ ...value }) : value,
+      ])
+    )
+  );
+
 /**
- * Build `describeSystemCheck`'s answer; a refusal answers every described field `null` and both
- * lists empty. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
+ * Build `describeSystemCheck`'s answer; a refusal answers every described field, `target`
+ * included, `null` and both lists empty. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
  */
 export function systemCheckDescription(outcome, record = null) {
   const read = outcome === COMPANION_OUTCOMES.read;
@@ -63,6 +74,8 @@ export function systemCheckDescription(outcome, record = null) {
     product: field('product'),
     resolutionMode: field('resolutionMode'),
     formula: field('formula'),
+    target: read && record?.target ? Object.freeze({ ...record.target }) : null,
+    pool: read && record?.pool ? frozenPool(record.pool) : null,
     modifierPolicy: field('modifierPolicy'),
     maxModifierPicks: field('maxModifierPicks'),
     defaultModifierIds: frozenList(read ? record?.defaultModifierIds : null),
@@ -71,6 +84,10 @@ export function systemCheckDescription(outcome, record = null) {
         Object.freeze({ ...row, bounds: Object.freeze({ ...row.bounds }) })
       )
     ),
+    withheldModifierIds:
+      read && Array.isArray(record?.withheldModifierIds)
+        ? frozenList(record.withheldModifierIds)
+        : null,
     outcome,
     message:
       SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS[outcome] ??

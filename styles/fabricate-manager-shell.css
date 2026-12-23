@@ -305,6 +305,11 @@
   flex-wrap: wrap;
 }
 
+/* Several status chips may crowd the cluster: it stops at 60% of the header so the heading keeps its column, the chips truncate and the buttons wrap. */
+.fabricate-page-header .manager-header-actions.is-crowded {
+  max-width: 60cqi;
+}
+
 /* The specimen's trail at the ruled readable size: 12px in the muted ink, its leaf in the secondary. */
 .fabricate-page-header .manager-breadcrumbs {
   display: flex;
@@ -354,6 +359,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Each crumb starts from an equal share of a squeezed trail and stops growing at its own width, so a short crumb keeps its whole name and the long ones absorb the loss. A trail that fits draws every crumb at its own width, as before. */
+.fabricate-page-header .manager-breadcrumbs > span,
+.fabricate-page-header .manager-breadcrumbs > button {
+  flex: 1 1 0;
+  max-width: max-content;
 }
 
 .fabricate-manager .manager-body {

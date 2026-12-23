@@ -50,6 +50,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/components/manager-components-mounted.js': 'fixture',
   'tests/components/manager-crafting-settings-mounted.js': 'fixture',
   'tests/components/manager-downtime-mounted.js': 'fixture',
+  'tests/components/manager-downtime-trail-mounted.js': 'fixture',
   'tests/components/manager-environments-mounted.js': 'fixture',
   'tests/components/manager-essences-mounted.js': 'fixture',
   'tests/components/manager-gathering-mounted.js': 'fixture',

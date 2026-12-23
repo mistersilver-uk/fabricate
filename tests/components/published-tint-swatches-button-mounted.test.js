@@ -8,6 +8,7 @@
  * panel's position, size and states in Chromium.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { MANAGER_COLOR_TOKEN_KEYS } from '../../src/ui/svelte/util/managerColorTokens.js';
@@ -16,6 +17,9 @@ import { publishedEntrySeam } from '../helpers/publishedEntrySeam.js';
 
 const { ui, mountEntry } = publishedEntrySeam('fabricate-published-tint-swatches-button-');
 const NAME = 'TintSwatches';
+const { FABRICATE: en } = JSON.parse(
+  readFileSync(new URL('../../lang/en.json', import.meta.url), 'utf8')
+);
 const BASE = Object.freeze({ value: 'azure', ariaLabel: 'Colour', form: 'button' });
 
 async function mountButton(props = {}) {
@@ -73,6 +77,20 @@ describe('the published TintSwatches button form', () => {
       handle.destroy();
     });
   }
+
+  it('says no colours match when a search finds none', async () => {
+    const { handle, trigger } = await mountButton();
+    trigger().click();
+    await settle();
+    const query = document.querySelector('.fabricate-color-picker-popover input');
+    query.value = 'zzzz-no-such-colour';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    const panel = document.querySelector('.fabricate-color-picker-popover');
+    assert.equal(options().length, 0);
+    assert.ok(panel.textContent.includes(en.Common.TintPicker.NoMatches));
+    handle.destroy();
+  });
 
   it('opens the swatches on a press, with no manager window above, and one choice reaches onChange', async () => {
     const { handle, calls, trigger } = await mountButton();
