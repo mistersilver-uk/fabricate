@@ -48,7 +48,7 @@ const plan = (suffix, data = {}) => rendered(`${PLAN}.${suffix}`, data);
 const HERB = 'Red Herb';
 const IRON_HELD = 5;
 // The two entries still to choose: the untouched choice, then the short essence's requirement.
-const PENDING = () => [HERB, plan('EssenceRequirement', { name: 'Shadow' })];
+const PENDING = () => [HERB, '3x Shadow essence'];
 const OVERSHOOTS = Object.freeze([
   { essenceId: 'radiant', name: 'Radiant', amount: 2 },
   { essenceId: 'shadow', name: 'Shadow', amount: 1 },
@@ -175,7 +175,7 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     assert.equal(
       pending,
       plan('StillToChoose', { items: PENDING().join(' | ') }),
-      'an essence gets its own sentence, and it is the SHORT requirement that is listed'
+      'an essence reads as its own phrase, once, and it is the SHORT requirement that is listed'
     );
   });
 
