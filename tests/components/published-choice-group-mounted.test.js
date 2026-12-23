@@ -160,6 +160,65 @@ describe('the published ChoiceGroup callbacks', () => {
   });
 });
 
+describe('the published ChoiceGroup memberDetail item slot', () => {
+  const everyHostInItsRow = (target, handle, count) =>
+    Array.from({ length: count }, (_, index) => {
+      const host = handle.slot('memberDetail', index);
+      return host !== null && rows(target)[index].contains(host);
+    }).every(Boolean);
+
+  it('lists it as an optional item slot key, and draws no host without it', () => {
+    assert.deepEqual(ui().describe('ChoiceGroup').props.memberDetail, {
+      kind: 'itemSlot',
+      required: false,
+    });
+    for (const side of ['ingredient', 'result']) {
+      const { handle } = mountGroup({ side });
+      assert.equal(handle.slot('memberDetail', 0), null, side);
+    }
+  });
+
+  for (const [side, members] of [
+    ['ingredient', [iron()]],
+    ['ingredient', [iron(), tongs()]],
+    ['result', [iron(), tongs()]],
+  ]) {
+    it(`draws a host in each member's own row on the ${side} side, with ${members.length} member(s)`, () => {
+      const { target, handle } = mountGroup({
+        side,
+        group: { members },
+        memberDetail: true,
+      });
+      assert.equal(everyHostInItsRow(target, handle, members.length), true);
+      assert.equal(handle.slot('memberDetail', members.length), null, 'none past the last');
+      assert.equal(rows(target).length, members.length);
+    });
+  }
+
+  for (const side of ['ingredient', 'result']) {
+    it(`keeps a host in the row of its position when the middle member is removed, ${side} side`, async () => {
+      const third = { ...iron(), quantity: 5 };
+      const { target, handle, props, changes } = mountGroup({
+        side,
+        group: { members: [iron(), tongs(), third] },
+        memberDetail: true,
+      });
+      assert.equal(everyHostInItsRow(target, handle, 3), true);
+      rows(target)[1].querySelector('[data-recipe-remove]').click();
+      await settle();
+      assert.equal(changes.length, 1, 'the remove is handed back');
+      assert.equal(handle.update({ ...props, group: changes[0][0] }), true);
+      await settle();
+      assert.equal(everyHostInItsRow(target, handle, 2), true, 'each host in its position’s row');
+      assert.equal(handle.slot('memberDetail', 2), null, 'the last host is released');
+      assert.equal(rows(target).length, 2);
+      handle.update({ ...props, memberDetail: false });
+      await settle();
+      assert.equal(handle.slot('memberDetail', 0), null, 'none once it is not requested');
+    });
+  }
+});
+
 describe('the published ChoiceGroup names', () => {
   const named = (target, selector) =>
     [...target.querySelectorAll(selector)].map((element) => element.getAttribute('aria-label'));

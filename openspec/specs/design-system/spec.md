@@ -44,7 +44,7 @@ The supported read-only API is `name`, `art`, `icon`, `tint`, `quantity`, `detai
 The opt-in `truncateName` form MUST keep name and detail on one ellipsized line, retaining their complete DOM text and title text; the default MUST continue wrapping.
 The host MAY arrange dense rows in a four-column `minmax(0, 1fr)` grid without changing their 22px image/name/quantity anatomy.
 ListRow MAY also draw a selectable form, at `density` dense or default and `layout` row or card.
-Its `markSize` is a rung of the art ladder, 22, 26, 28, 30, 34 or 38, drawn by a literal Medallion size each, and any other value draws the 22px mark.
+Its `markSize` is a rung of the art ladder, 22, 26, 28, 30, 34 or 38, drawn by a literal Medallion size each, and any other value draws the 22px mark; `markSize` `0` MUST draw no mark, no leading wrapper and no gap and warn of nothing, a busy row keeping its spinner and `leading` still winning.
 With `onOpen`, the row's content MUST be one native button holding phrasing content only and carrying `data-keyboard-focus`, and that button is pressed only while `selected` is given and true.
 Without `onOpen`, a `selected` of true MUST draw the selected face on the row's own box and inset and write no `aria-pressed`; `current` writes `aria-current` and `busy` writes `aria-busy` and draws a spinning glyph in place of the mark, on the button with `onOpen` and on the root without it, and a busy button keeps its focus and refuses a press.
 The button is named by any `leading` text, then the item's name, then each state the row shows only visually.
@@ -2689,6 +2689,8 @@ On the RESULT side the bundle is not always exclusive — its award strategy sta
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `offer`, `{ kinds, readonlyKinds, catalogue }`, which its caller builds through `src/ui/presenters/ingredientOffer.js` from a system's records, whose `kindsAllowed` is an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only; and it takes `orHint`, the bare row's `or…` tooltip, absent saying what it always has.
 `<ChoiceGroup>` takes `optionDetail`, a snippet `(option, index)` drawn beneath each ingredient-side row in both the bare and the box forms, so an iterative recipe states each component row's Starting counters there.
+`<ChoiceGroup>` also takes `memberDetail`, a snippet `(index)` drawn last inside each member's own `PickerRow` card on both sides, which the published `memberDetail` item slot fills by position.
+A `PickerRow`'s controls MUST wrap within the row, right-aligned with the remove button last, when their width passes the row's, and a row whose controls fit MUST be drawn unchanged.
 Absent, the group draws exactly what it drew before.
 `<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.
 `<ListRow>` takes `asideControls`, under which the aside's own controls, and the whole box of a `radiogroup`, sit above the open control and take their own clicks, so a click between two radios presses neither, while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.

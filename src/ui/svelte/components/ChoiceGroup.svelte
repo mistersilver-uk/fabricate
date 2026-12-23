@@ -97,6 +97,10 @@
     mintId = null,
     // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
     optionDetail = null,
+    // A snippet `(index)` drawn last inside each member's own `PickerRow` card, the published form's
+    // `memberDetail` item slot, whose host is the one for that position of the group's members; it
+    // draws on both sides, and absent, nothing is drawn.
+    memberDetail = null,
     // Unpublished: whether a member row offers `and`, which makes it an All-of Alternative, and
     // `announce(message)`, which speaks into the editor's polite region.
     allowAllOf = false,
@@ -128,15 +132,6 @@
   const menuHeading = $derived(
     localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
   );
-
-  // The ingredient side's edits, each handed on whole.
-  function changeIngredient(next) {
-    onChange(next);
-  }
-
-  function removeIngredient() {
-    onRemove();
-  }
 
   // Choosing a kind appends a member carrying its kind and no value, and focus moves to its name
   // field once the caller hands that entry back; a removed member's moves to the member taking
@@ -242,11 +237,6 @@
     onChange(withMemberOf(kind));
   }
 
-  // The award header's settings, its next group handed on whole.
-  function changeSettings(next) {
-    onChange(next);
-  }
-
   function updateMember(index, next) {
     onChange(withEntries(members.map((m, i) => (i === index ? next : m))));
   }
@@ -327,6 +317,7 @@
   {@const member = index >= 0}
   {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
   {#snippet subject(update)}{@render subjectControls(entry, update)}{/snippet}
+  {#snippet memberHost()}{#key index}{@render memberDetail(index)}{/key}{/snippet}
   {#if isAllOfOption(entry) && allOfBoxed}
     {@render resultAllOf(entry, index, rangeTrailing)}
   {:else if isAllOfOption(entry)}
@@ -357,6 +348,7 @@
         'Offer another reward in place of this one.'
       )}
       trailing={member && rolled ? rangeTrailing : null}
+      detail={member && memberDetail ? memberHost : null}
       subjectControls={subjectControls ? subject : null}
       subjectUpdate={(next) => changeResult(index, next, valueOf(next))}
       hiddenOf={hiddenResultOf ? (update) => hiddenResultOf(entry, update) : null}
@@ -471,7 +463,7 @@
     class="fabricate-choice-group manager-recipe-ingredient-requirement has-alternatives is-result-group"
     data-recipe-result-group={group.id || ''}
   >
-    <ChoiceGroupAwardHeader {group} onChange={changeSettings} />
+    <ChoiceGroupAwardHeader {group} {onChange} />
     <div class="manager-recipe-ingredient-requirement-options manager-recipe-result-group-members">
       {#each members as entry, index (memberKeys[index])}
         {@render resultRow(entry, index)}
@@ -490,11 +482,12 @@
     {addAlternativeLabel}
     {kindLabels}
     {optionDetail}
+    {memberDetail}
     {allowAllOf}
     {announce}
     {allOfBox}
     {subjectControls}
-    onChange={changeIngredient}
-    onRemove={removeIngredient}
+    {onChange}
+    {onRemove}
   />
 {/if}

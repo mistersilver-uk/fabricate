@@ -1090,6 +1090,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ),
           onChange: { kind: 'callback', required: true },
           onRemove: { kind: 'callback', required: false },
+          memberDetail: { kind: 'itemSlot', required: false },
         },
         rest: false,
         root: 'fabricate',

@@ -89,6 +89,7 @@ export const REQUIREMENT_EDITOR_ENTRIES = Object.freeze([
       kindLabels: Object.freeze({ kind: 'data' }),
       onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
       onRemove: Object.freeze({ kind: 'callback' }),
+      memberDetail: Object.freeze({ kind: 'itemSlot', items: 'group' }),
     }),
     rest: false,
     root: 'fabricate',
