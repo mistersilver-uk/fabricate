@@ -61,6 +61,7 @@ function makeFakeDom() {
       getAttribute(name) { return this.attributes[name]; },
       addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
       appendChild(child) { children.push(child); child.parentNode = this; return child; },
+      append(...nodes) { for (const node of nodes) this.appendChild(node); },
       querySelector(sel) {
         if (sel === 'span') {
           return children.find((c) => c.tag === 'span')
@@ -196,6 +197,57 @@ test('the Interact button fires onInteract once, then dismisses (one-shot)', asy
     actionBtn.click();
     assert.equal(calls, 1, 'onInteract fired once');
     assert.equal(dom.body.children.length, 0, 'the toast dismissed after interacting');
+  });
+});
+
+test("a kind's label replaces Interact, names the toast, and draws no name line", async () => {
+  await withFakeDocument((App) => {
+    const toast = App.show({ behaviorRef: 's1.r1.b1', name: '', label: 'Read Guildhall board' });
+    const action = toast.children.find((c) => c.className?.includes('__action'));
+    const close = toast.children.find((c) => c.className?.includes('__close'));
+    const body = toast.children.find((c) => c.className?.includes('__body'));
+    assert.deepEqual(
+      [
+        action.children.map((c) => c.textContent).join(''),
+        toast.getAttribute('aria-label'),
+        body.children.length,
+        close.getAttribute('aria-label'),
+      ],
+      ['Read Guildhall board', 'Read Guildhall board', 0, 'Dismiss']
+    );
+  });
+});
+
+test('a tool prompt keeps Interact, its name line and no toast name', async () => {
+  await withFakeDocument((App) => {
+    const toast = App.show({ behaviorRef: 's1.r1.b1', name: 'Forge Anvil', promptText: 'Use it' });
+    const action = toast.children.find((c) => c.className?.includes('__action'));
+    const body = toast.children.find((c) => c.className?.includes('__body'));
+    assert.deepEqual(
+      [
+        action.children.map((c) => c.textContent).join(''),
+        toast.getAttribute('aria-label'),
+        body.children.map((c) => c.textContent).join('|'),
+      ],
+      ['Interact', undefined, 'Forge Anvil|Use it']
+    );
+  });
+});
+
+test("a kind's prompt closes on a press that opens nothing, as for a withdrawn entry", async () => {
+  await withFakeDocument((App, dom) => {
+    const toast = App.show({ behaviorRef: 's1.r1.b1', label: 'Read', onInteract: () => false });
+    toast.children.find((c) => c.className?.includes('__action')).click();
+    assert.deepEqual([dom.body.children.length, App.showingRef()], [0, null]);
+  });
+});
+
+test('showingRef() answers the ref on show, and null once dismissed', async () => {
+  await withFakeDocument((App) => {
+    App.show({ behaviorRef: 's1.r1.b1', name: 'Chest' });
+    const shown = App.showingRef();
+    App.dismiss();
+    assert.deepEqual([shown, App.showingRef()], ['s1.r1.b1', null]);
   });
 });
 

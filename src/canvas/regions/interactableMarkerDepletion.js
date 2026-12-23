@@ -115,7 +115,7 @@ const SYNCED_MARKER_KINDS = Object.freeze(['Tile', 'Drawing']);
 async function syncOneBehavior(behavior, scene, deps) {
   try {
     const system = readInteractableBehaviorSystem(behavior);
-    // No Extension Interactable kind is registered, so its marker is left as it is.
+    // An Extension Interactable's marker follows its kind (`extensionMarkerSync.js`).
     if (!system || system.interactableType === EXTENSION_INTERACTABLE_TYPE) return;
     const documentName = system.linkedVisual?.documentName;
     if (!SYNCED_MARKER_KINDS.includes(documentName) || !system.linkedVisual?.uuid) return;

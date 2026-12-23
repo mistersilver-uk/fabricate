@@ -9,6 +9,8 @@ import { resolvedComponentsFor, resolvedToolsFor } from '../systems/scopedEntity
 import { getFabricateAppClass, getInteractionPromptAppClass } from '../ui/appFactory.js';
 
 import { promptDropEnvironment } from './environmentDialog.js';
+import { interactWithExtension, refreshExtensionPrompt } from './extensionInteract.js';
+import { createExtensionMarkerSync } from './extensionMarkerSync.js';
 import { buildInteractableDragPayload } from './interactableDragPayload.js';
 import { interactableExtensions } from './interactableExtensions.js';
 import {
@@ -104,6 +106,28 @@ function promptCollaborators(manager) {
         isInteractableBehavior: isInteractableRegionBehavior,
       }),
     promptForTokenInsideRegion: (token) => manager._promptForTokenInsideRegion(token),
+    describeExtensionPrompt: (ids, ctx) => interactableExtensions.describePrompt(ids, ctx),
+    pressExtension: (args) => manager._interactExtension(args),
+    trackExtensionPrompt: (shown) => {
+      manager._extensionPrompt = shown;
+    },
+    trackedExtensionPrompt: () => manager._extensionPrompt,
+  };
+}
+
+/** What pressing or refreshing an Extension Interactable's prompt reads, over the prompt seams. */
+function extensionCollaborators(manager) {
+  const grant = manager._grantDeps;
+  return {
+    ...manager._promptDeps,
+    resolveBehavior: (ref) => manager._resolveBehavior(ref),
+    worldTime: () => grant.worldTime(),
+    canControlActor: (...args) => grant.canControlActor(...args),
+    tokenInside: (behavior, actorId) => grant.tokenInside(behavior, actorId),
+    notifyWarn: (message) => grant.notifyWarn(message),
+    localize: (key) => grant.localize(key) ?? key,
+    onClose: (args) => manager._repromptAfterInteractableClose(args),
+    interactExtension: (ids, ctx) => interactableExtensions.interact(ids, ctx),
   };
 }
 
@@ -145,6 +169,16 @@ class InteractableManager {
     this._spawnDeps = spawnCollaborators(this);
     this._promptDeps = promptCollaborators(this);
     this._grantDeps = grantCollaborators(this);
+    this._extensionDeps = extensionCollaborators(this);
+    this._extensionMarkers = createExtensionMarkerSync({
+      scenes: () => globalThis.game?.scenes,
+      isActiveGM: () => {
+        const active = globalThis.game?.users?.activeGM;
+        return Boolean(active) && globalThis.game?.user?.id === active.id;
+      },
+      update: (scene, documentName, updates) =>
+        scene.updateEmbeddedDocuments(documentName, updates),
+    });
     // Bind hook bodies once so they can be added/removed by identity.
     this._onDrop = this._onDrop.bind(this);
     this._onControlToken = this._onControlToken.bind(this);
@@ -159,7 +193,38 @@ class InteractableManager {
       // A token already inside a region on scene load never fires `tokenEnter`; control does.
       hooks.on('controlToken', this._onControlToken);
     }
+    this._subscribeExtensionPrompt();
     this._registered = true;
+  }
+
+  /**
+   * Keep a showing Extension Interactable prompt true to its row and kind: re-read it when a kind
+   * refreshes or (un)registers, the canvas changes scene, or a behaviour changes.
+   * A kind's refresh or (un)registering also reconciles its markers. Answers the unsubscribe.
+   */
+  _subscribeExtensionPrompt() {
+    const prompt = (scope) => this._refreshExtensionPrompt(scope);
+    const all = () => prompt({});
+    const refresh = (scope) => {
+      prompt(scope);
+      this._extensionMarkers.schedule(scope);
+    };
+    const kinds = () => {
+      all();
+      this._extensionMarkers.schedule({});
+    };
+    const hooks = globalThis.Hooks;
+    // No delete hook: a native delete is left to Foundry, and a press on a gone row opens nothing.
+    const names = ['canvasReady', 'updateRegionBehavior'];
+    const ids = hooks?.on ? names.map((name) => [name, hooks.on(name, all)]) : [];
+    const stops = [
+      interactableExtensions.subscribeRefresh(refresh),
+      interactableExtensions.subscribeKinds(kinds),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+      for (const [name, id] of ids) hooks.off?.(name, id);
+    };
   }
 
   /** Register "Fabricate: interact here" from `init`, as core refuses it later. Idempotent. */
@@ -269,6 +334,12 @@ class InteractableManager {
   }
   _repromptAfterInteractableClose(args = {}) {
     repromptAfterClose(args, this._promptDeps);
+  }
+  _interactExtension(args = {}) {
+    return interactWithExtension(args, this._extensionDeps);
+  }
+  _refreshExtensionPrompt(scope = {}) {
+    refreshExtensionPrompt(scope, this._extensionDeps);
   }
 
   _requestActivation(behavior, ctx = {}) {
@@ -389,6 +460,7 @@ class InteractableManager {
 
   _registered = false;
   _keybindingRegistered = false;
+  _extensionPrompt = null;
 }
 
 /** The shared singleton, exposed as a static so callers use `InteractableManager.instance`. */

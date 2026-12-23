@@ -557,6 +557,7 @@
   height: auto;
   min-height: 30px;
   padding: var(--fab-space-1) var(--fab-space-3);
+  border-radius: 7px;
   white-space: nowrap;
 }
 

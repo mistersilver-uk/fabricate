@@ -8,6 +8,7 @@ import {
   chooseSelectOption,
   configCase,
   interactablesManagerCase,
+  managerCase,
 } from './caseFactories.js';
 
 /** The config panel opened on a seeded interactable with one state toggle pressed. */
@@ -492,6 +493,22 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/interactables\//,
       /^src\/ui\/InteractablesManagerApp\.svelte\.js$/,
+    ],
+  }),
+  managerCase({
+    id: 'interaction-prompt-kind-specimen',
+    label:
+      "Specimen — the Interact prompt for a test companion's entry, its label as the action, above a Tool station's",
+    // Beyond the smoke: no companion registers a kind until the seam is published.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'interaction-prompt' },
+    steps: [],
+    expectSelector: '.fabricate-interaction-prompt[aria-label="Read Guildhall board"]',
+    kinds: ['canvas', 'specimen'],
+    sourceMatches: [
+      /^src\/ui\/InteractionPromptApp\.svelte\.js$/,
+      /^src\/canvas\/regionEnterPrompt\.js$/,
     ],
   }),
 ]);

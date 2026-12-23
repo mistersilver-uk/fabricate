@@ -503,9 +503,8 @@
       {/if}
     </section>
 
-    <!-- Read-only facts: an inline row — Linked task | Environment | Status. The
-         Environment fact is omitted for a tool interactable, so the grid lays out
-         as 3 columns when it is present and 2 columns when it is absent. -->
+    <!-- Read-only facts: Linked task | Environment | Status, in 3 columns, or 2 for a tool
+         interactable, which has no Environment fact. -->
     <section class="fab-ic-section fab-ic-facts">
       <dl
         class="fab-ic-fact-list"
@@ -557,9 +556,8 @@
       </dl>
     </section>
 
-    <!-- Resource node (gatheringTask only): task-node link toggle + independent
-         pool editor. Linked = shares the gathering task's node; unlinked = this
-         interactable owns its own pool (FVTT token↔actor link framing). -->
+    <!-- Resource node (gatheringTask only): linked shares the gathering task's node, and
+         unlinked owns its own pool (FVTT token↔actor link framing). -->
     {#if isGatheringTask}
       <section class="fab-ic-section" data-interactable-node-section>
         <h3 class="fab-ic-section-title">
@@ -791,22 +789,24 @@
       />
     </section>
 
-    <!-- Presentation toggles. The hidden switch is the shared one: it paints its own track and
-         knob from the theme tokens, where a raw checkbox measured 1.15:1 on this dark panel. -->
+    <!-- Presentation toggles. The shared hidden switch paints from the theme tokens, where a raw
+         checkbox measured 1.15:1 here. Who can activate changes nothing, so a kind's row lacks it. -->
     <section class="fab-ic-section">
       <StatusToggle
         on={view.presentation.hidden}
         label={text('FABRICATE.Canvas.Interactable.Config.HiddenLabel', 'Hidden from players')}
         onclick={() => setHidden(!view.presentation.hidden)}
       />
-      <Select
-        label={text('FABRICATE.Canvas.Interactable.Config.AudienceLabel', 'Who can activate')}
-        value={view.activation.audience}
-        options={audienceOptions}
-        onChange={(next) => setAudience(next)}
-        maxWidth={OPTION_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-interactable-audience': '' }}
-      />
+      {#if !kind}
+        <Select
+          label={text('FABRICATE.Canvas.Interactable.Config.AudienceLabel', 'Who can activate')}
+          value={view.activation.audience}
+          options={audienceOptions}
+          onChange={(next) => setAudience(next)}
+          maxWidth={OPTION_PANEL_MAX_WIDTH}
+          triggerProps={{ 'data-interactable-audience': '' }}
+        />
+      {/if}
     </section>
 
     <!-- Primary action row -->

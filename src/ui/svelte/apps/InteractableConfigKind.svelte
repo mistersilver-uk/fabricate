@@ -11,7 +11,7 @@
   Invariants:
   - A kind that is not active, cannot be read or no longer lists the entry is a warning `Notice`
     naming it, and the window then shows no hint about who can see the row.
-  - A working row's hint names the kind and the two controls here that still apply.
+  - A working row's hint names the kind and the one control here that still applies.
 -->
 <script>
   import { localizeOr } from '../util/localizeOr.js';
@@ -60,7 +60,7 @@
     <Callout
       text={localizeOr(
         'FABRICATE.Canvas.Interactable.Config.Kind.Hint',
-        '{label} decides who can see this. Hidden from players and Who can activate here still apply.',
+        '{label} decides who can see this. Hidden from players still applies.',
         data
       )}
       data-interactable-kind-hint=""

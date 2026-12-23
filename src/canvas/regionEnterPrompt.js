@@ -94,9 +94,11 @@ export function repromptAfterClose({ ref, actorId } = {}, deps) {
   }
 }
 
-/** Show the prompt and answer `true`, or answer `false`: an Extension Interactable raises none. */
+/** Show the prompt and answer `true`, or answer `false` when it raised none. */
 function raisePrompt({ behavior, system, ref, actorId }, deps) {
-  if (system.interactableType === EXTENSION_INTERACTABLE_TYPE) return false;
+  if (system.interactableType === EXTENSION_INTERACTABLE_TYPE) {
+    return raiseExtensionPrompt({ system, ref, actorId }, deps);
+  }
   void deps.getPromptAppClass()?.show?.({
     behaviorRef: behaviorRefOf(ref),
     name: system.name || '',
@@ -108,6 +110,48 @@ function raisePrompt({ behavior, system, ref, actorId }, deps) {
         activationSource: 'regionEnter',
       }),
   });
+  return true;
+}
+
+/**
+ * The action label a kind gives this player for an Extension Interactable's entry, or null, in
+ * which case nothing is shown, so an entry the kind withholds never flashes. No-throw.
+ */
+export function askExtensionPrompt(system, actorId, deps) {
+  try {
+    const label = deps.describeExtensionPrompt?.(system.extension, {
+      actorId: actorId ?? null,
+      isGM: deps.currentUser()?.isGM === true,
+    });
+    return typeof label === 'string' && label ? label : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * An Extension Interactable's prompt: the kind's label once, as its action, with no name or prompt
+ * text. The press opens the entry on this client, once, however often the button is pressed. A
+ * caller that has just asked the kind passes its `label`.
+ */
+export function raiseExtensionPrompt({ system, ref, actorId, label: known = null }, deps) {
+  const label = known ?? askExtensionPrompt(system, actorId, deps);
+  if (!label) return false;
+  const behaviorRef = behaviorRefOf(ref);
+  let pressed = false;
+  void deps.getPromptAppClass()?.show?.({
+    behaviorRef,
+    name: '',
+    label,
+    promptText: null,
+    onInteract: () => {
+      if (pressed) return;
+      pressed = true;
+      deps.pressExtension?.({ ref, actorId });
+    },
+  });
+  const providerId = system.extension?.providerId ?? null;
+  deps.trackExtensionPrompt?.({ behaviorRef, ref, actorId, label, providerId });
   return true;
 }
 

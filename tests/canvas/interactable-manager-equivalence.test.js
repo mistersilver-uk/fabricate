@@ -1053,7 +1053,7 @@ runtimeTest('the grid size reads scene grid, canvas grid then dimensions, and fa
   assert.equal(manager._gridSize(), 100);
 });
 
-runtimeTest('register binds the two canvas hooks once; registerKeybinding registers the key once', () => {
+runtimeTest('register binds its canvas hooks once; registerKeybinding registers the key once', () => {
   const bound = [];
   const keybindings = [];
   globalThis.Hooks = { on: (hook, handler) => bound.push({ hook, handler }) };
@@ -1067,7 +1067,7 @@ runtimeTest('register binds the two canvas hooks once; registerKeybinding regist
 
   assert.deepEqual(
     bound.map((entry) => entry.hook).sort(),
-    ['controlToken', 'dropCanvasData']
+    ['canvasReady', 'controlToken', 'dropCanvasData', 'updateRegionBehavior']
   );
   assert.equal(manager._registered, true);
   assert.equal(manager._tokenInsideRegion.length, 3, 'the spec-cited three-parameter signature');

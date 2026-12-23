@@ -109,8 +109,9 @@ test('an extension row reads its kind and its entry, with the ruled hint and no 
       root.textContent.includes(config('RelinkSelected', {})),
       present(root, '[data-interactable-state-toggle="disabled"]'),
       root.textContent.includes(config('NameLabel', {})),
+      present(root, '[data-interactable-audience]'),
     ],
-    [false, false, false, false, false, true, true]
+    [false, false, false, false, false, true, true, false]
   );
 });
 
@@ -161,4 +162,10 @@ test('an entry that is gone, or a kind that does not answer, is a warning named 
     manage('UnreadableChip', {}),
     false,
   ]);
+});
+
+test('a library row keeps Who can activate, which an extension row does not draw', async () => {
+  const tool = { interactableType: 'tool', systemId: 'sys', toolId: 'anvil', name: 'Anvil' };
+  const library = await mountKind(null, tool);
+  assert.equal(present(library, '[data-interactable-audience]'), true);
 });

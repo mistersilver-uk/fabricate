@@ -284,7 +284,7 @@
         "Config": {
           "Title": "Fabricate Interactable",
           "Kind": {
-            "Hint": "{label} decides who can see this. Hidden from players and Who can activate here still apply.",
+            "Hint": "{label} decides who can see this. Hidden from players still applies.",
             "NotActiveTitle": "{module} isn't active",
             "NotActiveDetail": "This can't prompt anyone until it is. You can still delete it.",
             "UnreadableTitle": "{module} didn't answer",
