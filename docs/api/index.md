@@ -2420,7 +2420,7 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `chips` (slot) | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `ariaLabel`, `chips` (slot) | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `fill`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive`, `secondAction`, `onSecondAction` (callback) | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
@@ -2826,6 +2826,9 @@ Only `true` fills: a string, a number, `null` and every other value draw the car
 A filled card draws its content slot's children in a body that scrolls under the head, with the same column and spacing.
 The body is a Tab stop only while it overflows, and stays one while it holds focus, so Tab reaches it before any control you draw in it and a body holding controls still scrolls from the keyboard.
 While it is a stop the body is a region named by the title, and Fabricate's focus ring is drawn around it, in the card's padding, on all four sides.
+`ariaLabel` is final display text naming a card that has no visible `title`, so the card is a region a screen reader can reach by name.
+A `title` always wins: with one, `ariaLabel` is ignored and the heading stays the card's only name, so it never overrides a visible title.
+A blank or non-string `ariaLabel` gives the card no name, so pass one whenever you pass no `title` and the card holds a landmark's worth of content.
 `bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
 A blank or non-string `bodyLabel` gives the body no name, and then it is no region, so pass one whenever you pass no `title`.
 `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
@@ -2837,7 +2840,7 @@ Only the literal `true` draws the card with no padding, so content in the conten
 A flush card's head keeps the card's inset, and with a body, under `fill` or a `footer`, the head, the body and the footer meet with no gap; a filled flush body that is a Tab stop draws its focus ring inside its own edge, as the card has no padding to hold it.
 A flush card's footer keeps its 1px rule across the card's whole width and insets what you draw in it, except where it holds a compact [`Pagination`](#pagination) at its `edge`: then the pager runs the card's full width at its foot and draws the one rule and its own inset, at the divided list's row inset, and the footer adds neither.
 So a list's card is `fill` and `flush` with a divided `LogList` in the content slot and an `edge` pager in the footer: the rows run to the edges and scroll between the head and the pager, and a short page leaves the pager at the foot.
-A Fabricate that predates `flush` or `chips` refuses it with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+A Fabricate that predates `flush`, `ariaLabel` or `chips` refuses it with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 A string, a number or a function passed as `footer` is refused as `"footer" is a slot and takes true or false`.
 A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host, while a malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
 A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.

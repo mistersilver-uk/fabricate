@@ -3317,6 +3317,7 @@ describe('the module sheet and every component style against the published Inspe
           'footer',
           'bodyLabel',
           'flush',
+          'ariaLabel',
           'chips',
         ],
         'fabricate',

@@ -36,7 +36,7 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard describes its head and tone', () => {
-  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush and chips after children', () => {
+  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel, flush, ariaLabel and chips after children', () => {
     assert.deepEqual(ui().describe('InspectorCard').props, {
       children: { kind: 'slot', required: false },
       tone: { kind: 'data', required: false },
@@ -48,6 +48,7 @@ describe('the published InspectorCard describes its head and tone', () => {
       footer: { kind: 'slot', required: false },
       bodyLabel: { kind: 'data', required: false },
       flush: { kind: 'data', required: false },
+      ariaLabel: { kind: 'data', required: false },
       chips: { kind: 'slot', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
@@ -190,6 +191,34 @@ describe('the published InspectorCard chips', () => {
     const { handle, card } = await mountCard({ chips: true, children: true });
     assert.ok(!card().querySelector('.fab-card-chips, .fab-card-head'));
     handle.destroy();
+  });
+});
+
+describe('the published InspectorCard ariaLabel', () => {
+  it('names a card with no visible title', async () => {
+    const { handle, card } = await mountCard({ ariaLabel: ' Activity limits ', children: true });
+    assert.equal(card().getAttribute('aria-label'), 'Activity limits');
+    assert.equal(handle.update({ children: true }), true);
+    await settle();
+    assert.ok(!card().hasAttribute('aria-label'), 'an update without it takes the name away');
+    handle.destroy();
+  });
+
+  it('never overrides a visible title, however it arrives', async () => {
+    const { handle, card } = await mountCard({ ...HEAD, ariaLabel: 'Something else' });
+    assert.ok(!card().hasAttribute('aria-label'), 'a title is the card’s own name');
+    assert.equal(handle.update({ ...HEAD, title: undefined, ariaLabel: 'Back again' }), true);
+    await settle();
+    assert.equal(card().getAttribute('aria-label'), 'Back again', 'named once the title goes');
+    handle.destroy();
+  });
+
+  it('draws no name for a blank or non-text value', async () => {
+    for (const ariaLabel of ['', '   ', 7, true, null, {}]) {
+      const { handle, card } = await mountCard({ ariaLabel, children: true });
+      assert.ok(!card().hasAttribute('aria-label'), JSON.stringify(ariaLabel));
+      handle.destroy();
+    }
   });
 });
 
