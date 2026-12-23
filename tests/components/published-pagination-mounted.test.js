@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one added key, showPage, joins the pager's one keys list
 /**
  * The published `Pagination` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root and the standalone style
@@ -771,13 +772,20 @@ describe('the pagination View Lab specimen cases against the DOM the fixture dra
     act(node);
   }
 
-  const assertNamesOne = (viewCase) => {
-    for (const selector of [
+  // A case may also name a pager the fixture draws under another key, which this mount leaves out.
+  const assertNamesOne = (viewCase, key) => {
+    const named = [
       viewCase.expectCenterHit,
       ...viewCase.expectLayout.controls.map((control) => control.selector),
-    ]) {
-      assert.equal(count(selector), 1, `${selector} names one element`);
-    }
+    ];
+    const drawn = named.filter(
+      (held) => !held.includes('[data-lab-pagination=') || held.includes(`"${key}"`)
+    );
+    assert.deepEqual(
+      drawn.map((selector) => count(selector)),
+      drawn.map(() => 1),
+      `${drawn.join(' | ')} each name one element`
+    );
   };
 
   const SPECIMENS = [
@@ -811,7 +819,7 @@ describe('the pagination View Lab specimen cases against the DOM the fixture dra
       await settle();
       assert.equal(count(selector), 1, 'one element after it');
       assert.ok(document.querySelector(selector) === reached(slot));
-      assertNamesOne(viewCase);
+      assertNamesOne(viewCase, key);
       handle.destroy();
     });
 

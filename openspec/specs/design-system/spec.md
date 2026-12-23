@@ -248,7 +248,9 @@ In `row` and `column`, every other tier carries visually hidden reached or ahead
 A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral, and no accent fill is offered: a caller who wants another tone needs a new valence, not an override.
 A caller colours a faction ladder by each tier's sign (`positive` above zero, `neutral` at zero, `negative` below), because an absent valence draws success.
 Each bar is a `progressbar` named "name figure", whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption is hidden from assistive technology because the bar's name already says it; `hint` states the distance remaining.
-A name that does not fit its column MUST wrap onto more lines and MUST NOT be cut off, at four tiers and at nine and at every width, breaking inside a word only where one is wider than the column, while the figure stays whole; the columns are equal and none is narrower than 3.5rem, so a long ladder wraps onto a second row of tiers; the caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
+A name that does not fit its column MUST wrap onto more lines and MUST NOT be cut off, at four tiers and at nine and at every width, breaking inside a word only where one is wider than the column, while the figure stays whole.
+The columns are equal and none is narrower than 3.5rem, so a long ladder wraps onto a second row of tiers.
+The caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
 Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row`, `column` or `bar`), `progress`, `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
 `progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0; a caller passes 100 for the top tier, which has no next tier.
 `valence` is `positive` (the default), `negative` or `neutral`.

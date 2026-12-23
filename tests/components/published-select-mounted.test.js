@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the option group heading joins the searchable form's one mounted suite
 /**
  * The published `Select` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the trigger
