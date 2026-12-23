@@ -273,7 +273,7 @@ describe('the published Notice secondAction', () => {
     });
     await settle();
     assert.equal(target.querySelectorAll('button').length, 1);
-    assert.ok(!target.querySelector('[data-notice-second-action] ~ [data-notice-action]'));
+    assert.ok(!target.querySelector(':scope [data-notice-second-action] ~ [data-notice-action]'));
     handle.destroy();
   });
 

@@ -34,7 +34,7 @@ const labels = (target) => [...target.querySelectorAll('button')].map((node) => 
 
 /** The group holding both buttons, or `null` where fewer than two are drawn. */
 const pairOf = (target) => {
-  const first = target.querySelector('[data-notice-second-action] ~ [data-notice-action]');
+  const first = target.querySelector(':scope [data-notice-second-action] ~ [data-notice-action]');
   return first?.closest('.fab-notice-actions') ?? null;
 };
 
