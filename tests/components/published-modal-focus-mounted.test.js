@@ -210,9 +210,16 @@ describe('trapFocus on the published Modal', () => {
     trigger.click();
     flushSync();
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+    const leaked = [];
+    const leak = ({ key }) => {
+      leaked.push(key);
+    };
+    document.addEventListener('keydown', leak);
     press(trigger, 'Escape');
+    document.removeEventListener('keydown', leak);
     assert.equal(trigger.getAttribute('aria-expanded'), 'false');
     assert.deepEqual(modal.calls, [], 'the list alone closes');
+    assert.deepEqual(leaked, [], 'and Foundry never hears it, so no window closes');
     press(trigger, 'Escape');
     assert.deepEqual(modal.calls, [[]], 'the dialog hears the next one');
   });

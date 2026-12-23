@@ -234,6 +234,10 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
     SELECT_INVALID_REASON,
   ],
   [
+    "styles/fabricate-select.css: .fabricate-select-trigger[aria-invalid='true'] .fabricate-select-value-placeholder",
+    SELECT_INVALID_REASON,
+  ],
+  [
     "src/ui/svelte/apps/manager/checks/CheckCharacterValueField.svelte: .manager-checks-value-field :global(.manager-checks-value-path.is-danger[aria-invalid='true'])",
     'manager-checks-value-path',
   ],

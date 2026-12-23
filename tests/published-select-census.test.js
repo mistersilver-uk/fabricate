@@ -222,7 +222,9 @@ const SELECT_FAMILY_RULES = Object.freeze([
   'styles/fabricate-select.css: .fabricate-select-trigger > i:last-child',
   "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",
   "styles/fabricate-select.css: .fabricate-select-trigger[aria-invalid='true']",
+  "styles/fabricate-select.css: .fabricate-select-trigger[aria-invalid='true'] .fabricate-select-value-placeholder",
   'styles/fabricate-select.css: .fabricate-select-trigger:disabled',
+  'styles/fabricate-select.css: .fabricate-select-trigger:disabled .fabricate-select-value-placeholder',
   'styles/fabricate-select.css: .fabricate-select-value',
   'styles/fabricate-select.css: .fabricate-select-value-placeholder',
 ]);

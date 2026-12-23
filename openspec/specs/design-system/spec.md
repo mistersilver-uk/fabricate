@@ -3031,6 +3031,7 @@ It is a PROP rather than a variant so a caller states that judgement at the call
 
 A select's trigger lets Tab and Shift+Tab through, closing an open list without choosing as focus moves on, lets an Escape through to the `Modal` that holds it when its list is closed, and stops every other key, and its list also closes once focus moves outside the trigger and the list, so a keyboard user never leaves an open list behind.
 A `Select` with no option chosen inks its `placeholder` in `--fab-text-muted`, which clears 4.5:1 on each size's fill in all seven themes.
+While the `Select` is disabled or invalid the placeholder takes the trigger's own ink instead.
 
 A select's trigger marks keyboard focus with the module's 2px accent ring, 2px clear of the trigger so it reaches 4px beyond it on every side, beside the 1px edge turning to `--fab-accent-border`.
 The edge alone differs from the unfocused edge by 1.56:1 to 2.58:1 across the seven palettes, under the 3:1 of WCAG 2.2 success criteria 1.4.11 and 2.4.13, so the ring is what marks focus.

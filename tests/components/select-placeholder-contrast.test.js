@@ -34,6 +34,20 @@ for (const size of ['form', 'inline', 'toolbar']) {
   });
 }
 
+test('a disabled or invalid select inks its placeholder as its trigger, whose ink is readable on the invalid fill', () => {
+  const states = [':disabled', "[aria-invalid='true']"].map(
+    (state) => `.fabricate-select-trigger${state} .fabricate-select-value-placeholder`
+  );
+  const rule = rules.find(({ selector }) => selector === states.join(', '));
+  assert.match(rule?.body ?? '', /color:\s*inherit/u);
+  const invalid = ".fabricate-select-trigger[aria-invalid='true']";
+  const fill = declaredToken(rules, invalid, 'background', SHEET);
+  assert.deepEqual(
+    GROUNDS.flatMap((ground) => shortfalls(themes, '--fab-text', [fill, ground])),
+    []
+  );
+});
+
 test('the quieter subtle ink falls short on one of those fills, so the placeholder never takes it', () => {
   const fills = ['--fab-surface-soft', '--fab-bg-2', '--fab-bg-1'];
   assert.notDeepEqual(
