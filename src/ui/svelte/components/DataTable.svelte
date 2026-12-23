@@ -22,43 +22,41 @@
   after the words, a row header's button and the column's sorting unchanged.
   A text column's `muted: true` inks its words in the muted ink, and a value's `sub` is a muted second line.
 
-  A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
-  then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
-  An identity cell `{ label, sub, art, icon }` is drawn by `DataTableIdentity`. The table sorts
-  nothing: a sortable progress or identity column's order is the caller's (bars' mean, `label`).
+  A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars, then "+N more",
+  worded by the column's `moreTemplate` (`{count}` is N), else localized English. An identity cell `{ label, sub, art, icon }`
+  is drawn by `DataTableIdentity`. The table sorts nothing: a sortable progress or identity column's order is the caller's.
   A column's `hideBelow` (480, 640, 900, 1024) stops drawing it while the box the table scrolls in
   is narrower, never the row header or the first column, and the table then fills its box; its
   `minWidth` is a floor the table scrolls to keep, which a hidden column does not.
 
-  `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
-  `{ label, icon }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
-  whose press calls `onEmptyAction()`, drawn only with a non-blank label and a handler.
+  `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a `{ label, icon }` drawn
+  as a `Button` there, as filtered lists draw Clear search; its press calls `onEmptyAction()`, with a label and handler.
 
   `hint` is a second caption line, outside the table's accessible name, that describes the table
   through `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
-  `pagerPersistent: true` draws the pager however few rows there are, as `Pagination`'s `persistent`.
-  `headingHidden: true` keeps the heading and count as the table's name and draws neither.
+  `pagerPersistent: true` draws the pager however few rows there are, as `Pagination`'s `persistent`,
+  and `pagerShowPage: true` its compact "Page 1 of 3" label, as `showPage`; only `true` counts for
+  either. `headingHidden: true` keeps the heading and count as the table's name and draws neither.
 
-  `fill: true` takes the height of the box the table is placed in, which must have one: its rows
-  scroll under a header on an opaque ground, the pager and footer stay at the bottom, and the
-  scroll box is a region named as the table and a Tab stop only while it overflows.
+  `fill: true` takes the height of the box the table is placed in, which must have one: its rows scroll under a
+  header on an opaque ground, the pager and footer stay at the bottom, and the scroll box is a region named as
+  the table and a Tab stop only while it overflows.
 
   Copy: `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel,
-  perPageLabel, rangeTemplate, pageTemplate }`, the pager's own copy, a blank or missing one keeping
-  the pager's default; `sortLabels` is `{ ascending, descending }`, a sortable header's description
-  of the order its press applies, drawn only where given; `actionsLabel` names an actions column's
-  header where the column states no `label` or `ariaLabel`. Every other word localizes through the
-  `APP_LOCALIZER` context, and a mount with none draws the English.
+  perPageLabel, rangeTemplate, pageTemplate }`, the pager's own copy, a blank or missing one keeping the pager's
+  default; `sortLabels` is `{ ascending, descending }`, a sortable header's description of the order its press
+  applies, drawn only where given; `actionsLabel` names an actions column's header where the column states no
+  `label` or `ariaLabel`. Every other word localizes through the `APP_LOCALIZER` context, else the English.
 
-  `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total
-  (default: `count` when a number, else `rows.length`; only a null or undefined `total` falls back).
+  `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total (default:
+  `count` when a number, else `rows.length`; only a null or undefined `total` falls back).
 
-  `rowTone(row)` answers `''`, `info` or `danger`, and absent the row's own `tone` is read; either
-  writes `is-tone-info` or `is-tone-danger` on that row's `<tr>`, and any other answer writes
-  nothing. A toned row takes the tone's soft ground and a 3px first-cell bar in its border colour,
-  drawn as the selected row's bar is; a selected row's face wins. The tone never states the state alone.
+  `rowTone(row)` answers `''`, `info` or `danger`, and absent the row's own `tone` is read; either writes
+  `is-tone-info` or `is-tone-danger` on that row's `<tr>`, and any other answer writes nothing. A toned row takes
+  the tone's soft ground and a 3px first-cell bar in its border colour, as the selected row's bar is drawn; a
+  selected row's face wins. The tone never states the state alone.
 -->
 <script>
   import { getContext } from 'svelte';
@@ -105,6 +103,7 @@
     onPerPageChange = () => {},
     pagerDensity = 'default',
     pagerPersistent = false,
+    pagerShowPage = false,
     paginationLabels = {},
     loading = false,
     error = '',
@@ -399,6 +398,7 @@
       onPageChange={turnPage}
       onPageSizeChange={changePerPage}
       persistent={pagerPersistent === true}
+      showPage={pagerShowPage === true}
       density={pagerDensity === 'compact' ? 'compact' : 'default'}
       edge={pagerDensity === 'compact'}
       ariaLabel={paginationLabels?.ariaLabel ?? ''}

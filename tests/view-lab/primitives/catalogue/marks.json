@@ -1124,6 +1124,18 @@
     }
   },
   {
+    "spec": "<Caption>",
+    "cap": "the caption with a leading icon",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Already doing this. Assigning it again replaces the earlier one.",
+      "id": "lab-caption-icon",
+      "tone": "warning",
+      "icon": "fas fa-triangle-exclamation"
+    }
+  },
+  {
     "spec": "<DetailsButton>",
     "cap": "an openable row identity",
     "draws": ".k-details",

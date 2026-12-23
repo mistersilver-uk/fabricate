@@ -549,6 +549,8 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `DataTable`'s `'identity'` cell kind and a column's `hideBelow` and `minWidth` were added at `version` 1: the kind is a value of the existing `columns` key and `hideBelow` and `minWidth` members of its items, so the entry's `version` did not change.
   A Fabricate that predates them refuses none, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and gives a `minWidth` column no floor; `describe` cannot show any of them, so a companion that relies on them requires Fabricate 1.16.0 or later.
   Before 1.16.0 a narrow table could squeeze a `'progress'` column until a percentage overran its cell.
+- `DataTable`'s `pagerShowPage` and `Notice`'s `action` and `secondAction` members `ariaLabel`, `disabled` and `disabledReason` were added at `version` 1: an added optional key or member is additive, so neither entry's `version` changed.
+  A Fabricate that predates `pagerShowPage` refuses it with `"pagerShowPage" is not a data attribute`, and one that predates the members ignores them and draws an available button named by its label.
 - `DataTable`'s column `muted` and a `'text'` cell's `sub` were added at `version` 1: a column key and a value member are additive, so the entry's `version` did not change.
   A Fabricate that predates them refuses neither and draws the words in the usual ink and without the second line.
 - `DataTable`'s `fill`, `pagerPersistent` and `headingHidden`, a `'text'` cell's `{ text, chip }` value and the `icon` member of `empty.action` were added at `version` 1: an added optional key, value or member is additive, so the entry's `version` did not change.
@@ -1195,11 +1197,14 @@ Each group states the accepted values of every key that entry publishes.
     It repaints the edge, the fill, the glyph and the title; the glyph is hidden from assistive technology, `danger` and `warning` share one and `info` and `accent` share another, so the title says the state.
     `accent` was the notice's own tone before it was published, so a Fabricate that predates its publication draws it too; it is additive at `version` 1.
   - `icon` is optional Font Awesome classes for the leading glyph, which is hidden from assistive technology; absent, the tone's own glyph is drawn.
-  - `action` is optional and is `{ label }`, drawing one button after the text; `label` is the button's whole accessible name, final display text.
+  - `action` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, drawing one button after the text; `label` is final display text and, without `ariaLabel`, the button's whole accessible name.
     An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
     The companion passes no other member: one this line does not state is private, and a function in it is M10.
+    `ariaLabel` is optional final display text that replaces the button's name and MUST contain the visible `label`, and a blank or non-string value leaves the label as the name.
+    `disabled` `true`, the boolean alone, draws the button unavailable as `Button`'s `unavailable` does: still focusable and in the tab order, marked `aria-disabled`, and a press calls nothing.
+    `disabledReason` is optional final display text, used only while `disabled` is `true`, that describes the button to assistive technology and shows as its tooltip on hover.
   - `onAction` is an optional callback, called with no argument each time the action button is pressed.
-  - `secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+  - `secondAction` is optional and is `{ label, ariaLabel, disabled, disabledReason }`, as `action` is, each member read as `action`'s, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
     As with `action`, the companion passes no other member, and a function in it is M10.
   - `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
   - With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
@@ -1207,9 +1212,9 @@ Each group states the accepted values of every key that entry publishes.
   - The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so the companion keeps it short.
   - The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
     `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
-  - The button has no disabled and no busy state at version 1, and `onAction` is called on every press, a held Enter key included.
+  - The button has no busy state, and `onAction` is called on every press of an available button, a held Enter key included.
     The companion ignores a press it is still handling and, where the wait is perceptible, says so with an `update` to `label`.
-  - Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it.
+  - Where several notices are shown at once, each `label` says what its action acts on, because the label is the button's whole name and nothing describes it unless the companion passes `ariaLabel`.
   - It is a live region, `role="status"` with `aria-live="polite"`: a change to its text is announced, and most screen readers also announce one mounted with its text, though some do not, so a notice the reader must not miss also says it in `title`.
     An `update` that changes none of its text announces nothing.
     The companion mounts it when the thing happens and destroys it when it no longer holds, never as standing text.
@@ -1228,7 +1233,7 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
   - Fabricate removes no notice on a timer, and a companion that does gives a notice that carries an action no time limit.
   - The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so the companion changes it only to report a change of state.
-  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` included.
+  - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` or that changes `disabled` included.
     An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does the companion moves focus first, as `### Interactive components` states.
     The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
     In a host that replaces its content on render (DialogV2, a Handlebars part) the action button is a new element after every render: the companion notes in `_preRender` whether focus was inside `target` and, after mounting again in `_onRender`, focuses the action button.
@@ -3129,12 +3134,13 @@ Each group states the accepted values of every key that entry publishes.
   - `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate }`, the pager's copy, each member as the `Pagination` group states for its key of that name; a blank or missing member draws Fabricate's English.
     `pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
     `pagerPersistent` `true` draws the pager while `perPage` is set however few rows there are, as the `Pagination` group states for `persistent`.
+    `pagerShowPage` `true` draws a compact pager's page label while there is more than one page, as the `Pagination` group states for `showPage`, and changes nothing in the default density.
   - `fill` `true` makes the table take the height of the box it is placed in, which the companion gives a height: a block with a set height, a flex column or a grid row with one; in a box with none the table draws at its rows' height.
     Its rows scroll inside the frame between a header row that stays at the top, on the frame's opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom, and few rows leave the frame full height with the pager at its foot.
     The caption, when drawn, scrolls up with the rows.
     While the rows overflow the box, the scrolling region is a Tab stop and a region named by the heading and count, drawing the focus ring inside the frame, so the keyboard scrolls it; while they fit it adds no Tab stop, so the companion wraps a filled table in no scrolling box of its own.
     Where they come to fit while the region holds focus, it stays a stop until focus leaves it.
-    Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any value but `true` reads as off.
+    Fabricate coerces nothing to `fill`, `pagerPersistent`, `pagerShowPage` or `headingHidden`: any value but `true` reads as off.
   - `loading` `true` draws a status line in place of the rows.
     `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
     `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label, icon }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search, led by the glyph whose Font Awesome classes `icon` names.
@@ -3311,6 +3317,9 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
     The colour is all that marks it, so the `text` states the consequence in words.
     One that publishes `tone` but predates `'warning'` draws the muted caption for it.
+  - `icon` is optional Font Awesome classes, drawn before the text as a decorative glyph, hidden from assistive technology, in the caption's own ink and type size.
+    The text sits in its own element, so a wrapped second line aligns under the text and not the glyph, a blank or non-string value draws none and nothing is coerced, and a caption without it draws as before.
+  - A Fabricate that predates `icon` refuses it with `"icon" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it, adding it is additive, and the entry stays at `version` 1.
   - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
 - **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8).

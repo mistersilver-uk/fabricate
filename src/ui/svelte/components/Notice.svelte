@@ -8,8 +8,8 @@
   | --- | --- | --- | --- |
   | `tone` | `'danger'` \| `'warning'` \| `'info'` \| `'success'` \| `'accent'` | `'danger'` | Changes the edge, the fill, the glyph's ink and the title's ink, NEVER the geometry or type scale. An unknown tone falls back to `danger`, the unmodified specimen. |
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
-  | `action` | `{ label, onClick?, description? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. |
-  | `secondAction` | `{ label, onClick?, description? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
+  | `action` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. A non-blank `ariaLabel` is the button's whole accessible name and MUST contain the visible `label` (WCAG 2.5.3). Only `disabled: true` makes it unavailable, as `Button`'s `unavailable` does: `aria-disabled` and `is-unavailable`, never `disabled`, so it keeps focus and its place in the tab order, a press calls nothing, and a non-blank `disabledReason` is described to assistive tech and drawn as the hover tooltip. An update that flips the state keeps the same button, so focus held on it stays. |
+  | `secondAction` | `{ label, onClick?, description?, ariaLabel?, disabled?, disabledReason? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
   | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
 
@@ -116,6 +116,28 @@
 
   const labelled = $derived(isLabel(action?.label) || isLabel(secondAction?.label));
   const secondId = `${uid}-second-description`;
+  const reasonId = `${uid}-action-reason`;
+  const secondReasonId = `${uid}-second-reason`;
+
+  /** `member` is unavailable only for the literal `true`. */
+  const off = (member) => member?.disabled === true;
+  /** The reason an unavailable `member` states, else `''`: stated alone it describes nothing. */
+  const reasonOf = (member) =>
+    off(member) && isLabel(member.disabledReason) ? member.disabledReason : '';
+  const describedOf = (member, ...ids) => {
+    const [described, reasoned] = ids;
+    return (
+      [member.description ? described : '', reasonOf(member) ? reasoned : '']
+        .filter(Boolean)
+        .join(' ') || undefined
+    );
+  };
+
+  /** A press: nothing when unavailable, else `member.onClick` or the top-level `fallback`. */
+  function press(event, member, fallback) {
+    if (off(member)) event.preventDefault();
+    else pressOf(member.onClick, fallback)?.(event);
+  }
 
   /** One dismissal per mount: a second press before the flush calls nothing. */
   function dismiss() {
@@ -131,12 +153,18 @@
       type="button"
       class="fab-notice-button"
       data-keyboard-focus="true"
+      class:is-unavailable={off(action)}
       data-notice-action
-      aria-describedby={action.description ? descriptionId : undefined}
-      onclick={(event) => pressOf(action.onClick, onAction)?.(event)}>{action.label}</button
+      aria-label={isLabel(action.ariaLabel) ? action.ariaLabel : undefined}
+      aria-disabled={off(action) ? 'true' : undefined}
+      aria-describedby={describedOf(action, descriptionId, reasonId)}
+      data-tooltip-text={reasonOf(action) || undefined}
+      onclick={(event) => press(event, action, onAction)}>{action.label}</button
     >
     {#if action.description}<span class="fab-notice-hidden" id={descriptionId}
         >{action.description}</span
+      >{/if}
+    {#if reasonOf(action)}<span class="fab-notice-hidden" id={reasonId}>{reasonOf(action)}</span
       >{/if}
   {/if}
 {/snippet}
@@ -147,13 +175,19 @@
       type="button"
       class="fab-notice-button"
       data-keyboard-focus="true"
+      class:is-unavailable={off(secondAction)}
       data-notice-second-action
-      aria-describedby={secondAction.description ? secondId : undefined}
-      onclick={(event) => pressOf(secondAction.onClick, onSecondAction)?.(event)}
-      >{secondAction.label}</button
+      aria-label={isLabel(secondAction.ariaLabel) ? secondAction.ariaLabel : undefined}
+      aria-disabled={off(secondAction) ? 'true' : undefined}
+      aria-describedby={describedOf(secondAction, secondId, secondReasonId)}
+      data-tooltip-text={reasonOf(secondAction) || undefined}
+      onclick={(event) => press(event, secondAction, onSecondAction)}>{secondAction.label}</button
     >
     {#if secondAction.description}<span class="fab-notice-hidden" id={secondId}
         >{secondAction.description}</span
+      >{/if}
+    {#if reasonOf(secondAction)}<span class="fab-notice-hidden" id={secondReasonId}
+        >{reasonOf(secondAction)}</span
       >{/if}
   {/if}
 {/snippet}
@@ -337,6 +371,12 @@
   .fab-notice-button:hover {
     color: var(--fab-text);
     background: var(--fab-surface-raised);
+  }
+
+  /* The readable disabled face: dimmed and unclickable-looking, but still focusable and in the tab order. */
+  .fab-notice-button.is-unavailable {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 
   .fab-notice-button.is-dismiss {
