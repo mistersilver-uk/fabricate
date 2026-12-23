@@ -4967,7 +4967,8 @@ Requirements:
    `listInteractables` answers a GM every placed row of a kind with its marker and `removal` and `madeMarker`, and a player gets an empty list.
    Both come from `planExtensionRemoval`, the one plan `removeInteractable` executes.
    It removes the whole region only when Fabricate made it and this row is its only behaviour.
-   Otherwise it removes this behaviour alone and keeps the region's ownership flag, and in both cases the row's own made marker goes after it.
+   Otherwise it removes this behaviour alone, and in both cases the row's own made marker goes after it.
+   The region then keeps its ownership flag while only Fabricate's rows share it, and loses it when a behaviour that is not Fabricate's does, so no later delete takes a region the GM uses.
    A marker whose reverse flag names another behaviour, as a copied region's does, is not the row's, so the row lists `marker: 'none'`.
    `removeInteractable` answers `removed`, `notFound`, `refused` or `failed`.
 

@@ -439,6 +439,21 @@ describe('a row that shares its made region', () => {
       assert.deepEqual(calls, ['delete RegionBehavior b1', 'delete tile t-b1']);
     });
   }
+
+  it("beside a GM's own behaviour, hands the region over to them", async () => {
+    const { region, calls } = sharedRegion({ id: 'b2', type: 'executeMacro', system: {} });
+    const { registry } = registryWith({ resolveUuid: () => region });
+    const result = await registry.publicApi.removeInteractable({
+      regionUuid: region.uuid,
+      behaviorId: 'b1',
+    });
+    assert.equal(result.removal, 'behavior');
+    assert.deepEqual(calls, [
+      'delete RegionBehavior b1',
+      'unset fabricate.interactableRegion',
+      'delete tile t-b1',
+    ]);
+  });
 });
 
 describe('the listing and the removal read one plan', () => {

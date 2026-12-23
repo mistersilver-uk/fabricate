@@ -21,6 +21,7 @@ import {
   readRegionBehaviors,
 } from './regions/interactableDeletion.js';
 import {
+  INTERACTABLE_BEHAVIOR_SUBTYPE,
   markerNamesBehavior,
   readInteractableBehaviorSystem,
 } from './regions/interactableRegionFlags.js';
@@ -131,12 +132,15 @@ function ownMarker(system, scene, behavior) {
 }
 
 // The whole region goes only when Fabricate made it and this row is all it holds. Otherwise only
-// this behaviour goes, and the region keeps its ownership flag.
+// this behaviour goes. The region then keeps its ownership flag while only Fabricate's rows share
+// it, and loses it once a GM's own behaviour does, so no later delete takes a region they use.
 function removalPlanFor(region, behaviorId) {
   const behaviors = readRegionBehaviors(region);
   const alone = behaviors.length === 1 && String(behaviors[0].id) === String(behaviorId);
-  if (alone && isFabricateOwnedRegion(region)) return { scope: 'region' };
-  return { scope: 'behavior', behaviorIds: [behaviorId], clearRegionOwnershipFlag: false };
+  const made = isFabricateOwnedRegion(region);
+  if (alone && made) return { scope: 'region' };
+  const shared = behaviors.some((behavior) => behavior.type !== INTERACTABLE_BEHAVIOR_SUBTYPE);
+  return { scope: 'behavior', behaviorIds: [behaviorId], clearRegionOwnershipFlag: made && shared };
 }
 
 /**
