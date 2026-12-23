@@ -84,7 +84,7 @@ export function gatheringModeChangeInput({ tasks, fromMode, toMode, system, runs
   const grade = gradeFor({ fromMode, toMode, system });
   const grades = new Map(list.map((task) => [task, grade(task)]));
   const live = (task) => task?.enabled !== false && !task?.modeSwitchOff;
-  const names = (keep) => list.filter(keep).map((task) => String(task?.name ?? ''));
+  const names = (keep) => list.filter((task) => keep(task)).map((task) => String(task?.name ?? ''));
   const graded = (...wanted) => names((task) => live(task) && wanted.includes(grades.get(task)));
   const validates = (task) => ['ready', 'check'].includes(grades.get(task));
   return {
