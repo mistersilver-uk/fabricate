@@ -3248,6 +3248,7 @@ Each group states the accepted values of every key that entry publishes.
   - `onDisarm` is a required callback, called with no argument when Escape is pressed on the armed face, whose `keydown` stops at the button, or when the armed face loses focus; neither calls it while `busy`.
     In the row it is also called by the keep control, and by focus leaving the row, which focus moving into a panel opened from `field` is not and focus moving from that panel to the page is.
     Armed in place, a row put away with focus inside it returns focus to the idle face.
+    The press that arms the row removes the idle button it was made on, and that button losing focus as it goes does not call it.
     Focus moves to the row's confirm when `armed` becomes `true`, and returning it to the control that armed the row is yours.
     No callback is called by `mount`, `update` or `destroy`, or while `disabled`, except that a disabled row's `onDisarm` is still called.
   - It takes no rest keys, so a `data-*` key is refused (M8).

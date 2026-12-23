@@ -155,8 +155,10 @@
     onDisarm(token);
   }
 
+  // The row replaces the pressed button, and the browser blurs a focused button as it is removed:
+  // that blur is the press arming the row, not focus leaving it.
   function handleBlur() {
-    if (inFlight) return;
+    if (inFlight || asRow) return;
     if (isArmed) onDisarm(token);
   }
 

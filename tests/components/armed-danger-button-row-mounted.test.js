@@ -163,6 +163,31 @@ function focusin(to) {
 const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
 
 describe('ArmedDangerButton as a confirm row draws its sentence, its keep control and a confirm in the verb’s tone', () => {
+  it('stays armed when the press that armed it removes the focused idle button', async () => {
+    const arming = {};
+    const mounted = await mountRow({ armed: false, onArm: () => arming.press() });
+    arming.press = () => mounted.handle.update({ ...mounted.base, armed: true });
+    const idle = mounted.target.querySelector('button');
+    idle.focus();
+    // CHROMIUM BLURS A FOCUSED ELEMENT AS IT IS REMOVED, which happy-dom does not.
+    const { remove } = idle;
+    let blurred = 0;
+    idle.remove = () => {
+      blurred += 1;
+      idle.dispatchEvent(new document.defaultView.FocusEvent('blur'));
+      remove.call(idle);
+    };
+    idle.click();
+    flushSync();
+    await settle();
+    assert.equal(blurred, 1, 'the idle button was not removed, so nothing blurred it');
+    assert.equal(mounted.disarmed.length, 0, 'arming the row disarmed it');
+    const confirm = mounted.target.querySelector(
+      ':scope .fab-armed-row .fabricate-button:not(.is-ghost)'
+    );
+    assert.ok(confirm === document.activeElement, 'focus is not on the confirm');
+  });
+
   it('draws the sentence, a ghost keep and a danger confirm at the 28 rung by default', async () => {
     const { row, confirm, keep } = await mountRow();
     assert.equal(row.querySelector('.fab-armed-row-consequence').textContent, PROPS.consequence);
