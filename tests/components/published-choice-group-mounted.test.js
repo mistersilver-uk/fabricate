@@ -196,6 +196,46 @@ describe('the published ChoiceGroup memberDetail item slot', () => {
   }
 
   for (const side of ['ingredient', 'result']) {
+    it(`keeps each host in its row when the first member is removed, ${side} side`, async () => {
+      const { target, handle, props, changes } = mountGroup({
+        side,
+        group: { members: [iron(), tongs(), { ...iron(), quantity: 5 }] },
+        memberDetail: true,
+      });
+      rows(target)[0].querySelector('[data-recipe-remove]').click();
+      await settle();
+      assert.equal(handle.update({ ...props, group: changes[0][0] }), true);
+      await settle();
+      assert.equal(everyHostInItsRow(target, handle, 2), true);
+      assert.equal(handle.slot('memberDetail', 2), null);
+    });
+
+    it(`draws fresh hosts in their rows when it is turned off and on again, ${side} side`, async () => {
+      const { target, handle, props } = mountGroup({ side, memberDetail: true });
+      handle.update({ ...props, memberDetail: false });
+      await settle();
+      assert.equal(handle.slot('memberDetail', 0), null);
+      handle.update({ ...props, memberDetail: true });
+      await settle();
+      assert.equal(everyHostInItsRow(target, handle, 2), true);
+      assert.equal(handle.slot('memberDetail', 0).isConnected, true);
+    });
+
+    it(`keeps a focused, half-typed field across an update with the same members, ${side} side`, async () => {
+      const { target, handle, props } = mountGroup({ side, memberDetail: true });
+      const field = target.ownerDocument.createElement('input');
+      handle.slot('memberDetail', 1).append(field);
+      field.focus();
+      field.value = 'half-typ';
+      handle.update({ ...props, group: { members: [iron(), tongs()] } });
+      await settle();
+      assert.equal(field.isConnected && rows(target)[1].contains(field), true, 'still in its row');
+      assert.equal(target.ownerDocument.activeElement === field, true, 'still focused');
+      assert.equal(field.value, 'half-typ');
+    });
+  }
+
+  for (const side of ['ingredient', 'result']) {
     it(`keeps a host in the row of its position when the middle member is removed, ${side} side`, async () => {
       const third = { ...iron(), quantity: 5 };
       const { target, handle, props, changes } = mountGroup({

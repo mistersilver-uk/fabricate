@@ -35,6 +35,7 @@ let tab;
 before(async () => {
   await harness.setup();
   let html;
+  let invalidHtml;
   try {
     const { target } = await mountRow({ kinds: ['standing'] }, standing, {
       catalogue,
@@ -43,6 +44,14 @@ before(async () => {
     });
     await settle();
     html = target.innerHTML;
+    harness.remount();
+    const flagged = await mountRow({ kinds: ['standing'] }, standing, {
+      catalogue,
+      amount: { format: 'signed' },
+      invalid: { amount: 'Too much' },
+    });
+    await settle();
+    invalidHtml = flagged.target.innerHTML;
   } finally {
     harness.teardown();
   }
@@ -51,7 +60,8 @@ before(async () => {
   await tab.setContent(
     `${renderedPageHead([])}<body class="game"><div class="fabricate fabricate-app" data-fabricate-theme="fabricate">` +
       `<div data-case="narrow" style="width:412px">${html}</div>` +
-      `<div data-case="wide" style="width:800px">${html}</div></div></body></html>`,
+      `<div data-case="wide" style="width:800px">${html}</div>` +
+      `<div data-case="invalid" style="width:800px">${invalidHtml}</div></div></body></html>`,
     { waitUntil: 'load' }
   );
 });
@@ -101,5 +111,19 @@ describe('PickerRow controls wider than the row', () => {
     assert.equal(new Set(drawn.boxes.map((box) => box.top)).size, 1, 'one line');
     assert.equal(drawn.boxes.at(-1).remove, true);
     assert.ok(drawn.controlsRight <= drawn.rowRight + 0.5);
+  });
+});
+
+describe('PickerRow controls holding an invalid message, in a row that fits', () => {
+  it('start the message at the first control’s own left edge', async () => {
+    const edges = await tab.$eval(
+      '[data-case="invalid"] .fabricate-picker-row > .manager-recipe-option-controls',
+      (controls) => {
+        const message = controls.querySelector(':scope > .manager-recipe-option-invalid');
+        const first = [...controls.children].find((child) => child !== message);
+        return [message.getBoundingClientRect().left, first.getBoundingClientRect().left];
+      }
+    );
+    assert.equal(edges[0], edges[1]);
   });
 });

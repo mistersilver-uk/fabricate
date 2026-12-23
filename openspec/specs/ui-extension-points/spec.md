@@ -2934,7 +2934,8 @@ Each group states the accepted values of every key that entry publishes.
   - `memberDetail` is an item slot: `true` requests one host element for each member of `group.members`, drawn last inside that member's own `PickerRow` card, as `PickerRow`'s `detail` is, on both sides and in the bare row and the box alike; `false`, `undefined` or absence draws no host.
     The members carry no id, so the hosts are told apart by position: `handle.slot('memberDetail', index)` returns the host of the member at `index`, and `null` for an index the members do not hold, and the host at a position stays for as long as the group has that many members.
     The host at position `i` always sits in the row of `members[i]`, and the last host is released when the group shortens, so the companion redraws every host from the new `group.members` after an `update` that removes or adds a member.
-    An All-of member the ingredient side draws as a chip has no host drawn.
+    The host sits in a box of Fabricate's own, which takes a full line last in the card, below the remove button and the amount, so the companion fills the host with nothing of its own that sets `flex`.
+    An All-of member, which both sides draw as a chip, has no host drawn.
   - It opens overlays, its rows' and the adder's, and on the result side the award header's select and menus, so `overlayHost` is honoured, as Overlays states.
   - Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - It takes no rest keys, so a `data-*` key is refused (M8).

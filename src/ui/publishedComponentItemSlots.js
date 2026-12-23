@@ -25,8 +25,8 @@ const isPositionalList = (entry, name) =>
 
 /**
  * Registration's refusal of an `itemSlot` key, as a message tail, or `null`: its `items` must name
- * another `data` key of the entry that states `keyedBy`, or `listMember` and no `keyedBy`, its `drawnWhen`, when stated, a non-empty
- * array of `data` keys, and only an `itemSlot` key states either.
+ * another `data` key of the entry that states `keyedBy`, or `listMember` and no `keyedBy`, its
+ * `drawnWhen`, when stated, a non-empty array of `data` keys, and only an `itemSlot` key states either.
  */
 export function itemSlotFault(entry, key, spec) {
   if (spec.kind !== 'itemSlot') {

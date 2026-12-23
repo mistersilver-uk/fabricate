@@ -1061,7 +1061,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ratchet-exempt(design-system): the row's own wrap rule below repeats this selector, because the award line and the counters share this block and must not wrap. The amount's rules are rooted at the row, so a published row draws them under any host; each keeps a twin for the two hosts that draw the amount outside a row, a choice group's award line, rooted at the group as well, and an iterative counter's Start cell, at the same specificity. */
+/* The amount's rules are rooted at the row, so a published row draws them under any host; each keeps a twin for the two hosts that draw the amount outside a row, a choice group's award line, rooted at the group as well, and an iterative counter's Start cell, at the same specificity. */
 .fabricate-picker-row .manager-recipe-option-controls,
 .fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-controls,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls {
@@ -1071,12 +1071,24 @@
   gap: var(--fab-space-2);
 }
 
-/* ratchet-exempt(design-system): the row's own wrap, which the shared rule above cannot carry without changing the award line and the counters. A picker row's controls wrap within the row, right-aligned, when their own width passes it, the remove button staying last; a row whose controls fit is drawn as before, since nothing wraps and the cap is not reached. Only the row's own, not the award line's or the counters'. */
-.fabricate-picker-row .manager-recipe-option-controls {
+/* A picker row's controls wrap within the row, right-aligned with the remove button last, when they are wider than it. */
+.fabricate-picker-row > .manager-recipe-option-controls {
   flex-wrap: wrap;
   justify-content: flex-end;
   max-width: 100%;
   row-gap: var(--fab-space-1);
+}
+
+/* An invalid amount's message keeps the controls' start edge, as it did before they could wrap. */
+.fabricate-picker-row > .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
+  justify-content: flex-start;
+}
+
+/* A member's own detail box, drawn last in its card on a full line, past every ordered control. */
+.fabricate-picker-row > .manager-recipe-member-detail {
+  flex: 0 0 100%;
+  order: 7;
+  min-width: 0;
 }
 
 /* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */

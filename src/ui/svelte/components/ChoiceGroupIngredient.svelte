@@ -392,7 +392,9 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}
           {#if optionDetail}{@render optionDetail(option, index)}{/if}
-          {#if memberDetail}{#key index}{@render memberDetail(index)}{/key}{/if}
+          {#if memberDetail}{#key index}<div class="manager-recipe-member-detail">
+                {@render memberDetail(index)}
+              </div>{/key}{/if}
         {/snippet}
         {#snippet controlsOf()}
           {@render subjectControls(option, (next) => updateOption(index, next))}
@@ -425,7 +427,9 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}
           {#if optionDetail}{@render optionDetail(option, index)}{/if}
-          {#if memberDetail}{#key index}{@render memberDetail(index)}{/key}{/if}
+          {#if memberDetail}{#key index}<div class="manager-recipe-member-detail">
+                {@render memberDetail(index)}
+              </div>{/key}{/if}
         {/snippet}
         {#snippet controlsOf()}
           {@render subjectControls(option, (next) => updateOption(index, next))}

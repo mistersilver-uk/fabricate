@@ -133,6 +133,11 @@
     localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
   );
 
+  // The ingredient side's and the award header's edits, each handed on whole.
+  const changeIngredient = (next) => onChange(next);
+  const removeIngredient = () => onRemove();
+  const changeSettings = (next) => onChange(next);
+
   // Choosing a kind appends a member carrying its kind and no value, and focus moves to its name
   // field once the caller hands that entry back; a removed member's moves to the member taking
   // its place, else the one before. `part` addresses a row inside the All-of at `at`, and
@@ -317,7 +322,9 @@
   {@const member = index >= 0}
   {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
   {#snippet subject(update)}{@render subjectControls(entry, update)}{/snippet}
-  {#snippet memberHost()}{#key index}{@render memberDetail(index)}{/key}{/snippet}
+  {#snippet memberHost()}{#key index}<div class="manager-recipe-member-detail">
+        {@render memberDetail(index)}
+      </div>{/key}{/snippet}
   {#if isAllOfOption(entry) && allOfBoxed}
     {@render resultAllOf(entry, index, rangeTrailing)}
   {:else if isAllOfOption(entry)}
@@ -463,7 +470,7 @@
     class="fabricate-choice-group manager-recipe-ingredient-requirement has-alternatives is-result-group"
     data-recipe-result-group={group.id || ''}
   >
-    <ChoiceGroupAwardHeader {group} {onChange} />
+    <ChoiceGroupAwardHeader {group} onChange={changeSettings} />
     <div class="manager-recipe-ingredient-requirement-options manager-recipe-result-group-members">
       {#each members as entry, index (memberKeys[index])}
         {@render resultRow(entry, index)}
@@ -487,7 +494,7 @@
     {announce}
     {allOfBox}
     {subjectControls}
-    {onChange}
-    {onRemove}
+    onChange={changeIngredient}
+    onRemove={removeIngredient}
   />
 {/if}
