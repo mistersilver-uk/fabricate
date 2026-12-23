@@ -47,6 +47,18 @@ function sameStation(current, next) {
   );
 }
 
+// A companion's request to open Crafting on one recipe or Gathering on one task. A task with an
+// `environmentId` is an interactable scope instead, so it makes no request. `requestId` is fresh per
+// call, so the view applies each request once and a repeated request applies again.
+let startingSelectionRequests = 0;
+function startingSelectionFor(tab, { recipeId, taskId, environmentId }) {
+  const request = (key, id) => ({ tab, [key]: id, requestId: ++startingSelectionRequests });
+  if (tab === 'crafting' && typeof recipeId === 'string' && recipeId) return request('recipeId', recipeId);
+  const scoped = typeof environmentId === 'string';
+  if (tab === 'gathering' && !scoped && typeof taskId === 'string' && taskId) return request('taskId', taskId);
+  return null;
+}
+
 function normalizeInteractableRef(ref) {
   if (!ref || typeof ref !== 'object') return null;
   const sceneId = typeof ref.sceneId === 'string' ? ref.sceneId : null;
@@ -97,6 +109,8 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   // is still in the region. REPLACED on every `show` and invoked ONCE, so a later manual open never
   // re-fires a stale re-prompt.
   _onCloseCallback = null;
+  // A `show()` starting selection, dropped when the window leaves its tab or closes.
+  _startingSelection = null;
 
   static DEFAULT_OPTIONS = {
     id: 'fabricate-app',
@@ -163,6 +177,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     if (typeof options.onClose === 'function') {
       this._onCloseCallback = options.onClose;
     }
+    this._startingSelection = options.startingSelection ?? null;
   }
 
   _buildServices() {
@@ -186,6 +201,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       scopedEnvironmentId: this._scopedEnvironmentId,
       scopedTaskId: this._scopedTaskId,
       scopedActorId: this._scopedActorId,
+      startingSelection: this._startingSelection,
       // Seeded here, not merely refreshed on publication: `_registerHooks()` runs
       // from `_onRender`, after this method, so a companion following the documented contract —
       // register during your own `init` — would otherwise have no tabs on first open and, if it
@@ -202,7 +218,9 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       return;
     }
     this._activeTab = tab;
-    this.updateProps({ activeTab: tab });
+    const leftStart = Boolean(this._startingSelection) && this._startingSelection.tab !== tab;
+    if (leftStart) this._startingSelection = null;
+    this.updateProps({ activeTab: tab, ...(leftStart && { startingSelection: null }) });
   }
 
   // An Alchemy tab that disappears while ACTIVE falls back to the default tab.
@@ -290,6 +308,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     this._scopedTaskId = null;
     this._scopedActorId = null;
     this._scopedInteractableRef = null;
+    this._startingSelection = null;
     if (SvelteFabricateApp._instance === this) {
       SvelteFabricateApp._instance = null;
     }
@@ -314,6 +333,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     this._scopedTaskId = null;
     this._scopedActorId = null;
     this._scopedInteractableRef = null;
+    this._startingSelection = null;
     // A forced teardown bypasses the `close()` override, and a pending write must survive it.
     this._flushPendingOrderWrite();
     super._onClose(options);
@@ -371,8 +391,11 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   // The session-scoped canvas tool is REPLACED on every `show`, including a re-show of the live
   // singleton: an explicit one sets it, a plain `show(tab)` CLEARS it, because a manual open must
   // not silently inherit a station tool from a prior interactable activation.
-  static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose } = {}) {
+  // `recipeId` (Crafting) and a `taskId` without an `environmentId` (Gathering) name a starting
+  // selection the view applies only when the player can see it; every `show` replaces it.
+  static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose, recipeId } = {}) {
     const initialTab = isOfferedTab(tab) ? tab : DEFAULT_TAB;
+    const nextStartingSelection = startingSelectionFor(initialTab, { recipeId, taskId, environmentId });
     const nextCanvasTool = activeCanvasTool ?? null;
     const nextEnvironmentId = typeof environmentId === 'string' ? environmentId : null;
     const nextTaskId = typeof taskId === 'string' ? taskId : null;
@@ -389,11 +412,13 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       existing._scopedInteractableRef = nextInteractableRef;
       // The one-shot re-prompt callback is replaced on the same rule.
       existing._onCloseCallback = nextOnClose;
+      existing._startingSelection = nextStartingSelection;
       existing.updateProps({
         activeCanvasTool: nextCanvasTool,
         scopedEnvironmentId: nextEnvironmentId,
         scopedTaskId: nextTaskId,
-        scopedActorId: nextActorId
+        scopedActorId: nextActorId,
+        startingSelection: nextStartingSelection
       });
       existing._selectTab(initialTab);
       existing.bringToFront();
@@ -407,7 +432,8 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       taskId: nextTaskId,
       actorId: nextActorId,
       interactableRef: nextInteractableRef,
-      onClose: nextOnClose
+      onClose: nextOnClose,
+      startingSelection: nextStartingSelection
     });
     SvelteFabricateApp._instance = app;
     await app.render(true);

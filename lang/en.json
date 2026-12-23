@@ -118,7 +118,8 @@
         "CustomHex": "Custom hex",
         "None": "No colour",
         "Search": "Search colours",
-        "Count": "{matched} of {total}"
+        "Count": "{matched} of {total}",
+        "NoMatches": "No colours match."
       },
       "RangeBar": {
         "Label": "Outcome bands",

@@ -388,7 +388,7 @@ describe('SvelteFabricateApp shell window', () => {
     it('show accepts a two-arg { activeCanvasTool } options bag without breaking single-arg callers', () => {
       assert.ok(
         appSource.includes(
-          'static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose } = {})'
+          'static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose, recipeId } = {})'
         ),
         'show should be the two-arg form with an options default so single-arg callers stay valid'
       );
@@ -508,7 +508,7 @@ describe('SvelteFabricateApp shell window', () => {
     it('threads a one-shot onClose option through show into the constructor', () => {
       assert.ok(
         appSource.includes(
-          'static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose } = {})'
+          'static async show(tab = DEFAULT_TAB, { activeCanvasTool, environmentId, taskId, actorId, interactableRef, onClose, recipeId } = {})'
         ),
         'show should accept an onClose option'
       );

@@ -1280,6 +1280,66 @@ export function registerDowntimeCases() {
     assert.equal(mounts.length, 1, 'unsetting is not a remount either');
   });
 
+  it('draws every status chip in order, `status` first, and crowds the cluster only past one chip', async () => {
+    const registry = createManagerExtensionsRegistry();
+    const mounts = [];
+    registry.publicApi.registerWorldNavProvider(chromeChannelProvider(mounts));
+    mountDowntimeManager([], {}, {}, { managerExtensions: registry });
+    worldNavItem('downtime').click();
+    await settleRouteExit();
+    const chips = () =>
+      [...target.querySelectorAll('[data-downtime-chrome-status]')].map((chip) => ({
+        text: chip.textContent.trim(),
+        title: chip.getAttribute('title'),
+        warning: chip.classList.contains('is-warning'),
+        info: chip.classList.contains('is-info'),
+        header: chip.classList.contains('is-header'),
+      }));
+    const group = () => target.querySelector('.manager-header-actions');
+
+    mounts[0].setRouteChrome({
+      status: { label: 'Person' },
+      statuses: [
+        { label: 'Unsaved', tooltip: 'Changes not yet saved' },
+        { label: 'Draft', tone: 'info' },
+      ],
+    });
+    await settleDowntimeProvider();
+    assert.deepEqual(
+      chips().map((chip) => chip.text),
+      ['Person', 'Unsaved', 'Draft'],
+      'the single status leads, then the list in the order given'
+    );
+    assert.deepEqual(chips()[1], {
+      text: 'Unsaved',
+      title: 'Changes not yet saved',
+      warning: true,
+      info: false,
+      header: true,
+    });
+    assert.ok(chips()[2].info, 'an entry states its own tone');
+    assert.ok(group().classList.contains('is-crowded'), 'several chips bound the cluster');
+
+    mounts[0].setRouteChrome({ statuses: [{ label: 'Only one' }] });
+    await settleDowntimeProvider();
+    assert.deepEqual(
+      chips().map((chip) => chip.text),
+      ['Only one']
+    );
+    assert.ok(!group().classList.contains('is-crowded'), 'one chip leaves the cluster as it was');
+
+    mounts[0].setRouteChrome({ title: 'No chips', statuses: [] });
+    await settleDowntimeProvider();
+    assert.equal(chips().length, 0, 'an empty list draws no chip');
+
+    assert.throws(
+      () => mounts[0].setRouteChrome({ statuses: [{ label: 'Fine' }, { label: '' }] }),
+      TypeError
+    );
+    await settleDowntimeProvider();
+    assert.equal(chips().length, 0, 'a refused list leaves the header as it was');
+  });
+
   it('scopes runtime chrome to the mount that stated it, and refuses a malformed update', async () => {
     useShippedLocalization();
     const registry = createManagerExtensionsRegistry();

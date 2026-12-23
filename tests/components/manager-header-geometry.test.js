@@ -734,3 +734,58 @@ test('at a 680px manager the actions stack under the heading', async () => {
     `the actions start at ${measured.actionsTop}, above the heading's bottom at ${measured.headingBottom}`
   );
 });
+
+const CROWDED_TITLE =
+  'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines';
+const WIDE_LABEL =
+  'Save the faction and return to the whole list of factions in this world '.repeat(2);
+const CHIPS = ['warning', 'info'].map(
+  (tone, i) =>
+    `<span class="manager-chip is-${tone} is-truncated is-header" data-downtime-chrome-status>${['Person', 'Unsaved'][i]}</span>`
+);
+
+/** Boxes of the title and of each chip and button of a header crowded with chips, at one width. */
+async function measureCrowded(width) {
+  const markup = header('Training', CROWDED_TITLE)
+    .replace('class="manager-header-actions"', 'class="manager-header-actions is-crowded"')
+    .replace(/<span class="manager-chip[^]*?<\/span>/, CHIPS.join(''))
+    .replace('<span>Save faction</span>', `<span>${WIDE_LABEL}</span>`);
+  const browser = await borrowBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.setContent(pageAround(markup, { width }), { waitUntil: 'load' });
+    return await page.evaluate(() => {
+      const box = (element) => element.getBoundingClientRect().toJSON();
+      return {
+        header: box(document.querySelector('.manager-header')),
+        group: box(document.querySelector('.manager-header-actions')),
+        title: box(document.querySelector('.manager-title')),
+        actions: [...document.querySelectorAll('.manager-header-actions > *')].map((element) => ({
+          ...box(element),
+          labelRight: box(element.lastElementChild ?? element).right,
+        })),
+      };
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+const apart = (a, b) =>
+  a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+
+for (const width of [1040, 560]) {
+  test(`two chips and a long title stay readable and uncut at a ${width}px manager`, async () => {
+    const { header: page, group, title, actions } = await measureCrowded(width);
+    assert.equal(actions.length, 5, 'two chips and three buttons');
+    assert.ok(title.width >= 320, `the title keeps 320px, has ${title.width}`);
+    for (const [index, action] of actions.entries()) {
+      assert.ok(action.left >= group.left - 1 && action.right <= group.right + 1, `${index} cut`);
+      assert.ok(action.right <= page.right + 1, `${index} runs past the header`);
+      assert.ok(action.labelRight <= action.right + 1, `${index} label spills its box`);
+      assert.ok(apart(action, title), `${index} overlaps the title`);
+      for (const other of actions.slice(index + 1))
+        assert.ok(apart(action, other), `${index} overlaps`);
+    }
+  });
+}

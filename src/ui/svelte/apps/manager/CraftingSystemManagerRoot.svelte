@@ -169,7 +169,8 @@
   import WorldPrerequisitesTab from './world/WorldPrerequisitesTab.svelte';
   import { WORLD_DOWNTIME_PREVIEW_PROVIDER } from './downtime/worldDowntimePreviewProvider.js';
   import { createRouteChromeChannel } from './downtime/routeChromeChannel.js';
-  import { WORLD_DOWNTIME_SURFACE_ID } from '../../../managerExtensions.js';
+  import { downtimeTrail as downtimeTrailModel } from './downtime/downtimeTrail.js';
+  import { WORLD_DOWNTIME_SURFACE_ID, routeChromeStatuses } from '../../../managerExtensions.js';
   import {
     mapModifierToPrerequisite,
     mapPrerequisiteToModifier,
@@ -280,15 +281,13 @@
     return value || downtimeTabText(activeDowntimeTab, 'label');
   });
 
-  // The companion's own leaf, or the empty string when there is nothing further to say.
-  const downtimeLeafCrumb = $derived.by(() => {
-    const runtime = downtimeRuntimeChrome?.breadcrumb;
-    if (!runtime || runtime === downtimeTabCrumb) return '';
-    return runtime;
-  });
-
-  // Whether the tab crumb is worth pressing.
-  const downtimeTabCrumbNavigable = $derived(downtimeLeafCrumb !== '' && downtimeCanReselect);
+  const downtimeTrail = $derived(
+    downtimeTrailModel({
+      tabCrumb: downtimeTabCrumb,
+      chrome: downtimeRuntimeChrome,
+      canReselect: downtimeCanReselect,
+    })
+  );
 
   // The ApplicationV2 shell calls this before it unmounts the Svelte root, while a companion target
   // is still connected.
@@ -1531,7 +1530,7 @@
   );
   // The staged-changes indicator, and a runtime-only channel by design: it reports what the
   // mount is DOING right now, which nothing stated at registration can know.
-  const downtimeHeaderStatus = $derived(downtimeRuntimeChrome?.status ?? null);
+  const downtimeHeaderStatuses = $derived(routeChromeStatuses(downtimeRuntimeChrome));
   // Header artwork, opt-in per update.
   const downtimeHeaderArtwork = $derived(
     downtimeRuntimeChrome?.icon || downtimeRuntimeChrome?.image ? downtimeRuntimeChrome : null
@@ -3835,9 +3834,7 @@
     {worldRulesPageTitle}
     {worldTravelTab}
     {worldDowntimeTabId}
-    {downtimeTabCrumb}
-    {downtimeTabCrumbNavigable}
-    {downtimeLeafCrumb}
+    {downtimeTrail}
     {downtimeChromeChannel}
     activeGatheringTab={gathering.activeGatheringTab}
     gatheringTabLabel={gathering.gatheringTabLabel}
@@ -3872,7 +3869,7 @@
     saveWorldComponentEntry={worldScope.componentEntry.save}
     createWorldEssence={worldScope.createWorldEssence}
     {downtimeCoreFallback}
-    {downtimeHeaderStatus}
+    {downtimeHeaderStatuses}
     {downtimeHeaderActions}
     {runDowntimeHeaderAction}
     travelSaving={$viewState.travelSaving}

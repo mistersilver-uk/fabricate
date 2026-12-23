@@ -706,7 +706,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool, a tag — naming each cost by name or id and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. A GM or the owner of every actor may call it, it is addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
-| `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its combination rule and the library entries it offers. Not GM-gated and writes nothing. |
+| `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target and dice pool, its combination rule, and the library entries it offers or, for a GM, withholds. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -1228,15 +1228,34 @@ It names the slot the system's resolution mode rolls, with no recipe, component 
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
+`source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
+`direction` is `'over'` or `'under'` under a sum and `null` under a count.
+`compare` is `'meet'` or `'exceed'` under a sum and `null` under a count, and `adjustmentKind` is `'add'` or `'multiply'` under a character value and `null` under any other source.
+Over the target, `'meet'` passes at or over it and `'exceed'` only over it, and under the target, `'meet'` passes at or under it and `'exceed'` only under it.
+`expression` is a character value's expression as stored, and `null` under any other source.
+A non-GM answer carries `expression` only under a roll-under check, whose roll prompt already names it to the roller, and answers `null` elsewhere, as a modifier's `expression` is withheld.
+`actorValue` is a character value's target for the actor `actorId` names, by the rule that ranks `defaultModifierIds`, and `null` without such an actor, when the value does not resolve, or under any other source.
+`target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, and a mode that rolls none.
+A slot whose DC a macro sets answers its stored DC, because that is what `rollSystemCheck` grades against.
+A non-GM answer carries the same `target` apart from `expression`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
+`pool` is a count slot's dice pool, `{ die, base, threshold, required, direction, compare, modifierDestination, zeroPoolFails, explode, cancel, additionalDice }`, read from the evaluation the roll reads, and `null` for a summed slot or a slot that rolls none.
+`base` and `threshold` are as stored, a number or a roll-data expression, and `required` is the successes the roll needs, as `target.value` answers it.
+`direction` and `compare` grade each die against `threshold` by the same rule as a summed target grades a total.
+`explode` is `{ kind, value, once }` and `cancel` is `{ kind, value }`, where `kind` is `'best'`, `'worst'` or `'from'` and `value` is the face a `'from'` rule acts from, and each is `null` when it is off.
+`additionalDice` is `{ source, path, max, label }` when the check offers extra dice, and `null` otherwise, and it leaves out the macros that read and spend them.
+A non-GM answer carries `base` and `threshold` only where they are plain numbers, and answers `null` for an expression and for `additionalDice.path`, because the roll prompt shows a player only what they resolve to.
 `modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
 A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
+`withheldModifierIds` lists, for a GM, the ids in the world's modifier library this slot does not offer now, in library order, so a companion can tell an entry that is no longer offered from one that was deleted.
+A non-GM answer carries `null`, never an empty list, because a player is not shown the entries a check leaves out.
 `defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
-An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field `null` and both lists empty.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
@@ -1804,7 +1823,7 @@ It is not enough for a tab that is a list drilling into an editor.
 The editor needs its own title, its own artwork, an "Unsaved" chip, and Back, Delete and Save actions in the same header, without losing the mounted editor state underneath.
 
 `context.setRouteChrome(chrome)` restates this mount's chrome at any time, with no remount.
-It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, and `status` for a chip:
+It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, `status` or `statuses` for chips, and `breadcrumbs` for a trail:
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1863,6 +1882,42 @@ The two are mutually exclusive, and declaring both throws.
 It is `{ label, tone?, tooltip? }`.
 `tone` defaults to `warning`, Fabricate's own staged-changes tone, and also accepts `info`, `positive`, `active`, `neutral`, `danger`, `negative` and `disabled`.
 
+**`statuses` draws several chips.**
+It is a list of the same `{ label, tone?, tooltip? }` entries, each drawn as one chip in the order given, after `status` when you pass both.
+A `statuses` that is not an array, or holds a malformed entry, throws a `TypeError` citing the entry, as `statuses[1]`, and changes nothing.
+An empty list draws no chip, exactly as stating none.
+With more than one chip the actions stop at 60% of the header's width, so a long list truncates its chips and wraps the buttons instead of pushing the title out.
+
+**`breadcrumbs` states the whole trail below Downtime.**
+A single `breadcrumb` hangs one leaf under the tab crumb.
+A drill-down reached through other screens needs more than that, so `breadcrumbs` takes the trail instead: an array of one to five crumbs, each `{ label, onSelect? }`.
+
+```javascript
+context.setRouteChrome({
+  title: activity.name,
+  breadcrumbs: [
+    { label: t('MY_MODULE.Downtime.BoardsAndPeople'), onSelect: () => context.navigateToTab('boards') },
+    { label: board.name, onSelect: () => view.openBoard(board.id) },
+    { label: activity.name },
+  ],
+});
+```
+
+That draws Downtime › Boards & people › The Lantern Board › The Beast of Blackwood, after the World crumb, with your crumbs in place of the tab crumb.
+
+- The crumbs are the Manager's own: a crumb with `onSelect` is a button, focused and named like every other crumb, and one without it is plain text.
+- The last crumb is the page on show, so it takes no `onSelect`, and declaring one throws.
+- Fabricate calls `onSelect` with no argument, and only after your `onBeforeNavigate` guard allows it with `reason: 'crumb'`.
+  A `navigateToTab` call your `onSelect` makes before it returns is part of the same press, so your guard is not asked a second time.
+  Any other navigation it causes, such as closing the Manager, asks your guard as usual.
+- A press while your guard is still answering an earlier one joins that press, so one action runs once.
+- When your guard's answer arrives, the crumb must still be in the trail, or nothing runs.
+- A throwing `onSelect` is caught and logged.
+- When the press redraws the trail and the crumb that had focus goes, focus moves to the Downtime panel, unless your `onSelect` moved it somewhere itself.
+- A squeezed trail shortens its long crumbs first, so World, Downtime and your short names stay whole.
+- `breadcrumb` and `breadcrumbs` are exclusive, and an update that declares both throws, because a trail already names the leaf.
+- The trail ends with its mount like the rest of the runtime chrome, and a crumb pressed after its mount ended, or while your guard was still answering when the mount ended, does nothing.
+
 **Localization stays your responsibility.**
 As at registration, Fabricate renders every string a runtime update carries exactly as supplied.
 
@@ -1900,7 +1955,7 @@ A companion could not do the same.
 It could prompt on the controls it owns — its own Back action, and the rail re-activation `onRouteReselect` hands it — but it had no say at all when the GM switched to another tab, left the route, or closed the window.
 The panel was disposed and whatever was in it went with it.
 
-`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations:
+`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations, and over a press of one of your own [breadcrumbs](#runtime-route-chrome):
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1908,7 +1963,7 @@ mount({ target, tabId, context }) {
 
   const stop = context.onBeforeNavigate(async ({ reason }) => {
     if (!view.isDirty()) return true;
-    // `reason` is 'tab', 'route' or 'close'. Keeping a draft for the session is only an
+    // `reason` is 'tab', 'route', 'close' or 'crumb'. Keeping a draft for the session is only an
     // answer for the first two — on 'close' the session is what is ending.
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize('MY_MODULE.Downtime.Discard.Title') },
@@ -1927,7 +1982,7 @@ Anything else allows the navigation, including returning nothing at all.
 That asymmetry is deliberate: a handler you wrote to *watch* navigations cannot trap the GM by forgetting a `return`.
 The handler may be synchronous or `async`, and Fabricate awaits a promise, because the answer normally comes from a dialog.
 
-**Three navigations are covered, and they are named.**
+**Four navigations are covered, and they are named.**
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -1936,6 +1991,7 @@ The handler may be synchronous or `async`, and Fabricate awaits a promise, becau
 | `'tab'` | Activated the rail sub-item of a **different** tab of your provider. |
 | `'route'` | Left the Downtime route entirely — another rail item, another Manager screen. |
 | `'close'` | Closed the Manager window. |
+| `'crumb'` | Pressed one of the crumbs your `breadcrumbs` states. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -2277,6 +2333,33 @@ A new context object is created — never mutated — whenever one of its values
 The converse holds too, and you can rely on it: while none of the values above changes, the context keeps its identity and your surface is **not** remounted.
 So opening the window, another companion registering or unregistering, and any other republication that leaves your surface's values alone all leave your mounted content in place, with its scroll position, focus, and in-flight state intact.
 
+### Opening Crafting Or Gathering On A Recipe Or Task
+
+When your surface asks the player to craft a recipe or gather something, open the tab with it already selected:
+
+```javascript
+const App = game.fabricate.api.getFabricateAppClass();
+await App.show('crafting', { recipeId: 'recipe-healing-draught' });
+await App.show('gathering', { taskId: 'task-moonpetal' });
+```
+
+It works whether the window is closed, open on another tab, or open on your own surface.
+
+- `recipeId` selects that recipe in Crafting, turns the recipe list to the page that holds it, and scrolls its row into view.
+  When the player's search or filters hide the row, Fabricate clears them first, so the selected row is always on screen.
+  Those filters last only while the window is open, so nothing the player saved changes.
+- `taskId` without an `environmentId` selects that task in Gathering, in an unlocked environment that lists it for the player.
+  The environment the player already has open is used when it lists the task, and otherwise the first one in the list that does.
+  Both lists clear their search, turn to the page that holds the environment and the task, and scroll them into view.
+  With an `environmentId` as well, `taskId` keeps its existing meaning, the interactable scope a map interactable opens.
+- A recipe or task the player cannot see, such as one hidden from them, an undiscovered task in a blind environment, or one that no longer exists, opens the tab exactly as a plain `show(tab)` would.
+  Nothing shows that it exists, and Fabricate shows no message.
+  If your surface links to a recipe or task, it should tell the player itself when that target is no longer available to them.
+- It is a starting selection.
+  The player can choose something else at once, and leaving the tab, closing the window, or a later `show` without the id does not bring it back.
+  Calling `show` again with the same id selects it again.
+- Each id is read only on its own tab, so `recipeId` on `show('gathering')` and `taskId` on `show('crafting')` are ignored.
+
 ### The Panel's Layout Contract
 
 The element handed to `mount` is a bare `div` inside the player window's content area, and it declares exactly `height: 100%; min-height: 0` and nothing else.
@@ -2464,7 +2547,7 @@ The published components, in publication order:
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
 | `Caption` | 1 | `any` | `text` (required), `id`, `tone` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
-| `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback) | no |
+| `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -6162,7 +6245,15 @@ A drop `onDrop` receives stops at the field, so a drop handler of your host's, s
 `copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
 `unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
 `relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
-Fabricate's own words for those actions are:
+`actions` is an array of `{ id, label, icon?, ariaLabel? }`, extra actions drawn on a linked card only while `onAction` is passed, ahead of the copy and unlink actions so unlink keeps the trailing place.
+`id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
+An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
+An entry without an `icon` is a text button showing `label`, named by `ariaLabel` where you pass one.
+The actions draw in the order given, in the card's own tab order, in a row beside the identity, centred on the card's height, before the copy and unlink buttons, which stay stacked and last.
+In a field 234px wide or narrower everything takes its own row below the copy, and wraps onto further rows if it does not fit.
+They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
+`onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
+Fabricate's own words for the copy, unlink and Relink actions are:
 
 - copy, "Copy UUID";
 - unlink, "Unlink";
@@ -6170,6 +6261,7 @@ Fabricate's own words for those actions are:
 
 It takes no rest keys, so a `data-*` key is refused (M8).
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so draw your own drop field there.
+The extra actions are additive at the entry's first version, so a Fabricate that predates them refuses their two keys as not props of the field.
 `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr` are private, and a mount refuses them (M8).
 
 ### TreeTable

@@ -144,6 +144,7 @@
     panelLabel={presetGridLabel}
     searchLabel={searchText}
     searchPlaceholder={searchText}
+    noMatchesHint={copy('FABRICATE.Common.TintPicker.NoMatches', 'No colours match.')}
     popoverClass="fabricate-color-picker-popover manager-color-picker-popover"
     footer={allowCustom ? hexField : undefined}
     footerAction={showNoColour ? { label: noneLabel, onActivate: clearAndClose } : null}
