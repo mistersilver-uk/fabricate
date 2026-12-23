@@ -91,6 +91,7 @@ import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
+import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
@@ -1450,44 +1451,15 @@ export class GatheringEngine {
       return { missingReference: 'environment', system };
     }
 
-    const snapshot = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot);
-    const snapshotTask = plainObjectOrNull(snapshot?.task);
-    const snapshotEnvironment = snapshotTask
-      ? {
-          ...environment,
-          conditions:
-            plainObjectOrNull(snapshot?.conditions) ||
-            plainObjectOrNull(run?.conditionSnapshot) ||
-            plainObjectOrNull(environment?.conditions) ||
-            {},
-          events: iterableToArray(snapshot?.events),
-          rules: plainObjectOrNull(snapshot?.rules) || plainObjectOrNull(environment?.rules) || {},
-          useLegacyTaskItemSelectionMode: snapshot?.useLegacyTaskItemSelectionMode === true,
-          eventSelectionMode:
-            stringOrNull(snapshot?.eventSelectionMode) ||
-            stringOrNull(environment?.eventSelectionMode),
-          eventLimit: snapshot?.eventLimit,
-          eventPolicy:
-            stringOrNull(snapshot?.eventPolicy) || stringOrNull(environment?.eventPolicy),
-        }
-      : null;
-    // A spread drops the composition libraries (modifiers, tools) that `composeEnvironment` hides.
-    for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(environment))) {
-      if (snapshotEnvironment && !descriptor.enumerable) {
-        Object.defineProperty(snapshotEnvironment, key, descriptor);
-      }
-    }
-    const currentTask =
+    const liveTask =
       iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ?? null;
-    const task = snapshotTask || currentTask;
-    if (!task) {
+    const startContext = resolveRunSnapshotContext({ run, system, environment, liveTask });
+    if (!startContext.task) {
       return { missingReference: 'task', system, environment };
     }
 
     return {
-      system,
-      environment: snapshotEnvironment || environment,
-      task,
+      ...startContext,
       // Scoped-node ref persisted at start, null for the environment flow;
       // `_resolveNodeSource` falls back to the environment if the behaviour is gone.
       interactableRef: normalizeInteractableRef(run?.interactableRef),
@@ -2905,7 +2877,7 @@ export class GatheringEngine {
       } else {
         richPayload.economyEvidence = {
           ...richPayload.economyEvidence,
-          runtimeSnapshot: this._runtimeSnapshot({ environment, task }),
+          runtimeSnapshot: takeRunSnapshot({ system, environment, task }),
         };
       }
       Object.assign(runData, richPayload);
@@ -2970,7 +2942,7 @@ export class GatheringEngine {
       craftingSystemId: stringOrNull(system?.id),
       environmentId: stringOrNull(environment?.id),
       taskId: stringOrNull(task?.id),
-      snapshot: this._runtimeSnapshot({ environment, task }),
+      snapshot: takeRunSnapshot({ system, environment, task }),
       reservation: reservation
         ? { ...reservation, interactableRef: normalizeInteractableRef(interactableRef) }
         : null,
@@ -3345,19 +3317,6 @@ export class GatheringEngine {
       payload.characterModifierSnapshot = null;
     }
     return payload;
-  }
-
-  _runtimeSnapshot({ environment, task }) {
-    return {
-      task: cloneJson(task),
-      events: iterableToArray(environment?.events).map((event) => cloneJson(event)),
-      rules: plainObjectOrNull(environment?.rules) || {},
-      useLegacyTaskItemSelectionMode: environment?.useLegacyTaskItemSelectionMode === true,
-      eventSelectionMode: stringOrNull(environment?.eventSelectionMode),
-      eventLimit: environment?.eventLimit,
-      eventPolicy: stringOrNull(environment?.eventPolicy),
-      conditions: plainObjectOrNull(environment?.conditions) || {},
-    };
   }
 
   /**

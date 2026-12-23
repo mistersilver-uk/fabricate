@@ -952,6 +952,12 @@ Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
 The lifecycle does not change the shared d100 item-drop resolver or independent event rolls.
 Versioned start effects, including blind-store, reservation and economy writes, MUST carry execution-journal evidence rather than being hidden inside an unrecorded aggregate effect.
+- Every stored run, waiting or ready, targeted or blind, takes a start snapshot holding the task, its Gathering Resolution Mode, the system's whole gathering check (formula, DC, mode rules, failure-result policy and modifier selection), and the environment's rules, events and conditions.
+The run's check prompt, its validation at completion and its outcome all read that snapshot, so no edit made after start changes a run in progress.
+The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
+Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
+A snapshot taken before the mode and check were recorded reads them live, and a run with no snapshot resolves entirely against live configuration.
+The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
 Versioned Journal history MUST prefer the applied createGatheredResults receipt over pre-effect planned createdResults, including failure awards; missing or opaque receipts MUST NOT establish itemized awards.
@@ -2052,7 +2058,7 @@ Where no GM is connected, matured runs stay waiting and resolve when one joins a
 1. Re-resolve the environment, task, crafting system, and actor.
 For a run persisted under the blind marker, the task and the start-time snapshot come from the world-scoped blind run record rather than the actor flag; a run whose record is gone resolves nothing and is cancelled through the missing-reference path with blind redaction, rather than resolving against an arbitrary task.
 2. If required references are missing, cancel the run and move it to history with a terminal status, with blind redaction where an opaque blind environment can still be resolved.
-3. If the task is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
+3. If the task, as its start snapshot holds it, is misconfigured at resume time, clear the active run without terminal player history, result items, tool usage, or failure feedback, and require a fresh manual start after the task is repaired.
 4. Resolve completion-time condition/economy behavior from the persisted run snapshot unless the GM explicitly configured completion-time conditions.
 5. Resolve the terminal outcome:
    - routed result group

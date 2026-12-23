@@ -15,6 +15,7 @@ import {
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
+import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
 import { isGatheringTaskMode } from '../../systems/gatheringTaskModes.js';
 import {
   enrichHistoricalConsumption,
@@ -2178,7 +2179,7 @@ export class RunJournalBuilder {
   _gatheringRunHasPlayerCheck(context, run) {
     const task = context?.task;
     if (!task) return true;
-    const resolutionMode = stringOrNull(task.resolutionMode) || 'd100';
+    const resolutionMode = runResolutionMode(context.snapshot, task) || 'd100';
     return gatheringRunNeedsPlayerCheck({ task: { ...task, resolutionMode }, run });
   }
 
@@ -2202,11 +2203,13 @@ export class RunJournalBuilder {
       ) {
         return { blind: true, secret: false, task: null, identityHidden: true };
       }
+      const snapshot = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot);
       return {
         blind: false,
         secret: false,
+        snapshot,
         task:
-          plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot?.task) ??
+          plainObjectOrNull(snapshot?.task) ??
           this._getGatheringTask(environmentId, stringOrNull(run.taskId)),
       };
     }
@@ -2216,15 +2219,16 @@ export class RunJournalBuilder {
     const task =
       plainObjectOrNull(record.snapshot?.task) ??
       this._getGatheringTask(environmentId, stringOrNull(record.taskId));
-    return { blind: true, secret: Boolean(task), task };
+    return { blind: true, secret: Boolean(task), task, snapshot: record.snapshot ?? null };
   }
 
-  _gatheringYield({ run, system, context, terminal = false }) {
+  _gatheringYield({ run, system: liveSystem, context, terminal = false }) {
     if (context?.blind && !context.secret) return null;
     if (run?.checkResult?.blind === true) return null;
+    const system = runStartSystem(liveSystem, context?.snapshot);
     if (terminal) return this._gatheringHistoryYield(run, system);
     if (!context?.task) return null;
-    const mode = stringOrNull(context.task.resolutionMode) || 'd100';
+    const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
     if (!['straight', 'd100', 'routed'].includes(mode)) return null;
     return {
       mode,
@@ -2256,8 +2260,9 @@ export class RunJournalBuilder {
    */
   _gatheringHistoryYield(run, system) {
     const result = plainObjectOrNull(run?.checkResult);
-    const task = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot?.task);
-    let mode = stringOrNull(run.resolutionSnapshot?.mode) || stringOrNull(task?.resolutionMode);
+    const snapshot = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot);
+    const task = plainObjectOrNull(snapshot?.task);
+    let mode = stringOrNull(run.resolutionSnapshot?.mode) || runResolutionMode(snapshot);
     if (result?.provider === 'd100') mode = 'd100';
     else if (Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
     if (!isGatheringTaskMode(mode)) return null;
@@ -2315,12 +2320,11 @@ export class RunJournalBuilder {
   }
 
   _yieldEntry(result, systemId, index, chance, veiled) {
-    const read = {
-      veiled,
-      localize: this.localize,
-      mapped: () => this._mapResult(result, systemId),
-    };
-    return yieldEntry(result, index, chance, read);
+    return yieldEntry(result, index, chance, this._yieldRead(result, systemId, veiled));
+  }
+
+  _yieldRead(result, systemId, veiled) {
+    return { veiled, localize: this.localize, mapped: () => this._mapResult(result, systemId) };
   }
 
   _gatheringActualRoll(run) {
@@ -2361,12 +2365,7 @@ export class RunJournalBuilder {
   }
 
   _tierYield(result, systemId, index, veiled) {
-    const read = {
-      veiled,
-      localize: this.localize,
-      mapped: () => this._mapResult(result, systemId),
-    };
-    return tierYield(result, index, read);
+    return tierYield(result, index, this._yieldRead(result, systemId, veiled));
   }
 
   /**
