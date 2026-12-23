@@ -356,6 +356,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       size: Object.freeze({ kind: 'data' }),
       fill: Object.freeze({ kind: 'data' }),
       icon: Object.freeze({ kind: 'data' }),
+      invalid: Object.freeze({ kind: 'data' }),
       showSearch: Object.freeze({ kind: 'data' }),
       searchLabel: Object.freeze({ kind: 'data', requiredWhen: 'showSearch' }),
       searchPlaceholder: Object.freeze({ kind: 'data' }),
