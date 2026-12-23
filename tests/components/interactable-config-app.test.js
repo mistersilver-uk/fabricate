@@ -182,13 +182,7 @@ describe('InteractableConfigApp shell', () => {
   );
 
   defineStructureContract('remove clears the visual link through a 3-way choice', seam('removeVisualMarker'), {
-    calls: [
-      '_assertGM',
-      'planClearVisualLink',
-      'choiceDialog',
-      'markerBelongsElsewhere',
-      'emitInteractableVisualDelete',
-    ],
+    calls: ['_assertGM', 'planClearVisualLink', 'choiceDialog', 'markerBelongsElsewhere', 'emitInteractableVisualDelete'],
     property: [
       ['action', 'unlink'],
       ['action', 'delete'],
@@ -218,16 +212,7 @@ describe('InteractableConfigApp shell', () => {
     'delete decides scope via the pure ownership plan and applies it',
     seam('deleteInteractable'),
     {
-      calls: [
-        '_assertGM',
-        'planInteractableDeletion',
-        'findMadeMarker',
-        'markerBelongsElsewhere',
-        'deletionPromptSuffix',
-        'executeInteractableRemoval',
-        'choiceDialog',
-        'emitInteractableVisualDelete',
-      ],
+      calls: ['_assertGM', 'planInteractableDeletion', 'findMadeMarker', 'markerBelongsElsewhere', 'deletionPromptSuffix', 'executeInteractableRemoval', 'choiceDialog', 'emitInteractableVisualDelete'],
       callsWith: [
         ['planInteractableDeletion', 'region'],
         ['findMadeMarker', 'behavior'],
@@ -295,12 +280,7 @@ describe('InteractableConfigApp shell', () => {
     'the hidden reconcile routes the active-GM visual-update edge for a tile or drawing',
     { file: APP, member: '_reconcileMarkerHidden' },
     {
-      calls: [
-        'resolveMarkerHidden',
-        'markerBelongsElsewhere',
-        'resolveLinkedVisual',
-        'emitInteractableVisualUpdate',
-      ],
+      calls: ['resolveMarkerHidden', 'markerBelongsElsewhere', 'resolveLinkedVisual', 'emitInteractableVisualUpdate'],
       reads: ['system.linkedVisual.documentName', 'tile.hidden', 'ref.sceneId', 'resolved.documentName'],
       keys: ['hidden', 'update'],
       names: ['desiredHidden', 'visualUuid', 'markerKinds'],
