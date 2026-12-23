@@ -22,6 +22,7 @@
   import Pagination from '../../components/Pagination.svelte';
   import GatheringTaskRow from './GatheringTaskRow.svelte';
   import ChanceBar from './ChanceBar.svelte';
+  import { pageHolding, revealRow } from '../../util/revealRow.js';
 
   let {
     isBlind = false,
@@ -31,6 +32,7 @@
     activeTasks = [],
     selectedTaskId = null,
     onSelectTask = null,
+    revealed = null,
     envId = '',
     eventVisibility = 'full',
     eventChance = 0,
@@ -63,6 +65,25 @@
     envId;
     taskPageIndex = 0;
     taskSearchTerm = '';
+  });
+
+  // A starting task, once per request, after the reset above: clear the search that hides its
+  // row, turn to the page that holds it, and scroll it into view.
+  let revealedRequest = null;
+  let section = $state(null);
+  $effect(() => {
+    if (!revealed?.taskId || revealed === revealedRequest) return;
+    revealedRequest = revealed;
+    taskSearchTerm = '';
+    const page = pageHolding(filteredTasks, revealed.taskId, taskPageSize);
+    if (page < 0) return;
+    taskPageIndex = page;
+    const taskId = String(revealed.taskId);
+    revealRow(
+      () => section,
+      '[data-task-id]',
+      (row) => row.dataset.taskId === taskId
+    );
   });
 
   // Snap the list back to its first page if a search shrinks it past the offset.
@@ -102,6 +123,7 @@
 
 {#if !isBlind || showDiscovered}
   <section
+    bind:this={section}
     class="gathering-detail-section"
     data-gathering-tasks-section
     data-gathering-discovered={isBlind ? 'true' : undefined}

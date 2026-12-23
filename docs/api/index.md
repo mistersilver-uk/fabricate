@@ -1804,7 +1804,7 @@ It is not enough for a tab that is a list drilling into an editor.
 The editor needs its own title, its own artwork, an "Unsaved" chip, and Back, Delete and Save actions in the same header, without losing the mounted editor state underneath.
 
 `context.setRouteChrome(chrome)` restates this mount's chrome at any time, with no remount.
-It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, and `status` or `statuses` for chips:
+It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, `status` or `statuses` for chips, and `breadcrumbs` for a trail:
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1869,6 +1869,36 @@ A `statuses` that is not an array, or holds a malformed entry, throws a `TypeErr
 An empty list draws no chip, exactly as stating none.
 With more than one chip the actions stop at 60% of the header's width, so a long list truncates its chips and wraps the buttons instead of pushing the title out.
 
+**`breadcrumbs` states the whole trail below Downtime.**
+A single `breadcrumb` hangs one leaf under the tab crumb.
+A drill-down reached through other screens needs more than that, so `breadcrumbs` takes the trail instead: an array of one to five crumbs, each `{ label, onSelect? }`.
+
+```javascript
+context.setRouteChrome({
+  title: activity.name,
+  breadcrumbs: [
+    { label: t('MY_MODULE.Downtime.BoardsAndPeople'), onSelect: () => context.navigateToTab('boards') },
+    { label: board.name, onSelect: () => view.openBoard(board.id) },
+    { label: activity.name },
+  ],
+});
+```
+
+That draws Downtime › Boards & people › The Lantern Board › The Beast of Blackwood, after the World crumb, with your crumbs in place of the tab crumb.
+
+- The crumbs are the Manager's own: a crumb with `onSelect` is a button, focused and named like every other crumb, and one without it is plain text.
+- The last crumb is the page on show, so it takes no `onSelect`, and declaring one throws.
+- Fabricate calls `onSelect` with no argument, and only after your `onBeforeNavigate` guard allows it with `reason: 'crumb'`.
+  A `navigateToTab` call your `onSelect` makes before it returns is part of the same press, so your guard is not asked a second time.
+  Any other navigation it causes, such as closing the Manager, asks your guard as usual.
+- A press while your guard is still answering an earlier one joins that press, so one action runs once.
+- When your guard's answer arrives, the crumb must still be in the trail, or nothing runs.
+- A throwing `onSelect` is caught and logged.
+- When the press redraws the trail and the crumb that had focus goes, focus moves to the Downtime panel, unless your `onSelect` moved it somewhere itself.
+- A squeezed trail shortens its long crumbs first, so World, Downtime and your short names stay whole.
+- `breadcrumb` and `breadcrumbs` are exclusive, and an update that declares both throws, because a trail already names the leaf.
+- The trail ends with its mount like the rest of the runtime chrome, and a crumb pressed after its mount ended, or while your guard was still answering when the mount ended, does nothing.
+
 **Localization stays your responsibility.**
 As at registration, Fabricate renders every string a runtime update carries exactly as supplied.
 
@@ -1906,7 +1936,7 @@ A companion could not do the same.
 It could prompt on the controls it owns — its own Back action, and the rail re-activation `onRouteReselect` hands it — but it had no say at all when the GM switched to another tab, left the route, or closed the window.
 The panel was disposed and whatever was in it went with it.
 
-`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations:
+`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations, and over a press of one of your own [breadcrumbs](#runtime-route-chrome):
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1914,7 +1944,7 @@ mount({ target, tabId, context }) {
 
   const stop = context.onBeforeNavigate(async ({ reason }) => {
     if (!view.isDirty()) return true;
-    // `reason` is 'tab', 'route' or 'close'. Keeping a draft for the session is only an
+    // `reason` is 'tab', 'route', 'close' or 'crumb'. Keeping a draft for the session is only an
     // answer for the first two — on 'close' the session is what is ending.
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize('MY_MODULE.Downtime.Discard.Title') },
@@ -1933,7 +1963,7 @@ Anything else allows the navigation, including returning nothing at all.
 That asymmetry is deliberate: a handler you wrote to *watch* navigations cannot trap the GM by forgetting a `return`.
 The handler may be synchronous or `async`, and Fabricate awaits a promise, because the answer normally comes from a dialog.
 
-**Three navigations are covered, and they are named.**
+**Four navigations are covered, and they are named.**
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -1942,6 +1972,7 @@ The handler may be synchronous or `async`, and Fabricate awaits a promise, becau
 | `'tab'` | Activated the rail sub-item of a **different** tab of your provider. |
 | `'route'` | Left the Downtime route entirely — another rail item, another Manager screen. |
 | `'close'` | Closed the Manager window. |
+| `'crumb'` | Pressed one of the crumbs your `breadcrumbs` states. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -2282,6 +2313,33 @@ The window falls back to its Crafting tab when the key names a tab no registered
 A new context object is created — never mutated — whenever one of its values changes, which also remounts the active tab.
 The converse holds too, and you can rely on it: while none of the values above changes, the context keeps its identity and your surface is **not** remounted.
 So opening the window, another companion registering or unregistering, and any other republication that leaves your surface's values alone all leave your mounted content in place, with its scroll position, focus, and in-flight state intact.
+
+### Opening Crafting Or Gathering On A Recipe Or Task
+
+When your surface asks the player to craft a recipe or gather something, open the tab with it already selected:
+
+```javascript
+const App = game.fabricate.api.getFabricateAppClass();
+await App.show('crafting', { recipeId: 'recipe-healing-draught' });
+await App.show('gathering', { taskId: 'task-moonpetal' });
+```
+
+It works whether the window is closed, open on another tab, or open on your own surface.
+
+- `recipeId` selects that recipe in Crafting, turns the recipe list to the page that holds it, and scrolls its row into view.
+  When the player's search or filters hide the row, Fabricate clears them first, so the selected row is always on screen.
+  Those filters last only while the window is open, so nothing the player saved changes.
+- `taskId` without an `environmentId` selects that task in Gathering, in an unlocked environment that lists it for the player.
+  The environment the player already has open is used when it lists the task, and otherwise the first one in the list that does.
+  Both lists clear their search, turn to the page that holds the environment and the task, and scroll them into view.
+  With an `environmentId` as well, `taskId` keeps its existing meaning, the interactable scope a map interactable opens.
+- A recipe or task the player cannot see, such as one hidden from them, an undiscovered task in a blind environment, or one that no longer exists, opens the tab exactly as a plain `show(tab)` would.
+  Nothing shows that it exists, and Fabricate shows no message.
+  If your surface links to a recipe or task, it should tell the player itself when that target is no longer available to them.
+- It is a starting selection.
+  The player can choose something else at once, and leaving the tab, closing the window, or a later `show` without the id does not bring it back.
+  Calling `show` again with the same id selects it again.
+- Each id is read only on its own tab, so `recipeId` on `show('gathering')` and `taskId` on `show('crafting')` are ignored.
 
 ### The Panel's Layout Contract
 

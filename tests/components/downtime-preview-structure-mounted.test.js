@@ -268,9 +268,15 @@ describe('the Core Downtime preview draws two container levels', () => {
     panel.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     panel.focus();
     assert.ok(document.activeElement !== panel, 'a press on the copy leaves the panel unfocused');
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    // The release ends the press, however late a busy page runs its timers.
+    panel.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     panel.focus();
     assert.ok(document.activeElement === panel, 'recovery can still focus the panel in code');
+    panel.blur();
+    panel.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    panel.focus();
+    assert.ok(document.activeElement === panel, 'a release outside the window ends the press too');
   });
 
   it('sells the rewards at each reputation tier, narrative and material alike', async () => {

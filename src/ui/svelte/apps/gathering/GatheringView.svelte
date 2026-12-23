@@ -3,13 +3,11 @@
   GatheringView is the player gathering tab content. It fetches the actor's
   gathering listing on mount via services.listGatheringForActor() and renders
   one of: loading, error, empty (incl. no-actor), or the populated 3-column
-  layout. The left column is the Environments list; the center (slightly larger)
-  and right columns are inert placeholders this iteration.
-
-  selectedId is owned here so it survives re-renders of the list; it is
-  highlight-only — no center-column wiring yet.
+  layout: the Environments list, the selected environment's detail, and the
+  selected task's or event's inspector. Every selection is owned here.
 -->
 <script>
+  import { tick } from 'svelte';
   import {
     localize,
     notifyWarn,
@@ -47,6 +45,8 @@
     // (rather than the generic first-attemptable default). Null on a manual open.
     scopedEnvironmentId = null,
     scopedTaskId = null,
+    // The window's `show()` request; only its `taskId` is read here.
+    startingSelection = null,
   } = $props();
 
   // The shared actor-selection store (services.actorBar). Existing tests mount
@@ -58,27 +58,25 @@
   let error = $state(false);
   let listing = $state(null);
   let selectedId = $state(null);
-  // The selected task within the selected environment; drives both the center
-  // accordion (the selected row is the expanded one) and the right-column task
-  // inspector. Resolved to the first attemptable task by default.
+  // The selected task: the center list's marked row and the right column's inspector.
   let selectedTaskId = $state(null);
-  // The center column's active tab ('tasks' | 'events') and the selected event.
-  // Lifted here (like selectedTaskId) so the right column can swap between the
-  // task inspector and the event inspector in step with the tab.
+  // The center tab ('tasks' | 'events'), lifted so the right column's inspector follows it.
   let activeTab = $state('tasks');
   let selectedEventId = $state(null);
-  // Shared "an attempt is in flight" guard for both the blind attempt button
-  // (center) and the right-column task inspector's Attempt button.
+  // Whether an attempt is in flight, for the blind attempt button and the inspector's Attempt.
   let busy = $state(false);
-  // First-load backstop guard: the view adopts the listing's resolved actor at
-  // most once, and only when the store seed is still empty AND the resolved id
-  // is a player character present in the bar's selectable list.
+  // Whether the first-load backstop below has adopted the listing's actor.
   let backstopApplied = $state(false);
-  // The scope value (`env|task`) most recently applied to the selection, so an
-  // interactable-granted env+task auto-selection applies once per distinct scope
-  // (re-applied when the window re-opens against a different env+task) without
-  // clobbering a subsequent manual navigation within the same session.
+  // The interactable scope (`env|task`) last applied, so it applies once per distinct scope.
   let appliedScopeKey = $state(null);
+  // The starting-task request last spent; a load spends it whether or not the task is offered.
+  let appliedRequestId = null;
+  const pendingStartingTaskId = () =>
+    startingSelection?.taskId && startingSelection.requestId !== appliedRequestId
+      ? startingSelection.taskId
+      : null;
+  // The starting task and its environment, for the lists of one draw to turn to and scroll to.
+  let revealed = $state.raw(null);
 
   // A listing is "populated" only when an actor is selected and at least one
   // environment is present. Missing listing / no selected actor / no
@@ -153,14 +151,10 @@
       listing = result ?? null;
       const listingEnvironments = Array.isArray(listing?.environments) ? listing.environments : [];
 
-      // Interactable-granted env+task scope: when the session was opened from a
-      // canvas gathering-task interactable, auto-navigate to the scoped environment
-      // and open the scoped task — once per distinct scope (re-applied on re-open
-      // against a different env+task), so a later manual pick within the session is
-      // not clobbered. The scoped env may be present but "locked"; the activation
-      // already validated it, so we select it regardless of the default's
-      // non-locked filter. The pure decision (incl. the "apply once per scope"
-      // gating and the locked-scope override) lives in resolveScopedGatheringSelection.
+      // An interactable scope or a starting task picks the environment and task; the
+      // decision, its once-per-scope gating and the locked-scope override, is pure.
+      const startingTaskId = pendingStartingTaskId();
+      if (startingTaskId) appliedRequestId = startingSelection.requestId;
       const scopeDecision = resolveScopedGatheringSelection({
         environments: listingEnvironments,
         scopedEnvironmentId,
@@ -169,23 +163,25 @@
         currentSelectedId: selectedId,
         currentTaskId: selectedTaskId,
         defaultResolver: resolveDefaultSelection,
+        startingTaskId,
       });
       appliedScopeKey = scopeDecision.appliedScopeKey;
       selectedId = scopeDecision.selectedEnvironmentId;
       if (scopeDecision.switchToTasksTab) activeTab = 'tasks';
 
-      // Resolve the task selection against the (possibly changed) selected
-      // environment's visible tasks: preserve a still-present pick, else default
-      // to the first attemptable task. Mirrors the env selection's explicit
-      // resolution and avoids an $effect write-loop. When the scope was just
-      // applied, the decision's task preference is the scoped task (when present
-      // in the env's visible tasks).
+      // Keep a task the selected environment still offers, else take its first attemptable one. A
+      // scope or request just applied prefers its own task. Explicit, to avoid an $effect write-loop.
       const resolvedEnvironment =
         listingEnvironments.find((environment) => environment?.id === selectedId) ?? null;
       selectedTaskId = resolveDefaultTaskSelection(
         visibleTasksFor(resolvedEnvironment),
         scopeDecision.taskPreferenceId
       );
+      if (startingTaskId && String(selectedTaskId) === String(startingTaskId)) {
+        revealed = { environmentId: selectedId, taskId: selectedTaskId };
+        // Spent once drawn, so a list mounted later does not turn back to it.
+        void tick().then(() => (revealed = null));
+      }
       // Resolve the event selection the same way (preserve a still-present pick,
       // else default to the first event) so the Events tab inspector is seeded.
       selectedEventId = resolveDefaultEventSelection(
@@ -284,15 +280,12 @@
     load();
   });
 
-  // Re-apply the interactable env+task scope when the window is re-opened against a
-  // different gathering-task interactable (the host pushes new scoped ids via
-  // updateProps). A quiet re-load re-runs the scope auto-selection in `load()`
-  // without flashing the spinner. Tracks only the scope key so a manual navigation
-  // within the same session does not re-trigger it.
+  // A new interactable scope or starting task pushed onto the open window re-runs the
+  // selection through a quiet load; a manual pick changes neither, so it never re-triggers.
   $effect(() => {
     const scopeKey =
       scopedEnvironmentId && scopedTaskId ? `${scopedEnvironmentId}|${scopedTaskId}` : null;
-    if (scopeKey && scopeKey !== appliedScopeKey) {
+    if ((scopeKey && scopeKey !== appliedScopeKey) || pendingStartingTaskId()) {
       load(true);
     }
   });
@@ -412,7 +405,7 @@
   <div class="gathering-view-container">
     <div class="gathering-view-grid" data-gathering-state="populated">
       <div class="gathering-view-column gathering-view-column-left">
-        <GatheringEnvironmentList {environments} {selectedId} {onSelect} {services} />
+        <GatheringEnvironmentList {environments} {selectedId} {onSelect} {services} {revealed} />
       </div>
       <section class="gathering-view-column gathering-view-column-center" data-gathering-detail>
         <GatheringDetail
@@ -422,6 +415,7 @@
           {busy}
           {selectedTaskId}
           {onSelectTask}
+          {revealed}
           {activeTab}
           {onTabChange}
           {selectedEventId}

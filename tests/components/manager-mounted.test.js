@@ -6,6 +6,7 @@ import { registerChecksCases } from './manager-checks-mounted.js';
 import { registerComponentsCases } from './manager-components-mounted.js';
 import { registerCraftingSettingsCases } from './manager-crafting-settings-mounted.js';
 import { registerDowntimeCases } from './manager-downtime-mounted.js';
+import { registerDowntimeTrailCases } from './manager-downtime-trail-mounted.js';
 import { registerEnvironmentsCases } from './manager-environments-mounted.js';
 import { registerEssencesCases } from './manager-essences-mounted.js';
 import { registerGatheringCases } from './manager-gathering-mounted.js';
@@ -32,6 +33,7 @@ describe('CraftingSystemManager mounted behavior', () => {
   registerEnvironmentsCases();
   registerGatheringCases();
   registerDowntimeCases();
+  registerDowntimeTrailCases();
   registerWorldScopeCases();
   registerChecksCases();
   registerTagsCases();

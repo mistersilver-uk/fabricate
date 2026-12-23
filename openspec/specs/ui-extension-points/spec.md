@@ -46,7 +46,7 @@ Every header action carries `fabricate-button is-size-38`.
 - **A companion drives Core's own route chrome at runtime, so a drill-down does not render its identity inside the panel.**
 Re-registering per drill-down would flash Core's preview and remount the companion, so the seam restates chrome on the live mount instead, and a companion that opens an editor does not render a back/delete/save header of its own inside the panel — a visible departure from every other Manager screen — and Core's header is what changes.
 - **`setRouteChrome(chrome)` restates the live mount's chrome and never remounts it.**
-`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork and `status` or `statuses` for state indicators, so a companion learns one chrome vocabulary rather than two.
+`chrome` accepts every field a tab may register — `title`, `subtitle`, `breadcrumb`, `actionsLabel`, `actions` — plus `icon` or `image` for header artwork, `status` or `statuses` for state indicators and `breadcrumbs` for a trail, so a companion learns one chrome vocabulary rather than two.
 Every field is optional.
 - **A chrome update REPLACES, never merges.**
 Each call states the whole runtime chrome, a field is unset by omitting it, and the whole runtime layer is unset with `null` or `{}`, which mean the same thing.
@@ -56,6 +56,15 @@ Core resolves each field through the live mount's runtime chrome, then the activ
 A trail is a PATH, so a drill-down belongs BELOW the tab it was reached through rather than in place of it: resolving this field runtime-first left a GM inside a companion's detail reading `World > Downtime > <detail>`, with the tab absent from its own trail and nothing between the route and the leaf.
 The runtime crumb SHALL be suppressed when it equals the tab crumb, so a screen that restates its registered chrome draws one crumb rather than the same word twice.
 Every other field shadows as stated above, and `title` and `subtitle` deliberately so — a detail screen owns what the header calls it.
+- **`breadcrumbs` states the whole trail below the Downtime crumb, in place of the tab crumb and its leaf**, because a drill-down reached through other screens has a path the tab crumb cannot name.
+It is runtime-only, an array of one to five crumbs `{ label, onSelect? }`, copied and frozen, and Core SHALL draw each through the Manager's own breadcrumb as every other crumb is drawn: one with `onSelect` as a control, one without as text.
+The last crumb names the screen on show and SHALL refuse an `onSelect`.
+`breadcrumb` and `breadcrumbs` are exclusive, and an update declaring both SHALL be refused, as `icon` and `image` are.
+Core SHALL run a crumb's `onSelect` only after the live mount's `onBeforeNavigate` guard allows reason `'crumb'`, only while that mount is live and the crumb is in its chrome, and contained when it throws.
+A `navigateToTab` the action makes before it returns is part of the same press and SHALL NOT ask the guard again, and every other navigation the action causes SHALL ask it as usual.
+A press made while the guard is still answering an earlier press SHALL join that press, so one action runs once, and the crumb SHALL still be in the live chrome when the answer arrives.
+When the press removes the focused crumb and leaves focus on the document body, Core SHALL move focus to the Downtime panel, and SHALL leave it where the companion put it otherwise.
+A squeezed trail SHALL shorten its long crumbs before its short ones, and a trail that fits SHALL draw every crumb at its own width.
 - **The tab crumb SHALL return the GM to that tab's own root**, through the same re-activation the rail offers for a click on the sub-item of the tab already on screen, and for the same reason: Core neither knows the level nor could restore it, because the drill-down is inside the companion's own target.
 Core SHALL render that crumb as inert rather than as a control that does nothing when the live mount registered no re-activation handler, or when there is no runtime crumb beneath it — in the second case the tab crumb names the screen the GM is already on.
 An **empty** `actions` array is a statement that this screen has no actions and does not fall back.
@@ -79,12 +88,12 @@ Core has nothing to navigate to and cannot act on it — the drill-down lives in
 It is distinguishable from a first mount because it is a different callback and no mount occurs, which is what lets a companion pop one level rather than re-initialise.
 Core's behaviour is unchanged when no handler is registered, a throwing handler is contained, and the click is deliberately not routed through the unsaved-draft route-exit confirmation, because no route is being exited and any prompt about the companion's own unsaved work belongs inside its handler.
 - **A mounted companion may refuse the navigations that would end its mount, through `onBeforeNavigate(handler)`.**
-Core consults the live mount's registered handler before moving to another of that provider's tabs, before leaving the Downtime route, and before closing the Manager window, and proceeds only when the handler does not refuse.
+Core consults the live mount's registered handler before moving to another of that provider's tabs, before leaving the Downtime route, before closing the Manager window, and before running one of the mount's own `breadcrumbs`, and proceeds only when the handler does not refuse.
 The handler may be synchronous or asynchronous, and Core awaits a returned promise, because the answer is expected to come from a dialog.
 Only an explicit `false`, or a promise resolving to `false`, vetoes: any other return, including none at all, allows, so a handler written to OBSERVE a navigation cannot trap the GM by omitting a return.
 `onBeforeNavigate` returns an idempotent unsubscribe, Core drops the handler when the mount ends, and a call from a context whose mount has ended registers nothing — the same lifecycle `onRouteReselect` already has.
 - **Core tells the guard why, and nothing else.**
-The handler receives a frozen event whose `reason` is `'tab'`, `'route'`, or `'close'`.
+The handler receives a frozen event whose `reason` is `'tab'`, `'route'`, `'close'`, or `'crumb'`.
 The destination is deliberately withheld: Core normalizes a route after the guard has answered, so a companion deciding from a destination would be deciding from a value Core may still change, and its own tab id is already on the context it closed over.
 `reason` is the one thing it cannot derive, and the distinction is real — a draft kept for the session survives a tab or route change and does not survive the window closing.
 - **The companion is asked before Core's own route-exit and window-close guards.**
@@ -274,6 +283,7 @@ Core renders a provider's `label` verbatim and localizes only its own tab labels
 **`icon` is a full Font Awesome class list**, rendered verbatim, and Core prefixes the family only for its own tabs.
 - **Core reads only the documented tab fields.**
 Any other field on a provider tab is ignored, so a field Core does not validate can never reach the rendered rail.
+- A companion opens Crafting on a recipe or Gathering on a task with `show('crafting', { recipeId })` or `show('gathering', { taskId })`, under `ui-crafting-app/spec.md` §Opening On A Starting Selection.
 - A player provider **adds** tabs and never replaces Core content.
 It carries no route chrome and no header actions, because the player window has no route header, breadcrumb trail or header-action group.
 - A conflicting provider on the same surface, an unsupported version, an empty or duplicated tab set, a malformed tab, an id outside the permitted shape, or an asynchronous mount fails with a deterministic error.
