@@ -2415,7 +2415,7 @@ The published components, in publication order:
 | `FillBar` | 1 | `any` | `value`, `tone`, `color`, `shares`, `origin`, `neutralBand`, `density` | yes |
 | `Meter` | 1 | `any` | `value`, `max`, `segments`, `valueText`, `label` (required) | yes |
 | `BandedBar` | 1 | `any` | `rows` (required), `direction`, `density` | yes |
-| `StatBox` | 1 | `any` | `value` (required), `label` (required), `icon`, `tone`, `layout`, `note`, `children` (slot) | yes |
+| `StatBox` | 1 | `any` | `value` (required), `label` (required), `icon`, `tone`, `layout`, `frame`, `note`, `children` (slot) | yes |
 | `InfoStrip` | 1 | `any` | `label` (required), `facts` (required), `badge` | yes |
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
@@ -2667,9 +2667,11 @@ In a histogram the bars are hidden from assistive technology and each row is rea
 `info` and `success` ink the figure alone, in `--fab-info-text` and `--fab-success-text`, which clear the 4.5:1 small-text floor on the box's own `--fab-bg-1` fill in every palette.
 `layout` is `default` or `start`, a string, and defaults to `default`: `default` draws the centred serif figure over its label, and `start` draws the label over a start-aligned monospace figure.
 Any other value draws `default`.
+`frame` is `box` or `none`, a string, and defaults to `box`: `none` draws the figure over its label with no border, ground, corner or padding, for a card that already frames it, and it keeps the layout, every tone's ink and the note, and the `danger` tone inks without its box.
+Any other value draws `box`.
 `note` is optional text, final display text, drawn after the figure and label in either layout, wrapping at the box's width and never clipped; an empty `note` draws nothing.
 In the `danger` tone the note takes the danger ink and the label the secondary ink, because the muted ink falls under 4.5:1 on the danger fill over `--fab-bg-2` in four palettes; ink small text of your own on a danger fill `--fab-text-secondary` for the same reason.
-A Fabricate that predates `layout` or `note` refuses it with `"<key>" is not a data attribute`, and `describe('StatBox').props` shows whether the running one publishes it; adding either is additive, and the entry stays at `version` 1.
+A Fabricate that predates `layout`, `frame` or `note` refuses it with `"<key>" is not a data attribute`, and `describe('StatBox').props` shows whether the running one publishes it; adding either is additive, and the entry stays at `version` 1.
 The `tone` `success` is additive at `version` 1: a Fabricate that predates it draws the figure in the `default` ink, and refuses nothing.
 The glyph is hidden from assistive technology and the tone is colour alone, so `label` must say what the figure is and what a `danger`, `info` or `success` tone means.
 A screen reader reads the box's text in the order it is drawn and adds no name of its own: the figure then the label at `default`, the label then the figure at `start`, and the note last in both.

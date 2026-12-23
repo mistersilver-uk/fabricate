@@ -1256,6 +1256,7 @@ A kicker with no hint stays a bare `Kicker`.
 
 `StatBox` MUST take a `layout` that is `'default'` or `'start'`, defaulting to `'default'`, the centred serif figure over its label that every in-app caller draws.
 `'start'` draws the label first and the figure beneath it, both start-aligned, with the figure in the monospace face at 14px and weight 500, the heaviest weight the shipped mono face has; any other value draws `'default'`.
+`StatBox` MUST take an optional `frame` that is `'box'` or `'none'`, defaulting to `'box'`: `'none'` MUST draw the figure over its label with no border, ground, corner or padding, for a card that already frames it, MUST keep the layout, every tone's ink and the note, and MUST draw the `danger` tone's ink without its edge or fill; any other value draws `'box'`.
 `StatBox` MUST take an optional `note`, text, drawn after the figure and label in either layout at 10px, wrapping at the box's width and never clipped, in `--fab-text-muted`, or `--fab-danger-text` in the `danger` tone; an empty `note` draws nothing.
 In the `danger` tone the label MUST ink `--fab-text-secondary` in place of the `Kicker`'s muted ink, which falls under 4.5:1 on the danger fill over `--fab-bg-2`.
 The DOM order MUST be the visual order: figure then label at `'default'`, label then figure at `'start'`, and the note last in both.

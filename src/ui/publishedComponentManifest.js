@@ -117,6 +117,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       icon: Object.freeze({ kind: 'data' }),
       tone: Object.freeze({ kind: 'data' }),
       layout: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),

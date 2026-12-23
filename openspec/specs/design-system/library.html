@@ -4560,6 +4560,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Any other value draws <code>default</code>.
             The DOM order is the visual order in both, so a screen reader reads the figure then the label at <code>default</code> and the label then the figure at <code>start</code>, with no role or name added.
             No in-app caller passes it.</li>
+          <li><b>frame</b> <code>box</code> | <code>none</code> &mdash; <code>none</code> draws the figure over its label with no border, ground, corner or padding, for a card that already frames it, keeping the layout, every ink and the note; the <code>danger</code> tone inks without its box.
+            Any other value draws <code>box</code>.
+            No in-app caller passes it.</li>
           <li><b>note</b> an optional line after the figure and label, 10px in <code>--fab-text-muted</code> and <code>--fab-danger-text</code> in the <code>danger</code> tone, whose fill leaves the muted ink under 4.5:1 on <code>--fab-bg-2</code>.
             It continues the reading and never repeats the label.
             No in-app caller passes it.</li>
