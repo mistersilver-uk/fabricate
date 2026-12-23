@@ -276,7 +276,8 @@ Runtime listing projects UI-safe active/history rows for the selected actor, inc
 
 Canonical mapping: `GatheringRunManager`.
 Persisted at `Actor.flags.fabricate.gatheringRuns`.
-Projected by `GatheringEngine.listForActor()` as `activeRuns` and recent `history`
+Projected by `GatheringEngine.listForActor()` as `activeRuns` and recent `history`.
+The start snapshot a stored run resolves against is taken and read by `src/systems/gatheringRunSnapshot.js`.
 
 Spec reference: openspec/specs/overview/spec.md, openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 

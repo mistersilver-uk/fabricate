@@ -651,7 +651,8 @@ test('matured legacy: the rich snapshot reaches the payload but never the termin
 });
 
 // Wrong refactor this fails: resolving the outcome before validating the task, which would roll a
-// misconfigured task's check on the way to clearing the run it is about to discard.
+// misconfigured task's check on the way to clearing the run it is about to discard. A run reads
+// the live check only when its snapshot predates the check, so the cell strips it first.
 test('matured legacy: a task misconfigured at maturity clears before the outcome is resolved', async () => {
   const fixture = modeFixture('routed', { timeRequirement: { minutes: 1 } });
   let outcomeCalls = 0;
@@ -659,7 +660,14 @@ test('matured legacy: a task misconfigured at maturity clears before the outcome
     ...fixture,
     worldTime: START_WORLD_TIME,
     matureWorldTime: MATURE_WORLD_TIME,
-    beforeMature: ({ engine }) => {
+    beforeMature: async ({ engine, actor, runManager }) => {
+      const container = structuredClone(actor.getFlag('fabricate', 'gatheringRuns'));
+      const [waiting] = runManager.getActiveRuns(actor);
+      const stored = container.active[waiting.id];
+      assert.ok('check' in stored.economyEvidence.runtimeSnapshot, 'positive control: a check');
+      stored.economyEvidence.runtimeSnapshot.check = null;
+      await actor.setFlag('fabricate', 'gatheringRuns', container);
+      runManager.invalidateCache(actor);
       const resolveOutcome = engine._resolveTaskOutcome.bind(engine);
       engine._resolveTaskOutcome = async (...args) => {
         outcomeCalls += 1;

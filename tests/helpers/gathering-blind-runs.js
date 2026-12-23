@@ -108,6 +108,8 @@ function blindEnvironment(id) {
  * Defaults to permissive; pass the production predicate to exercise it.
  * @param {Function|null} [options.getSelectableActors] The engine's selectable-actor getter.
  * Defaults to the fixture actor unconditionally.
+ * @param {object} [options.systemOverrides] Fields merged onto the fixture system, which a test may
+ * edit through the returned `systems` after a start.
  * @param {Function|null} [options.getRunViewer] How a matured run's viewer is resolved from the
  * run's own `userId`. Production injects `getGatheringRunViewer`; absent, the engine's fallback
  * hard-codes `isGM: false` and cannot see a mis-stamped owner.
@@ -125,6 +127,7 @@ export function makeBlindWorld({
   isActorSelectable = null,
   getSelectableActors = null,
   getRunViewer = null,
+  systemOverrides = {},
 } = {}) {
   const clock = { worldTime: 1000 };
   const environments = environmentIds.map((id) => blindEnvironment(id));
@@ -194,21 +197,23 @@ export function makeBlindWorld({
     nowWorldTime: () => clock.worldTime,
   });
 
+  const systems = [
+    {
+      id: BLIND_SYSTEM_ID,
+      name: 'Blind System',
+      enabled: true,
+      features: { gathering: true },
+      components: [{ id: 'comp-ore', difficulty: 1 }],
+      tools: [],
+      ...systemOverrides,
+    },
+  ];
   const created = [];
   const engine = new GatheringEngine({
     environmentStore,
     runManager,
     richState,
-    getSystems: () => [
-      {
-        id: BLIND_SYSTEM_ID,
-        name: 'Blind System',
-        enabled: true,
-        features: { gathering: true },
-        components: [{ id: 'comp-ore', difficulty: 1 }],
-        tools: [],
-      },
-    ],
+    getSystems: () => systems,
     getSelectableActors: getSelectableActors ?? (() => [actor]),
     isActorSelectable: isActorSelectable ?? (() => true),
     getRunViewer,
@@ -233,6 +238,7 @@ export function makeBlindWorld({
     runManager,
     richState,
     blindStore,
+    systems,
     environmentStore,
     environments,
     settings,
