@@ -91,6 +91,43 @@ export const CASES = Object.freeze([
     ],
   }),
   browserCase({
+    id: 'interactables-browser-kind-section',
+    label: "Interactable browser — a test companion's kind section, grouped",
+    reaches: 'beyond',
+    smokeLabels: [],
+    // Registers the lab's test kind, which no companion does until the seam is published.
+    query: { interactableKinds: 'populated' },
+    steps: [],
+    expectSelector:
+      '.fabricate-interactable-browser [data-interactable-browser-kind="fabricate:lab-posts"] ' +
+      '[data-interactable-browser-kind-group="People"] [data-interactable-browser-entry="ferryman"]',
+    expectNoHorizontalOverflow: ['.fabricate-interactable-browser'],
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/InteractableKindSections\.svelte$/,
+      /^src\/ui\/svelte\/apps\/InteractableBrowserRoot\.svelte$/,
+      /^src\/ui\/InteractableBrowserApp\.svelte\.js$/,
+      /^src\/canvas\/interactableExtensions\.js$/,
+    ],
+  }),
+  browserCase({
+    id: 'interactables-browser-kind-empty',
+    label: "Interactable browser — a test companion's kind with nothing to place",
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { interactableKinds: 'empty' },
+    steps: [],
+    expectSelector:
+      '[data-interactable-browser-kind="fabricate:lab-posts"] ' +
+      '.manager-empty.is-note[data-interactable-browser-empty="no-kind-entries"]',
+    expectNoHorizontalOverflow: ['.fabricate-interactable-browser'],
+    kinds: ['canvas', 'interactables'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/interactables\/InteractableKindSections\.svelte$/,
+      /^src\/canvas\/interactableExtensions\.js$/,
+    ],
+  }),
+  browserCase({
     id: 'interactables-browser-no-matches',
     label: 'Interactable browser — search matches no Tool',
     reaches: 'beyond',
