@@ -688,12 +688,12 @@ export const CASES = Object.freeze([
     expectView: 'world-downtime',
     expectSelector: '[data-downtime-extension-panel="ledger"]',
     expectNoHorizontalOverflow: ['[data-world-downtime-host]', '.manager-main', '.manager-body'],
-    position: { width: 600, height: 900 },
+    position: { width: 480, height: 640 },
     kinds: ['manager', 'world', 'downtime', 'responsive'],
+    // The stacking rule is a module-sheet partial, which routes here through the sheet's override.
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/downtime\//,
-      /^styles\/fabricate\.css$/,
     ],
   }),
 ]);

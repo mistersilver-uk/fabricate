@@ -1292,6 +1292,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-narrow',
     'manager-knowledge-narrow',
     'manager-tool-parity-06-breakage-900x700',
+    // The world downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
   ]),
 });
 

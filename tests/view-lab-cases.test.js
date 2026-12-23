@@ -4849,6 +4849,8 @@ test('changed files map to the windows they affect', () => {
     'manager-recipe-edit-results-routed-shared',
     'manager-tool-parity-06-breakage-900x700',
     'manager-world-downtime-boards',
+    // The downtime board under its stacked rail, in a short narrow Manager.
+    'manager-world-downtime-test-companion-stacked',
     'manager-world-downtime-tracking',
   ]);
 

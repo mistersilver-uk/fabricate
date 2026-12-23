@@ -56,12 +56,12 @@ async function readRail(managerWidth, managerHeight = 760) {
 }
 
 test('the Downtime rail stacks above the workspace at 680px and below, and stays beside it above', async () => {
-  for (const width of [900, 700]) {
+  for (const width of [900, 700, 681]) {
     const read = await readRail(width);
     assert.ok(read.beside && !read.stacked, `the rail sits beside the workspace at ${width}px`);
     assert.equal(read.rule, '1px 0px', `ruled off at its side at ${width}px`);
   }
-  for (const width of [680, 600, 480]) {
+  for (const width of [680, 679, 600, 480]) {
     const read = await readRail(width);
     assert.ok(read.stacked, `the rail stacks above the workspace at ${width}px`);
     assert.equal(read.mainWidth, read.bodyWidth, `the board takes the whole width at ${width}px`);
