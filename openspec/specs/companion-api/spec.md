@@ -772,22 +772,33 @@ It names the slot the system's resolution mode rolls, with no recipe, component 
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, target, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
-`target` is the slot's own target, `{ source, value, compare, adjustmentKind, actorValue }`, resolved by the rule `rollSystemCheck` uses.
+`target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
 `source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
+`direction` is `'over'` or `'under'` under a sum and `null` under a count.
 `compare` is `'meet'` or `'exceed'` under a sum and `null` under a count, and `adjustmentKind` is `'add'` or `'multiply'` under a character value and `null` under any other source.
+Over the target, `'meet'` passes at or over it and `'exceed'` only over it, and under the target, `'meet'` passes at or under it and `'exceed'` only under it.
+`expression` is a character value's expression as stored, and `null` under any other source.
+A non-GM answer carries `expression` only under a roll-under check, whose roll prompt already names it to the roller, and answers `null` elsewhere, as a modifier's `expression` is withheld.
 `actorValue` is a character value's target for the actor `actorId` names, by the rule that ranks `defaultModifierIds`, and `null` without such an actor, when the value does not resolve, or under any other source.
 `target` is `null` where the slot has no single target: a fixed routed slot graded by its value ranges, a progressive slot, and a mode that rolls none.
 A slot whose DC a macro sets answers its stored DC, because that is what `rollSystemCheck` grades against.
-A non-GM answer carries the same `target`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
+A non-GM answer carries the same `target` apart from `expression`, because a check's target is not kept from players: the roll prompt and the chat card show it to the roller, and the crafting system reaches every client.
+`pool` is a count slot's dice pool, `{ die, base, threshold, required, direction, compare, modifierDestination, zeroPoolFails, explode, cancel, additionalDice }`, read from the evaluation the roll reads, and `null` for a summed slot or a slot that rolls none.
+`base` and `threshold` are as stored, a number or a roll-data expression, and `required` is the successes the roll needs, as `target.value` answers it.
+`direction` and `compare` grade each die against `threshold` by the same rule as a summed target grades a total.
+`explode` is `{ kind, value, once }` and `cancel` is `{ kind, value }`, where `kind` is `'best'`, `'worst'` or `'from'` and `value` is the face a `'from'` rule acts from, and each is `null` when it is off.
+`additionalDice` is `{ source, path, max, label }` when the check offers extra dice, and `null` otherwise, and it leaves out the macros that read and spend them.
 `modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
 A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
+`withheldModifierIds` lists, for a GM, the ids in the world's modifier library this slot does not offer now, in library order, so a companion can tell an entry that is no longer offered from one that was deleted.
+A non-GM answer carries `null`, never an empty list, because a player is not shown the entries a check leaves out.
 `defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
-An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target` included, `null` and both lists empty.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.

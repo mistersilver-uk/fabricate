@@ -10,6 +10,7 @@ import { isPlainObject } from '../utils/scalars.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
 import {
   buildCheckModifierContext,
+  knownModifierIds,
   makeRollDataExpressionResolver,
   resolveActiveCraftingCheckFormula,
   resolveActiveGatheringCheckFormula,
@@ -121,7 +122,7 @@ function resolveSlotTarget(config, actor, active = {}) {
  * no single one: a progressive slot, or a fixed routed slot graded by its ranges. A
  * character value answers its default adjustment, and `actorValue` only for a readable actor.
  */
-function slotTarget(slot, actor) {
+function slotTarget(slot, actor, isGm) {
   const { config } = slot;
   if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
   if (slot.slot === 'routed' && config.type === 'fixed') return null;
@@ -137,10 +138,64 @@ function slotTarget(slot, actor) {
   return {
     source,
     value: values[source](),
+    direction: evaluation.product === 'count' ? null : evaluation.direction,
     compare: evaluation.product === 'count' ? null : compare,
     adjustmentKind: source === 'adjustment' ? evaluation.target.adjustmentKind : null,
+    expression: source === 'adjustment' ? shownTargetExpression(evaluation, isGm) : null,
     actorValue: resolved?.ok ? resolved.target : null,
   };
+}
+
+/**
+ * A character value's expression where Fabricate already shows it: to a GM, and to a player only
+ * under a roll-under check, whose roll prompt names it beside the target.
+ */
+function shownTargetExpression(evaluation, isGm) {
+  return isGm === true || evaluation.direction === 'under' ? evaluation.target.expression : null;
+}
+
+/** A face rule as stored, or `null` when it is off. */
+const faceRule = (rule, extra = {}) =>
+  rule.enabled ? { kind: rule.faces.kind, value: rule.faces.value, ...extra } : null;
+
+/**
+ * A count slot's dice pool as the roll reads it, `base` and `threshold` as stored, or `null` for a
+ * summed slot and one that rolls none.
+ */
+function slotPool(slot) {
+  const { config } = slot;
+  if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
+  const evaluation = activeCheckEvaluation(config);
+  if (evaluation.product !== 'count') return null;
+  const { pool } = evaluation;
+  const { additionalDice } = pool;
+  return {
+    die: pool.die,
+    base: pool.base,
+    threshold: pool.threshold,
+    required: countRequired(evaluation, null),
+    direction: evaluation.direction,
+    compare: config.thresholdMode === 'exceed' ? 'exceed' : 'meet',
+    modifierDestination: pool.modifierDestination,
+    zeroPoolFails: pool.zeroPoolFails,
+    explode: faceRule(pool.explode, { once: pool.explode.once }),
+    cancel: faceRule(pool.cancel),
+    additionalDice: additionalDice.enabled
+      ? {
+          source: additionalDice.source,
+          path: additionalDice.path,
+          max: additionalDice.max,
+          label: additionalDice.label,
+        }
+      : null,
+  };
+}
+
+/** The library ids this slot does not offer now, for a GM; a player answer is `null`. */
+function withheldModifierIds(context, isGm) {
+  if (isGm !== true) return null;
+  const offered = new Set(resolveEligibleModifierIds(context));
+  return [...knownModifierIds(context.catalogue)].filter((id) => !offered.has(id));
 }
 
 /** Describe the referenced slot; ungated, it writes nothing, and `seams.actor` only ranks. */
@@ -157,13 +212,15 @@ export function describeSystemCheck(request, seams) {
       product: slot.config ? activeCheckEvaluation(slot.config).product : null,
       resolutionMode: slot.slot,
       formula: slot.rollFormula || null,
-      target: slotTarget(slot, seams.actor ?? null),
+      target: slotTarget(slot, seams.actor ?? null, seams.isGm),
+      pool: slotPool(slot),
       modifierPolicy: resolveModifierPolicy(context),
       maxModifierPicks: Number.isFinite(maxPicks) ? maxPicks : null,
       defaultModifierIds: selectedModifierIds(context, seams.actor ?? null),
       modifiers: resolveEligibleModifierIds(context).map((id) =>
         modifierRow(id, byId.get(id), seams.isGm)
       ),
+      withheldModifierIds: withheldModifierIds(context, seams.isGm),
     });
   } catch (error) {
     console.error('Fabricate | Could not describe the system check', error);
