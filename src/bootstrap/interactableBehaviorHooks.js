@@ -1,9 +1,11 @@
 /**
  * The `fabricate.interactable` behaviour's no-throw document hooks: creation is always allowed and
  * born inert when unconfigured, and an update never turns a row into, or out of, an Extension
- * Interactable. The decisions are the pure guards in `interactableCreationGuard.js`.
+ * Interactable. The decisions are the pure guards in `interactableCreationGuard.js`. A copied
+ * scene or region is repaired by `interactableCopyRepair.js`, on the active GM.
  */
 
+import { registerCopyRepairHooks } from '../canvas/regions/interactableCopyRepair.js';
 import {
   buildUnconfiguredSentinelPatch,
   evaluateInteractableCreate,
@@ -47,7 +49,13 @@ function neutralizeInheritedInteractableLink(document) {
   }
 }
 
-/** Register the create and update guards, in that order. */
+/** The active GM, when one is connected; no other client writes a repair. */
+function isActiveGM() {
+  const active = globalThis.game?.users?.activeGM;
+  return Boolean(active) && globalThis.game?.user?.id === active.id;
+}
+
+/** Register the create and update guards, in that order, then the copy repair. */
 export function registerInteractableBehaviorHooks() {
   // An empty `system` is valid but unconfigured, so the behaviour is born inert.
   // An inherited marker link is neutralised, since region duplication clones `linkedVisual`.
@@ -78,4 +86,6 @@ export function registerInteractableBehaviorHooks() {
       // A guard error must never block an unrelated behaviour update.
     }
   });
+
+  registerCopyRepairHooks({ hooks: Hooks, isActiveGM });
 }
