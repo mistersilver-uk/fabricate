@@ -14,7 +14,6 @@
   | `noneSelected` | boolean or `null` | `null` | Whether the strip's No-colour cell is marked. `null` derives it from `unset`; a bulk-edit stage passes `false` for "leave unchanged", which marks nothing at all. |
   | `onClear` | function or `null` | `null` | The No-colour handler, separate from `onChange` because the two are different instructions; a caller that does not pass it cannot offer No colour. |
   | `presetGridLabel` / `customHexLabel` / `noneLabel` | pre-localized strings | their English, localized through the `APP_LOCALIZER` context | The palette's name (the strip's `radiogroup`, the panel and its `listbox`), the hex field's caption and No colour's name. |
-  | `noMatchesHint` | pre-localized string | `''` | The panel's text for a search that matches no colour, forwarded to `SearchablePopover`; blank draws its own localized "no matches" line. The inline strip has no search and ignores it. |
 
   Invariants:
   - No colour is offered only when `allowNone` is true and `onClear` is a function.
@@ -49,7 +48,6 @@
     presetGridLabel = copy('FABRICATE.Common.TintPicker.Presets', 'Colour presets'),
     customHexLabel = copy('FABRICATE.Common.TintPicker.CustomHex', 'Custom hex'),
     noneLabel = copy('FABRICATE.Common.TintPicker.None', 'No colour'),
-    noMatchesHint = '',
     allowCustom = false,
     unset = false,
     layout = 'popover',
@@ -146,7 +144,7 @@
     panelLabel={presetGridLabel}
     searchLabel={searchText}
     searchPlaceholder={searchText}
-    {noMatchesHint}
+    noMatchesHint={copy('FABRICATE.Common.TintPicker.NoMatches', 'No colours match.')}
     popoverClass="fabricate-color-picker-popover manager-color-picker-popover"
     footer={allowCustom ? hexField : undefined}
     footerAction={showNoColour ? { label: noneLabel, onActivate: clearAndClose } : null}

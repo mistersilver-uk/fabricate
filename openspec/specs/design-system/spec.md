@@ -992,7 +992,7 @@ And `--fab-surface-raised` and `--fab-overlay-light-06` differ in five of the se
 
 Entity tint is a token NAME and never a hex, so a theme swap re-tints every entity that carries one; the one exception is the gathering biome, whose stored option carries a `customColor` sibling (see `gathering-and-harvesting`, the biome vocabulary), and no other model accepts a free hex.
 `TintPicker` offers free-hex entry only to a caller that passes `allowCustom`, which defaults to `false`, and a caller passes it only when its stored model carries a `customColor` sibling.
-`TintPicker` takes `noMatchesHint`, the text its popover draws for a search that matches no colour, and a blank one draws the search popover's own line.
+`TintPicker` draws its own localized "No colours match." in its popover for a search that matches no colour, and takes no prop to change it.
 `TintPickerButton`, the swatch that opens `TintPicker` as its popover through its `trigger` snippet, is a member of the `<TintPicker>` entry, its popover-trigger unit, since its second caller arrived: the New-biome swatch and each circumstance's colour on the Sessions screen draw it, and a caller whose model holds no authored tint passes `unset`, which paints a neutral swatch and marks no preset.
 A read-only state that IS an authored colour rides `Chip`'s `tint` rather than a tone, so its label is drawn as authored: `InfoStrip`'s `badge` MAY carry `tint`, a bare `--fab-tag-*` key forwarded to its chip, and its `note` draws one muted prose line between the head and the facts that never joins the strip's name.
 A fact's optional `detail` draws one muted prose line under its value, and it is read with the fact's value.

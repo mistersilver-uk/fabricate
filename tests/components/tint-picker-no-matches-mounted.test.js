@@ -58,18 +58,16 @@ async function searchForNothing(props = {}, context = undefined) {
 }
 
 describe('TintPicker no-match text', () => {
-  it('draws the caller’s text when a search matches no colour', async () => {
-    const text = 'No such tint in this palette';
-    const panel = await searchForNothing({ noMatchesHint: text });
-    assert.ok(panel.textContent.includes(text), 'the panel says what the caller passed');
-  });
-
-  it('draws the picker’s own localized line when none is passed', async () => {
+  it('draws its own localized line when a search matches no colour', async () => {
     const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
     const panel = await searchForNothing(
       {},
       new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]])
     );
-    assert.ok(panel.textContent.includes(localized('FABRICATE.Common.Picker.NoMatches')));
+    assert.ok(panel.textContent.includes(localized('FABRICATE.Common.TintPicker.NoMatches')));
+    assert.ok(
+      !panel.textContent.includes(localized('FABRICATE.Common.Picker.NoMatches')),
+      'not the generic picker line'
+    );
   });
 });

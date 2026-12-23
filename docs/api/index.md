@@ -6160,7 +6160,8 @@ A drop `onDrop` receives stops at the field, so a drop handler of your host's, s
 `id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
 An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
 An entry without an `icon` is a text button showing `label`.
-The actions draw in the order given, in the card's own tab order, and wrap onto further rows in a narrow field.
+The actions draw in the order given, in the card's own tab order, stacked in one column beside the identity.
+In a field 234px wide or narrower they take their own row below the copy, and wrap onto further rows if they do not fit it.
 They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
 `onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
 Fabricate's own words for the copy, unlink and Relink actions are:
