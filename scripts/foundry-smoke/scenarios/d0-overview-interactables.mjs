@@ -400,7 +400,7 @@ export default {
               },
             ]);
 
-            await scene.createEmbeddedDocuments('Region', [
+            const [anvil, lost] = await scene.createEmbeddedDocuments('Region', [
               {
                 name: 'Smithing Anvil (Tool)',
                 shapes: [{ type: 'rectangle', x: 1600, y: 1000, width: 200, height: 200 }],
@@ -413,12 +413,6 @@ export default {
                       systemId,
                       toolId,
                       name: 'Smithing Anvil',
-                      linkedVisual: {
-                        mode: 'marker',
-                        uuid: tile.uuid,
-                        documentName: 'Tile',
-                        missingPolicy: 'warn',
-                      },
                     },
                   },
                 ],
@@ -435,18 +429,28 @@ export default {
                       systemId,
                       taskId,
                       name: 'Lost Forage',
-                      // A configured marker whose Tile no longer exists ⇒ "missing" badge.
-                      linkedVisual: {
-                        mode: 'marker',
-                        uuid: `Scene.${sceneId}.Tile.fabricateMissingTile`,
-                        documentName: 'Tile',
-                        missingPolicy: 'warn',
-                      },
                     },
                   },
                 ],
               },
             ]);
+
+            // Linked after creation: a region created with a link it does not own is a copy, and
+            // the active GM clears that link.
+            const link = (region, uuid) =>
+              region.behaviors.contents[0].update({
+                system: {
+                  linkedVisual: {
+                    mode: 'marker',
+                    uuid,
+                    documentName: 'Tile',
+                    missingPolicy: 'warn',
+                  },
+                },
+              });
+            await link(anvil, tile.uuid);
+            // A configured marker whose Tile no longer exists ⇒ "missing" badge.
+            await link(lost, `Scene.${sceneId}.Tile.fabricateMissingTile`);
           },
           {
             sceneId: interactableRef.sceneId,

@@ -5,7 +5,8 @@
  * client joined as the crafter's owning player sees the fixture's prompt when the GM moves the
  * crafter's token in, and its press reaches the fixture with the player's context. The GM then
  * removes one entry (region and marker gone), deletes the other's region natively (marker kept),
- * and copies a scene and a region, leaving the original's marker as it was. Asserted, not captured.
+ * and copies a scene and a region, leaving the original's marker as it was. Asserted, not captured,
+ * and skipped by the `rc` profile, whose GM has no canvas to place on.
  */
 
 import {
@@ -341,6 +342,10 @@ async function restore(page, walk) {
 
 export async function runExtensionInteractable(ctx) {
   const { page } = ctx;
+  if (ctx.profile.GM_CANVAS_DISABLED) {
+    process.stdout.write('  Skipping the companion kind walk: this profile has no GM canvas.\n');
+    return;
+  }
   process.stdout.write('  Proving a companion kind on the canvas through the fixture kind...\n');
   const walk = { crafterId: ctx.shared.cleanup.crafterId };
   try {

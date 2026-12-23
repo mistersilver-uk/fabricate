@@ -2,7 +2,7 @@
  * The Canvas Interactable Extension smoke's fixture kind and its runner's seed. The fixture is
  * sent to a page as source alone, so it is run here in a bare context holding only `game`, against
  * the real registry: under the providerId `fabricate`, with one hidden and one visible entry. A
- * seed that fails reports its own step and joins no client.
+ * seed that fails reports its own step and joins no client, and a GM with no canvas skips it.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -121,9 +121,25 @@ test('a seed that fails reports its own step, and joins no client', async () => 
     },
     context: () => assert.fail('a failed seed must not join a client'),
   };
-  const ctx = { page, shared: { cleanup: { crafterId: 'crafter' } }, results: { steps: [] } };
+  const ctx = {
+    page,
+    profile: { GM_CANVAS_DISABLED: false },
+    shared: { cleanup: { crafterId: 'crafter' } },
+    results: { steps: [] },
+  };
   await runExtensionInteractable(ctx);
   assert.deepEqual(ctx.results.steps, [
     { step: 'extension-interactable-seed', passed: false, error: 'no browser in the stub' },
   ]);
+});
+
+test('a profile whose GM has no canvas skips the walk, and reports no step', async () => {
+  const ctx = {
+    page: { evaluate: () => assert.fail('a skipped walk must not touch the page') },
+    profile: { GM_CANVAS_DISABLED: true },
+    shared: { cleanup: { crafterId: 'crafter' } },
+    results: { steps: [] },
+  };
+  await runExtensionInteractable(ctx);
+  assert.deepEqual(ctx.results.steps, []);
 });
