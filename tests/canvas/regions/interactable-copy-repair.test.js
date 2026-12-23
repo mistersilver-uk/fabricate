@@ -381,6 +381,23 @@ describe('the hooks', () => {
     assert.equal(writes.length, 3);
   });
 
+  it('leave a created region linked in its own scene to no other row', async () => {
+    const linked = (markers) =>
+      sceneOf('orig', {
+        regions: [
+          {
+            id: 'r9',
+            behaviors: [{ id: 'b9', link: { documentName: 'Tile', uuid: 'Scene.orig.Tile.m1' } }],
+          },
+        ],
+        markers,
+      });
+    for (const markers of [[], [{ documentName: 'Tile', id: 'm1' }]]) {
+      const scene = linked(markers);
+      assert.deepEqual(await repaired(scene, [scene.regions.get('r9')]), []);
+    }
+  });
+
   it('repair only the created region, never the rest of its scene', async () => {
     register(true);
     const scene = sceneOf('s1', {
@@ -406,9 +423,13 @@ describe('the hooks', () => {
     );
   });
 
-  it('leave the link of a region an undo brings back before its marker', async () => {
+  it('leave the link of a region an undo brings back, whatever its marker names', async () => {
     const link = { documentName: 'Tile', uuid: 'Scene.orig.Tile.m1' };
-    const scene = sceneOf('orig', { regions: [{ id: 'r1', behaviors: [{ id: 'b1', link }] }] });
+    const ref = { regionUuid: 'Scene.orig.Region.r2', behaviorId: 'b2' };
+    const scene = sceneOf('orig', {
+      regions: [{ id: 'r1', behaviors: [{ id: 'b1', link }] }],
+      markers: [{ documentName: 'Tile', id: 'm1', ref }],
+    });
     register(true);
     const createRegion = handlers.get('createRegion');
     const region = scene.regions.get('r1');

@@ -33,6 +33,7 @@ function collaborators(overrides = {}) {
     currentUser: () => ({ ...PLAYER }),
     currentUserId: () => 'u-1',
     viewedScene: () => ({ id: 'scene-1' }),
+    viewsScene: (sceneId) => deps.viewedScene()?.id === sceneId,
     getScene: () => null,
     controlledTokens: () => [],
     requestActivation: (behavior, ctx) => calls.requested.push({ behavior, ctx }),

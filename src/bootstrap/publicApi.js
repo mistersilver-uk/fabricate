@@ -3,6 +3,7 @@
  * assignment, idempotent from both `init` and `ready`. Every member here is a consumer contract.
  */
 
+import { interactableExtensions } from '../canvas/interactableExtensions.js';
 import { InteractableManager } from '../canvas/InteractableManager.js';
 import {
   decideWorldInteractableCleanup,
@@ -208,6 +209,7 @@ export function bindFabricateGlobal(fabricate, io) {
   // registered into during its own `init`.
   playerExtensions.bindPublicApi(game.fabricate.api);
   publishedComponentSeam.bindPublicApi(game.fabricate.api);
+  interactableExtensions.bindPublicApi(game.fabricate.api);
 
   game.fabricate.importFromPack = (packData, options) =>
     fabricate.compendiumImporter?.importFromPackData(packData, options);

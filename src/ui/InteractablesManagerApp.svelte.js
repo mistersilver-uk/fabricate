@@ -234,6 +234,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       listTasksForSystem: (systemId) => listTaskSourceOptions(this._sourceDeps(), systemId),
 
       listExtensionKinds: () => interactableExtensions.listKindSections(),
+      subscribeExtensionChanges: (listener) => interactableExtensions.subscribeChanges(listener),
       listRegions: () => this._listRegions(),
 
       // --- Per-row actions -------------------------------------------------
@@ -274,10 +275,11 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
         const final = confirmedRemoval(this._resolveBehavior(ref), asked);
         const done = final && (await executeInteractableRemoval(final.region, final.plan, final));
-        if (final?.madeMarker && done.removed && !done.markerRemoved)
+        if (final && !done.removed) this._warn('FABRICATE.Canvas.Manage.NotDeleted');
+        else if (final?.madeMarker && !done.markerRemoved)
           this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
-        return final !== null;
+        return final !== null && done.removed;
       },
 
       // --- Promote region to interactable ----------------------------------
