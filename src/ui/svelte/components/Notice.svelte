@@ -114,11 +114,7 @@
   const pressOf = (onClick, fallback) =>
     [onClick, fallback].find((candidate) => typeof candidate === 'function');
 
-  /** Whether `act` draws a button: a non-blank label and a function to call, its own or `fallback`. */
-  const draws = (act, fallback) =>
-    isLabel(act?.label) && pressOf(act.onClick, fallback) !== undefined;
-  const drawsFirst = $derived(draws(action, onAction));
-  const drawsSecond = $derived(draws(secondAction, onSecondAction));
+  const labelled = $derived(isLabel(action?.label) || isLabel(secondAction?.label));
   const secondId = `${uid}-second-description`;
 
   /** One dismissal per mount: a second press before the flush calls nothing. */
@@ -130,7 +126,7 @@
 </script>
 
 {#snippet first()}
-  {#if drawsFirst}
+  {#if isLabel(action?.label) && (typeof action.onClick === 'function' || typeof onAction === 'function')}
     <button
       type="button"
       class="fab-notice-button"
@@ -146,7 +142,7 @@
 {/snippet}
 
 {#snippet second()}
-  {#if drawsSecond}
+  {#if isLabel(secondAction?.label) && (typeof secondAction.onClick === 'function' || typeof onSecondAction === 'function')}
     <button
       type="button"
       class="fab-notice-button"
@@ -165,7 +161,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
-    class:is-single-line={!detail && !evidence && (dismissable || drawsFirst || drawsSecond)}
+    class:is-single-line={!detail && !evidence && (dismissable || labelled)}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -177,10 +173,8 @@
       {#if detail}<div class="fab-notice-detail">{detail}</div>{/if}
     </div>
     <!-- One parent for one action or two, so a second coming or going never redraws the first. -->
-    {#if drawsFirst || drawsSecond}
-      <span class="fab-notice-actions" class:is-pair={drawsFirst && drawsSecond}
-        >{@render second()}{@render first()}</span
-      >
+    {#if labelled}
+      <span class="fab-notice-actions">{@render second()}{@render first()}</span>
     {/if}
     {#if dismissable}
       <button
@@ -261,13 +255,15 @@
   }
 
   .fab-notice-body + .fab-notice-button,
-  .fab-notice-body + .fab-notice-actions.is-pair,
-  .fab-notice-body + .fab-notice-actions:not(.is-pair) > .fab-notice-button {
+  .fab-notice-body + .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action]),
+  .fab-notice-body
+    + .fab-notice-actions:not(:has(> [data-notice-second-action] ~ [data-notice-action]))
+    > .fab-notice-button {
     margin-left: auto;
   }
 
   /* One action is the notice's own flex item, as it always was; the group holds it in place. */
-  .fab-notice-actions:not(.is-pair) {
+  .fab-notice-actions:not(:has(> [data-notice-second-action] ~ [data-notice-action])) {
     display: contents;
   }
 
@@ -284,15 +280,18 @@
   }
 
   /* Beside a second action, the action is the main act, on the primary button's success face. */
-  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action],
-  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action]:hover {
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action],
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action]:hover {
     border-color: var(--fab-success-border);
     color: var(--fab-on-success);
     background: var(--fab-success);
     font-weight: 700;
   }
 
-  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action]:hover {
+  .fab-notice-actions:has(> [data-notice-second-action] ~ [data-notice-action])
+    > .fab-notice-button[data-notice-action]:hover {
     background: var(--fab-success-strong);
   }
 

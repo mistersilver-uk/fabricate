@@ -307,7 +307,7 @@ describe('LogList divided', () => {
                 key,
                 {
                   start: style.borderLeftStyle + ' ' + style.borderLeftWidth,
-                  outline: style.outlineStyle,
+                  ruled: getComputedStyle(entry, '::after').borderTopStyle,
                 },
               ];
             })
@@ -316,12 +316,8 @@ describe('LogList divided', () => {
       );
     for (const forced of ['none', 'active']) {
       const rows = await read(forced);
-      assert.equal(
-        rows.tavern.outline,
-        'dashed',
-        `a hidden row is ruled dashed (forced ${forced})`
-      );
-      assert.equal(rows.forge.outline, 'none', `a shown row is not (forced ${forced})`);
+      assert.equal(rows.tavern.ruled, 'dashed', `a hidden row is ruled dashed (forced ${forced})`);
+      assert.equal(rows.forge.ruled, 'none', `a shown row is not (forced ${forced})`);
       assert.equal(rows.forge.start, 'solid 0px', `nor edged (forced ${forced})`);
     }
     const forced = await read('active');

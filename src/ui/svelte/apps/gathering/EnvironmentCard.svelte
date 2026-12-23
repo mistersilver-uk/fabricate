@@ -155,7 +155,7 @@
     data-environment-id={id}
     data-locked="true"
     data-selection-mode={selectionMode}
-    aria-label={lockedLabel}
+    ariaLabel={lockedLabel}
     title={lockedLabel}
     openProps={{}}
     leading={thumb}

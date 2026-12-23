@@ -32,6 +32,12 @@ const RETURN = 'Return it';
 /** The labels of the buttons drawn in `target`, in order. */
 const labels = (target) => [...target.querySelectorAll('button')].map((node) => node.textContent);
 
+/** The group holding both buttons, or `null` where fewer than two are drawn. */
+const pairOf = (target) => {
+  const first = target.querySelector('[data-notice-second-action] ~ [data-notice-action]');
+  return first?.closest('.fab-notice-actions') ?? null;
+};
+
 /** A notice of two actions whose presses are recorded by name. */
 async function mountPair(props = {}) {
   const calls = [];
@@ -141,13 +147,13 @@ describe('Notice — a second action', () => {
 
   it('keeps the pair together after the body, and a lone action as it was', async () => {
     const { target } = await mountPair();
-    const pair = target.querySelector('.fab-notice-actions.is-pair');
+    const pair = pairOf(target);
     assert.ok(pair, 'the pair is held in one group');
     assert.equal(pair.children.length >= 2, true);
     assert.ok(target.querySelector('.fab-notice').classList.contains('is-single-line'));
     harness.remount();
     const lone = await harness.mount({ title: TITLE, action: { label: APPROVE }, onAction() {} });
-    assert.ok(!lone.querySelector('.fab-notice-actions.is-pair'), 'one action draws no pair');
+    assert.ok(!pairOf(lone), 'one action draws no pair');
     assert.ok(
       lone.querySelector(':scope .fab-notice-body + .fab-notice-actions > [data-notice-action]'),
       'it follows the body, in the parent two actions share'
@@ -176,7 +182,7 @@ describe('Notice — a second action', () => {
     it(`draws no second button for ${what}`, async () => {
       const { target } = await mountPair(props);
       assert.deepEqual(labels(target), [APPROVE]);
-      assert.ok(!target.querySelector('.fab-notice-actions.is-pair'), 'and no pair');
+      assert.ok(!pairOf(target), 'and no pair');
     });
   }
 

@@ -1404,7 +1404,7 @@ export const CASES = Object.freeze([
     steps: [{ selector: `${DISMISSAL('accent')} [data-notice-action]`, press: 'Tab' }],
     // Keyboard focus on the dismiss control the action precedes, which exists only once Tab has
     // moved it there.
-    expectSelector: `${DISMISSAL('accent')} [data-notice-action] ~ [data-notice-dismiss]:focus-visible`,
+    expectSelector: `${DISMISSAL('accent')} :has(> [data-notice-action]) ~ [data-notice-dismiss]:focus-visible`,
     expectCenterHit: `${DISMISSAL('accent')} [data-notice-dismiss]`,
     expectContained: CONTROLS_CONTAINMENT,
     expectLayout: {

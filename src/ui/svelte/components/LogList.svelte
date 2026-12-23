@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the divided form's row states, each a few lines beside the card state it restates; splitting the sheet would part the two forms of one row. -->
 <!--
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
   journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, sub, art, icon, ink,
@@ -346,9 +347,7 @@
     color: var(--fab-text-secondary);
   }
 
-  /* The shared chip declares no flex, so the name row keeps its chips whole beside the name; a
-     negative block margin gives each no more height than the name's own line, so the 44px row
-     keeps its padding (`log-list-row-actions-mounted.test.js`). */
+  /* Chips stay whole and no taller than the name's line (`log-list-row-actions-mounted.test.js`). */
   .fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) {
     flex: 0 0 auto;
     /* ratchet-exempt(design-system): a derived alignment, not spacing; it trims the list-density chip's box to the name's own line height */
@@ -451,9 +450,16 @@
 
   /* A hidden row is recessive and, as the card's dashed edge, ruled dashed inside its bounds. */
   .fab-log-list.is-divided .fab-log-list-entry.is-hidden {
-    outline: 1px dashed var(--fab-border-strong);
-    outline-offset: -1px;
+    position: relative;
     background: var(--fab-bg-0);
+  }
+
+  .fab-log-list.is-divided .fab-log-list-entry.is-hidden::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--fab-border-strong);
+    pointer-events: none;
   }
 
   /* Forced colours drop the selected row's inset edge, so it takes a 2px start border instead. */
@@ -463,8 +469,7 @@
     }
   }
 
-  /* The line wraps whole parts: the person and the time drop under a long name, which wraps
-     beside its lead, the 14px glyph or the 22px art, rather than leaving it on a line of its own. */
+  /* The person and the time drop whole under a long name, which wraps beside its own lead. */
   .fab-log-list.is-divided .fab-log-list-open {
     flex-wrap: wrap;
     row-gap: var(--fab-space-2xs);
@@ -479,7 +484,8 @@
     --fab-log-list-lead: 22px; /* the 14px glyph and the line's 8px gap */
   }
 
-  .fab-log-list.is-divided .fab-log-list-open:has(> :global(.fab-medallion)) {
+  .fab-log-list.is-divided
+    .fab-log-list-open:has(> :first-child:not(.fab-log-list-glyph, .fab-log-list-name)) {
     --fab-log-list-lead: 30px; /* the 22px art and the line's 8px gap */
   }
 

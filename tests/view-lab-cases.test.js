@@ -7711,7 +7711,9 @@ test('the dismissal specimens Tab onto a dismiss control, then press one whose c
     'one move of keyboard focus from the action'
   );
   assert.ok(
-    focus.expectSelector.endsWith('[data-notice-action] ~ [data-notice-dismiss]:focus-visible'),
+    focus.expectSelector.endsWith(
+      ':has(> [data-notice-action]) ~ [data-notice-dismiss]:focus-visible'
+    ),
     'the frame is taken with keyboard focus on the dismiss control after the action'
   );
   assert.deepEqual(
