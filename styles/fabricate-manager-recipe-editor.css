@@ -723,15 +723,15 @@
   color: var(--fab-tag-azure);
 }
 
-/* The kind picker, which is what makes the row retypeable in place. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
+/* The kind picker, which is what makes the row retypeable in place. A row offering a label longer than the slot holds writes the label's length as `--fab-kind-chars`, which widens the slot to the label and so to every row offering it. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
 .fabricate-picker-row .manager-recipe-option-kind {
   flex: 0 0 auto;
-  width: 132px;
+  width: max(132px, calc(var(--fab-kind-chars, 0) * 6.7px + 40px));
 }
 
 /* An ingredient row's kind slot is the specimen's 150px, as a reward row's is. */
 .fabricate-picker-row.manager-recipe-ingredient-option-row:not(.is-result) .manager-recipe-option-kind {
-  width: 150px;
+  width: max(150px, calc(var(--fab-kind-chars, 0) * 6.7px + 40px));
 }
 
 /* The trigger fills that slot, and keeps the secondary ink the family's own `--fab-text` would otherwise take from it: the kind word is the row's quietest label, not its subject. */

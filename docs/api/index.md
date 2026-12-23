@@ -2447,7 +2447,7 @@ The published components, in publication order:
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
 | `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels`, `form` | no |
-| `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot), `detail` (slot) | yes |
+| `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot), `detail` (slot), `leading` (slot) | yes |
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback), `memberDetail` (itemSlot) | no |
@@ -5555,13 +5555,15 @@ The row draws the value last passed until the companion's `update` passes the ne
 `onCreate` is a callback, called with two arguments, the kind and the typed name, trimmed, when the user takes a create offer; a `tags` row offers a new tag in its tag panel, lower-cased and less one leading `#`, and hands `onChange` the next `value` holding it first.
 Fabricate writes nothing else, so the companion adds the record to its catalogue and passes the new value itself.
 Its return value is not read: a throw or a rejected promise is reported, and the companion keeps the tag off the row by passing the old value again.
+`leading` is a content slot, a `<span>` drawn first in the row's controls, before the amount, for the companion's own controls such as a Fixed or Rolled toggle, so a row reads leading controls, amount, `or…`, `trailing` and remove.
 `trailing` is a content slot, a `<span>` drawn before the remove button, for the companion's own controls.
 `detail` is a content slot, a `<div>` drawn last inside the row's own card, for fields that belong to the row; the slot takes no box, so what you append in it takes a line of its own with `flex: 1 0 100%`.
 The row's controls, the amount, the `or…` menu, `trailing` and the remove button, wrap within the row when their width passes it, right-aligned, with the remove button last; a row whose controls fit is drawn as before.
 It opens overlays, the name list, the tag panel, the kind select and the menus, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
 Its row comes from Fabricate's module sheet, rooted at `.fabricate-picker-row`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `PickerRow needs a Fabricate window ancestor`.
 A `data-*` prop lands on the row's root element.
-A Fabricate that predates `detail` refuses it with `"detail" is not a data attribute`, and `describe('PickerRow').props` shows whether the running one publishes it.
+A Fabricate that predates `detail` or `leading` refuses it with `"<key>" is not a data attribute`, and `describe('PickerRow').props` shows whether the running one publishes it.
+The kind select's slot is wide enough for the longest kind word the row offers, so a row offering `Recipe knowledge` shows it whole and rows offering the same kinds line up.
 A Fabricate that predates it does not list `PickerRow` in `components`, `describe('PickerRow')` answers `null`, and `mount` refuses it with `"PickerRow" is not published`.
 The private parts of `PickerRow`, `KindAdder` and `RollDataExpressionInput` are stated under [RollDataExpressionInput](#rolldataexpressioninput).
 

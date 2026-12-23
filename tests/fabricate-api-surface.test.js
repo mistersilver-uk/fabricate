@@ -1040,6 +1040,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onCreate: { kind: 'callback', required: false },
           trailing: slot,
           detail: slot,
+          leading: slot,
         },
         rest: true,
         root: 'fabricate',

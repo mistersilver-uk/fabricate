@@ -2690,6 +2690,7 @@ Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `offer`, `{ kinds, readonlyKinds, catalogue }`, which its caller builds through `src/ui/presenters/ingredientOffer.js` from a system's records, whose `kindsAllowed` is an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only; and it takes `orHint`, the bare row's `or…` tooltip, absent saying what it always has.
 `<ChoiceGroup>` takes `optionDetail`, a snippet `(option, index)` drawn beneath each ingredient-side row in both the bare and the box forms, so an iterative recipe states each component row's Starting counters there.
 `<ChoiceGroup>` also takes `memberDetail`, a snippet `(index)` drawn last inside each member's own `PickerRow` card on both sides, in a full-width box of its own after the remove button, which the published `memberDetail` item slot fills by position.
+A `PickerRow`'s kind slot MUST be wide enough for the longest kind word it offers, a row whose words fit keeping its width, and its published `leading` slot MUST draw first in its controls, before the amount.
 A `PickerRow`'s controls MUST wrap within the row, right-aligned with the remove button last, when their width passes the row's, and a row whose controls fit MUST be drawn unchanged.
 Absent, the group draws exactly what it drew before.
 `<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.

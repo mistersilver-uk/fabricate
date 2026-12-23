@@ -30,6 +30,7 @@ export const REQUIREMENT_EDITOR_ENTRIES = Object.freeze([
       onCreate: Object.freeze({ kind: 'callback', args: 2 }),
       trailing: Object.freeze({ kind: 'slot', element: 'span' }),
       detail: Object.freeze({ kind: 'slot' }),
+      leading: Object.freeze({ kind: 'slot', element: 'span' }),
     }),
     rest: true,
     root: 'fabricate',
