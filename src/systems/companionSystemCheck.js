@@ -158,11 +158,17 @@ function shownTargetExpression(evaluation, isGm) {
 const faceRule = (rule, extra = {}) =>
   rule.enabled ? { kind: rule.faces.kind, value: rule.faces.value, ...extra } : null;
 
+/** A pool term as stored, for a GM; a player gets a plain number, and `null` for an expression. */
+function shownPoolTerm(term, isGm) {
+  const plain = String(term ?? '').trim() !== '' && Number.isFinite(Number(term));
+  return isGm === true || plain ? term : null;
+}
+
 /**
- * A count slot's dice pool as the roll reads it, `base` and `threshold` as stored, or `null` for a
- * summed slot and one that rolls none.
+ * A count slot's dice pool as the roll reads it, or `null` for a summed slot and one that rolls
+ * none. A player is not told a character path, as the roll prompt shows only what it resolves to.
  */
-function slotPool(slot) {
+function slotPool(slot, isGm) {
   const { config } = slot;
   if (!config || !ROLLABLE_SLOTS.includes(slot.slot)) return null;
   const evaluation = activeCheckEvaluation(config);
@@ -171,8 +177,8 @@ function slotPool(slot) {
   const { additionalDice } = pool;
   return {
     die: pool.die,
-    base: pool.base,
-    threshold: pool.threshold,
+    base: shownPoolTerm(pool.base, isGm),
+    threshold: shownPoolTerm(pool.threshold, isGm),
     required: countRequired(evaluation, null),
     direction: evaluation.direction,
     compare: config.thresholdMode === 'exceed' ? 'exceed' : 'meet',
@@ -183,7 +189,7 @@ function slotPool(slot) {
     additionalDice: additionalDice.enabled
       ? {
           source: additionalDice.source,
-          path: additionalDice.path,
+          path: isGm === true ? additionalDice.path : null,
           max: additionalDice.max,
           label: additionalDice.label,
         }
@@ -213,7 +219,7 @@ export function describeSystemCheck(request, seams) {
       resolutionMode: slot.slot,
       formula: slot.rollFormula || null,
       target: slotTarget(slot, seams.actor ?? null, seams.isGm),
-      pool: slotPool(slot),
+      pool: slotPool(slot, seams.isGm),
       modifierPolicy: resolveModifierPolicy(context),
       maxModifierPicks: Number.isFinite(maxPicks) ? maxPicks : null,
       defaultModifierIds: selectedModifierIds(context, seams.actor ?? null),

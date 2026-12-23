@@ -119,6 +119,27 @@ describe('describeSystemCheck describes a count pool as stored', () => {
     assert.ok(Object.isFrozen(pool.additionalDice));
   });
 
+  it('tells a player the plain numbers and no character path', () => {
+    const poolFor = (terms) => {
+      const evaluation = countEvaluation({
+        ...terms,
+        additionalDice: {
+          enabled: true,
+          source: 'path',
+          path: 'resources.luck',
+          max: 3,
+          label: 'Luck',
+        },
+      });
+      return described(makeSystem({ check: { evaluation } }), { isGm: false }).pool;
+    };
+    const named = poolFor({ base: '@skill', threshold: '@skill' });
+    assert.deepEqual([named.base, named.threshold], [null, null]);
+    assert.deepEqual([named.additionalDice.path, named.additionalDice.label], [null, 'Luck']);
+    const plain = poolFor({ base: '4', threshold: '6' });
+    assert.deepEqual([plain.base, plain.threshold], ['4', '6']);
+  });
+
   it('answers off rules as null, and no pool for a sum or a slot that rolls none', () => {
     const { pool } = described(makeSystem({ check: { evaluation: countEvaluation() } }));
     assert.deepEqual([pool.explode, pool.cancel, pool.additionalDice], [null, null, null]);
