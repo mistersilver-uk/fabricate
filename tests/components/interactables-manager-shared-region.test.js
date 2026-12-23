@@ -1,7 +1,7 @@
 /**
  * Manage's delete and promote against a region that holds an Extension Interactable beside a
  * library row: each removes or adds only its own behaviour, and a delete reads the region again
- * after the GM confirms, so a region that changed meanwhile is removed as it is now.
+ * after the GM confirms, so it never takes a row or a region the GM was not asked about.
  */
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -131,21 +131,59 @@ describe('Manage on a region that holds an Extension Interactable and a library 
     );
   });
 
-  it('plans the delete again after the confirm, against the region as it is then', async () => {
-    const { region, calls } = sceneWith({ b1: EXTENSION, b2: TOOL });
-    const asked = [];
-    confirm = async (options) => {
-      asked.push(options.content);
-      region.behaviors.delete('b1');
+  /** Deletes `b2` while `during` changes the region with the confirm open. */
+  async function deleteWhile(systems, during) {
+    const scene = sceneWith(systems);
+    confirm = async () => {
+      during(scene.region.behaviors);
       return true;
     };
-    await services().services.deleteInteractable(ref('b2'));
-    assert.deepEqual(
-      [asked.length, calls.join(',')],
-      [1, 'delete region'],
-      'the extension row went while the dialog was open, so the made region now goes with its last row'
-    );
+    const done = await services().services.deleteInteractable(ref('b2'));
+    return [done, scene.calls.join(',')];
+  }
+
+  it('never deletes more than the GM confirmed when the other row goes meanwhile', async () => {
+    const outcome = await deleteWhile({ b1: EXTENSION, b2: TOOL }, (rows) => rows.delete('b1'));
+    assert.deepEqual(outcome, [true, 'delete RegionBehavior b2']);
   });
+
+  it('keeps a region that another row joined meanwhile', async () => {
+    const outcome = await deleteWhile({ b2: TOOL }, (rows) => {
+      rows.set('b1', { id: 'b1', type: 'fabricate.interactable', system: EXTENSION });
+    });
+    assert.deepEqual(outcome, [true, 'delete RegionBehavior b2']);
+  });
+
+  for (const [what, other] of [
+    ['a library row', TOOL],
+    ['an extension row', EXTENSION],
+  ]) {
+    it(`deletes nothing when the row itself goes meanwhile beside ${what}`, async () => {
+      const outcome = await deleteWhile({ b1: other, b2: TOOL }, (rows) => rows.delete('b2'));
+      assert.deepEqual(outcome, [false, '']);
+    });
+  }
+
+  for (const [scope, systems, key, wrote] of [
+    ['the region', { b2: TOOL }, 'DeletePromptRegion', 'delete region'],
+    [
+      'this row alone',
+      { b1: EXTENSION, b2: TOOL },
+      'DeletePromptBehaviour',
+      'delete RegionBehavior b2',
+    ],
+  ]) {
+    it(`asks about ${scope}, then deletes that`, async () => {
+      const { calls } = sceneWith(systems);
+      let asked = '';
+      confirm = async ({ content }) => {
+        asked = content;
+        return true;
+      };
+      await services().services.deleteInteractable(ref('b2'));
+      assert.deepEqual([asked, calls.join(',')], [`<p>FABRICATE.Canvas.Manage.${key}</p>`, wrote]);
+    });
+  }
 
   it('deletes nothing when the GM cancels', async () => {
     const { calls } = sceneWith({ b1: EXTENSION, b2: TOOL });

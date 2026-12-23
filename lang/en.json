@@ -287,6 +287,8 @@
             "Hint": "{label} decides who can see this. Hidden from players and Who can activate here still apply.",
             "NotActiveTitle": "{module} isn't active",
             "NotActiveDetail": "This can't prompt anyone until it is. You can still delete it.",
+            "UnreadableTitle": "{module} didn't answer",
+            "UnreadableDetail": "Fabricate can't check this entry until it does. You can still delete it.",
             "NotAvailable": "Not available"
           },
           "SheetLabel": "Fabricate Interactable",

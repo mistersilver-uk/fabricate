@@ -137,31 +137,28 @@ test('a kind that is not active names its module, ahead of every other gate', as
 });
 
 test('an entry that is gone, or a kind that does not answer, is a warning named for it', async () => {
-  const read = async (status) => {
+  const read = async (status, words) => {
     const root = await mountKind({ ...KIND, status, entry: null });
+    const notice = textOf(root, `[data-interactable-kind-status="${status}"]`);
     return [
-      textOf(root, `[data-interactable-kind-status="${status}"]`),
+      words.every((text) => notice.includes(text)),
       textOf(root, '.fab-ic-fact .fab-ic-fact-name'),
       textOf(root, '[data-interactable-kind-gate]'),
       present(root, '[data-interactable-kind-hint]'),
     ];
   };
   const data = { module: 'Fixture Boards', label: 'Downtime boards' };
-  assert.deepEqual(
-    [await read('missing'), await read('unreadable')],
-    [
-      [
-        manage('EntryMissing', data),
-        manage('EntryMissingChip', {}),
-        manage('EntryMissingChip', {}),
-        false,
-      ],
-      [
-        manage('Unreadable', data),
-        manage('UnreadableChip', {}),
-        manage('UnreadableChip', {}),
-        false,
-      ],
-    ]
-  );
+  const unreadable = [config('Kind.UnreadableTitle', data), config('Kind.UnreadableDetail', {})];
+  assert.deepEqual(await read('missing', [manage('EntryMissing', data)]), [
+    true,
+    manage('EntryMissingChip', {}),
+    manage('EntryMissingChip', {}),
+    false,
+  ]);
+  assert.deepEqual(await read('unreadable', unreadable), [
+    true,
+    manage('UnreadableChip', {}),
+    manage('UnreadableChip', {}),
+    false,
+  ]);
 });

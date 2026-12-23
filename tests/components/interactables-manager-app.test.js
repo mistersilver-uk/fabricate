@@ -133,25 +133,6 @@ describe('InteractablesManagerApp singleton window', () => {
     assert.ok(!appSource.includes('globalThis.confirm('), 'never calls globalThis.confirm()');
   });
 
-  it('routes delete through the provenance-aware plan/execute helpers, never a bare region.delete', () => {
-    assert.ok(
-      appSource.includes('planRowRemoval(region, behavior)'),
-      'delete decides scope via the one row-removal plan Config and removeInteractable share'
-    );
-    assert.ok(
-      /final = planRowRemoval\(region, behavior\);\s*const \{ removed, markerRemoved \} = await executeInteractableRemoval\(region, final\.plan, \{\s*madeMarker: final\.madeMarker,?\s*\}\)/.test(appSource),
-      'delete plans again after the confirm and applies that plan, then the made marker'
-    );
-    assert.ok(
-      !appSource.includes('region.delete?.()'),
-      'never wholesale-deletes the region directly (would destroy a promoted user region)'
-    );
-    assert.ok(
-      appSource.includes('deletionPromptSuffix(plan, madeMarker)'),
-      'confirm copy tells the GM whether the region or only the behaviour is removed'
-    );
-  });
-
   it('promotes through the pure decision + the SHARED behaviour-system builder (no second builder)', () => {
     assert.match(appSource, /import \{[^}]*\bdecidePromoteRegion\b[^}]*\}/, 'imports the pure promote decision');
     assert.ok(appSource.includes('decidePromoteRegion({'), 'promote delegates to the pure decision');

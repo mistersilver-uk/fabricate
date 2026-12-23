@@ -40,6 +40,20 @@
       )}
       data-interactable-kind-status={copy.hook}
     />
+  {:else if kind.status === 'unreadable'}
+    <Notice
+      tone="warning"
+      title={localizeOr(
+        'FABRICATE.Canvas.Interactable.Config.Kind.UnreadableTitle',
+        "{module} didn't answer",
+        data
+      )}
+      detail={localizeOr(
+        'FABRICATE.Canvas.Interactable.Config.Kind.UnreadableDetail',
+        "Fabricate can't check this entry until it does. You can still delete it."
+      )}
+      data-interactable-kind-status={copy.hook}
+    />
   {:else if copy}
     <Notice tone="warning" title={copy.sentence} data-interactable-kind-status={copy.hook} />
   {:else}

@@ -1,6 +1,7 @@
 import { promptDropEnvironment } from '../canvas/environmentDialog.js';
 import { resolveDropEnvironment } from '../canvas/environmentResolution.js';
 import {
+  confirmedRemoval,
   createKindReader,
   describeExtensionRow,
   extensionMarkerOptions,
@@ -260,8 +261,8 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
         if (!region) return false;
         // Only a region Fabricate made goes wholesale, else just this behaviour, with the marker
         // Fabricate made for it. The confirm copy states which will happen.
-        const { plan, madeMarker } = planRowRemoval(region, behavior);
-        const promptKey = `FABRICATE.Canvas.Manage.${deletionPromptSuffix(plan, madeMarker)}`;
+        const asked = planRowRemoval(region, behavior);
+        const promptKey = `FABRICATE.Canvas.Manage.${deletionPromptSuffix(asked.plan, asked.madeMarker)}`;
         const confirmed = await confirmDialog({
           window: { title: this._t('FABRICATE.Canvas.Manage.DeleteTitle', 'Delete interactable') },
           content: `<p>${this._t(promptKey, promptKey)}</p>`,
@@ -269,16 +270,14 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
           no: { label: this._t('FABRICATE.Canvas.Manage.DeleteCancel', 'Cancel') },
         });
         if (confirmed !== true) return false;
-        // Planned again after the confirm, so a region that changed meanwhile is read as it is now.
+        // The row is resolved again, because it may have gone while the dialog was open.
         // No-throw: a failed delete keeps the marker, and the list refreshes regardless.
-        const final = planRowRemoval(region, behavior);
-        const { removed, markerRemoved } = await executeInteractableRemoval(region, final.plan, {
-          madeMarker: final.madeMarker,
-        });
-        if (final.madeMarker && removed && !markerRemoved)
+        const final = confirmedRemoval(this._resolveBehavior(ref), asked);
+        const done = final && (await executeInteractableRemoval(final.region, final.plan, final));
+        if (final?.madeMarker && done.removed && !done.markerRemoved)
           this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         this._refresh();
-        return true;
+        return final !== null;
       },
 
       // --- Promote region to interactable ----------------------------------

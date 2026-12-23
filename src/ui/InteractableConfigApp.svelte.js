@@ -1,4 +1,5 @@
 import {
+  confirmedRemoval,
   describeExtensionRow,
   extensionMarkerOptions,
   planRowRemoval,
@@ -479,7 +480,8 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
         // Only a region Fabricate made goes wholesale, and a marker Fabricate made goes with the
         // row. Otherwise the choice is Delete, Delete + visual, or Cancel. "+ visual" is never
         // offered for a linked Token, the GM's own, or for a copied region's original marker.
-        const { plan, madeMarker } = planRowRemoval(region, behavior);
+        const asked = planRowRemoval(region, behavior);
+        const { plan, madeMarker } = asked;
         const linkedDocumentName = readInteractableBehaviorSystem(behavior)?.linkedVisual?.documentName ?? null;
         const keepsVisual = linkedDocumentName === 'Token' || markerBelongsElsewhere(behavior, { scene: region?.parent ?? null });
         const choices = [
@@ -498,6 +500,9 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
           defaultAction: 'delete'
         });
         if (choice === 'cancel') return;
+        // The row is resolved again, because it may have gone while the dialog was open.
+        const final = confirmedRemoval(this._resolveBehavior(), asked);
+        if (!final) return void this.close();
 
         // Never delete a marker that isn't this interactable's (the option isn't offered; guard regardless).
         if (choice === 'deleteWithVisual' && !keepsVisual && !madeMarker) {
@@ -514,9 +519,7 @@ export class InteractableConfigApp extends SvelteApplicationMixin(
             });
           }
         }
-        // Planned again after the confirm, so a region that changed meanwhile is read as it is now.
-        const final = planRowRemoval(region, behavior);
-        const { removed, markerRemoved } = await executeInteractableRemoval(region, final.plan, { madeMarker: final.madeMarker });
+        const { removed, markerRemoved } = await executeInteractableRemoval(final.region, final.plan, { madeMarker: final.madeMarker });
         if (final.madeMarker && removed && !markerRemoved) this._warn('FABRICATE.Canvas.Manage.MarkerNotDeleted');
         void this.close();
       }

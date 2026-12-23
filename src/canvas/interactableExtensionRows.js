@@ -112,6 +112,12 @@ function holdsExtensionRow(region) {
   );
 }
 
+const behaviorOnly = (behavior) => ({
+  scope: 'behavior',
+  behaviorIds: [behavior?.id ?? behavior?._id ?? null],
+  clearRegionOwnershipFlag: false,
+});
+
 /**
  * EDGE read. Fabricate's delete plan for one row and the made marker that goes after it. A region
  * that holds an Extension Interactable reads `planExtensionRemoval`, so the region goes only when
@@ -125,14 +131,30 @@ export function planRowRemoval(region, behavior) {
       const { plan, madeMarker } = planExtensionRemoval(region, behavior);
       return { plan, madeMarker };
     } catch {
-      const plan = {
-        scope: 'behavior',
-        behaviorIds: [behaviorId],
-        clearRegionOwnershipFlag: false,
-      };
-      return { plan, madeMarker: null };
+      return { plan: behaviorOnly(behavior), madeMarker: null };
     }
   }
   const plan = planInteractableDeletion(region, { targetBehaviorId: behaviorId });
   return { plan, madeMarker: findMadeMarker(behavior, { scene: region?.parent ?? null }) };
+}
+
+/**
+ * What to delete once the GM has confirmed `asked`, for the row as it is now, or null when the row
+ * has gone. Planned again, because another GM may have changed the region meanwhile, and never
+ * wider than what was confirmed.
+ *
+ * @param {object|null} behavior the row, resolved again after the confirm
+ * @param {{ plan: object, madeMarker: object|null }} asked
+ */
+export function confirmedRemoval(behavior, asked) {
+  const region = behavior?.parent ?? null;
+  if (!region) return null;
+  const now = planRowRemoval(region, behavior);
+  const wider = now.plan.scope === 'region' && asked.plan.scope !== 'region';
+  const sameMarker = Boolean(now.madeMarker) && now.madeMarker === asked.madeMarker;
+  return {
+    region,
+    plan: wider ? behaviorOnly(behavior) : now.plan,
+    madeMarker: sameMarker ? now.madeMarker : null,
+  };
 }

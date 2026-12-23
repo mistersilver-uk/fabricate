@@ -212,7 +212,7 @@ describe('InteractableConfigApp shell', () => {
     'delete decides scope via the pure ownership plan and applies it',
     seam('deleteInteractable'),
     {
-      calls: ['_assertGM', 'planRowRemoval', 'markerBelongsElsewhere', 'deletionPromptSuffix', 'executeInteractableRemoval', 'choiceDialog', 'emitInteractableVisualDelete'],
+      calls: ['_assertGM', 'planRowRemoval', 'confirmedRemoval', 'markerBelongsElsewhere', 'deletionPromptSuffix', 'executeInteractableRemoval', 'choiceDialog', 'emitInteractableVisualDelete'],
       callsWith: [
         ['planRowRemoval', 'region'],
         ['executeInteractableRemoval', 'plan'],
