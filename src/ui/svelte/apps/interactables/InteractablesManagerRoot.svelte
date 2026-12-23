@@ -265,7 +265,7 @@
   {#if showPromote}
     <InspectorCard
       class="fab-im-promote"
-      aria-label={text('FABRICATE.Canvas.Manage.PromoteToggle', 'Promote region to interactable')}
+      ariaLabel={text('FABRICATE.Canvas.Manage.PromoteToggle', 'Promote region to interactable')}
       data-interactable-manager-promote=""
     >
       <p class="fab-im-promote-hint">

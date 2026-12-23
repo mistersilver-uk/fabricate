@@ -8,6 +8,7 @@
   | `value` | string | `''` | The figure, ALREADY FORMATTED by the caller: this component does no arithmetic and no localization. |
   | `label` / `icon` | already-localized string / Font Awesome classes | `''` | The micro-label, rendered as a `Kicker`, and an optional leading glyph inside the value line. |
   | `layout` | `'default'` \| `'start'` | `'default'` | `default` is the centred serif figure over its label. `start` is the label over a start-aligned mono figure. A CLOSED set: any other value draws `default`. |
+  | `frame` | `'box'` \| `'none'` | `'box'` | `none` draws the figure over its label with no border, ground, corner or padding, for a card that already frames it; every ink and the layout are kept, and the `danger` tone inks without its box. A CLOSED set: any other value draws `box`. |
   | `note` | already-localized string | `''` | An optional line after the figure and label, in the muted ink, or the danger ink in the `danger` tone, whose fill leaves the muted ink under 4.5:1 on `--fab-bg-2`. Empty draws nothing. |
   | `tone` | `'default'` \| `'info'` \| `'success'` \| `'danger'` | `'default'` | Every tone paints the value's ink; `danger` additionally paints the edge, the fill and the glyph, and inks the label secondary, because the muted ink falls under 4.5:1 on that fill over `--fab-bg-2`. `success` has no in-app caller and serves the published seam. An unknown tone falls back to `default`. |
   | `valueDataAttr` / `labelDataAttr` | attribute names | `''` | Hooks on the value element and the label. Attribute-only, carrying no behaviour. |
@@ -50,6 +51,7 @@
     icon = '',
     tone = 'default',
     layout = 'default',
+    frame = 'box',
     note = '',
     valueDataAttr = '',
     labelDataAttr = '',
@@ -84,6 +86,7 @@
   class:is-success={resolvedTone === 'success'}
   class:is-danger={resolvedTone === 'danger'}
   class:is-start={labelFirst}
+  class:is-frameless={frame === 'none'}
   data-stat-tone={resolvedTone}
   {...rest}
 >
@@ -197,5 +200,13 @@
   .fab-stat-box.is-danger .fab-stat-box-value i,
   .fab-stat-box.is-danger .fab-stat-box-note {
     color: var(--fab-danger-text);
+  }
+
+  /* `frame="none"`: the figure and label alone, for a card that frames them. Inks are kept. */
+  .fab-stat-box.is-frameless {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 </style>

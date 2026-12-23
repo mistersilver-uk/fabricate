@@ -631,7 +631,7 @@
   min-width: 0;
 }
 
-.fabricate-card .fab-card-heading > .fab-card-title {
+.fabricate-card .fab-card-heading .fab-card-title {
   margin: 0;
   padding: 0;
   border: 0;
@@ -652,6 +652,30 @@
   font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* `chips`: the chips sit beside the title on its line and wrap beneath it once the two do not fit; the title keeps its natural width, capped at the row, so the chips never shorten it. */
+.fabricate-card .fab-card-heading > .fab-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip) var(--fab-space-2);
+  min-width: 0;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-title {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.fabricate-card .fab-card-title-row > .fab-card-chips {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-chip);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* `noteInline`: the note follows the title on its line, and the head centres the trailing controls on them. */

@@ -263,6 +263,7 @@ const TABLE_SECOND_LINES = Object.freeze([
   '.fabricate-data-table-progress-figure',
   '.fabricate-data-table-progress-note',
   '.fabricate-data-table-identity-sub',
+  '.fabricate-data-table-text-sub',
 ]);
 
 test('a DataTable row ground under its muted lines holds the secondary ink, which the table re-inks them in', () => {
@@ -346,13 +347,13 @@ const MUTED_RULES = Object.freeze({
     '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
     '.manager-chip-remove': offFill('a cell chip draws no remove control'),
     '.fabricate-data-table-identity-sub': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
     ),
     '.fabricate-data-table-progress-figure': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
     ),
     '.fabricate-data-table-progress-note': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub, .fabricate-data-table-text-sub, .fabricate-data-table-cell.is-muted ) )'
     ),
     ...Object.fromEntries(
       [

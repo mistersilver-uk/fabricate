@@ -272,7 +272,9 @@ describe('InteractablesManagerRoot body', () => {
     // radiogroup is not a labelable element - so the visible caption in the `<Field as="div">`
     // beside it is not an accessible name.
     assert.ok(
-      (rootSource.match(/ariaLabel=\{text\('FABRICATE\.Canvas\.Manage\.Promote/g) ?? []).length === 3,
+      tracks.every((track) =>
+        track.split('/>', 1)[0].includes("ariaLabel={text('FABRICATE.Canvas.Manage.Promote")
+      ),
       'all three tracks carry their own accessible name'
     );
     // The primitive's half: it renders REAL radios inside a radiogroup.

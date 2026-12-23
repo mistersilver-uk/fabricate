@@ -18,7 +18,7 @@
      keeps the button's description while Foundry's tooltip rewrites it.
      `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
      open control, so a click between two radios presses neither while the rest of the aside still
-     opens the row; unpublished. `frame="none"` (dense only, unpublished) drops the
+     opens the row; unpublished. `frame="none"` (dense only, published) drops the
      row's own border, radius and fill, for rows a caller frames as one list. -->
 <script>
   import { getContext } from 'svelte';

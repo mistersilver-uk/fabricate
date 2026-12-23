@@ -189,7 +189,7 @@ export const ALLOWED_ITEM_MEMBERS = Object.freeze({
   // An empty table's published action is its label and glyph; the press is `onEmptyAction`.
   'DataTable.empty.action': Object.freeze(['label', 'icon']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
-  'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level']),
+  'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level', 'group']),
   'SortableList.items': Object.freeze(['id', 'label', 'detail']),
   // An option's `data` is spread on its row inside the panel's snippet, which no stripped row traces.
   'SetPicker.options': Object.freeze(['id', 'label', 'meta', 'img']),

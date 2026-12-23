@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): two optional data keys, Select's icon and Pagination's ruled, join the one registry that lists every published component; no logic was added.
+// ratchet-exempt(file-size): optional data keys, as Select's icon and Pagination's ruled and showPage, join the one registry that lists every published component; no logic was added.
 /**
  * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
  * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
@@ -117,6 +117,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       icon: Object.freeze({ kind: 'data' }),
       tone: Object.freeze({ kind: 'data' }),
       layout: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),
@@ -198,6 +199,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       footer: Object.freeze({ kind: 'slot' }),
       bodyLabel: Object.freeze({ kind: 'data' }),
       flush: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data' }),
+      chips: Object.freeze({ kind: 'slot', element: 'span' }),
     }),
     rest: true,
     root: 'any',
@@ -215,6 +218,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       inline: Object.freeze({ kind: 'data' }),
       note: Object.freeze({ kind: 'data' }),
       filtered: Object.freeze({ kind: 'data' }),
+      fill: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
     }),
     rest: true,
@@ -541,6 +545,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ruled: Object.freeze({ kind: 'data' }),
       perPageAriaLabel: Object.freeze({ kind: 'data', contains: 'perPageLabel' }),
       edge: Object.freeze({ kind: 'data' }),
+      showPage: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
@@ -634,6 +639,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       detailAlign: Object.freeze({ kind: 'data' }),
       current: Object.freeze({ kind: 'data' }),
       busy: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data', contains: 'name' }),
     }),
     rest: true,

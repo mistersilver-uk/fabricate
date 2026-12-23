@@ -11,6 +11,8 @@
   | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `fill` | boolean | `false` | Only `true` fills: the card takes the height of the box it is placed in, which must have one, its body scrolls under the head, and the footer stays at the bottom edge. Any other value, a string or a number included, draws the card at its content height. |
   | `bodyLabel` | string | `''` | Names a filled card's scrolling body while it is a Tab stop, when the card has no `title`; with a `title` the title names it. Blank draws no name. |
+  | `chips` | snippet | `undefined` | Published slot (a `span`). Drawn beside the `title` on its line, inside the head, only when a `title` is given: the chips wrap beneath the title once the two do not fit, and never shorten it. |
+  | `ariaLabel` | string | `''` | Published. Names a card that has no visible `title`, as its `aria-label`; blank or non-text gives no name, and a `title` always wins, so it never overrides one. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
   Snippets:
@@ -50,8 +52,10 @@
     note = undefined,
     leading = undefined,
     trailing = undefined,
+    chips = undefined,
     footer = undefined,
     bodyLabel = '',
+    ariaLabel = '',
     children = undefined,
     class: extraClass = '',
     ...rest
@@ -66,6 +70,10 @@
   const stopName = $derived(
     title || typeof bodyLabel !== 'string' ? undefined : bodyLabel.trim() || undefined
   );
+  // A visible title names the card; the label is only for a card that has none.
+  const cardName = $derived(
+    title || typeof ariaLabel !== 'string' ? undefined : ariaLabel.trim() || undefined
+  );
   const boxed = $derived(filled || Boolean(footer));
   const classes = $derived(['fabricate-card', extraClass].filter(Boolean).join(' '));
 </script>
@@ -79,14 +87,25 @@
   class:is-tone-info={tone === 'info'}
   class:is-note-inline={noteInline === true}
   class:is-fill={filled}
+  aria-label={cardName}
   {...rest}
 >
   {#if title}
+    {#snippet heading()}
+      <h3 class="fab-card-title" id={filled ? `${id}-title` : undefined}>{@render title()}</h3>
+    {/snippet}
     <div class="fab-card-head">
       <div class="fab-card-identity">
         {#if leading}<span class="fab-card-leading">{@render leading()}</span>{/if}
         <div class="fab-card-heading">
-          <h3 class="fab-card-title" id={filled ? `${id}-title` : undefined}>{@render title()}</h3>
+          {#if chips}
+            <div class="fab-card-title-row">
+              {@render heading()}
+              <span class="fab-card-chips">{@render chips()}</span>
+            </div>
+          {:else}
+            {@render heading()}
+          {/if}
           {#if note}<p class="fab-card-note">{@render note()}</p>{/if}
         </div>
       </div>

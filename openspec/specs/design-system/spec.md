@@ -54,12 +54,13 @@ ListRow's `tone` is `neutral`, `positive`, `danger` or `accent`: each tint is a 
 `<BrowseCard>` is merged into ListRow's `layout="card"`, which a browse card MUST render through.
 A ListRow given none of the selectable form's props MUST draw the dense output unchanged; a read-only `selected`, `current` or `busy` adds only its face, attribute or glyph to it.
 The selectable dense form's opt-in `inset="row"` MUST take the dense row's space-2/space-3 inset; the default keeps space-1/space-2, and the prop is inert at `density="default"`, at `layout="card"` and on a row that draws no selectable form.
+The opt-in `frame="none"` MUST drop a dense row's own border, corner and fill and keep its inset, anatomy, ink and selected wash, and any other value MUST draw the boxed row.
 The opt-in `detailAlign="end"` MUST hold a truncated row's detail at its trailing edge, at most 40% of the row, in the muted ink; the default keeps the 50% detail column.
 The opt-in `bodyBasis="fill"` MUST give a selectable form's body `flex: 1 1 0`, so a reading set under the name wraps inside the body and the row's trailing figures stay on its first flex line; the default keeps `flex: 1 1 auto`.
 The opt-in `frame="none"` draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list inside a flush `Well` and divides itself; a selected row keeps its selected wash, and it is inert at the default and card forms.
 A `Well`'s opt-in `flush` drops its padding and keeps its border, radius and fill; both are unpublished.
 ListRow is shipped; a browse list's loading and error forms are `ListState`'s, not the row's.
-`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName` and `detailAlign`, and `current` and `busy`, as its group in `ui-extension-points` states.
+`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame`, and `current` and `busy`, as its group in `ui-extension-points` states.
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
@@ -73,6 +74,7 @@ When an update disables or removes the arrow that holds focus, and focus has not
 Pagination is published through `game.fabricate.api.ui`.
 A pager given `landmarks="nav"` MUST leave its root `<section>` unnamed, so it is no region and its nav, named by `navLabel`, is its one landmark, and every other value draws both.
 A pager given `ruled` `false` MUST draw no top rule, at either density, and only the literal `false` does; the default draws it.
+A compact pager given `showPage` `true`, and only the literal, MUST draw its page-position label between the arrows while there is more than one page, and MUST take it back to its visually hidden form, still in the accessibility tree, under 400px of bar width (260px with no page-size control) before the range shortens; the default draws the label hidden, as before.
 A non-blank `perPageAriaLabel` MUST name the page-size radiogroup in place of the caption, which stays drawn and whose words the published seam holds the name to containing.
 Each default leaves Fabricate's own pagers unchanged, and `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks and reads the names in Chromium.
 Journal browse density uses the 38px search shell, named by `ariaLabel`, inline Select (the search and filter controls) and spacing tokens, and four default Active and four Finished entries still share the wide window's vertical budget.
@@ -246,7 +248,9 @@ In `row` and `column`, every other tier carries visually hidden reached or ahead
 A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral, and no accent fill is offered: a caller who wants another tone needs a new valence, not an override.
 A caller colours a faction ladder by each tier's sign (`positive` above zero, `neutral` at zero, `negative` below), because an absent valence draws success.
 Each bar is a `progressbar` named "name figure", whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption is hidden from assistive technology because the bar's name already says it; `hint` states the distance remaining.
-A name that does not fit takes the ellipsis while the figure stays whole, the caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
+A name that does not fit its column MUST wrap onto more lines and MUST NOT be cut off, at four tiers and at nine and at every width, breaking inside a word only where one is wider than the column, while the figure stays whole.
+The columns are equal and none is narrower than 3.5rem, so a long ladder wraps onto a second row of tiers.
+The caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
 Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row`, `column` or `bar`), `progress`, `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
 `progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0; a caller passes 100 for the top tier, which has no next tier.
 `valence` is `positive` (the default), `negative` or `neutral`.
@@ -387,7 +391,7 @@ Chip's `emphasis="dashed"` MUST dash the tone's edge, which forced colours keep,
 IconButton's opt-in rungs `size="20"`, `size="22"`, `size="24"`, `size="26"` and `size="28"` MUST each own a square border-box of that side, both minimum dimensions, zero padding and a fixed flex-basis of that side; other callers retain their existing default or pager geometry.
 The `20` and `22` rungs sit below the 24px pointer target floor (WCAG 2.2 §2.5.8), so each MUST widen its pointer target to 24 by 24 about its centre with an absolutely positioned `::before`, which moves no layout, and the keyboard ring stays on the drawn box.
 The shared `Modal`'s close MUST be the 26px square, unfilled at radius 7 in `--fab-text-muted` ink with an 11px glyph, under a 60px header.
-EmptyState's opt-in `fill` MUST stretch its border-box to the bounded host's full width and height with a zero minimum height while preserving its chosen variant's appearance and content.
+EmptyState's opt-in `fill` MUST stretch its border-box to the bounded host's full width and height with a zero minimum height while preserving its chosen variant's appearance and content, MUST keep that content centred in it, and is published through `game.fabricate.api.ui` as a `true` or `false` key.
 The host owns that allocation and MUST NOT derive it from the current page's record count.
 
 ### Requirement: The primitive set is a closed, versioned vocabulary
@@ -1199,6 +1203,8 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` for `true` alone and draws padding 0 for content that runs to the card's edges; a drawn head MUST keep the card's 16px inset, a flush card with a body MUST draw its head, body and footer with no gap between them and a scrolling body's focus ring inside its own edge, and its footer MUST keep its rule across the card and inset its contents, except a footer holding an edge `Pagination`, which MUST draw neither, so the pager's own rule and inset close the card.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+Its published `ariaLabel` names a card with no visible title as its `aria-label`, and a title always wins over it.
+Its published `chips` slot draws chips beside the title on its line, wrapping beneath it once the two do not fit and never shortening the title.
 Its `fill`, true alone, emits `is-fill` and takes the height of its container, with a body box that scrolls under the head, a Tab stop only while it overflows or holds focus, and then a region named by its title or `bodyLabel` and ringed in the accent on all four sides.
 Its `footer` snippet is drawn after the body, pinned to the bottom edge under a 1px `--fab-border` rule, and a card with neither draws its children directly as it always did.
 A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
@@ -1254,6 +1260,7 @@ A kicker with no hint stays a bare `Kicker`.
 
 `StatBox` MUST take a `layout` that is `'default'` or `'start'`, defaulting to `'default'`, the centred serif figure over its label that every in-app caller draws.
 `'start'` draws the label first and the figure beneath it, both start-aligned, with the figure in the monospace face at 14px and weight 500, the heaviest weight the shipped mono face has; any other value draws `'default'`.
+`StatBox` MUST take an optional `frame` that is `'box'` or `'none'`, defaulting to `'box'`: `'none'` MUST draw the figure over its label with no border, ground, corner or padding, for a card that already frames it, MUST keep the layout, every tone's ink and the note, and MUST draw the `danger` tone's ink without its edge or fill; any other value draws `'box'`.
 `StatBox` MUST take an optional `note`, text, drawn after the figure and label in either layout at 10px, wrapping at the box's width and never clipped, in `--fab-text-muted`, or `--fab-danger-text` in the `danger` tone; an empty `note` draws nothing.
 In the `danger` tone the label MUST ink `--fab-text-secondary` in place of the `Kicker`'s muted ink, which falls under 4.5:1 on the danger fill over `--fab-bg-2`.
 The DOM order MUST be the visual order: figure then label at `'default'`, label then figure at `'start'`, and the note last in both.
@@ -2964,6 +2971,7 @@ The form without `showSearch` keeps every word of the contract above it: the tri
 
 An option may carry an `icon`, a glyph drawn before its label and hidden from its name, and a `level` of 0 or 1 that draws the list as a two-level tree.
 A level-1 option is indented under the nearest level-0 option above it, and its accessible description names that parent by its label, so a screen reader hears where a child sits without the indent; a numeric `level` of `1` or more draws at `1`, any other value draws at 0, and a level-1 option with no parent above it draws at 0, so the tree is capped at two levels.
+An option may carry a `group`, final display text: options that share one are drawn under one heading of that text, in the order the groups first appear, and an option whose `group` is not text or is blank sits under none.
 A query that keeps a level-1 option and drops its parent still lists the parent above it, so a child never draws under another parent, and the polite count counts only the options the query matches.
 Such a context parent is drawn muted and skipped by the cursor, while a pointer can still choose it.
 The level is drawn by `SelectOptionLevel.svelte`, a part beside the panel, so the panel does not grow for a select-only concept.
@@ -3161,7 +3169,10 @@ The empty state's `{ label, icon }` action draws its glyph before the label, as 
 With no caption drawn, the header row MUST take the third spacing step above and below its labels, a loading, error or empty state MUST take it above, and a table that draws its heading MUST keep both as they were (`data-table-fill-rendered.test.js`).
 `pagerPersistent` MUST draw the pager while `perPage` is set however few rows there are, as `Pagination`'s `persistent` does.
 `fill` MUST make the table take the height of the box it is placed in, a block with a height, a flex column or a grid row, and set no height of its own: its rows scroll inside the frame between a header row that stays at the top and the pager and footer, which stay at the bottom, and few rows leave the frame full height with the pager at its foot, each row at its own height (`data-table-fill-rendered.test.js`).
-The caption, when drawn, scrolls with the rows.
+The caption, when drawn, scrolls up with the rows.
+While the table scrolls sideways its caption MUST keep the width of the scroll box and stay at its left edge, so the heading, the count and the search stay in view, and a table that does not scroll sideways MUST draw it as before (`data-table-polish-rendered.test.js`).
+A filled table's empty state MUST fill the room the frame has under the caption and above the pager and footer, and any other table's MUST keep its own height.
+A text column's `muted` `true`, and only the literal, MUST ink its words in `--fab-text-muted`, and a text value's `sub` MUST draw a second line under the words in `--fab-text-muted`; on a selected, hovered or toned row both MUST take `--fab-text-secondary`, where the muted ink falls under 4.5:1.
 The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included.
 While its rows overflow, the scroll box MUST be a region named by the heading and count and a Tab stop drawing the accent ring inside the frame on all four sides, over the held header row, so the keyboard scrolls it; while they fit it MUST add no Tab stop, except that a region holding focus stays one until focus leaves it.
 A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text cell's chip or an action's glyph MUST render the HTML it rendered before (`data-table-mounted.test.js`).

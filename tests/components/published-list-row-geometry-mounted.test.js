@@ -36,7 +36,7 @@ async function warnings(body) {
 describe('the published ListRow describes its geometry keys', () => {
   it('lists each as an optional data key', () => {
     const { props } = ui().describe('ListRow');
-    for (const key of ['markSize', 'density', 'layout', 'truncateName', 'detailAlign']) {
+    for (const key of ['markSize', 'density', 'layout', 'truncateName', 'detailAlign', 'frame']) {
       assert.deepEqual(props[key], { kind: 'data', required: false }, key);
     }
   });
@@ -102,6 +102,7 @@ describe('the published ListRow density, layout, truncateName and detailAlign', 
     ['layout', 'card', ['is-form', 'is-card'], 'dense'],
     ['truncateName', true, ['is-truncated'], 'dense'],
     ['detailAlign', 'end', ['is-detail-end'], 'dense'],
+    ['frame', 'none', ['is-frameless'], 'dense'],
   ]) {
     it(`writes ${JSON.stringify(classes)} for ${key} ${JSON.stringify(value)}, and an update without it removes them`, async () => {
       const { handle, row } = mountRow({ [key]: value });
@@ -126,6 +127,9 @@ describe('the published ListRow density, layout, truncateName and detailAlign', 
     ['density', 'Default'],
     ['layout', 'grid'],
     ['detailAlign', 'center'],
+    ['frame', 'box'],
+    ['frame', 'None'],
+    ['frame', true],
   ]) {
     it(`draws the default for ${key} ${JSON.stringify(value)}, outside its set`, async () => {
       const { handle, row } = mountRow({ [key]: value });

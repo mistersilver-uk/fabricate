@@ -124,6 +124,11 @@
     ariaDescribedBy || (labelled && (error || hint) ? noteId : '')
   );
 
+  /** An option's heading: its `group` when that is non-blank text, else none. */
+  function groupOf(option) {
+    return typeof option?.group === 'string' && option.group.trim() ? option.group : undefined;
+  }
+
   const treeLevels = $derived(optionTreeLevels(options));
 
   const popoverOptions = $derived(
@@ -136,7 +141,7 @@
         label: option.label,
         hint: option.hint,
         badge: option.badge,
-        group: option.group,
+        group: groupOf(option),
         disabled: Boolean(option.disabled),
         disabledReason: option.disabledReason,
         icon: option.icon,
@@ -170,7 +175,7 @@
   const optionGroups = $derived.by(() => {
     const groups = [];
     for (const option of options) {
-      const group = option?.group;
+      const group = groupOf(option);
       if (!group || groups.some((held) => held.id === group)) continue;
       groups.push({ id: group, label: group });
     }

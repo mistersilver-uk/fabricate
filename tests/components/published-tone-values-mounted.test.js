@@ -241,6 +241,7 @@ describe('the entries the added values widen', () => {
       'icon',
       'tone',
       'layout',
+      'frame',
       'note',
       'children',
     ]);
