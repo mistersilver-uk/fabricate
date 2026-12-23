@@ -71,7 +71,8 @@
     return createRawSnippet(() => hostedIn(slotOf(key)));
   }
 
-  // The item is read once: the row it draws in is keyed by the item's id, so the host never changes.
+  // The item is read once: the row it draws in is keyed by the item's id, or the caller re-keys it
+  // by the position it passes, so the host never changes.
   function itemSlotSnippet(key) {
     return createRawSnippet((item) => hostedIn(itemSlotOf(key, untrack(item))));
   }

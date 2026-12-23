@@ -251,7 +251,8 @@ const MEMBER_SOUNDNESS = Object.freeze([
  * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
  * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
  * `handle.slot`, in a `<div>` unless `element` says `'span'`; an `itemSlot` key's `items` names a
- * `keyedBy` `data` key, and `handle.slot(key, id)` answers one host per item. `root` is the ancestor the target needs:
+ * `keyedBy` `data` key, or a `listMember` one with no `keyedBy`, and `handle.slot(key, id)` answers
+ * one host per item, by its `keyedBy` member or, over a `listMember`, by its position. `root` is the ancestor the target needs:
  * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
  * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
  * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and

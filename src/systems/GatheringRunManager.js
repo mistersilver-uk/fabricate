@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a run keeps the realms its attempt began in, which costs one more name in the list of stored run fields.
 import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
 
@@ -743,6 +744,7 @@ function pickRunPayload(data = {}) {
     'conditionSnapshot',
     'characterModifierSnapshot',
     'riskLevel',
+    'realmIds',
     'encounterOutcome',
     'chatMessageIds',
     'revealEvents',
@@ -889,8 +891,8 @@ function copyGatheringRunEvidence(run, record) {
     }
   }
   if (record.riskLevel) run.riskLevel = stringOrNull(record.riskLevel);
-  if (Array.isArray(record.chatMessageIds)) {
-    run.chatMessageIds = record.chatMessageIds.map(stringOrNull).filter(Boolean);
+  for (const field of ['chatMessageIds', 'realmIds']) {
+    if (Array.isArray(record[field])) run[field] = record[field].map(stringOrNull).filter(Boolean);
   }
   if (Array.isArray(record.revealEvents)) run.revealEvents = cloneJson(record.revealEvents);
 }

@@ -8,7 +8,9 @@
      `data-list-row` wins. One root holds every form; `aside` has one render tag, `leading`, `badges`
      and `meta` sit in `content`, which one of three exclusive branches renders, and `trailing` has
      a wrapped tag and a bare one, so the published seam can fill each.
-     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each.
+     `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each; `0` draws no mark,
+     no leading wrapper and no gap, so the name starts at the row's edge, though a busy row still
+     shows its spinner and `leading` still wins.
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner.
      `chevron` (with `onOpen`, unpublished) ends the open button with a hidden chevron, a mark and not a
@@ -119,6 +121,7 @@
       'is-aside-controls': asideControls === true && Boolean(aside),
     },
   ]);
+  const markless = $derived(markSize === 0 && !busy);
   const mark = $derived(MARK_SIZES.has(markSize) ? markSize : 22);
   const describedBy = $derived(
     [
@@ -148,7 +151,7 @@
   const markTint = $derived(busy ? '' : tint);
 
   $effect(() => {
-    if (MARK_SIZES.has(markSize)) return;
+    if (MARK_SIZES.has(markSize) || markSize === 0) return;
     console.warn(
       `Fabricate | ListRow: \`markSize\` must be one of ${[...MARK_SIZES].join(', ')}; got ` +
         `${JSON.stringify(markSize)}. Drew the 22px mark.`
@@ -185,6 +188,8 @@
 
 {#snippet content(form)}
   {#if leading && !busy}<span class="fabricate-list-row-leading">{@render leading()}</span>
+  {:else if markless}
+    <!-- `markSize` 0 draws no mark, and no wrapper, so the body starts at the row's edge. -->
   {:else if mark === 38}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={38} />
   {:else if mark === 34}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={34} />
   {:else if mark === 30}<Medallion art={markArt} icon={markIcon} tint={markTint} alt="" size={30} />

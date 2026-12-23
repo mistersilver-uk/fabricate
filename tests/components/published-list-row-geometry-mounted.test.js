@@ -87,6 +87,40 @@ describe('the published ListRow markSize', () => {
     });
   }
 
+  it('draws no mark, no leading wrapper and no warning at 0, and an update restores the mark', async () => {
+    let mounted;
+    const warned = await warnings(async () => {
+      mounted = mountRow({ markSize: 0, frame: 'flush', onOpen() {} });
+      await settle();
+    });
+    const { handle, row, mark } = mounted;
+    const root = row();
+    assert.deepEqual(warned, [], 'no warning');
+    assert.ok(!mark(), 'no mark');
+    assert.equal(root.querySelector('.fabricate-list-row-leading') === null, true, 'no wrapper');
+    assert.equal(
+      root.querySelector('.fabricate-list-row-body').previousElementSibling === null,
+      true,
+      'nothing before the body'
+    );
+    assert.equal(handle.update({ name: NAME, markSize: 22, onOpen() {} }), true);
+    await settle();
+    assert.ok(row() === root, 'the same root');
+    assert.deepEqual(edgeOf(mark()), ['22px', '22px']);
+    handle.destroy();
+  });
+
+  it('lets leading win over 0, and a busy row at 0 still shows its spinner', async () => {
+    const lead = mountRow({ markSize: 0, leading: true });
+    await settle();
+    assert.ok(lead.handle.slot('leading').isConnected, 'leading is drawn');
+    lead.handle.destroy();
+    const busy = mountRow({ markSize: 0, busy: true });
+    await settle();
+    assert.equal(busy.mark() !== null, true, 'the spinner mark');
+    busy.handle.destroy();
+  });
+
   it('sizes nothing while leading is requested', async () => {
     const { handle, mark } = mountRow({ markSize: 34, leading: true });
     await settle();

@@ -556,7 +556,7 @@ A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `ar
 - `Rail` is lazy: only the Manager's own chunk and `load` fetch its code, and `mount` and `mountMany` refuse it with M19 until `load` has fetched its code.
 A lazy entry mounts, draws and behaves, its focus and keyboard behaviour included, exactly as it would if it were eager.
 - Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'itemSlot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
-It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, one whose `drawnWhen` is not a non-empty array of the entry's `data` keys, with one ending `<name> "<key>" has an unknown drawnWhen "<json>"`, and `items` or `drawnWhen` on any other kind with one ending `<name> "<key>" states <member> on a <kind>`.
+It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, or `listMember` and no `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, one whose `drawnWhen` is not a non-empty array of the entry's `data` keys, with one ending `<name> "<key>" has an unknown drawnWhen "<json>"`, and `items` or `drawnWhen` on any other kind with one ending `<name> "<key>" states <member> on a <kind>`.
 It refuses a `standaloneRoot` that is neither absent nor `true` with an `Error` ending `<name> has an unknown standaloneRoot "<value>"`, and one on a `root` other than `'any'` with one ending `<name> states standaloneRoot on the root "<root>"`.
 It refuses a `requiredWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, that sits on a `slot`, `aria` or `value` key, or that sits beside `required`, with an `Error` ending `<name> "<key>" has an unknown requiredWhen "<other>"`.
 It refuses a `waivedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is not `required` or not `text`, `data` or `callback`, with an `Error` ending `<name> "<key>" has an unknown waivedWhen "<other>"`.
@@ -592,6 +592,7 @@ It returns `null` for an unknown key, for a content slot never requested, and af
 It is created by `target.ownerDocument`, carries `display: contents` and no other attribute, so its children lay out as the component's own would.
 The element Fabricate holds it in is private.
 - An `itemSlot` key is an item slot: one content slot for each item of the keyed `data` key its `items` names, which the component draws in that item's place.
+Where `items` names a `data` key that states `listMember` and no `keyedBy`, the key has one host for each position of that list instead, as `ChoiceGroup`'s `memberDetail` has one for each of `group.members`, and `handle.slot(key, index)` returns the host at the whole-number `index`.
 It takes `true` and `false` as a `slot` key does, anything else is M15, and it is never `required`.
 It is drawn while it holds `true` and, where it states `drawnWhen`, a `data` key that list names is truthy, as `SortableList`'s `body` is drawn while `expandable` or `alwaysOpen` is.
 While it is drawn, `handle.slot(key, id)` returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and it returns `null` for an id the items do not hold and while the `key` is not drawn.
@@ -2419,7 +2420,9 @@ Each group states the accepted values of every key that entry publishes.
     Under forced colours Chromium draws each tinted fill in the system's `Canvas` at the fill's own alpha and the edge in `CanvasText`, so the tone is not seen there and the row's text carries it.
     A Fabricate that predates `'accent'` draws it as `'neutral'` and refuses nothing, which `describe('ListRow')` cannot show.
   - `muted` is `true` or `false` and defaults to `false`, and `true` dashes the row's edge and draws the name in the muted ink.
-  - `markSize` is `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+  - `markSize` is `0`, `22`, `26`, `28`, `30`, `34` or `38` and defaults to `22`: it is the mark's edge in CSS pixels, a rung of `Medallion`'s art ladder drawn at that rung's corner, and it sizes nothing while `leading` is drawn.
+    `0` draws no mark, no leading wrapper and no gap, so with `frame: 'flush'` the name starts at the row's left edge, and it draws no warning; `leading` still wins over it, and a `busy` row still shows its spinner.
+    Any other value warns and draws `22`.
     While `busy` replaces `leading`, it sizes the spinner.
     Any other value, a numeric string included, draws `22`, and Fabricate warns in the console.
   - `density` is `'dense'` or `'default'` and defaults to `'dense'`: `'default'` draws the roomier row of Fabricate's own browse lists, at a 12px by 16px inset with a 12px gap and an 11px corner, and any other value draws as `'dense'`.
@@ -2867,8 +2870,11 @@ Each group states the accepted values of every key that entry publishes.
   - `onCreate` is a callback, called with two arguments, the kind and the typed name, trimmed, when the user takes a create offer; a `tags` row offers a new tag in its tag panel, lower-cased and less one leading `#`, and hands `onChange` the next `value` holding it first.
     Fabricate writes nothing else, so the companion adds the record to its catalogue and passes the new value itself.
     Its return value is not read: a throw or a rejected promise is reported, and the companion keeps the tag off the row by passing the old value again.
+  - `leading` is a content slot, a `<span>` drawn first in the row's controls, before the amount, for the companion's own controls such as a Fixed or Rolled toggle, so a row reads leading controls, amount, `or…`, `trailing` and remove.
   - `trailing` is a content slot, a `<span>` drawn before the remove button, for the companion's own controls.
+  - The kind select's slot is wide enough for the longest kind word the row offers, so a row offering `Recipe knowledge` shows it whole and rows offering the same kinds line up.
   - `detail` is a content slot, a `<div>` drawn last inside the row's own card, for fields that belong to the row; the slot takes no box, so what the companion appends in it takes a line of its own with `flex: 1 0 100%`.
+    The row's controls, the amount, the `or…` menu, `trailing` and the remove button, wrap within the row when their width passes it, right-aligned, with the remove button last; a row whose controls fit is drawn as before.
   - It opens overlays, the name list, the tag panel, the kind select and the menus, so `overlayHost` is honoured, as Overlays states.
   - Its row comes from Fabricate's module sheet, rooted at `.fabricate-picker-row`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - It takes rest keys, and a `data-*` key lands on the row's root element.
@@ -2931,6 +2937,11 @@ Each group states the accepted values of every key that entry publishes.
     An appended member is `{ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 }`, and focus moves to its name field once the companion passes it back; after a remove, focus moves to the member taking the removed one's place, else the one before.
     The group draws the group last passed until the companion's `update` passes the next one, so a companion that refuses a change passes the old group again and says why in text of its own.
   - `onRemove` is a callback, called with no argument, when the user removes the last member; the group writes nothing more, so the companion drops it.
+  - `memberDetail` is an item slot: `true` requests one host element for each member of `group.members`, drawn last inside that member's own `PickerRow` card, as `PickerRow`'s `detail` is, on both sides and in the bare row and the box alike; `false`, `undefined` or absence draws no host.
+    The members carry no id, so the hosts are told apart by position: `handle.slot('memberDetail', index)` returns the host of the member at `index`, and `null` for an index the members do not hold, and the host at a position stays for as long as the group has that many members.
+    The host at position `i` always sits in the row of `members[i]`, and the last host is released when the group shortens, so the companion redraws every host from the new `group.members` after an `update` that removes or adds a member.
+    The host sits in a box of Fabricate's own, which takes a full line last in the card, below the remove button and the amount, so the companion fills the host with nothing of its own that sets `flex`.
+    An All-of member, which both sides draw as a chip, has no host drawn.
   - It opens overlays, its rows' and the adder's, and on the result side the award header's select and menus, so `overlayHost` is honoured, as Overlays states.
   - Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - It takes no rest keys, so a `data-*` key is refused (M8).

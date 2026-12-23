@@ -723,15 +723,15 @@
   color: var(--fab-tag-azure);
 }
 
-/* The kind picker, which is what makes the row retypeable in place. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
+/* The kind picker, which is what makes the row retypeable in place. A row offering a label longer than the slot holds writes the label's length as `--fab-kind-chars`, which widens the slot to the label and so to every row offering it. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
 .fabricate-picker-row .manager-recipe-option-kind {
   flex: 0 0 auto;
-  width: 132px;
+  width: max(132px, calc(var(--fab-kind-chars, 0) * 6.7px + 40px));
 }
 
 /* An ingredient row's kind slot is the specimen's 150px, as a reward row's is. */
 .fabricate-picker-row.manager-recipe-ingredient-option-row:not(.is-result) .manager-recipe-option-kind {
-  width: 150px;
+  width: max(150px, calc(var(--fab-kind-chars, 0) * 6.7px + 40px));
 }
 
 /* The trigger fills that slot, and keeps the secondary ink the family's own `--fab-text` would otherwise take from it: the kind word is the row's quietest label, not its subject. */
@@ -1069,6 +1069,26 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--fab-space-2);
+}
+
+/* A picker row's controls wrap within the row, right-aligned with the remove button last, when they are wider than it. */
+.fabricate-picker-row > .manager-recipe-option-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  row-gap: var(--fab-space-1);
+}
+
+/* An invalid amount's message keeps the controls' start edge, as it did before they could wrap. */
+.fabricate-picker-row > .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
+  justify-content: flex-start;
+}
+
+/* A member's own detail box, drawn last in its card on a full line, past every ordered control. */
+.fabricate-picker-row > .manager-recipe-member-detail {
+  flex: 0 0 100%;
+  order: 7;
+  min-width: 0;
 }
 
 /* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */

@@ -4,20 +4,15 @@ import assert from 'node:assert/strict';
 import { GatheringHookPublisher } from '../src/systems/GatheringHookPublisher.js';
 import { GATHERING_HOOKS } from '../src/config/hooks.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
-import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
-import { routedRoll, routedSystemCheck } from './helpers/gathering.js';
-
-function recordingHooks() {
-  const calls = [];
-  return {
-    calls,
-    callAll: (name, payload) => calls.push({ name, payload }),
-  };
-}
+import {
+  completionOf,
+  gmViewer,
+  playerViewer,
+  recordingHooks,
+  runMaturedTimedAttempt,
+} from './helpers/gatheringAttemptHarness.js';
 
 const actor = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Gatherer', items: [] };
-const gmViewer = { id: 'gm-1', isGM: true };
-const playerViewer = { id: 'user-1', isGM: false };
 const system = { id: 'system-a', name: 'Alchemy', features: {} };
 const environment = { id: 'env-1', name: 'Whispering Woods', selectionMode: 'targeted' };
 const task = { id: 'task-1', name: 'Harvest Moonpetal' };
@@ -57,10 +52,6 @@ function baseArgs(overrides = {}) {
     },
     ...overrides,
   };
-}
-
-function completionOf(hooks) {
-  return hooks.calls.find((c) => c.name === GATHERING_HOOKS.ATTEMPT_COMPLETED)?.payload;
 }
 
 test('publishes a completion hook with embedded gathering data on success', () => {
@@ -335,123 +326,6 @@ test('GatheringEngine._terminalStart is a no-op without a publisher', async () =
 
 // --- Real timed path through processWorldTime -------------------------------
 
-class FakeActor {
-  id = 'actor-1';
-  uuid = 'Actor.actor-1';
-  name = 'Gatherer';
-  flags = { fabricate: {} };
-
-  getFlag(namespace, key) {
-    return this.flags?.[namespace]?.[key];
-  }
-
-  async setFlag(namespace, key, value) {
-    this.flags[namespace] = this.flags[namespace] || {};
-    this.flags[namespace][key] = structuredClone(value);
-    return this;
-  }
-}
-
-function timedEnvironment() {
-  return {
-    id: 'env-a',
-    craftingSystemId: 'system-a',
-    name: 'Old Mine',
-    enabled: true,
-    selectionMode: 'targeted',
-    sceneUuid: null,
-    tasks: [
-      {
-        id: 'task-a',
-        name: 'Gather Iron',
-        enabled: true,
-        resolutionMode: 'routed',
-        toolIds: [],
-        timeRequirement: { minutes: 1 },
-        resultGroups: [
-          { id: 'group-a', name: 'Iron', results: [{ id: 'r-a', componentId: 'comp-a', quantity: 2 }] },
-        ],
-      },
-    ],
-  };
-}
-
-function makeTimedEngine({ timedActor, runManager, hookPublisher, isPrimaryGM, resumeTimedRuns }) {
-  const environments = [timedEnvironment()];
-  const systems = [
-    {
-      id: 'system-a',
-      enabled: true,
-      features: { gathering: true },
-      components: [{ id: 'comp-a' }],
-      gatheringCraftingCheck: routedSystemCheck(),
-    },
-  ];
-  return new GatheringEngine({
-    environmentStore: {
-      list: () => environments,
-      get: (id) => environments.find((e) => e.id === id) ?? null,
-    },
-    runManager,
-    getSystems: () => systems,
-    getSelectableActors: () => [timedActor],
-    isActorSelectable: ({ actor: c }) => c?.id === timedActor.id || c?.uuid === timedActor.uuid,
-    isGamePaused: () => false,
-    isPrimaryGM,
-    resumeTimedRuns,
-    hookPublisher,
-    evaluator: {
-      evaluateVisibility: async () => ({ visible: true, reasonCode: 'VISIBLE', diagnostic: null }),
-      evaluateCheck: async () => ({ success: null, status: null, value: 10, diagnostic: null }),
-    },
-    sceneAccess: { canAttempt: () => ({ allowed: true }) },
-    toolAvailability: { check: () => ({ available: true, missing: [], failedRequirements: [] }) },
-    resultCreator: {
-      plan: async () => [{ actorUuid: timedActor.uuid, itemUuid: 'Item.iron', quantity: 2 }],
-      create: async () => [{ actorUuid: timedActor.uuid, itemUuid: 'Item.iron', quantity: 2 }],
-    },
-    toolBreakage: { plan: async () => [], apply: async () => [] },
-    failureFeedback: { apply: async () => ({ delivered: true }) },
-    localize: (key) => key,
-  });
-}
-
-// Build a matured timed-run scenario and run it through the real
-// `processWorldTime` path, returning the recorded hooks and the result.
-async function runMaturedTimedAttempt({ isPrimaryGM, resumeTimedRuns = () => true }) {
-  const timedActor = new FakeActor();
-  const state = { worldTime: 1000 };
-  const runManager = new GatheringRunManager({
-    randomID: () => 'run-1',
-    nowWorldTime: () => state.worldTime,
-    getUserId: () => 'user-1',
-    getActors: () => [timedActor],
-  });
-  await runManager.createWaitingRun(
-    timedActor,
-    { craftingSystemId: 'system-a', environmentId: 'env-a', taskId: 'task-a' },
-    { minutes: 1 }
-  );
-  state.worldTime = 1060;
-
-  const hooks = recordingHooks();
-  const engine = makeTimedEngine({
-    timedActor,
-    runManager,
-    hookPublisher: new GatheringHookPublisher({ hooks, nowWorldTime: () => state.worldTime }),
-    isPrimaryGM,
-    resumeTimedRuns,
-  });
-
-  routedRoll(true); // pass the routed dc 15 → 'Iron' tier routes to the matching group
-  try {
-    const result = await engine.processWorldTime(state.worldTime);
-    return { hooks, result };
-  } finally {
-    delete globalThis.Roll;
-  }
-}
-
 test('processWorldTime publishes the completion hook with initiatedBy: timed on the primary GM', async () => {
   const { hooks, result } = await runMaturedTimedAttempt({ isPrimaryGM: () => true });
 
@@ -463,6 +337,8 @@ test('processWorldTime publishes the completion hook with initiatedBy: timed on 
   assert.deepEqual(payload.gatheredItems, [
     { actorUuid: 'Actor.actor-1', itemUuid: 'Item.iron', componentId: null, quantity: 2 },
   ]);
+  assert.equal(payload.realmIds, null, 'a run stored without realms cannot say where it was');
+  assert.equal(payload.blind, false);
 });
 
 test('processWorldTime does not resolve or publish a timed completion on a non-primary-GM client', async () => {
@@ -477,4 +353,17 @@ test('processWorldTime does not resolve or publish a timed completion on a non-p
   assert.equal(result.completed.length, 0, 'the run is left for the primary GM to resolve');
   assert.equal(result.processed.length, 0, 'no side effects are applied on this client');
   assert.equal(completionOf(hooks), undefined, 'and no public hook is published');
+});
+
+test('the payload carries the run realms, null without them, and none for an opaque blind', () => {
+  const realmsOf = (args) => {
+    const hooks = recordingHooks();
+    new GatheringHookPublisher({ hooks }).publishAttemptCompleted(baseArgs(args));
+    return completionOf(hooks);
+  };
+  const run = { id: 'run-1', status: 'succeeded', realmIds: ['realm-wood'] };
+
+  assert.deepEqual(realmsOf({ run }).realmIds, ['realm-wood']);
+  assert.equal(realmsOf({}).realmIds, null);
+  assert.equal(Object.hasOwn(realmsOf({ run, opaqueBlind: true }), 'realmIds'), false);
 });
