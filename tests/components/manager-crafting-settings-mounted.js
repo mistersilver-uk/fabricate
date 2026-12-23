@@ -133,7 +133,7 @@ export function registerCraftingSettingsCases() {
   it('Crafting Settings: Save into Iterative from the warning lands on Counters with one write', async () => {
     const calls = await openSettings(modeOf('routedByCheck'));
     await stage('iterative');
-    target.querySelector('[data-crafting-mode-change-apply]').click();
+    target.querySelector('[data-mode-change-apply]').click();
     await settleRouteExit();
     assert.equal(managerView(), 'iterative-counters');
     assert.deepEqual(writes(calls), [['setResolutionMode', 'iterative']]);
@@ -161,7 +161,7 @@ export function registerCraftingSettingsCases() {
       calls.every(([name, id]) => !(name === 'selectSystem' && id === 'smithing')),
       'cancel stays'
     );
-    target.querySelector('[data-crafting-mode-change-keep]').click();
+    target.querySelector('[data-mode-change-keep]').click();
     await settle();
     await switchScopeSystemTo('smithing');
     await settleRouteExit();

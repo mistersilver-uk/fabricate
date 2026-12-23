@@ -41,6 +41,7 @@ const SETTINGS_SECTIONS = 'FABRICATE.Admin.SystemSettings';
 const CHECKS = 'FABRICATE.Admin.Manager.Checks';
 const ITERATIVE_COPY = 'FABRICATE.Admin.Manager.Iterative';
 const cs = (suffix, data = {}) => rendered(`${CS}.${suffix}`, data);
+const manager = (key) => rendered(`FABRICATE.Admin.Manager.${key}`);
 const modeLabel = (name) => rendered(`${SETTINGS_SECTIONS}.Resolution${name}`);
 
 let createCraftingSettingsRoute;
@@ -68,7 +69,7 @@ const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
 const blockedOf = (root, value) =>
   card(root, value).querySelector('[data-crafting-mode-blocked]')?.textContent.trim() ?? '';
 const panel = (root) => root.querySelector('[data-crafting-mode-change]');
-const apply = (root) => root.querySelector('[data-crafting-mode-change-apply]');
+const apply = (root) => root.querySelector('[data-mode-change-apply]');
 const writes = (calls) => calls.filter(([name]) => name === 'setResolutionMode');
 
 /** Save is readable but refused: `aria-disabled`, never `disabled`, described by `reason`. */
@@ -312,7 +313,7 @@ describe('CraftingSettingsView (mounted)', () => {
       ]);
       assert.deepEqual(
         values.map((value) => badgeOf(root, value)),
-        [cs('CurrentBadge'), '', '', '', '', '']
+        [manager('ModeCards.CurrentBadge'), '', '', '', '', '']
       );
       assert.ok(!root.querySelector('[data-crafting-settings-context]'), 'no context aside');
       assert.ok(!root.querySelector('[data-crafting-effect]'), 'no effect panel');
@@ -335,12 +336,12 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(radioOf(root, 'iterative').checked, true);
       assert.deepEqual(
         [badgeOf(root, 'iterative'), badgeOf(root, 'simple')],
-        [cs('SelectedBadge'), cs('CurrentBadge')]
+        [manager('ModeCards.SelectedBadge'), manager('ModeCards.CurrentBadge')]
       );
       assert.equal(panel(root).getAttribute('data-crafting-mode-change'), 'into');
       assert.ok(
         root.querySelector(
-          ':scope [data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]'
+          ':scope [data-crafting-mode-change="into"] [data-mode-change-row="next"]'
         )
       );
       assert.equal(
@@ -356,7 +357,7 @@ describe('CraftingSettingsView (mounted)', () => {
         cs('ModeChange.IntoBody')
       );
       assert.equal(
-        root.querySelector('[data-crafting-mode-change-keep]').textContent.trim(),
+        root.querySelector('[data-mode-change-keep]').textContent.trim(),
         cs('ModeChange.KeepLabel', { mode: modeLabel('Simple') })
       );
       assert.deepEqual(writes(calls), []);
@@ -365,7 +366,7 @@ describe('CraftingSettingsView (mounted)', () => {
     it('discards on Keep and focuses the saved radio, and on a press of the saved card', async () => {
       const { root, calls } = await mountSettings();
       await press(root, 'progressive');
-      root.querySelector('[data-crafting-mode-change-keep]').click();
+      root.querySelector('[data-mode-change-keep]').click();
       await flushRender();
       assert.ok(!panel(root), 'Keep removes the warning');
       assert.equal(radioOf(root, 'simple').checked, true);
@@ -389,7 +390,7 @@ describe('CraftingSettingsView (mounted)', () => {
       apply(root).click();
       await flushRender();
       assert.equal(apply(root).getAttribute('aria-busy'), 'true');
-      assert.equal(apply(root).textContent.trim(), cs('ModeChange.Switching'));
+      assert.equal(apply(root).textContent.trim(), manager('ModeChange.Switching'));
       assert.equal(
         root.querySelector('[data-crafting-resolution-mode]').disabled,
         true,
@@ -406,7 +407,7 @@ describe('CraftingSettingsView (mounted)', () => {
       release();
       await sync();
       assert.ok(!panel(root), 'the saved switch clears the warning');
-      assert.equal(badgeOf(root, 'progressive'), cs('CurrentBadge'));
+      assert.equal(badgeOf(root, 'progressive'), manager('ModeCards.CurrentBadge'));
       assert.ok(
         document.activeElement === radioOf(root, 'progressive'),
         'a staying Save focuses the saved radio'
@@ -429,7 +430,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.ok(apply(root).classList.contains('is-danger'), apply(root).className);
       assert.equal(
         root
-          .querySelector('[data-crafting-mode-change-row="migrate"]')
+          .querySelector('[data-mode-change-row="migrate"]')
           .textContent.replaceAll(/\s+/g, ' ')
           .trim(),
         rendered(`${SETTINGS_SECTIONS}.ResolutionModeChangeContentDelete`, {
@@ -451,8 +452,8 @@ describe('CraftingSettingsView (mounted)', () => {
         panel(root).querySelector('.fab-card-note').textContent.trim(),
         cs('ModeChange.OutBodyDeletes')
       );
-      const rows = [...root.querySelectorAll('[data-crafting-mode-change-row]')];
-      assert.equal(rows[0].getAttribute('data-crafting-mode-change-row'), 'migrate');
+      const rows = [...root.querySelectorAll('[data-mode-change-row]')];
+      assert.equal(rows[0].getAttribute('data-mode-change-row'), 'migrate');
       assert.ok(apply(root).classList.contains('is-danger'));
     });
 
@@ -468,7 +469,7 @@ describe('CraftingSettingsView (mounted)', () => {
         cs('ModeChange.Title', { system: name, mode: modeLabel('Progressive') })
       );
       assert.equal(
-        panel(root).querySelector('[data-crafting-mode-change-row="migrate"]').textContent.trim(),
+        panel(root).querySelector('[data-mode-change-row="migrate"]').textContent.trim(),
         rendered(`${SETTINGS_SECTIONS}.ResolutionModeChangeContentDelete`, {
           count: SUMMARY.migrated,
           mode: modeLabel('Progressive'),
@@ -539,7 +540,7 @@ describe('CraftingSettingsView (mounted)', () => {
         counts: { sys1: 2 },
       });
       await press(root, 'simple');
-      const notice = root.querySelector('[data-crafting-mode-change-blocked]');
+      const notice = root.querySelector('[data-mode-change-blocked]');
       assert.ok(notice, 'the blocked notice renders');
       assert.ok(notice.classList.contains('is-danger'), notice.className);
       assert.strictEqual(notice.textContent.trim(), blockedOf(root, 'simple'));
@@ -547,7 +548,7 @@ describe('CraftingSettingsView (mounted)', () => {
       apply(root).click();
       await flushRender();
       assert.deepEqual(writes(calls), [], 'an unavailable Save forwards nothing');
-      root.querySelector('[data-crafting-mode-change-keep]').click();
+      root.querySelector('[data-mode-change-keep]').click();
       await flushRender();
       assert.ok(!panel(root));
     });
@@ -570,7 +571,7 @@ describe('CraftingSettingsView (mounted)', () => {
       await flushRender();
       assertUnavailable(apply(root), blockedOf(root, 'iterative'));
       assert.ok(document.activeElement === apply(root), 'the block keeps focus on Save');
-      assert.ok(root.querySelector('[data-crafting-mode-change-blocked]'));
+      assert.ok(root.querySelector('[data-mode-change-blocked]'));
     });
 
     it('focuses the saved radio when a Save answers false after its write landed', async () => {
@@ -600,13 +601,11 @@ describe('CraftingSettingsView (mounted)', () => {
       const warningCard = panel(root);
       assert.equal(warningCard.getAttribute('role'), 'status');
       assert.ok(warningCard.classList.contains('is-tone-accent'), warningCard.className);
-      for (const icon of warningCard.querySelectorAll(
-        ':scope [data-crafting-mode-change-row] > i'
-      )) {
+      for (const icon of warningCard.querySelectorAll(':scope [data-mode-change-row] > i')) {
         assert.equal(icon.getAttribute('aria-hidden'), 'true');
       }
       assert.ok(
-        !root.querySelector(':scope [data-crafting-mode-change-row="migrate"] strong'),
+        !root.querySelector(':scope [data-mode-change-row="migrate"] strong'),
         'a shipped sentence has no bold head'
       );
     });
@@ -1032,7 +1031,7 @@ describe('CraftingSettingsView (mounted)', () => {
         summary: { ...SUMMARY, multiStepOff: true },
       });
       await press(root, 'alchemy');
-      assert.ok(root.querySelector('[data-crafting-mode-change-row="multiStep"]'));
+      assert.ok(root.querySelector('[data-mode-change-row="multiStep"]'));
       const multiStep = switchOf(root, 'multi-step-recipes');
       assert.ok(!multiStep.hasAttribute('aria-disabled'), 'the switch stays live');
       assert.equal(multiStep.getAttribute('aria-pressed'), 'true');

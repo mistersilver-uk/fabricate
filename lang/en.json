@@ -3128,11 +3128,6 @@
         "LoadFailedStaleEntry": "Fabricate could not open the crafting system manager because this browser is still running an earlier version of the module. Reload your browser to complete the update. If this message comes back, reload again bypassing the cache — Ctrl+Shift+R, or Cmd+Shift+R on macOS.",
         "Done": "Done",
         "Economy": {
-          "Resolution": {
-            "D100": "d100 roll",
-            "Progressive": "Progressive",
-            "Routed": "Routed by check"
-          },
           "ModeTitle": "Limitation mode",
           "ModeHint": "How this system limits how often tasks can be attempted.",
           "Mode": {
@@ -3622,7 +3617,6 @@
             "CheckHeading": "Crafting check",
             "CheckIntro": "One check for the whole system. Each action either rolls it or doesn’t.",
             "CheckMissing": "Not set up.",
-            "CurrentBadge": "Current",
             "DiscardDirtyContent": "The switch to {mode} isn’t saved. Save it and continue, or discard it?",
             "Features": {
               "MultiStepOn": "Recipes can split work into steps, each with its own inputs and results.",
@@ -3640,7 +3634,6 @@
             "ResolutionIntro": "Set once for the whole system. Every recipe in {system} resolves this way; recipes and steps can’t override it.",
             "SalvageIntro": "Choose how a salvage attempt is turned into returned components.",
             "SalvageOff": "Salvage is off for this system. Turn it on in Features to choose a mode.",
-            "SelectedBadge": "Selected",
             "Subtitle": "Control how players get access to the recipes in this system.",
             "VisibilityHeading": "Recipe visibility",
             "VisibilityIntro": "Pick how a recipe becomes available to a character. Exactly one mode is active for the whole system.",
@@ -3691,7 +3684,6 @@
               "StepFieldsHeadDeletes": "Each step’s counters, end rules and routes kept, unused, except for the deleted recipes’ steps.",
               "StepFieldsText": "Ingredients, tools, time gates and result sets carry over to {mode}.",
               "StepScope": "{recipe}, step {step}",
-              "Switching": "Switching…",
               "TierLinksHead": "Outcome-tier assignments are kept, unused:",
               "TierLinksMany": "{count} links from check tiers to result sets.",
               "TierLinksOne": "1 link from check tiers to result sets.",
@@ -6864,6 +6856,27 @@
               "unsafe": "Unsafe",
               "extreme": "Extreme"
             }
+          }
+        },
+        "ModeCards": {
+          "CurrentBadge": "Current",
+          "SelectedBadge": "Selected"
+        },
+        "ModeChange": {
+          "Switching": "Switching…"
+        },
+        "GatheringMode": {
+          "Simple": {
+            "Label": "Simple"
+          },
+          "D100": {
+            "Label": "d100 roll"
+          },
+          "Routed": {
+            "Label": "Routed by check"
+          },
+          "Progressive": {
+            "Label": "Progressive"
           }
         },
         "Gathering": {

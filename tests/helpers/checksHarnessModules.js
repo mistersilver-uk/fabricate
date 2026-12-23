@@ -117,6 +117,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/readonlyBandPicture.js',
   // The Checks route's per-activity words.
   'src/ui/svelte/apps/manager/checks/checksActivityCopy.js',
+  'src/ui/svelte/apps/manager/gatheringModeOptions.js',
   'src/ui/svelte/apps/manager/checks/checkTargetStatus.js',
   // The Formula card's advantage notes.
   'src/ui/svelte/apps/manager/checks/checkAdvantageCopy.js',
