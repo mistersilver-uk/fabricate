@@ -40,4 +40,5 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/validationFocus.js',
   'src/ui/svelte/apps/manager/validationAnnouncement.js',
   'src/ui/svelte/util/announceAfterFocus.js',
+  'src/systems/gatheringTaskModes.js',
 ]);

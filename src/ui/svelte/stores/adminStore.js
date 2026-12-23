@@ -53,11 +53,7 @@ import {
   planRecipeTagRemovals,
 } from '../../model/vocabularyCascade.js';
 import { normalizeVocabularyKey } from '../../model/vocabularyUsage.js';
-import {
-  authoredCheckModifierIds,
-  isRollExpression,
-  resolveModifierBounds,
-} from '../../../systems/checkModifierResolver.js';
+import { isRollExpression, resolveModifierBounds } from '../../../systems/checkModifierResolver.js';
 import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js';
 import {
   conditionSettingsToCurrent,
@@ -68,12 +64,8 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { normalizeNodeConfig } from '../../../systems/gatheringNodeConfig.js';
-import { normalizeGatheringResultGroups } from '../../../systems/gatheringResultGroups.js';
-import {
-  normalizeNullableAdjustment,
-  normalizeNullableSuccesses,
-} from '../../../systems/normalize/checkEvaluation.js';
+import { isGatheringTaskMode } from '../../../systems/gatheringTaskModes.js';
+import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
@@ -84,7 +76,6 @@ import {
   localizeRecipePersistenceError,
 } from '../../../utils/recipeActivationMessages.js';
 import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
-import { authoredFailureOutcome } from '../../../utils/gatheringFailureOutcome.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
@@ -172,7 +163,6 @@ const FEATURE_MAP = {
 
 const BASE_TABS = new Set(['systems', 'items', 'recipes', 'rules', 'graph']);
 const ENVIRONMENTS_TAB = 'environments';
-const TASK_RESOLUTION_MODES = new Set(['straight', 'd100', 'progressive', 'routed']);
 const TASK_PROGRESSIVE_AWARD_MODES = new Set(['equal', 'partial', 'exceed']);
 const TASK_TIME_UNITS = ['minutes', 'hours', 'days', 'months', 'years'];
 const TASK_FAILURE_OUTCOME_MODES = new Set(['text', 'macro']);
@@ -587,74 +577,17 @@ function _normalizeToolOnBreak(input) {
   return { mode };
 }
 
+const STORE_TASK_HELPERS = {
+  img: DEFAULT_GATHERING_TASK_IMG,
+  tagList: _normalizeGatheringTagList,
+  conditionIdList: _normalizeGatheringConditionIdList,
+  dropRow: _normalizeGatheringDropRow,
+  modifierReferences: _normalizeGatheringCharacterModifierReferences,
+  clonePlain: _clonePlain,
+};
+
 function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID) {
-  const id = String(task.id || randomID());
-  return {
-    id,
-    name: String(task.name || 'Gather'),
-    description: String(task.description || ''),
-    img: String(task.img || DEFAULT_GATHERING_TASK_IMG),
-    enabled: task.enabled !== false,
-    biomes: _normalizeGatheringTagList(task.biomes),
-    weather: _normalizeGatheringConditionIdList(task.weather),
-    timeOfDay: _normalizeGatheringConditionIdList(task.timeOfDay),
-    itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
-    resolutionMode: TASK_RESOLUTION_MODES.has(task.resolutionMode) ? task.resolutionMode : 'd100',
-    resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
-      createId: () => randomID(),
-      fallbackPrefix: id,
-    }),
-    dropRows: (Array.isArray(task.dropRows ?? task.itemDrops)
-      ? (task.dropRows ?? task.itemDrops)
-      : []
-    ).map((row) => _normalizeGatheringDropRow(row, randomID)),
-    staminaCost:
-      Number.isFinite(Number(task.staminaCost)) && Number(task.staminaCost) > 0
-        ? Number(task.staminaCost)
-        : 0,
-    staminaCostModifiers: _normalizeGatheringCharacterModifierReferences(
-      task.staminaCostModifiers,
-      randomID
-    ),
-    gatheringModifier:
-      task.gatheringModifier && typeof task.gatheringModifier === 'object'
-        ? _clonePlain(task.gatheringModifier)
-        : null,
-    timeRequirement:
-      task.timeRequirement && typeof task.timeRequirement === 'object'
-        ? _clonePlain(task.timeRequirement)
-        : null,
-    toolIds: Array.isArray(task.toolIds)
-      ? task.toolIds.map((id) => String(id ?? '').trim()).filter(Boolean)
-      : [],
-    // Optional task-default environment: the MIDDLE precedence tier for on-drop canvas env
-    // resolution (region auto-detect -> THIS -> GM dialog). A stale id falls through to the dialog.
-    defaultEnvironmentId: (() => {
-      const id =
-        typeof task.defaultEnvironmentId === 'string' ? task.defaultEnvironmentId.trim() : '';
-      return id || null;
-    })(),
-    // Preserve the resource-node config so authoring it on a task survives the save; the runtime
-    // reads it back to seed per-env pools and canvas tokens snapshot it for per-token depletion.
-    ...(normalizeNodeConfig(task.nodes) && { nodes: normalizeNodeConfig(task.nodes) }),
-    // This task's own check-modifier pick, consulted only under the `bySubject` rule
-    // and attached ONLY when authored: an authored empty array is a real pick of zero, where an
-    // absent one inherits `gatheringCraftingCheck.defaultModifierIds`.
-    ...authoredCheckModifierIds(task.checkModifierIds),
-    // The task's text/macro failure feedback, through the shared attach its mirror
-    // uses, so an authored value survives this rebuild and its mirror's.
-    ...authoredFailureOutcome(task.failureOutcome),
-    // Optional per-task gathering DC override, replacing the system default at gather time; null
-    // means use the default. Guarded explicitly because `Number(null)` is a spurious `0` override.
-    dcOverride: (() => {
-      const raw = task.dcOverride;
-      if ([null, undefined, ''].includes(raw)) return null;
-      const n = Number(raw);
-      return Number.isFinite(n) ? Math.trunc(n) : null;
-    })(),
-    adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
-    successesOverride: normalizeNullableSuccesses(task.successesOverride),
-  };
+  return normalizeStoreTask(task, randomID, STORE_TASK_HELPERS);
 }
 
 function _normalizeGatheringEvent(event = {}, randomID = _fallbackRandomID) {
@@ -3235,7 +3168,7 @@ export function createAdminStore(services) {
   }
 
   function _gatheringProductionResults(task) {
-    const mode = TASK_RESOLUTION_MODES.has(task?.resolutionMode) ? task.resolutionMode : 'd100';
+    const mode = isGatheringTaskMode(task?.resolutionMode) ? task.resolutionMode : 'd100';
     if (mode === 'd100') {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
@@ -4810,7 +4743,7 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    const mode = TASK_RESOLUTION_MODES.has(task.resolutionMode) ? task.resolutionMode : 'd100';
+    const mode = isGatheringTaskMode(task.resolutionMode) ? task.resolutionMode : 'd100';
     switch (mode) {
       case 'd100': {
         errors.push(

@@ -50,11 +50,7 @@ import {
   planRecipeTagRemovals,
 } from '../../model/vocabularyCascade.js';
 import { normalizeVocabularyKey } from '../../model/vocabularyUsage.js';
-import {
-  authoredCheckModifierIds,
-  isRollExpression,
-  resolveModifierBounds,
-} from '../../../systems/checkModifierResolver.js';
+import { isRollExpression, resolveModifierBounds } from '../../../systems/checkModifierResolver.js';
 import { validateDropRows } from '../../../systems/GatheringEnvironmentStore.js';
 import {
   conditionSettingsToCurrent,
@@ -65,12 +61,8 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { normalizeNodeConfig } from '../../../systems/gatheringNodeConfig.js';
-import { normalizeGatheringResultGroups } from '../../../systems/gatheringResultGroups.js';
-import {
-  normalizeNullableAdjustment,
-  normalizeNullableSuccesses,
-} from '../../../systems/normalize/checkEvaluation.js';
+import { isGatheringTaskMode } from '../../../systems/gatheringTaskModes.js';
+import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
@@ -81,7 +73,6 @@ import {
   localizeRecipePersistenceError,
 } from '../../../utils/recipeActivationMessages.js';
 import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
-import { authoredFailureOutcome } from '../../../utils/gatheringFailureOutcome.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
