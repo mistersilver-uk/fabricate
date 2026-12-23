@@ -32,11 +32,12 @@
   import CraftingSettingsCheck from './crafting-settings/CraftingSettingsCheck.svelte';
   import CraftingSettingsFeatures from './crafting-settings/CraftingSettingsFeatures.svelte';
   import CraftingSettingsSection from './crafting-settings/CraftingSettingsSection.svelte';
-  import ModeChangePanel from './crafting-settings/ModeChangePanel.svelte';
   import {
     alchemyVisibilityModeOptions,
     craftingVisibilityModeOptions,
   } from './craftingVisibilityModeOptions.js';
+  import { withModeBadges } from './modeCardBadges.js';
+  import ModeChangePanel from './ModeChangePanel.svelte';
   import { resolutionModeOptions, salvageResolutionModeOptions } from './resolutionModeOptions.js';
 
   let { selectedSystem = null, settings } = $props();
@@ -64,24 +65,12 @@
         )
   );
 
-  const badges = $derived({
-    current: {
-      label: text('FABRICATE.Admin.Manager.Crafting.Settings.CurrentBadge', 'Current'),
-      tone: 'positive',
-    },
-    selected: {
-      label: text('FABRICATE.Admin.Manager.Crafting.Settings.SelectedBadge', 'Selected'),
-      tone: 'accent',
-    },
-  });
   const modeOptions = $derived(
-    localizeOptions(resolutionModeOptions).map((option) => {
-      if (option.value === settings.saved) return { ...option, badge: badges.current };
-      if (settings.isDirty && option.value === settings.mode) {
-        return { ...option, badge: badges.selected };
-      }
-      return option;
-    })
+    withModeBadges(
+      localizeOptions(resolutionModeOptions),
+      { saved: settings.saved, staged: settings.isDirty ? settings.mode : null },
+      localizeOr
+    )
   );
   /** The run refusal a press of `mode` meets, as its card states it; `''` when none applies. */
   function blockedReason(mode) {
@@ -199,9 +188,9 @@
           <ModeChangePanel
             warning={settings.warning}
             saving={settings.saving}
-            {text}
             onKeep={keep}
             onApply={apply}
+            data-crafting-mode-change={settings.warning.direction}
           />
         {/if}
 

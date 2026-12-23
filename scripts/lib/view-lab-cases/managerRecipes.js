@@ -26,6 +26,7 @@ const CRAFTING_SETTINGS_STEPS = Object.freeze([
 const CRAFTING_SETTINGS_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/crafting-settings\//,
+  /^src\/ui\/svelte\/apps\/manager\/(?:ModeChangePanel\.svelte|modeCardBadges\.js)$/,
 ]);
 const IRONWORKS = Object.freeze({ system: 'lab-ironworks', iterative: 'populated' });
 const FEATURES_SECTION = '[data-crafting-features-section]';
@@ -993,8 +994,8 @@ export const CASES = Object.freeze([
     press: 'iterative',
     reaches: 'window',
     smokeLabels: ['manager-crafting-settings-iterative-switch-in'],
-    expectSelector: '[data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]',
-    expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
+    expectSelector: '[data-crafting-mode-change="into"] [data-mode-change-row="next"]',
+    expectCenterHit: ['[data-mode-change-keep]', '[data-mode-change-apply]'],
   }),
   // The documentation's twin of the window case above: the same state, as a frame the docs may show.
   craftingSettingsCase({
@@ -1004,9 +1005,9 @@ export const CASES = Object.freeze([
     position: { width: 1280, height: 1000 },
     press: 'iterative',
     expectSelector:
-      '[data-crafting-mode-change="into"]:has([data-crafting-mode-change-row="next"])' +
-      ' [data-crafting-mode-change-apply]',
-    expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
+      '[data-crafting-mode-change="into"]:has([data-mode-change-row="next"])' +
+      ' [data-mode-change-apply]',
+    expectCenterHit: ['[data-mode-change-keep]', '[data-mode-change-apply]'],
   }),
   // From Routed by check: the result-set row over a failure set with no line, and two tier links.
   craftingSettingsCase({
@@ -1015,10 +1016,10 @@ export const CASES = Object.freeze([
     query: { system: 'lab-runework', resultRowState: 'routed-failure-set' },
     position: { width: 1280, height: 1000 },
     press: 'iterative',
-    scrollTo: '[data-crafting-mode-change-row="resultSets"]',
+    scrollTo: '[data-mode-change-row="resultSets"]',
     expectSelector:
-      '[data-crafting-mode-change="into"]:has([data-crafting-mode-change-row="tierLinks"])' +
-      ' [data-crafting-mode-change-row="resultSets"]',
+      '[data-crafting-mode-change="into"]:has([data-mode-change-row="tierLinks"])' +
+      ' [data-mode-change-row="resultSets"]',
   }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-switch-out',
@@ -1027,8 +1028,7 @@ export const CASES = Object.freeze([
     press: 'simple',
     reaches: 'window',
     smokeLabels: ['manager-crafting-settings-iterative-switch-out'],
-    expectSelector:
-      '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"].is-success',
+    expectSelector: '[data-crafting-mode-change="out"] [data-mode-change-row="runs"].is-success',
   }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-switch-out-deletes',
@@ -1036,8 +1036,8 @@ export const CASES = Object.freeze([
     query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
     position: { width: 1280, height: 1000 },
     press: 'simple',
-    expectSelector: '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply].is-danger',
-    expectCenterHit: '[data-crafting-mode-change-apply]',
+    expectSelector: '[data-crafting-mode-change="out"] [data-mode-change-apply].is-danger',
+    expectCenterHit: '[data-mode-change-apply]',
   }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-blocked',
@@ -1048,7 +1048,7 @@ export const CASES = Object.freeze([
     press: 'simple',
     reaches: 'window',
     smokeLabels: ['manager-crafting-settings-iterative-blocked'],
-    expectSelector: '[data-crafting-mode-change-blocked]',
+    expectSelector: '[data-mode-change-blocked]',
     expectCenterHit: '[data-crafting-resolution-mode-option="simple"] [data-crafting-mode-blocked]',
   }),
   craftingSettingsCase({
@@ -1057,19 +1057,19 @@ export const CASES = Object.freeze([
     query: { ...IRONWORKS, iterativeRecipes: 'midRun' },
     position: { width: 880, height: 1000 },
     press: 'simple',
-    scrollTo: '[data-crafting-mode-change-apply]',
+    scrollTo: '[data-mode-change-apply]',
     expectSelector:
-      '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply][aria-disabled="true"]',
+      '[data-crafting-mode-change="out"] [data-mode-change-apply][aria-disabled="true"]',
     expectContained: [
       {
         container: '.manager-crafting-settings-main',
         target: '[data-crafting-resolution-mode-option="iterative"]',
       },
-      { container: '.manager-crafting-settings-main', target: '[data-crafting-mode-change-apply]' },
+      { container: '.manager-crafting-settings-main', target: '[data-mode-change-apply]' },
     ],
     expectCenterHit: [
       '[data-crafting-resolution-mode-option="iterative"]',
-      '[data-crafting-mode-change-apply]',
+      '[data-mode-change-apply]',
     ],
   }),
   craftingSettingsAtRest({

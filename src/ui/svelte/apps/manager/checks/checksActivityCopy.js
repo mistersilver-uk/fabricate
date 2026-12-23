@@ -3,6 +3,7 @@
  * word its Roll button names it by, its authored mode's name, and why its failure-result policy
  * has no reach. Pure; the caller injects `text`, so every word stays localized.
  */
+import { gatheringModeLabel } from '../gatheringModeOptions.js';
 
 const RECORD_NOUNS = Object.freeze({
   crafting: ['FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'],
@@ -134,16 +135,13 @@ const SUBSYSTEM_MODE_LABELS = Object.freeze({
     progressive: ['FABRICATE.Admin.SystemSettings.SalvageResolutionProgressive', 'Progressive'],
     routed: ['FABRICATE.Admin.SystemSettings.SalvageResolutionRouted', 'Routed by check'],
   },
-  gathering: {
-    d100: ['FABRICATE.Admin.Manager.Economy.Resolution.D100', 'd100 roll'],
-    progressive: ['FABRICATE.Admin.Manager.Economy.Resolution.Progressive', 'Progressive'],
-    routed: ['FABRICATE.Admin.Manager.Economy.Resolution.Routed', 'Routed by check'],
-  },
 });
 
 /** The GM-facing name of an authored mode; an unmapped token falls back to itself, so a
  *  mode added to a picker without a row here reads as unfinished, not as another. */
 export function subsystemModeLabel(vocabulary, mode, text) {
+  // Gathering's words have one module, so every surface that names a mode agrees.
+  if (vocabulary === 'gathering') return gatheringModeLabel(mode, text);
   const entry = SUBSYSTEM_MODE_LABELS[vocabulary]?.[mode];
   return entry ? text(entry[0], entry[1]) : String(mode || '');
 }

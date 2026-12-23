@@ -46,8 +46,8 @@ const LIBRARY_SIZE = Object.freeze({ width: 1280, height: 900 });
 const modeCard = (mode) => `${M} [data-crafting-resolution-mode-option="${mode}"]`;
 const PANEL = (direction) => `${M} [data-crafting-mode-change="${direction}"]`;
 const BLOCKED_REASON = `${M} [data-crafting-mode-blocked]`;
-const KEEP = `${M} [data-crafting-mode-change-keep]`;
-const APPLY = `${M} [data-crafting-mode-change-apply]`;
+const KEEP = `${M} [data-mode-change-keep]`;
+const APPLY = `${M} [data-mode-change-apply]`;
 const MULTI_STEP_SWITCH = `${M} [data-crafting-feature-multi-step-recipes]`;
 const D17_COPY = 'can’t be started until you turn multi-step recipes back on';
 
@@ -223,7 +223,7 @@ async function switchIntoIterative(ctx, studio) {
   await assertPointerTarget(page, card, modeCard('iterative'), 'the Iterative card');
   await stageMode(page, 'iterative', 'into');
   await page
-    .locator(`${PANEL('into')} [data-crafting-mode-change-row="next"]`)
+    .locator(`${PANEL('into')} [data-mode-change-row="next"]`)
     .first()
     .waitFor({ state: 'visible', timeout: 5000 });
   await assertPointerTarget(
@@ -400,7 +400,7 @@ async function captureBlockedSwitch(ctx, studio) {
   }
   await stageMode(page, 'simple', 'out');
   await page
-    .locator(`${PANEL('out')} [data-crafting-mode-change-blocked]`)
+    .locator(`${PANEL('out')} [data-mode-change-blocked]`)
     .first()
     .waitFor({ state: 'visible', timeout: 5000 });
   if ((await page.locator(`${APPLY}[aria-disabled="true"]`).count()) === 0) {
@@ -435,10 +435,10 @@ async function captureSwitchOut(ctx, studio) {
   );
   await stageMode(page, 'simple', 'out');
   await page
-    .locator(`${PANEL('out')} [data-crafting-mode-change-row="runs"]`)
+    .locator(`${PANEL('out')} [data-mode-change-row="runs"]`)
     .first()
     .waitFor({ state: 'visible', timeout: 5000 });
-  if ((await page.locator(`${M} [data-crafting-mode-change-blocked]`).count()) > 0) {
+  if ((await page.locator(`${M} [data-mode-change-blocked]`).count()) > 0) {
     throw new Error('The switch out is still blocked after the workpiece was removed.');
   }
   await assertNoScreenshotOverlays(page);
