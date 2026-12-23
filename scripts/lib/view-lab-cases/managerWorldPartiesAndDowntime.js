@@ -696,4 +696,34 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/downtime\//,
     ],
   }),
+  // A TEST companion's own trail in place of the tab crumb, drawn by Core's header.
+  managerCase({
+    id: 'manager-world-downtime-test-companion-trail',
+    label: 'Manager — breadcrumb trail stated by a TEST companion',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { system: 'lab-smithing', downtimeProvider: '1' },
+    steps: [
+      { selector: '#manager-world-nav-downtime', press: 'Enter' },
+      { selector: '[data-lab-companion-trail]' },
+    ],
+    expectView: 'world-downtime',
+    expectSelector: 'button[data-breadcrumb-downtime-crumb="1"]',
+    expectAttributes: [
+      {
+        selector: '[data-breadcrumb-downtime-leaf]',
+        name: 'data-breadcrumb-downtime-crumb',
+        value: '2',
+      },
+    ],
+    expectNoHorizontalOverflow: ['.manager-header', '.manager-body'],
+    expectCenterHit: 'button[data-breadcrumb-downtime-crumb="0"]',
+    position: { width: 1330, height: 900 },
+    kinds: ['manager', 'world', 'downtime'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
+      /^src\/ui\/svelte\/apps\/manager\/downtime\//,
+      /^src\/ui\/managerExtensions\.js$/,
+    ],
+  }),
 ]);

@@ -1802,7 +1802,7 @@ It is not enough for a tab that is a list drilling into an editor.
 The editor needs its own title, its own artwork, an "Unsaved" chip, and Back, Delete and Save actions in the same header, without losing the mounted editor state underneath.
 
 `context.setRouteChrome(chrome)` restates this mount's chrome at any time, with no remount.
-It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, and `status` for a chip:
+It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, `status` for a chip, and `breadcrumbs` for a trail:
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1861,6 +1861,31 @@ The two are mutually exclusive, and declaring both throws.
 It is `{ label, tone?, tooltip? }`.
 `tone` defaults to `warning`, Fabricate's own staged-changes tone, and also accepts `info`, `positive`, `active`, `neutral`, `danger`, `negative` and `disabled`.
 
+**`breadcrumbs` states the whole trail below Downtime.**
+A single `breadcrumb` hangs one leaf under the tab crumb.
+A drill-down reached through other screens needs more than that, so `breadcrumbs` takes the trail instead: an array of one to five crumbs, each `{ label, onSelect? }`.
+
+```javascript
+context.setRouteChrome({
+  title: activity.name,
+  breadcrumbs: [
+    { label: t('MY_MODULE.Downtime.BoardsAndPeople'), onSelect: () => context.navigateToTab('boards') },
+    { label: board.name, onSelect: () => view.openBoard(board.id) },
+    { label: activity.name },
+  ],
+});
+```
+
+That draws Downtime › Boards & people › The Lantern Board › The Beast of Blackwood, after the World crumb, with your crumbs in place of the tab crumb.
+
+- The crumbs are the Manager's own: a crumb with `onSelect` is a button, focused and named like every other crumb, and one without it is plain text.
+- The last crumb is the page on show, so it takes no `onSelect`, and declaring one throws.
+- Fabricate calls `onSelect` with no argument, and only after your `onBeforeNavigate` guard allows it with `reason: 'crumb'`.
+  A `navigateToTab` call your `onSelect` makes before it returns is part of the same press, so your guard is not asked a second time.
+- A throwing `onSelect` is caught and logged.
+- `breadcrumb` and `breadcrumbs` are exclusive, and an update that declares both throws, because a trail already names the leaf.
+- The trail ends with its mount like the rest of the runtime chrome, and a crumb pressed after its mount ended, or while your guard was still answering when the mount ended, does nothing.
+
 **Localization stays your responsibility.**
 As at registration, Fabricate renders every string a runtime update carries exactly as supplied.
 
@@ -1898,7 +1923,7 @@ A companion could not do the same.
 It could prompt on the controls it owns — its own Back action, and the rail re-activation `onRouteReselect` hands it — but it had no say at all when the GM switched to another tab, left the route, or closed the window.
 The panel was disposed and whatever was in it went with it.
 
-`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations:
+`context.onBeforeNavigate(handler)` registers your mount's veto over exactly those three navigations, and over a press of one of your own [breadcrumbs](#runtime-route-chrome):
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1906,7 +1931,7 @@ mount({ target, tabId, context }) {
 
   const stop = context.onBeforeNavigate(async ({ reason }) => {
     if (!view.isDirty()) return true;
-    // `reason` is 'tab', 'route' or 'close'. Keeping a draft for the session is only an
+    // `reason` is 'tab', 'route', 'close' or 'crumb'. Keeping a draft for the session is only an
     // answer for the first two — on 'close' the session is what is ending.
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize('MY_MODULE.Downtime.Discard.Title') },
@@ -1925,7 +1950,7 @@ Anything else allows the navigation, including returning nothing at all.
 That asymmetry is deliberate: a handler you wrote to *watch* navigations cannot trap the GM by forgetting a `return`.
 The handler may be synchronous or `async`, and Fabricate awaits a promise, because the answer normally comes from a dialog.
 
-**Three navigations are covered, and they are named.**
+**Four navigations are covered, and they are named.**
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -1934,6 +1959,7 @@ The handler may be synchronous or `async`, and Fabricate awaits a promise, becau
 | `'tab'` | Activated the rail sub-item of a **different** tab of your provider. |
 | `'route'` | Left the Downtime route entirely — another rail item, another Manager screen. |
 | `'close'` | Closed the Manager window. |
+| `'crumb'` | Pressed one of the crumbs your `breadcrumbs` states. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

@@ -12,6 +12,7 @@ import { holdLabRollEvaluation } from './foundry/labRoll.js';
 import { assertWindowGeometry, buildAppWindow, configureLabPage } from './foundryFrame.js';
 import { DEFAULT_LAB_DIALOG_ANSWER } from './foundryDialog.js';
 import { labCanvasStation } from './labCanvasStation.js';
+import { labCompanionTrailControl } from './labCompanionTrail.js';
 import {
   findLabInjectedContentWidthLosses,
   measureWithoutLabStyles,
@@ -595,9 +596,7 @@ function labDowntimeProvider() {
         `Go to ${destination.label}`
       );
       crossLink.type = 'button';
-      // The literal hook, for the reason the drill-down states above it: the case registry's
-      // selector guard greps this file for the hook a selector names, and a `dataset` write
-      // would leave that literal nowhere in it.
+      // The literal hook, for the reason the drill-down states above it.
       crossLink.setAttribute('data-lab-companion-tab-link', '');
       crossLink.addEventListener('click', () => context?.navigateToTab?.(destination.id));
 
@@ -621,8 +620,10 @@ function labDowntimeProvider() {
       panel.append(
         element('h2', 'flex:0 0 auto;margin:0;font-size:14px', `Test companion — ${tabId}`)
       );
-      panel.append(openEditor);
-      panel.append(crossLink);
+      panel.append(openEditor, crossLink);
+      panel.append(
+        labCompanionTrailControl({ element, context, cssText: openEditor.style.cssText })
+      );
       const scroller = element(
         'div',
         'flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px'

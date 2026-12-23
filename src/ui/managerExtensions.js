@@ -59,7 +59,16 @@ const ROUTE_CHROME_TEXT_FIELDS = Object.freeze([
   'icon',
   'image',
 ]);
-const ROUTE_CHROME_FIELDS = Object.freeze([...ROUTE_CHROME_TEXT_FIELDS, 'status', 'actions']);
+const ROUTE_CHROME_FIELDS = Object.freeze([
+  ...ROUTE_CHROME_TEXT_FIELDS,
+  'status',
+  'actions',
+  'breadcrumbs',
+]);
+// A runtime trail has no registration counterpart: its crumbs carry closures, and they name the
+// screens a drill-down was reached through, which only the live mount knows.
+const ROUTE_CHROME_CRUMB_FIELDS = Object.freeze(['label', 'onSelect']);
+export const ROUTE_CHROME_MAX_CRUMBS = 5;
 const ROUTE_CHROME_STATUS_FIELDS = Object.freeze(['label', 'tone', 'tooltip']);
 // A SUBSET of the tones `Chip` paints, and the subset is the point: a tone Core does not name is
 // refused with a message rather than dropped silently by the primitive.
@@ -99,7 +108,7 @@ const DEFAULT_STATUS_TONE = 'warning';
  *   update and changes nothing; returns `false`, harmlessly, once the mount is no longer live.
  * @property {(handler: () => void) => (() => void)} onRouteReselect Handle the GM activating the
  *   rail sub-item of the tab already on screen. Returns an idempotent unsubscribe.
- * @property {(handler: (event: {reason: 'tab'|'route'|'close'}) => (boolean|Promise<boolean>)) => (() => void)}
+ * @property {(handler: (event: {reason: 'tab'|'route'|'close'|'crumb'}) => (boolean|Promise<boolean>)) => (() => void)}
  *   onBeforeNavigate Veto the navigations that would END this mount. `false` keeps the GM where
  *   they are; ANY other return allows. It refuses to treat a THROW as a veto (a companion defect
  *   must never trap a GM in a Manager they cannot close), refuses to run on a FORCED close, and
@@ -213,6 +222,40 @@ function normalizeStatus(status) {
   });
 }
 
+function normalizeCrumb(crumb, index, count) {
+  const label = `${ROUTE_CHROME} breadcrumbs[${index}]`;
+  if (!crumb || typeof crumb !== 'object' || Array.isArray(crumb)) {
+    throw new TypeError(`${label} must be an object`);
+  }
+  refuseUnknownKeys(crumb, ROUTE_CHROME_CRUMB_FIELDS, label);
+  requireNonEmptyString(crumb.label, `${label} requires a non-empty label`);
+  if (crumb.onSelect === undefined) return Object.freeze({ label: crumb.label });
+  if (typeof crumb.onSelect !== 'function') {
+    throw new TypeError(`${label} onSelect must be a function`);
+  }
+  // The last crumb names the screen on show, so an action on it would navigate nowhere.
+  if (index === count - 1) {
+    throw new TypeError(`${label} is the current page and takes no onSelect`);
+  }
+  return Object.freeze({ label: crumb.label, onSelect: crumb.onSelect });
+}
+
+// Copied and frozen, so the trail Core renders cannot be spliced after it was validated. A trail
+// states every crumb below the route, the tab's included, so a `breadcrumb` leaf beside it is refused.
+function normalizeCrumbs(crumbs, leaf) {
+  if (leaf !== undefined) {
+    throw new TypeError(
+      `${ROUTE_CHROME} declares both breadcrumb and breadcrumbs, which are exclusive`
+    );
+  }
+  if (!Array.isArray(crumbs) || crumbs.length === 0 || crumbs.length > ROUTE_CHROME_MAX_CRUMBS) {
+    throw new TypeError(
+      `${ROUTE_CHROME} breadcrumbs must be an array of 1 to ${ROUTE_CHROME_MAX_CRUMBS} crumbs`
+    );
+  }
+  return Object.freeze(crumbs.map((crumb, index) => normalizeCrumb(crumb, index, crumbs.length)));
+}
+
 // Exported because the runtime channel owns no contract of its own: the shape a companion may
 // state is this module's business, so `tests/manager-extensions.test.js` pins it here. Validation
 // happens BEFORE anything is stored, so a refused update leaves the header as it was.
@@ -234,6 +277,9 @@ export function normalizeRouteChrome(chrome) {
     throw new TypeError(`${ROUTE_CHROME} declares both icon and image, which are exclusive`);
   }
   if (chrome.status !== undefined) normalized.status = normalizeStatus(chrome.status);
+  if (chrome.breadcrumbs !== undefined) {
+    normalized.breadcrumbs = normalizeCrumbs(chrome.breadcrumbs, normalized.breadcrumb);
+  }
   if (chrome.actions !== undefined) {
     validateActions(chrome.actions, ROUTE_CHROME);
     // Copied and frozen: Core must not render from an array a companion can still splice. The
