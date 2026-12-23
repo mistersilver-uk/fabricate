@@ -26,11 +26,11 @@ const paragraphsOf = (raw) =>
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
 
-/** The description a disclosure shows: its own text in paragraphs, or `fallback` as one. */
+/** The description a line shows: none, its own text in paragraphs, or by default `fallback` as one. */
 function descriptionOf(disclosure, fallback) {
+  if (disclosure?.description === 'none') return NO_DESCRIPTION;
   if (disclosure?.description === 'own')
     return { mode: 'own', paragraphs: paragraphsOf(disclosure.text) };
-  if (disclosure?.description !== 'component') return NO_DESCRIPTION;
   const plain = plainTextDescription(fallback);
   return { mode: 'component', paragraphs: plain ? [plain] : [] };
 }

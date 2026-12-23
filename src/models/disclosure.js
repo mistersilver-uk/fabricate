@@ -5,8 +5,8 @@
  */
 import { trimString } from '../utils/scalars.js';
 
-/** The description sources; an absent `description` shows none. */
-export const DISCLOSURE_DESCRIPTIONS = Object.freeze(['component', 'own']);
+/** The stored description choices; an absent `description` shows the component's own. */
+export const DISCLOSURE_DESCRIPTIONS = Object.freeze(['none', 'own']);
 
 /** The resolution modes whose recipes the Crafting tab's standard body draws. */
 const READING_MODES = new Set(['simple', 'routedByIngredients', 'routedByCheck', 'progressive']);
@@ -17,7 +17,7 @@ export function readsDisclosure(resolutionMode) {
 }
 
 function descriptionEntry(raw) {
-  if (raw.description === 'component') return { description: 'component' };
+  if (raw.description === 'none') return { description: 'none' };
   const ownText = trimString(raw.text);
   return raw.description === 'own' && ownText ? { description: 'own', text: ownText } : {};
 }
@@ -33,9 +33,9 @@ function hiddenEntry(raw) {
 }
 
 /**
- * The canonical disclosure of `raw`, or `null` for the default (no description, no sheet, not
- * hidden). Text is trimmed, `own` with blank text is none, unknown keys are dropped, and the hidden
- * fields are kept only where `hideable` (a component result) and `hidden` is `true`.
+ * The canonical disclosure of `raw`, or `null` for the default (the component's description,
+ * no sheet, not hidden). Text is trimmed, `component` and `own` with blank text are the default,
+ * unknown keys are dropped, and the hidden fields are kept only where `hideable` (a component result) and `hidden` is `true`.
  */
 export function normalizeDisclosure(raw, { hideable = false } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;

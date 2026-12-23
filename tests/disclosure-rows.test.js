@@ -86,21 +86,23 @@ describe('the subject a Tool row names', () => {
 });
 
 describe('writing a disclosure onto a row', () => {
-  it('is set only by a description or an Item sheet', () => {
+  it('is set only by a departure from the component’s description, or an Item sheet', () => {
     assert.equal(isSet(null), false);
     assert.equal(isSet({ hidden: true }), false);
-    assert.equal(isSet({ description: 'component' }), true);
+    assert.equal(isSet({ description: 'component' }), false);
+    assert.equal(isSet({ description: 'none' }), true);
+    assert.equal(isSet({ description: 'own', text: 'T' }), true);
     assert.equal(isSet({ openSheet: true }), true);
   });
 
   it('drops the key where the disclosure is the default, and keeps the row otherwise', () => {
     const row = ingredient('c1', { disclosure: { openSheet: true } });
     assert.equal('disclosure' in withDisclosure(row, null), false);
-    assert.equal('disclosure' in withDisclosure(row, { description: undefined }), false);
-    assert.deepEqual(withDisclosure(row, { description: 'component' }).disclosure, {
-      description: 'component',
+    assert.equal('disclosure' in withDisclosure(row, { description: 'component' }), false);
+    assert.deepEqual(withDisclosure(row, { description: 'none' }).disclosure, {
+      description: 'none',
     });
-    assert.equal(withDisclosure(row, { description: 'component' }).match.componentId, 'c1');
+    assert.equal(withDisclosure(row, { description: 'none' }).match.componentId, 'c1');
   });
 
   it('keeps the stand-in words whether or not hidden, and an own description with its text', () => {
@@ -122,11 +124,11 @@ describe('writing a disclosure onto a row', () => {
   });
 
   it('toggles hidden, keeping the stand-in words so a misclick loses nothing', () => {
-    const hidden = toggledHidden({ description: 'component' });
-    assert.deepEqual(hidden, { description: 'component', hidden: true });
+    const hidden = toggledHidden({ description: 'none' });
+    assert.deepEqual(hidden, { description: 'none', hidden: true });
     const words = { ...hidden, hiddenName: 'N', hiddenHint: 'H' };
     const shown = toggledHidden(words);
-    assert.deepEqual(shown, { description: 'component', hiddenName: 'N', hiddenHint: 'H' });
+    assert.deepEqual(shown, { description: 'none', hiddenName: 'N', hiddenHint: 'H' });
     const row = result('c1', { disclosure: words });
     const back = withDisclosure(row, toggledHidden(withDisclosure(row, shown).disclosure));
     assert.equal(
@@ -137,9 +139,9 @@ describe('writing a disclosure onto a row', () => {
   });
 
   it('leaves the stand-in words of a shown result for the model to drop on save', () => {
-    const shown = { description: 'component', hiddenName: 'N', hiddenHint: 'H' };
+    const shown = { description: 'none', hiddenName: 'N', hiddenHint: 'H' };
     const saved = new Result({ id: 'r1', componentId: 'c1', quantity: 1, disclosure: shown });
-    assert.deepEqual(saved.toJSON().disclosure, { description: 'component' });
+    assert.deepEqual(saved.toJSON().disclosure, { description: 'none' });
     const bare = new Result({
       id: 'r1',
       componentId: 'c1',

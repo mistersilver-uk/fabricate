@@ -505,7 +505,7 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `Button`'s and `IconButton`'s `description` was added to each entry at `version` 1 as a `data` key: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates it refuses it with `"description" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 `Button`'s component declares and writes its `aria-describedby` key itself, the companion's ids first and the description's after them, and writes no other `aria` key.
 - `Pagination`'s `landmarks`, `ruled` and `perPageAriaLabel` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of Pagination`, which `describe` shows by leaving the key out of `props`; a `landmarks` outside its two values draws `'both'`, so adding a value later is additive too.
-- `InspectorCard`'s `tone`, `title`, `note`, `leading` and `trailing` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
+- `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
 - `Callout`'s `actionsPlacement` and `Notice`'s `assertive` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; an `actionsPlacement` outside its two values draws `'inline'`, and an `assertive` that is not `true`, or at a tone other than `danger`, draws the polite status.
 - `StageBars`' `track` and a stage's `shares` were added at `version` 1, `track` as a `data` key and `shares` as a member of each item of `stages`: an added optional key or member is additive, so the entry's `version` did not change; a Fabricate that predates `track` refuses it with `"track" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `shares` draws each stage in its state's paint and refuses nothing, which `describe` cannot show.
 - `FillBar`'s `neutralBand` was added to its entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"neutralBand" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
@@ -1095,7 +1095,21 @@ Each group states the accepted values of every key that entry publishes.
     The title's `--fab-text` ink clears 4.5:1 on every tone's fill over those four grounds in every palette, and not over `--fab-bg-3`; the note inks `--fab-text-muted` on an untoned card and `--fab-text-secondary` on a toned one, and clears 4.5:1 on the same fills over the same grounds.
     The companion's content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so the companion inks small text it draws in a toned card `--fab-text` or `--fab-text-secondary`.
     A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
-  - A Fabricate that predates `tone`, `title`, `note`, `leading` and `trailing` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+  - `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
+    Only `true` fills, so a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
+    A filled card draws the content slot's children in a body that scrolls under the head, with the same column and spacing.
+    The body is a Tab stop only while it overflows, and stays one while it holds focus.
+    While it is a stop the body is a region named by the title, with Fabricate's focus ring drawn around it on all four sides.
+  - `bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+    A blank or non-string `bodyLabel` gives the body no name, and then it is no region.
+  - `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
+    The footer keeps its own height, and its children sit at the inline end and wrap among themselves.
+    With `false`, `undefined` or absence no host exists, and a string, a number or a function is refused as `"footer" is a slot and takes true or false`.
+    A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host.
+    A malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
+  - With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone the footer follows the body at the card's content height.
+  - A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them.
+    Adding them is additive, and the entry stays at `version` 1.
   - A card is never nested in a card: the design system has two container levels, and the second is the published `Well`, which the companion mounts in the card's content slot.
   - The card never moves its content slot while it is requested.
 - **`EmptyState`.**
@@ -3271,7 +3285,20 @@ Each group states the accepted values of every key that entry publishes.
   - A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
   - `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
     The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
-    An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell; a column's `hideBelow` and `minWidth` are ignored.
+    An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
+    A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
+    The tree column and the first column never hide.
+    Any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
+    A hidden column leaves the accessibility tree, and Fabricate writes no `aria-colindex`, so the drawn columns are counted in order.
+    A hidden column's value is still read in the row's description.
+    A value that must be seen at every width belongs in the tree column's `label` or `sub`.
+    `hideBelow` measures the table's own scroll box and not the window.
+    A column `width` that holds a semicolon, a brace or a colon reads as the `84px` default.
+    A row's `sub` gives way after its name has shrunk to its floor, and is never wider than 45% of the name box.
+    A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under `200px` wide.
+    The row's accessible name still reads the count.
+    The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column.
+    At the narrowest widths the other columns keep their widths and the table scrolls sideways.
     A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
     A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
   - `ariaLabel` is required final display text naming the treegrid.
@@ -3291,7 +3318,10 @@ Each group states the accepted values of every key that entry publishes.
   - `guides`, `true` by default, draws each child's guide line down from its parent's chevron, and `false` draws none.
   - `heading` is final display text heading the table.
   - `count` is final display text drawn on the heading line after `search`, such as "17 categories · 16 can be chosen".
-  - `search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+  - `search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns.
+    With `false`, `undefined` or absence no host exists, and it is never required.
+    The host is never narrower than a published `SearchField`'s own `180px`, or the heading line's width when that is less.
+    So `count` and `actions` wrap beneath the field and are never drawn over it.
   - `actions` is a slot: `true` requests a `<span>` host after `count` at the end of the heading line, for the table's own verbs such as a New button, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
   - `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
   - `onEmptyAction` is a callback, called with no argument on a press of that button.

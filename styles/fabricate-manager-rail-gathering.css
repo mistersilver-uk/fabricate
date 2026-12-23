@@ -532,6 +532,37 @@
   }
 }
 
+/* A filled card takes its container's height. Its body scrolls under the head and keeps the card's own column and gap, and the footer holds the bottom edge under a rule. */
+.fabricate-card.is-fill {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+}
+
+.fabricate-card > .fab-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-2);
+  min-width: 0;
+}
+
+.fabricate-card.is-fill > .fab-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fabricate-card > .fab-card-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--fab-space-2);
+  justify-content: flex-end;
+  min-width: 0;
+  padding-top: var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+}
+
 /* The card's head, rooted at the card: a leading element beside a serif title over a muted note, and trailing controls that wrap beneath them once the two would fall under 8rem, and wrap among themselves rather than grow past the head. */
 .fabricate-card > .fab-card-head {
   display: flex;

@@ -4,23 +4,35 @@ export const overflows = (node) =>
 
 /**
  * Calls `onChange(overflowing)` with whether `node` overflows, at once and whenever it or a child
- * changes size, until the action is destroyed; a null `onChange` observes nothing.
+ * changes size or is swapped, until the action is destroyed; a null `onChange` observes nothing.
  */
 export function watchOverflow(node, onChange) {
   let report = onChange;
   let observer = null;
+  let swaps = null;
   const check = () => report?.(overflows(node));
   function start() {
     if (!report || observer) return;
-    const Observer = node.ownerDocument?.defaultView?.ResizeObserver;
-    if (typeof Observer === 'function') {
-      observer = new Observer(check);
-      for (const watched of [node, ...node.children]) observer.observe(watched);
+    const { ResizeObserver, MutationObserver } = node.ownerDocument?.defaultView ?? {};
+    if (typeof ResizeObserver === 'function') {
+      observer = new ResizeObserver(check);
+      const watchAll = () => {
+        observer.disconnect();
+        for (const watched of [node, ...node.children]) observer.observe(watched);
+      };
+      watchAll();
+      if (typeof MutationObserver === 'function') {
+        // Observing a new child reports its first size, so a swap needs no check of its own.
+        swaps = new MutationObserver(watchAll);
+        swaps.observe(node, { childList: true });
+      }
     }
     check();
   }
   function stop() {
+    swaps?.disconnect();
     observer?.disconnect();
+    swaps = null;
     observer = null;
   }
   start();
