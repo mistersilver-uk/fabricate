@@ -770,6 +770,16 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       },
       '[aria-checked="true"]'
     ),
+    // The button form closed, and with its panel open on the grid of tints.
+    'tint-swatches-button': {
+      props: { ariaLabel: 'Activity colour', onChange: press, value: 'rose', form: 'button' },
+      reach: reach('button'),
+    },
+    'tint-swatches-button-open': {
+      props: { ariaLabel: 'Activity colour', onChange: press, value: 'rose', form: 'button' },
+      open: [{ click: true }],
+      reach: reach({ panel: 'input' }, { panel: '[role="option"]' }, { properties: SHELL_BORDER }),
+    },
   }),
   // Each face of the two-step danger press, its rung and its refused states.
   ArmedDangerButton: Object.freeze({
