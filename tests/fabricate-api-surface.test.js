@@ -465,7 +465,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       InfoStrip: {
         version: 1,
-        props: { label: required, facts: required, badge: optional },
+        props: { label: required, facts: required, badge: optional, frame: optional },
         rest: true,
         root: 'any',
         overlays: false,

@@ -2501,7 +2501,7 @@ The published components, in publication order:
 | `Meter` | 1 | `any` | `value`, `max`, `segments`, `valueText`, `label` (required) | yes |
 | `BandedBar` | 1 | `any` | `rows` (required), `direction`, `density` | yes |
 | `StatBox` | 1 | `any` | `value` (required), `label` (required), `icon`, `tone`, `layout`, `frame`, `note`, `children` (slot) | yes |
-| `InfoStrip` | 1 | `any` | `label` (required), `facts` (required), `badge` | yes |
+| `InfoStrip` | 1 | `any` | `label` (required), `facts` (required), `badge`, `frame` | yes |
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
@@ -2775,11 +2775,18 @@ A Fabricate that predates `children` refuses it with `"children" is not a data a
 
 `InfoStrip` draws a read-only strip of current values under a kicker.
 `label` is required and is the kicker, which names the group.
-`facts` is required and is `{ icon?, label?, value }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+`facts` is required and is `{ icon?, label?, value, prose? }[]`: `icon` is Font Awesome classes for a decorative glyph hidden from assistive technology, `label` and `value` are final display text, and a fact whose meaning rests on its glyph needs a `label`.
+`prose` is `true` for a value that is a name or a sentence rather than a figure, and sets it in body type; anything else keeps the figure's mono type, and a Fabricate that predates `prose` ignores it.
 A fact takes no other member: `props`, which the component would spread onto the fact as attributes, is dropped from a copy of every fact on `mount` and on `update` and is never written.
 A `data-action`, a `class`, a `title` or an `aria-label` there reaches no element, and your own object is unchanged.
 Put a hook or a tooltip on your own `target` element, and carry each fact's meaning in its `label` and `value` text.
 `badge` is `{ label, tone }` or `null`, with `tone` one of `positive`, `warning`, `danger`, `info`, `neutral` and `accent`.
+`frame` is `box` or `none`, a string, and defaults to `box`: `none` draws the facts with no border, ground, corner or padding, for a bar that already frames them, and it does not draw `label`, which still names the group for assistive technology.
+So at `none`, make sure the facts make sense to someone who can't see the name.
+Any other value draws `box`.
+A `badge` still draws on its own line above the facts at `none`, and long facts wrap, so leave `badge` out and give the strip room when you need one line.
+Draw a `none` strip on `--fab-bg-0`, `--fab-bg-1`, `--fab-bg-2` or `--fab-surface`, where its muted text keeps 4.5:1, and centre it yourself in a row beside taller controls.
+A Fabricate that predates `frame` refuses it with `"frame" is not a data attribute`, and `describe('InfoStrip').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 
 ### Kicker
 
