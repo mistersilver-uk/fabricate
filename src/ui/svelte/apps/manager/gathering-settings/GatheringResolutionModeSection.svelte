@@ -15,7 +15,7 @@
   | `saving` | boolean | `false` | Disables the cards; Save reads "Switching…". |
 
   Callbacks:
-  - `onStage(mode)` — a card was chosen by Space, Enter or a press; the arrow keys only move focus.
+  - `onStage(mode)` — a card was chosen, by a press or the keys the platform gives a radio group.
   - `onKeep()` — discards the staged mode.
   - `onSave()` — writes it, answering whether the write landed.
 
@@ -113,7 +113,6 @@
         {options}
         value={staged ?? savedMode}
         disabled={saving}
-        activation="manual"
         layout="row"
         columns={2}
         groupName="manager-gathering-resolution-mode"

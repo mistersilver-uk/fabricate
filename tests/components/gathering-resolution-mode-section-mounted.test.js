@@ -152,15 +152,14 @@ describe('GatheringResolutionModeSection (mounted)', () => {
     assert.ok(saveButton(root).classList.contains('is-primary'), 'Save is primary, never danger');
   });
 
-  it('moves focus alone on an arrow key, and stages on Enter', async () => {
+  it('leaves the arrow keys to the platform, and stages the card they check', async () => {
     const { root, calls } = await mountSection();
     radio(root, 'd100').focus();
-    await settled(() => press(radio(root, 'd100'), 'ArrowRight'));
-    assert.ok(root.ownerDocument.activeElement === radio(root, 'routed'), 'focus lands there');
-    assert.deepEqual(calls.stage, [], 'an arrow stages nothing');
-    assert.equal(radio(root, 'd100').checked, true);
-    assert.ok(!panel(root));
-    await settled(() => press(radio(root, 'routed'), 'Enter'));
+    let platform;
+    await settled(() => (platform = press(radio(root, 'd100'), 'ArrowRight')));
+    assert.equal(platform, true, 'the group does not hold the key');
+    // The platform checks the radio an arrow reaches; happy-dom does not, so the click stands in.
+    await settled(() => radio(root, 'routed').click());
     assert.deepEqual(calls.stage, ['routed']);
     assert.ok(panel(root));
   });
