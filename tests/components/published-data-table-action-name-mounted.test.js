@@ -13,7 +13,8 @@ import { publishedEntrySeam } from '../helpers/publishedEntrySeam.js';
 const { mountEntry } = publishedEntrySeam('fabricate-published-action-name-');
 const handles = [];
 afterEach(() => {
-  for (const handle of handles.splice(0)) handle.destroy();
+  for (const handle of handles) handle.destroy();
+  handles.length = 0;
 });
 
 const COLUMNS = Object.freeze([
@@ -31,7 +32,7 @@ async function actionsOf(actions) {
   });
   handles.push(handle);
   await settle();
-  return [...target.querySelectorAll('.fabricate-data-table-actions > button')];
+  return [...target.querySelectorAll(':scope .fabricate-data-table-actions > button')];
 }
 
 describe('a published DataTable action ariaLabel', () => {
@@ -52,7 +53,7 @@ describe('a published DataTable action ariaLabel', () => {
     assert.equal(plain.getAttribute('aria-label'), 'Renew');
   });
 
-  for (const ariaLabel of [undefined, '', '   ', 7, null, true, {}, ['x']]) {
+  for (const ariaLabel of [undefined, '', ' '.repeat(3), 7, null, true, {}, ['x']]) {
     it(`draws and names as before for ${JSON.stringify(ariaLabel) ?? 'absent'}`, async () => {
       const [worded, icon] = await actionsOf([
         { id: 'w', label: 'Renew', ariaLabel },
