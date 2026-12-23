@@ -321,26 +321,33 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   return prepared;
 }
 
-/** Each task the `1.38.0` gathering mode election converted or switched off, reported by name;
- * a switched-off task's value is its reason and the mode it was made for. */
+/**
+ * Each task the `1.38.0` gathering mode election converted or switched off, reported by name. A
+ * converted row carries the mode it now uses and a switched-off row its marker, which the report
+ * words as the editor callout does; `referenceValue` keeps the raw codes for any other reader.
+ */
 function gatheringModeReferences(report) {
-  const reference = (kind, task, referenceValue) => ({
+  const reference = (kind, task, referenceValue, detail) => ({
     kind,
     ownerType: 'task',
     ownerId: String(task?.taskId ?? ''),
     ownerName: String(task?.taskName ?? task?.taskId ?? ''),
     referenceValue,
     disposition: 'reported',
+    ...detail,
   });
   return [
     ...arrayOrEmpty(report?.converted).map((task) =>
-      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100')
+      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100', { gatheringMode: 'd100' })
     ),
     ...arrayOrEmpty(report?.switchedOff).map((task) =>
       reference(
         REFERENCE_KINDS.GATHERING_TASK_SWITCHED_OFF,
         task,
-        `${task?.reason} (${task?.mode})`
+        `${task?.reason} (${task?.mode})`,
+        {
+          modeSwitchOff: { mode: task?.mode, reason: task?.reason },
+        }
       )
     ),
   ];

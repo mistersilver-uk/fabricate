@@ -10,7 +10,13 @@ import { FABRICATE_EXPORT_SCHEMA_VERSION } from '../src/systems/authoringExport.
 import { prepareForImport } from '../src/systems/CraftingSystemExporter.js';
 import { buildImportReportContent } from '../src/ui/presenters/importReportContent.js';
 
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { localized } from './helpers/localizedCopy.js';
+
+const EN = createLangBackedI18n(process.cwd());
+const MODES = 'FABRICATE.Admin.Manager.GatheringMode';
+const [ROUTED, OTHER_MODE] = [`${MODES}.Routed.Label`, `${MODES}.SwitchedOff.Reason.otherMode`];
+const english = (key, data) => (data ? EN.format(key, data) : EN.localize(key));
 
 const results = [{ id: 'r', componentId: 'ore', quantity: 2 }];
 const group = { id: 'g', name: 'Yield', results };
@@ -119,5 +125,15 @@ test('the import report names each converted and switched-off task', () => {
     for (const kind of ['gatheringTaskConverted', 'gatheringTaskSwitchedOff']) {
       assert.ok(kinds.includes(localized(`FABRICATE.Admin.ImportReport.Kind.${kind}`)), kind);
     }
+    // The GM reads the mode and reason in the words the task editor's callout uses.
+    const values = buildImportReportContent(
+      { unresolvedReferences: prepared.worldScopeReferences },
+      english
+    ).groups.flatMap((entry) => entry.rows.map((row) => row.referenceValue));
+    assert.deepEqual(
+      values,
+      [EN.localize(`${MODES}.D100.Label`), english(OTHER_MODE, { old: EN.localize(ROUTED) })],
+      mode
+    );
   }
 });

@@ -7,6 +7,9 @@
  * smoke run.
  */
 
+import { switchOffReason } from '../svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js';
+import { gatheringModeLabel } from '../svelte/apps/manager/gatheringModeOptions.js';
+
 const L = 'FABRICATE.Admin.ImportReport';
 
 /** Stable display order for reference kinds. */
@@ -56,7 +59,7 @@ export function buildImportReportContent(summary, localize) {
       ownerType: ref.ownerType || '',
       ownerTypeLabel: t(`${L}.OwnerType.${ref.ownerType || 'unknown'}`),
       ownerName: ref.ownerName || '',
-      referenceValue: ref.referenceValue || '',
+      referenceValue: gatheringReferenceValue(ref, t) || ref.referenceValue || '',
     });
   }
 
@@ -94,4 +97,10 @@ export function buildImportReportContent(summary, localize) {
     groups,
     handledLine: t(`${L}.HandledLine`, { count: handledCount }),
   };
+}
+
+/** A gathering mode report row in the words the task editor uses, or '' for any other row. */
+function gatheringReferenceValue(ref, t) {
+  if (ref.modeSwitchOff) return switchOffReason(ref.modeSwitchOff, t);
+  return ref.gatheringMode ? gatheringModeLabel(ref.gatheringMode, t) : '';
 }
