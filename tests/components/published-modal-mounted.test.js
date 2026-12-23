@@ -754,7 +754,7 @@ for (const closeOnOutsideClick of [true, false]) {
       assert.deepEqual(calls, [[]]);
     });
 
-    it('calls nothing for an Escape on a closed published Select or IconPicker trigger in the body slot', async () => {
+    it('asks to close for an Escape on a closed published Select or IconPicker trigger in the body slot', async () => {
       const { api, calls, handle } = await open();
       for (const [name, props] of [
         ['Select', SELECT],
@@ -763,7 +763,7 @@ for (const closeOnOutsideClick of [true, false]) {
         const { target } = mountIn(api, handle.slot('body'), name, { ...props, onChange() {} });
         press(target.querySelector('button'), 'Escape');
       }
-      assert.deepEqual(calls, []);
+      assert.deepEqual(calls, [[], []]);
     });
 
     it('closes an opened published IconPicker’s list on an Escape in its query field, calls nothing, and focus is on the IconPicker trigger', async () => {

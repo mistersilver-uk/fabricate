@@ -1113,6 +1113,17 @@
     }
   },
   {
+    "spec": "<Caption>",
+    "cap": "the caption warning of what its control will do",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Bram is over the limit. You can still assign it.",
+      "id": "lab-caption-limit",
+      "tone": "warning"
+    }
+  },
+  {
     "spec": "<DetailsButton>",
     "cap": "an openable row identity",
     "draws": ".k-details",

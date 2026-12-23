@@ -75,7 +75,7 @@
 }
 
 .fabricate-select-value-placeholder {
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
 }
 
 /* Tabular figures are part of the mono contract, not an extra: a value change must not shift the width of the control beside it. */

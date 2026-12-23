@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `text` | string | `''` | Already localized, required by contract; an empty string draws the element with no text. |
   | `id` | string | `undefined` | The caption's own id, so a control can point `aria-describedby` at it; any other value writes none. |
-  | `tone` | `'danger'` | `undefined` | `'danger'` inks the caption `--fab-danger-text`, for a refusal or an error under its control; any other value draws the muted caption. |
+  | `tone` | `'danger'` \| `'warning'` | `undefined` | `'danger'` inks the caption `--fab-danger-text`, for a refusal or an error under its control, and `'warning'` inks it `--fab-warning-text`, for a consequence the user may accept; any other value draws the muted caption. |
   | `class` | class string | `''` | An extra class, appended to the caption's own. |
 
   Rest spread:
@@ -18,7 +18,7 @@
   - The face is the library's `.k-hint` geometry, 10.5px on a 1.5 line, in `--fab-text-muted`
     rather than the specimen's subtle ink, which falls under the 4.5:1 small-text floor in six of
     seven palettes; `tests/components/published-caption-rendered.test.js` measures both in Chromium.
-    The `danger` tone's `--fab-danger-text` clears 4.5:1 on the four grounds
+    Each tone's text ink clears 4.5:1 on the four grounds
     `tests/components/caption-tone-contrast.test.js` measures.
   - It sets its own margin to zero, so a host's paragraph rule cannot space it off its control.
 -->
@@ -28,7 +28,16 @@
   const ownId = $derived(typeof id === 'string' && id.trim() !== '' ? id : undefined);
 </script>
 
-<p class={['fabricate-caption', tone === 'danger' && 'is-danger', extraClass]} id={ownId} {...rest}>
+<p
+  class={[
+    'fabricate-caption',
+    tone === 'danger' && 'is-danger',
+    tone === 'warning' && 'is-warning',
+    extraClass,
+  ]}
+  id={ownId}
+  {...rest}
+>
   {text}
 </p>
 
@@ -45,5 +54,9 @@
   /* The danger text token, never the plain danger, which falls under 4.5:1 for small text. */
   .fabricate-caption.is-danger {
     color: var(--fab-danger-text);
+  }
+
+  .fabricate-caption.is-warning {
+    color: var(--fab-warning-text);
   }
 </style>
