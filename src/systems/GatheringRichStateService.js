@@ -12,7 +12,7 @@ import {
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
-import { queueGatheringConfigWrite } from './gatheringConfigWriteQueue.js';
+import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depleteNodeOnce } from './gatheringNodeConfig.js';
@@ -220,31 +220,14 @@ export class GatheringRichStateService {
     return this.setConditions({ timeOfDay });
   }
 
-  async setConditions({ weather, timeOfDay } = {}) {
-    const config = this._config();
-    const nextConditions = { ...config.conditions };
-    let nextSystems = config.systems;
-    if (weather !== undefined) {
-      const tag = normalizeConditionId(weather);
-      if (!normalizeConditionIdList(config.vocabularies.weather).includes(tag)) {
-        throw new Error(`Unknown gathering weather tag: ${weather}`);
-      }
-      nextConditions.weather = tag;
-      nextSystems = withSystemCurrentCondition(nextSystems, 'weather', tag);
-    }
-    if (timeOfDay !== undefined) {
-      const tag = normalizeConditionId(timeOfDay);
-      if (!normalizeConditionIdList(config.vocabularies.timeOfDay).includes(tag)) {
-        throw new Error(`Unknown gathering time-of-day tag: ${timeOfDay}`);
-      }
-      nextConditions.timeOfDay = tag;
-      nextSystems = withSystemCurrentCondition(nextSystems, 'timeOfDay', tag);
-    }
-
-    const next = { ...config, conditions: nextConditions, systems: nextSystems };
-    await this._saveConfig(next);
+  async setConditions(conditions = {}) {
+    let next;
+    await this._updateConfig((raw) => {
+      next = withCurrentConditions(normalizeGatheringConfig(raw), conditions);
+      return typeof this.setSetting === 'function' ? cloneJson(next) : NO_CHANGE;
+    });
     this._callHook('fabricate.gathering.conditionsUpdated', {
-      conditions: cloneJson(nextConditions),
+      conditions: cloneJson(next.conditions),
       vocabularies: cloneJson(next.vocabularies),
     });
     return this.getConditions();
@@ -1347,14 +1330,14 @@ export class GatheringRichStateService {
     if (typeof this.getSetting !== 'function' || typeof this.setSetting !== 'function')
       return false;
     const target = String(systemId);
-    const raw = this.getSetting(this.settingKey);
-    const systems = raw?.systems;
-    if (!systems || typeof systems !== 'object' || !(target in systems)) return false;
-    const nextSystems = { ...systems };
-    delete nextSystems[target];
-    const next = { ...raw, systems: nextSystems };
-    await this.setSetting(this.settingKey, next);
-    return true;
+    const written = await this._updateConfig((raw) => {
+      const systems = raw?.systems;
+      if (!systems || typeof systems !== 'object' || !(target in systems)) return NO_CHANGE;
+      const nextSystems = { ...systems };
+      delete nextSystems[target];
+      return { ...raw, systems: nextSystems };
+    });
+    return written !== NO_CHANGE;
   }
 
   _config() {
@@ -1362,9 +1345,11 @@ export class GatheringRichStateService {
     return normalizeGatheringConfig(raw);
   }
 
-  async _saveConfig(config) {
-    if (typeof this.setSetting !== 'function') return config;
-    return this.setSetting(this.settingKey, cloneJson(config));
+  /** Writes `change` of the raw setting as read inside its write-queue turn. */
+  _updateConfig(change) {
+    const read = () => this.getSetting?.(this.settingKey);
+    const write = (next) => this.setSetting(this.settingKey, next);
+    return updateGatheringConfig({ read, write }, change);
   }
 
   /** Queue a write of a system's economy block into the raw config; resolves it normalized, or null. */
@@ -1372,13 +1357,10 @@ export class GatheringRichStateService {
     if (!systemId || typeof this.setSetting !== 'function') return null;
     const target = String(systemId);
     const normalized = normalizeGatheringEconomy(economy);
-    await queueGatheringConfigWrite(() => {
-      const raw = this.getSetting?.(this.settingKey) || {};
-      const systems = {
-        ...raw.systems,
-        [target]: { ...raw.systems?.[target], economy: cloneJson(normalized) },
-      };
-      return this.setSetting(this.settingKey, { ...raw, systems });
+    await this._updateConfig((stored) => {
+      const raw = stored || {};
+      const slice = { ...raw.systems?.[target], economy: cloneJson(normalized) };
+      return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
     this._callHook('fabricate.gathering.economyUpdated', {
       systemId: target,
@@ -1693,6 +1675,22 @@ function normalizeSystemVocabularies(raw = {}, fallbackVocabularies = {}) {
     };
   }
   return normalized;
+}
+
+const CONDITION_LABELS = Object.freeze({ weather: 'weather', timeOfDay: 'time-of-day' });
+
+/** `config` with the given current weather and time of day; an unknown tag throws. */
+function withCurrentConditions(config, { weather, timeOfDay } = {}) {
+  let { conditions, systems } = config;
+  for (const [kind, value] of Object.entries({ weather, timeOfDay })) {
+    if (value === undefined) continue;
+    const tag = normalizeConditionId(value);
+    if (!normalizeConditionIdList(config.vocabularies[kind]).includes(tag))
+      throw new Error(`Unknown gathering ${CONDITION_LABELS[kind]} tag: ${value}`);
+    conditions = { ...conditions, [kind]: tag };
+    systems = withSystemCurrentCondition(systems, kind, tag);
+  }
+  return { ...config, conditions, systems };
 }
 
 /**
