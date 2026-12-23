@@ -125,6 +125,10 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/ModeChangePanel.svelte': {
+    '<script': 1,
+    '<InspectorCard': 1,
+  },
   'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': {
     '<script': 1,
     '<InspectorCard': 1,

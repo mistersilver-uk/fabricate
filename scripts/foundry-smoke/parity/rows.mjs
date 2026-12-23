@@ -879,7 +879,7 @@ export const ROWS = Object.freeze([
       return {
         ...gm(c.gm),
         note: 'Workpieces are in progress, so the switch out is shown blocked.',
-        after: () => c.gm.locator(`${M} [data-crafting-mode-change-keep]`).first().click(),
+        after: () => c.gm.locator(`${M} [data-mode-change-keep]`).first().click(),
       };
     },
   },
@@ -1009,7 +1009,7 @@ export const ROWS = Object.freeze([
     id: 'G03',
     app: 'gm',
     async drive(c) {
-      await c.gm.locator(`${M} [data-crafting-mode-change-apply]`).first().click();
+      await c.gm.locator(`${M} [data-mode-change-apply]`).first().click();
       await c.gm.waitForFunction(
         (id) =>
           game.fabricate.getCraftingSystemManager().getSystem(id)?.resolutionMode === 'iterative',
