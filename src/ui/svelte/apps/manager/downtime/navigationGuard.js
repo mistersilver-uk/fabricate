@@ -74,7 +74,7 @@ export function createNavigationGuard({ isLive, reportError }) {
     if (!result || typeof result.then !== 'function') return result !== false;
     const settled = settleAnswer(result, reportGuardFailure);
     pending = settled;
-    settled.finally(() => {
+    void settled.finally(() => {
       if (pending === settled) pending = null;
     });
     return settled;

@@ -32,6 +32,7 @@ import { createNavigationGuard } from './navigationGuard.js';
  *   one of the live mount's own tabs. `false` from a retired mount, and from inside a pending guard.
  * @property {(crumb: object) => (boolean|Promise<boolean>)} selectCrumb Run one crumb of the live
  *   chrome's `breadcrumbs` once its guard allows, contained; `false` for a crumb it no longer holds.
+ *   A press made while another waits joins it and answers for that one.
  * @property {object|null} chrome The chrome Core should render, or `null` for the tab's own.
  */
 

@@ -12,15 +12,14 @@ const DOWNTIME_PANEL = '[data-world-downtime-host] .downtime-extension-panel:not
  *
  * @param {{ selectCrumb(crumb: object): (boolean|Promise<boolean>) }} channel
  * @param {object} crumb One crumb of the live chrome's `breadcrumbs`.
- * @returns {Promise<boolean>} Whether the crumb's action ran.
+ * @returns {Promise<void>} Settles once the press is answered and focus is placed.
  */
 export async function pressCrumbKeepingFocus(channel, crumb) {
   const doc = globalThis.document;
   const pressed = doc?.activeElement ?? null;
-  const ran = await channel.selectCrumb(crumb);
-  if (!doc || !pressed || pressed === doc.body) return ran;
+  await channel.selectCrumb(crumb);
+  if (!doc || !pressed || pressed === doc.body) return;
   await tick();
   const lost = !pressed.isConnected && (!doc.activeElement || doc.activeElement === doc.body);
   if (lost) doc.querySelector(DOWNTIME_PANEL)?.focus?.();
-  return ran;
 }
