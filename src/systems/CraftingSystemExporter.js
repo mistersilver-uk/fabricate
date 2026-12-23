@@ -4,9 +4,11 @@
  */
 
 import {
+  GATHERING_MODE_REPORT_KEY,
   migrateExportPayload,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
 } from '../migration/migrateExportPayload.js';
+import { arrayOrEmpty } from '../utils/scalars.js';
 
 import {
   FABRICATE_EXPORT_SCHEMA_VERSION,
@@ -251,7 +253,7 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   const worldScopeRefusals = Array.isArray(upcastReport?.refusals)
     ? structuredClone(upcastReport.refusals)
     : [];
-  const worldScopeReferences = [];
+  const worldScopeReferences = gatheringModeReferences(data[GATHERING_MODE_REPORT_KEY]);
   if (upcastReport?.droppedToolBreakage) {
     // A separate kind: the authority is `toolScope`'s fourth, world-scope sub-key rather than a
     // default, so it takes the `unknown` owner type and names the setting.
@@ -317,6 +319,31 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   worldScopeReferences.push(...reportWorldEntityCollisions(prepared, worldEntityIndex, mode));
 
   return prepared;
+}
+
+/** Each task the `1.38.0` gathering mode election converted or switched off, reported by name;
+ * a switched-off task's value is its reason and the mode it was made for. */
+function gatheringModeReferences(report) {
+  const reference = (kind, task, referenceValue) => ({
+    kind,
+    ownerType: 'task',
+    ownerId: String(task?.taskId ?? ''),
+    ownerName: String(task?.taskName ?? task?.taskId ?? ''),
+    referenceValue,
+    disposition: 'reported',
+  });
+  return [
+    ...arrayOrEmpty(report?.converted).map((task) =>
+      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100')
+    ),
+    ...arrayOrEmpty(report?.switchedOff).map((task) =>
+      reference(
+        REFERENCE_KINDS.GATHERING_TASK_SWITCHED_OFF,
+        task,
+        `${task?.reason} (${task?.mode})`
+      )
+    ),
+  ];
 }
 
 /** Copy mode's rebinds, in order: recipe ids eagerly, so reference resolution sees them;

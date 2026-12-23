@@ -21,7 +21,8 @@ test('migrate: upcasts a legacy schema-1 payload to schema 2', () => {
   assert.equal(migrated.schemaVersion, FABRICATE_EXPORT_SCHEMA_VERSION);
   assert.equal(migrated.runtimeStateIncluded, false);
   assert.deepEqual(migrated.gatheringEnvironments, []);
-  assert.deepEqual(migrated.gatheringConfig, { system: {}, shared: {} });
+  // The 1.38.0 gathering mode election stores `d100` for a system with no tasks.
+  assert.deepEqual(migrated.gatheringConfig, { system: { resolutionMode: 'd100' }, shared: {} });
   // Original authoring data preserved.
   assert.equal(migrated.system.name, 'Legacy System');
   assert.equal(migrated.recipes[0].id, 'r1');
@@ -49,7 +50,10 @@ test('migrate: reads a hand-authored system.gatheringConfig defensively', () => 
   const legacy = legacyPayload();
   legacy.system.gatheringConfig = { system: { rules: { rewardLimit: 2 } }, shared: {} };
   const migrated = migrateExportPayload(legacy);
-  assert.deepEqual(migrated.gatheringConfig, { system: { rules: { rewardLimit: 2 } }, shared: {} });
+  assert.deepEqual(migrated.gatheringConfig, {
+    system: { rules: { rewardLimit: 2 }, resolutionMode: 'd100' },
+    shared: {},
+  });
 });
 
 test('migrate: passes through non-object input unchanged', () => {

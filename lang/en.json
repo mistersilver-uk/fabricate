@@ -3118,6 +3118,8 @@
           "worldDefaultDeclined": "Declined world defaults",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "gatheringTaskConverted": "Gathering tasks moved onto d100 drop rows",
+          "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3137,6 +3139,8 @@
           "worldDefaultDeclined": "Declined world default",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "gatheringTaskConverted": "Gathering task moved onto d100 drop rows",
+          "gatheringTaskSwitchedOff": "Gathering task switched off",
           "unknown": "Other reference"
         },
         "OwnerType": {

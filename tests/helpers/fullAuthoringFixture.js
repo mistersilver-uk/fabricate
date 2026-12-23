@@ -198,6 +198,8 @@ export function buildFullAuthoringFixture() {
     conditions: { weather: 'clear', timeOfDay: 'day' },
     systems: {
       [FIXTURE_SYSTEM_ID]: {
+        // A world past the `1.38.0` election stores each system's gathering mode.
+        resolutionMode: 'd100',
         rules: {
           rewardSelectionMode: 'highestRankedDrop',
           rewardLimit: 1,

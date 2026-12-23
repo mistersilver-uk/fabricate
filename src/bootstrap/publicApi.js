@@ -12,7 +12,7 @@ import {
   planHasWork,
 } from '../canvas/regions/interactableCleanup.js';
 import { FABRICATE_HOOKS } from '../config/hooks.js';
-import { getSetting, SETTING_KEYS } from '../config/settings.js';
+import { getSetting } from '../config/settings.js';
 import { Ingredient } from '../models/Ingredient.js';
 import { IngredientGroup } from '../models/IngredientGroup.js';
 import { Recipe } from '../models/Recipe.js';
@@ -166,7 +166,7 @@ function buildExportSystem(fabricate) {
     const version = game.modules?.get('fabricate')?.version || '0.0.0';
     const sources = readExportSources({
       environments: fabricate.gatheringEnvironmentStore,
-      gatheringConfig: getSetting(SETTING_KEYS.GATHERING_CONFIG),
+      getSetting,
       currency: fabricate.currencyConfigStore,
       realms: fabricate.gatheringRealmStore,
       characterLibraries: fabricate.characterLibrariesStore,

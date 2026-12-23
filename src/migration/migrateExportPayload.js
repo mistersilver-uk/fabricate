@@ -21,6 +21,7 @@ import {
   buildWorldCurrencyConfig,
   stripSystemCurrencyConfig,
 } from './migrateCurrencyToWorldScope.js';
+import { applyGatheringModeElection } from './migrateGatheringSystemModes.js';
 import { applyManualCompositionForceFold } from './migrateManualCompositionForces.js';
 import { applyMaxModifierPicks } from './migrateMaxModifierPicks.js';
 import { applyRetireCraftingModToken } from './migrateRetireCraftingModToken.js';
@@ -312,6 +313,30 @@ function mergeEquivalentBundleEssences(migrated) {
   migrated[WORLD_SCOPE_UPCAST_REPORT_KEY] = report;
 }
 
+/** The transient key carrying the `1.38.0` election's report to `prepareForImport`. */
+export const GATHERING_MODE_REPORT_KEY = '_gatheringModeReport';
+
+/**
+ * Through `1.38.0`, last, as the world registry runs it: the system takes one gathering mode, and
+ * a slice that already stores one is left alone. A bundle without a slice gets the check switch
+ * only, as a slice with no mode reads as `d100` in an upgraded world.
+ */
+function electGatheringMode(migrated) {
+  const system = migrated?.system;
+  if (!isPlainObject(system)) return;
+  const config = isPlainObject(migrated.gatheringConfig) ? migrated.gatheringConfig : null;
+  const slice = isPlainObject(config?.system) ? config.system : null;
+  const elected = applyGatheringModeElection({
+    system,
+    slice,
+    environments: migrated.gatheringEnvironments,
+  });
+  if (!elected) return;
+  migrated.system = elected.system;
+  if (slice) migrated.gatheringConfig = { ...config, system: elected.slice };
+  migrated[GATHERING_MODE_REPORT_KEY] = elected.report;
+}
+
 /** Through `1.25.0`; a present key is never overwritten. */
 function seedFailureResultPolicy(migrated) {
   const system = migrated?.system;
@@ -369,6 +394,7 @@ export function migrateExportPayload(payload) {
     foldManualCompositionForces(current, { clearAutomaticForces: false });
     deriveWorldScopeEntitySlices(current);
     mergeEquivalentBundleEssences(current);
+    electGatheringMode(current);
     return current;
   }
 
@@ -409,6 +435,7 @@ export function migrateExportPayload(payload) {
   });
   deriveWorldScopeEntitySlices(migrated);
   mergeEquivalentBundleEssences(migrated);
+  electGatheringMode(migrated);
 
   return migrated;
 }

@@ -6085,7 +6085,7 @@ export function createAdminStore(services) {
     if (!system) return null;
     const sources = readExportSources({
       environments: _getEnvironmentStore(),
-      gatheringConfig: services.getSetting?.(GATHERING_CONFIG_SETTING),
+      getSetting: (key) => services.getSetting?.(key),
       currency: services.getCurrencyConfigStore?.(),
       realms: services.getGatheringRealmStore?.(),
       characterLibraries: services.getCharacterLibrariesStore?.(),
