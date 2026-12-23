@@ -4874,7 +4874,8 @@ All authoritative per-interactable state lives in the behaviour `system`:
 
 ```js
 behavior.system = {
-  interactableType: 'tool' | 'gatheringTask', // initial "tool" (unconfigured sentinel)
+  interactableType: 'tool' | 'gatheringTask' | 'extension', // initial "tool" (unconfigured sentinel)
+  extension: { providerId: string | null, kind: string | null, entryId: string | null }, // extension rows only
   sourceUuid: string, // the Fabricate Tool / Gathering Task source identity; initial "Fabricate.unconfigured.tool" (non-resolvable sentinel)
   systemId: string, // initial "unconfigured" (sentinel)
   toolId: string | null, // tool interactables
@@ -4931,7 +4932,7 @@ Requirements:
    Such a behaviour is **UNCONFIGURED** (`isUnconfiguredInteractable`: sentinel/empty `sourceUuid` or `systemId`, or a missing type-appropriate id) and is **concealed/inert** — the on-enter prompt does NOT fire (`shouldPromptOnEnter` ⇒ `isConcealed`), its marker is hidden from players (`resolveMarkerHidden`), and activation is **denied, never thrown** (`validateActivationRequest` returns `UNCONFIGURED` → `FABRICATE.Canvas.Interactable.Denied.Unconfigured`).
    A GM configures its identity (type → crafting system → tool/task → environment) from the rich config panel via the pure `planConfigureSource`, which writes the canonical `sourceUuid` (`buildInteractableSourceUuid`) through the existing GM-routed `updateBehavior` seam and never persists a partial identity; once configured it activates exactly like a drag/drop-placed interactable.
    A freshly-created interactable behaviour **never inherits another interactable's linked visual**: an inherited `linkedVisual.uuid` (Foundry region-duplication) is neutralised at creation so two interactables never share one marker.
-   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/hooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
+   The pure decisions live in `src/canvas/regions/interactableCreationGuard.js` / `interactableRegionFlags.js` / `interactableConfigActions.js`; the `preCreateRegionBehavior` Foundry edge in `src/bootstrap/interactableBehaviorHooks.js` is a thin, no-throw adapter that allows creation, stamps the sentinel, and notifies the GM.
    Fabricate's own drag/drop placement paths are unchanged — they pre-build a complete `system` and never go through the unconfigured path.
 6. **Token-presence re-validation is canvas-independent.** `validateActivationRequest`'s containment re-check — confirming the activating token is still inside the interactable's region before granting — MUST be resolvable without the validating GM's rendered canvas, since the active GM may not be viewing the requester's scene.
    It consults Foundry's authoritative token→region membership (`TokenDocument#regions`) first, then Foundry's own containment test, and only then a geometric test derived from the token document rather than its placeable.
@@ -4939,6 +4940,19 @@ Requirements:
    Activation is denied `TOKEN_NOT_INSIDE` (`FABRICATE.Canvas.Interactable.Denied.NotInside`) only when the first source to return a determinate answer reports the token outside, and is admitted when no source returns one.
    The seam is `regionContainsTokenDocument` in `src/canvas/regionHitTest.js`; `InteractableManager#_tokenInsideRegion` is a thin loop over it that keeps the pre-existing "any token of the requesting actor is inside" admission.
 7. **The controlled-token re-trigger honours elevation.** The `controlToken` / "interact here" re-prompt that re-offers the interact prompt for a token already inside an eligible region MUST test the token's own elevation against the region's elevation band rather than assuming elevation `0`, so an elevation-banded region can re-prompt a token standing in it.
+8. **A companion's Extension Interactable is stored on the same behaviour.** `interactableType: "extension"` marks a row a companion module owns, identified by `extension: { providerId, kind, entryId }`.
+   Its `sourceUuid` and `systemId` hold the fixed sentinels `"Fabricate.extension"` and `"extension"`, which carry no id, and `parseInteractableSourceUuid` reads no library source from them.
+   It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
+   A row with any of the three ids blank is UNCONFIGURED.
+   The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
+   No Fabricate placement path creates an Extension Interactable, and one that exists is inert.
+   It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
+   Manage and the config panel list no row for it, the marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
+   The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
+   A tool or task row's type select offers only the library types, and an extension row's sheet shows none of its identity fields.
+   A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
+   The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
+   An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
 
 ### Region-level ownership & provenance-aware deletion
 

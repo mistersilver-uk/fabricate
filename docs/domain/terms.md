@@ -448,6 +448,18 @@ Canonical mapping: `src/canvas/*` (`InteractableManager`, `interactableSpawner` 
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 
+## Extension Interactable
+
+It is stored on the same `fabricate.interactable` behaviour as a Tool or Gathering-Task interactable, so it stays a valid document when its companion is off.
+Its `sourceUuid` and `systemId` hold the fixed sentinels `Fabricate.extension` and `extension`, which carry no id.
+It holds no `toolId`, `taskId`, `environmentId` or node pool, and a row with any of its three ids blank is unconfigured.
+It is never treated as a Tool or a Task: it raises no prompt, is never granted by the active GM, and is never re-sourced.
+The behaviour sheet hides its identity fields, and an update guard keeps a row from becoming, or ceasing to be, an Extension Interactable.
+
+Canonical mapping: `src/canvas/regions/extensionInteractableIdentity.js`, `buildExtensionBehaviorSystem`/`readInteractableBehaviorSystem`/`isUnconfiguredInteractable` in `interactableRegionFlags.js`, `mayApplyInteractableBehaviorUpdate` in `interactableCreationGuard.js`, `filterInteractableSheetFields` in `interactableConfigSheet.js`
+
+Spec reference: openspec/specs/data-models/spec.md
+
 ## Linked Visual
 
 It carries only reverse flags (`isInteractableVisual`, `linkedRegionUuid`, `linkedBehaviorId`) — it **never OWNS interactable state**.

@@ -9,6 +9,7 @@ import {
   INTERACTABLE_ACTIVATION_DENIED,
   INTERACTABLE_ACTIVATION_GRANTED,
 } from './interactableSocket.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
 import {
   activationDenialMessageKey,
   buildActivationRequest,
@@ -56,6 +57,11 @@ export async function validateAndGrant(request, deps) {
   if (!system) {
     // No behaviour system resolved (a deleted region). Tell the requester why, generically.
     routeActivationDenied(request.userId, null, deps);
+    return false;
+  }
+  // An Extension Interactable opens locally and is never granted here; denied generically.
+  if (system.interactableType === EXTENSION_INTERACTABLE_TYPE) {
+    routeActivationDenied(request.userId, 'TYPE_MISMATCH', deps);
     return false;
   }
 

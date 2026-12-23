@@ -10,6 +10,7 @@ import {
   shouldPromptForEnter,
 } from './interactablePredicates.js';
 import { selectRepromptTokenDoc } from './regionHitTest.js';
+import { EXTENSION_INTERACTABLE_TYPE } from './regions/extensionInteractableIdentity.js';
 import { shouldPromptOnEnter } from './regions/interactableRegionActivation.js';
 import { readInteractableBehaviorSystem } from './regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from './regions/interactableRegionNodeAdapter.js';
@@ -64,8 +65,8 @@ export function promptForTokenInsideRegion(tokenPlaceable, deps) {
     if (!shouldPromptOnEnter(system)) continue;
     const ref = identifyRegionBehaviorRef(behavior);
     if (!ref) continue;
-    raisePrompt({ behavior, system, ref, actorId: actorOf(tokenDoc) }, deps);
-    return true; // one prompt at a time.
+    // One prompt at a time: the first behaviour that raises one ends the walk.
+    if (raisePrompt({ behavior, system, ref, actorId: actorOf(tokenDoc) }, deps)) return true;
   }
   return false;
 }
@@ -93,7 +94,9 @@ export function repromptAfterClose({ ref, actorId } = {}, deps) {
   }
 }
 
+/** Show the prompt and answer `true`, or answer `false`: an Extension Interactable raises none. */
 function raisePrompt({ behavior, system, ref, actorId }, deps) {
+  if (system.interactableType === EXTENSION_INTERACTABLE_TYPE) return false;
   void deps.getPromptAppClass()?.show?.({
     behaviorRef: behaviorRefOf(ref),
     name: system.name || '',
@@ -105,6 +108,7 @@ function raisePrompt({ behavior, system, ref, actorId }, deps) {
         activationSource: 'regionEnter',
       }),
   });
+  return true;
 }
 
 function behaviorRefOf(ref) {

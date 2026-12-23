@@ -471,6 +471,20 @@
             "label": "Interactable type",
             "hint": "Whether this region acts as a tool station or a gathering task."
           },
+          "extension": {
+            "providerId": {
+              "label": "Extension provider (advanced)",
+              "hint": "Set when the interactable is placed. Not editable here."
+            },
+            "kind": {
+              "label": "Extension kind (advanced)",
+              "hint": "Set when the interactable is placed. Not editable here."
+            },
+            "entryId": {
+              "label": "Extension entry (advanced)",
+              "hint": "Set when the interactable is placed. Not editable here."
+            }
+          },
           "sourceUuid": {
             "label": "Source reference (advanced)",
             "hint": "Internal identity of the linked tool or task. Edit from the Configure Fabricate Interactable window."

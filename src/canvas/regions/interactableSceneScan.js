@@ -8,6 +8,7 @@
  */
 
 import {
+  INTERACTABLE_TYPES,
   isInteractableRegionBehavior,
   isUnconfiguredInteractable,
   readInteractableBehaviorSystem,
@@ -63,13 +64,13 @@ export function classifyMarkerStatus(system, resolved) {
 }
 
 /**
- * PURE. One display row, or null when the behaviour is not a usable `fabricate.interactable` or
- * has no resolvable ref. `resolveSourceLabel` and `resolveVisualResolved` are injected.
+ * PURE. One display row, or null when the behaviour is not a tool or task `fabricate.interactable`
+ * or has no resolvable ref. `resolveSourceLabel` and `resolveVisualResolved` are injected.
  */
 export function buildInteractableRow(behavior, { resolveSourceLabel, resolveVisualResolved } = {}) {
   if (!isInteractableRegionBehavior(behavior)) return null;
   const system = readInteractableBehaviorSystem(behavior);
-  if (!system) return null;
+  if (!system || !INTERACTABLE_TYPES.includes(system.interactableType)) return null;
   const ref = identifyRegionBehaviorRef(behavior);
   if (!ref) return null;
 

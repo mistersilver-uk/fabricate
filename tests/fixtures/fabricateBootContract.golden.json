@@ -9,6 +9,7 @@
     "renderTileHUD",
     "renderTokenHUD",
     "preCreateRegionBehavior",
+    "preUpdateRegionBehavior",
     "chatMessage",
     "createItem",
     "createItem"
@@ -23,6 +24,7 @@
     "renderTileHUD",
     "renderTokenHUD",
     "preCreateRegionBehavior",
+    "preUpdateRegionBehavior",
     "chatMessage",
     "createItem",
     "createItem",
@@ -47,15 +49,15 @@
   "callAllLog": [
     {
       "name": "fabricate.journalRunAuthorityRestored",
-      "registrationsBefore": 12
+      "registrationsBefore": 13
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 29
+      "registrationsBefore": 30
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 29
+      "registrationsBefore": 30
     }
   ],
   "socketListenerCount": 1,
