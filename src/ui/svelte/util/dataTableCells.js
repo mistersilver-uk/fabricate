@@ -125,8 +125,8 @@ export function cellClass(base, column, at) {
 export const figureCell = written;
 
 /**
- * An actions cell's value as the actions it draws, each `{ id, label, icon, role, disabled,
- * disabledReason }`: an item that is not a plain object, or has a blank `id` or `label`, is dropped,
+ * An actions cell's value as the actions it draws, each `{ id, label, ariaLabel, icon, role,
+ * disabled, disabledReason }`, `ariaLabel` the name that replaces `label` when it is text, else '': an item that is not a plain object, or has a blank `id` or `label`, is dropped,
  * and so is a later action whose id's text form, `String(id)`, an earlier one already holds.
  */
 export function actionsCell(value) {
@@ -143,6 +143,7 @@ export function actionsCell(value) {
     .map((action) => ({
       id: action.id,
       label: written(action.label),
+      ariaLabel: typeof action.ariaLabel === 'string' ? action.ariaLabel.trim() : '',
       icon: typeof action.icon === 'string' ? action.icon : '',
       role: typeof action.role === 'string' ? action.role : '',
       disabled: action.disabled === true,

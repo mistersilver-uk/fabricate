@@ -3058,8 +3058,10 @@ Each group states the accepted values of every key that entry publishes.
     A video path, or an image that fails to load, draws the initials or the glyph in its place.
     The tile is decoration, so `label` and `sub` are the cell's words and the initials are never read; on a `rowHeader` column of a table passed `onSelectRow`, the identity is the selection button's content, named by them.
     Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of `label`.
-    An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+    An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
   - An action with an `icon` draws as a 28px `IconButton` whose `label` is its name and its tooltip, and one without draws as a 28px `Button` showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
+    `ariaLabel` is optional final display text naming an action: on an action without an `icon` the button still draws `label` and is named by `ariaLabel`, which MUST contain the visible `label` so a voice-control user can say what they see (WCAG 2.5.3, label in name), and on an action with an `icon` it names the button with `label` the fallback.
+    Absent, blank or non-text draws and names the action exactly as before, and an unavailable icon action's tooltip reads the same resolved name.
     Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
     `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
     `disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
