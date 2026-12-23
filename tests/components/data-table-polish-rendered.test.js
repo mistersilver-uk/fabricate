@@ -119,7 +119,7 @@ before(async () => {
   await tab.evaluate(() => {
     for (const scroll of document.querySelectorAll('.fabricate-data-table-scroll')) {
       const pin = globalThis.fabricatePinCaption(scroll);
-      if (scroll.closest('[data-spot="destroyed"]')) globalThis.fabricateDestroyPin = pin.destroy;
+      scroll.addEventListener('probe-destroy', () => pin.destroy(), { once: true });
     }
   });
 });
@@ -197,8 +197,11 @@ describe('a DataTable caption beside a sideways scroll, rendered', () => {
     const width = await held();
     assert.match(width, /px$/);
     await tab.evaluate(() => {
-      globalThis.fabricateDestroyPin();
-      document.querySelector('[data-spot="destroyed"]').style.width = '400px';
+      const host = document.querySelector('[data-spot="destroyed"]');
+      host
+        .querySelector('.fabricate-data-table-scroll')
+        .dispatchEvent(new CustomEvent('probe-destroy'));
+      host.style.width = '400px';
     });
     await captionAfter('destroyed', 160);
     assert.equal(await held(), width, 'neither the resize nor the scroll is read');
