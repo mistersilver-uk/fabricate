@@ -16,10 +16,10 @@ export class GatheringHookPublisher {
 
   /**
    * Emit the completion hook for a terminal attempt, then one event hook per triggered encounter,
-   * after side effects commit so subscribers see the final state. `status` is `succeeded` or
-   * `failed`, `initiatedBy` `immediate` or `timed`. An `opaqueBlind` attempt, a non-GM viewer
-   * of a blind task, nulls `taskId` and `taskName`, omits `gatheredItems`, `usedTools`,
-   * `events` and `checkResult`, and emits no event hooks.
+   * after side effects commit. `realmIds` is the run's, recorded at its start, or `null` for a run
+   * stored without them, and `blind` says the environment is blind, whoever views it. An
+   * `opaqueBlind` attempt, a non-GM viewer of a blind task, nulls `taskId` and `taskName`, omits
+   * `realmIds`, `gatheredItems`, `usedTools`, `events` and `checkResult`, and fires no event hooks.
    */
   publishAttemptCompleted({
     viewer,
@@ -33,6 +33,7 @@ export class GatheringHookPublisher {
     usedTools = [],
     checkResult,
     opaqueBlind = false,
+    blind = false,
     initiatedBy = 'immediate',
   } = {}) {
     try {
@@ -63,6 +64,7 @@ export class GatheringHookPublisher {
       const completion = {
         ...base,
         hook: GATHERING_HOOKS.ATTEMPT_COMPLETED,
+        blind: blind === true || opaqueBlind === true,
       };
       if (opaqueBlind) {
         completion.taskId = null;
@@ -70,6 +72,9 @@ export class GatheringHookPublisher {
       } else {
         completion.taskId = stringOrNull(task?.id);
         completion.taskName = stringOrNull(task?.name);
+        completion.realmIds = Array.isArray(run?.realmIds)
+          ? run.realmIds.map(stringOrNull).filter(Boolean)
+          : null;
         completion.gatheredItems = this._normalizeGatheredItems(createdResults, checkResult);
         completion.usedTools = normalizeList(usedTools).map((tool) => normalizeUsedTool(tool));
         completion.events = events.map((event) => deepClone(event));

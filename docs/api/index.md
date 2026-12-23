@@ -1362,7 +1362,9 @@ The `attemptCompleted` payload is a cloned, JSON-serializable object:
 | `actorId`, `actorUuid`, `actorName` | The gathering actor. |
 | `craftingSystemId`, `craftingSystemName` | The owning crafting system. |
 | `environmentId`, `environmentName` | The gathering environment. |
+| `realmIds` | The ids of the realms the character was in when the attempt was made, or when a timed attempt began, wherever the party is when it finishes. `realmIds` leaves out a secret realm the initiating player has not discovered, as their gathering view does, so `[]` means no realm, only such realms, or realms off for the crafting system. `null` means Fabricate cannot tell, as for a timed attempt that began before the field existed or a realm reading that failed. |
 | `taskId`, `taskName` | The resolved task. |
+| `blind` | `true` when the environment is blind, whoever is viewing, so a redacted payload carries it too, and a timed attempt is blind when its environment is blind as it finishes or when a player started it blind, which its run records in place of the task. |
 | `runId`, `runStatus` | The persisted gathering run. |
 | `riskLevel`, `conditions` | Risk and the weather/time-of-day snapshot (`null` for non-rich tasks). |
 | `gatheredItems` | `[{ actorUuid, itemUuid, componentId, quantity }]` created on success. `componentId` is `null` when the resolution does not expose it. |
@@ -1373,7 +1375,7 @@ The `attemptCompleted` payload is a cloned, JSON-serializable object:
 **Where it fires.** The hook fires on the client that resolved the attempt.
 Immediate attempts fire on the acting user's client; matured timed runs fire once, on the primary GM client (so the `updateWorldTime` broadcast does not duplicate them across clients).
 
-For a **blind** task viewed by a non-GM, the payload is redacted to match what that client may see: `taskId`/`taskName`, `gatheredItems`, `usedTools`, `events`, and `checkResult` are omitted, and no `eventTriggered` hook fires.
+For a **blind** task viewed by a non-GM, the payload is redacted to match what that client may see: `taskId`/`taskName`, `realmIds`, `gatheredItems`, `usedTools`, `events`, and `checkResult` are omitted, and no `eventTriggered` hook fires.
 A subscriber that throws is caught and logged — it never breaks the gathering flow.
 
 ```javascript

@@ -328,7 +328,7 @@ test('immediate routed success creates result items and writes succeeded termina
       taskId: 'task-a',
       // The run belongs to the viewer that requested it, never to whichever
       // client happens to be executing the attempt.
-      userId: viewer.id
+      userId: viewer.id, realmIds: []
     });
     assert.equal(calls.createTerminalRun[0][2], 'succeeded');
     // The terminal history carries the formula-derived check result; the routed

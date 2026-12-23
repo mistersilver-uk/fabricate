@@ -259,7 +259,7 @@ test('startAttempt resolves a fully guarded immediate task into terminal history
     craftingSystemId: 'system-a',
     environmentId: 'env-a',
     taskId: 'task-a',
-    userId: viewer.id
+    userId: viewer.id, realmIds: []
   });
   assert.equal(calls.createTerminalRun[0][2], 'succeeded');
   assert.deepEqual(calls.createTerminalRun[0][3].createdResults, []);
