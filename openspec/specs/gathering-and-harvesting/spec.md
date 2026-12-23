@@ -515,7 +515,12 @@ GatheringRules = {
 1. Rules are stored under `gatheringConfig.systems[systemId].rules`.
 2. Missing rules normalize to reward mode `highestRankedDrop`, reward limit `1`, event mode `allDrops`, event limit `1`, event policy `successWithEvent`, tool breakage policy `failureOnBreak`, biome aggregation `strongestOfEach`, blind candidate gate `attemptableOnly`, reveal policy `never`, reveal scope `actor`, drop modifier mode `additive`, and event visibility `encounterChance`.
 2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
-Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset (`_resolveEventVisibility`).
+Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
+Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
+Task metadata and run evidence name a targeted environment's events only at the effective tier `full` and otherwise carry an empty list; a blind environment keeps its opaque `matched` placeholders at every tier.
+Below `full`, a listed run also omits its per-event modifier contributions, which identify events that did not fire.
+A run's evidence is recorded at the tier of the viewer who started it, as a blind run's is, so it lists no candidate events to a GM when a player started it below `full`; this is the one exception to a GM always reading `full`.
+An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
 The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It is applied uniformly and cannot be overridden per modifier.

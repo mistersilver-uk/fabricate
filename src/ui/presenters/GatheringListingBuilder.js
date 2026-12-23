@@ -14,14 +14,15 @@ import {
   stripRuntimeSnapshotFromRun,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
+import {
+  resolveEventVisibility,
+  withVisibleEventModifiers,
+  withVisibleEvents,
+} from '../../systems/gatheringEventVisibility.js';
 import { isGatheringRealmsEnabled } from '../../systems/gatheringRealms.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
-// Player-facing event visibility tiers. A GM always resolves to 'full'; a
-// non-GM viewer falls back to the more-restrictive 'encounterChance' when the
-// rule is missing, so absent rules never leak the full event list.
-const GATHERING_EVENT_VISIBILITIES = new Set(['dangerLevelOnly', 'encounterChance', 'full']);
 
 /**
  * Player-facing listing / view-model construction for the gathering engine.
@@ -444,7 +445,11 @@ export class GatheringListingBuilder {
     if (run.economyEvidence && typeof run.economyEvidence === 'object') {
       model.economyEvidence = opaqueBlind
         ? redactRichEvidence(run.economyEvidence)
-        : stripRuntimeSnapshotFromRun({ economyEvidence: run.economyEvidence }).economyEvidence;
+        : withVisibleEvents(
+            stripRuntimeSnapshotFromRun({ economyEvidence: run.economyEvidence }).economyEvidence,
+            environment,
+            viewer
+          );
     }
     if (run.conditionSnapshot && typeof run.conditionSnapshot === 'object') {
       model.conditions = cloneJson(run.conditionSnapshot);
@@ -466,7 +471,11 @@ export class GatheringListingBuilder {
         model.createdResults = cloneJson(createdResults);
         model.usedTools = cloneJson(usedTools);
         if (run.checkResult && typeof run.checkResult === 'object') {
-          model.checkResult = cloneJson(run.checkResult);
+          model.checkResult = withVisibleEventModifiers(
+            cloneJson(run.checkResult),
+            environment,
+            viewer
+          );
         }
       }
     }
@@ -654,7 +663,7 @@ export class GatheringListingBuilder {
     // 'full' exposes individual events, and 'dangerLevelOnly' also hides the
     // environment encounter-chance bar (signalled by a null eventChance). A GM
     // always resolves to 'full'.
-    const eventVisibility = this._resolveEventVisibility(environment, viewer);
+    const eventVisibility = resolveEventVisibility(environment, viewer);
 
     // Individual events are read-only player-facing models. They are redacted
     // for a non-GM viewer of a blind environment (mirroring the collapsed task
@@ -1008,23 +1017,6 @@ export class GatheringListingBuilder {
     } catch {
       return [];
     }
-  }
-
-  /**
-   * Resolve the effective player-facing event visibility tier for a viewer.
-   * GMs always see the full event information. For a non-GM viewer the tier is
-   * read from the environment's gathering rules, defaulting to the more
-   * restrictive `encounterChance` when absent or invalid so missing rules never
-   * leak the full event list.
-   *
-   * @param {object} environment Composed gathering environment (carries `rules`).
-   * @param {object} [viewer] Foundry user requesting the listing.
-   * @returns {'dangerLevelOnly'|'encounterChance'|'full'} The effective tier.
-   */
-  _resolveEventVisibility(environment, viewer) {
-    if (viewer?.isGM === true) return 'full';
-    const visibility = environment?.rules?.eventVisibility;
-    return GATHERING_EVENT_VISIBILITIES.has(visibility) ? visibility : 'encounterChance';
   }
 
   _emptyListing({ viewer, actor = null, selectableActors = [], reason }) {
