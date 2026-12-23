@@ -10,6 +10,7 @@ import { getFabricateAppClass, getInteractionPromptAppClass } from '../ui/appFac
 
 import { promptDropEnvironment } from './environmentDialog.js';
 import { buildInteractableDragPayload } from './interactableDragPayload.js';
+import { interactableExtensions } from './interactableExtensions.js';
 import {
   denialMessage,
   openGrant as openGrantLocally,
@@ -27,7 +28,11 @@ import {
   tokenInsideRegion,
   viewCenterFrom,
 } from './interactablePredicates.js';
-import { classifyInteractableDrop, parseInteractableSourceUuid } from './interactableResolution.js';
+import {
+  classifyInteractableDrop,
+  isExtensionDrop,
+  parseInteractableSourceUuid,
+} from './interactableResolution.js';
 import { INTERACTABLE_SOCKET } from './interactableSocket.js';
 import {
   buildRegionSpawnRequest as buildSpawnRequest,
@@ -178,19 +183,20 @@ class InteractableManager {
 
   /** `dropCanvasData`: false suppresses Foundry's drop (GM-only); undefined lets it through. */
   _onDrop(_canvas, data) {
+    const isGM = globalThis.game?.user?.isGM === true;
+    // A player's drop of a kind's entry is refused before its companion is asked for entries.
+    if (!isGM && isExtensionDrop(data)) return this._refuseDrop();
     const classification = classifyInteractableDrop(data, this._resolutionDeps());
     if (!classification) return; // not ours — let Foundry handle it.
-    if (globalThis.game?.user?.isGM !== true) {
-      globalThis.ui?.notifications?.warn?.(
-        globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
-          'Only a GM can place Fabricate interactables on the canvas.'
-      );
-      return false; // recognized, but spawning is GM-only.
-    }
+    if (!isGM) return this._refuseDrop();
 
     const point = dropPoint(data);
     // The browser's "Region only" action sets `visualMode:'none'`; a drag defaults to 'marker'.
     const visualMode = data?.fabricate?.visualMode === 'none' ? 'none' : 'marker';
+    if (classification.interactableType === 'extension') {
+      void this._spawnExtension({ classification, point, visualMode });
+      return false;
+    }
     if (classification.interactableType !== 'gatheringTask') {
       const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
       void this._spawnInteractableRegion(spawnRequest);
@@ -202,6 +208,15 @@ class InteractableManager {
       data?.altKey === true || globalThis.game?.keyboard?.isModifierActive?.('Alt') === true;
     void this._spawnGatheringTask({ classification, point, forceDialog, visualMode });
     return false; // suppress Foundry's default item-drop handling.
+  }
+
+  /** A recognized drop from a player: spawning is GM-only, so warn and suppress Foundry's drop. */
+  _refuseDrop() {
+    globalThis.ui?.notifications?.warn?.(
+      globalThis.game?.i18n?.localize?.('FABRICATE.Canvas.Interactable.GMOnlySpawn') ??
+        'Only a GM can place Fabricate interactables on the canvas.'
+    );
+    return false;
   }
 
   /** Click-to-place a11y fallback: the same payload through {@link _onDrop} at the view centre. */
@@ -220,6 +235,19 @@ class InteractableManager {
   }
   async _spawnInteractableRegion(spawnRequest) {
     return spawnRegion(spawnRequest, this._spawnDeps);
+  }
+  /** An Interactable Kind's entry: no environment step, and the GM is told where it went. */
+  async _spawnExtension({ classification, point, visualMode }) {
+    const spawnRequest = this._buildRegionSpawnRequest({ classification, point, visualMode });
+    const regionDoc = await this._spawnInteractableRegion(spawnRequest);
+    if (!regionDoc) return null;
+    const i18n = globalThis.game?.i18n;
+    const data = { name: classification.entry.name, scene: regionDoc.parent?.name ?? '' };
+    const key = spawnRequest.tile?.hidden
+      ? 'FABRICATE.Canvas.Interactable.ExtensionPlacedHidden'
+      : 'FABRICATE.Canvas.Interactable.ExtensionPlaced';
+    globalThis.ui?.notifications?.info?.(i18n?.format?.(key, data) ?? key);
+    return regionDoc;
   }
 
   onRegionEnter(event, behavior) {
@@ -345,6 +373,7 @@ class InteractableManager {
       getComponents: ({ systemId }) => resolvedComponentsFor(systemManager?.getSystem?.(systemId)),
       getTask: ({ systemId, taskId }) =>
         this._readLibraryTasks(systemId).find((task) => task?.id === taskId) ?? null,
+      getExtensionEntry: (ids) => interactableExtensions.findEntry(ids),
       resolveItemUuidToTool: (uuid) =>
         resolveItemUuidToTool(uuid, {
           resolveItem: (id) => globalThis.fromUuidSync?.(id) ?? null,

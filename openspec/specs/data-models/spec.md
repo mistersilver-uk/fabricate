@@ -4945,7 +4945,7 @@ Requirements:
    It holds no `toolId`, `taskId`, `environmentId` or node pool, and the reader takes its ids from `extension` alone.
    A row with any of the three ids blank is UNCONFIGURED.
    The library types stay `INTERACTABLE_TYPES` (`tool`, `gatheringTask`), and only the schema's choices, `BEHAVIOR_TYPE_CHOICES`, add `extension`.
-   No Fabricate placement path creates an Extension Interactable, and one that exists is inert.
+   Fabricate places one only for a registered Interactable Kind (requirement 9), and an existing row stays inert.
    It raises no prompt, the activation socket drops its request, and the active GM's re-check denies it as `TYPE_MISMATCH` before any other check.
    Manage and the config panel list no row for it, the marker sync leaves its marker as it is, and `planConfigureSource` never re-sources it as a tool or task.
    The behaviour sheet is a `RegionBehaviorConfig` subclass that never shows the `extension` fields.
@@ -4953,6 +4953,24 @@ Requirements:
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
    The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
    An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
+9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and is not yet bound to `game.fabricate.api`.
+   `registerInteractableKind` refuses an unknown key, an `apiVersion` other than `1`, an inactive `providerId`, a `kind` outside `/^[a-z0-9-]{1,32}$/`, a blank `label`, and a missing or async `listEntries`, `describePrompt` or `onInteract`.
+   It refuses a duplicate key and answers an idempotent unregister, and it emits no hooks.
+   An entry needs a non-blank `entryId` without surrounding spaces, a non-blank `name`, `regionName` and `markerTexture`, and a boolean `markerHidden`, and a malformed or repeated entry is dropped.
+   A throw anywhere in reading `listEntries`, iterating its answer or reading an entry's fields reads as no entries, and is logged once per provider and callback per page session.
+   Place interactables draws one section per kind after the crafting system's sources, titled with the kind's `label` and grouped by each entry's `group`, with the same row, drag and two place actions as a Tool row.
+   With no kind registered it draws nothing more.
+   The drop is accepted only while the kind is registered and lists the entry, and otherwise Foundry handles it.
+   A player's drop of an entry is refused with the GM-only warning before the kind is asked for its entries.
+   The spawn names the region `regionName`, uses `markerTexture` for the Tile, and writes `hidden` when `markerHidden` is true, with no environment step.
+   On success the GM is told "Placed {name} on {scene}.", with "Only GMs can see its marker." when the marker is hidden.
+   `listInteractables` answers a GM every placed row of a kind with its marker and `removal` and `madeMarker`, and a player gets an empty list.
+   Both come from `planExtensionRemoval`, the one plan `removeInteractable` executes.
+   It removes the whole region only when Fabricate made it and this row is its only behaviour.
+   Otherwise it removes this behaviour alone, and in both cases the row's own made marker goes after it.
+   The region then keeps its ownership flag while only Fabricate's rows share it, and loses it when a behaviour that is not Fabricate's does, so no later delete takes a region the GM uses.
+   A marker whose reverse flag names another behaviour, as a copied region's does, is not the row's, so the row lists `marker: 'none'`.
+   `removeInteractable` answers `removed`, `notFound`, `refused` or `failed`.
 
 ### Region-level ownership & provenance-aware deletion
 

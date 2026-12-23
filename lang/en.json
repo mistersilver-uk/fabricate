@@ -253,6 +253,8 @@
         "EnvironmentDialogConfirm": "Place node",
         "DropModifierHint": "Hold Alt while dropping to always choose the environment manually.",
         "SpawnFailed": "Failed to place the Fabricate interactable on the canvas.",
+        "ExtensionPlaced": "Placed {name} on {scene}.",
+        "ExtensionPlacedHidden": "Placed {name} on {scene}. Only GMs can see its marker.",
         "LinkedVisualMissing": "This interactable's linked marker is missing.",
         "BehaviorLabel": "Fabricate Interactable",
         "Create": {
@@ -455,8 +457,8 @@
         "SearchPlaceholder": "Search entries…",
         "ToolsHeading": "Tools",
         "TasksHeading": "Gathering tasks",
-        "PlaceOnScene": "Place region + Tile",
-        "PlaceRegionOnly": "Place region only (no marker)",
+        "PlaceEntryOnScene": "Place {name}: region + Tile",
+        "PlaceEntryRegionOnly": "Place {name}: region only (no marker)",
         "RegionOnlyHint": "The cubes button places a region with a tile marker; the outlined-square button places a region only, with no visible marker.",
         "UnnamedTask": "Unnamed task",
         "UnnamedTool": "Unnamed tool",
@@ -464,7 +466,8 @@
         "NoTools": "No tools in this system.",
         "NoTasks": "No gathering tasks in this system.",
         "NoMatchingTools": "No matching tools.",
-        "NoMatchingTasks": "No matching gathering tasks."
+        "NoMatchingTasks": "No matching gathering tasks.",
+        "KindEmpty": "Nothing to place from {label} yet."
       }
     },
     "RegionBehavior": {

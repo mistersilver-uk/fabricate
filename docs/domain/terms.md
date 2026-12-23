@@ -460,6 +460,28 @@ Canonical mapping: `src/canvas/regions/extensionInteractableIdentity.js`, `build
 
 Spec reference: openspec/specs/data-models/spec.md
 
+## Interactable Kind
+
+A kind names its `label` and lists entries, each with a name, a group, a picture, the made region's name, a marker texture and whether the marker is GM-only.
+Place interactables draws one section per kind, and a placed entry is stored as an Extension Interactable with the kind's three ids.
+It has nothing to do with Tools, which have no kind of their own (see Tool).
+A kind whose entries cannot be read lists nothing, and an entry no longer listed cannot be placed.
+
+Canonical mapping: `src/canvas/interactableExtensions.js` (`registerInteractableKind`, `normalizeKindEntry`, `groupKindEntries`), `src/ui/svelte/apps/interactables/InteractableKindSections.svelte`
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Interactable Kind Registry
+
+It is built on the shared `createExtensionRegistry`, keyed `providerId:kind`, emits no hooks, and refuses a duplicate key.
+A provider that throws is logged once per page session for each callback that failed, and read as no answer.
+It also lists a kind's placed rows for a GM (`listInteractables`), each with what Fabricate's delete would remove (`planExtensionRemoval`), and removes one row through that delete (`removeInteractable`).
+It is not yet bound to `game.fabricate.api`, so no companion can register a kind.
+
+Canonical mapping: `createInteractableExtensions` and the `interactableExtensions` singleton in `src/canvas/interactableExtensions.js`, the `hookPayload` option of `src/ui/extensionRegistry.js`
+
+Spec reference: openspec/specs/data-models/spec.md
+
 ## Linked Visual
 
 It carries only reverse flags (`isInteractableVisual`, `linkedRegionUuid`, `linkedBehaviorId`) — it **never OWNS interactable state**.

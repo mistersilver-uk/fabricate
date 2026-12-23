@@ -169,8 +169,11 @@ describe('InteractableBrowserRoot body', () => {
   });
 
   it('each row is a drag source emitting the dropCanvasData-compatible payload', () => {
-    assert.ok(rootSource.includes("import { dragSource }"), 'imports the net-new drag-source action');
-    assert.ok(rootSource.includes('use:dragSource={{ getPayload: () => dragPayload(') , 'rows are drag sources');
+    assert.ok(rootSource.includes("import { dragSource }"), 'imports the drag-source action');
+    assert.ok(
+      rootSource.includes('use:dragSource={{ getPayload: () => dragPayload(interactableType, referenceId) }}'),
+      'rows are drag sources'
+    );
     assert.ok(rootSource.includes('buildInteractableDragPayload'), 'the payload is built via the shared builder');
   });
 
@@ -184,9 +187,12 @@ describe('InteractableBrowserRoot body', () => {
       /<button\s+bind:this=\{element\}\s+type="button"/.test(iconButtonSource),
       'the shared icon button is a real button (keyboard-actionable)'
     );
-    assert.ok(rootSource.includes("place('tool', tool.id)"), 'tool rows place tools');
-    assert.ok(rootSource.includes("place('gatheringTask', task.id)"), 'task rows place gathering tasks');
-    assert.ok(rootSource.includes('FABRICATE.Canvas.Browser.PlaceOnScene'), 'localized place label');
+    assert.ok(rootSource.includes("sourceRow('tool', tool.id,"), 'tool rows place tools');
+    assert.ok(rootSource.includes("sourceRow('gatheringTask', task.id,"), 'task rows place gathering tasks');
+    assert.ok(
+      rootSource.includes("place(interactableType, referenceId, 'marker')"),
+      'the place button asks for the marker'
+    );
   });
 
   it('renders the place buttons icon-only with the localized aria-label, no visible text', () => {
@@ -200,16 +206,16 @@ describe('InteractableBrowserRoot body', () => {
         .filter((block) => block.includes(hook));
 
     const placeTags = elementsFor('data-interactable-browser-place=""');
-    assert.ok(placeTags.length === 2, 'exactly two place buttons (tools + tasks rows)');
+    assert.ok(placeTags.length === 1, 'one place button, on the row both lists render');
     const regionTags = elementsFor('data-interactable-browser-place-region=""');
-    assert.ok(regionTags.length === 2, 'exactly two region-only buttons (tools + tasks rows)');
+    assert.ok(regionTags.length === 1, 'one region-only button, on the same row');
 
     // EVERY KEY PATTERN IS TERMINATED BY ITS CLOSING QUOTE, and that is not tidiness.
     for (const tag of placeTags) {
       assert.ok(!/\btitle=/.test(tag), 'the name is the tooltip, so no native title stacks a second');
       assert.ok(
-        /ariaLabel=\{text\(\s*'FABRICATE\.Canvas\.Browser\.PlaceOnScene',/.test(tag),
-        'place button uses PlaceOnScene as the accessible name'
+        /ariaLabel=\{localizeOr\(\s*'FABRICATE\.Canvas\.Browser\.PlaceEntryOnScene',[\s\S]*?\{ name \}\s*\)/.test(tag),
+        "place button's accessible name holds the row's name"
       );
       assert.ok(tag.includes('icon="fas fa-cubes"'), 'face is the cubes icon');
       // The face is a GLYPH and nothing else.
@@ -217,8 +223,8 @@ describe('InteractableBrowserRoot body', () => {
     }
     for (const tag of regionTags) {
       assert.ok(
-        /ariaLabel=\{text\(\s*'FABRICATE\.Canvas\.Browser\.PlaceRegionOnly',/.test(tag),
-        'region-only button uses PlaceRegionOnly as the accessible name'
+        /ariaLabel=\{localizeOr\(\s*'FABRICATE\.Canvas\.Browser\.PlaceEntryRegionOnly',[\s\S]*?\{ name \}\s*\)/.test(tag),
+        "region-only button's accessible name holds the row's name"
       );
       assert.ok(
         tag.includes('icon="fas fa-draw-polygon"'),
@@ -243,9 +249,10 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('data-interactable-browser-place-region=""'),
       'rows carry the region-only button'
     );
-    assert.ok(rootSource.includes("place('tool', tool.id, 'none')"), 'tool rows can place region-only');
-    assert.ok(rootSource.includes("place('gatheringTask', task.id, 'none')"), 'task rows can place region-only');
-    assert.ok(rootSource.includes('FABRICATE.Canvas.Browser.PlaceRegionOnly'), 'localized region-only label');
+    assert.ok(
+      rootSource.includes("place(interactableType, referenceId, 'none')"),
+      'the region-only button asks for no marker'
+    );
   });
 
   it('renders the shared control primitives and keeps only its own layout classes', () => {
@@ -310,10 +317,7 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('img: resolveToolDisplayImage(tool, component)'),
       'tool image resolves through the shared precedence (snapshot → component → sentinel)'
     );
-    assert.ok(
-      rootSource.includes('<img class="fab-ib-row-thumb" src={tool.img}'),
-      'tool row renders the resolved component image'
-    );
+    assert.ok(rootSource.includes("tool.label, tool.img, 'fas fa-hammer')"), 'tool row renders the resolved component image');
   });
 
   it('renders a gathering task row image for a custom image, falling back to the leaf for the default/empty placeholder', () => {
@@ -331,13 +335,10 @@ describe('InteractableBrowserRoot body', () => {
       rootSource.includes('trimmed === DEFAULT_GATHERING_TASK_IMG'),
       'treats the default placeholder as "no image"'
     );
-    // The row renders <img> when a custom image is present, else the fa-leaf.
+    // The row's medallion draws a custom image when there is one, else the leaf.
+    assert.ok(rootSource.includes('task.label, task.img,'), 'task row renders a custom image');
     assert.ok(
-      rootSource.includes('{#if task.img}') && rootSource.includes('<img class="fab-ib-row-thumb" src={task.img}'),
-      'task row renders <img> for a custom image'
-    );
-    assert.ok(
-      rootSource.includes('{:else}') && rootSource.includes('class="fas fa-leaf fab-ib-row-icon"'),
+      rootSource.includes("task.img, 'fas fa-leaf')"),
       'task row falls back to the leaf icon when there is no custom image'
     );
   });

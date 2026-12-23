@@ -19,7 +19,13 @@ export function buildInteractableDragPayload({
   systemId,
   referenceId,
   visualMode,
+  providerId,
+  kind,
+  entryId,
 } = {}) {
+  if (interactableType === 'extension') {
+    return buildExtensionDragPayload({ providerId, kind, entryId, visualMode });
+  }
   const sysId = typeof systemId === 'string' ? systemId.trim() : '';
   const refId = typeof referenceId === 'string' ? referenceId.trim() : '';
   if (!sysId || !refId) return null;
@@ -40,6 +46,24 @@ export function buildInteractableDragPayload({
     };
   }
   return null;
+}
+
+/** An Interactable Kind's entry: its three ids, which the drop side checks are still registered. */
+function buildExtensionDragPayload({ providerId, kind, entryId, visualMode }) {
+  const ids = [providerId, kind, entryId].map((id) => (typeof id === 'string' ? id.trim() : ''));
+  if (ids.includes('')) return null;
+  const visual = visualMode === 'none' ? { visualMode: 'none' } : {};
+  const [provider, kindId, entry] = ids;
+  return {
+    type: INTERACTABLE_DRAG_TYPE,
+    fabricate: {
+      interactableType: 'extension',
+      providerId: provider,
+      kind: kindId,
+      entryId: entry,
+      ...visual,
+    },
+  };
 }
 
 /** Serialize for `DataTransfer.setData`; `''` when unbuildable, so dragstart can decline. */
