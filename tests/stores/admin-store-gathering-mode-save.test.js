@@ -270,3 +270,26 @@ describe('previewGatheringModeChange', () => {
     assert.equal(preview({}, 'd100'), null);
   });
 });
+
+describe('createSystem', () => {
+  it('stores d100 on the new system and keeps every other slice as it stood', async () => {
+    const { store, services, settings } = openStore({ slice: sliceOf('routed') });
+    const manager = services.getCraftingSystemManager();
+    const created = makeSystem({ id: 'sys2', name: 'Weaving' });
+    manager.createSystem = async () => {
+      manager.getSystems().push(created);
+      return created;
+    };
+    const before = structuredClone(settings.gatheringConfig.systems.sys1);
+    assert.equal(await store.createSystem(), created);
+    assert.deepEqual(settings.gatheringConfig.systems.sys2, { resolutionMode: 'd100' });
+    assert.deepEqual(settings.gatheringConfig.systems.sys1, before);
+    settings.gatheringConfig.systems.sys2.resolutionMode = 'simple';
+    await store.storeNewSystemGatheringMode('sys2');
+    assert.equal(
+      settings.gatheringConfig.systems.sys2.resolutionMode,
+      'simple',
+      'a stored mode stays'
+    );
+  });
+});

@@ -11,6 +11,7 @@ import {
 } from '../migration/migrationNoticeDetail.js';
 import { buildMigrationRecoveryPrompt } from '../migration/migrationRecoveryPrompt.js';
 import { MIGRATION_DEFERRAL_REASONS, MigrationRunner } from '../migration/MigrationRunner.js';
+import { buildGatheringModeElectionNotice } from '../systems/gatheringModeElectionNotice.js';
 import { buildScopedIdentityReconcileNotice } from '../systems/scopedIdentityReconcileNotice.js';
 import {
   buildWorldEssenceMergeNotice,
@@ -209,7 +210,7 @@ function reportLaterVersionNotices(summary, localize) {
   }
 }
 
-/** The 1.30.0 to 1.36.0 world-scope GM notices, in release order. */
+/** The 1.30.0 to 1.38.0 GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
   // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
@@ -237,6 +238,15 @@ function reportWorldScopeNotices(summary, localize) {
     dispatchSeverityNotice(
       '1.36.0 scoped identity reconciliation',
       buildScopedIdentityReconcileNotice(scopedIdentityReconcileReport, localize)
+    );
+  }
+
+  // 1.38.0: silent unless an active gathering task was converted or switched off.
+  const gatheringModeReport = summary?.gatheringModeReport ?? null;
+  if (gatheringModeReport && game.user?.isGM) {
+    dispatchSeverityNotice(
+      '1.38.0 gathering system modes',
+      buildGatheringModeElectionNotice(gatheringModeReport, localize)
     );
   }
 }

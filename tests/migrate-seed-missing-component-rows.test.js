@@ -170,6 +170,15 @@ test('the registry runs the pass at 1.37.0, once, and a rerun writes no setting'
     ['migrationVersion', '1.36.0'],
     ['craftingSystems', initial.systems],
     ['componentScope', initial.componentScope],
+    // Stored gathering modes keep the 1.38.0 election that follows from writing the systems.
+    [
+      'gatheringConfig',
+      {
+        systems: Object.fromEntries(
+          initial.systems.map(({ id }) => [id, { resolutionMode: 'd100' }])
+        ),
+      },
+    ],
   ]);
   const writes = [];
   const runner = new MigrationRunner({
@@ -179,7 +188,7 @@ test('the registry runs the pass at 1.37.0, once, and a rerun writes no setting'
       store.set(key, JSON.parse(JSON.stringify(value)));
     },
   });
-  assert.equal((await runner.run()).ran, 1);
+  assert.equal((await runner.run()).ran, 2, 'this pass and the 1.38.0 election');
   assert.deepEqual(writes, ['craftingSystems', 'migrationVersion']);
   assert.equal(store.get('craftingSystems')[1].components.length, 2);
 

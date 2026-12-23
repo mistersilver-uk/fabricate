@@ -115,6 +115,7 @@ const OBJECT_REPORTS = Object.freeze([
   ['_worldScopeEntityReport', 'worldScopeEntityReport'],
   ['_worldEssenceMergeReport', 'worldEssenceMergeReport'],
   ['_scopedIdentityReconcileReport', 'scopedIdentityReconcileReport'],
+  ['_gatheringModeReport', 'gatheringModeReport'],
 ]);
 
 /** Capture and strip each object report, `null` when absent or not an object. */

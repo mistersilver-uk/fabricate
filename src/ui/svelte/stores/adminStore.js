@@ -3681,10 +3681,10 @@ export function createAdminStore(services) {
     const name = _nextSystemName(systemManager);
     const description =
       'Configure categories, item tags, essences, and crafting behaviour for this system.';
-    // No `craftingCheck` seed: the combination rule that replaced the old authority level
-    // already has a shared default (`addAll`), so a UI-only seed could only disagree with the manager
-    // and the importer about what a new system starts as.
+    // No `craftingCheck` seed: its combination rule has a shared default (`addAll`), so a UI-only
+    // seed could only disagree with the manager and importer about how a new system starts.
     const system = await systemManager.createSystem({ name, description });
+    await craftingSettings.storeNewSystemGatheringMode(system.id);
     selectedSystemId.set(system.id);
     _clearSystemScopedSearches();
     activeTab.set('systems');

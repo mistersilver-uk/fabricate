@@ -513,7 +513,7 @@
       ]
     },
     "gatheringCraftingCheck": {
-      "enabled": false,
+      "enabled": true,
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
@@ -1473,7 +1473,7 @@
       ]
     },
     "gatheringCraftingCheck": {
-      "enabled": false,
+      "enabled": true,
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
@@ -2222,7 +2222,7 @@
       ]
     },
     "gatheringCraftingCheck": {
-      "enabled": false,
+      "enabled": true,
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
@@ -3163,7 +3163,7 @@
       ]
     },
     "gatheringCraftingCheck": {
-      "enabled": false,
+      "enabled": true,
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
@@ -4115,7 +4115,7 @@
       ]
     },
     "gatheringCraftingCheck": {
-      "enabled": false,
+      "enabled": true,
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",

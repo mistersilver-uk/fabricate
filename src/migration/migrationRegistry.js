@@ -9,6 +9,7 @@ import { migrateCharacterLibrariesToWorldScope } from './migrateCharacterLibrari
 import { migrateComponentEssenceSections } from './migrateComponentEssenceSections.js';
 import { migrateCurrencyToWorldScope } from './migrateCurrencyToWorldScope.js';
 import { migrateDefaultOnTimeRequirements } from './migrateDefaultOnTimeRequirements.js';
+import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 import { migrateManualCompositionForces } from './migrateManualCompositionForces.js';
 import { migrateMaxModifierPicks } from './migrateMaxModifierPicks.js';
 import { migrateRetireCraftingModToken } from './migrateRetireCraftingModToken.js';
@@ -445,6 +446,23 @@ const CURRENT_MIGRATIONS = [
     // The added rows are ordinary in-system rows to `1.36.0`.
     downgradeLosesData: false,
     migrate: (data) => seedMissingComponentRows(data),
+  },
+  {
+    version: '1.38.0',
+    label:
+      'Give every crafting system one gathering mode, the one most of its tasks use, and store ' +
+      'its gathering check switch: off for Simple, on for every other mode. A no-roll task in a ' +
+      'd100 system that awards the same items as 100% drop rows is moved onto them; every other ' +
+      'task authored for another mode is switched off and keeps everything authored on it. You ' +
+      'are told which tasks moved and which were switched off. DOWNGRADING IS NOT LOSSLESS: 1.37.0 ' +
+      "reads each task's own mode, which this release removes, so every task in a Routed, " +
+      'Progressive or Simple system resolves as d100 and is misconfigured until it is rebuilt. ' +
+      'Converted tasks keep working as d100, switched-off tasks stay off, and the first save ' +
+      "under 1.37.0 drops each system's stored mode and each task's switch-off mark",
+    downgradeTo: '1.37.0',
+    // 1.37.0 drops the stored mode and the switch-off mark, and reads every task as d100.
+    downgradeLosesData: true,
+    migrate: (data) => migrateGatheringSystemModes(data),
   },
 ];
 

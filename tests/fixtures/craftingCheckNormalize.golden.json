@@ -403,7 +403,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -6882,7 +6882,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -7415,7 +7415,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -8536,7 +8536,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -9265,7 +9265,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "never",
         "progressive": {
           "awardMode": "equal",
@@ -9798,7 +9798,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -10331,7 +10331,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "always",
         "progressive": {
           "awardMode": "equal",
@@ -10864,7 +10864,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -11403,7 +11403,7 @@
         ]
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -11939,7 +11939,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -12478,7 +12478,7 @@
         ]
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -13020,7 +13020,7 @@
         ]
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -13556,7 +13556,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -14089,7 +14089,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -14622,7 +14622,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -15157,7 +15157,7 @@
         "maxModifierPicks": 3
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -15693,7 +15693,7 @@
         "maxModifierPicks": 3
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -16239,7 +16239,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -16778,7 +16778,7 @@
         "defaultModifierIds": []
       },
       "gathering": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "exceed",

@@ -113,9 +113,19 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
     }
   }
 
+  /** A new system's slice stores `d100`, the mode a system with none reads as; its check flag
+   * is the system's own, stored on as the normalizer writes it. A stored mode is kept. */
+  function storeNewSystemGatheringMode(systemId) {
+    return queueGatheringConfigWrite(() => {
+      const stored = readRaw().systems?.[systemId]?.resolutionMode;
+      return isGatheringSystemMode(stored) ? undefined : writeMode(systemId, 'd100');
+    });
+  }
+
   return {
     previewGatheringModeChange,
     setGatheringSystemMode,
+    storeNewSystemGatheringMode,
     ...createGatheringSwitchOnActions({ services, gatheringConfig, refresh }),
   };
 }

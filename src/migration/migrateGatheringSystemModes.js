@@ -6,8 +6,11 @@
  */
 import { withGatheringSystemMode } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringResultGroups } from '../systems/gatheringResultGroups.js';
+import { keepsEveryHit, normalizeGatheringRules, selectDrops } from '../systems/gatheringRules.js';
+import { switchOffMarkerOf } from '../systems/gatheringSwitchOffMarker.js';
 import { isGatheringSystemMode, legacyTaskMode } from '../systems/gatheringTaskModes.js';
 import { isAllOfAlternative, isChoiceGroup } from '../utils/choiceGroupShape.js';
+import { normalizeFailureResultPolicy } from '../utils/failureResultPolicy.js';
 import { isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
 
 /** Tie order, first wins; a `straight` win stores `simple` with the check off. */
@@ -51,15 +54,10 @@ function composedTaskId(task) {
 /** Whether every one of `rowCount` rows that all hit is awarded under the reward rule an attempt
  * resolves: the slice's rules object when stored, else the task's own legacy selection. */
 function awardsEveryRow(slice, task, rowCount) {
-  const rules = isPlainObject(slice.rules) ? slice.rules : null;
-  const mode = rules ? rules.rewardSelectionMode : task.itemSelectionMode;
-  if (mode === 'allDrops') return true;
-  if (rules && mode === 'limitedDrops') {
-    // The engine floors the limit; against a whole row count flooring changes nothing.
-    const limit = Number(rules.rewardLimit);
-    return (Number.isFinite(limit) && limit >= 1 ? limit : 1) >= rowCount;
-  }
-  return rowCount === 1;
+  if (!isPlainObject(slice.rules)) return keepsEveryHit(task.itemSelectionMode) || rowCount === 1;
+  const { rewardSelectionMode, rewardLimit } = normalizeGatheringRules(slice.rules);
+  const hits = Array.from({ length: rowCount }, (_, rank) => ({ rank, finalDropRate: 100 }));
+  return selectDrops(hits, rewardSelectionMode, rewardLimit).length === rowCount;
 }
 
 /** The modifier a d100 roll adds: a provider object's finite `value`, else nothing. */
@@ -188,7 +186,7 @@ function electTask(task, context) {
   const named = {
     taskId,
     taskName: stringOrNull(task.name) ?? taskId,
-    wasEnabled: task.enabled !== false && !isPlainObject(task.modeSwitchOff),
+    wasEnabled: task.enabled !== false && !switchOffMarkerOf(task),
   };
   if (plan.reason) {
     const modeSwitchOff = { mode, reason: plan.reason };
@@ -230,7 +228,11 @@ export function applyGatheringModeElection({ system, slice = null, environments 
     : tasks;
   const checkEnabled = mode !== 'simple';
   report.systems.push({ ...owner, mode, checkEnabled, tie, counts });
-  const check = isPlainObject(system?.gatheringCraftingCheck) ? system.gatheringCraftingCheck : {};
+  // A check written where none was stored keeps the failure policy an absent one reads as, so the
+  // `1.25.0` seed, which fills only a stored check, cannot change it on a later upcast.
+  const check = isPlainObject(system?.gatheringCraftingCheck)
+    ? system.gatheringCraftingCheck
+    : { failureResultPolicy: normalizeFailureResultPolicy() };
   const { resolutionMode: _economyMode, ...economy } = isPlainObject(base.economy)
     ? base.economy
     : {};

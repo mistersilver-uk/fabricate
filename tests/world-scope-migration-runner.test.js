@@ -188,7 +188,7 @@ test('the untorn pass writes all SEVEN legs, with the re-key map FIRST and the t
       `${scopeKey} is a DESTINATION and must precede its source`
     );
   }
-  assert.equal(store.get('migrationVersion'), '1.37.0');
+  assert.equal(store.get('migrationVersion'), '1.38.0');
   // The `defaults` sub-key is WRITTEN and POPULATED: it carries one record per entity whose
   // oldest contributing system authored a liftable section.
   const componentDefaults = store.get('componentScope').defaults;
@@ -244,7 +244,7 @@ for (const leg of LEGS) {
     const rerun = makeRunner(Object.fromEntries(torn.store.entries()));
     const rerunSummary = await rerun.runner.run();
     assert.equal(rerunSummary.aborted, false);
-    assert.equal(rerun.store.get('migrationVersion'), '1.37.0');
+    assert.equal(rerun.store.get('migrationVersion'), '1.38.0');
     assert.deepEqual(
       finalState(rerun.store),
       untornFinal,
@@ -297,7 +297,7 @@ test('the ready-pass interaction: a same-boot pass must NOT destroy the map of a
   // AT THE NEXT BOOT the map is STILL PRESENT and the re-run repairs `gatheringConfig`.
   const rerun = makeRunner(Object.fromEntries(torn.store.entries()));
   await rerun.runner.run();
-  assert.equal(rerun.store.get('migrationVersion'), '1.37.0');
+  assert.equal(rerun.store.get('migrationVersion'), '1.38.0');
 
   // AND THE MAP IS EVENTUALLY CLEARED. Without this assertion the arm passes against a pass
   // that withholds the clear but advances its own version, which orphans the map permanently.
@@ -351,11 +351,19 @@ test('a persisted world tool-breakage authority SURVIVES the migration', async (
 test('idempotence: a world already at 1.30.0 never re-enters the migration', async () => {
   const initial = worldAt129();
   initial.migrationVersion = '1.30.0';
+  // Stored gathering modes keep the 1.38.0 election from writing the corpus.
+  const slices = initial.gatheringConfig?.systems ?? {};
+  initial.gatheringConfig = {
+    ...initial.gatheringConfig,
+    systems: Object.fromEntries(
+      initial.craftingSystems.map(({ id }) => [id, { ...slices[id], resolutionMode: 'd100' }])
+    ),
+  };
   const { runner, writes } = makeRunner(initial);
   const summary = await runner.run();
-  // Seven entries are pending and none is this one: `1.31.0` through `1.37.0` all sit above
+  // Eight entries are pending and none is this one: `1.31.0` through `1.38.0` all sit above
   // `1.30.0` on the ladder.
-  assert.equal(summary.ran, 7, 'only the seven passes above it are pending');
+  assert.equal(summary.ran, 8, 'only the eight passes above it are pending');
   // This world claims 1.30.0 with unseeded scopes, so `1.36.0` registers its essence and tool rows;
   // nothing 1.30.0 owns is written.
   assert.deepEqual(
@@ -612,7 +620,7 @@ test('tear recovery: the worldEssenceMergeMap leg (setting seam)', async () => {
 
   const rerun = makeRunner(Object.fromEntries(torn.store.entries()));
   await rerun.runner.run();
-  assert.equal(rerun.store.get('migrationVersion'), '1.37.0');
+  assert.equal(rerun.store.get('migrationVersion'), '1.38.0');
   assert.deepEqual(
     finalState(rerun.store),
     untornFinal,
