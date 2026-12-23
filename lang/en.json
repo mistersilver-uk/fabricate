@@ -11304,6 +11304,7 @@
         "MissingReference": "Gathering cannot start because a referenced record is missing.",
         "SystemDisabled": "Gathering is disabled for this crafting system.",
         "TaskDisabled": "This gathering task is disabled.",
+        "CheckOff": "Gathering needs this crafting system's gathering check, which is switched off.",
         "TaskHidden": "This gathering task is not visible to the selected actor.",
         "TaskMisconfigured": "This gathering task needs GM configuration before it can be used.",
         "RunCreationFailed": "Gathering could not create an active run.",

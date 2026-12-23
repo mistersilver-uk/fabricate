@@ -61,7 +61,7 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { isGatheringTaskMode } from '../../../systems/gatheringTaskModes.js';
+import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
 import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';

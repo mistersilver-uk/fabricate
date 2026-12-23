@@ -18,7 +18,7 @@ import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils
 import { matchResultGroupsByName, normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 
 import { advantageOfferFields, authoredOfferOptions } from './checkAdvantage.js';
-import { buildCheckModifierContext } from './checkModifierResolver.js';
+import { buildCheckModifierContext, checkSlotForMode } from './checkModifierResolver.js';
 import {
   resolveCheckFormulaDisplay,
   resolveRolledFormula,
@@ -90,8 +90,16 @@ import {
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
+import {
+  checkOffRefusal,
+  isD100Task,
+  runtimeResolutionBranch,
+  runtimeTaskMode,
+  startTaskRefusal,
+} from './gatheringResolutionMode.js';
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
+import { isGatheringTaskMode } from './gatheringTaskModes.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
@@ -122,6 +130,7 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
   MISSING_REFERENCE: 'FABRICATE.Gathering.Blocked.MissingReference',
   SYSTEM_DISABLED: 'FABRICATE.Gathering.Blocked.SystemDisabled',
   TASK_DISABLED: 'FABRICATE.Gathering.Blocked.TaskDisabled',
+  GATHERING_CHECK_OFF: 'FABRICATE.Gathering.Blocked.CheckOff',
   TASK_HIDDEN: 'FABRICATE.Gathering.Blocked.TaskHidden',
   TASK_MISCONFIGURED: 'FABRICATE.Gathering.Blocked.TaskMisconfigured',
   RUN_CREATION_FAILED: 'FABRICATE.Gathering.Blocked.RunCreationFailed',
@@ -372,7 +381,7 @@ export class GatheringEngine {
    */
   async _fireGatheringComplications({ actor, system, task, outcome }) {
     try {
-      if (stringOrNull(task?.resolutionMode) !== 'progressive') return null;
+      if (runtimeTaskMode(task) !== 'progressive') return null;
       const meta = outcome?.checkResult?.resolutionMeta;
       if (!Array.isArray(meta?.awardedResultIds)) return null;
       const group = iterableToArray(task?.resultGroups)[0];
@@ -788,16 +797,11 @@ export class GatheringEngine {
 
   _versionedCheckDescriptor({ actor, run, system, environment, task }) {
     const secret = isBlindWaitingTaskId(run?.taskId);
-    const mode = stringOrNull(task?.resolutionMode) || 'd100';
-    const config =
-      mode === 'routed'
-        ? plainObjectOrNull(system?.gatheringCraftingCheck?.routed)
-        : mode === 'progressive'
-          ? plainObjectOrNull(system?.gatheringCraftingCheck?.progressive)
-          : null;
+    const mode = runtimeTaskMode(task) || 'd100';
+    const slot = checkSlotForMode(mode);
+    const config = slot ? plainObjectOrNull(system?.gatheringCraftingCheck?.[slot]) : null;
     const rollFormula = stringOrNull(config?.rollFormula);
     const requiresCheck = gatheringTaskRequiresPlayerCheck(task);
-    const slot = mode === 'routed' ? 'routed' : mode === 'progressive' ? 'progressive' : null;
     const checkMode = mode === 'routed' ? 'routedByCheck' : mode;
     const evaluation = activeCheckEvaluation(config);
     const target = this._versionedGatheringTarget({ mode, config, task, actor, evaluation });
@@ -1116,13 +1120,14 @@ export class GatheringEngine {
       });
     }
 
-    if (task.enabled === false) {
+    const taskRefusal = startTaskRefusal(task);
+    if (taskRefusal) {
       return this._blockedStart({
         viewer,
         actor: selectedActor,
         environment,
         task,
-        reason: this._blockedReason('TASK_DISABLED', {
+        reason: this._blockedReason(taskRefusal, {
           data: this._blindTaskData({ environment, task, viewer }),
         }),
       });
@@ -1548,7 +1553,7 @@ export class GatheringEngine {
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
   _taskSuccessChance(task) {
-    if (task?.resolutionMode !== 'd100') return null;
+    if (runtimeTaskMode(task) !== 'd100') return null;
     const rows = iterableToArray(task.dropRows).filter((row) => row?.enabled !== false);
     if (rows.length === 0) return null;
     const missAll = rows.reduce((product, row) => {
@@ -1845,17 +1850,17 @@ export class GatheringEngine {
     const blockedReasons = [];
     // A revealed blind task keeps its real reason data; an opaque one stays nulled.
     const redact = !transparent && this._isOpaqueBlindTask({ environment, viewer });
+    const taskData = redact ? null : { taskId: task.id };
     if (this._gamePaused()) {
       blockedReasons.push(this._blockedReason('GAME_PAUSED'));
     }
 
     if (this.runManager?.findActiveRunForTask?.(actor, task.id)) {
-      blockedReasons.push(
-        this._blockedReason('DUPLICATE_ACTIVE_RUN', {
-          data: redact ? null : { taskId: task.id },
-        })
-      );
+      blockedReasons.push(this._blockedReason('DUPLICATE_ACTIVE_RUN', { data: taskData }));
     }
+    // The start gate's own check-off refusal, so the listing offers no Start that always fails.
+    const checkOff = checkOffRefusal(task);
+    if (checkOff) blockedReasons.push(this._blockedReason(checkOff, { data: taskData }));
 
     const taskTools = this._resolveTaskTools({ environment, task });
     if (this._hasBlockedToolReferences(taskTools)) {
@@ -2134,7 +2139,7 @@ export class GatheringEngine {
         description: stringOrEmpty(visibility.description),
         diagnostic: visibility.diagnostic ?? null,
       },
-      resolutionMode: stringOrNull(task.resolutionMode),
+      resolutionMode: runtimeTaskMode(task),
       hasTimeRequirement: hasTimeRequirement(task),
       successChance:
         typeof this.richState?.taskSuccessChance === 'function'
@@ -2870,7 +2875,7 @@ export class GatheringEngine {
     // Persist the interactable ref so maturity decrements the same scoped node it gated against.
     const persistedRef = normalizeInteractableRef(interactableRef);
     if (persistedRef) runData.interactableRef = persistedRef;
-    if (!opaqueBlind || hasRichGatheringData(environment, task) || task.resolutionMode === 'd100') {
+    if (!opaqueBlind || hasRichGatheringData(environment, task) || isD100Task(task)) {
       const richPayload = this._richHistoryPayload({ environment, task, richAttempt, viewer });
       if (opaqueBlind) {
         richPayload.riskLevel = stringOrNull(environment?.risk) || 'safe';
@@ -3093,7 +3098,7 @@ export class GatheringEngine {
     interactive = false,
     resolvedCheckResult = null,
   }) {
-    if (sourceTask.resolutionMode !== 'd100' && resolvedCheckResult?.data?.d100) {
+    if (runtimeTaskMode(sourceTask) !== 'd100' && resolvedCheckResult?.data?.d100) {
       return misconfiguredOutcome({
         code: 'CHECK_MODE_MISMATCH',
         message: 'A d100 answer reached a non-d100 task',
@@ -3101,7 +3106,7 @@ export class GatheringEngine {
     }
     const task = { ...sourceTask, resultGroups: linkResultGroups(sourceTask.resultGroups) };
     let outcome;
-    switch (task.resolutionMode) {
+    switch (runtimeResolutionBranch(task)) {
       case 'straight': {
         outcome = {
           status: 'succeeded',
@@ -3266,8 +3271,8 @@ export class GatheringEngine {
       createdResults: [],
       historySettlement: { awards: 'pending' },
       resolutionSnapshot: {
-        kind: task.resolutionMode === 'straight' ? 'none' : 'check',
-        mode: task.resolutionMode,
+        kind: runtimeResolutionBranch(task) === 'straight' ? 'none' : 'check',
+        mode: runtimeTaskMode(task),
       },
       usedTools: plan.usedTools ?? [],
     };
@@ -3484,7 +3489,7 @@ export class GatheringEngine {
         return opaqueBlind ? { count: state.complications.length } : state.complications;
       },
       () => {
-        if (stringOrNull(task?.resolutionMode) === 'progressive') return;
+        if (runtimeTaskMode(task) === 'progressive') return;
         return opaqueBlind ? { count: 0 } : [];
       }
     );
@@ -4183,10 +4188,8 @@ export class GatheringEngine {
   /** The active gathering check's `checkBreakage`: routed on the routed check,
    * progressive on the progressive check, none for d100. */
   _resolveGatheringCheckBreakage(system, task) {
-    const check = system?.gatheringCraftingCheck || {};
-    if (task?.resolutionMode === 'routed') return check.routed?.checkBreakage ?? null;
-    if (task?.resolutionMode === 'progressive') return check.progressive?.checkBreakage ?? null;
-    return null;
+    const slot = checkSlotForMode(runtimeTaskMode(task));
+    return slot ? (system?.gatheringCraftingCheck?.[slot]?.checkBreakage ?? null) : null;
   }
 
   async _applyFailureFeedback({ viewer, actor, system, environment, task, outcome, checkResult }) {
@@ -5207,15 +5210,10 @@ function routedGroupMatchError({ outcomeName, matched, task, checkResult, allowM
 
 function validateTaskConfiguration(task, system = null) {
   const errors = [];
-  const resolutionMode = stringOrNull(task?.resolutionMode);
+  const resolutionMode = runtimeResolutionBranch(task);
   const resultGroups = iterableToArray(task?.resultGroups);
 
-  if (
-    resolutionMode !== 'straight' &&
-    resolutionMode !== 'routed' &&
-    resolutionMode !== 'progressive' &&
-    resolutionMode !== 'd100'
-  ) {
+  if (!isGatheringTaskMode(resolutionMode)) {
     errors.push('Gathering task requires a straight, d100, progressive, or routed resolution mode');
     return errors;
   }

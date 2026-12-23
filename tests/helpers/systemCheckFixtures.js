@@ -113,6 +113,7 @@ export function makeSeams({
   prompt,
   runner,
   gatheringMode = 'routed',
+  gatheringCheckEnabled = true,
   librariesStore = null,
 } = {}) {
   const calls = { prompt: 0, inputs: [] };
@@ -137,7 +138,7 @@ export function makeSeams({
       runPassFail: record(runFormulaPassFail),
       runRouted: record(runFormulaRouted),
       resolveSystem: (id) => (id === system.id ? system : null),
-      readGatheringMode: () => gatheringMode,
+      readGatheringResolution: () => ({ mode: gatheringMode, checkEnabled: gatheringCheckEnabled }),
       librariesStore,
     },
   };

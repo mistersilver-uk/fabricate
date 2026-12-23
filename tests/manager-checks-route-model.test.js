@@ -238,7 +238,11 @@ describe('checksRouteModel', () => {
     assert.deepEqual(calls, [], 'Convert persists nothing');
     model.discardChecksDrafts();
     flushSync();
-    assert.deepEqual(JSON.parse(JSON.stringify(model.checkSimpleDraft)), before, 'Discard restores it');
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(model.checkSimpleDraft)),
+      before,
+      'Discard restores it'
+    );
     assert.equal(model.checkSimpleDraft.rollFormula, summing.rollFormula);
     assert.equal(model.checksDirty, false);
   });
@@ -273,7 +277,10 @@ describe('checksRouteModel', () => {
 
     assert.equal(await model.saveChecks(), false);
     flushSync();
-    assert.ok(calls.some(([name]) => name === 'saveCraftingCheckSimple'), 'the slot still saves');
+    assert.ok(
+      calls.some(([name]) => name === 'saveCraftingCheckSimple'),
+      'the slot still saves'
+    );
     assert.deepEqual(model.checksDirtyActivities, ['crafting'], 'the refused lead stays dirty');
   });
 
@@ -321,6 +328,26 @@ describe('checksRouteModel', () => {
         gatheringMode: row.other.gatheringMode,
       }).model;
       assert.equal(other.checkActivation[row.activity].optional, row.other.optional);
+    });
+  }
+
+  for (const [mode, stored] of [
+    ['routed', false],
+    ['simple', false],
+    ['simple', true],
+  ]) {
+    it(`locks the gathering switch off for simple: ${mode}, stored ${stored}`, () => {
+      const gatheringCraftingCheck = { ...SYSTEM.gatheringCraftingCheck, enabled: stored };
+      const { model } = openModel({
+        system: { ...SYSTEM, gatheringCraftingCheck },
+        gatheringMode: mode,
+      });
+      const simple = mode === 'simple';
+      assert.equal(model.checkActivation.gathering.enabled, stored && !simple);
+      model.onToggleCheckActive('gathering', true);
+      flushSync();
+      assert.equal(model.checkActivation.gathering.enabled, !simple, 'simple reads off');
+      assert.equal(model.checksDirtyActivities.includes('gathering'), !simple && !stored);
     });
   }
 

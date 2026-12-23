@@ -99,6 +99,20 @@ export const SPARSE_CASES = [
   { label: 'enabled only false disables', task: { id: 't', enabled: 0 } },
   { label: 'dropRows with sparse row', task: { id: 't', dropRows: [{}] } },
   { label: 'no id (name derives library id)', task: { name: 'Fish Pond' }, fallbackId: true },
+  {
+    label: 'switched-off marker forces the task off',
+    task: { id: 't', enabled: true, modeSwitchOff: { mode: 'straight', reason: 'otherMode' } },
+  },
+  { label: 'empty switched-off marker', task: { id: 't', modeSwitchOff: {} } },
+  {
+    label: 'switched-off marker missing its reason',
+    task: { id: 't', modeSwitchOff: { mode: 'straight', reason: ' ' } },
+  },
+  {
+    label: 'switched-off marker with a non-string mode',
+    task: { id: 't', modeSwitchOff: { mode: 7, reason: 'otherMode' } },
+  },
+  { label: 'malformed switched-off marker', task: { id: 't', modeSwitchOff: 'off' } },
 ];
 
 export const ALL_CASES = [...MODE_CASES, ...SPARSE_CASES];

@@ -17,6 +17,12 @@ import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depleteNodeOnce } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import {
+  resolveGatheringResolution,
+  runtimeResolutionStamp,
+  runtimeTaskMode,
+  withStoredSliceMode,
+} from './gatheringResolutionMode.js';
+import {
   cloneJson,
   dropThreshold,
   nonNegativeInteger,
@@ -267,6 +273,7 @@ export class GatheringRichStateService {
     const config = this._config();
     const systemId = String(system?.id || environment.craftingSystemId);
     const libraries = config.systems?.[systemId] || {};
+    const stamp = runtimeResolutionStamp({ slice: libraries, system, world: this });
     const systemConditions = resolveSystemConditionSettings(config, systemId);
     const currentConditions = conditionSettingsToCurrent(systemConditions);
     const rawSystemConfig = rawConfig?.systems?.[systemId] || {};
@@ -298,7 +305,7 @@ export class GatheringRichStateService {
           )
         ),
       environment?.taskOrder
-    ).map((task) => this._libraryTaskToRuntimeTask(task, environment));
+    ).map((task) => this._libraryTaskToRuntimeTask(task, environment, stamp));
     const events = sortRecordsByOrder(
       arrayOrEmpty(libraries.events)
         .filter((event) => event?.enabled !== false)
@@ -350,25 +357,11 @@ export class GatheringRichStateService {
       eventLimit: rules.eventLimit,
       eventPolicy: rules.eventPolicy,
     };
+    const hidden = (value) => ({ value, enumerable: false, configurable: true, writable: true });
     Object.defineProperties(composed, {
-      __libraryCharacterModifiers: {
-        value: libraryCharacterModifiers,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
-      __libraryTools: {
-        value: libraryTools,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
-      __systemId: {
-        value: systemId,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      },
+      __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
+      __libraryTools: hidden(libraryTools),
+      __systemId: hidden(systemId),
     });
     return composed;
   }
@@ -694,7 +687,7 @@ export class GatheringRichStateService {
       awardLimit: rules.rewardLimit,
       eventPolicy: rules.eventPolicy,
     };
-    if (task?.resolutionMode !== 'd100') return empty;
+    if (runtimeTaskMode(task) !== 'd100') return empty;
     const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
@@ -801,7 +794,7 @@ export class GatheringRichStateService {
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
   taskSuccessChance(task, environment) {
-    if (task?.resolutionMode !== 'd100') return null;
+    if (runtimeTaskMode(task) !== 'd100') return null;
     const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
       .map((row) => normalizeItemDrop(row));
@@ -1349,12 +1342,11 @@ export class GatheringRichStateService {
     }).matches;
   }
 
-  _libraryTaskToRuntimeTask(task, environment = null) {
+  _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
-    const runtimeTask = projectRuntimeTask(normalized, (row) =>
-      applyDropRateAdjustment(row, rowAdjustments[row.id])
-    );
+    const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
+    const runtimeTask = projectRuntimeTask(normalized, adjustRow, stamp);
     // Nodes are per environment: use the stored runtime pool, else a read-only full seed from the
     // library config that persists on first depletion.
     if (normalized.nodes) {
@@ -1454,6 +1446,13 @@ export class GatheringRichStateService {
   /** A system's normalized economy block. */
   systemEconomy(systemId) {
     return cloneJson(this._systemEconomy(systemId));
+  }
+
+  /** The system's gathering resolution, a legacy system reading its economy's mode. */
+  gatheringResolution(system) {
+    const slice = this._config().systems?.[String(system?.id ?? '')];
+    const legacyMode = normalizeGatheringEconomy(slice?.economy ?? null).resolutionMode;
+    return resolveGatheringResolution({ slice, system, world: this, legacyMode });
   }
 
   /**
@@ -1636,7 +1635,7 @@ function normalizeGatheringConfig(raw = {}) {
     normalizeConditionId(raw?.conditions?.timeOfDay) || DEFAULT_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, config] of Object.entries(raw?.systems || {})) {
-    systems[String(systemId)] = {
+    systems[String(systemId)] = withStoredSliceMode(config, {
       rules: normalizeGatheringRules(config?.rules),
       conditions: normalizeSystemConditions(config?.conditions, {
         vocabularies,
@@ -1648,7 +1647,7 @@ function normalizeGatheringConfig(raw = {}) {
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
       // `characterModifiers` is not emitted: this allowlist rebuild retires it.
       economy: normalizeGatheringEconomy(config?.economy),
-    };
+    });
   }
   return {
     vocabularies,
