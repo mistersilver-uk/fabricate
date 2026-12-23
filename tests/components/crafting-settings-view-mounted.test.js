@@ -41,7 +41,7 @@ const SETTINGS_SECTIONS = 'FABRICATE.Admin.SystemSettings';
 const CHECKS = 'FABRICATE.Admin.Manager.Checks';
 const ITERATIVE_COPY = 'FABRICATE.Admin.Manager.Iterative';
 const cs = (suffix, data = {}) => rendered(`${CS}.${suffix}`, data);
-const MODE_CARDS = 'FABRICATE.Admin.Manager.ModeCards';
+const manager = (key) => rendered(`FABRICATE.Admin.Manager.${key}`);
 const modeLabel = (name) => rendered(`${SETTINGS_SECTIONS}.Resolution${name}`);
 
 let createCraftingSettingsRoute;
@@ -313,7 +313,7 @@ describe('CraftingSettingsView (mounted)', () => {
       ]);
       assert.deepEqual(
         values.map((value) => badgeOf(root, value)),
-        [rendered(`${MODE_CARDS}.CurrentBadge`), '', '', '', '', '']
+        [manager('ModeCards.CurrentBadge'), '', '', '', '', '']
       );
       assert.ok(!root.querySelector('[data-crafting-settings-context]'), 'no context aside');
       assert.ok(!root.querySelector('[data-crafting-effect]'), 'no effect panel');
@@ -336,7 +336,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(radioOf(root, 'iterative').checked, true);
       assert.deepEqual(
         [badgeOf(root, 'iterative'), badgeOf(root, 'simple')],
-        [rendered(`${MODE_CARDS}.SelectedBadge`), rendered(`${MODE_CARDS}.CurrentBadge`)]
+        [manager('ModeCards.SelectedBadge'), manager('ModeCards.CurrentBadge')]
       );
       assert.equal(panel(root).getAttribute('data-crafting-mode-change'), 'into');
       assert.ok(
@@ -390,10 +390,7 @@ describe('CraftingSettingsView (mounted)', () => {
       apply(root).click();
       await flushRender();
       assert.equal(apply(root).getAttribute('aria-busy'), 'true');
-      assert.equal(
-        apply(root).textContent.trim(),
-        rendered('FABRICATE.Admin.Manager.ModeChange.Switching')
-      );
+      assert.equal(apply(root).textContent.trim(), manager('ModeChange.Switching'));
       assert.equal(
         root.querySelector('[data-crafting-resolution-mode]').disabled,
         true,
@@ -410,7 +407,7 @@ describe('CraftingSettingsView (mounted)', () => {
       release();
       await sync();
       assert.ok(!panel(root), 'the saved switch clears the warning');
-      assert.equal(badgeOf(root, 'progressive'), rendered(`${MODE_CARDS}.CurrentBadge`));
+      assert.equal(badgeOf(root, 'progressive'), manager('ModeCards.CurrentBadge'));
       assert.ok(
         document.activeElement === radioOf(root, 'progressive'),
         'a staying Save focuses the saved radio'
