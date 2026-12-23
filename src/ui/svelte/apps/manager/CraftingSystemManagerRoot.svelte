@@ -170,7 +170,7 @@
   import { WORLD_DOWNTIME_PREVIEW_PROVIDER } from './downtime/worldDowntimePreviewProvider.js';
   import { createRouteChromeChannel } from './downtime/routeChromeChannel.js';
   import { downtimeTrail as downtimeTrailModel } from './downtime/downtimeTrail.js';
-  import { WORLD_DOWNTIME_SURFACE_ID } from '../../../managerExtensions.js';
+  import { WORLD_DOWNTIME_SURFACE_ID, routeChromeStatuses } from '../../../managerExtensions.js';
   import {
     mapModifierToPrerequisite,
     mapPrerequisiteToModifier,
@@ -1530,7 +1530,7 @@
   );
   // The staged-changes indicator, and a runtime-only channel by design: it reports what the
   // mount is DOING right now, which nothing stated at registration can know.
-  const downtimeHeaderStatus = $derived(downtimeRuntimeChrome?.status ?? null);
+  const downtimeHeaderStatuses = $derived(routeChromeStatuses(downtimeRuntimeChrome));
   // Header artwork, opt-in per update.
   const downtimeHeaderArtwork = $derived(
     downtimeRuntimeChrome?.icon || downtimeRuntimeChrome?.image ? downtimeRuntimeChrome : null
@@ -3869,7 +3869,7 @@
     saveWorldComponentEntry={worldScope.componentEntry.save}
     createWorldEssence={worldScope.createWorldEssence}
     {downtimeCoreFallback}
-    {downtimeHeaderStatus}
+    {downtimeHeaderStatuses}
     {downtimeHeaderActions}
     {runDowntimeHeaderAction}
     travelSaving={$viewState.travelSaving}

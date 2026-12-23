@@ -305,6 +305,11 @@
   flex-wrap: wrap;
 }
 
+/* Several status chips may crowd the cluster: it stops at 60% of the header so the heading keeps its column, the chips truncate and the buttons wrap. */
+.fabricate-page-header .manager-header-actions.is-crowded {
+  max-width: 60cqi;
+}
+
 /* The specimen's trail at the ruled readable size: 12px in the muted ink, its leaf in the secondary. */
 .fabricate-page-header .manager-breadcrumbs {
   display: flex;

@@ -82,6 +82,12 @@
     undefined,
     '{matched} of {total}'
   );
+  const noMatchesText = localizeWith(
+    localize,
+    'FABRICATE.Common.TintPicker.NoMatches',
+    undefined,
+    'No colours match.'
+  );
   const showNone = $derived(named(noneLabel) && typeof onClear === 'function');
   const noneIsChecked = $derived(noneChecked === true);
   // Index 0 is the No-colour radio while it is drawn.
@@ -142,6 +148,7 @@
     searchLabel={searchText}
     searchPlaceholder={searchText}
     filteredCountTemplate={countTemplate}
+    noMatchesHint={noMatchesText}
     popoverClass="fabricate-color-picker-popover manager-color-picker-popover"
     measureListMetrics={measureTintPanel}
   >

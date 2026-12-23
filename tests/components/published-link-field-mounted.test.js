@@ -216,6 +216,117 @@ describe('the published LinkField', () => {
     );
   });
 
+  describe('extra actions', () => {
+    const ACTIONS = Object.freeze([
+      { id: 'sheet', label: 'Open sheet', icon: 'fas fa-up-right-from-square' },
+      { id: 'notes', label: 'Notes', ariaLabel: 'Open the patron notes' },
+      { id: 'pin', label: 'Pin', icon: 'fas fa-thumbtack', ariaLabel: 'Pin the patron' },
+    ]);
+    const drawn = (target) =>
+      [...target.querySelectorAll('[data-item-drop-zone-action]')].map(
+        (button) => button.dataset.itemDropZoneAction
+      );
+
+    it('draws them in the linked face before copy and unlink, each press calling onAction with its id and the value', async () => {
+      const action = recorder();
+      const noop = () => {};
+      const { target } = mountLink({
+        value: LINKED,
+        actions: ACTIONS,
+        onAction: action.record,
+        onCopy: noop,
+        onUnlink: noop,
+      });
+      await settle();
+      const buttons = [
+        ...target.querySelector('.manager-item-drop-zone-actions').querySelectorAll('button'),
+      ];
+      assert.equal(buttons.length, ACTIONS.length + 2);
+      assert.deepEqual(drawn(target), ['sheet', 'notes', 'pin'], 'in the order given');
+      assert.ok(
+        buttons.slice(0, ACTIONS.length).every((button) => 'itemDropZoneAction' in button.dataset),
+        'ahead of the field’s own copy and unlink'
+      );
+      buttons[0].click();
+      buttons[1].click();
+      assert.deepEqual(action.calls, [
+        ['sheet', LINKED],
+        ['notes', LINKED],
+      ]);
+    });
+
+    it('names an icon button by ariaLabel, else label, and shows a text button’s label', async () => {
+      const { target } = mountLink({ value: LINKED, actions: ACTIONS, onAction: () => {} });
+      await settle();
+      const button = (id) => target.querySelector(`[data-item-drop-zone-action="${id}"]`);
+      assert.equal(button('sheet').getAttribute('aria-label'), ACTIONS[0].label);
+      assert.equal(button('pin').getAttribute('aria-label'), ACTIONS[2].ariaLabel);
+      assert.ok(Boolean(button('sheet').querySelector('i')), 'an icon entry draws its glyph');
+      assert.equal(button('notes').textContent.trim(), ACTIONS[1].label);
+      assert.equal(button('notes').getAttribute('aria-label'), ACTIONS[1].ariaLabel);
+      assert.ok(!button('notes').querySelector('i'), 'an entry with no icon is a text button');
+    });
+
+    it('draws none without a handler, nor in the missing, empty or compact faces', async () => {
+      const noHandler = mountLink({ value: LINKED, actions: ACTIONS });
+      const missing = mountLink({
+        value: LINKED,
+        state: 'missing',
+        actions: ACTIONS,
+        onAction: () => {},
+      });
+      const empty = mountLink({ actions: ACTIONS, onAction: () => {} });
+      const compact = mountLink({
+        value: LINKED,
+        compact: true,
+        actions: ACTIONS,
+        onAction: () => {},
+      });
+      await settle();
+      for (const field of [noHandler, missing, empty, compact]) {
+        assert.deepEqual(drawn(field.target), []);
+      }
+    });
+
+    it('skips an entry without a non-blank id and label and draws the rest', async () => {
+      const { target } = mountLink({
+        value: LINKED,
+        actions: [
+          null,
+          'x',
+          { label: 'No id' },
+          { id: 'a' },
+          { id: ' ', label: 'Blank' },
+          ACTIONS[0],
+        ],
+        onAction: () => {},
+      });
+      await settle();
+      assert.deepEqual(drawn(target), ['sheet']);
+      const none = mountLink({ value: LINKED, actions: 'sheet', onAction: () => {} });
+      await settle();
+      assert.deepEqual(drawn(none.target), []);
+    });
+
+    it('disables each with the field and redraws on update', async () => {
+      const { target, handle, given } = mountLink({
+        value: LINKED,
+        actions: ACTIONS,
+        onAction: () => {},
+        disabled: true,
+      });
+      await settle();
+      assert.ok(
+        [...target.querySelectorAll('[data-item-drop-zone-action]')].every(
+          (button) => button.disabled
+        )
+      );
+      handle.update({ ...given, disabled: false, actions: [ACTIONS[0]] });
+      await settle();
+      assert.deepEqual(drawn(target), ['sheet']);
+    });
+  });
+
   it('draws each blank label as its key’s English, having no localizer to read', async () => {
     const { localize } = createLangBackedI18n(repoRoot);
     const noop = () => {};

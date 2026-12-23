@@ -228,6 +228,30 @@
   },
   {
     "spec": "<LinkField>",
+    "cap": "linked, with a host action",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ItemDropZone.svelte",
+    "undrawn": {
+      "Open sheet": "the host action’s accessible name; the drawing draws its glyph alone",
+      "Copy UUID": "the copy action’s accessible name; the drawing draws its glyph alone",
+      "Unlink": "the unlink action’s accessible name; the drawing draws its glyph alone"
+    },
+    "props": {
+      "value": { "uuid": "Actor.kR3nQ8sT1vW2xY4z", "name": "Marn the Quartermaster" },
+      "emptyIcon": "fas fa-user",
+      "copyLabel": "Copy UUID",
+      "unlinkLabel": "Unlink"
+    },
+    "fixture": "LinkFieldActions",
+    "data": {
+      "copy": true,
+      "hostActions": [
+        { "id": "sheet", "label": "Open sheet", "icon": "fas fa-up-right-from-square" }
+      ]
+    }
+  },
+  {
+    "spec": "<LinkField>",
     "cap": "missing",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/ItemDropZone.svelte",

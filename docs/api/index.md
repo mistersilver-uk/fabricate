@@ -1823,7 +1823,7 @@ It is not enough for a tab that is a list drilling into an editor.
 The editor needs its own title, its own artwork, an "Unsaved" chip, and Back, Delete and Save actions in the same header, without losing the mounted editor state underneath.
 
 `context.setRouteChrome(chrome)` restates this mount's chrome at any time, with no remount.
-It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, `status` for a chip, and `breadcrumbs` for a trail:
+It accepts the same fields a tab may register, plus `icon` and `image` for a header medallion, `status` or `statuses` for chips, and `breadcrumbs` for a trail:
 
 ```javascript
 mount({ target, tabId, context }) {
@@ -1881,6 +1881,12 @@ The two are mutually exclusive, and declaring both throws.
 **`status` renders Fabricate's own unsaved-style chip.**
 It is `{ label, tone?, tooltip? }`.
 `tone` defaults to `warning`, Fabricate's own staged-changes tone, and also accepts `info`, `positive`, `active`, `neutral`, `danger`, `negative` and `disabled`.
+
+**`statuses` draws several chips.**
+It is a list of the same `{ label, tone?, tooltip? }` entries, each drawn as one chip in the order given, after `status` when you pass both.
+A `statuses` that is not an array, or holds a malformed entry, throws a `TypeError` citing the entry, as `statuses[1]`, and changes nothing.
+An empty list draws no chip, exactly as stating none.
+With more than one chip the actions stop at 60% of the header's width, so a long list truncates its chips and wraps the buttons instead of pushing the title out.
 
 **`breadcrumbs` states the whole trail below Downtime.**
 A single `breadcrumb` hangs one leaf under the tab crumb.
@@ -2541,7 +2547,7 @@ The published components, in publication order:
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
 | `Caption` | 1 | `any` | `text` (required), `id`, `tone` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
-| `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback) | no |
+| `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -6239,7 +6245,15 @@ A drop `onDrop` receives stops at the field, so a drop handler of your host's, s
 `copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
 `unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
 `relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
-Fabricate's own words for those actions are:
+`actions` is an array of `{ id, label, icon?, ariaLabel? }`, extra actions drawn on a linked card only while `onAction` is passed, ahead of the copy and unlink actions so unlink keeps the trailing place.
+`id` and `label` are non-blank strings, and `label` is final display text, an entry lacking either is not drawn, and a value that is not an array draws none.
+An entry with an `icon`, a Font Awesome class string, is an icon button named by `ariaLabel`, else `label`, and `label` is its tooltip.
+An entry without an `icon` is a text button showing `label`, named by `ariaLabel` where you pass one.
+The actions draw in the order given, in the card's own tab order, in a row beside the identity, centred on the card's height, before the copy and unlink buttons, which stay stacked and last.
+In a field 234px wide or narrower everything takes its own row below the copy, and wraps onto further rows if it does not fit.
+They draw in the `'linked'` face only, never in `'missing'`, the empty prompt or `compact`, and `disabled` disables each.
+`onAction` is a callback, called with two arguments, the pressed entry's `id` and the current `value`, on a press of one of them.
+Fabricate's own words for the copy, unlink and Relink actions are:
 
 - copy, "Copy UUID";
 - unlink, "Unlink";
@@ -6247,6 +6261,7 @@ Fabricate's own words for those actions are:
 
 It takes no rest keys, so a `data-*` key is refused (M8).
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so draw your own drop field there.
+The extra actions are additive at the entry's first version, so a Fabricate that predates them refuses their two keys as not props of the field.
 `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr` are private, and a mount refuses them (M8).
 
 ### TreeTable

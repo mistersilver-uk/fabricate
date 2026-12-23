@@ -1140,6 +1140,11 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onclick',
       heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
+    onAction: {
+      by: 'pressAction',
+      as: 'onclick',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
   },
   // A grip's arrow keys, a rocker chevron's press and a row's drop move a row; a delete's press
   // removes one, and a row's disclosure opens or closes its body.

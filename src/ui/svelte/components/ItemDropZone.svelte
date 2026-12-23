@@ -12,6 +12,7 @@
   | `onCopy(value)` / `copyLabel` | function / string | `null` / `''` | The copy action, drawn only with a handler; it receives the current `value`. A blank label draws the localized "Copy UUID". |
   | `onUnlink()` / `unlinkLabel` | function / string | `null` / `''` | The unlink action, drawn only with a handler. A blank label draws the localized "Unlink". |
   | `onRelink()` / `relinkLabel` | function / string | `null` / `''` | Relink, a `<Button>` drawn only in `missing` and only with a handler; it stamps its own `data-item-drop-zone-relink`. A blank label draws the localized "Relink". |
+  | `actions` / `onAction(id, value)` | `[{ id, label, icon?, ariaLabel? }]` / function | `[]` / `null` | Extra actions, drawn only in the `linked` face and only with a handler, ahead of the copy and unlink actions so unlink keeps the trailing place. An entry with an `icon` is an icon button named by `ariaLabel`, else `label`, which is also its tooltip. One without an `icon` is a text button showing `label`, named by `ariaLabel` where one is given. The actions lie in a row, centred on the card's height, before the stacked copy and unlink buttons. An entry without a non-blank string `id` and `label` is not drawn. `onAction` receives the entry's `id` and the current `value`. |
   | `compact` | boolean | `false` | A prompt, never a summary (see the invariants). |
   | `disabled` | boolean | `false` | Dims the zone, disables its actions and refuses drops. |
   | `documentType` | Foundry document name | `'Item'` | The `type` a drag must carry, so one primitive serves an Item, a Macro and a Scene. |
@@ -87,6 +88,8 @@
     onUnlink = null,
     onRelink = null,
     relinkLabel = '',
+    actions = [],
+    onAction = null,
   } = $props();
 
   // A Fabricate root's own drag reader, the host bridge's; a published mount reads the JSON itself.
@@ -119,6 +122,12 @@
     isLinked && Boolean(value.uuid) && (isMissing || showUuid || !named)
   );
   const showRelink = $derived(isMissing && Boolean(onRelink));
+  const isText = (text) => typeof text === 'string' && text.trim() !== '';
+  const extraActions = $derived(
+    face === 'linked' && Boolean(onAction) && Array.isArray(actions)
+      ? actions.filter((entry) => isText(entry?.id) && isText(entry?.label))
+      : []
+  );
   const unlinkAttrs = $derived(unlinkDataAttr ? { [unlinkDataAttr]: true } : {});
   const hooksFor = (region) => hookAttrs?.[region] ?? {};
   const rootHooks = $derived(hooksFor('root'));
@@ -157,6 +166,10 @@
 
   function pressUnlink() {
     onUnlink();
+  }
+
+  function pressAction(event) {
+    onAction(event.currentTarget.dataset.itemDropZoneAction, value);
   }
 </script>
 
@@ -206,34 +219,63 @@
         >{subline}</small
       >{/if}
   </span>
-  {#if isLinked && (showRelink || onCopy || onUnlink)}
-    <span class="manager-item-drop-zone-actions">
+  {#if isLinked && (showRelink || onCopy || onUnlink || extraActions.length > 0)}
+    <span class="manager-item-drop-zone-actions" class:has-extra={extraActions.length > 0}>
+      {#if extraActions.length > 0}<span class="manager-item-drop-zone-extras">
+          {#each extraActions as action, index (index)}
+            {#if isText(action.icon)}
+              <IconButton
+                ariaLabel={isText(action.ariaLabel) ? action.ariaLabel : action.label}
+                tooltip={action.label}
+                icon={action.icon}
+                {disabled}
+                data-item-drop-zone-action={action.id}
+                onclick={pressAction}
+              />
+            {:else}
+              <Button
+                data-item-drop-zone-action={action.id}
+                ariaLabel={isText(action.ariaLabel) ? action.ariaLabel : ''}
+                {disabled}
+                onclick={pressAction}>{action.label}</Button
+              >
+            {/if}
+          {/each}
+        </span>{/if}
       {#if showRelink}
         <Button data-item-drop-zone-relink="" {disabled} onclick={pressRelink}>{relinkWord}</Button>
       {/if}
-      {#if onCopy}
-        <IconButton
-          ariaLabel={copyWord}
-          icon="fas fa-copy"
-          {disabled}
-          {...copyHooks}
-          onclick={pressCopy}
-        />
-      {/if}
-      {#if onUnlink}
-        <IconButton
-          role="danger"
-          ariaLabel={unlinkWord}
-          icon="fas fa-link-slash"
-          {disabled}
-          {...unlinkHooks}
-          {...unlinkAttrs}
-          onclick={pressUnlink}
-        />
+      {#if extraActions.length > 0}
+        <span class="manager-item-drop-zone-stack">{@render icons()}</span>
+      {:else}
+        {@render icons()}
       {/if}
     </span>
   {/if}
 </div>
+
+{#snippet icons()}
+  {#if onCopy}
+    <IconButton
+      ariaLabel={copyWord}
+      icon="fas fa-copy"
+      {disabled}
+      {...copyHooks}
+      onclick={pressCopy}
+    />
+  {/if}
+  {#if onUnlink}
+    <IconButton
+      role="danger"
+      ariaLabel={unlinkWord}
+      icon="fas fa-link-slash"
+      {disabled}
+      {...unlinkHooks}
+      {...unlinkAttrs}
+      onclick={pressUnlink}
+    />
+  {/if}
+{/snippet}
 
 <style>
   /* A bold host's caption would otherwise reach the title as 900 and the mono uuid as 700. */
