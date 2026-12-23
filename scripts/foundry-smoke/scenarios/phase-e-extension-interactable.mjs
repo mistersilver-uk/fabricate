@@ -90,7 +90,7 @@ async function openPlaceInteractables(page) {
   );
 }
 
-/** Pan to a fraction of the scene, then press `entryId`'s Place button and await its region. */
+/** Pan to a fraction of the scene, then press `entryId`'s Place button and await its marked region. */
 async function clickToPlace(page, { sceneId, entryId, at }) {
   const before = (await page.evaluate(placedRows, { sceneId, entryId })).length;
   await page.evaluate(async ([fx, fy]) => {
@@ -111,8 +111,9 @@ async function clickToPlace(page, { sceneId, entryId, at }) {
   const rows = await until(page, {
     probe: placedRows,
     arg: { sceneId, entryId },
-    held: (answer) => answer.length > before,
-    message: `the ${entryId} entry was never placed`,
+    // The region comes first, and its marker is made and linked after it.
+    held: (answer) => answer.length > before && Boolean(answer.at(-1).markerUuid),
+    message: `the ${entryId} entry was never placed with a marker`,
   });
   return rows.at(-1);
 }
@@ -136,7 +137,6 @@ async function provePlacement(ctx, walk) {
     at: [0.85, 0.5],
   });
   await closeOpenApplications(page).catch(() => {});
-  expect(walk.visible.markerUuid && walk.hidden.markerUuid, 'a placed entry made no marker');
   return { regions: 2 };
 }
 
