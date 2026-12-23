@@ -137,6 +137,30 @@ describe('Manage Interactables with a companion kind', () => {
     );
   });
 
+  it('re-pulls its rows when a kind comes, goes or refreshes, and stops listening once closed', async () => {
+    let rows = ROWS.slice(0, 1);
+    let notify = null;
+    let stops = 0;
+    const root = await harness.mount({
+      services: {
+        listRows: () => rows,
+        subscribeExtensionChanges: (listener) => {
+          notify = listener;
+          return () => {
+            stops += 1;
+          };
+        },
+      },
+    });
+    const before = root.querySelectorAll('.fab-im-row').length;
+    rows = ROWS;
+    notify();
+    flushSync();
+    const after = root.querySelectorAll('.fab-im-row').length;
+    await harness.remount();
+    assert.deepEqual([before, after, stops], [1, ROWS.length, 1]);
+  });
+
   it("promotes a drawn region to a kind's entry, with no system or name to give", async () => {
     const requests = [];
     const root = await harness.mount({

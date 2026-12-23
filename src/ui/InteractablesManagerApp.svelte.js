@@ -234,6 +234,7 @@ export class InteractablesManagerApp extends SvelteApplicationMixin(
       listTasksForSystem: (systemId) => listTaskSourceOptions(this._sourceDeps(), systemId),
 
       listExtensionKinds: () => interactableExtensions.listKindSections(),
+      subscribeExtensionChanges: (listener) => interactableExtensions.subscribeChanges(listener),
       listRegions: () => this._listRegions(),
 
       // --- Per-row actions -------------------------------------------------

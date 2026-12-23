@@ -52,9 +52,9 @@
    */
   const OPTION_PANEL_MAX_WIDTH = 560;
 
-  // A render tick lets list-mutating actions (promote / delete) re-pull the rows
-  // after the shell re-renders the app (which re-runs _prepareSvelteProps).
+  // Rows re-pull on this tick: after a promote or delete, and when a kind comes, goes or refreshes.
   let tick = $state(0);
+  $effect(() => services?.subscribeExtensionChanges?.(() => (tick += 1)));
 
   function text(key, fallback = key) {
     const translated = localize(key);

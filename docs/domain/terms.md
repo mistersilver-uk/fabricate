@@ -453,7 +453,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 It is stored on the same `fabricate.interactable` behaviour as a Tool or Gathering-Task interactable, so it stays a valid document when its companion is off.
 Its `sourceUuid` and `systemId` hold the fixed sentinels `Fabricate.extension` and `extension`, which carry no id.
 It holds no `toolId`, `taskId`, `environmentId` or node pool, and a row with any of its three ids blank is unconfigured.
-It is never treated as a Tool or a Task: it raises no prompt, is never granted by the active GM, and is never re-sourced.
+It is never treated as a Tool or a Task: it prompts only through its kind, is never granted by the active GM, and is never re-sourced.
 The behaviour sheet hides its identity fields, and an update guard keeps a row from becoming, or ceasing to be, an Extension Interactable.
 
 Canonical mapping: `src/canvas/regions/extensionInteractableIdentity.js`, `buildExtensionBehaviorSystem`/`readInteractableBehaviorSystem`/`isUnconfiguredInteractable` in `interactableRegionFlags.js`, `mayApplyInteractableBehaviorUpdate` in `interactableCreationGuard.js`, `filterInteractableSheetFields` in `interactableConfigSheet.js`
@@ -466,6 +466,7 @@ A kind names its `label` and lists entries, each with a name, a group, a picture
 Place interactables draws one section per kind, and a placed entry is stored as an Extension Interactable with the kind's three ids.
 It has nothing to do with Tools, which have no kind of their own (see Tool).
 A kind whose entries cannot be read lists nothing, and an entry no longer listed cannot be placed.
+It also names a placed entry's prompt (`describePrompt`) and opens the entry when a player presses it (`onInteract`).
 
 Canonical mapping: `src/canvas/interactableExtensions.js` (`registerInteractableKind`, `normalizeKindEntry`, `groupKindEntries`), `src/ui/svelte/apps/interactables/InteractableKindSections.svelte`
 
@@ -476,7 +477,7 @@ Spec reference: openspec/specs/data-models/spec.md
 It is built on the shared `createExtensionRegistry`, keyed `providerId:kind`, emits no hooks, and refuses a duplicate key.
 A provider that throws is logged once per page session for each callback that failed, and read as no answer.
 It also lists a kind's placed rows for a GM (`listInteractables`), each with what Fabricate's delete would remove (`planExtensionRemoval`), and removes one row through that delete (`removeInteractable`).
-It is not yet bound to `game.fabricate.api`, so no companion can register a kind.
+It is published to companions as `game.fabricate.api.interactableExtensions`, holding only `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`.
 
 Canonical mapping: `createInteractableExtensions` and the `interactableExtensions` singleton in `src/canvas/interactableExtensions.js`, the `hookPayload` option of `src/ui/extensionRegistry.js`
 
