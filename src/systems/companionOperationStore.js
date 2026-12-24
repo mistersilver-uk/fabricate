@@ -10,6 +10,7 @@ import {
   sameCompanionOperationPlan,
   transitionCompanionOperationEffect,
 } from './companionOperationRecord.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const FLAG_SCOPE = 'fabricate';
 const FLAG_KEY = 'companionOperationRecord';
@@ -23,6 +24,30 @@ export const COMPANION_OPERATION_RECORD_FLAG = `flags.${FLAG_SCOPE}.${FLAG_KEY}`
  */
 export function createCompanionOperationStore({ ledger, readAuthoritativeLedger, clock }) {
   return Object.freeze(new CompanionOperationStore({ ledger, readAuthoritativeLedger, clock }));
+}
+
+/**
+ * The operation pages of one ledger document as this browser holds it, in page order, as
+ * `{ operationId, record }` with `record` null where the stored flag does not validate. It reads
+ * no server copy, writes nothing and skips the claim page, so its answer is advisory only.
+ */
+export function listCompanionOperationPages(ledger) {
+  const pages = typeof ledger?.pages?.values === 'function' ? [...ledger.pages.values()] : [];
+  return pages.filter(isOperationPage).map((page) => {
+    const operationId = page.id ?? page._id;
+    const record = recordFromPage(page);
+    return { operationId, record: record?.operationId === operationId ? record : null };
+  });
+}
+
+function isOperationPage(page) {
+  if ((page?.id ?? page?._id) === JOURNAL_RUN_CLAIM_PAGE_ID) return false;
+  try {
+    const value = rawRecordFlag(page);
+    return value !== undefined && value !== null;
+  } catch {
+    return false;
+  }
 }
 
 class CompanionOperationStore {
@@ -212,13 +237,15 @@ function operationPageSource(record) {
   };
 }
 
+function rawRecordFlag(page) {
+  return typeof page?.getFlag === 'function'
+    ? page.getFlag(FLAG_SCOPE, FLAG_KEY)
+    : page?.flags?.[FLAG_SCOPE]?.[FLAG_KEY];
+}
+
 function recordFromPage(page) {
   try {
-    const value =
-      typeof page?.getFlag === 'function'
-        ? page.getFlag(FLAG_SCOPE, FLAG_KEY)
-        : page?.flags?.[FLAG_SCOPE]?.[FLAG_KEY];
-    return observeCompanionOperationRecord(value);
+    return observeCompanionOperationRecord(rawRecordFlag(page));
   } catch {
     return null;
   }

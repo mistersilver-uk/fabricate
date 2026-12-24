@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { SETTING_KEYS } from '../../src/config/settings.js';
 import { ASSISTANT_GM, asLabUser } from '../helpers/bootContractProbes.js';
 import { applyDocumentUpdate, rewardPlan } from '../helpers/companionRewardWorld.js';
 import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
@@ -74,6 +75,73 @@ test(
       assert.equal(state.phase, 'applied');
       assert.deepEqual(state.evidence.subwrites[0].receipt, { result: 'granted' });
       assert.equal(learned(actor).granted, true);
+    });
+  }
+);
+
+/** Run `ready` with a stand-in `recover`, recording settings reads, it and `fabricate.ready`. */
+async function readyWith({ world, ready }, recover) {
+  const order = [];
+  const { game, Hooks } = globalThis;
+  const { get } = game.settings;
+  const { callAll } = Hooks;
+  game.settings.get = (scope, key) => {
+    order.push(key);
+    return get.call(game.settings, scope, key);
+  };
+  Hooks.callAll = (name, ...args) => {
+    if (name === 'fabricate.ready') order.push(name);
+    return callAll.call(Hooks, name, ...args);
+  };
+  // `initialize()` composes the service afresh during `ready`, so the stand-in wraps each one.
+  let composed = world.fabricate.companionOperations;
+  const service = (value) =>
+    value && {
+      ...value,
+      recover: () => {
+        order.push('recover');
+        return recover();
+      },
+    };
+  Object.defineProperty(world.fabricate, 'companionOperations', {
+    configurable: true,
+    get: () => service(composed),
+    set: (value) => {
+      composed = value;
+    },
+  });
+  try {
+    await ready();
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    game.settings.get = get;
+    Hooks.callAll = callAll;
+    const field = { value: composed, writable: true, enumerable: true, configurable: true };
+    Object.defineProperty(world.fabricate, 'companionOperations', field);
+  }
+  return order;
+}
+
+test(
+  'the ready check runs after the remap passes, unawaited, and its failures never fail ready',
+  { timeout: 300_000 },
+  async (t) => {
+    const errors = t.mock.method(console, 'error', () => {});
+    await withFabricateLifecycleReplay(async (context) => {
+      let reject = null;
+      const order = await readyWith(context, () => new Promise((_, fail) => (reject = fail)));
+      const remap = order.lastIndexOf(SETTING_KEYS.WORLD_ESSENCE_MERGE_FLAG_VERSION);
+      assert.ok(remap !== -1 && remap < order.indexOf('recover'), 'after the last remap pass');
+      assert.ok(order.includes('fabricate.ready'), 'ready did not wait for the pending check');
+      reject(new Error('recovery failed'));
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(errors.mock.callCount(), 1, 'the rejection is logged, never unhandled');
+
+      const thrown = await readyWith(context, () => {
+        throw new Error('recovery threw');
+      });
+      assert.ok(thrown.includes('recover') && thrown.includes('fabricate.ready'));
+      assert.equal(errors.mock.callCount(), 2);
     });
   }
 );

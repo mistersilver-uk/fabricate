@@ -421,7 +421,10 @@ function registerSettingChangeBridge(io) {
   Hooks.on('createSetting', handleFabricateSettingDocumentChange);
 }
 
-/** The Journal authority refresh registrations, the canvas marker sync and its eager call. */
+/**
+ * The Journal authority refresh registrations, the canvas marker sync and its eager call, and the
+ * companion recovery ready check.
+ */
 function registerJournalAuthorityHooks(io) {
   const { fabricate } = io;
   const refreshJournalRunAuthorityAvailability = () => {
@@ -444,6 +447,10 @@ function registerJournalAuthorityHooks(io) {
     void io.runInteractableMarkerSync();
   });
   void io.runInteractableMarkerSync();
+  // The ready check: after the stamp and remap passes, never awaited, and never failing startup.
+  void Promise.resolve()
+    .then(() => fabricate.companionOperations?.recover?.())
+    .catch((error) => console.error('Fabricate | Companion operation recovery failed', error));
 }
 
 /**

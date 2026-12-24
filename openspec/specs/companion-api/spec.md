@@ -653,7 +653,7 @@ The operation id is reused across users, clients, delivery attempts, reloads and
 
 This submission and its persistence adapter remain internal in this increment.
 They publish no operation method on `game.fabricate.api.companion` and do not alter the compatibility contract below.
-Core ships an internal effect executor, and a GM's operation request on the module socket is the one ingress that reaches it.
+Core ships an internal effect executor, and a GM's operation request on the module socket is the one submission that reaches it, and a recovery pass also runs it for a stored record.
 
 ## Companion Operation Authority
 
@@ -672,7 +672,7 @@ The claim id names the attempt; no timestamp establishes ownership, and no compa
 
 Acceptance itself is first-wins by the operation id, so it can finish while a claim is lost.
 After the awaited acceptance Core verifies the exact claim, rereads the stored record from the server copy and verifies the claim again before it invokes the injected executor, passing that stored record and the held-claim context rather than anything derived from the request.
-Only an accepted or pending stored record with no mutation in flight, or a review-required one for which `hasReplayableCompanionMacro` holds, may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, other review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence.
+Only an accepted or pending stored record with no mutation in flight, or a review-required one for which `hasReplayableCompanionMacro` holds, may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, other review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence, until a recovery pass settles that subwrite.
 Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes its pending subwrites, and a due macro replay.
 An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
@@ -695,8 +695,8 @@ A second browser of the elected User that loses the claim sends no contention re
 The socket acknowledgement confirms relay only.
 A relay that times out reports the same operation id as pending and indeterminate, never as a rejection, a replacement identity or a reason to retire a claim.
 
-This increment publishes no operation method on `game.fabricate.api.companion` and performs no automatic startup or handoff recovery.
-Nothing in Core submits an operation, so effects run only for a GM's request on the module socket, which is answered once the module is ready.
+No operation method is published on `game.fabricate.api.companion`; startup recovery is § Companion Operation Recovery.
+Nothing in Core submits an operation, so effects run only for a GM's request on the module socket, which is answered once the module is ready, and for a recovery pass over a stored record.
 A run that reports recovery required keeps the claim it shares with the Journal run authority, so crafting, salvage and gathering run commands wait until a GM reconciles it.
 
 ## Companion Reward Effects
@@ -733,7 +733,7 @@ An `actorProperty` credit whose value path is missing from the actor's `_source`
 An `actorInventory` credit is applied only when the balance measured around the write moved by exactly the credited base amount; a spender that provably wrote nothing is a known failure, and any other delta, zero included, is uncertain.
 A `macro` credit whose Increment macro cannot run is a known failure before its intent; otherwise it runs under intent then receipt, a throw after invocation is uncertain `macroThrew`, and any other answer but a clean success is uncertain `macroIndeterminate`.
 A knowledge grant is applied only when the learned entry is in the returned `_source`, and a learned-map read that throws before the write is a known failure.
-Each kind also exposes a probe for later recovery, answering `applied` or `uncertain` and never unapplied; nothing calls it in this increment, and an `actorInventory` or `macro` probe is always `uncertain`.
+Each kind also exposes a probe for later recovery, answering `applied` or `uncertain` and never unapplied; a recovery pass calls it for a subwrite left `applying`, and an `actorInventory` or `macro` probe is always `uncertain`.
 
 These proofs have stated limits:
 
@@ -753,7 +753,7 @@ Its evidence and the `replay` transition are data-models § Companion Effect Evi
 - A subwrite settled `macroIndeterminate` SHALL NOT replay: its macro finished, and it has probably paid.
 - A credit effect that also holds a `knownFailure` subwrite SHALL NOT replay, and SHALL wait for GM review.
 - A pooled take, an effect of any structured replay class, a subwrite left `applying`, a replayed subwrite and a known failure SHALL NOT replay, and SHALL wait for GM review.
-- The trigger SHALL be an equal resubmission of the operation, including one sent after a relay timeout or queued behind the attempt that threw.
+- The trigger SHALL be an equal resubmission of the operation, including one sent after a relay timeout or queued behind the attempt that threw, or a recovery pass.
 - `hasReplayableCompanionMacro(record)` SHALL hold only when nothing is in flight, no effect is a known failure, and every review-required effect is due a replay.
 - The effect SHALL be planned afresh, and one that no longer plans or has drifted SHALL stop the run with nothing written.
 - The fresh intent SHALL equal the stored one, and a mismatch SHALL stop the run as `replayIntentChanged` with nothing written and no recovery.
@@ -795,6 +795,41 @@ These guarantees have stated limits:
 - reductions and give-backs write absolute quantities, so a give-back can overwrite a player's edit made in between;
 - a check cannot preempt a batch already in flight, and one currency cost can debit several payers with no check between them;
 - Foundry's socket dispatch has no timeout, so a write that never settles holds the claim and leaves the take `applying`.
+
+## Companion Operation Recovery
+
+A recovery pass SHALL run only in a browser of the elected GM User, read from Foundry's `activeGM`, one pass at a time per browser.
+The claim serializes those browsers.
+At the end of the ready sequence, a synchronous read of that browser's copy of the Run Authority ledger SHALL decide whether there is work: an actionable operation not attempted at its revision this session.
+Without work, the check SHALL do no I/O.
+No pass SHALL run on a timer.
+Each operation revision SHALL be attempted at most once without progress per session.
+A pass SHALL release no claim.
+A retained claim refuses the pass's runs, and the pass then writes nothing.
+A pass SHALL take at most `COMPANION_RECOVERY_PASS_MAX` (16) actionable operations, `accepted` ones first and oldest `updatedAt` first within each group, each reread under its own claim, and SHALL stop at the first refused run or unanswered read with nothing written.
+
+Terminal, `failed`, `awaitingDecision` and non-replayable review-required records SHALL be left unchanged.
+Invalid stored evidence SHALL be reported, never run, written or claimed.
+An `applying` effect with null evidence SHALL be left unchanged.
+A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist.
+No subwrite whose intent was stored SHALL be treated as unapplied.
+A `recoveryUnproven` subwrite SHALL NOT replay.
+A settle the store did not record SHALL stop that operation with no claim retained.
+It is attempted again on a reload.
+After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
+An unexpected throw outside the executor SHALL release the claim, since the record holds the uncertainty.
+A pass SHALL report what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence and a remainder over the bound.
+
+These guarantees have stated limits:
+
+- Foundry has no compare-and-set on updates and the server enforces no election, so a browser that dropped its connection can still land a buffered write seconds later;
+- a claim a GM releases by hand while its browser may still write gives up the guarantee: a late settlement can overwrite a later revision, and a later run could repeat a subwrite;
+- a crashed browser that is still connected can stay elected for about 10 minutes (`pingTimeout`);
+- probes read this browser's copy, so they err towards unproven;
+- an unknown kind still fails `unknownKind`;
+- more than 16 stuck records can still delay another interrupted record until a later check;
+- two tabs of one GM starting together can collide on the claim: one waits, nothing runs twice, and Foundry may show an error notice;
+- a due macro replay runs by itself at the next start, so a GM who already paid the character by hand should expect the second payment.
 
 ## The Choice Group Validator
 

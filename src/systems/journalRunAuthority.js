@@ -32,7 +32,8 @@ import {
 export { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const AUTHORITY_VERSION = 1;
-const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
+export const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
+export const isRunLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
 const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
 const AUTHORITY_STATE_PATH = `flags.fabricate.${AUTHORITY_STATE_FLAG}`;
 
@@ -828,8 +829,7 @@ export function createFoundryJournalRunAuthority({
   onAvailabilityRestored = null,
   onProgress,
 } = {}) {
-  const isLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
-  const listLedgers = async () => [...(game?.journal ?? [])].filter(isLedger);
+  const listLedgers = async () => [...(game?.journal ?? [])].filter(isRunLedger);
   // `game.journal` is broadcast-fed, so a post-create relist of it can still miss a racing
   // session's ledger. This `get` round-trips to the server, but is NOT permission-filtered for
   // world documents, so it stays behind the GM check. Its documents are detached `fromSource`
@@ -855,7 +855,7 @@ export function createFoundryJournalRunAuthority({
   const listLedgerRecords = async () => {
     const entries = await authoritativeEntries({});
     if (entries === null) return null;
-    return entries.filter(isLedger).map((entry) => ({
+    return entries.filter(isRunLedger).map((entry) => ({
       id: entry._id ?? entry.id,
       createdTime: Number(entry._stats?.createdTime) || 0,
     }));

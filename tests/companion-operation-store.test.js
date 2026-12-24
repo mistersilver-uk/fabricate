@@ -8,7 +8,9 @@ import {
 import {
   COMPANION_OPERATION_RECORD_FLAG,
   createCompanionOperationStore,
+  listCompanionOperationPages,
 } from '../src/systems/companionOperationStore.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from '../src/systems/journalRunAuthority.js';
 import {
   INTENT,
   RECEIPT,
@@ -640,4 +642,38 @@ test('a replay persists through the store only for a due macro credit, and a ref
     fixture.stored.get(OPERATION_ID).flags.fabricate.companionOperationRecord,
     answer.record
   );
+});
+
+test('the local page list names each flagged operation page, invalid ones with a null record', () => {
+  const accepted = createCompanionOperationRecord(submission(), 100);
+  const completed = completedRecord();
+  const [otherId, malformedId, misplacedId] = ['02', '03', '04'].map((n) => `AbCdEfGhIjKlMn${n}`);
+  const pages = new Map([
+    [JOURNAL_RUN_CLAIM_PAGE_ID, page(accepted, JOURNAL_RUN_CLAIM_PAGE_ID)],
+    [OPERATION_ID, page(accepted)],
+    ['notes', { id: 'notes', flags: {}, getFlag: () => undefined }],
+    [malformedId, page({ ...accepted, operationId: malformedId, state: 'unknown' })],
+    [misplacedId, page(accepted, misplacedId)],
+    [otherId, page({ ...completed, operationId: otherId })],
+  ]);
+  const ledger = { id: 'ledger-1', pages };
+  const before = structuredClone([...pages.values()].map(({ flags }) => flags));
+
+  const listed = listCompanionOperationPages(ledger);
+  assert.deepEqual(
+    listed.map(({ operationId, record }) => [operationId, record?.state ?? null]),
+    [
+      [OPERATION_ID, 'accepted'],
+      [malformedId, null],
+      [misplacedId, null],
+      [otherId, 'completed'],
+    ]
+  );
+  listed[0].record.state = 'failed';
+  assert.deepEqual(
+    [...pages.values()].map(({ flags }) => flags),
+    before,
+    'detached, no writes'
+  );
+  assert.deepEqual([{ id: 'ledger-1' }, null].flatMap(listCompanionOperationPages), []);
 });
