@@ -8,7 +8,11 @@ import {
 } from '../src/systems/gatheringCheckTarget.js';
 import { anyFindChance, settleD100Attempt } from '../src/systems/gatheringD100Settle.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
-import { normalizeGatheringCraftingCheck } from '../src/systems/normalize/craftingCheck.js';
+import {
+  normalizeCraftingCheck,
+  normalizeGatheringCraftingCheck,
+  normalizeSalvageCraftingCheck,
+} from '../src/systems/normalize/craftingCheck.js';
 import { normalizeGatheringSlots } from '../src/systems/normalize/gatheringCheckSlots.js';
 
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
@@ -124,6 +128,15 @@ describe('gathering check slots', () => {
     assert.equal(stages({ awardMode: 'partial', awardStages: 'highest' }).awardStages, 'all');
     assert.equal(stages({ awardStages: 'lowest' }).awardStages, 'all');
     assert.equal(stages(undefined).awardStages, 'all');
+  });
+
+  it('gives Crafting and Salvage no award stages, so their previews grant every step', () => {
+    const typed = { progressive: { awardMode: 'equal', awardStages: 'highest' } };
+    for (const normalize of [normalizeCraftingCheck, normalizeSalvageCraftingCheck]) {
+      const { progressive } = normalize(typed);
+      assert.equal(progressive.awardMode, 'equal', normalize.name);
+      assert.equal(Object.hasOwn(progressive, 'awardStages'), false, normalize.name);
+    }
   });
 
   it('keeps the stored key order of the gathering check, Simple after the older slots', () => {

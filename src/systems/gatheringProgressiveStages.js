@@ -1,9 +1,6 @@
 /**
- * Progressive gathering's award rule: the stored `awardMode` and `awardStages` pair, and which of
- * the steps the value covered are granted. `awardStages: 'highest'` grants only the last step of
- * the awarded prefix; the earlier steps still spend the value and are reported as met. Partial
- * awards every step, so `partial` with `highest` reads as `all`. Import-free, so the engine, the
- * normalizer and the Checks page read the one rule.
+ * Progressive gathering's award rule. `awardStages: 'highest'` grants only the last covered step;
+ * the earlier ones still spend the value and are reported as met. Partial reads as `all`.
  */
 
 export const AWARD_MODES = Object.freeze(['equal', 'exceed', 'partial']);
@@ -21,10 +18,7 @@ export function withAwardStages(normalized, source) {
   return { ...normalized, awardStages: readAwardRule(source).awardStages };
 }
 
-/**
- * The steps granted from the loop's `awarded` prefix, and the ids of those met but not granted:
- * none under `all`, every step but the last under `highest`.
- */
+/** The steps granted from the loop's `awarded` prefix, and the ids of those met but not granted. */
 export function grantedSteps(awarded, awardStages) {
   if (awardStages !== 'highest' || awarded.length === 0) return { granted: awarded, metIds: [] };
   return {

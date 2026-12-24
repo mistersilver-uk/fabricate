@@ -94,6 +94,8 @@ function seedFutureCheckFields(fixture) {
   fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].successesOverride = 4;
   // A non-default d100 failure rule, so a dropped block reads back as `none` and fails.
   fixture.system.gatheringCraftingCheck.d100 = D100_RULE;
+  // Gathering's highest step only, which Crafting's progressive block never carries.
+  fixture.system.gatheringCraftingCheck.progressive.awardStages = 'highest';
   return authoredEvaluations;
 }
 
@@ -112,6 +114,12 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
   assert.equal(payload.gatheringConfig.system.tasks[0].adjustmentOverride, 0.2);
   assert.equal(payload.gatheringConfig.system.tasks[0].successesOverride, 4);
   assert.deepEqual(payload.system.gatheringCraftingCheck.d100, D100_RULE, `d100 ${stage}`);
+  assertAwardStages(payload.system, stage);
+}
+
+function assertAwardStages(system, stage) {
+  assert.equal(system.gatheringCraftingCheck.progressive.awardStages, 'highest', `awardStages ${stage}`);
+  assert.equal(Object.hasOwn(system.craftingCheck.progressive, 'awardStages'), false, `crafting ${stage}`);
 }
 
 test('round-trip: export → import(keep) → export is deep-equal modulo volatile fields', async () => {
@@ -190,6 +198,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     assert.deepEqual(persisted[checkName][slot].advantage, advantage, `${key} persisted`);
   }
   assert.deepEqual(persisted.gatheringCraftingCheck.d100, D100_RULE, 'the d100 rule persists');
+  assertAwardStages(persisted, 'persisted');
   assert.equal(second.system.exportVersion, '1.4.2', 'the export version survives the trip');
   assert.equal(persisted.exportVersion, '1.4.2', 'and the persisting normalizer keeps it');
 

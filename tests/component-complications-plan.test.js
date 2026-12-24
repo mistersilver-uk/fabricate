@@ -569,7 +569,7 @@ test('a resolution aborted by invalidCost `fail` fires nothing', () => {
 
   assert.equal(award.invalidResultId, 'r1');
 
-  const plan = planComplications({ activity: 'salvage', stages, award });
+  const plan = planComplications({ activity: 'gathering', stages, award });
 
   assert.equal(plan.aborted, true);
   assert.deepEqual(plan.firings, [], 'the crafting misconfiguration gate fires nothing either');

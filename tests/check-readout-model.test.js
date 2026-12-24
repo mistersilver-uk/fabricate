@@ -495,6 +495,11 @@ describe('a progressive readout', () => {
   it("grants only the highest covered step under gathering's highest step only", () => {
     const model = spend(20, { difficulties: [8, 5, 10, 4], awardStages: 'highest' });
     assert.equal(model.card.title, sim('AwardedOf', { awarded: 1, of: 4 }));
+    // The one step granted is named by its own place in the order, the second.
+    assert.deepEqual(
+      model.rows.map((row) => [row.id, row.label]),
+      [['result-2', sim('FactResultN', { n: 2 })]]
+    );
   });
 
   it('marks a partial award, a fully spent value, and nothing recovered', () => {

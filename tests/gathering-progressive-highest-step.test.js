@@ -1,7 +1,8 @@
 /**
  * Progressive gathering's "highest step only": the steps the value covers still spend it, only the
  * last of them is granted, the others are reported as met and fire no stage complication, and a
- * timed run keeps the award rule it started with.
+ * timed run keeps the award rule it started with. The granted step is the last covered, never the
+ * dearest, and a step that costs nothing stops the attempt as misconfigured.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -37,16 +38,16 @@ const component = (id, difficulty) => ({
   ),
 });
 
-function world(progressive, timed = false) {
+function world(progressive, timed = false, costs = COSTS) {
   const fixture = gatheringFixture({
     mode: 'progressive',
-    components: Object.entries(COSTS).map(([id, cost]) => component(id, cost)),
+    components: Object.entries(costs).map(([id, cost]) => component(id, cost)),
     timeRequirement: timed ? { minutes: 1 } : null,
     resultGroups: [
       {
         id: 'group-steps',
         name: 'Steps',
-        results: Object.keys(COSTS).map((id) => ({
+        results: Object.keys(costs).map((id) => ({
           id: `step-${id}`,
           componentId: id,
           quantity: 1,
@@ -66,14 +67,15 @@ const rolled = (value) => ({
   data: { total: value, formula: '1d20' },
 });
 
-async function attempt(progressive, value, options = {}) {
+async function attempt(progressive, value, { costs, allowError = false, ...options } = {}) {
   const result = await runRealGatheringAttempt({
-    ...world(progressive, options.matureWorldTime != null),
+    ...world(progressive, options.matureWorldTime != null, costs),
     sources: SOURCES,
     versioned: true,
     resolvedCheckResult: rolled(value),
     ...options,
   });
+  if (allowError) return result;
   assert.equal(result.error, null, JSON.stringify(result.error));
   const fired = result.maturedResult?.complications ?? result.response?.complications ?? [];
   return {
@@ -140,4 +142,31 @@ test('a timed run keeps the award rule it started with', async () => {
     live.awardStages = 'all';
   });
   assert.deepEqual(startedHighest.items, ['copper']);
+});
+
+test('highest step only grants the last covered step, not the dearest, over unordered costs', async () => {
+  const outcome = await attempt({ awardMode: 'equal', awardStages: 'highest' }, 7, {
+    costs: { ore: 5, coal: 2, copper: 4 },
+  });
+  assert.deepEqual(outcome.items, ['coal']);
+  assert.deepEqual(outcome.meta.awardedResultIds, ['step-coal']);
+  assert.deepEqual(outcome.meta.metResultIds, ['step-ore']);
+});
+
+test('a step that costs nothing under highest step only is misconfigured and reports no met steps', async () => {
+  const result = await attempt({ awardMode: 'equal', awardStages: 'highest' }, 8, {
+    allowError: true,
+    worldTime: 100,
+    matureWorldTime: 300,
+    beforeMature: ({ engine }) => {
+      const { components } = engine.getSystems()[0];
+      components.find((entry) => entry.id === 'coal').difficulty = 0;
+    },
+  });
+  assert.deepEqual(
+    result.maturedResult.blockedReasons.map((reason) => reason.data.code),
+    ['INVALID_PROGRESSIVE_DIFFICULTY']
+  );
+  assert.deepEqual(result.actor.items, []);
+  assert.equal(JSON.stringify(result.maturedResult).includes('metResultIds'), false);
 });
