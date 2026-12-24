@@ -132,6 +132,8 @@ manager-published-tree-table-drag-into
 manager-published-tree-table-drag-after
 manager-published-tree-table-drag-end
 manager-published-tree-table-drag-refused
+manager-published-page-header-specimen
+manager-published-page-header-specimen-light
 published-standalone
 published-standalone-light
 published-standalone-select-open

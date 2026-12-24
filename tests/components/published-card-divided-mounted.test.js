@@ -19,9 +19,10 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard divided', () => {
-  it('lists divided as optional data, after chips', () => {
+  it('lists divided as optional data, straight after chips', () => {
     const { props } = ui().describe('InspectorCard');
-    assert.equal(Object.keys(props).at(-1), 'divided');
+    const keys = Object.keys(props);
+    assert.equal(keys[keys.indexOf('chips') + 1], 'divided');
     assert.deepEqual(props.divided, { kind: 'data', required: false });
   });
 

@@ -550,6 +550,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/PageHeader.svelte': Object.freeze([
     'manager-tool-parity-01-library-1280x720',
     'manager-tool-parity-04-requirements-1280x720',
+    // And the published page header specimens, which mount it through the seam.
+    'manager-published-page-header-specimen',
+    'manager-published-page-header-specimen-light',
   ]),
   // The manager's title band, on the seven frames ManagerTitleBar's own cases draw.
   'src/ui/svelte/components/AppTitleBar.svelte': Object.freeze([

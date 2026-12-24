@@ -57,6 +57,7 @@ import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJou
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
 import { CASES as publishedActionMenuUnavailableCases } from './view-lab-cases/publishedActionMenuUnavailable.js';
 import { CASES as publishedOptionCardsCases } from './view-lab-cases/publishedOptionCards.js';
+import { CASES as publishedPageHeaderCases } from './view-lab-cases/publishedPageHeader.js';
 import { CASES as publishedSelectTreeCases } from './view-lab-cases/publishedSelectTree.js';
 import { CASES as publishedStandaloneSpecimensCases } from './view-lab-cases/publishedStandaloneSpecimens.js';
 import { CASES as publishedTreeTableCases } from './view-lab-cases/publishedTreeTable.js';
@@ -173,6 +174,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('publishedActionMenuUnavailable', publishedActionMenuUnavailableCases),
   caseFile('publishedSelectTree', publishedSelectTreeCases),
   caseFile('publishedTreeTable', publishedTreeTableCases),
+  caseFile('publishedPageHeader', publishedPageHeaderCases),
   caseFile('publishedStandaloneSpecimens', publishedStandaloneSpecimensCases),
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),

@@ -57,6 +57,21 @@ describe('PageHeader', () => {
     assert.equal(root.querySelectorAll('header').length, 1, 'one header element');
   });
 
+  it('draws the title as an h1 by default, at a given level 1 to 6, and as an h1 for any other', async () => {
+    for (const [level, tag] of [
+      [undefined, 'H1'],
+      [2, 'H2'],
+      [6, 'H6'],
+      [7, 'H1'],
+      ['2', 'H1'],
+    ]) {
+      const root = await harness.mount({ title: 'Tool Rules', headingLevel: level });
+      assert.equal(root.querySelector('.manager-title').tagName, tag, String(level));
+      assert.ok(!root.querySelector('.manager-title.is-published'), 'no published face in app');
+      await harness.remount();
+    }
+  });
+
   it('draws a crumb with onSelect as a button and one without as a span, chevrons between', async () => {
     const calls = [];
     const root = await harness.mount({

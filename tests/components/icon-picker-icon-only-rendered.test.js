@@ -107,8 +107,8 @@ describe('the published IconPicker trigger’s name in Chromium’s tree', () =>
       assert.deepEqual(named, {
         captioned: { ...button, name: 'Reagent icon, Flask' },
         holds: { ...button, name: 'Reagent icon: Flask' },
-        unlisted: { ...button, name: 'Icon, Premium Sigil Glyph' },
-        narrow: { ...button, name: 'Faction icon, Wand Magic Sparkles' },
+        unlisted: { ...button, name: 'Icon, Premium sigil glyph' },
+        narrow: { ...button, name: 'Faction icon, Wand magic sparkles' },
         'icon-only': { ...button, name: 'Reagent icon' },
       });
     }));
@@ -121,10 +121,10 @@ describe('the published IconPicker trigger’s name in Chromium’s tree', () =>
       }
       assert.deepEqual(described, {
         'icon-only': 'Flask',
-        'icon-only-narrow': 'Wand Magic Sparkles',
+        'icon-only-narrow': 'Wand magic sparkles',
         // Chromium reads the native tooltip, which repeats the name, as the description.
         captioned: 'Reagent icon, Flask',
-        narrow: 'Faction icon, Wand Magic Sparkles',
+        narrow: 'Faction icon, Wand magic sparkles',
       });
     }));
 
@@ -147,7 +147,7 @@ describe('the published IconPicker icon-only trigger, rendered', () => {
     inFixture('', async (page) => {
       const narrow = await triggerBox(page, 'narrow');
       assert.equal(narrow.cut, true, 'the caption is cut');
-      assert.equal(narrow.title, 'Faction icon, Wand Magic Sparkles', 'and its tooltip is whole');
+      assert.equal(narrow.title, 'Faction icon, Wand magic sparkles', 'and its tooltip is whole');
       const glyph = await triggerBox(page, 'icon-only-narrow');
       assert.equal(glyph.caption, null);
       assert.equal(glyph.overflows, false);

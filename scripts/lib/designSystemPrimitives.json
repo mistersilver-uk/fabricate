@@ -309,7 +309,8 @@
       "scope": "shared",
       "why": [
         "The page header: a breadcrumb trail of `{label, onSelect?}` crumbs, an optional kicker, a title and subtitle or an `identity` snippet, and a trailing `actions` snippet.",
-        "`library.html`'s `<PageHeader>` specifies it, and it is rooted outside every application, so it is shared."
+        "`library.html`'s `<PageHeader>` specifies it, and it is rooted outside every application, so it is shared.",
+        "Its `headingLevel`, 1 to 6, sets the title's level, `h1` by default in the app and `h2` in a published mount, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion with its kicker, title, subtitle and actions, without the trail or `identity`."
       ]
     },
     {
@@ -670,7 +671,8 @@
         "The card shell, the library's `<Card>`, rendered as a `<section>` by every caller.",
         "Both applications render it, so it is shared.",
         "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card.",
-        "Its `fill` takes its container's height with a scrolling body, and its `footer` is pinned under a rule, for the published seam's editor inspectors."
+        "Its `fill` takes its container's height with a scrolling body, and its `footer` is pinned under a rule, for the published seam's editor inspectors.",
+        "Its published `headingLevel`, 1 to 6 and `3` by default, sets the title's level, and every level draws the same title."
       ]
     },
     {
@@ -1230,6 +1232,7 @@
         "The set-membership picker over `SearchablePopover`'s `multiple` panel: a token run bounded at `maxTokens`, a `+N more` button named \"and N more\", a dashed Add and a panel.",
         "`removableTokens` is an opt-in, off by default: each token becomes an `info` `tag-run` chip whose cross removes that member at once, which the Crafting Action editor's categories and Character Prerequisites and the iterative rule lists' status and circumstance pickers take.",
         "It localizes through the `APP_LOCALIZER` context, takes `moreTemplate` for the count's words and `removeTemplate` for each cross's name, and is published at version 1 without its `source`.",
+        "Its published `addPlacement` `'start'` draws the Add before the tokens, in the DOM and Tab order, and the default `'end'` after them.",
         "`library.html`'s `<SetPicker>` specifies it, and it is shared."
       ]
     },

@@ -405,6 +405,25 @@
   },
   {
     "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "title at level 2 and at level 3 — one drawing",
+    "draws": ".k-card",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "fixture": "CardTitled",
+    "note": "The card's own head, its title an h2: it draws as the h3 below it does.",
+    "props": { "headingLevel": 2 },
+    "data": { "heading": "Guild examination" }
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "title at level 2 and at level 3 — one drawing",
+    "draws": ".k-card",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "fixture": "CardTitled",
+    "note": "The same card at the default level, its title an h3.",
+    "data": { "heading": "Guild examination" }
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
     "cap": "collapsible card, body in a well",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/InspectorCard.svelte",

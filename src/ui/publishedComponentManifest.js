@@ -5,6 +5,7 @@
  * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
  * `publishedComponentSeam.js`.
  */
+import { HEADER_ENTRIES } from './publishedHeaderManifest.js';
 import { LIST_ENTRIES } from './publishedListManifest.js';
 import { ORDERED_AND_LINK_ENTRIES } from './publishedOrderedManifest.js';
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
@@ -203,6 +204,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data' }),
       chips: Object.freeze({ kind: 'slot', element: 'span' }),
       divided: Object.freeze({ kind: 'data' }),
+      headingLevel: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -826,4 +828,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   ...LIST_ENTRIES,
   ...ORDERED_AND_LINK_ENTRIES,
   ...TREE_TABLE_ENTRIES,
+  ...HEADER_ENTRIES,
 ]);

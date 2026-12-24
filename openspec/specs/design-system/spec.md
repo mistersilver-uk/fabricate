@@ -1213,7 +1213,8 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` for `true` alone and draws padding 0 for content that runs to the card's edges; a drawn head MUST keep the card's 16px inset, a flush card with a body MUST draw its head, body and footer with no gap between them and a scrolling body's focus ring inside its own edge, and its footer MUST keep its rule across the card and inset its contents, except a footer holding an edge `Pagination`, which MUST draw neither, so the pager's own rule and inset close the card.
-Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+The title MUST render at its published `headingLevel`, an integer from 1 to 6 defaulting to 3, any other value drawing level 3, and every level MUST draw the same type, box and ink, so the level changes the outline alone.
 Its published `ariaLabel` names a card with no visible title as its `aria-label`, and a title always wins over it.
 Its published `chips` slot draws chips beside the title on its line, wrapping beneath it once the two do not fit and never shortening the title.
 Its published `divided`, `true` alone, MUST draw a 1px `--fab-border` rule between the direct children of its body, with equal space on both sides and none before the first or after the last, MUST draw nothing for one child, an empty body or a first child that is `hidden`, and MUST keep the rule visible under forced colours.
@@ -1228,6 +1229,12 @@ A card never contains a card.
 
 - **WHEN** a caller rule under a `.fabricate-card` selector declares padding, background, border-radius or border outside a status tone
 - **THEN** `card-drawing-parity` fails and names the rule
+
+#### Scenario: A card's title is drawn at level 2
+
+- **WHEN** a card with a `title` is given `headingLevel` 2
+- **THEN** its title renders as an `<h2>`
+- **AND** it draws the type, box and ink the default `<h3>` draws
 
 ### Requirement: A kicker's size is a closed axis whose ink never changes
 
@@ -2254,6 +2261,7 @@ Every selection MUST be reversible before it is committed.
 The panel stages changes and applies them on an explicit action, and a Clear action is reachable at all times.
 A caller MAY opt in to removable tokens (`removableTokens`): each token is then an `info` chip at the `tag-run` density whose cross removes that one member at once, announced by a polite status line, because removing a member the run already shows is its own gesture rather than a panel selection.
 Without the opt-in a token is a read-only `row` chip and the panel is the one way to remove a member.
+A caller MAY put the Add first (`addPlacement="start"`): the Add then precedes the tokens and the overflow count in the token group's DOM and Tab order, and the default, `end`, draws it after them.
 The Crafting Action editor's categories and Character Prerequisites, and the iterative rule lists' status and circumstance members, opt in.
 Escape, an outside press, focus leaving the panel and the trigger itself close the panel and DISCARD what it staged, and Apply writes only the members it adds and the members it removes.
 While the panel holds staged choices its footer states what Apply will add and remove rather than the size of the set, so a GM can see that a dismissal would discard something.
@@ -2265,6 +2273,11 @@ Where the control edits several entries at once, the panel STAYS OPEN across cho
 - **WHEN** a record belongs to more members than the trigger renders inline
 - **THEN** the trigger shows its bounded token run followed by an overflow count
 - **AND** the host editor does not grow with the size of the set
+
+#### Scenario: A caller puts the Add first
+
+- **WHEN** a staged picker is given `addPlacement="start"`
+- **THEN** its Add precedes every token in the token group, and is the first stop Tab reaches there
 
 #### Scenario: A GM dismisses a panel holding staged choices
 
@@ -2367,6 +2380,7 @@ The bar runs the other way too, and moved out of the same directory in the same 
 `IconPicker`'s trigger, list and query-field names, its placeholder and its no-match line are the caller's whenever it passes `ariaLabel`, `listLabel`, `searchLabel`, `searchPlaceholder` and `noMatchesText`; a caller that passes none draws Fabricate's copy, localized by the app root's localizer, and a tree mounted without one draws its English and no placeholder.
 Its vocabulary follows the Foundry release Fabricate registers when its entry script loads, so the picker's closure reads no `game`, and it reads its list's measures from the window that holds the panel.
 `IconPicker` is published through `game.fabricate.api.ui`.
+`IconPicker` MUST name each glyph, its caption and its list row, in sentence case: the first word capitalised and every other word lower case, but `TV`, `PC`, `3D` and `ID`, which stay in capitals wherever they stand, so `arrow-up` reads "Arrow up" and a stored glyph outside the vocabulary is named the same way.
 Its `tint` MUST be one of `Avatar`'s thirteen tint keys and MUST recolour the trigger's glyph alone, through `is-tinted` and the `--fab-tag-*` colour the key names, leaving its tile, name, caret and the list's rows as they are; any other value tints nothing, and no in-app caller passes it.
 A captioned `IconPicker` trigger's accessible name and native tooltip MUST hold the caption it draws, in every mount: `ariaLabel`, less any spacing, `:`, `;`, `,`, `.` or `-` that ends it, then a comma and a space, then the caption, or `ariaLabel` alone where it already holds the caption's words as one run of whole words by the published seam's M22 comparison, so its name holds its visible label (WCAG 2.5.3) without the caller rebuilding Fabricate's caption.
 In every mount, a published one included, an icon-only `IconPicker` trigger's `aria-describedby` MUST name the chosen glyph by its caption, so its value is exposed (WCAG 4.1.2), and names nothing while `value` holds no glyph; its name stays `ariaLabel`, and a captioned trigger describes nothing, its caption being in its name.
@@ -3660,6 +3674,8 @@ Each passes its trail as `breadcrumbs`, its title block as `title` and `subtitle
 The manager's route trail is derived by `src/ui/svelte/apps/manager/headerBreadcrumbs.js`, one chain per route under the world root or the crafting-system root, and a crumb is a control only where pressing it leaves the screen.
 The trail is a `nav` named "Breadcrumbs"; a crumb with `onSelect` is a button called with no argument and declared focused to Foundry, and the last crumb carries `aria-current="page"`.
 Every caller MUST draw `PageHeader`'s specimen and MUST NOT restate its padding, trail, title, subtitle or action size; a caller rule MAY only place the header in its grid and keep its route's fill.
+Its title MUST render at its `headingLevel`, an integer from 1 to 6, any other value drawing the default, which is level 1 on Fabricate's own screens and level 2 in a published mount; every level draws the same title.
+It is published through `game.fabricate.api.ui` with its kicker, title, subtitle, heading level and actions only, so a companion's header draws no trail and no `identity` snippet.
 The specimen draws a 1px bottom rule, 16 padding, the trail as its own first row at 12px/500 in `--fab-text-muted` with its leaf in `--fab-text-secondary`, a 22px title at line height `normal` (identity snippets included), a 12px/1.6 subtitle at most 74ch wide and 38px actions at the top of the title block.
 
 The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/components/AppTitleBar.svelte`), above the page header and the rail on every manager route, the Tool routes included, and only `apps/manager/ManagerTitleBar.svelte` renders it.
@@ -3684,6 +3700,12 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 - **THEN** it passes `breadcrumbs`, its title block and its actions, when it has any, to `PageHeader`
 - **AND** it writes no breadcrumb markup
 - **AND** the header root carries `fabricate-page-header`
+
+#### Scenario: A published page header heads a companion's detail
+
+- **WHEN** a companion mounts `PageHeader` with a `title` and no `headingLevel`
+- **THEN** its title renders as an `<h2>`, in the type a manager route's `<h1>` title draws
+- **AND** a `breadcrumbs` or `identity` prop is refused
 
 #### Scenario: A player tab paints its rail and actor bar
 

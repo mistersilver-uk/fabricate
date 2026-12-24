@@ -76,6 +76,7 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       error: Object.freeze({ kind: 'data' }),
       validationTarget: Object.freeze({ kind: 'data' }),
       onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+      addPlacement: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'fabricate',

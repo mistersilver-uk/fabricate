@@ -2866,7 +2866,7 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `ariaLabel`, `chips` (slot), `divided` | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `ariaLabel`, `chips` (slot), `divided`, `headingLevel` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `fill`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive`, `secondAction`, `onSecondAction` (callback) | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
@@ -2900,7 +2900,7 @@ The published components, in publication order:
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `validationTarget`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
 | `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `onRowsDrawn` (callback), `search` (slot), `footer` (slot) | yes |
-| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `validationTarget`, `onChange` (callback, required) | yes |
+| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `validationTarget`, `onChange` (callback, required), `addPlacement` | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback), `layout` | yes |
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
@@ -2910,6 +2910,7 @@ The published components, in publication order:
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
+| `PageHeader` | 1 | `fabricate` | `kicker`, `title` (required), `subtitle`, `headingLevel`, `actions` (slot) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -3258,9 +3259,12 @@ For a tooltip pass `data-tooltip-text`, not `data-tooltip`, which Foundry locali
 Its fill is `--fab-bg-2` and it states no ink or type, so your content is on that ground and inherits from `target`: a `Kicker` and a `Rail` label clear 4.5:1 there, and a `neutral` `Chip` does not.
 It is drawn the same in the Manager, the player window, a Fabricate dialog and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog.
 It is an unnamed `<section>` with no role; head it with `title`, or head its content yourself, for example with a `Kicker`, as `h3` where it heads the whole card.
-`title` is optional final display text, the card's title, drawn as a level-3 heading in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
-Pass it only where a level-3 heading fits your outline; where none fits, pass no `title` and head the card yourself in the content slot.
+`title` is optional final display text, the card's title, drawn as a heading at `headingLevel` in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
+Pass the level that fits your outline under the heading the card sits beneath; where none fits, pass no `title` and head the card yourself in the content slot.
 The head is drawn only while `title` is given, so `note`, `leading`, `chips` and `trailing` draw nothing without it; a `title` of white space alone still draws the head, with a blank heading, so pass none instead.
+`headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `3`; any other value, a string such as `'2'` included, draws level 3, and nothing is coerced.
+Every level draws the same type, figures and ink, so a card under a detail's level-1 title passes `2` and is drawn exactly as at level 3; only the outline a screen reader walks changes.
+A Fabricate that predates it refuses it with `"headingLevel" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
 `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: mount a published [`Medallion`](#medallion) there, at `size` `34` for the design system's head tile, or an [`Avatar`](#avatar).
 On a toned card, give the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
@@ -6418,6 +6422,9 @@ Both are ignored in `'staged'`, and `'choose'` without `doneLabel` draws no foot
 `searchLabel` is final display text, the query field's placeholder and name.
 `emptyLabel` is final display text, the line a panel with no candidate draws.
 `addLabel` is final display text, the dashed Add's visible word, which names it.
+`addPlacement` is `'end'`, the default, or `'start'`, and any other value draws `'end'`: `'start'` draws the Add before the tokens, first in the token group's DOM order and so first in its Tab order, and `'end'` draws it after the tokens and the count of the rest.
+It is read in `'staged'` alone, since `'choose'` draws no token run, and it moves nothing else: the panel opens at the Add wherever the Add is drawn.
+A Fabricate that predates it refuses it with `"addPlacement" is not a data attribute`, and `describe('SetPicker').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
 `removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
 `loading` `true` feeds the panel's one status line.
@@ -6774,6 +6781,37 @@ Fabricate's own words are:
 Its rest keys land on the root `<div>`, so hook the table with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so draw your own table there.
 `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class` are private, and a mount refuses them (M8).
+
+### PageHeader
+
+`PageHeader` draws the design system's page header (`<PageHeader>` in the design-system library) as a detail pane's title block: an optional kicker, the title and an optional subtitle, with your actions trailing beside them, over a 1px bottom rule.
+It is one `<header>` element, the only element Fabricate draws directly in `target`.
+Its box comes from Fabricate's module sheet, rooted at `.fabricate-page-header`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `PageHeader needs a Fabricate window ancestor`.
+`title` is required final display text, the title, drawn in the serif display face and Fabricate's text ink at `headingLevel`, in a light window as in a dark one; it wraps and is never cut.
+`headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `2`; any other value, a string such as `'1'` included, draws level 2, and nothing is coerced.
+Every level draws the same type, so pass the level your outline needs: `2` under your window's own title, which is Foundry's level-1 heading.
+Fabricate's own screens draw the header at level 1 by default, which is no part of the published contract.
+`kicker` is final display text drawn as a `Kicker` eyebrow above the title; `''` or absence draws none.
+It is no part of the heading, so a screen reader reads it before the heading as text of its own.
+`subtitle` is final display text drawn under the title in the muted ink on one line, ended in an ellipsis past half the header's width, with its whole text as the line's native tooltip; `''` or absence draws none.
+A subtitle that must be read whole belongs in your own content below the header.
+`actions` is a slot: `true` requests a `<div>` host at the header's inline end, top-aligned beside the title block, for the pane's verbs, such as one published `Button` at `role` `'primary'`, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+Fabricate draws what is in the host in a row at the header's inline end, spaced and wrapping among themselves, and that group keeps its own width while the title block takes the rest, so the title wraps before the actions move.
+
+```javascript
+const header = fabUi.mount('PageHeader', {
+  target,
+  props: { kicker: 'Work for others', title: 'Guild examination', headingLevel: 2, actions: true },
+});
+fabUi.mount('Button', {
+  target: header.slot('actions'),
+  props: { role: 'primary', children: 'Start', onclick: () => startExamination() },
+});
+```
+
+Its rest keys land on the root `<header>`, so hook the header with a `data-*` key.
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so draw your own header there.
+`PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, and its padding, rule, ground and type figures are private, and a mount refuses those props (M8).
 
 ### The descriptor
 

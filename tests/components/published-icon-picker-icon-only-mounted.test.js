@@ -119,13 +119,13 @@ describe('the published IconPicker captioned trigger name', () => {
       'matches every word of the caption, in order',
       'fas fa-wand-magic-sparkles',
       'Magic wand',
-      'Magic wand, Wand Magic Sparkles',
+      'Magic wand, Wand magic sparkles',
     ],
     [
       'holds the caption it makes for a stored glyph outside the vocabulary',
       'fas fa-premium-sigil-glyph',
       'Icon',
-      'Icon, Premium Sigil Glyph',
+      'Icon, Premium sigil glyph',
     ],
   ];
   for (const [title, value, ariaLabel, name] of NAMES) {

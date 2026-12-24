@@ -441,6 +441,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedSelectModal.svelte',
   'tests/view-lab/fixtures/PublishedSelectTree.svelte',
   'tests/view-lab/fixtures/PublishedTreeTable.svelte',
+  'tests/view-lab/fixtures/PublishedPageHeader.svelte',
   'tests/view-lab/fixtures/PublishedStageBars.svelte',
   'tests/view-lab/fixtures/PublishedStageBarsForms.svelte',
   'tests/view-lab/fixtures/PublishedFillBarBands.svelte',

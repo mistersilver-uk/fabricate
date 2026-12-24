@@ -42,6 +42,7 @@ import Medallion from './svelte/components/Medallion.svelte';
 import Meter from './svelte/components/Meter.svelte';
 import Modal from './svelte/components/Modal.svelte';
 import Notice from './svelte/components/Notice.svelte';
+import PageHeader from './svelte/components/PageHeader.svelte';
 import Pagination from './svelte/components/Pagination.svelte';
 import PickerRow from './svelte/components/PickerRow.svelte';
 import Popover from './svelte/components/Popover.svelte';
@@ -65,7 +66,7 @@ import Typeahead from './svelte/components/Typeahead.svelte';
 import Well from './svelte/components/Well.svelte';
 import WorldClockChip from './svelte/components/WorldClockChip.svelte';
 import PublishedComponentHost from './svelte/published/PublishedComponentHost.svelte';
-import { APP_TOOLTIPS } from './svelte/util/appLocalizer.js';
+import { APP_TOOLTIPS, PUBLISHED_TREE } from './svelte/util/appLocalizer.js';
 import { foundryTooltips } from './svelte/util/foundryTooltip.js';
 
 // Keyed by eager manifest `path`; `published-components-mounted.test.js` holds the two equal.
@@ -124,6 +125,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/SortableList.svelte': SortableList,
   'src/ui/svelte/components/ItemDropZone.svelte': ItemDropZone,
   'src/ui/svelte/components/TreeTable.svelte': TreeTable,
+  'src/ui/svelte/components/PageHeader.svelte': PageHeader,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.
@@ -139,12 +141,17 @@ const EmptyOverlay = () => {};
 export const publishedComponentRuntime = Object.freeze({
   host: PublishedComponentHost,
   overlay: EmptyOverlay,
-  // Each tree takes the tooltip facade, so a published `IconButton` opens its tooltip on focus.
+  // Each tree takes the tooltip facade, so a published `IconButton` opens its tooltip on focus,
+  // and the published mark, so a primitive draws its published defaults.
   mount: (host, options) =>
     untrack(() =>
       mount(host, {
         ...options,
-        context: new Map([...(options?.context ?? []), [APP_TOOLTIPS, foundryTooltips]]),
+        context: new Map([
+          ...(options?.context ?? []),
+          [APP_TOOLTIPS, foundryTooltips],
+          [PUBLISHED_TREE, true],
+        ]),
       })
     ),
   // Svelte's own Promise, never an `async` wrapper or `{ outro: true }`: the seam reports its

@@ -11633,7 +11633,13 @@
       "HiddenItem": "Unknown item",
       "AllOfJoin": "{left} + {right}",
       "AllOfJoinSpoken": "{left} and {right}",
-      "AllOfRewards": "{count} rewards"
+      "AllOfRewards": "{count} rewards",
+      "Essence": {
+        "Noun": "essence",
+        "Named": "{name} essence",
+        "Amount": "{amount}x {name} essence",
+        "AmountNamed": "{amount}x {name}"
+      }
     },
     "Tool": {
       "BrokenNameSuffix": " (broken)"

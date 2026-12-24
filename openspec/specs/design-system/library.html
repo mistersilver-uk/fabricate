@@ -5810,6 +5810,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         </div>
       <div class="unit" style="width:280px">
+        <span class="cap">title at level 2 and at level 3 &mdash; one drawing</span>
+        <div style="display:grid;gap:8px">
+          <div class="k-card"><h2 style="margin:0;padding:0;border:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Guild examination</h2></div>
+          <div class="k-card"><h3 style="margin:0;padding:0;border:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Guild examination</h3></div>
+        </div>
+        <span class="k-hint"><code>headingLevel</code> moves the title in the outline and nowhere on the page: the first card&rsquo;s title is an <code>h2</code>, for a card under a detail&rsquo;s level-1 title, and the second the default <code>h3</code>, and both draw the same 15px serif line in the default ink at the same box.
+          An integer from 1 to 6 picks the level, and anything else draws level 3.</span>
+        </div>
+      <div class="unit" style="width:280px">
         <span class="cap">collapsible card, body in a well</span>
         <div class="k-card" style="padding:0">
           <div style="display:flex;gap:10px;align-items:center;padding:12px 16px">
@@ -5863,8 +5872,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code>, default none &mdash; <b>recorded deviation</b>: <code>accent</code> is Crafting Settings&rsquo; mode-change warning, <code>success</code> the salvage ribbon and <code>info</code> the waiting salvage roll summary, and <code>warning</code> serves the published seam; the ramp&rsquo;s <code>-border</code> edge on its translucent <code>-soft</code> fill, the toned unit above, and a second 1px edge inset in the padding under forced colours.
             Any other value draws no tone.
             Colour never carries the state alone: the head&rsquo;s title or note says it in words.</li>
-          <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px level-3 title over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
+          <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px title at <b>headingLevel</b> over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
             It is the one head every companion card shares, not a vocabulary a caller extends; no in-app card draws it.</li>
+          <li><b>headingLevel</b> integer 1&ndash;6, default <code>3</code> &mdash; the title&rsquo;s heading level, published; any other value draws <code>h3</code>, and every level draws the same title, so a card under another heading keeps the outline without changing its look.</li>
           <li><b>ariaLabel</b> string, default <code>''</code> &mdash; names a card that has no visible <code>title</code>; a <code>title</code> always wins, so it never overrides one, and a blank or non-string value names nothing.</li>
           <li><b>chips</b> snippet (a <code>span</code>), default <code>undefined</code> &mdash; chips beside the title on its line, inside the head and so drawn only with a <code>title</code>; they wrap beneath the title once the two do not fit and never shorten it.
             They follow the heading in the DOM and outside it, so they never join its name.</li>
@@ -6252,6 +6262,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint"><code>fill</code> stretches the strip to its container and gives each tab an equal share, centring what it holds and never wrapping, so a label wider than its share is cut with an ellipsis and carries its full text as its <code>title</code>; the count and marks keep their size.
           Keys, roles, ids and names are as in the strip above.</span>
       </div>
+      <div class="unit" style="width:100%">
+        <span class="cap">a detail&rsquo;s title block &mdash; kicker, title at level 2, subtitle, one action</span>
+        <div style="max-width:520px;padding:16px;border-bottom:1px solid var(--fab-border);background:var(--fab-bg-0);display:flex;gap:16px;align-items:flex-start">
+          <div class="grow" style="min-width:0">
+            <span class="k-kicker" style="display:block;margin-bottom:2px">Work for others</span>
+            <h2 style="font-family:var(--fab-font-serif);font-size:22px;font-weight:600;margin:0;padding:0;border:0">Guild examination</h2>
+            <p style="font-size:12px;line-height:1.6;color:var(--fab-text-muted);margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Three stages at the assay office, each a day&rsquo;s work.</p>
+          </div>
+          <button class="k-btn page primary">Start</button>
+        </div>
+        <span class="k-hint">The published header: the title block a companion&rsquo;s detail pane leads with, drawn without the trail.
+          Its title is an <code>h2</code> under the companion window&rsquo;s own title and draws the 22px serif line a manager route&rsquo;s <code>h1</code> draws, because <code>headingLevel</code> changes the outline alone.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -6295,6 +6318,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Its family is rooted at <code>fabricate-page-header</code>, and its geometry is this specimen&rsquo;s.</li>
           <li><b>breadcrumbs</b> {label, onSelect?}[] &mdash; the header&rsquo;s first row, before the heading block; a crumb with <code>onSelect</code> is a button, called with no argument and declaring <code>data-keyboard-focus="true"</code>, and one without is a span; chevrons sit between them in a <code>nav</code> named &ldquo;Breadcrumbs&rdquo;, the last crumb carries <code>aria-current="page"</code>, and only a crumb&rsquo;s <code>data-*</code>, <code>aria-*</code> and <code>title</code> keys land on its element</li>
           <li><b>kicker &middot; title &middot; subtitle</b> &mdash; strings, each drawn only when it is not empty</li>
+          <li><b>headingLevel</b> integer 1&ndash;6 &mdash; the title&rsquo;s heading level; any other value draws the default, <code>h1</code> on Fabricate&rsquo;s own screens and <code>h2</code> in a published mount, and every level draws the same title.
+            Published with <b>kicker</b>, <b>title</b>, <b>subtitle</b> and <b>actions</b>; the trail and <b>identity</b> are not.</li>
           <li><b>identity</b> snippet &mdash; drawn in place of the title and subtitle, for a header that leads with the record&rsquo;s art</li>
           <li><b>actions</b> snippet &mdash; the trailing action group, after the heading block and aligned to its top; the manager&rsquo;s is a <code>role="group"</code> named by its label, its buttons <code>Button size="38"</code> and its state chip the chip&rsquo;s <code>header</code> density</li>
           <li><b>class</b> &mdash; appended to <code>fabricate-page-header</code> &middot; a <b>rest spread</b> on the <code>&lt;header&gt;</code> root, written after the class</li>
@@ -10595,6 +10620,21 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       </div>
       <div class="unit">
+        <span class="cap">addPlacement start &mdash; Add before the tokens</span>
+        <div style="max-width:420px;display:grid;gap:8px">
+          <div class="k-lbl">
+            <span class="k-kicker">Members</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+              <button class="k-btn dashed" style="height:34px;min-height:34px;border-radius:9px;font-size:11px;font-weight:600"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+              <span class="k-token" style="height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600">Brenna</span>
+              <span class="k-token" style="height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600">Orrin</span>
+            </div>
+          </div>
+          <span class="k-hint">With <code>addPlacement="start"</code> the Add leads the run, first in the DOM and the first Tab stop in the group, so a set that grows by additions keeps its verb in one place; the default, <code>end</code>, draws it after the tokens and the count.
+            Nothing else moves: the panel opens at the Add.</span>
+        </div>
+      </div>
+      <div class="unit">
         <span class="cap">the picker it opens &mdash; searchable, scrolling, counted, staged</span>
         <div aria-label="Recipe tags" style="box-sizing:border-box;width:240px;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:6px;display:flex;flex-direction:column;gap:4px;line-height:1.25">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 6px">
@@ -10689,7 +10729,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once &middot; <b>removeTemplate</b> = &ldquo;Remove {name}&rdquo; &mdash; each cross&rsquo;s name over the token&rsquo;s label</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>
-        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button &middot; <b>validationTarget</b> the address a Validation row focuses, written as <code>data-validation-target</code> on Add</li>
+        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button &middot; <b>validationTarget</b> the address a Validation row focuses, written as <code>data-validation-target</code> on Add &middot; <b>addPlacement</b> <code>end</code> (the default) | <code>start</code>, which draws Add before the tokens in the DOM and Tab order, in <code>staged</code> alone</li>
         <li><b>ariaDescribedBy</b> = &lsquo;&rsquo; &mdash; the dashed Add&rsquo;s description, such as the caller&rsquo;s fault line</li>
         <li><b>trigger</b> snippet &mdash; replaces the dashed Add &middot; <b>class</b> &middot; rest</li>
         <li class="k-hint">Every word the caller does not pass localizes through the app&rsquo;s localizer, and a published mount, which has none, draws the English; the published picker takes no <code>source</code>, <code>trigger</code>, <code>addProps</code> or <code>ariaDescribedBy</code>, and an option keeps only <code>id</code>, <code>label</code>, <code>meta</code> and <code>img</code>.</li>

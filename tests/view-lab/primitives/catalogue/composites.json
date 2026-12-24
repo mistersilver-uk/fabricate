@@ -1103,6 +1103,26 @@
   },
   {
     "spec": "<SetPicker>",
+    "cap": "addPlacement start — Add before the tokens",
+    "draws": ".k-lbl",
+    "path": "src/ui/svelte/components/SetPicker.svelte",
+    "note": "Two members, so the run draws no count; Add leads it.",
+    "props": {
+      "label": "Members",
+      "addPlacement": "start",
+      "value": ["brenna", "orrin"],
+      "options": [
+        { "id": "brenna", "label": "Brenna" },
+        { "id": "orrin", "label": "Orrin" }
+      ]
+    },
+    "undrawn": {
+      "brenna": "an option id",
+      "orrin": "an option id"
+    }
+  },
+  {
+    "spec": "<SetPicker>",
     "cap": "the picker it opens — searchable, scrolling, counted, staged",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/SetPicker.svelte",

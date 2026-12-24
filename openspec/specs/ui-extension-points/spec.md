@@ -453,6 +453,9 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - The published set continues with `EditorValidationSurface`.
 - The published set continues with `DataTable` and `SetPicker`.
 - The published set continues with `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState` and `Caption`, in that order.
+- The published set continues with `SortableList` and `LinkField`, in that order.
+- The published set continues with `TreeTable`.
+- The published set continues with `PageHeader`.
 - A published component's contract is exactly the keys its manifest entry lists and the accepted values stated for each in this capability or in the design-system requirement for that component; `docs/api/index.md` MUST state the same.
 - A member or value of a published key that those statements do not name is private, and changing it is not a breaking change.
 - A component may declare props it does not publish: `class`, a class under another name (`EmptyState`'s `contextClass`), a deprecated alias, a prop that takes an attribute name and a prop that carries attributes (`Stepper`'s and `SearchField`'s `inputProps`) are never published, and an alternative name source (`Meter`'s `labelId`, `InfoStrip`'s `ariaLabelledBy` and `ariaLabel`, `SearchField`'s `label` and `ariaLabelledBy`, `StageBars`' `ariaLabelledBy`) is not published at version 1; publishing one later is additive.
@@ -709,7 +712,7 @@ Fabricate's gate holds this, because the runtime does not refuse the resync's `f
 - `'fabricate'`: `target` needs a Fabricate root, a `.fabricate` ancestor that is not a standalone style root.
 Fabricate's window frames carry it (the player window, the Manager and the interactable windows), so both extension targets have it; Foundry writes an application's `classes` on the frame element, above `.window-content`.
 - `'manager'`: `target` needs a `.fabricate-manager` ancestor, the Manager's root inside its frame.
-- `ListRow`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `EditorValidationSurface`, `DataTable` and `SetPicker` are the entries that state `'fabricate'`, and no entry states `'manager'`; M16's ancestor refusals apply to both.
+- `ListRow`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `SortableList`, `LinkField`, `TreeTable` and `PageHeader` are the entries that state `'fabricate'`, and no entry states `'manager'`; M16's ancestor refusals apply to both.
 - `mount` and `mountMany` decide it by class, with `target.closest`, and refuse a target outside the root with M16, `mountMany` judging each item.
 It is checked at `mount` and `mountMany` only.
 A Foundry 14 detached window's target is judged the same way.
@@ -1131,9 +1134,12 @@ Each group states the accepted values of every key that entry publishes.
   - Its fill is `--fab-bg-2` and it states no ink or type, so its content is on that ground and inherits from `target`: a `Kicker` and a `Rail` label clear 4.5:1 there, and a `neutral` `Chip` does not.
   - It is drawn the same in the Manager, the player window, a Fabricate dialog and, under the standalone style root, a companion's own window or dialog.
   - It is an unnamed `<section>` with no role; the companion heads it with `title`, or heads its content itself, for example with a `Kicker`, as `h3` where it heads the whole card.
-  - `title` is optional final display text, the card's title, drawn as a level-3 heading in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
-    The companion passes it only where a level-3 heading fits its outline; where none fits, it passes no `title` and heads the card itself in the content slot.
+  - `title` is optional final display text, the card's title, drawn as a heading at `headingLevel` in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
+    The companion passes the level that fits its outline under the heading the card sits beneath; where none fits, it passes no `title` and heads the card itself in the content slot.
     The head is drawn only while `title` is given, so `note`, `leading` and `trailing` draw nothing without it; a `title` of white space alone still draws the head, with a blank heading, so the companion passes none instead.
+  - `headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `3`; any other value, a string such as `'2'` included, draws level 3, and nothing is coerced.
+    Every level draws the same type, figures and ink, so a card under a detail's level-1 title passes `2` and is drawn exactly as at level 3; only the outline a screen reader walks changes.
+    A Fabricate that predates it refuses it with `"headingLevel" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
   - `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: the companion mounts a published `Medallion` there, at `size` `34` for the design system's head tile, or an `Avatar`.
     On a toned card, the companion gives the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
@@ -3228,6 +3234,9 @@ Each group states the accepted values of every key that entry publishes.
   - `searchLabel` is final display text, the query field's placeholder and name.
     `emptyLabel` is final display text, the line a panel with no candidate draws.
     `addLabel` is final display text, the dashed Add's visible word, which names it.
+  - `addPlacement` is `'end'`, the default, or `'start'`, and any other value draws `'end'`: `'start'` draws the Add before the tokens, first in the token group's DOM order and so first in its Tab order, and `'end'` draws it after the tokens and the count of the rest.
+    It is read in `'staged'` alone, since `'choose'` draws no token run, and it moves nothing else: the panel opens at the Add wherever the Add is drawn.
+    A Fabricate that predates it refuses it with `"addPlacement" is not a data attribute`, and `describe('SetPicker').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
     `removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
   - `loading` `true` feeds the panel's one status line.
@@ -3538,6 +3547,26 @@ Each group states the accepted values of every key that entry publishes.
   - Its rest keys land on the root `<div>`, so the companion hooks the table with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so the companion draws its own table there.
 - **Private:** `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class`, which a mount refuses (M8).
+
+### PageHeader
+
+- **`PageHeader`.**
+  - It is the design system's page header (`<PageHeader>` in the library), as a detail pane's title block: an optional kicker, the title and an optional subtitle, with the companion's actions trailing beside them, over a 1px bottom rule.
+    It is one `<header>` element, the only element Fabricate draws directly in `target`.
+  - Its box comes from Fabricate's module sheet, rooted at `.fabricate-page-header`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `title` is required final display text, the title, drawn in the serif display face and Fabricate's text ink at `headingLevel`, in a light window as in a dark one; it wraps and is never cut.
+  - `headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `2`; any other value, a string such as `'1'` included, draws level 2, and nothing is coerced.
+    Every level draws the same type, so the companion passes the level its outline needs: `2` under its window's own title, which is Foundry's level-1 heading.
+    Fabricate's own screens draw the header at level 1 by default, which is no part of the published contract.
+  - `kicker` is final display text drawn as a `Kicker` eyebrow above the title; `''` or absence draws none.
+    It is no part of the heading, so a screen reader reads it before the heading as text of its own.
+  - `subtitle` is final display text drawn under the title in the muted ink on one line, ended in an ellipsis past half the header's width, with its whole text as the line's native tooltip; `''` or absence draws none.
+    A subtitle that must be read whole belongs in the companion's own content below the header.
+  - `actions` is a slot: `true` requests a `<div>` host at the header's inline end, top-aligned beside the title block, for the pane's verbs, such as one published `Button` at `role` `'primary'`, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+    Fabricate draws what is in the host in a row at the header's inline end, spaced and wrapping among themselves, and that group keeps its own width while the title block takes the rest, so the title wraps before the actions move.
+  - Its rest keys land on the root `<header>`, so the companion hooks the header with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so the companion draws its own header there.
+- **Private:** `PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, which a mount refuses (M8), and its padding, rule, ground and type figures.
 
 ### The publishable subset
 

@@ -51,6 +51,8 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/ListRow.svelte: button': 'onOpen',
   // Under `removeControl`, a derived of three props the entry does not publish.
   'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
+  // A crumb with `onSelect`, under `breadcrumbs`, which the `PageHeader` entry does not publish.
+  'src/ui/svelte/components/PageHeader.svelte: button': null,
   // A sortable column's head button, drawn only beside `onSort`.
   'src/ui/svelte/components/DataTable.svelte: button': 'onSort',
   // A selectable table's row-header button, drawn only beside `onSelectRow`.

@@ -21,6 +21,12 @@ export const APP_TOOLTIPS = Symbol.for('fabricate.appTooltips');
 export const APP_DRAG_READER = Symbol('fabricate.appDragReader');
 
 /**
+ * The context a published mount hands its tree, `true`, so a primitive whose published default
+ * differs from its in-app one, as `PageHeader`'s heading level does, draws the published one.
+ */
+export const PUBLISHED_TREE = Symbol.for('fabricate.publishedTree');
+
+/**
  * Svelte's `mount` for a Fabricate root: each tree carries `localize`, and `tooltips` and
  * `readDrag` when given, beside the caller's context.
  */
