@@ -20,7 +20,7 @@
     createEnvironmentsBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
-  import GatheringEconomyView from './GatheringEconomyView.svelte';
+  import GatheringSettingsView from './gathering-settings/GatheringSettingsView.svelte';
   import GatheringPartiesTab from './GatheringPartiesTab.svelte';
   import GatheringConditionPanel from './environment/GatheringConditionPanel.svelte';
   import EnvironmentsEmptyActions from './environment/EnvironmentsEmptyActions.svelte';
@@ -46,6 +46,7 @@
     activeTravelTab = 'parties',
     services = null,
     store = null,
+    gatheringSettings = null,
     selectedTaskId = '',
     selectedEventId = '',
     managedItemOptions = [],
@@ -907,30 +908,27 @@
       {/if}
     </div>
   {:else if activeGatheringTab === 'settings'}
-    <div
-      class="manager-gathering-panel manager-gathering-settings"
-      id="manager-gathering-panel-settings"
-      role="tabpanel"
-      aria-labelledby="manager-gathering-nav-settings"
+    <GatheringSettingsView
+      {services}
+      {store}
+      systemId={selectedSystemId}
+      snapshot={gatheringSettings?.snapshot ?? null}
+      onOpenIssue={gatheringSettings?.open ?? null}
     >
-      <GatheringEconomyView {services} {store} systemId={selectedSystemId} />
-
-      {#key selectedSystemId}
-        {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
-          <GatheringConditionPanel
-            kind={condition.kind}
-            icon={condition.icon}
-            setting={condition.setting}
-            {selectedSystemId}
-            {services}
-            {onUpdateGatheringConditions}
-            {onToggleGatheringConditionEnabled}
-            {onAddGatheringConditionValue}
-            {onUpdateGatheringConditionValue}
-            {onDeleteGatheringConditionValue}
-          />
-        {/each}
-      {/key}
+      {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
+        <GatheringConditionPanel
+          kind={condition.kind}
+          icon={condition.icon}
+          setting={condition.setting}
+          {selectedSystemId}
+          {services}
+          {onUpdateGatheringConditions}
+          {onToggleGatheringConditionEnabled}
+          {onAddGatheringConditionValue}
+          {onUpdateGatheringConditionValue}
+          {onDeleteGatheringConditionValue}
+        />
+      {/each}
       {#each [{ kind: 'biomes', icon: 'fas fa-tree', vocabulary: biomeVocabulary }] as vocabulary (vocabulary.kind)}
         <section
           class="manager-condition-panel manager-vocabulary-settings-panel is-biomes"
@@ -1118,7 +1116,7 @@
           </div>
         </section>
       {/each}
-    </div>
+    </GatheringSettingsView>
   {:else}
     {@const activeTab = gatheringTabs.find((tab) => tab.id === activeGatheringTab)}
     <div

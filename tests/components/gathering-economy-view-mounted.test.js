@@ -151,7 +151,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     }
     // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
-    // The mode cards' closure, which the view's implied-module entry names.
+    // The buttons and fields the view's implied-module entry names.
     for (const module of IMPLIED_MODULES.get(
       'src/ui/svelte/apps/manager/GatheringEconomyView.svelte'
     )) {

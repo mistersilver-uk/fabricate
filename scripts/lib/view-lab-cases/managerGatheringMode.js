@@ -1,22 +1,37 @@
 /**
- * Gathering settings' resolution mode cards, hosted for a system whose gathering slice stores a
- * mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. `gatheringNotUpgraded`
+ * Gathering settings' tabs and its resolution mode cards, hosted for a system whose gathering slice
+ * stores a mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. The Readiness
+ * cases frame each mode Current with its findings, the blocked findings with their Open buttons and
+ * the narrow window's headline; Economy and Conditions frame their tabs. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  * The last two frame a Progressive task's steps: emptied, which blocks Save, and a component
  * complication whose one-line sentence names a check trigger.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
-import { managerCase } from './caseFactories.js';
+import { gatheringTab, managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\//,
-  /^src\/ui\/svelte\/apps\/manager\/(?:gatheringModeOptions\.js|modeCardBadges\.js|ModeChangePanel\.svelte|GatheringEconomyView\.svelte)$/,
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringResolutionModeSection\.svelte|gatheringModeRoute\.svelte\.js|gatheringModeChangeWarning\.js)$/,
+  /^src\/ui\/svelte\/apps\/manager\/(?:gatheringModeOptions\.js|modeCardBadges\.js|ModeChangePanel\.svelte)$/,
   /^src\/ui\/svelte\/stores\/adminGatheringModeActions\.js$/,
   /^src\/systems\/manager\/gatheringModeChange\.js$/,
 ]);
 
+// The tab shell and the headline above every tab, which every settings tab case frames.
+const TAB_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringSettingsView|GatheringSnapshotHeadline)\.svelte$/,
+]);
+// The open tab's state, which the frames off Readiness, or headed by its headline, show.
+const TAB_STATE =
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/gatheringSettingsTab\.svelte\.js$/;
+// The Readiness findings, which the Readiness cases frame.
+const FINDINGS_SOURCES = Object.freeze([
+  ...TAB_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringReadinessFindings\.svelte|gatheringReadinessFindings\.js)$/,
+]);
 const SETTINGS = ['Gathering', { selector: '#manager-gathering-nav-settings' }];
+const READINESS = '.fabricate-manager [data-gathering-settings-panel="readiness"]';
 const REMOVE_STEP =
   '[data-gathering-task-results="progressive"] .fabricate-sortable-list-remove:not([disabled])';
 const SECTION = '.fabricate-manager [data-gathering-mode-section]';
@@ -48,6 +63,22 @@ function modeCase({ id, seed, label, press = null, end = [], ...rest }) {
     expectView: 'environments',
     kinds: ['manager', 'environments'],
     sourceMatches: SOURCES,
+    ...rest,
+  });
+}
+
+/** One frame of a Gathering settings tab for a seeded mode; `end` steps run after the tab opens. */
+function tabCase({ id, seed, tab = 'readiness', label, end = [], ...rest }) {
+  return managerCase({
+    id,
+    label: `Manager — Gathering settings ${tab} tab: ${label}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: seed },
+    steps: [...gatheringTab(tab), ...end],
+    expectView: 'environments',
+    kinds: ['manager', 'environments'],
+    sourceMatches: tab === 'readiness' ? FINDINGS_SOURCES : [...TAB_SOURCES, TAB_STATE],
     ...rest,
   });
 }
@@ -118,6 +149,85 @@ export const CASES = Object.freeze([
     end: [{ selector: `${PANEL('routed')} [data-mode-change-keep]` }],
     label: 'Keep pressed: d100 roll still Current, the panel closed',
     expectSelector: `${CLOSED} ${OPTION('d100')}.is-active [data-radio-card-badge]`,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-readiness-routed',
+    seed: 'routed-check-on',
+    label: 'Routed by check Current, above its findings',
+    expectSelector: `${READINESS}:has(${OPTION('routed')}.is-active) [data-gathering-readiness-findings]`,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-readiness-progressive',
+    seed: 'progressive',
+    label: 'Progressive Current, above its findings',
+    expectSelector: `${READINESS}:has(${OPTION('progressive')}.is-active) [data-gathering-readiness-findings]`,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-readiness-blocked',
+    seed: 'routed-check-off',
+    label: 'the check off and a task switched off: a critical and warning findings, each to open',
+    end: [{ selector: `${READINESS} [data-gathering-readiness-findings]`, scroll: true }],
+    expectSelector: `${READINESS}:has([data-gathering-readiness-severity="warning"] [data-gathering-readiness-open="task"]) [data-gathering-readiness-severity="critical"] [data-gathering-readiness-open="check"]`,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-readiness-narrow',
+    seed: 'routed-check-off',
+    label: 'the 1000x720 window: the headline leads the tab, the rail draws none',
+    position: Object.freeze({ width: 1000, height: 720 }),
+    expectSelector: `${READINESS} [data-gathering-snapshot-headline-placement="page"] [data-gathering-snapshot-headline="danger"]`,
+    sourceMatches: [...FINDINGS_SOURCES, TAB_STATE],
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-economy-narrow',
+    seed: 'routed-check-off',
+    tab: 'economy',
+    label: 'the 1000x720 window: the Blocked headline and Show findings lead Economy too',
+    position: Object.freeze({ width: 1000, height: 720 }),
+    expectSelector:
+      '.fabricate-manager [data-gathering-settings-panel="economy"] [data-gathering-snapshot-headline-placement="page"] [data-gathering-snapshot-show-findings]',
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-economy',
+    seed: 'd100',
+    tab: 'economy',
+    label: 'the limitation economy',
+    expectSelector:
+      '.fabricate-manager [data-gathering-settings-panel="economy"] [data-economy-mode-card]',
+    sourceMatches: [
+      ...TAB_SOURCES,
+      /^src\/ui\/svelte\/apps\/manager\/GatheringEconomyView\.svelte$/,
+    ],
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-conditions',
+    seed: 'd100',
+    tab: 'conditions',
+    label: 'the note above the time of day, weather and biome panels',
+    expectSelector:
+      '.fabricate-manager [data-gathering-settings-panel="conditions"] [data-gathering-conditions-note] + .manager-gathering-settings [data-gathering-condition-panel="timeOfDay"]',
+  }),
+  modeCase({
+    id: 'manager-gathering-mode-staged-across-tabs',
+    seed: 'd100',
+    press: 'routed',
+    end: [
+      { selector: '#manager-gathering-settings-tab-economy' },
+      { selector: '#manager-gathering-settings-tab-readiness' },
+      { selector: `${PANEL('routed')} [data-mode-change-apply]`, scroll: true },
+    ],
+    label: 'Routed by check staged, Economy opened and Readiness again: still staged',
+    expectSelector: `${PANEL('routed')} [data-mode-change-row="runs"]`,
+    sourceMatches: [...SOURCES, ...TAB_SOURCES, TAB_STATE],
+  }),
+  modeCase({
+    id: 'manager-gathering-mode-staged-seen-from-economy',
+    seed: 'd100',
+    press: 'routed',
+    end: [{ selector: '#manager-gathering-settings-tab-economy' }],
+    label: 'Routed by check staged, seen from Economy: the Readiness tab carries its mark',
+    expectSelector:
+      '.fabricate-manager [role="tab"][aria-selected="false"] [data-gathering-settings-tab-dot="readiness"]',
+    sourceMatches: [...SOURCES, ...TAB_SOURCES, TAB_STATE],
   }),
   managerCase({
     id: 'manager-gathering-mode-task-editor',

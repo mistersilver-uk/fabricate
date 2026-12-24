@@ -15,6 +15,7 @@ const SEEDS = Object.freeze({
   simple: { mode: 'simple', check: false },
   'routed-check-off': { mode: 'routed', check: false },
   'routed-check-on': { mode: 'routed', check: true },
+  progressive: { mode: 'progressive', check: true },
   'd100-check-off': { mode: 'd100', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
   // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.

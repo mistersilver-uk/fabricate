@@ -1,7 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The gathering Settings tab's first cards: with a `store`, the resolution mode cards (written
-  through it), or, below the world's upgrade, the callout that says how to finish it, then the limitation economy: two independent toggle pills
+  Gathering settings' Economy tab: the limitation economy, two independent toggle pills
   (Stamina / Resource nodes), both of which can be on at once and neither of which on means no
   limit; the stamina regeneration config above a paginated list of player characters with editable
   stamina pools; and, for resource nodes, a note pointing at the per-task node config.
@@ -22,11 +21,8 @@
   import { stepperLabels } from '../../components/stepperLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Select from '../../components/Select.svelte';
-  import GatheringResolutionModeSection from './gathering-settings/GatheringResolutionModeSection.svelte';
-  import { createGatheringModeRoute } from './gathering-settings/gatheringModeRoute.svelte.js';
 
-  let { services = null, systemId = '', store = null } = $props();
-  const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
+  let { services = null, systemId = '' } = $props();
 
   function text(key, fallback) {
     const value = localize(key);
@@ -231,19 +227,6 @@
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
-  {#if store}
-    <GatheringResolutionModeSection
-      systemName={mode.systemName}
-      savedMode={mode.saved}
-      stagedMode={mode.staged}
-      change={mode.change}
-      saving={mode.saving}
-      onStage={mode.stage}
-      onKeep={mode.keep}
-      onSave={mode.save}
-      data-gathering-mode-section=""
-    />
-  {/if}
   <InspectorCard class="manager-economy-card" data-economy-mode-card="">
     {#snippet title()}
       <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
@@ -565,6 +548,10 @@
   .manager-economy-title-icon,
   .manager-economy-subtitle i {
     color: var(--fab-accent);
+  }
+
+  .manager-economy-title-icon {
+    margin-inline-end: var(--fab-space-2);
   }
 
   .manager-economy-card-hint {

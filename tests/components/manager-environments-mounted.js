@@ -693,9 +693,9 @@ export function registerEnvironmentsCases() {
       gatheringToggle().getAttribute('aria-label'),
       rendered(`${nav}.CollapseGathering`)
     );
-    target.querySelector('#manager-gathering-nav-settings').click();
+    flushSync(() => target.querySelector('#manager-gathering-nav-settings').click());
+    target.querySelector('#manager-gathering-settings-tab-conditions').click();
     await tick();
-    flushSync();
     // The page hint is the rail record's, as the browse view has no section header of its own.
     assert.equal(
       target.querySelector(':scope .manager-header .manager-subtitle').textContent.trim(),
@@ -1772,9 +1772,9 @@ export function registerEnvironmentsCases() {
       false
     );
 
-    gatheringSubitem('Settings').click();
+    flushSync(() => gatheringSubitem('Settings').click());
+    target.querySelector('#manager-gathering-settings-tab-conditions').click();
     await tick();
-    flushSync();
     assert.equal(gatheringSubitem('Settings').getAttribute('aria-current'), 'page');
     assert.ok(target.querySelector('.fabricate-filter-bar') === null);
     assert.ok(target.querySelector('.manager-environments-table') === null);

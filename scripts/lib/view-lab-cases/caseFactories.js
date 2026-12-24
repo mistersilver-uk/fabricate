@@ -48,6 +48,15 @@ export function chooseSelectOption(trigger, value, host = '') {
   return [{ selector: trigger }, { selector: `${panel} [data-popover-option="${value}"]` }];
 }
 
+/** Open Gathering settings on one of its tabs: `readiness`, `economy` or `conditions`. */
+export function gatheringTab(tab) {
+  return [
+    'Gathering',
+    { selector: '#manager-gathering-nav-settings' },
+    { selector: `#manager-gathering-settings-tab-${tab}` },
+  ];
+}
+
 /** Choose a page size on a pager's segmented control: the segment's label is the pointer target, never the radio. */
 export function choosePageSize(value, host = '') {
   return [{ selector: `${host ? `${host} ` : ''}[data-pagination-size-option="${value}"]` }];

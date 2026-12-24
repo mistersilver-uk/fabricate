@@ -3762,11 +3762,10 @@
   data-world-rules-tab={isWorldRulesRoute ? worldRulesTab : undefined}
 >
   <ManagerTitleBar
-    {text}
     {premiumInstalled}
-    modeLabel={selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''}
+    {selectedSystem}
     {recipeCount}
-    systemName={selectedSystem?.name ?? ''}
+    gathering={isGatheringRoute ? gathering.systemSnapshot : null}
   />
 
   <ManagerPageHeader
@@ -4200,6 +4199,7 @@
         managedItemOptions={selectedSystem?.managedItemOptions || []}
         {services}
         {store}
+        gatheringSettings={{ snapshot: gathering.systemSnapshot, open: overviewLinks.selectIssue }}
         onSelectGatheringTab={drafts.selectGatheringTab}
         onSelectGatheringTask={drafts.selectGatheringTask}
         onCreateGatheringTask={drafts.createGatheringTask}

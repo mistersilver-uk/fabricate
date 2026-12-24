@@ -1,54 +1,18 @@
-/** Gathering settings hosts the mode cards for a system that stores a mode, else the callout that
- * says the world has not finished its upgrade. */
+/** Gathering settings' Readiness tab hosts the mode cards for a system that stores a mode, else the
+ * callout that says the world has not finished its upgrade. */
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { writable } from 'svelte/store';
-
-import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
-import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+  ECONOMY_SERVICES as services,
+  fakeStore,
+  gatheringSettingsHarness,
+  realStore,
+  settled,
+} from '../helpers/gatheringSettingsHarness.js';
 import { installKeyedI18n } from '../helpers/localizedCopy.js';
-import {
-  PAGINATION_COMPILED_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  SELECT_COMPILED_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
 
-const VIEW = 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte';
-const harness = createMountedComponentHarness({
-  repoRoot: resolve(import.meta.dirname, '../..'),
-  tmpPrefix: 'fabricate-gathering-mode-hosted-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/components/stepperLabels.js',
-  ],
-  compiledModules: [
-    ...PAGINATION_COMPILED_MODULES,
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/components/SearchField.svelte',
-    'src/ui/svelte/components/Well.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    VIEW,
-  ],
-  componentPath: VIEW,
-});
-
-const PREVIEW = Object.freeze({ taskCount: 2, needsResults: ['Fell a Tree'], ready: ['Forage'] });
+const harness = gatheringSettingsHarness('fabricate-gathering-mode-hosted-');
 
 let restoreI18n;
 before(async () => {
@@ -61,48 +25,34 @@ after(() => {
 });
 afterEach(() => harness.remount());
 
-const settle = () => new Promise((done) => setTimeout(done, 0));
-async function settled(act) {
-  act();
-  flushSync();
-  await settle();
-  await settle();
-}
-
-/** A store method that logs each request into `calls` and answers `value`. */
-function recorder(calls, value) {
-  return (request) => {
-    calls.push(request);
-    return value;
-  };
-}
-
-/** The admin store's surface the section reads, over one system's gathering `slice`. */
-function fakeStore(slice, answer = true) {
-  const calls = { preview: [], save: [] };
-  const gatheringConfig = { systems: { 'sys-1': slice } };
-  const store = {
-    viewState: writable({ selectedSystem: { id: 'sys-1', name: 'Wilds' }, gatheringConfig }),
-    gatheringWorld: () => ({ getSetting: () => null }),
-    previewGatheringModeChange: recorder(calls.preview, PREVIEW),
-    setGatheringSystemMode: recorder(calls.save, answer),
-  };
-  return { store, calls };
-}
-
-const services = { getGatheringEconomy: () => null, getGatheringStaminaState: () => [] };
 const mountHost = (store) => harness.mount({ services, systemId: 'sys-1', store });
+const readiness = (root) => root.querySelector('[data-gathering-settings-panel="readiness"]');
 const section = (root) => root.querySelector('[data-gathering-mode-section]');
 const panel = (root) => root.querySelector('[data-gathering-mode-change]');
 const card = (root, mode) => root.querySelector(`[data-gathering-mode-option="${mode}"]`);
 
 describe('Gathering settings resolution mode section (hosted)', () => {
-  it('is the first card, above Limitation mode, for a system that stores a mode', async () => {
+  it('leads the Readiness tab, above its findings, with the stored mode chosen', async () => {
     const root = await mountHost(fakeStore({ resolutionMode: 'routed', tasks: [] }).store);
-    const view = root.querySelector('[data-gathering-economy-view]');
-    assert.ok(section(root), 'the section is mounted');
-    assert.ok(view.firstElementChild === section(root), 'it comes first');
+    assert.ok(readiness(root)?.contains(section(root)), 'the section is on Readiness');
+    assert.ok(
+      section(root).nextElementSibling?.matches('[data-gathering-readiness-findings]'),
+      'the findings follow it'
+    );
     assert.ok(card(root, 'routed').classList.contains('is-active'), 'the stored mode is chosen');
+  });
+
+  it('marks each of the four modes Current when it is the stored one', async () => {
+    for (const mode of ['simple', 'd100', 'routed', 'progressive']) {
+      const root = await mountHost(fakeStore({ resolutionMode: mode, tasks: [] }).store);
+      const active = [...root.querySelectorAll('[data-gathering-mode-option].is-active')];
+      assert.deepEqual(
+        active.map((node) => node.dataset.gatheringModeOption),
+        [mode]
+      );
+      assert.ok(card(root, mode).querySelector('[data-radio-card-badge]'), `${mode} is badged`);
+      harness.remount();
+    }
   });
 
   it('draws the not-upgraded callout, and no cards, for a system with no valid stored mode', async () => {
@@ -120,11 +70,10 @@ describe('Gathering settings resolution mode section (hosted)', () => {
     }
   });
 
-  it('is absent with no store, and economy comes first', async () => {
+  it('is absent with no store, and the findings lead the tab', async () => {
     const root = await mountHost(null);
     assert.ok(!section(root), 'no section');
-    const view = root.querySelector('[data-gathering-economy-view]');
-    assert.ok(view.firstElementChild.matches('[data-economy-mode-card]'), 'economy comes first');
+    assert.ok(readiness(root).firstElementChild.matches('[data-gathering-readiness-findings]'));
   });
 
   it('stages without writing, previews the change and saves it to the store', async () => {
@@ -139,18 +88,16 @@ describe('Gathering settings resolution mode section (hosted)', () => {
     assert.ok(!panel(root), 'a landed save clears the selection');
   });
 
-  it("keeps a staged mode with its system, never showing it on another's cards", async () => {
-    const { store } = fakeStore({ resolutionMode: 'd100', tasks: [] });
-    store.viewState.update((state) => {
-      const systems = { ...state.gatheringConfig.systems, 'sys-2': { resolutionMode: 'd100' } };
-      return { ...state, gatheringConfig: { systems } };
-    });
+  it("discards a staged mode on a system switch, never showing it on another's cards", async () => {
+    const { store, calls } = fakeStore({ resolutionMode: 'd100', tasks: [] });
     const root = await mountHost(store);
     await settled(() => card(root, 'routed').click());
     await settled(() => harness.setProps({ systemId: 'sys-2' }));
     assert.ok(!panel(root), 'the other system stages nothing');
     await settled(() => harness.setProps({ systemId: 'sys-1' }));
-    assert.ok(panel(root), 'the staged mode is back with its system');
+    assert.ok(!panel(root), 'and the staged mode does not come back with its system');
+    assert.ok(card(root, 'd100').classList.contains('is-active'), 'the stored mode is chosen');
+    assert.deepEqual(calls.save, [], 'nothing was written');
   });
 
   it('keeps the confirmation open when the store refuses', async () => {
@@ -165,18 +112,6 @@ describe('Gathering settings resolution mode section (hosted)', () => {
 
 describe('Gathering settings resolution mode, saved through the real admin store', () => {
   const badged = (root) => root.querySelector('.is-active[data-gathering-mode-option]');
-  async function openReal() {
-    const settings = {
-      lastManagedCraftingSystem: 'sys-1',
-      gatheringConfig: { systems: { 'sys-1': { resolutionMode: 'd100', tasks: [] } } },
-    };
-    const system = makeSystem({ id: 'sys-1', gatheringCraftingCheck: { enabled: true } });
-    const store = createAdminStore(
-      createServices(system, [], [], { settings, systemWrites: [], isGM: () => true })
-    );
-    await store.refresh();
-    return { settings, store, root: await mountHost(store) };
-  }
 
   it('moves the badge and closes the panel on a landed save, keeping focus on the card', async () => {
     const scrolled = [];
@@ -185,7 +120,8 @@ describe('Gathering settings resolution mode, saved through the real admin store
       scrolled.push([this.matches('[data-gathering-mode-change]'), options.block]);
     };
     try {
-      const { settings, root } = await openReal();
+      const { settings, store } = await realStore();
+      const root = await mountHost(store);
       assert.equal(badged(root)?.dataset.gatheringModeOption, 'd100');
       const routed = card(root, 'routed').querySelector('input');
       routed.focus();
@@ -214,12 +150,15 @@ describe('Gathering settings resolution mode, saved through the real admin store
       off: (name) => listeners.delete(name),
     };
     try {
-      const { settings, root } = await openReal();
+      const { settings, store } = await realStore();
+      const root = await mountHost(store);
       settings.gatheringConfig = { systems: { 'sys-1': { resolutionMode: 'simple', tasks: [] } } };
       await settled(() =>
         listeners.get('fabricate.gatheringModeChanged')?.({ systemIds: ['sys-1'] })
       );
       assert.equal(badged(root)?.dataset.gatheringModeOption, 'simple');
+      harness.remount();
+      assert.ok(!listeners.has('fabricate.gatheringModeChanged'), 'unmount lets the hook go');
     } finally {
       delete globalThis.Hooks;
     }

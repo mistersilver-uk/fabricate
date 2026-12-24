@@ -9,7 +9,7 @@
   | `kind` | `'timeOfDay'` \| `'weather'` | required | Which condition every callback names. |
   | `icon` | Font Awesome class | required | The title's glyph. |
   | `setting` | `{ enabled, current, values }` | required | The selected system's condition. |
-  | `selectedSystemId` | string | `''` | Every write's system; the caller keys the panel on it. |
+  | `selectedSystemId` | string | `''` | Every write's system. |
   | `services` | manager services or `null` | `null` | The time-of-day bar's world clock. |
 
   Callbacks:
@@ -20,8 +20,8 @@
   Invariants:
   - Times of day only: the time-of-day bar, a start-hour `Stepper` on each pill and on the add
     form, which the bar's rail seeds; the weather add still forwards exactly `{ label, icon }`.
-  - The add form's draft is this panel's own, so the caller's `{#key selectedSystemId}` is what
-    clears it on a system switch; `tests/components/gathering-condition-panel-characterization.test.js`.
+  - The add form's draft is this panel's own, so the settings tab returning to Readiness on a system
+    switch is what clears it; `tests/components/gathering-condition-panel-characterization.test.js`.
 -->
 <script>
   import Field from '../../../components/Field.svelte';

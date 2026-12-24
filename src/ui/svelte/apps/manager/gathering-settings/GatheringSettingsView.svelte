@@ -1,0 +1,213 @@
+<!-- Svelte 5 runes mode -->
+<!--
+  Gathering settings' tabs: Readiness (the resolution mode cards and the Readiness findings),
+  Economy (`GatheringEconomyView`) and Conditions (a neutral note above the caller's condition
+  panels, its `children`, in the conditions grid). At the stacking width the snapshot headline
+  leads every tab, its copy and Show findings following the open tab. This view owns the mode
+  route, so a staged mode survives a tab switch, marked on the Readiness tab while another is open,
+  and only the confirmation's Save writes it; a system switch shows Readiness again and the route
+  discards the staged mode. The open tab is the snapshot's `settings`, shared with the rail, else
+  the view's own; Show findings opens Readiness and focuses its first finding.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `services` / `store` / `systemId` | the manager's | `null` / `null` / `''` | The economy's endpoints; the mode route's store, which also gates the mode cards; the selected system. |
+  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, and its `settings` is the open tab. |
+  | `onOpenIssue` | `(issue) => void` or `null` | `null` | A finding's Open: the System Overview deep link for its issue; without it no finding draws an Open. |
+  | `children` | snippet | `undefined` | The Conditions tab's panels. |
+-->
+<script>
+  import { tick, untrack } from 'svelte';
+
+  import Callout from '../../../components/Callout.svelte';
+  import EditorTabs from '../../../components/EditorTabs.svelte';
+  import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
+  import GatheringEconomyView from '../GatheringEconomyView.svelte';
+  import GatheringReadinessFindings from './GatheringReadinessFindings.svelte';
+  import GatheringResolutionModeSection from './GatheringResolutionModeSection.svelte';
+  import GatheringSnapshotHeadline from './GatheringSnapshotHeadline.svelte';
+  import { createGatheringModeRoute } from './gatheringModeRoute.svelte.js';
+  import { createGatheringSettingsTab } from './gatheringSettingsTab.svelte.js';
+  import { gatheringSnapshotHeadline } from './gatheringSystemSnapshot.js';
+
+  let {
+    services = null,
+    store = null,
+    systemId = '',
+    snapshot = null,
+    onOpenIssue = null,
+    children = undefined,
+  } = $props();
+
+  const TABS = Object.freeze([
+    {
+      id: 'readiness',
+      icon: 'fas fa-clipboard-check',
+      labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Readiness',
+      label: 'Readiness',
+    },
+    {
+      id: 'economy',
+      icon: 'fas fa-coins',
+      labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Economy',
+      label: 'Economy',
+    },
+    {
+      id: 'conditions',
+      icon: 'fas fa-cloud-sun',
+      labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Conditions',
+      label: 'Conditions',
+    },
+  ]);
+
+  const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
+
+  // A system switch shows Readiness at once, and forgets the old system's tab.
+  const ownTab = createGatheringSettingsTab(() => systemId);
+  const settings = $derived(snapshot?.settings ?? ownTab);
+  const activeTab = $derived(settings.tab);
+  $effect(() => settings.sync());
+  const headline = $derived(
+    snapshot
+      ? gatheringSnapshotHeadline({
+          ...snapshot,
+          onReadiness: activeTab === 'readiness',
+          text: localizeOr,
+        })
+      : null
+  );
+  const marks = $derived(
+    mode.staged && activeTab !== 'readiness'
+      ? {
+          readiness: {
+            vehicle: 'dot',
+            name: localizeOr(
+              'FABRICATE.Admin.Manager.GatheringSettings.Tabs.StagedMode',
+              'A mode change is waiting on this tab'
+            ),
+          },
+        }
+      : {}
+  );
+
+  // Show findings: once Readiness is drawn, focus its first finding, else the findings section.
+  let panel = $state(null);
+  let handled = untrack(() => settings.focusRequest);
+  $effect(() => {
+    const request = settings.focusRequest;
+    if (request === handled) return;
+    handled = request;
+    tick().then(() => {
+      const target =
+        panel?.querySelector('[data-gathering-readiness-item]') ??
+        panel?.querySelector('[data-gathering-readiness-findings]');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'nearest' });
+    });
+  });
+</script>
+
+<div
+  class="manager-gathering-panel gathering-settings"
+  id="manager-gathering-panel-settings"
+  role="tabpanel"
+  aria-labelledby="manager-gathering-nav-settings"
+  data-gathering-settings
+>
+  <EditorTabs
+    tabs={localizeTabs(TABS)}
+    {activeTab}
+    badges={marks}
+    onSelect={(tab) => settings.select(tab)}
+    ariaLabel={localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Label',
+      'Gathering settings sections'
+    )}
+    buttonIdStem="manager-gathering-settings-tab"
+    panelIdStem="manager-gathering-settings-panel"
+    activePanelOnly
+    tabDataAttr="data-gathering-settings-tab"
+    dotDataAttr="data-gathering-settings-tab-dot"
+    data-gathering-settings-tabs=""
+  />
+  <div
+    class="gathering-settings-panel"
+    class:is-conditions={activeTab === 'conditions'}
+    id={`manager-gathering-settings-panel-${activeTab}`}
+    role="tabpanel"
+    aria-labelledby={`manager-gathering-settings-tab-${activeTab}`}
+    tabindex="-1"
+    data-keyboard-focus="true"
+    data-gathering-settings-panel={activeTab}
+    bind:this={panel}
+  >
+    {#if headline}
+      <GatheringSnapshotHeadline
+        {headline}
+        placement="page"
+        onShowFindings={() => settings.showFindings()}
+      />
+    {/if}
+    {#if activeTab === 'readiness'}
+      {#if store}
+        <GatheringResolutionModeSection
+          systemName={mode.systemName}
+          savedMode={mode.saved}
+          stagedMode={mode.staged}
+          change={mode.change}
+          saving={mode.saving}
+          onStage={mode.stage}
+          onKeep={mode.keep}
+          onSave={mode.save}
+          data-gathering-mode-section=""
+        />
+      {/if}
+      <GatheringReadinessFindings
+        validation={snapshot?.validation ?? null}
+        environments={snapshot?.environments ?? []}
+        {onOpenIssue}
+      />
+    {:else if activeTab === 'economy'}
+      <GatheringEconomyView {services} {systemId} />
+    {:else}
+      <Callout
+        text={localizeOr(
+          'FABRICATE.Admin.Manager.GatheringSettings.ConditionsNote',
+          'Times of day, weather and biomes are set per crafting system.'
+        )}
+        data-gathering-conditions-note=""
+      />
+      <div class="manager-gathering-settings">{@render children?.()}</div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .gathering-settings {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--fab-space-3);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .gathering-settings-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-4);
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 var(--fab-space-3) var(--fab-space-3);
+  }
+
+  .gathering-settings-panel.is-conditions {
+    gap: var(--fab-space-3);
+    padding-bottom: 0;
+  }
+
+  .gathering-settings-panel.is-conditions > .manager-gathering-settings {
+    padding: 0 0 var(--fab-space-3);
+  }
+</style>

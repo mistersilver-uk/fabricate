@@ -28,6 +28,7 @@ const MANAGER = 'src/ui/svelte/apps/manager';
 // Importers of the strip that are not under the rule yet, with the reason each is exempt.
 const EXEMPT = Object.freeze({
   [`${MANAGER}/knowledge/KnowledgeTabs.svelte`]: 'a browse route, not an editor',
+  [`${MANAGER}/gathering-settings/GatheringSettingsView.svelte`]: 'a settings page, not an editor',
 });
 
 let Component;

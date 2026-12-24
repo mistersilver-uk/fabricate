@@ -8,11 +8,10 @@ import {
   ENVIRONMENT_EDITOR_STATE_MATCHES,
   GATHERING_ROUTE_MODEL_PATTERN,
 } from './caseConstants.js';
-import { chooseSelectOption, managerCase } from './caseFactories.js';
+import { chooseSelectOption, gatheringTab, managerCase } from './caseFactories.js';
 
 const BIOME_COLOUR_OPEN = [
-  'Gathering',
-  { selector: '#manager-gathering-nav-settings' },
+  ...gatheringTab('conditions'),
   { selector: '[data-gathering-vocabulary-panel="biomes"] .manager-color-picker-trigger' },
 ];
 const BIOME_COLOUR_SOURCES = [/^src\/ui\/svelte\/apps\/manager\/EnvironmentsBrowserView\.svelte$/];
@@ -307,15 +306,14 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     steps: ['Gathering', { selector: '#manager-gathering-nav-settings' }],
     expectView: 'environments',
-    // This page starts with its economy limitation controls; the route key alone cannot tell it from the browser.
-    expectSelector: '.fabricate-manager [data-economy-mode-card] [data-economy-mode-option]',
+    // This page opens on Readiness and its findings; the route key alone cannot tell it from the browser.
+    expectSelector:
+      '.fabricate-manager [data-gathering-settings-panel="readiness"] [data-gathering-readiness-findings]',
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_ROUTE_MODEL_PATTERN,
-      /^src\/ui\/svelte\/apps\/manager\/GatheringEconomyView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentsBrowserView\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/(?:GatheringConditionPanel|TimeOfDayBar)\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/timeOfDayBandModel\.js$/,
+      /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/GatheringSettingsView\.svelte$/,
       // The only frame that draws the Gathering Rules rail, which lives outside the
       // root: this is the case that has to fire when its ten selects change.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringRulesInspector\.svelte$/,
@@ -333,8 +331,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism', timeOfDayBar: '1' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector: '[data-gathering-condition-panel="timeOfDay"] .manager-condition-current',
         scroll: true,
@@ -367,8 +364,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism', timeOfDayBar: '1' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector: '[data-gathering-condition-panel="timeOfDay"] .manager-condition-current',
         scroll: true,
@@ -398,8 +394,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism', timeOfDayBar: 'fallback' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector: '[data-gathering-condition-panel="timeOfDay"] .manager-condition-current',
         scroll: true,
@@ -475,8 +470,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector: '[data-gathering-vocabulary-panel="biomes"] .manager-biome-combined-trigger',
         press: 'ContextMenu',
@@ -525,8 +519,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // Stops on the trigger and clicks no row, so the list is still open when the frame is taken.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector:
           '[data-gathering-condition-panel="weather"] .manager-condition-current .fabricate-select-trigger',
@@ -555,8 +548,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // The state is driven rather than seeded.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('economy'),
       { selector: '[data-economy-mode-option="stamina"]' },
       { selector: '[data-economy-stamina-max]', fill: '12' },
       { selector: '[data-economy-actor-roll]' },
@@ -580,8 +572,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // The trailing-edge trigger of the phase.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('economy'),
       { selector: '[data-economy-mode-option="stamina"]' },
       { selector: '[data-economy-stamina-max]', fill: '12' },
       ...chooseSelectOption('[data-economy-regen-policy]', 'overTime'),

@@ -41,7 +41,12 @@ function input(extra) {
 
 const headline = (extra) => gatheringSystemSnapshot(input(extra)).headline;
 /** The needs-attention headline, naming `cause`. */
-const idle = (cause) => ({ tone: 'warning', title: key('NeedsAttention'), text: key(cause) });
+const idle = (cause) => ({
+  tone: 'warning',
+  title: key('NeedsAttention'),
+  text: key(cause),
+  findings: true,
+});
 
 describe('gathering system snapshot headline', () => {
   it('is ready when nothing prevents an attempt, and counts the findings worth a look', () => {
@@ -68,9 +73,25 @@ describe('gathering system snapshot headline', () => {
       tone: 'danger',
       title: key('Blocked'),
       text: key('BlockedOther', { count: 2 }),
+      findings: true,
     });
     const one = headline({ validation: { issues: [issue('critical', { kind: 'task' })] } });
     assert.equal(one.text, key('BlockedOne', { count: 1 }));
+  });
+
+  it('points below on the Readiness tab, and to the Readiness tab elsewhere', () => {
+    const blocked = { validation: { issues: [issue('critical')] } };
+    assert.equal(
+      headline({ ...blocked, onReadiness: true }).text,
+      key('BlockedBelowOne', { count: 1 })
+    );
+    assert.equal(headline(blocked).text, key('BlockedOne', { count: 1 }));
+    const worth = { validation: { issues: [issue('warning'), issue('info')] } };
+    assert.equal(
+      headline({ ...worth, onReadiness: true }).text,
+      `${key('ReadyText')} ${key('WorthBelowOther', { count: 2 })}`
+    );
+    assert.equal(headline(worth).findings, undefined, 'Ready offers no Show findings');
   });
 
   it('ignores another activity’s findings', () => {

@@ -10,6 +10,8 @@ import { recordNodePool } from '../environment/recordNodePool.js';
 import { gatheringConditionLabel } from '../gatheringDisplay.js';
 import { gatheringModeLabel } from '../gatheringModeOptions.js';
 
+import { gatheringSystemCounts } from './gatheringSystemCounts.js';
+
 const ENVIRONMENT_KINDS = new Set(['environment', 'task', 'event']);
 const VISIBILITY = {
   dangerLevelOnly: [
@@ -31,7 +33,7 @@ const OFF_ICON = 'fas fa-circle-minus';
 const list = (value) => (Array.isArray(value) ? value : []);
 
 /** Whether `issue` is about gathering: an environment, its tasks and events, or a gathering entity. */
-function isGatheringIssue(issue) {
+export function isGatheringIssue(issue) {
   return (
     ENVIRONMENT_KINDS.has(issue?.kind) || String(issue?.entityKind ?? '').startsWith('gathering')
   );
@@ -90,8 +92,61 @@ function nothingToAttempt({ slice, environments, environmentTaskCounts }) {
       ];
 }
 
+/** `[one, other]` copy pointing to the findings: `below` on Readiness, else to the Readiness tab. */
+const POINTERS = {
+  blocked: {
+    tab: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOne',
+        '1 critical finding stops players attempting. Fix it from the Readiness tab.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOther',
+        '{count} critical findings stop players attempting. Fix them from the Readiness tab.',
+      ],
+    ],
+    below: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedBelowOne',
+        '1 critical finding stops players attempting. Fix it below.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedBelowOther',
+        '{count} critical findings stop players attempting. Fix them below.',
+      ],
+    ],
+  },
+  worth: {
+    tab: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOne',
+        '1 finding is worth a look on the Readiness tab.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOther',
+        '{count} findings are worth a look on the Readiness tab.',
+      ],
+    ],
+    below: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthBelowOne',
+        '1 finding is worth a look below.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthBelowOther',
+        '{count} findings are worth a look below.',
+      ],
+    ],
+  },
+};
+
+/**
+ * The headline; `input.onReadiness` points its copy below rather than to the Readiness tab, and
+ * `findings` marks a headline that offers Show findings.
+ */
 function headline(input, issues) {
   const { text } = input;
+  const where = input.onReadiness ? 'below' : 'tab';
   if (input.resolution?.source === 'none') {
     return {
       tone: 'warning',
@@ -101,7 +156,7 @@ function headline(input, issues) {
       ),
       text: text(
         'FABRICATE.Admin.Manager.GatheringSnapshot.NotUpgraded',
-        'Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish it.'
+        'Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish.'
       ),
     };
   }
@@ -110,18 +165,8 @@ function headline(input, issues) {
     return {
       tone: 'danger',
       title: text('FABRICATE.Admin.Manager.GatheringSnapshot.Blocked', 'Blocked'),
-      text: counted(
-        text,
-        critical,
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOne',
-          '1 critical finding stops players attempting. Fix it under System Overview › Validation.',
-        ],
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOther',
-          '{count} critical findings stop players attempting. Fix them under System Overview › Validation.',
-        ]
-      ),
+      text: counted(text, critical, ...POINTERS.blocked[where]),
+      findings: true,
     };
   }
   const cause = nothingToAttempt(input);
@@ -130,6 +175,7 @@ function headline(input, issues) {
       tone: 'warning',
       title: text('FABRICATE.Admin.Manager.GatheringSnapshot.NeedsAttention', 'Needs attention'),
       text: text(...cause),
+      findings: true,
     };
   }
   const ready = text(
@@ -137,20 +183,7 @@ function headline(input, issues) {
     'Nothing prevents a player attempt.'
   );
   const findings = issues.length;
-  const worth = findings
-    ? counted(
-        text,
-        findings,
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOne',
-          '1 finding is worth a look under System Overview › Validation.',
-        ],
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOther',
-          '{count} findings are worth a look under System Overview › Validation.',
-        ]
-      )
-    : '';
+  const worth = findings ? counted(text, findings, ...POINTERS.worth[where]) : '';
   return {
     tone: 'success',
     title: text('FABRICATE.Admin.Manager.GatheringSnapshot.Ready', 'Ready to run'),
@@ -159,17 +192,17 @@ function headline(input, issues) {
 }
 
 function counts({ slice, environments, resolution, text }) {
-  const tasks = list(slice?.tasks);
+  const totals = gatheringSystemCounts({ slice, environments });
   const mode = resolution?.source === 'none' ? null : resolution?.mode;
   return [
     {
       id: 'environments',
-      value: String(list(environments).length),
+      value: String(totals.environments),
       label: text('FABRICATE.Admin.Manager.GatheringSnapshot.Environments', 'Environments'),
     },
     {
       id: 'tasks',
-      value: String(tasks.filter((task) => task?.enabled !== false).length),
+      value: String(totals.tasks),
       label: text('FABRICATE.Admin.Manager.GatheringSnapshot.Tasks', 'Tasks'),
     },
     {
@@ -375,11 +408,15 @@ function attention(input) {
  * @returns {{ headline: object, counts: object[], world: object[], attention: object[] }}
  */
 export function gatheringSystemSnapshot(input) {
-  const issues = list(input.validation?.issues).filter(isGatheringIssue);
   return {
-    headline: headline(input, issues),
+    headline: gatheringSnapshotHeadline(input),
     counts: counts(input),
     world: world(input),
     attention: attention(input),
   };
+}
+
+/** The headline alone, over the same input, for the Readiness tab's narrow-window copy. */
+export function gatheringSnapshotHeadline(input) {
+  return headline(input, list(input.validation?.issues).filter(isGatheringIssue));
 }

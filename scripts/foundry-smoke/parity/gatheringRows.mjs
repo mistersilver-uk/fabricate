@@ -34,7 +34,7 @@ export { NARROW_SIZE } from './gatheringNav.mjs';
 const SECTION = `${M} [data-gathering-mode-section]`;
 const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
 const PANEL = (mode) => `${SECTION} [data-gathering-mode-change="${mode}"]`;
-const SETTINGS_PANEL = `${M} #manager-gathering-panel-settings`;
+const SETTINGS_PANEL = `${M} #manager-gathering-settings-panel-readiness`;
 
 /** Wildwood, seeded once, as `{ id, name }`. */
 async function wildwood(c) {
@@ -42,12 +42,18 @@ async function wildwood(c) {
   return { id: systemId, name: GATHERING_SYSTEM };
 }
 
+/** Open one Gathering settings tab. */
+const openTab = (c, tab) =>
+  c.gm.locator(`${M} #manager-gathering-settings-tab-${tab}`).first().click();
+
 /**
  * Gathering settings, with any `press`ed card staged and its confirmation open. The window is sized
  * before the press, so the record shows where the confirmation's own scroll leaves the page.
  */
 async function settings(c, { press = null, size = GM_SIZE } = {}) {
   await section(c, await wildwood(c), 'settings');
+  // The screen reopens on the tab an earlier row left, so every row starts from Readiness.
+  await openTab(c, 'readiness');
   await expectState(c.gm, SETTINGS_PANEL, 'Gathering settings');
   if (press) {
     await sizeApp(c.gm, MANAGER, size);
@@ -70,6 +76,19 @@ const settingsRow = (id, { expect, what, size = GM_SIZE, ...options }) => ({
     await settings(c, { ...options, size });
     await expectState(c.gm, expect, what);
     return shown(c, null, size);
+  },
+});
+
+/** A Gathering settings tab row: `tab` is opened from Readiness, and `expect` makes it the state. */
+const tabRow = (id, { tab, expect, what }) => ({
+  id,
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    await settings(c);
+    await openTab(c, tab);
+    await expectState(c.gm, `${M} #manager-gathering-settings-panel-${tab} ${expect}`, what);
+    return shown(c, null);
   },
 });
 
@@ -131,6 +150,17 @@ const MODE_CARD_ROWS = [
     what: 'the Routed confirmation in the narrow window',
   }),
   simpleCurrentRow,
+  tabRow('GA39', {
+    tab: 'economy',
+    expect: '[data-economy-mode-card]',
+    what: 'the Economy tab with its limitation economy',
+  }),
+  tabRow('GA40', {
+    tab: 'conditions',
+    expect:
+      '[data-gathering-conditions-note] + .manager-gathering-settings [data-gathering-condition-panel="timeOfDay"]',
+    what: 'the Conditions tab with its note above the condition panels',
+  }),
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.

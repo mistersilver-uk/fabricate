@@ -47,6 +47,69 @@ const JOURNAL_YIELD_MODULES = [
 ];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
+// What Gathering settings' tab view draws: the economy, the mode cards, the Readiness
+// findings over the system validation report's sentences, and the shared snapshot headline.
+const GATHERING_SETTINGS_DIR = 'src/ui/svelte/apps/manager/gathering-settings';
+const GATHERING_SETTINGS_MODULES = Object.freeze([
+  ...['localizeOr.js', 'localizeOrWith.js', 'tabCountMark.js'].map(
+    (name) => `src/ui/svelte/util/${name}`
+  ),
+  ...['fillPlaceholders', 'localizeWithFallback', 'exportVersion', 'scalars'].map(
+    (name) => `src/utils/${name}.js`
+  ),
+  'src/systems/gatheringModeChoice.js',
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringTaskModes.js',
+  ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(
+    (name) => `src/ui/svelte/apps/manager/${name}`
+  ),
+  ...[
+    'gatheringModeChangeWarning.js',
+    'gatheringModeRoute.svelte.js',
+    'GatheringResolutionModeSection.svelte',
+  ].map((name) => `src/ui/svelte/apps/manager/gathering-settings/${name}`),
+  ...'Button Callout Caption Field Notice RadioCardGroup SelectionCheckbox'
+    .split(' ')
+    .map((name) => `${COMPONENTS}/${name}.svelte`),
+  FOCUS_TOOLTIP_MODULE,
+  RADIO_ROAM_MODULE,
+  'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
+  ...[
+    'GatheringReadinessFindings.svelte',
+    'GatheringSnapshotHeadline.svelte',
+    'gatheringReadinessFindings.js',
+    'gatheringSystemSnapshot.js',
+    'gatheringSystemCounts.js',
+    'gatheringSettingsTab.svelte.js',
+  ].map((name) => `${GATHERING_SETTINGS_DIR}/${name}`),
+  `${COMPONENTS}/EditorTabs.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
+  `${COMPONENTS}/Chip.svelte`,
+  'src/systems/gatheringSwitchOffMarker.js',
+  'src/ui/presenters/worldTimeLabel.js',
+  'src/ui/svelte/apps/manager/environment/recordNodePool.js',
+  'src/ui/svelte/apps/manager/gatheringDisplay.js',
+  'src/ui/svelte/apps/manager/systemOverviewDeepLinks.js',
+  'src/ui/svelte/apps/manager/systemValidationGroups.js',
+  'src/gatheringImageDefaults.js',
+  'src/systems/gatheringComposition.js',
+  'src/ui/presenters/iterative/iterativeRest.js',
+  'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
+  'src/ui/svelte/apps/manager/iterative/everySessionName.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
+  'src/ui/svelte/util/dropRateTier.js',
+  'src/models/iterativeStepConfig.js',
+  'src/systems/gatheringMatch.js',
+  'src/ui/svelte/apps/manager/checks/checksCopy.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
+  'src/systems/normalize/iterativeAdjustments.js',
+  'src/systems/normalize/iterativeCheck.js',
+  'src/systems/normalize/iterativeCounterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/ui/presenters/iterative/iterativeRuleText.js',
+  'src/systems/iterative/actionCategory.js',
+  'src/systems/normalize/checkEvaluation.js',
+]);
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.
 const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
 // The kicker-and-hint heading row the band, the rail, the slot row and the stage receipt draw.
@@ -312,32 +375,35 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/SelectionCheckbox.svelte`,
       ],
     ],
-    // The resolution mode cards Gathering settings draws for a system that stores a mode.
+    // Gathering settings' tabs: the economy, the mode cards and the Readiness findings.
+    [
+      'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte',
+      [`${GATHERING_SETTINGS_DIR}/GatheringSettingsView.svelte`, ...GATHERING_SETTINGS_MODULES],
+    ],
+    [
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringSettingsView.svelte',
+      GATHERING_SETTINGS_MODULES,
+    ],
+    // The economy's own buttons and labelled fields.
     [
       'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
+      [`${COMPONENTS}/Button.svelte`, `${COMPONENTS}/Field.svelte`, `${COMPONENTS}/Caption.svelte`],
+    ],
+    // The title bar's mode words and its gathering counts.
+    [
+      'src/ui/svelte/apps/manager/ManagerTitleBar.svelte',
       [
-        ...['localizeOr.js', 'localizeOrWith.js', 'tabCountMark.js'].map(
-          (name) => `src/ui/svelte/util/${name}`
-        ),
-        ...['fillPlaceholders', 'localizeWithFallback', 'exportVersion', 'scalars'].map(
-          (name) => `src/utils/${name}.js`
-        ),
-        'src/systems/gatheringModeChoice.js',
-        'src/systems/gatheringResolutionMode.js',
-        'src/systems/gatheringTaskModes.js',
-        ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(
-          (name) => `src/ui/svelte/apps/manager/${name}`
-        ),
-        ...[
-          'gatheringModeChangeWarning.js',
-          'gatheringModeRoute.svelte.js',
-          'GatheringResolutionModeSection.svelte',
-        ].map((name) => `src/ui/svelte/apps/manager/gathering-settings/${name}`),
-        ...'Button Callout Caption Field Notice RadioCardGroup SelectionCheckbox'
-          .split(' ')
-          .map((name) => `${COMPONENTS}/${name}.svelte`),
+        'src/ui/svelte/apps/manager/resolutionModeOptions.js',
+        `${GATHERING_SETTINGS_DIR}/gatheringSystemCounts.js`,
+      ],
+    ],
+    // The headline the snapshot rail shares with the Readiness tab.
+    [
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringSystemSnapshot.svelte',
+      [
+        `${GATHERING_SETTINGS_DIR}/GatheringSnapshotHeadline.svelte`,
+        `${COMPONENTS}/Button.svelte`,
         FOCUS_TOOLTIP_MODULE,
-        RADIO_ROAM_MODULE,
       ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.

@@ -12,7 +12,7 @@ import {
   GATHERING_TASK_EDITOR_PATTERN,
   TYPEAHEAD_COMBOBOX_SOURCE,
 } from './caseConstants.js';
-import { chooseSelectOption, managerCase, previewAsActor } from './caseFactories.js';
+import { chooseSelectOption, gatheringTab, managerCase, previewAsActor } from './caseFactories.js';
 
 /** The store module whose errors the task editor's blocking Validation rows read. */
 const TASK_RESULT_VALIDATION_PATTERN =
@@ -429,8 +429,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // Stops on the trigger and clicks no row, so the list is still open when the frame is taken.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('economy'),
       { selector: '[data-economy-mode-option="stamina"]' },
       { selector: '[data-economy-stamina-max]', fill: '12' },
       { selector: '#manager-gathering-nav-tasks' },

@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Gathering settings' system snapshot rail: the readiness headline and four counts, the current
-  world state as fact rows, and the attention list, drawn from `gatheringSystemSnapshot`. The world
+  Gathering settings' system snapshot rail: the readiness headline (`GatheringSnapshotHeadline`,
+  which the Readiness tab also places) and four counts, the current world state as fact rows, and
+  the attention list, drawn from `gatheringSystemSnapshot`. The world
   clock and the stamina pools are read again whenever world time moves or a stamina pool is
   written; the rail subscribes once, on mount, and lets go on unmount. Nothing here is announced,
   so it is not a live region.
@@ -9,7 +10,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `source` | the route model's `systemSnapshot` | `null` | The model's input, with `readClock()` and `readStaminaPools()` for the world. |
+  | `source` | the route model's `systemSnapshot` | `null` | The model's input, with `readClock()` and `readStaminaPools()` for the world, and `settings`, the open settings tab, which the headline's copy and Show findings follow. |
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
@@ -22,6 +23,7 @@
     subscribeWorldTime,
   } from '../../../util/foundryHooks.js';
   import { localizeOr } from '../../../util/localizeOr.js';
+  import GatheringSnapshotHeadline from './GatheringSnapshotHeadline.svelte';
   import { gatheringSystemSnapshot } from './gatheringSystemSnapshot.js';
 
   let { source = null } = $props();
@@ -55,17 +57,21 @@
   });
 
   const snapshot = $derived(
-    gatheringSystemSnapshot({ ...source, clock, staminaPools, text: localizeOr })
+    gatheringSystemSnapshot({
+      ...source,
+      clock,
+      staminaPools,
+      onReadiness: source?.settings?.tab === 'readiness',
+      text: localizeOr,
+    })
   );
 </script>
 
 <div class="manager-gathering-snapshot" data-gathering-snapshot>
   <Rail label={localizeOr('FABRICATE.Admin.Manager.GatheringSnapshot.Label', 'System snapshot')}>
-    <Callout
-      tone={snapshot.headline.tone}
-      title={snapshot.headline.title}
-      text={snapshot.headline.text}
-      data-gathering-snapshot-headline={snapshot.headline.tone}
+    <GatheringSnapshotHeadline
+      headline={snapshot.headline}
+      onShowFindings={source?.settings?.showFindings ?? null}
     />
     <div class="manager-gathering-snapshot-counts">
       {#each snapshot.counts as count (count.id)}
