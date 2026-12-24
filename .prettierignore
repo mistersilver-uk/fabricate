@@ -39,6 +39,8 @@ openspec/
 # The engine-port pin fixture: one scenario per line so a change to one observation diffs as one
 # line. Prettier would expand every observation across thousands of lines.
 tests/fixtures/iterative-engine-port-pin.json
+# The d100 golden, one face per line for the same reason.
+tests/fixtures/gatheringD100Golden.json
 
 # Jekyll owns the docs site; its build output and vendored assets are already excluded above.
 docs/

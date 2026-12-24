@@ -208,11 +208,20 @@ async function buildGolden() {
   return golden;
 }
 
+/** The golden as written: one face per line, so a change to one face diffs as one line. */
+function goldenText(golden) {
+  const fixtures = Object.entries(golden).map(([name, { chances, faces }]) => {
+    const rows = faces.map((face) => `      ${JSON.stringify(face)}`).join(',\n');
+    const head = `    "chances": ${JSON.stringify(chances)},\n    "faces": [\n${rows}\n    ]`;
+    return `  ${JSON.stringify(name)}: {\n${head}\n  }`;
+  });
+  return `{\n${fixtures.join(',\n')}\n}\n`;
+}
+
 test('a d100 system with no failure rule settles every face as it did before the rule', async () => {
   const actual = JSON.parse(JSON.stringify(await buildGolden()));
   if (process.env[RECORD_ENV] === '1') {
-    // Then `npx prettier --write tests/fixtures/gatheringD100Golden.json`, for `format:check`.
-    writeFileSync(GOLDEN_URL, `${JSON.stringify(actual, null, 2)}\n`);
+    writeFileSync(GOLDEN_URL, goldenText(actual));
   }
   const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
   for (const name of Object.keys(FIXTURES)) {

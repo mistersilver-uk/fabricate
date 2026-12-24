@@ -5,7 +5,7 @@ manager-checks-gathering-d100-on-failure
 manager-checks-gathering-d100-roll-none
 manager-checks-gathering-d100-roll-natural1
 manager-checks-gathering-d100-roll-threshold
-manager-checks-gathering-d100-roll-threshold-invalid
+manager-checks-gathering-d100-roll-threshold-clamped
 manager-checks-gathering-d100-roll-narrow
 manager-checks-gathering-routed-roll
 manager-checks-gathering-routed-outcomes

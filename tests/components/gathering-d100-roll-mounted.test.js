@@ -79,7 +79,7 @@ const failing = (root) =>
   root.querySelector('[data-gathering-percentile-failing]')?.dataset.gatheringPercentileFailing;
 
 describe("d100's The roll", () => {
-  it('offers None, Natural 1 and Below a number, in that order', async () => {
+  it('offers None, Natural 1 and Below a number, in that order, as stacked cards', async () => {
     const { root } = await mountRoll({ failureRule: 'none', failureBelow: 5 });
     const cards = root.querySelectorAll(
       ':scope [data-gathering-percentile-rule] [data-gathering-percentile-rule-option]'
@@ -89,6 +89,10 @@ describe("d100's The roll", () => {
       ['none', 'natural1', 'threshold']
     );
     assert.ok(cards[1].textContent.includes(localized(`${KEY}Natural1`)), 'the card is named');
+    // Three options stack their chip over the text; Modifier mode's two keep the row layout.
+    const group = (card) => root.querySelector(`:scope ${card} .manager-radio-card-group`);
+    assert.ok(group('[data-gathering-percentile-rule]').classList.contains('is-stacked'));
+    assert.ok(!group('[data-gathering-percentile-modifier-mode]').classList.contains('is-stacked'));
   });
 
   it('counts the failing faces in its caption, for each rule', async () => {

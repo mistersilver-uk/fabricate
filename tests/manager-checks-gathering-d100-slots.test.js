@@ -1,7 +1,8 @@
 /**
  * Checks › Gathering's two d100 slots in the route model: the failure rule stages under the page's
  * Save and saves with the gathering check only in d100, and Modifier mode stages too, saves through
- * the gathering rules, and while clean follows a change Gathering settings › Rules made. The
+ * the gathering rules, keeps a refused value staged, reseeds on a system switch, and while clean
+ * follows a change Gathering settings › Rules made. The
  * system, mode and rules sit in a `SvelteMap`; `reseed()` is called where the shell's `$effect`
  * would run it.
  */
@@ -34,19 +35,26 @@ describe('the d100 slots of Checks › Gathering', () => {
   after(() => compiler.cleanup());
 
   /** A model over a live system, mode and rules, logging every store write. */
-  function openModel({ mode = 'd100', rules = { dropModifierMode: 'additive' } } = {}) {
+  function openModel({
+    mode = 'd100',
+    rules = { dropModifierMode: 'additive' },
+    refuseRules = 0,
+  } = {}) {
     const live = new SvelteMap([
       ['system', SYSTEM],
       ['mode', mode],
       ['rules', rules],
     ]);
     const calls = [];
+    let refused = 0;
     const store = {
       saveGatheringCheckD100: (d100) => {
         calls.push(['d100', d100]);
       },
       updateGatheringRules: (systemId, patch) => {
         calls.push(['rules', systemId, patch]);
+        refused += 1;
+        if (refused <= refuseRules) throw new Error('refused');
       },
     };
     const model = createChecksRouteModel({
@@ -97,6 +105,48 @@ describe('the d100 slots of Checks › Gathering', () => {
     assert.deepEqual(calls, []);
     assert.equal(await model.saveChecks(), true);
     assert.deepEqual(calls, [['rules', 'herbalism', { dropModifierMode: 'multiplicative' }]]);
+  });
+
+  it('keeps a refused Modifier mode staged, and a second Save retries it alone', async () => {
+    const { model, bag, calls } = openModel({ refuseRules: 1 });
+    bag().update.d100({ failureRule: 'threshold', failureBelow: 30 });
+    bag().update.dropModifierMode('multiplicative');
+    flushSync();
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      assert.equal(await model.saveChecks(), false, 'the Save reports the refusal');
+    } finally {
+      console.error = quiet;
+    }
+    flushSync();
+    assert.equal(model.checksDirty, true, 'Modifier mode is still unsaved');
+    assert.equal(bag().drafts.dropModifierMode, 'multiplicative', 'and keeps its staged value');
+
+    calls.length = 0;
+    assert.equal(await model.saveChecks(), true);
+    assert.deepEqual(calls, [['rules', 'herbalism', { dropModifierMode: 'multiplicative' }]]);
+    flushSync();
+    assert.equal(model.checksDirty, false);
+  });
+
+  it('drops both staged d100 drafts for the next system when the system switches', () => {
+    const { model, bag, live } = openModel();
+    bag().update.d100({ failureRule: 'threshold', failureBelow: 30 });
+    bag().update.dropModifierMode('multiplicative');
+    flushSync();
+    live.set('system', {
+      ...SYSTEM,
+      id: 'forestry',
+      gatheringCraftingCheck: { enabled: true, d100: { failureRule: 'none', failureBelow: 5 } },
+    });
+    live.set('rules', { dropModifierMode: 'additive' });
+    flushSync();
+    model.reseed();
+    flushSync();
+    assert.deepEqual(bag().drafts.d100, { failureRule: 'none', failureBelow: 5 });
+    assert.equal(bag().drafts.dropModifierMode, 'additive');
+    assert.equal(model.checksDirty, false, 'nothing of the last system reads unsaved');
   });
 
   it('follows a Modifier mode changed elsewhere while clean, and keeps a staged one', () => {

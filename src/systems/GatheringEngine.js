@@ -2078,12 +2078,12 @@ export class GatheringEngine {
     viewer,
     visibility,
     blockedReasons,
-    forceVisible = false,
+    forceVisible = false, // a transparent model for an already-revealed blind task
     tools = null,
     interactableRef = null,
+    system = null,
   }) {
     const blind = environment.selectionMode === 'blind';
-    // `forceVisible` builds a transparent model for an already-revealed blind task.
     const opaqueBlind = !forceVisible && this._isOpaqueBlindTask({ environment, viewer });
     const rich = this._richListingMetadata({
       environment,
@@ -2131,7 +2131,7 @@ export class GatheringEngine {
       hasTimeRequirement: hasTimeRequirement(task),
       successChance:
         typeof this.richState?.taskSuccessChance === 'function'
-          ? this.richState.taskSuccessChance(task, environment)
+          ? this.richState.taskSuccessChance(task, environment, system)
           : this._taskSuccessChance(task),
       tools: Array.isArray(tools) ? tools : [],
       rich,

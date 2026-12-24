@@ -52,6 +52,7 @@
   ];
   const heading = localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.FailureRule.Heading');
   const barLabel = localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.FailureRule.Below');
+  const barNames = stepperLabels(barLabel);
   const modifier = localizeRule(
     SHARED_RULES.find((entry) => entry.field === 'dropModifierMode'),
     localizeOr
@@ -95,6 +96,7 @@
       options={RULE_OPTIONS}
       value={rule?.failureRule ?? 'none'}
       columns={3}
+      layout="stacked"
       groupName="checks-gathering-d100-failure-rule"
       optionDataAttr="data-gathering-percentile-rule-option"
       onChange={chooseRule}
@@ -108,7 +110,9 @@
             value={rule.failureBelow}
             min={2}
             max={99}
-            {...stepperLabels(barLabel)}
+            ariaLabel={barNames.ariaLabel}
+            decrementLabel={barNames.decrementLabel}
+            incrementLabel={barNames.incrementLabel}
             inputProps={{ 'data-gathering-percentile-bar-input': '' }}
             onChange={(failureBelow) => onRule({ ...rule, failureBelow })}
           />

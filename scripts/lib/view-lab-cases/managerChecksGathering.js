@@ -80,7 +80,7 @@ export const CASES = Object.freeze([
   d100Roll('natural1', 'd100-natural1', '[data-gathering-percentile-failing="1"]'),
   d100Roll('threshold', 'd100-threshold', '[data-gathering-percentile-bar="15"]'),
   // A bar typed past 99 is held at 99 once the field is left.
-  d100Roll('threshold-invalid', 'd100-threshold', '[data-gathering-percentile-bar="99"]', {
+  d100Roll('threshold-clamped', 'd100-threshold', '[data-gathering-percentile-bar="99"]', {
     label: 'd100 roll: a bar typed outside 2 to 99, held at the nearest end',
     steps: [
       'Checks',

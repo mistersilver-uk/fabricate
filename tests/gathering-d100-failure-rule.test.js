@@ -275,7 +275,7 @@ describe('what the Journal and the listing say about the rule', () => {
         ['row-herb', 0.5, 51],
       ]
     );
-    assert.equal(rich.taskSuccessChance(fixture.task, environment), 0.9);
+    assert.equal(rich.taskSuccessChance(fixture.task, environment, fixture.system), 0.9);
 
     // A live run's Journal preview reads the rule from the system it was handed.
     const live = gatheringLiveYield({

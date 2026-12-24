@@ -334,7 +334,6 @@ export class GatheringRichStateService {
       __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
       __libraryTools: hidden(libraryTools),
       __systemId: hidden(systemId),
-      __d100FailingFaces: hidden(d100Rule.failingFaces(system)),
     });
     return composed;
   }
@@ -728,7 +727,7 @@ export class GatheringRichStateService {
         itemUuid: row.itemUuid,
         quantity: row.quantity,
         baseChance: base / 100,
-        finalChance: d100Rule.listedRate(finalRate, environment?.__d100FailingFaces) / 100,
+        finalChance: d100Rule.listedRate(finalRate, d100Rule.failingFaces(system)) / 100,
         threshold: dropThreshold(finalRate),
         modifiers: {
           weather: {
@@ -753,10 +752,11 @@ export class GatheringRichStateService {
 
   /**
    * The condition-adjusted "at least one find" chance for a task, the synchronous no-actor
-   * counterpart to `previewDropBreakdown`; character modifiers are layered on by the inspector.
+   * counterpart to `previewDropBreakdown`; character modifiers are layered on by the inspector,
+   * and `system`'s d100 failure rule caps each listed chance.
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
-  taskSuccessChance(task, environment) {
+  taskSuccessChance(task, environment, system = null) {
     if (runtimeTaskMode(task) !== 'd100') return null;
     const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
       .filter((row) => row?.enabled !== false)
@@ -780,7 +780,7 @@ export class GatheringRichStateService {
           dropModifierMode
         )
       );
-      return d100Rule.listedRate(finalRate, environment?.__d100FailingFaces) / 100;
+      return d100Rule.listedRate(finalRate, d100Rule.failingFaces(system)) / 100;
     });
     return anyFindChance(rates);
   }

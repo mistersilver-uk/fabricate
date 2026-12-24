@@ -1,20 +1,13 @@
-/**
- * The d100 gathering check's failure rule: the stored rule block, which raw faces fail an attempt
- * outright, and how that caps a listed chance. Import-free, so the engine, the Journal and the
- * Checks page read the one rule.
- */
+/** The d100 failure rule, import-free so the engine, the Journal and the Checks page share it. */
 
-/** The failure rules a d100 gathering check stores, and the default bar `threshold` reads. */
 export const D100_FAILURE_RULES = Object.freeze(['none', 'natural1', 'threshold']);
 export const D100_DEFAULT_FAILURE_BELOW = 5;
 
-/** `value` as a failure bar: an integer from 2 to 99, else null. */
 function failureBar(value) {
   const bar = typeof value === 'string' && value.trim() === '' ? NaN : Number(value);
   return Number.isInteger(bar) && bar >= 2 && bar <= 99 ? bar : null;
 }
 
-/** The stored `d100` rule block: `failureRule` (`none` when unknown) and `failureBelow`. */
 export function normalizeD100Rule(source) {
   const rule = D100_FAILURE_RULES.includes(source?.failureRule) ? source.failureRule : 'none';
   return {
@@ -23,27 +16,16 @@ export function normalizeD100Rule(source) {
   };
 }
 
-/**
- * The d100 failure rule: which raw faces fail an attempt outright, and how that caps a listed
- * chance. `natural1` behaves as `threshold` with a bar of 2; `none` fails no face.
- */
+/** Which raw faces fail an attempt; `natural1` is `threshold` with a bar of 2. */
 export const d100Rule = Object.freeze({
-  /** How many faces, from 1 up, fail an attempt under `system`'s gathering check. */
   failingFaces(system) {
     const rule = normalizeD100Rule(system?.gatheringCraftingCheck?.d100);
     if (rule.failureRule === 'natural1') return 1;
     return rule.failureRule === 'threshold' ? rule.failureBelow - 1 : 0;
   },
-  /** The bar a face must reach not to fail: one above the failing faces. */
-  failureBelow(system) {
-    return this.failingFaces(system) + 1;
-  },
-  /** A drop rule's 0–100 chance as listed: capped at the faces the rule lets through. */
+  /** A 0–100 chance capped at the faces the rule lets through. */
   listedRate: (rate, failingFaces = 0) => Math.min(rate, 100 - (Number(failingFaces) || 0)),
-  /**
-   * A settled attempt under the rule: a raw face below the bar keeps every row, marked not
-   * dropped, selects nothing and records what failed it. A null face never fails.
-   */
+  /** A face below the bar drops no row and records why; a null face never fails. */
   apply(settled, system) {
     const failing = this.failingFaces(system);
     if (!Number.isInteger(settled.roll) || settled.roll > failing) return settled;
