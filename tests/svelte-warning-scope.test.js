@@ -27,6 +27,8 @@ import {
 } from '../scripts/lib/svelteCompilerWarnings.js';
 import svelteConfig from '../svelte.config.js';
 
+import { parseJobs } from './helpers/workflow-source.js';
+
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const sweepScript = 'scripts/check-svelte-warnings.mjs';
 const sweepNpmScript = 'lint:svelte:warnings';
@@ -147,19 +149,10 @@ describe('the sweep actually fails on a warning', () => {
 
 describe('the gate is wired into CI and into npm', () => {
   it('runs the sweep as a step of the lint job', () => {
-    // BOTH anchors are checked before the slice.
-    const start = workflow.indexOf('\n  lint:');
-    const end = workflow.indexOf('\n  lint-commits:');
-    assert.ok(start > -1, 'could not locate the lint job in ci.yml');
+    const lintJob = parseJobs(workflow).lint;
+    assert.ok(lintJob, 'could not locate the lint job in ci.yml');
     assert.ok(
-      end > start,
-      'could not locate the lint-commits job that bounds the lint job in ci.yml — rename' +
-        ' the anchor here rather than leaving the slice to widen to the whole workflow'
-    );
-
-    const lintJob = workflow.slice(start, end);
-    assert.ok(
-      lintJob.includes(`npm run ${sweepNpmScript}`),
+      lintJob.steps.some((step) => step.run.trim() === `npm run ${sweepNpmScript}`),
       `the CI lint job must run "npm run ${sweepNpmScript}" — without it the sweep is a script` +
         ' nobody executes, and a new compiler warning reaches main unremarked'
     );

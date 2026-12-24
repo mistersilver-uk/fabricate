@@ -35,7 +35,7 @@ on:
     #
     # This used to record a self-healing story that does not hold: that a first-push red in
     # `check-screenshots` cleared itself because the publish step's body edit fired the `edited`
-    # event `ci.yml` DOES listen for. It cannot. The publish step edits the body with a `GH_TOKEN`
+    # event `ci.yml` listened for at the time. It cannot. The publish step edits the body with a `GH_TOKEN`
     # set from `github.token` — the default `GITHUB_TOKEN` — and GitHub does not create workflow
     # runs from events raised by that token, so the compensating `edited` run is never dispatched.
     # Confirmed against PR #1131's real history: its head has exactly ONE `ci.yml` run,

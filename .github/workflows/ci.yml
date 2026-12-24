@@ -2,9 +2,10 @@ name: CI
 
 on:
   pull_request:
-    # `edited` re-runs only the title and commit lint; `pr-screenshots-edit.yml` re-checks the
-    # screenshot gate. Source-changing events run every gate.
-    types: [opened, synchronize, reopened, edited]
+    # Never `edited`: a title, body or base edit leaves the head commit alone, and a job skipped on
+    # it posts a skipped, and therefore passing, required check beside the one still running.
+    # `commit-lint.yml` and `pr-screenshots-edit.yml` answer an edit.
+    types: [opened, synchronize, reopened]
   # A push to `main` runs `beta.yml` alone, which carries the unit suite and the smoke test.
   push:
     branches:
@@ -12,8 +13,7 @@ on:
       - '[0-9]+.[0-9]+.x'
 
 concurrency:
-  # Metadata edits must not cancel an in-flight code-gate run for the same PR.
-  group: ci-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' && 'metadata' || 'code' }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -24,10 +24,6 @@ jobs:
   # The suite runs as four shards (`node --test --test-shard`), each a quarter of its CPU time.
   unit-test-shards:
     name: unit-tests (shard ${{ matrix.shard }}/4)
-    # Skip on `edited` PR events: editing the title/body doesn't change the head
-    # commit, so the existing result for that SHA still stands. Runs on push and
-    # all other registered PR events.
-    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     strategy:
       # Every shard reports, so one red shard does not hide another's failures.
@@ -148,10 +144,10 @@ jobs:
         run: npm run build
 
   # The required `unit-tests` check. It is green only when every shard passed, so a cancelled or
-  # failed shard can never read as a pass, and it is skipped exactly when the shards are.
+  # failed shard can never read as a pass, and it is never skipped, because a skip reads as one.
   unit-tests:
     needs: unit-test-shards
-    if: always() && (github.event_name != 'pull_request' || github.event.action != 'edited')
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -165,9 +161,6 @@ jobs:
           fi
 
   lint:
-    # Skip on `edited` PR events for the same reason as unit-tests: editing the
-    # title/body doesn't change the head commit, so the existing result stands.
-    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     # 15, not 10, and not 5. `npm ci` on a slow hosted runner can outlast a 5-minute ceiling on
     # its own: on 2026-09-04 this job hit that repeatedly — run 33865876591 (PR 1537) ran
@@ -232,46 +225,3 @@ jobs:
 
       - name: Lint markdown (markdownlint)
         run: npm run lint:md
-
-  lint-commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    # Same 10, same cause: in run 33865872604 (PR 1536) this job ran 11:00:19Z to 11:05:36Z and
-    # died on the 5-minute ceiling, though the whole job takes ~41s when healthy. Even the
-    # lightest install-bearing job is install-bound, so this bound is a hang guard, not a budget.
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Lint commit messages
-        run: |
-          # Lint all commits on this PR (from base to HEAD). Invoked through the local bin rather
-          # than `npx` per Sonar S6505/S8543: `npx` falls back to fetching and RUNNING an unpinned
-          # package from the registry when the name does not resolve locally, so a lockfile-verified
-          # @commitlint/cli is the supply-chain-safe form. This is the same idiom the playwright
-          # steps already use.
-          ./node_modules/.bin/commitlint \
-            --from "${{ github.event.pull_request.base.sha }}" \
-            --to "${{ github.event.pull_request.head.sha }}" \
-            --verbose
-
-      - name: Lint PR title
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          # Read the live title (not the event payload) so a re-run or `edited`
-          # event always lints the current PR title.
-          PR_TITLE=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json title --jq .title)
-          echo "$PR_TITLE" | ./node_modules/.bin/commitlint --verbose
