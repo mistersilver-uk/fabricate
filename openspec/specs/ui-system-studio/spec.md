@@ -1174,7 +1174,7 @@ Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy bra
 Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
 Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, and cross-references `task.failureOutcome` read-only; a gathering `d100` On failure section is its callout instead.
 Where the policy is inert — `routedByIngredients`, `progressive`, and gathering `progressive` and `simple`, where only a Routed by check attempt awards a failure result — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
-The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on two of the modes.
+The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert in some modes.
 
 ## Routed result-group authoring is policy-conditional
 

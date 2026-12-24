@@ -245,7 +245,7 @@ The not-selected state differs by more than colour: the checkbox is unchecked an
 **The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
 The disambiguation that name was carrying is not lost, because it moved to where the two concepts can actually be confused: a drop row and an event still head their references "Character modifiers", the one authoring surface is still plain "Modifiers", and the surviving "Check modifiers" heading names a SUBJECT's pick — its one consumer is the gathering task editor, where a task's check-modifier pick sits on the same screen as its drop rows' character modifiers.
 A Checks route needs no such qualifier: the route is already named for the activity whose check it authors.
-The **gathering section additionally renders a neutral note** that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce.
+A gathering `progressive` or `simple` section renders the **inert note**, which says that the policy is kept and applies in Routed by check, and a gathering `d100` section renders its callout in place of the policy (`ui-system-studio` § GM Checks Studio).
 
 Beneath it, a **Maximum picks** stepper authors `maxModifierPicks`.
 It renders **only** under a rule `policyDefersSelection` admits (`bySubject`, `playerPicks`), asked of the resolver live against the radio group the GM is clicking rather than re-derived from a local membership test or projected from the last persisted rule.
