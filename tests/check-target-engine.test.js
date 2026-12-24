@@ -35,21 +35,21 @@ import { dcChip, promptCopy, targetChip } from './helpers/rollPromptCopy.js';
 const PROMPT = 'FABRICATE.App.RollPrompt.';
 const SUBTITLE = rendered(`${PROMPT}ActorSubject`, { actor: 'Scavenger', subject: 'Forage' });
 
-/** A `Roll` that records every construction; a constant formula totals itself, dice total 12. */
+/** A `Roll` recording every construction but a maximised readability probe's; a constant totals itself, dice 12. */
 function installCountingRoll() {
   const constructed = [];
   globalThis.Roll = class CountingRoll {
     constructor(formula) {
       this.formula = String(formula);
-      const constant = Number(this.formula);
-      this.total = Number.isFinite(constant) ? constant : 12;
+      this.total = Number.isFinite(Number(this.formula)) ? Number(this.formula) : 12;
       this.dice = [];
       constructed.push(this.formula);
     }
     async evaluate() {
       return this;
     }
-    evaluateSync() {
+    evaluateSync(options) {
+      if (options?.maximize) constructed.splice(constructed.lastIndexOf(this.formula), 1);
       return this;
     }
     toJSON() {
