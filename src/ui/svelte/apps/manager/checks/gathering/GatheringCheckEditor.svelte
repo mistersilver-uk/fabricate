@@ -42,13 +42,12 @@
     const { routed: _routed, progressive: _progressive, simple: _simple, ...props } = editorProps;
     return props;
   });
-  const OUTCOMES = 'FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome';
   // A failed Simple attempt awards the task's Failure set only where the failure result permits.
   const simpleOutcomeCopy = $derived({
-    success: localizeOr(`${OUTCOMES}.Success`),
+    success: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.Success'),
     failure: permitsFailureResults(failurePolicy)
-      ? localizeOr(`${OUTCOMES}.FailureAwarded`)
-      : localizeOr(`${OUTCOMES}.FailureNothing`),
+      ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureAwarded')
+      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureNothing'),
   });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(

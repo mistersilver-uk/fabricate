@@ -99,7 +99,10 @@
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
-  const SLOT_NAMES = { success: 'SimpleSuccess', failure: 'SimpleFailure' };
+  const SLOT_NAMES = {
+    success: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleSuccess',
+    failure: 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure',
+  };
   // Only the edited set changes; every other set keeps its place. An absent set is added on its
   // first edit, named as its slot is since a task's sets need names: Success first, Failure last.
   function updateSimpleSlot(slot, nextGroup) {
@@ -112,7 +115,7 @@
       updateResultGroups(resultGroups.map((group, at) => (at === index ? next : group)));
       return;
     }
-    const name = text(`FABRICATE.Admin.Manager.Environment.Tasks.Results.${SLOT_NAMES[slot]}`);
+    const name = text(SLOT_NAMES[slot]);
     const added = { id: newDraftId(), results: [], ...nextGroup, ...role };
     added.name = nextGroup?.name || name;
     updateResultGroups(failure ? [...resultGroups, added] : [added, ...resultGroups]);

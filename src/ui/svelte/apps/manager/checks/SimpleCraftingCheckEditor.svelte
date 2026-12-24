@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route editor rendered by two files, checks/ChecksView.svelte for crafting and salvage and checks/gathering/GatheringCheckEditor.svelte for gathering -->
 <!--
   Simple pass/fail crafting check editor (simple and alchemy resolution modes). It rolls a
   FORMULA and succeeds when the total reaches the DC, whose value is polymorphic: `static` takes

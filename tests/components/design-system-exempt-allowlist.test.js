@@ -115,6 +115,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/checks/ProgressiveCraftingCheckEditor.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/manager/checks/SimpleCraftingCheckEditor.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte': {
     '<Button': 1,
   },
