@@ -117,7 +117,7 @@ export async function awaitCheck({ systemId, enabled, waitMs = 8000 }) {
   return stored;
 }
 
-/** In-page: what the Checks rail holds, once its digest is scrolled into view. */
+/** In-page: what the Checks rail holds, once any digest is scrolled into view. */
 export function railFacts() {
   const rail = document.querySelector('.fabricate-manager [data-checks-rail="gathering"]');
   const count = (selector) => rail?.querySelectorAll(selector).length ?? 0;
@@ -131,6 +131,7 @@ export function railFacts() {
     odds: count('[data-checks-odds]'),
     previewAs: count('[data-checks-preview-as]'),
     liveSwitch: count('[data-checks-active-toggle]'),
+    digests: count('[data-checks-digest]'),
     digestShown: Boolean(
       digest && window && digest.bottom <= window.bottom && digest.top >= window.top
     ),
