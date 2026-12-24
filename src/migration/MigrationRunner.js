@@ -182,6 +182,11 @@ export class MigrationRunner {
     };
   }
 
+  /** The crafting-system corpus seam, which the startup gathering mode election reads and writes. */
+  get craftingSystemCorpus() {
+    return this._craftingSystemCorpus;
+  }
+
   /** Persist only what changed and advance `migrationVersion`; the summary drives the notices. */
   async run() {
     const lastRunVersion = this._getSetting(SETTING_KEYS.MIGRATION_VERSION) ?? '0.0.0';

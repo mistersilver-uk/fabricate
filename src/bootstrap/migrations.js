@@ -274,6 +274,7 @@ export async function runMigrations(fabricate) {
   const gatheringModeReport = await electUnelectedGatheringSystems({
     getSetting,
     setSetting,
+    craftingSystemCorpus: runner.craftingSystemCorpus,
   }).catch((error) =>
     console.error('Fabricate | the gathering mode election could not be saved', error)
   );

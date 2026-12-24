@@ -11,17 +11,22 @@ import { isLegacyGatheringWorld } from '../systems/gatheringResolutionMode.js';
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 
 /** The election report when a system was elected and written, else null. Systems go first, so
- * a failed config write leaves the slice unelected for the next startup. */
-export async function electUnelectedGatheringSystems({ getSetting, setSetting }) {
+ * a failed config write leaves the slice unelected for the next startup. The systems are read and
+ * written through the migration runner's `craftingSystemCorpus`, never by their setting key. */
+export async function electUnelectedGatheringSystems({
+  getSetting,
+  setSetting,
+  craftingSystemCorpus,
+}) {
   if (isLegacyGatheringWorld(getSetting(SETTING_KEYS.MIGRATION_VERSION))) return null;
   return queueGatheringConfigWrite(async () => {
     const elected = migrateGatheringSystemModes({
-      systems: getSetting(SETTING_KEYS.CRAFTING_SYSTEMS),
+      systems: await craftingSystemCorpus.loadAll(),
       gatheringConfig: getSetting(SETTING_KEYS.GATHERING_CONFIG),
       environments: getSetting(SETTING_KEYS.GATHERING_ENVIRONMENTS),
     });
     if (!elected.systems) return null;
-    await setSetting(SETTING_KEYS.CRAFTING_SYSTEMS, elected.systems);
+    await craftingSystemCorpus.createOrUpdateAll(elected.systems);
     await setSetting(SETTING_KEYS.GATHERING_CONFIG, elected.gatheringConfig);
     return elected._gatheringModeReport;
   });
