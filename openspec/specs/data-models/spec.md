@@ -5795,7 +5795,7 @@ A document path therefore travels as a value, never as a key: an `actorProperty`
 `replayClass` names how a subwrite's effect can be proven, from a closed set:
 
 - `structuredMarker`: the write carries the effect marker, so the target document itself proves it;
-- `structuredObserved`: the write cannot carry the marker, and only the delta measured during the write proves it;
+- `structuredObserved`: the write cannot carry the marker, and only what was observed during the write proves it: a measured delta or, for a pooled consume, the write's own answers;
 - `idempotentKey`: the target's own key (a learned-recipe entry) proves it, and no marker is written;
 - `opaqueMacro`: nothing proves it, so an interrupted run always needs review.
 
@@ -5837,6 +5837,37 @@ A record whose every effect is `applied` completes with the outcome `{ schemaVer
 A transition write reads the page authoritatively, answers `stale` with the stored record when the revision moved, and otherwise replaces the record flag wholesale by forced replacement, so a key the next record omits cannot survive a merge.
 The write is verified against the returned page; an ambiguous result rereads and answers `updated` only when the stored record equals the intended one, `stale` when the revision moved, and `unavailable` otherwise.
 This is read-then-write, not compare-and-set: the held run claim is what serializes writers.
+
+#### Pooled consume evidence
+
+A `pooledHoldingsConsume` effect has one subwrite, `take`, whose target is `{ actorUuids }`: its payers' canonical UUIDs in payment order.
+Its replay class is `opaqueMacro` when a currency cost is charged under the `macro` strategy, or under a strategy that cannot be read when the effect is planned, and `structuredObserved` otherwise.
+Every object below carries all its keys, with `null` where a key does not apply, and no display string is persisted.
+
+- The intent is `{ actorUuids, rows: [{ index, type, systemId, componentId, tag, unitId, requested, planned }] }`.
+  A component or tag row's `planned` is `[{ actorUuid, documentUuid, available, quantity, deletes }]`, and a currency row's is `{ requiredBase, baseUnitId, strategy }`.
+- The receipt is `{ actorUuids, rows: [{ index, type, systemId, componentId, tag, unitId, requested, consumed, takes }] }`, and each take is `{ actorUuid, documentUuid, quantity, remaining, unitId, share }`, with `share` the list `[{ unitId, amount }]`.
+- A take's `remaining` is the quantity its document held in the `_source` returned by the batch that reduced it, and `null` for a delete or a currency line.
+  The planned lines on one document at one `available` belong to one batch, so two costs drawing on one stack, or one stack split over rows, carry the same `remaining`.
+  A document a later tag cost reduces again carries each batch's own value.
+- A subwrite failure is `{ reason, detail: { message, rolledBack, rows, unconfirmed } }`.
+  `rows` lists `{ index, outcome, takes }` for each row that still has takes, or whose outcome names its own cause, and each take is a receipt take without `remaining`.
+  A failed component bucket lists its full allocation, so it may name documents that were in fact restored.
+  `unconfirmed` lists `{ actorUuid, documentUuid, unitId, quantity }` for each write whose effect is unknown.
+  `message` is a thrown error's message, or `null`.
+  `rolledBack` holds when the answer read whole and nothing is outstanding: every row's `takes` and `unconfirmed` are empty.
+
+A take settles by the first of these that matches:
+
+1. Answered before its intent was saved: `knownFailure` with a null intent, its reason the call outcome, `takeTooLarge` for the line cap, or `claimCheckUnavailable` when the write context has no claim check.
+2. Its intent hook did not answer `true`: nothing settles, and a hook that threw is reported as such.
+3. `uncertain`, by precedence: `compensationIncomplete` when a refused take still has takes, `claimLostDuringTake` when a claim check did not answer `true`, `writeUnconfirmed` when a write is unconfirmed, `ledgerMismatch` when a row is missing or misplaced or a saved quantity differs from its planned remainder, and `takeThrew` when the runner threw after the intent was saved.
+4. `knownFailure`: `holdingsChanged` for a drift, or the call outcome for any other refusal.
+5. `applied`, with the receipt.
+
+A hooked take holds at most `POOLED_CONSUME_LINES_MAX` (256) planned document lines.
+Each line is about 500 bytes of JSON across the intent, the receipt and the completed outcome, so a record stays under about 128 KB, and one take makes at most 256 + 32 claim checks.
+The probe answers `uncertain` for every take: nothing on a document proves a pooled consume applied.
 
 ### Companion Effect Marker
 
