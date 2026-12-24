@@ -1,0 +1,8 @@
+manager-gathering-settings-snapshot-ready
+manager-gathering-settings-snapshot-attention
+manager-gathering-settings-snapshot-no-tasks
+manager-gathering-settings-snapshot-blocked
+manager-gathering-settings-snapshot-not-upgraded
+manager-gathering-settings-snapshot-economy
+manager-gathering-settings-snapshot-realms
+manager-gathering-settings-snapshot-narrow

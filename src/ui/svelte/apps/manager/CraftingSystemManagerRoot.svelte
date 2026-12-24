@@ -4886,7 +4886,7 @@
             characterModifierLabelForRef={modifiers.characterModifierLabelForRef}
             characterModifierLibraryEntry={modifiers.characterModifierLibraryEntry}
             characterModifierOperatorClass={modifiers.characterModifierOperatorClass}
-            selectedGatheringRules={gathering.selectedGatheringRules}
+            gatheringSnapshot={gathering.systemSnapshot}
             {worldTravelTab}
             {selectedTravelRealm}
             {selectedMapRegion}

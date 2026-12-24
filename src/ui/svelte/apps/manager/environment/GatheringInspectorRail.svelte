@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The gathering, travel and environment inspector rail: the branch chain that picks the task,
-  event, rules or travel leaf, and the two states it owns itself — the selected
+  event, settings (the system snapshot over the rules) or travel leaf, and the two states it owns itself — the selected
   environment's summary and the empty-library setup card.
 
   Every reader and writer arrives as a prop from the shell, which still owns the state; the
@@ -10,6 +10,7 @@
 <script>
   import Chip from '../../../components/Chip.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
+  import GatheringSystemSnapshot from '../gathering-settings/GatheringSystemSnapshot.svelte';
   import GatheringEventInspector from './GatheringEventInspector.svelte';
   import GatheringRulesInspector from './GatheringRulesInspector.svelte';
   import GatheringTaskInspector from './GatheringTaskInspector.svelte';
@@ -63,7 +64,7 @@
     characterModifierLabelForRef,
     characterModifierLibraryEntry,
     characterModifierOperatorClass,
-    selectedGatheringRules,
+    gatheringSnapshot = null,
     worldTravelTab,
     selectedTravelRealm,
     selectedMapRegion,
@@ -217,7 +218,8 @@
     onSetCharacterModifierOverride={onSetEventCharacterModifierOverride}
   />
 {:else if currentView === 'environments' && displayedGatheringTab === 'settings'}
-  <GatheringRulesInspector rules={selectedGatheringRules} onUpdate={onUpdateRules} />
+  <GatheringSystemSnapshot source={gatheringSnapshot} />
+  <GatheringRulesInspector rules={gatheringSnapshot?.rules} onUpdate={onUpdateRules} />
 {:else if isWorldTravelRoute}
   <TravelInspector
     travelTab={worldTravelTab}
