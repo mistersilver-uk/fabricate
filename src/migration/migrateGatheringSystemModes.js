@@ -150,7 +150,7 @@ function convertedRowIds(taskId, rawResults, taken) {
   });
 }
 
-/** The converted task: one 100% row per result, then its earlier rows kept but switched off; a
+/** The converted task: one 100% row per result, then its earlier rows kept but turned off; a
  * legacy `itemDrops` source is folded into `dropRows`. */
 function convertTask(task, taskId, { raw, normalized }, context) {
   const fromAlias = task.dropRows == null && Array.isArray(task.itemDrops);

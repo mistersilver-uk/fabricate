@@ -3,12 +3,14 @@
 <!--
   The manager's References table: each reported reference as an Issue chip, the Item that holds it
   over a muted context line, and the reference itself in mono text that wraps anywhere, with a copy
-  action when `copy` is given. The import report and the Publish modal both list references here.
+  action when `copy` is given. A row whose reference is a sentence (`sentence: true`) draws it as
+  the table's own text, wrapped between words, with no copy action. The import report and the
+  Publish modal both list references here.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rows` | `{ key, kindLabel, kindTone, owner, context, reference, data? }[]` | `[]` | already localized; `key` unique; `data` spreads on the row |
+  | `rows` | `{ key, kindLabel, kindTone, owner, context, reference, sentence?, data? }[]` | `[]` | already localized; `key` unique; `data` spreads on the row |
   | `heading` / `count` / `hint` | strings or a number | `''` / `null` / `''` | the caption |
   | `copy(text)` | function or `null` | `null` | copies a reference; `null` draws no copy action |
   | `rowTone(row)` | function | none | the row's `DataTable` tone |
@@ -73,8 +75,10 @@
     {#if row.context}<span class="manager-reference-context">{row.context}</span>{/if}
   {:else}
     <span class="manager-reference-value">
-      <span class="manager-reference-ref" data-reference-ref>{row.reference}</span>
-      {#if copy}
+      <span class="manager-reference-ref" class:is-sentence={row.sentence} data-reference-ref>
+        {row.reference}
+      </span>
+      {#if copy && !row.sentence}
         <IconButton
           role="ghost"
           size="24"
@@ -140,5 +144,11 @@
     font-size: 11px;
     overflow-wrap: anywhere;
     word-break: break-all;
+  }
+
+  .manager-reference-ref.is-sentence {
+    font: inherit;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 </style>

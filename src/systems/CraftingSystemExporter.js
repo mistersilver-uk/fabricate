@@ -349,9 +349,10 @@ function gatheringModeReferences(report) {
     disposition: 'reported',
     ...detail,
   });
+  // A converted task awards what it did, so the GM is told of it but nothing needs attention.
   return [
     ...arrayOrEmpty(report?.converted).map((task) =>
-      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100', { gatheringMode: 'd100' })
+      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100', { disposition: 'changed' })
     ),
     ...arrayOrEmpty(report?.switchedOff).map((task) =>
       reference(

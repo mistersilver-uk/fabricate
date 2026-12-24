@@ -41,6 +41,31 @@ const TICK_URL = { selector: '[data-publish-url-toggle]' };
 /** The query that fills the world to 20 systems, so the systems table pages. */
 const PAGED_WORLD = { publishSystems: '20' };
 
+const ore = (id, componentId, quantity) => ({ id, componentId, quantity });
+/** The import report case's tasks: two d100, one direct task that converts, one switched off. */
+const IMPORTED_GATHERING_TASKS = [
+  { id: 'imp-sift-ash', name: 'Sift Ash', resolutionMode: 'd100', dropRows: [] },
+  { id: 'imp-pan-silt', name: 'Pan Silt', resolutionMode: 'd100', dropRows: [] },
+  {
+    id: 'imp-pick-emberglass',
+    name: 'Pick Emberglass',
+    resolutionMode: 'straight',
+    resultGroups: [{ id: 'g', name: 'Yield', results: [ore('r1', 'imp-emberglass', 1)] }],
+  },
+  {
+    id: 'imp-excavation',
+    name: 'Thoroughly Investigate the Abandoned Dwarven Mithril Excavation',
+    resolutionMode: 'straight',
+    itemSelectionMode: 'highest',
+    resultGroups: [
+      {
+        id: 'g',
+        name: 'Yield',
+        results: [ore('r1', 'imp-emberglass', 1), ore('r2', 'imp-quenching-salt', 2)],
+      },
+    ],
+  },
+];
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-knowledge-owned-copies',
@@ -340,7 +365,9 @@ export const CASES = Object.freeze([
           // No recipes.
           recipes: [],
           gatheringEnvironments: [],
-          gatheringConfig: {},
+          // Tasks with their own modes, so the import elects d100: one converts and one, under a
+          // long name, is switched off for the longest reason the editor gives.
+          gatheringConfig: { system: { tasks: IMPORTED_GATHERING_TASKS } },
         }),
       },
       { selector: '.application.dialog button[data-action="ok"]' },

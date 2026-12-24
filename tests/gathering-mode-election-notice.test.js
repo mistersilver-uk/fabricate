@@ -11,12 +11,12 @@ import {
   GATHERING_MODE_NOTICE_NAME_CAP,
   buildGatheringModeElectionNotice,
 } from '../src/systems/gatheringModeElectionNotice.js';
-import { escapeHtml } from '../src/utils/html.js';
 
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { localized } from './helpers/localizedCopy.js';
 
 const PREFIX = 'FABRICATE.Migration.GatheringSystemModes';
+const MODE = 'FABRICATE.Admin.Manager.GatheringMode';
 const noLocalizer = () => undefined;
 const owner = { systemId: 's', systemName: 'Quarry & <Co>' };
 const system = { ...owner, mode: 'd100', checkEnabled: true, tie: true, counts: { d100: 2 } };
@@ -65,68 +65,88 @@ test('a switched-off task warns; conversions alone inform', () => {
   for (const [input, severity] of cases) {
     const notice = buildGatheringModeElectionNotice(input, localized);
     assert.equal(notice.severity, severity);
-    assert.ok(notice.message.length > 0);
+    assert.ok(notice.message.startsWith(localized(`${PREFIX}.Lead`)));
     const systems = localized(`${PREFIX}.SystemsDetail`, {
-      count: 1,
       names: localized(`${PREFIX}.SystemEntryTie`, {
-        system: escapeHtml(owner.systemName),
-        mode: localized(`${PREFIX}.Mode.d100`),
+        system: owner.systemName,
+        mode: localized(`${MODE}.D100.Label`),
       }),
     });
-    assert.equal(notice.detail.split('\n').at(-1), systems);
+    assert.equal(
+      notice.detail.split('\n', 1)[0],
+      systems,
+      "the detail opens with each system's mode"
+    );
   }
 });
 
-test('the toast counts, and the detail names each task escaped with its plain reason', () => {
+test('the toast counts in true singular and plural forms and names nobody', () => {
+  const one = buildGatheringModeElectionNotice(
+    report({ converted: [converted(1)], switchedOff: [switchedOff('emptyResults')] }),
+    localized
+  );
+  assert.ok(one.message.includes(localized(`${PREFIX}.SwitchedOffOne`, { count: 1 })));
+  assert.ok(one.message.includes(localized(`${PREFIX}.ConvertedOne`, { count: 1 })));
+  assert.ok(one.detail.includes(`${PREFIX}.SwitchedOffOneDetail`));
+  assert.ok(one.detail.includes(`${PREFIX}.ConvertedOneDetail`));
+  assert.ok(!one.message.includes(owner.systemName) && !one.message.includes('Task emptyResults'));
+});
+
+test('the lead and the switch-off sentence fit the toast ceiling together, and the detail never asks for a rebuild', () => {
+  const { format, lookup } = createLangBackedI18n(fileURLToPath(new URL('..', import.meta.url)));
+  for (const form of ['SwitchedOffOne', 'SwitchedOffMany']) {
+    const sentence = `${lookup(`${PREFIX}.Lead`)} ${format(`${PREFIX}.${form}`, { count: 999 })}`;
+    assert.ok(sentence.length <= 160, `${form}: ${sentence.length}`);
+  }
+  const english = (key, data) => (typeof lookup(key) === 'string' ? format(key, data) : undefined);
+  const notice = buildGatheringModeElectionNotice(
+    report({ switchedOff: [switchedOff('limitedRewards')], converted: [converted(1, 1)] }),
+    english
+  );
+  assert.doesNotMatch(notice.detail, /\b(rebuild|delete)\b/i);
+});
+
+test("the detail names each task plainly with the callout's reason and mode names", () => {
   const input = report({
     converted: [converted(1, 2), converted(2), converted(3, 0, false)],
     switchedOff: [switchedOff('limitedRewards'), switchedOff('otherMode', 'progressive')],
   });
   const notice = buildGatheringModeElectionNotice(input, localized);
-  const system = escapeHtml(owner.systemName);
-  const task = (entry) =>
-    localized(`${PREFIX}.TaskEntry`, { task: escapeHtml(entry.taskName), system });
+  const system = owner.systemName;
+  const task = (entry) => localized(`${PREFIX}.TaskEntry`, { task: entry.taskName, system });
   const off = (entry, reason) =>
-    localized(`${PREFIX}.SwitchedOffEntry`, { task: escapeHtml(entry.taskName), system, reason });
-  assert.ok(notice.message.includes(localized(`${PREFIX}.SwitchedOff`, { count: 2 })));
-  assert.ok(notice.message.includes(localized(`${PREFIX}.Converted`, { count: 2 })));
+    localized(`${PREFIX}.SwitchedOffEntry`, { task: entry.taskName, system, reason });
+  const reason = (key, mode) =>
+    localized(`${MODE}.SwitchedOff.Reason.${key}`, { old: localized(`${MODE}.${mode}.Label`) });
+  assert.ok(notice.message.includes(localized(`${PREFIX}.SwitchedOffMany`, { count: 2 })));
+  assert.ok(notice.message.includes(localized(`${PREFIX}.ConvertedMany`, { count: 2 })));
   const off3 = input.converted[2];
-  const asleep = localized(`${PREFIX}.TaskEntryInactive`, {
-    task: escapeHtml(off3.taskName),
-    system,
-  });
-  assert.ok(!notice.message.includes(system));
+  const asleep = localized(`${PREFIX}.TaskEntryInactive`, { task: off3.taskName, system });
   const [one, two] = input.converted;
   const [limited, other] = input.switchedOff;
   const lines = [
-    localized(`${PREFIX}.SwitchedOffDetail`, {
+    localized(`${PREFIX}.SystemsDetail`, {
+      names: localized(`${PREFIX}.SystemEntryTie`, {
+        system,
+        mode: localized(`${MODE}.D100.Label`),
+      }),
+    }),
+    localized(`${PREFIX}.SwitchedOffManyDetail`, {
       count: 2,
       names: [
-        off(
-          limited,
-          localized(`${PREFIX}.Reason.limitedRewards`, { mode: localized(`${PREFIX}.Mode.routed`) })
-        ),
-        off(
-          other,
-          localized(`${PREFIX}.Reason.otherMode`, { mode: localized(`${PREFIX}.Mode.progressive`) })
-        ),
-      ].join(', '),
+        off(limited, reason('limitedRewards', 'Routed')),
+        off(other, reason('otherMode', 'Progressive')),
+      ].join(' '),
     }),
-    localized(`${PREFIX}.ConvertedDetail`, {
+    localized(`${PREFIX}.ConvertedManyDetail`, {
       count: 3,
       names: [task(one), task(two), asleep].join(', '),
     }),
-    localized(`${PREFIX}.LeftoverRowsDetail`, { count: 1, names: task(one) }),
-    localized(`${PREFIX}.SystemsDetail`, {
-      count: 1,
-      names: localized(`${PREFIX}.SystemEntryTie`, {
-        system,
-        mode: localized(`${PREFIX}.Mode.d100`),
-      }),
-    }),
+    localized(`${PREFIX}.LeftoverRowsOneDetail`, { count: 1, names: task(one) }),
   ];
   assert.deepEqual(notice.detail.split('\n'), lines);
-  assert.ok(!notice.detail.includes(owner.systemName));
+  assert.ok(notice.detail.includes(owner.systemName), 'names are not HTML-escaped');
+  assert.ok(notice.detail.includes(one.taskName));
 });
 
 test('a long list names its first entries and counts the rest', () => {
@@ -140,7 +160,7 @@ test('a long list names its first entries and counts the rest', () => {
     return localized(key, data);
   };
   buildGatheringModeElectionNotice(report({ converted: entries }), recording);
-  const { names } = calls.get(`${PREFIX}.ConvertedDetail`);
+  const { names } = calls.get(`${PREFIX}.ConvertedManyDetail`);
   assert.ok(names.endsWith(localized(`${PREFIX}.Overflow`, { count: extra })));
   const shown = entries.slice(0, GATHERING_MODE_NOTICE_NAME_CAP);
   assert.equal(names.split(`${PREFIX}.TaskEntry`).length - 1, shown.length);
@@ -180,8 +200,8 @@ test('every key exists in lang/en.json and composes the same notice as the fallb
   const shipped = buildGatheringModeElectionNotice(input, recording);
   assert.deepEqual(shipped, buildGatheringModeElectionNotice(input, noLocalizer));
   for (const key of requested) assert.equal(typeof lookup(key), 'string', key);
-  assert.ok(!requested.has(`${PREFIX}.Reason.notAReason`));
+  assert.ok(!requested.has(`${MODE}.SwitchedOff.Reason.notAReason`));
   for (const reason of GATHERING_MODE_SWITCH_OFF_REASONS)
-    assert.ok(requested.has(`${PREFIX}.Reason.${reason}`));
+    assert.ok(requested.has(`${MODE}.SwitchedOff.Reason.${reason}`), reason);
   assert.ok(migrated.converted.length === 1 && migrated.switchedOff.length === 3);
 });

@@ -237,35 +237,25 @@
         "EquivalentEssenceCandidatesDetail": "{count} essence(s) look like the same essence in more than one system and were kept separate: {names}. Review them under World › Essences."
       },
       "GatheringSystemModes": {
-        "SwitchedOff": "Fabricate switched off {count} gathering task(s) that do not fit their crafting system's gathering mode.",
-        "SwitchedOffDetail": "Fabricate switched off {count} gathering task(s) that do not fit their crafting system's gathering mode, and kept everything authored on them: {names}. Rebuild or delete them in each system's gathering tasks.",
-        "Converted": "Fabricate moved {count} gathering task(s) onto their crafting system's d100 roll. They award the same items.",
-        "ConvertedDetail": "{count} gathering task(s) now use the d100 roll and award the same items as before: {names}. Their result is recorded as a d100 roll. A task with no wait now asks its player for the d100 roll, which shows in chat; a bonus typed into it also changes the chance of events, and a negative one can make a drop miss.",
-        "LeftoverRowsDetail": "{count} of these task(s) already had d100 drop rows, which are kept but switched off: {names}.",
-        "SystemsDetail": "Each crafting system with tasks now has one gathering mode, the one most of its tasks used: {names}.",
+        "Lead": "Each crafting system now has one gathering mode.",
+        "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
+        "SwitchedOffMany": "{count} tasks made for another mode were switched off; players can’t use them until you switch them back on.",
+        "ConvertedOne": "1 gathering task now uses the d100 roll and awards the same items.",
+        "ConvertedMany": "{count} gathering tasks now use the d100 roll and award the same items.",
+        "SystemsDetail": "Each crafting system with tasks took the gathering mode most of its tasks used: {names}.",
+        "SwitchedOffOneDetail": "1 gathering task made for another mode was switched off and keeps everything authored on it. In that system’s gathering tasks, choose Show it, open the task to see why, then switch it back on. {names}",
+        "SwitchedOffManyDetail": "{count} gathering tasks made for another mode were switched off and keep everything authored on them. In that system’s gathering tasks, choose Show them, open a task to see why, then switch it back on. {names}",
+        "ConvertedOneDetail": "1 gathering task now uses the d100 roll and awards the same items as before: {names}. Its result is recorded as a d100 roll. A task with no wait now asks its player for the d100 roll, which shows in chat; a bonus typed into it also changes the chance of events, and a negative one can make a drop miss.",
+        "ConvertedManyDetail": "{count} gathering tasks now use the d100 roll and award the same items as before: {names}. Their results are recorded as d100 rolls. A task with no wait now asks its player for the d100 roll, which shows in chat; a bonus typed into it also changes the chance of events, and a negative one can make a drop miss.",
+        "LeftoverRowsOneDetail": "1 of these tasks already had d100 drop rows, which are kept but turned off: {names}.",
+        "LeftoverRowsManyDetail": "{count} of these tasks already had d100 drop rows, which are kept but turned off: {names}.",
         "SystemEntry": "{system} ({mode})",
         "SystemEntryTie": "{system} ({mode}, a tie)",
         "TaskEntry": "{task} ({system})",
         "TaskEntryInactive": "{task} ({system}, already inactive)",
-        "SwitchedOffEntry": "{task} ({system}: {reason})",
-        "SwitchedOffEntryInactive": "{task} ({system}: {reason}; already inactive)",
-        "Overflow": "…and {count} more",
-        "Reason": {
-          "otherMode": "it was made for {mode}",
-          "limitedRewards": "the system's reward rule would award fewer of its results",
-          "gatheringModifier": "its gathering modifier lowers the roll",
-          "choiceGroup": "it awards a choice",
-          "unsupportedResult": "it awards something a d100 drop cannot hold",
-          "emptyResults": "it awards nothing",
-          "severalResultSets": "it has more than one result set"
-        },
-        "Mode": {
-          "simple": "Simple",
-          "d100": "d100",
-          "routed": "Routed",
-          "progressive": "Progressive",
-          "straight": "Direct (no roll)"
-        }
+        "SwitchedOffEntry": "{task} ({system}): {reason}",
+        "SwitchedOffEntryInactive": "{task} ({system}, already inactive): {reason}",
+        "Overflow": "…and {count} more"
       }
     },
     "Update": {
@@ -1749,8 +1739,8 @@
           "Iterative": "Iterative",
           "straight": "Direct",
           "simple": "No roll",
-          "d100": "d100",
-          "routed": "Check",
+          "d100": "d100 roll",
+          "routed": "Routed by check",
           "progressive": "Progressive"
         },
         "Structure": {
@@ -3101,6 +3091,11 @@
         "EmptyStateTitle": "Everything resolved",
         "HandledLine": "{count} reference(s) resolved automatically.",
         "TableHeading": "References that need attention",
+        "ChangedHeading": "Changed on import",
+        "Gathering": {
+          "Converted": "Players now roll d100 for the same items.",
+          "SwitchedOff": "{reason} Switch it back on in its editor."
+        },
         "Close": "Close",
         "Kind": {
           "sourceItem": "Component source items",

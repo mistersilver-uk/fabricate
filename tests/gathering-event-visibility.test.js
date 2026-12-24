@@ -140,3 +140,20 @@ test('every gathering mode the Journal shows has a label', () => {
     assert.equal(typeof labels[mode], 'string', mode);
   }
 });
+
+test('the Journal names each gathering mode as the mode cards do, and a Simple run as no roll', () => {
+  const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+  const journal = lang.FABRICATE.App.Journal.Mode;
+  const manager = lang.FABRICATE.Admin.Manager;
+  const cards = manager.GatheringMode;
+  assert.deepEqual(
+    [journal.d100, journal.routed, journal.progressive, journal.straight],
+    [
+      cards.D100.Label,
+      cards.Routed.Label,
+      cards.Progressive.Label,
+      manager.Environment.Tasks.Resolution.Straight,
+    ]
+  );
+  assert.notEqual(journal.simple, cards.Simple.Label, 'a Simple run reads as having no roll');
+});

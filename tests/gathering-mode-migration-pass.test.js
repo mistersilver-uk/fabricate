@@ -170,6 +170,6 @@ test('a switched-off task reaches the active GM as a permanent warning', async (
   assert.equal(posted.length, 1);
   const [[level, message, options]] = posted;
   assert.deepEqual([level, options], ['warn', { permanent: true }]);
-  const toast = EN.format('FABRICATE.Migration.GatheringSystemModes.SwitchedOff', { count: 2 });
+  const toast = EN.format('FABRICATE.Migration.GatheringSystemModes.SwitchedOffMany', { count: 2 });
   assert.ok(message.includes(toast), message);
 });

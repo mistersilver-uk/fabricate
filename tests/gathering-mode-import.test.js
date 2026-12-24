@@ -16,6 +16,7 @@ import { localized } from './helpers/localizedCopy.js';
 const EN = createLangBackedI18n(process.cwd());
 const MODES = 'FABRICATE.Admin.Manager.GatheringMode';
 const [ROUTED, OTHER_MODE] = [`${MODES}.Routed.Label`, `${MODES}.SwitchedOff.Reason.otherMode`];
+const REPORT = 'FABRICATE.Admin.ImportReport';
 const english = (key, data) => (data ? EN.format(key, data) : EN.localize(key));
 
 const results = [{ id: 'r', componentId: 'ore', quantity: 2 }];
@@ -95,7 +96,7 @@ test('an export with no gathering slice invents none and still stores the check 
   });
 });
 
-test('the import report names each converted and switched-off task', () => {
+test('the import report names each converted and switched-off task, and only the switch-off needs attention', () => {
   for (const mode of ['keep', 'copy']) {
     const index = { components: [], essences: [], tools: [] };
     const prepared = prepareForImport(bundle(5), mode, { worldEntityIndex: index });
@@ -111,7 +112,7 @@ test('the import report names each converted and switched-off task', () => {
     assert.deepEqual(
       tasks,
       [
-        ['gatheringTaskConverted', 'c', 'Pick', 'd100', 'reported'],
+        ['gatheringTaskConverted', 'c', 'Pick', 'd100', 'changed'],
         ['gatheringTaskSwitchedOff', 'd', 'Pry', 'otherMode (routed)', 'reported'],
       ],
       mode
@@ -121,18 +122,38 @@ test('the import report names each converted and switched-off task', () => {
       { unresolvedReferences: prepared.worldScopeReferences },
       localized
     );
-    const kinds = content.groups.map((entry) => entry.kindLabel);
-    for (const kind of ['gatheringTaskConverted', 'gatheringTaskSwitchedOff']) {
-      assert.ok(kinds.includes(localized(`FABRICATE.Admin.ImportReport.Kind.${kind}`)), kind);
-    }
-    // The GM reads the mode and reason in the words the task editor's callout uses.
-    const values = buildImportReportContent(
+    assert.deepEqual(
+      [content.reportedCount, content.changedCount, content.handledCount],
+      [1, 1, 0],
+      mode
+    );
+    assert.deepEqual(
+      content.groups.map((entry) => entry.kind),
+      ['gatheringTaskSwitchedOff'],
+      mode
+    );
+    assert.deepEqual(
+      content.changedGroups.map((entry) => entry.kind),
+      ['gatheringTaskConverted'],
+      mode
+    );
+    // The GM reads each row as a sentence, with the reason in the words the task editor's callout uses.
+    const shown = buildImportReportContent(
       { unresolvedReferences: prepared.worldScopeReferences },
       english
-    ).groups.flatMap((entry) => entry.rows.map((row) => row.referenceValue));
+    );
+    const rows = [...shown.groups, ...shown.changedGroups].flatMap((entry) => entry.rows);
     assert.deepEqual(
-      values,
-      [EN.localize(`${MODES}.D100.Label`), english(OTHER_MODE, { old: EN.localize(ROUTED) })],
+      rows.map((row) => [row.referenceValue, row.sentence]),
+      [
+        [
+          english(`${REPORT}.Gathering.SwitchedOff`, {
+            reason: english(OTHER_MODE, { old: EN.localize(ROUTED) }),
+          }),
+          true,
+        ],
+        [EN.localize(`${REPORT}.Gathering.Converted`), true],
+      ],
       mode
     );
   }
