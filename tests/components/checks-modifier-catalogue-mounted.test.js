@@ -7,7 +7,7 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const CHECKS = 'FABRICATE.Admin.Manager.Checks';
@@ -148,11 +148,11 @@ describe('the check-modifier catalogue card (mounted)', () => {
     });
   }
 
-  it('draws the live gathering note as info and the inert warning note apart from it', async () => {
+  it('draws the gathering inert note as a warning and no note that the modifiers wait', async () => {
     const target = await mountChecks({ activity: 'gathering' });
     const tone = (hook) => target.querySelector(`.fabricate-card ${hook}.fab-well`)?.className;
-    assert.match(tone('[data-check-modifier-dormant]'), /is-tone-info/, 'a live note: info well');
     assert.match(tone('[data-crafting-modifier-inert]'), /is-tone-warning/, 'inert: warning well');
+    assert.ok(!target.querySelector('[data-check-modifier-dormant]'), 'no dormant note');
     harness.remount();
   });
 
@@ -639,25 +639,64 @@ describe('the Validation tab reads each activity’s OWN modifier context', () =
     harness.remount();
   });
 
-  it('reports the gathering d100 selection as reaching no roll at all', async () => {
+  it('reports nothing for a selection kept under gathering d100, and no-check under Simple', async () => {
     const target = await mountChecks({ activity: 'validation', gatheringResolutionMode: 'd100' });
-    assert.ok(
-      issuesIn(target, 'gathering').includes('modifiersInertNoModifierSupport'),
-      'the fixed d100 roll takes no modifiers, so a gathering selection applies to nothing — ' +
-        'this section is the ONE owned path for saying so'
+    // A kept selection is harmless under d100: it applies again once the mode rolls a formula.
+    assert.deepEqual(
+      issuesIn(target, 'gathering').filter((id) => id.startsWith('modifier')),
+      [],
+      'gathering d100 raises no modifier issue'
     );
-    // NOT the mode-rolls-nothing sentence. The d100 rolled against each drop's chance IS
-    // this mode's check; only the seam to add modifiers to it is missing. Naming the wrong
-    // cause here told the GM to switch to a mode that rolls — and gathering's two such
-    // modes are exactly the ones rendered disabled.
+    harness.remount();
+    const simple = await mountChecks({ activity: 'validation', gatheringResolutionMode: 'simple' });
     assert.ok(
-      !issuesIn(target, 'gathering').includes('modifiersInertNoCheck'),
-      'gathering d100 must not claim its mode rolls no check'
+      issuesIn(simple, 'gathering').includes('modifiersInertNoCheck'),
+      'Simple rolls nothing, so its selection reaches no roll'
     );
     assert.ok(
-      !issuesIn(target, 'crafting').includes('modifiersInertNoCheck'),
+      !issuesIn(simple, 'crafting').includes('modifiersInertNoCheck'),
       'while crafting, which does roll a formula, says nothing of the kind'
     );
+    harness.remount();
+  });
+
+  it('keeps a d100 selection without a mark, says how many, and Routed shows it again', async () => {
+    const d100 = await mountChecks({
+      activity: 'gathering',
+      gatheringResolutionMode: 'd100',
+      gatheringDefaultModifierIds: ['med', 'huge'],
+    });
+    const callout = d100.querySelector('[data-gathering-percentile-callout="modifiers"]');
+    assert.equal(callout?.dataset.gatheringKeptModifiers, '2', 'the callout counts the kept two');
+    assert.ok(
+      callout.textContent.includes(
+        rendered(`${CHECKS}.Gathering.D100.ModifiersKept`, { count: '2' })
+      )
+    );
+    assert.ok(!d100.querySelector('[data-checks-section-notices]'), 'no notice on the tab');
+    const tab = d100.querySelector('#checks-section-modifiers');
+    assert.ok(!tab.querySelector('.manager-editor-tab-count, .manager-editor-tab-dot'), 'no mark');
+    harness.remount();
+
+    const one = await mountChecks({
+      activity: 'gathering',
+      gatheringResolutionMode: 'd100',
+      gatheringDefaultModifierIds: ['med'],
+    });
+    assert.ok(
+      one
+        .querySelector('[data-gathering-percentile-callout="modifiers"]')
+        .textContent.includes(localized(`${CHECKS}.Gathering.D100.ModifiersKeptOne`)),
+      'one kept modifier takes the singular sentence'
+    );
+    harness.remount();
+
+    const routed = await mountChecks({
+      activity: 'gathering',
+      gatheringDefaultModifierIds: ['med'],
+    });
+    const row = routed.querySelector('[data-crafting-modifier-eligibility="med"]');
+    assert.equal(row?.getAttribute('aria-pressed'), 'true', 'Routed applies the kept selection');
     harness.remount();
   });
 

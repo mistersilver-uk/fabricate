@@ -8,8 +8,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
-import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
+import { createStore } from '../helpers/manager/managerStoreFake.js';
 
 import {
   disposeManagerSuite,
@@ -48,7 +48,11 @@ async function act(element) {
 
 /** The whole manager on Checks › Gathering, over a fake store in the given gathering mode. */
 async function mountGatheringCheck(calls, mode, gatheringCraftingCheck = {}) {
-  const store = createStore(calls, { gatheringResolutionMode: mode, gatheringCraftingCheck });
+  const store = createStore(calls, {
+    gatheringResolutionMode: mode,
+    gatheringCraftingCheck,
+    modifiers: [{ id: 'nat', label: 'Nature', expression: '@skills.nat.mod' }],
+  });
   target = document.createElement('div');
   document.body.appendChild(target);
   mounted = mount(Component, {
@@ -62,10 +66,10 @@ async function mountGatheringCheck(calls, mode, gatheringCraftingCheck = {}) {
 }
 
 const formula = () =>
-  target.querySelector('[data-checks-panel="gathering"] [data-check-roll-formula]');
+  target.querySelector(':scope [data-checks-panel="gathering"] [data-check-roll-formula]');
 /** The Gathering rail tab the rail marks as the current page. */
 const currentGatheringTab = () =>
-  target.querySelector('[id^="manager-gathering-nav-"][aria-current="page"]')?.id;
+  target.querySelector(':scope [id^="manager-gathering-nav-"][aria-current="page"]')?.id;
 
 describe('the manager root and the gathering check editor', () => {
   before(async () => {
@@ -115,6 +119,45 @@ describe('the manager root and the gathering check editor', () => {
       'manager-gathering-nav-settings',
       'Modifiers opens settings'
     );
+  });
+
+  it('saves a d100 check without touching its modifier selection, which Routed shows again', async () => {
+    const calls = [];
+    const store = await mountGatheringCheck(calls, 'd100', {
+      enabled: false,
+      defaultModifierIds: ['nat'],
+      routed: EDITING.routed.check.routed,
+    });
+    await act(target.querySelector('[data-checks-active-toggle]'));
+    await act(target.querySelector('[data-checks-save]'));
+    await settleRouteExit();
+    assert.deepEqual(
+      calls.filter(([name]) => name.startsWith('saveGatheringCheck')),
+      [['saveGatheringCheckActive', true]],
+      'the d100 save writes the switch alone'
+    );
+    assert.ok(
+      calls.every((call) => !JSON.stringify(call).includes('defaultModifierIds')),
+      'no save rewrites the stored selection'
+    );
+
+    store.viewState.update((state) => ({
+      ...state,
+      gatheringConfig: {
+        ...state.gatheringConfig,
+        systems: Object.fromEntries(
+          Object.entries(state.gatheringConfig.systems).map(([id, system]) => [
+            id,
+            { ...system, resolutionMode: 'routed' },
+          ])
+        ),
+      },
+    }));
+    await tick();
+    flushSync();
+    await act(target.querySelector('#checks-section-modifiers'));
+    const row = target.querySelector('[data-crafting-modifier-eligibility="nat"]');
+    assert.equal(row?.getAttribute('aria-pressed'), 'true', 'Routed applies the kept selection');
   });
 
   it('reseeds the progressive draft when the selected system switches', async () => {

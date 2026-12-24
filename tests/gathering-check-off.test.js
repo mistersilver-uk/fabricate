@@ -54,9 +54,25 @@ describe('gatheringActivation', () => {
     assert.equal(read('simple', true).hint, localized(`${G}SwitchOffSimple`), 'Simple, locked off');
     assert.deepEqual(
       ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).previews),
-      [false, true, true, true],
-      'd100 alone has nothing to preview'
+      [false, false, true, true],
+      'd100 has no formula and Simple rolls nothing, so neither has anything to preview'
     );
+    assert.deepEqual(
+      ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).digest),
+      [false, true, true, true],
+      'only d100 drops the digest'
+    );
+  });
+
+  it('leaves the optional hint to an off switch with no stored mode', () => {
+    for (const mode of ['routed', 'progressive']) {
+      assert.equal(read(mode, false, false).hint, undefined, `${mode}, no stored mode`);
+      assert.equal(
+        read(mode, false, true).hint,
+        localized(`${G}SwitchOffBlocked`),
+        `${mode}, stored`
+      );
+    }
   });
 
   it('keeps a system with no stored mode as it was: d100 locked on, the rest switchable', () => {

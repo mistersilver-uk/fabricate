@@ -2585,7 +2585,9 @@ export function registerChecksCases() {
         gatheringResolutionMode: 'd100',
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
         gatheringDefaultModifierIds: ['med'],
-        onOpenGatheringSettings: () => opened.push('settings'),
+        onOpenGatheringSettings: () => {
+          opened.push('settings');
+        },
       },
       'modifiers'
     );
