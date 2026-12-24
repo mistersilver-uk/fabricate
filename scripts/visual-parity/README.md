@@ -39,8 +39,8 @@ Never commit them.
 The View Lab cannot see Foundry's core CSS, the game system's sheet, window chrome, font loading or a real world's data, so a screen can pass against the lab and still render wrong in Foundry.
 The Foundry parity capture closes that gap without putting a prototype in CI, and it is the default subject.
 It runs in a cloud or a local session, so check which one you are in first (`CLAUDE_CODE_REMOTE=true` marks a Claude Code cloud session).
-A cloud session runs the whole protocol with the Artifact tool, `gh api` and Node, and needs neither Docker nor Foundry credentials.
-A local session can run the same steps, or replace steps 2 and 3 with its own capture, described after the list.
+A session can run the whole protocol with the Artifact tool, `gh api` and Node, and then needs neither Docker nor Foundry credentials.
+A session that has both can replace steps 2 and 3 with its own capture, described after the list.
 Dispatching needs a token with Actions write access; where the session's token is refused, the driver dispatches the run.
 
 1. Read the canvas page into the prototype directory with the Artifact tool's `read` action, with every script and stylesheet it loads, as `design-canvas.md` describes, and record the canvas version the result reports.
@@ -59,7 +59,7 @@ Dispatching needs a token with Actions write access; where the session's token i
 The PR body's View Lab frames come from the CI `capture` job and are the visual evidence beside the harness, not a harness input.
 A local View Lab subject stays available where Foundry chrome is harvested, as an option for fast iteration.
 
-A local session with Docker and Foundry credentials can capture the rows itself instead of dispatching the workflow.
+A session with Docker and Foundry credentials can capture the rows itself instead of dispatching the workflow.
 Run `node scripts/foundry-test-up.mjs`, then `node scripts/foundry-smoke/parity/capture.mjs`, then `node scripts/foundry-test-down.mjs --clean`.
 The capture writes the same bundle and `manifest.json` under the gitignored `test-results/parity/`, which is the `dir` step 4 takes.
 

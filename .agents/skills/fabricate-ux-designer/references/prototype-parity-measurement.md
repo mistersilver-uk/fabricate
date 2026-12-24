@@ -77,7 +77,7 @@ Several defects in this codebase's own parity work were invisible to the harness
 
 **It runs in a cloud or a local session, and is never a CI gate.**
 A session first works out which kind it is, as `design-canvas.md` describes, because the two differ in where the material lives and where the Foundry side comes from.
-A cloud session keeps the spec, the fixture and the canvas pages in the session scratchpad, and takes the Foundry side from the CI parity capture artifact, because it has neither Docker nor Foundry credentials.
+A cloud session keeps the spec, the fixture and the canvas pages in the session scratchpad, and takes the Foundry side from the CI parity capture artifact, or from its own capture where its environment supplies Foundry credentials.
 A local session keeps them under the gitignored root `tmp/`, and either downloads the same artifact or runs the capture against its own Foundry.
 So drift the harness exposes and nobody closes is carried by a written note, not by a red build — say so explicitly in a handoff rather than assuming the next round will rediscover it.
 

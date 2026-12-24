@@ -761,7 +761,8 @@ Locally, with no `origin/main` and no `RATCHET_BASE`, the ratchets skip and name
 The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry container, no Docker, and no world.
 It does need Foundry's own window chrome, harvested from the licensed release archive as described below.
 The CI `capture` job has that chrome for same-repo PRs.
-A session without it, which includes any cloud session, cannot render frames and takes them from CI instead.
+A session without it cannot render frames and takes them from CI instead.
+A cloud session whose environment supplies Foundry credentials can harvest it, as `CLAUDE.md` describes.
 It exists because PR screenshot evidence should not cost a container boot and a twenty-minute walk.
 
 Every frame also passes a computed census (`scripts/lib/viewLabComputedCensus.js`) before its screenshot: a painted control or art tile at a ladder height must draw its band's corner, and no mono text may compute above weight 500.
