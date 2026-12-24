@@ -106,9 +106,12 @@ import {
 import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
 import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
-import { FAILURE_KEYWORDS, validateTaskConfiguration } from './gatheringTaskValidation.js';
+import {
+  FAILURE_KEYWORDS,
+  misconfiguredCheckDescription,
+  validateTaskConfiguration,
+} from './gatheringTaskValidation.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
-import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
 import {
@@ -549,7 +552,7 @@ export class GatheringEngine {
     const resolved = this._resolveWaitingRunContext({ actor, run: resolvedRun });
     if (resolved.missingReference) return { required: false };
     if (this._validateStartTask(resolved.task, resolved.system).valid !== true) {
-      return misconfiguredCheckDescription(resolved.task, isBlindWaitingTaskId(run?.taskId));
+      return misconfiguredCheckDescription(resolved, isBlindWaitingTaskId(run?.taskId));
     }
     if (offersD100Prompt({ task: resolved.task, run })) {
       return describeD100Check({ actor, run, ...resolved, localize: this.localize });
@@ -5150,15 +5153,6 @@ export function difficultyForResult(system, result) {
   const component = resolvedComponentsFor(system).find((entry) => entry?.id === componentId);
   const difficulty = Number(component?.difficulty);
   return Number.isFinite(difficulty) ? difficulty : null;
-}
-
-/** The describe answer for a task that cannot start: a rolling Simple task names the refusal, so
- * its player is told before anything runs. Any other mode, and every blind run, describes no check,
- * and its execution clears the run; a blind Simple answer therefore names no mode. */
-function misconfiguredCheckDescription(task, secret) {
-  if (secret || runtimeResolutionBranch(task) !== 'simple') return { required: false };
-  const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
-  return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };
 }
 
 function hasAwardedResults(resultGroups) {

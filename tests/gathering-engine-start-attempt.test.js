@@ -806,7 +806,7 @@ test('startAttempt rejects task misconfiguration after tools but before run writ
 });
 
 test('startAttempt rejects a rolled result amount that can never award anything', async () => {
-  const { Roll } = seededRollClass({ maxima: { '1d4+1': 5, '1d4 - 10': -6 } });
+  const { Roll } = seededRollClass({ maxima: { '1d20': 20, '1d4+1': 5, '1d4 - 10': -6 } });
   const rolledTask = quantityFormula => task({
     resultGroups: [{ id: 'group-a', name: 'Iron', results: [{ id: 'ore', componentId: 'ore', quantity: 1, quantityFormula }] }]
   });

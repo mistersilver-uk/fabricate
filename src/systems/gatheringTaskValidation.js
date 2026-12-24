@@ -2,15 +2,17 @@
  * The data rules a gathering task must pass to start: its result sets, its mode's own needs, its
  * duration and its failure outcome, each worded as a configuration error.
  */
-import { diceEngine, formulaRolls } from '../utils/rollFormulaRollability.js';
+import { diceEngine, formulaReads } from '../utils/rollFormulaRollability.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 import { iterableToArray, stringOrNull } from '../utils/scalars.js';
 
 import { resolveActiveGatheringCheckFormula } from './checkModifierResolver.js';
+import { activeCheckEvaluation } from './checkTarget.js';
 import { failureSets, successSets } from './gatheringEngineInternals.js';
 import { runtimeResolutionBranch } from './gatheringResolutionMode.js';
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
 import { isGatheringTaskMode } from './gatheringTaskModes.js';
+import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 
 /** The outcome names that read as a failure, which no success set may take. */
@@ -35,8 +37,8 @@ export const FAILURE_KEYWORDS = new Set([
 
 /**
  * A runtime task's configuration errors under its branch, as the start gate and the mode change
- * read them. Every branch but Simple's reads the success sets alone; `Roll` probes a rolling
- * Simple check's formula.
+ * read them. Every branch but Simple's reads the success sets alone; `Roll` probes the
+ * formula a rolling branch grades with.
  */
 export function validateTaskConfiguration(task, system = null, Roll = diceEngine()) {
   const errors = [];
@@ -85,7 +87,10 @@ export function validateTaskConfiguration(task, system = null, Roll = diceEngine
   if (resolutionMode === 'straight' || resolutionMode === 'simple') {
     errors.push(...simpleSetErrors(task));
   }
-  if (resolutionMode === 'simple') errors.push(...simpleCheckErrors(system, Roll));
+  if (resolutionMode === 'simple') errors.push(...simpleCheckErrors(system));
+  if (checkFormulaUnreadable(system, resolutionMode, Roll)) {
+    errors.push('Gathering check formula cannot be rolled');
+  }
 
   // Routed gathering resolves through the system-level check formula, not a per-task provider.
   const routedCheck = system?.gatheringCraftingCheck?.routed;
@@ -133,14 +138,31 @@ function simpleSetErrors(task) {
   return errors;
 }
 
-/** A rolling Simple check's needs: an active check, and a formula the maximised roll accepts. */
-function simpleCheckErrors(system, Roll) {
-  const { checkUsable, rollFormula } = resolveActiveGatheringCheckFormula(system, 'simple');
-  if (!checkUsable) return ['Simple gathering task requires a gathering check roll formula'];
-  if (rollFormula && !formulaRolls(rollFormula, Roll)) {
-    return ['Simple gathering check formula cannot be rolled'];
-  }
-  return [];
+/** A rolling Simple check's need: an active check. */
+function simpleCheckErrors(system) {
+  if (resolveActiveGatheringCheckFormula(system, 'simple').checkUsable) return [];
+  return ['Simple gathering task requires a gathering check roll formula'];
+}
+
+/** Whether the check `mode` rolls has a formula Foundry cannot read. d100 and an attempt with no
+ * roll have no formula, so neither is unreadable. */
+export function checkFormulaUnreadable(system, mode, Roll = diceEngine()) {
+  const { config, rollFormula } = resolveActiveGatheringCheckFormula(system, mode);
+  // A count check can keep a formula it no longer rolls, so its text is never probed.
+  if (rollFormula === '' || activeCheckEvaluation(config).product === 'count') return false;
+  return !formulaReads(rollFormula, Roll);
+}
+
+/** The describe answer for a task that cannot start: a rolling Simple task, and any task whose check
+ * formula cannot be read, names the refusal, so its player is told before anything runs. Any other
+ * task, and every blind run, describes no check, and its execution clears the run; a blind answer
+ * therefore names no mode. */
+export function misconfiguredCheckDescription({ task, system }, secret) {
+  const branch = runtimeResolutionBranch(task);
+  const refused = branch === 'simple' || checkFormulaUnreadable(system, branch);
+  if (secret || !refused) return { required: false };
+  const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
+  return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };
 }
 
 function hasInvalidFixedResultQuantity(resultGroups) {
