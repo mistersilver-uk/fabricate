@@ -8,13 +8,14 @@ import { after, before, describe, it, mock } from 'node:test';
 
 import { ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
 import { createCompanionOperationEffectExecutor } from '../src/systems/companionOperationEffects.js';
+import { createCompanionOperationStore } from '../src/systems/companionOperationStore.js';
 import { POOLED_CONSUME_LINES_MAX } from '../src/systems/companionPooledConsumption.js';
 import {
   configureItemStackQuantityPath,
   resetItemStackQuantityPath,
 } from '../src/systems/itemStackQuantity.js';
 
-import { OPERATION_ID, rewardPlan, rewardWorld } from './helpers/companionRewardWorld.js';
+import { CLAIM, OPERATION_ID, rewardPlan, rewardWorld } from './helpers/companionRewardWorld.js';
 import { POOLED_MACROS, makePooledSpenderSpy } from './helpers/pooled-currency-fixtures.js';
 import {
   QUANTITY_PATH,
@@ -309,7 +310,9 @@ describe('a take that fails or is given back', () => {
     await runOnce(fixture);
     const subwrite = take(fixture.world);
     assert.equal(subwrite.phase, 'knownFailure');
+    assert.equal(subwrite.failure.reason, 'consumeFailed');
     assert.equal(subwrite.failure.detail.rolledBack, true);
+    assert.equal(fixture.world.record().state, 'failed');
     assert.equal(savedQuantity(fixture.kept), 5);
   });
 
@@ -334,6 +337,8 @@ describe('a take that fails or is given back', () => {
       [sera.uuid, null, 'cp'],
     ]);
     assert.equal(fixture.world.record().state, 'reviewRequired');
+    assert.equal(savedQuantity(kept), 4, 'the reduction was not given back');
+    assert.equal(sera.totalCopper(), 400, 'the first debit was not credited back');
   });
 });
 
@@ -392,6 +397,15 @@ describe('a claim lost during a take', () => {
     assert.equal(take(fixture.world).failure.detail.rolledBack, true);
   });
 
+  it('treats a claim check answering anything but true as lost, writing nothing', async () => {
+    const fixture = idrinWorld();
+    await accept(fixture.world, [consume('e0', [fixture.idrin], [component(3)])]);
+    const summary = await runOnce(fixture, () => 1);
+    assert.deepEqual([summary.reason, summary.subwriteId], ['claimLost', 'take']);
+    assert.equal(fixture.world.record().revision, 0, 'no intent was stored');
+    assert.deepEqual(fixture.log, []);
+  });
+
   it('asks for recovery when the intent hook throws, leaving the take applying', async () => {
     const fixture = idrinWorld();
     await accept(fixture.world, [consume('e0', [fixture.idrin], [component(3)])]);
@@ -428,6 +442,8 @@ describe('what the take re-reads and saves', () => {
     const summary = await runOnce(fixture);
     assert.equal(summary.reason, 'uncertain');
     assert.equal(take(fixture.world).failure.reason, 'ledgerMismatch');
+    assert.equal(savedQuantity(fixture.kept), 5, 'the hook kept one more than planned');
+    assert.ok(!fixture.idrin.items.includes(fixture.spent));
   });
 
   it('refuses more lines than the cap with no write', async () => {
@@ -446,44 +462,139 @@ describe('what the take re-reads and saves', () => {
 // The store's answers and the resumed plan
 
 describe('a settlement the store did not record', () => {
+  /** Run `changes` once the take's `applying` is stored. */
+  const onApplying = (world, changes) => {
+    world.hooks.afterUpdate = (_update, record) => {
+      if (record.effectStates[0].evidence?.subwrites[0].phase !== 'applying') return;
+      for (const change of changes) change();
+    };
+  };
+  /** The fixture's executor, running `onCheck(call)` after each claim check it makes. */
+  const watched = (fixture, onCheck) => async (args) => {
+    let calls = 0;
+    const claimStillHeld = async () => {
+      const held = await args.heldClaim.claimStillHeld();
+      calls += 1;
+      onCheck(calls);
+      return held;
+    };
+    return fixture.executor({ ...args, heldClaim: { ...args.heldClaim, claimStillHeld } });
+  };
+  const nothing = () => {};
+  // The third claim check guards the first batch, after the intent is stored.
   const stores = {
-    stale: (fixture) => {
-      const preUpdate = fixture.idrin.preUpdate;
-      fixture.idrin.preUpdate = (value) => {
-        fixture.world.record().revision += 1;
-        return preUpdate(value);
+    stale: ({ world }) => {
+      return (call) => {
+        if (call === 3) world.record().revision += 1;
       };
     },
-    unavailable: (fixture) => failReceipt(fixture.world),
+    unavailable: ({ world }) => {
+      failReceipt(world);
+      return nothing;
+    },
   };
-  const settlements = { applied: () => {}, uncertain: (idrin) => (idrin.preUpdate = (v) => v + 1) };
+  const writes = ['update:Idrin', 'delete:Idrin'];
+  const settlements = {
+    applied: { arrange: () => nothing, writes },
+    uncertain: {
+      arrange: ({ idrin }) => {
+        idrin.preUpdate = (value) => value + 1;
+        return nothing;
+      },
+      writes,
+    },
+    knownFailure: {
+      arrange: ({ kept }) => {
+        return () => {
+          kept._source.system.count.value = 9;
+        };
+      },
+      writes: [],
+    },
+  };
   for (const [answer, breakStore] of Object.entries(stores)) {
-    for (const [settlement, arrange] of Object.entries(settlements)) {
-      it(`leaves an ${settlement} take applying and asks for recovery when ${answer}`, async () => {
+    for (const [settlement, { arrange, writes: expected }] of Object.entries(settlements)) {
+      it(`keeps an unrecorded ${settlement} take applying for recovery when ${answer}`, async () => {
         const fixture = idrinWorld();
-        arrange(fixture.idrin);
+        const { world } = fixture;
         const costs = [component(3)];
-        await accept(fixture.world, [
+        const plan = rewardPlan([
           consume('e0', [fixture.idrin], costs),
           consume('e1', [fixture.idrin], costs),
         ]);
-        breakStore(fixture);
-        const summary = await runOnce(fixture);
+        onApplying(world, [arrange(fixture)]);
+        const executor = watched(fixture, breakStore(fixture));
+        const result = await submit({ world, executor }, plan);
 
-        assert.deepEqual(
-          [summary.reason, summary.effectId, summary.recoveryRequired],
-          ['receiptUnrecorded', 'e0', true]
-        );
-        assert.equal(take(fixture.world).phase, 'applying');
-        assert.deepEqual(fixture.log, ['update:Idrin', 'delete:Idrin'], 'no further take');
+        assert.deepEqual([result.reason, result.recoveryRequired], ['receiptUnrecorded', true]);
+        assert.equal(world.pages.has(CLAIM), true, 'the claim is retained');
+        assert.equal(world.requests()[0].status, 'recoveryRequired');
+        assert.equal(take(world).phase, 'applying');
+        assert.deepEqual(fixture.log, expected, 'no further take');
       });
     }
+  }
+
+  it('lets a refusal made before the intent run again when it is not recorded', async () => {
+    const fixture = idrinWorld();
+    const { world } = fixture;
+    const plan = rewardPlan([consume('e0', [fixture.idrin], [component(9)])]);
+    failReceipt(world);
+    const result = await submit(fixture, plan);
+    assert.equal(result.recoveryRequired, undefined);
+    assert.equal(world.pages.has(CLAIM), false, 'the claim is released');
+    assert.equal(world.record().effectStates[0].phase, 'pending');
+
+    world.hooks.beforeUpdate = null;
+    await submit(fixture, plan);
+    assert.equal(take(world).failure.reason, 'insufficient');
+    assert.deepEqual(fixture.log, []);
+  });
+});
+
+describe('an intent the store did not confirm', () => {
+  /** A store whose `applying` transition lands but answers `unavailable`, read through `read`. */
+  const unconfirmedIntent = (read) => (deps) => {
+    const store = createCompanionOperationStore(deps);
+    return {
+      read: (id) => read(store, id),
+      complete: (id, input) => store.complete(id, input),
+      transitionEffect: async (id, input) => {
+        const answer = await store.transitionEffect(id, input);
+        return input.change.type === 'applying' ? { status: 'unavailable' } : answer;
+      },
+    };
+  };
+  const cases = {
+    'a reread shows it stored': [unconfirmedIntent((store, id) => store.read(id)), true],
+    'the reread is unavailable': [unconfirmedIntent(async () => ({ status: 'unavailable' })), true],
+    'a reread shows it pending': [createCompanionOperationStore, false],
+  };
+  for (const [label, [createStore, recoveryRequired]] of Object.entries(cases)) {
+    it(`asks for recovery ${recoveryRequired ? '' : 'only '}when ${label}`, async () => {
+      const { log, payers } = payersWith(['Idrin']);
+      addStack(payers[0], 'h1', 5);
+      const fixture = { ...costWorld(payers, { createStore }), log };
+      await accept(fixture.world, [consume('e0', payers, [component(1)])]);
+      if (!recoveryRequired) {
+        fixture.world.hooks.beforeUpdate = () => {
+          throw new Error('socket closed');
+        };
+      }
+      const summary = await runOnce(fixture);
+      assert.deepEqual(
+        [summary.reason, summary.recoveryRequired],
+        ['unavailable', recoveryRequired]
+      );
+      assert.deepEqual(log, []);
+    });
   }
 });
 
 describe('a resumed take', () => {
   /** A stored record whose take is pending under evidence naming `actorUuids`. */
   function resumable(world, actorUuids) {
+    // Forged: the product stores a take's evidence only with the take already applying.
     const record = world.record();
     const subwrite = { subwriteId: 'take', target: { actorUuids } };
     const empty = { phase: 'pending', intent: null, receipt: null, failure: null };

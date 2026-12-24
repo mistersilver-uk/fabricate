@@ -676,13 +676,15 @@ Only an accepted or pending stored record with no mutation in flight may continu
 Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes only its pending subwrites.
 An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
-An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released; the stored evidence, not the claim, keeps the record observation-only.
+An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
 An executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained, and so does a run that reports recovery required.
 An executor whose claim is lost after it recorded an intent writes nothing further and reports recovery required, so that run is kept for reconciliation as a throw is.
 The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence.
 The store's revision check only narrows that race: safety rests on the `applying` record, which no new holder runs.
 An intent hook that threw reports recovery required, since whether `applying` was stored is unknown.
-An `applied` or `uncertain` settlement that the store did not answer `updated` leaves the subwrite `applying` and also reports recovery required.
+An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite still pending.
+A settlement that the store did not answer `updated` after `applying` was stored leaves the subwrite `applying` and reports recovery required.
+A refusal settled before the intent was stored may run again, so an unrecorded one does not.
 A retained claim keeps the companion pipeline recovery-pending until recovery lands.
 
 Evidence is never discarded to settle duplicate ledgers: any embedded page, including a valid or malformed operation record or a page nothing recognises, makes a ledger non-pristine, an inspection that did not answer authorizes no deletion, and two evidence-bearing ledgers remain ambiguous for explicit reconciliation.
@@ -707,8 +709,9 @@ It stops at the first effect whose declared decision is still pending, leaving t
 It validates an effect only when the walk reaches it: an unknown kind, an invalid payload, an empty recipient list, a recipient with an empty award or recipe list, or an actor that does not resolve to a world actor fails that effect whole before any write, and the walk stops.
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
 A world seam that throws while an effect is planned never throws out of the executor: a pending effect fails whole as `planThrew`, and a resumed effect stops with nothing written, leaving its pending subwrites pending.
-A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, the recipe of a knowledge grant, and a pooled consume's payers) differ, its pending subwrites become known failures `planChanged` and nothing is written for them.
-Targets compare whole as canonical JSON: object key order is ignored and array order is kept, so reordered payers are `planChanged`.
+A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them.
+Targets compare whole as canonical JSON: object key order is ignored and array order is kept.
+A pooled consume's one take is never resumed, because its evidence is first stored with the take `applying`.
 
 Three reward kinds exist, and § Companion Pooled Consume Effect adds the cost kind.
 Each reward kind names its subwrites by plan position:
