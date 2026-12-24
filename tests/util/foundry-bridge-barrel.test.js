@@ -26,7 +26,7 @@ const namespaces = await Promise.all(
   concerns.map(async (modulePath) => [modulePath, await load(modulePath)])
 );
 
-test('the barrel names the same 33 symbols as its concern modules, together', () => {
+test('the barrel names the same 34 symbols as its concern modules, together', () => {
   const owned = new Map();
   for (const [modulePath, namespace] of namespaces) {
     for (const name of Object.keys(namespace)) {
@@ -35,7 +35,7 @@ test('the barrel names the same 33 symbols as its concern modules, together', ()
     }
   }
 
-  assert.equal(Object.keys(barrel).length, 33, 'the bridge surface is 33 symbols wide');
+  assert.equal(Object.keys(barrel).length, 34, 'the bridge surface is 34 symbols wide');
   assert.deepEqual(
     Object.keys(barrel).sort(),
     [...owned.keys()].sort(),

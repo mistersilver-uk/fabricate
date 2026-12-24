@@ -1,7 +1,7 @@
 /**
  * System validation's Gathering Resolution Mode findings, for a system whose gathering slice
- * stores its mode: each task a mode conversion switched off, and a gathering check that is off
- * while the mode needs it. A system with no stored mode raises neither.
+ * stores its mode: each task a mode conversion switched off, no enabled task at all, and a
+ * gathering check that is off while the mode needs it. A system with no stored mode raises none.
  */
 import { resolveGatheringResolution } from './gatheringResolutionMode.js';
 import { switchOffMarkerOf } from './gatheringSwitchOffMarker.js';
@@ -25,6 +25,17 @@ export function collectGatheringModeIssues(system, gathering) {
       code: 'taskSwitchedOff',
       message: 'The task was switched off when the system moved to one gathering mode.',
     }));
+  if (tasks.every((task) => task?.enabled === false)) {
+    issues.push({
+      kind: 'system',
+      entityKind: 'gatheringLibrary',
+      entityId: null,
+      entityName: String(system?.name ?? ''),
+      severity: 'warning',
+      code: 'noEnabledGatheringTask',
+      message: 'No gathering task is enabled, so players have nothing to attempt.',
+    });
+  }
   if (!resolution.checkEnabled && !resolvesWithoutRoll(resolution.mode)) {
     issues.push({
       kind: 'system',

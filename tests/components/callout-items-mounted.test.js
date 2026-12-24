@@ -93,6 +93,20 @@ describe('Callout items', () => {
     );
   });
 
+  it('draws no leading glyph for a null icon, and keeps each item its own', async () => {
+    const root = await harness.mount({ icon: null, items: ITEMS, 'data-x': true });
+    const note = root.querySelector('[data-x]');
+    assert.ok(!note.querySelector(':scope > i'), 'a null icon draws no leading glyph');
+    const glyphs = [...note.querySelectorAll(':scope .manager-callout-item > i')];
+    assert.equal(glyphs.length, 2, 'each item keeps its own glyph');
+    const body = note.querySelector(':scope > .manager-callout-body');
+    assert.ok(body.firstElementChild.matches('.manager-callout-items'), 'the items open the body');
+    harness.remount();
+    const plain = await harness.mount({ items: ITEMS, 'data-x': true });
+    const leading = plain.querySelector(':scope [data-x] > i');
+    assert.ok(leading?.classList.contains('fa-circle-info'), 'an absent icon keeps the default');
+  });
+
   it('keeps the plain paragraph when there are no items', async () => {
     const root = await harness.mount({ text: 'Body', 'data-x': true });
     const note = root.querySelector('[data-x]');

@@ -18,6 +18,7 @@ export {
   subscribeActorRunFlagChange,
   subscribeCraftingDataChange,
   subscribeGatheringDataChange,
+  subscribeGatheringStaminaChange,
   subscribeInventoryChange,
   subscribeJournalAuthorityRestored,
   subscribeJournalDismissalsChange,
