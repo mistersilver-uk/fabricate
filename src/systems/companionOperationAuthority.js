@@ -201,10 +201,10 @@ function buildReply(payload, recipientId, response) {
  *
  * After acceptance the exact claim is verified, the stored record is reread from the server copy,
  * and the claim is verified again before the injected executor is invoked with that stored record
- * and the held-claim context. Bootstrap wires no executor yet, so no effect runs in this
- * increment; recovery and public methods belong to later increments, and none of this claims
- * fencing or exactly-once callbacks. An executor summary with `recoveryRequired: true` keeps the
- * run in recovery, as a throw does.
+ * and the held-claim context. Bootstrap wires the effect executor, so a GM's socket request is the
+ * one ingress that runs effects; recovery and public methods belong to later increments, and none
+ * of this claims fencing or exactly-once callbacks. An executor summary with
+ * `recoveryRequired: true` keeps the run in recovery, as a throw does.
  *
  * @param {object} deps
  * @param {object} deps.authority The shared authority from `createJournalRunAuthority`.
@@ -216,7 +216,7 @@ function buildReply(payload, recipientId, response) {
  * @param {Function} deps.randomId Request and session id supplier.
  * @param {Function} deps.clock Wall-clock milliseconds for acceptance timestamps.
  * @param {Function|null} [deps.executor] `async ({record, heldClaim}) => summary`, as
- *   `createCompanionOperationEffectExecutor` builds; not wired at bootstrap.
+ *   `createCompanionOperationEffectExecutor` builds; without one, no accepted record continues.
  * @param {number} [deps.timeoutMs] Relay reply timeout; expiry never implies failure.
  * @returns {object} Internal `submit`, `handleSubmission` and `handleSocketMessage` methods.
  */

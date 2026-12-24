@@ -273,6 +273,7 @@ function buildCoreManagers(fabricate) {
   });
   fabricate.companionOperations = createCompanionOperationsForFabricate({
     authority: journalAuthority,
+    fabricate,
   });
   fabricate.companionPartyRelay = createPartyCurrencyRelayForFabricate(fabricate);
   fabricate.sessionAdjustments = createSessionAdjustmentsForFabricate({

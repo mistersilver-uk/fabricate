@@ -1,6 +1,6 @@
 /**
- * The internal companion effect executor. No ingress invokes it: bootstrap does
- * not wire it, so no effect runs.
+ * The internal companion effect executor. Bootstrap wires it into the companion operation
+ * authority, which invokes it only for a record the elected GM accepted under the held claim.
  *
  * It walks the stored record's effects in plan order under the held run claim. Per subwrite it
  * checks the claim, persists `applying` with the intent, checks the claim again, writes once,
