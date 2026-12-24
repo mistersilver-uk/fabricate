@@ -398,7 +398,8 @@
       "scope": "shared",
       "why": [
         "How a Fabricate record points at a game-world document, as the `<LinkField>` entry of `library.html` states, rendered by many importing files.",
-        "Its family is rooted at `fabricate-link-field`, so it is shared, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion as `LinkField`."
+        "Its family is rooted at `fabricate-link-field`, so it is shared, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion as `LinkField`.",
+        "Its `documentType` takes one document name or an array of them, and a drop's payload keeps the `type` that arrived."
       ]
     },
     {

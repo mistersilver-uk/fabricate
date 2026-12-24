@@ -3471,7 +3471,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li><b>value</b> {uuid, name, img} | null — <b>a uuid, not an id</b>; null, or a value with neither uuid nor name, is empty; a value with no name draws its uuid line in the name&rsquo;s place</li>
-          <li><b>documentType</b> Item | Macro | Scene | … — matched against <code>data.type</code></li>
+          <li><b>documentType</b> Item | Macro | Scene | …, or an array of them — matched against <code>data.type</code>, an array taking a drop of any one it lists and an empty one none; the payload keeps its <code>type</code>, which names the one that arrived</li>
           <li><b>state</b> empty | linked | missing — <code>empty</code> is a record with no linked document, the manager&rsquo;s &ldquo;none&rdquo;; <code>missing</code> is a stored uuid that no longer resolves; unlink is the action that returns a linked zone to <code>empty</code>.
             Unset, it is <code>empty</code> for a null <b>value</b> and <code>linked</code> otherwise; the caller passes <code>missing</code>, because only the caller resolves the document.
             A null <b>value</b>, or <code>empty</code> itself, draws <code>empty</code> whatever else is passed, and <b>compact</b> draws neither <code>linked</code> nor <code>missing</code></li>

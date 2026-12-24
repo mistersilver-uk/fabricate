@@ -3435,7 +3435,12 @@ Each group states the accepted values of every key that entry publishes.
   - Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - `value` is `{ uuid, name, img }` or `null`, the linked document as the companion resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
   - `state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
-  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default, or an array of names, of which a drop may carry any one; an empty array takes no drop.
+    The payload `onDrop` receives keeps its `type`, so the companion reads there which of the names arrived.
+    Where the type matters to the user, the companion names the one that arrived in `subline`, read from that payload's `type`.
+    Several types are an array of names, never one string joining them with commas, which no drop's `type` equals.
+    The field draws the same faces whatever it takes, since its words and glyph are the companion's `title`, `hint`, `subline` and `emptyIcon`, so the companion names in them every type the field takes.
+    Accepting an array is additive, so the entry stays at `version` 1; a Fabricate that predates it takes no drop on a field given one and refuses nothing, which `describe` cannot show, so the companion takes `KickerHeading` in `components`, which ships in the same release, as the sign that it is read.
   - `title` is final display text naming the empty prompt.
   - `hint` is final display text, a line under the name.
   - `subline` is final display text, drawn under `hint`.
@@ -3443,7 +3448,7 @@ Each group states the accepted values of every key that entry publishes.
   - `compact` draws the prompt alone, never the card.
   - `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
   - `disabled` dims the field, disables its actions and refuses drops.
-  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` `documentType` takes and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
     A drop `onDrop` receives stops at the field, so a drop handler of the companion's host, such as a sheet's own, does not see it; any other drop goes on to that handler.
   - `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
   - `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
