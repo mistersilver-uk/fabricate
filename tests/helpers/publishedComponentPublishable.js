@@ -679,6 +679,17 @@ function spreadTracer(entry, reader) {
     return inert && !publishedLocals(entry, ast).has(name);
   }
 
+  /** Whether `block` is an each over a withheld prop defaulting to `[]`, so no mount draws it. */
+  function iteratesWithheldEmpty(block, file) {
+    if (block.type !== 'EachBlock' || file !== entry.path) return false;
+    const name = unchained(block.expression);
+    if (name.type !== 'Identifier') return false;
+    const ast = asts.get(file);
+    const prop = propLocals(ast).find((candidate) => candidate.local === name.name);
+    const empty = prop?.fallback?.type === 'ArrayExpression' && prop.fallback.elements.length === 0;
+    return empty && !publishedLocals(entry, ast).has(name.name);
+  }
+
   function originsOf(expression, file, ancestors) {
     const node = unchained(expression);
     if (node.type === 'Identifier') return nameOrigins(node.name, file, ancestors);
@@ -709,6 +720,7 @@ function spreadTracer(entry, reader) {
     spreads: (file) =>
       [...ancestorsOf.get(file)]
         .filter(([node]) => node.type === 'SpreadAttribute')
+        .filter(([, ancestors]) => ancestors.every((block) => !iteratesWithheldEmpty(block, file)))
         .flatMap(([node, ancestors]) => originsOf(node.expression, file, ancestors)),
   };
 }
@@ -718,7 +730,7 @@ function spreadTracer(entry, reader) {
  * nameable id is `<Entry>.<key>` then each member read below it. A spread of a whole item, of an
  * item of a collection the entry does not publish, or of a value no rule traces is `<file>: …`,
  * which no `STRIPPED_ITEM_MEMBERS` or `DATA_ATTRIBUTE_ITEM_MEMBERS` row can name. A spread inside a child component's snippet is
- * not traced.
+ * not traced, nor is one inside an each over a withheld prop that defaults to an empty array.
  */
 function itemSpreads(entry, reader) {
   const tracer = spreadTracer(entry, reader);

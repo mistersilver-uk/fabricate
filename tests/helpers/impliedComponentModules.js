@@ -90,6 +90,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'ItemDropZone',
   'LogList',
   'TreeTable',
+  'PageHeader',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -245,6 +246,8 @@ export const IMPLIED_MODULES = Object.freeze(
     ],
     // The filled card's overflow watch, which makes its scrolling body a Tab stop.
     [`${COMPONENTS}/InspectorCard.svelte`, ['src/ui/svelte/actions/watchOverflow.js']],
+    // The page header's context localizer.
+    [`${COMPONENTS}/PageHeader.svelte`, CONTEXT_LOCALIZER_MODULES],
     // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
     [
       `${COMPONENTS}/DataTable.svelte`,

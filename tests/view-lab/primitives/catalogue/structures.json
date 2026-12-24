@@ -663,6 +663,32 @@
     }
   },
   {
+    "spec": "<PageHeader> <TabBar>",
+    "cap": "a detail’s title block — kicker, title at level 2, subtitle, one action",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/PageHeader.svelte",
+    "note": "The published form: no trail, the title an h2, one primary action in the actions snippet.",
+    "props": {
+      "kicker": "Work for others",
+      "title": "Guild examination",
+      "subtitle": "Three stages at the assay office, each a day’s work.",
+      "headingLevel": 2
+    },
+    "snippets": {
+      "actions": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-primary",
+            "data-keyboard-focus": "true"
+          },
+          "children": ["Start"]
+        }
+      ]
+    }
+  },
+  {
     "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
     "cap": "default — 38px chip, 12px sans name",
     "draws": ".k-row",

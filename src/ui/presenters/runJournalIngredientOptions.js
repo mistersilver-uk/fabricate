@@ -2,6 +2,7 @@
  * How the Journal reads one authored ingredient option: which option a group has selected, how
  * much of it a stage needs, and the name it is shown by.
  */
+import { essenceNameLabel } from '../../systems/essenceAmountLabel.js';
 import {
   iterableToArray,
   laxNumberOrNull,
@@ -49,7 +50,7 @@ export function ingredientOptionName({ group, option, kind, match, definition, c
   }
   if (kind === 'essence') {
     const essenceName = stringOrEmpty(definition?.name) || stringOrEmpty(match?.essenceId);
-    return essenceName ? `${essenceName} essence` : '';
+    return essenceName ? essenceNameLabel(essenceName) : '';
   }
   if (kind === 'currency') {
     return `${ingredientNeed(option)} ${stringOrEmpty(match?.unit)}`.trim();

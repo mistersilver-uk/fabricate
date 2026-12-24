@@ -305,6 +305,21 @@
   flex-wrap: wrap;
 }
 
+/* A published header's title takes the Fabricate ink, the library's title colour, not the heading colour Foundry's element layer gives an `h1` to `h6` from the companion window's theme, which a light window draws dark on the header's dark ground. */
+.fabricate-page-header .manager-title.is-published {
+  color: var(--fab-text);
+}
+
+/* A published header's action group, which holds a companion's controls as the manager's own cluster holds its buttons, wrapping among themselves at the inline end. */
+.fabricate-page-header .fabricate-page-header-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fab-space-2);
+}
+
 /* Several status chips may crowd the cluster: it stops at 60% of the header so the heading keeps its column, the chips truncate and the buttons wrap. */
 .fabricate-page-header .manager-header-actions.is-crowded {
   max-width: 60cqi;

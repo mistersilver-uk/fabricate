@@ -113,7 +113,7 @@ describe('version-aware Foundry icon definitions', () => {
     assert.deepEqual(buildIconDefinitionsForMeasuredBundle(source, glyphs), [
       { iconCode: 'gear', label: 'Gear', aliases: ['cog'] },
       { iconCode: 'merged', label: 'Merged', aliases: [] },
-      { iconCode: 'old-name', label: 'Old Name', aliases: [] },
+      { iconCode: 'old-name', label: 'Old name', aliases: [] },
     ]);
   });
 

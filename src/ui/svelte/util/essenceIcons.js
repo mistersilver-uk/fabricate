@@ -240,15 +240,27 @@ function normalizeSearch(value) {
     .trim();
 }
 
-function humanizeIconName(iconName) {
-  return String(iconName || '')
-    .split('-')
+/** The words an icon label keeps in capitals, by their lower-case spelling. */
+const ICON_LABEL_ACRONYMS = new Set(['tv', 'pc', '3d', 'id']);
+
+/**
+ * An icon label in sentence case: the first word capitalised, every other word lower case, and an
+ * `ICON_LABEL_ACRONYMS` word in capitals wherever it stands, so `arrow-up` reads "Arrow up".
+ */
+export function sentenceCaseIconLabel(label) {
+  return String(label || '')
+    .split(/\s+/)
     .filter(Boolean)
-    .map(token => {
-      if (token.length <= 2) return token.toUpperCase();
-      return `${token.charAt(0).toUpperCase()}${token.slice(1)}`;
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (ICON_LABEL_ACRONYMS.has(lower)) return lower.toUpperCase();
+      return index === 0 ? `${lower.charAt(0).toUpperCase()}${lower.slice(1)}` : lower;
     })
     .join(' ');
+}
+
+function humanizeIconName(iconName) {
+  return sentenceCaseIconLabel(String(iconName || '').replaceAll('-', ' '));
 }
 
 function normalizePrefix(prefix) {
@@ -605,7 +617,7 @@ function buildUserSearchAliases({ iconCode, label, aliases = [] }) {
  */
 function createIconOption({ iconCode, label, aliases = [] }, prefix) {
   const variant = prefix === 'far' ? 'regular' : 'solid';
-  const resolvedLabel = String(label || '').trim() || humanizeIconName(iconCode);
+  const resolvedLabel = sentenceCaseIconLabel(label) || humanizeIconName(iconCode);
   const aliasText = aliases.join(' ');
   const searchAliases = buildUserSearchAliases({ iconCode, label: resolvedLabel, aliases });
 

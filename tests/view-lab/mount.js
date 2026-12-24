@@ -820,6 +820,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-select-tree': () => import('./fixtures/PublishedSelectTree.svelte'),
   // A downtime category tree: locked parents, a custom child, a switched-off child, one collapsed.
   'published-tree-table': () => import('./fixtures/PublishedTreeTable.svelte'),
+  // A companion's detail header: kicker, title, subtitle and an action, over a card.
+  'published-page-header': () => import('./fixtures/PublishedPageHeader.svelte'),
   // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
   // A stage's shares and the thin track, beside the default track.

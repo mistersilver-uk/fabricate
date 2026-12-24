@@ -232,6 +232,7 @@ function specifiedComponentGroups() {
     'ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption',
     'SortableList and LinkField',
     'TreeTable',
+    'PageHeader',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -355,6 +356,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'SortableList',
       'LinkField',
       'TreeTable',
+      'PageHeader',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -523,6 +525,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: optional,
           chips: slot,
           divided: optional,
+          headingLevel: optional,
         },
         rest: true,
         root: 'any',
@@ -1214,6 +1217,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
             ].map((key) => [key, optional])
           ),
           onChange: { kind: 'callback', required: true },
+          addPlacement: optional,
         },
         rest: true,
         root: 'fabricate',
@@ -1394,6 +1398,19 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
             ].map((key) => [key, optional])
           ),
           search: slot,
+          actions: slot,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      PageHeader: {
+        version: 1,
+        props: {
+          kicker: optional,
+          title: required,
+          subtitle: optional,
+          headingLevel: optional,
           actions: slot,
         },
         rest: true,
