@@ -72,6 +72,8 @@ const CASES = Object.freeze([
   ['words', 200, { name: LONG, onOpen: noop }, WORDS],
   ['words-wide', 260, { name: LONG, onOpen: noop }, WORDS],
   ['bare-words', 200, { name: LONG }, WORDS],
+  ['reading', 200, { name: LONG, density: 'default' }, STEPS.slice(0, 2)],
+  ['reading-wide', 360, { name: NAME, density: 'default' }, STEPS.slice(0, 2)],
   ['disabled', 360, { name: NAME, onOpen: noop, disabled: true }, STEPS.slice(0, 2)],
   [
     'accent',
@@ -212,6 +214,7 @@ describe('the published ListRow’s trailing controls in Chromium', () => {
   it('draws a card’s controls on a line of their own beneath its content', async () => {
     const { name, controls } = await tab.evaluate(readCase, 'card');
     assert.ok(controls[0].top >= name.bottom, 'beneath the name');
+    assert.equal(controls[0].left, name.left, 'at the start of its content');
   });
 
   it('moves controls wider than a selectable row to a line of their own, past the row’s edge', async () => {
@@ -222,6 +225,19 @@ describe('the published ListRow’s trailing controls in Chromium', () => {
     );
     assert.ok(controls[0].top >= name.bottom, 'beneath the name');
     assert.ok(controls.at(-1).right > row.right, `past the row’s edge: ${controls.at(-1).right}`);
+  });
+
+  it('keeps a read-only row’s controls at its end, beside its text or wrapped beneath it', async () => {
+    const wide = await tab.evaluate(readCase, 'reading-wide');
+    const narrow = await tab.evaluate(readCase, 'reading');
+    assert.ok(wide.controls[0].top < wide.name.bottom, 'beside the name where they fit');
+    assert.ok(narrow.controls[0].top >= narrow.name.bottom, 'beneath the name where they do not');
+    assert.ok(
+      narrow.controls.every(({ top }) => top === narrow.controls[0].top),
+      'on one line'
+    );
+    const inset = ({ row, controls }) => row.right - controls.at(-1).right;
+    assert.equal(inset(narrow), inset(wide), 'the same distance from the row’s end');
   });
 
   it('collapses the name to no width and runs the controls past the edge of a bare row too narrow for them', async () => {

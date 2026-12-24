@@ -722,6 +722,11 @@
   gap: inherit;
 }
 
+/* Trailing controls that wrap beneath a row's content keep the row's end; a card's stay at its start. */
+.fabricate-list-row.is-form:not(.is-card) > .fabricate-list-row-trailing {
+  margin-inline-start: auto;
+}
+
 .fabricate-list-row .fabricate-list-row-body {
   display: flex;
   flex: 1 1 auto;
