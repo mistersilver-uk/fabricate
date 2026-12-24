@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
@@ -67,6 +67,9 @@ describe('GatheringTaskDetail with a kept misconfiguration refusal', () => {
     await harness.setup();
     restoreI18n = installKeyedI18n();
   });
+  beforeEach(() => {
+    globalThis.game.user = { isGM: true };
+  });
   afterEach(() => harness.remount());
   after(() => {
     restoreI18n();
@@ -93,6 +96,12 @@ describe('GatheringTaskDetail with a kept misconfiguration refusal', () => {
     assert.ok(!detail.textContent.includes('<'), 'no angle bracket');
     const attempt = root.querySelector(':scope [data-gathering-attempt]');
     assert.equal(attempt.getAttribute('aria-describedby'), reason.id, 'Attempt is described');
+  });
+
+  it('draws no rule for a player, even one handed a misconfiguration refusal', async () => {
+    globalThis.game.user = { isGM: false };
+    const root = await mountDetail({ refusedReasons: REFUSED });
+    assert.ok(reasonIn(root) === null, 'a player is shown no failing rule');
   });
 
   it('shows no reason without a kept refusal, or for one with no misconfiguration', async () => {

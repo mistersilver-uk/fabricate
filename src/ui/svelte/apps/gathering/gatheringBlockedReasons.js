@@ -213,14 +213,17 @@ function engineRules(reasons, localize) {
 // own, in order, the first match winning; one matching none is shown as the engine words it.
 const RESULT_SET_COUNT = 'FABRICATE.App.Gathering.Detail.Rule.ResultSetCount';
 const RESULT_SET_NONE = 'FABRICATE.App.Gathering.Detail.Rule.ResultSetNone';
-const ENGINE_RULES = Object.freeze([
+export const ENGINE_RULES = Object.freeze([
   [
     /requires a straight, d100, progressive, or routed resolution mode$/,
     'FABRICATE.App.Gathering.Detail.Rule.Mode',
   ],
   [/requires exactly one result\sgroup$/, RESULT_SET_COUNT],
   [/requires at least one result\sgroup$/, RESULT_SET_NONE],
-  [/^Gathering result\sgroups require names$/, 'FABRICATE.App.Gathering.Detail.Rule.ResultSetNames'],
+  [
+    /^Gathering result\sgroups require names$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultSetNames',
+  ],
   [
     /^Gathering result\sgroup "(.*)" collides with reserved failure keyword$/,
     'FABRICATE.App.Gathering.Detail.Rule.ResultSetReserved',
@@ -238,7 +241,15 @@ const ENGINE_RULES = Object.freeze([
     /^Gathering result cannot be a choice group$/,
     'FABRICATE.App.Gathering.Detail.Rule.ResultChoice',
   ],
-  [/^Gathering result /, 'FABRICATE.App.Gathering.Detail.Rule.ResultAmount'],
+  [/^Gathering result must award a component$/, 'FABRICATE.App.Gathering.Detail.Rule.ResultKind'],
+  [
+    /^Gathering result quantity formula cannot be rolled$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultAmount',
+  ],
+  [
+    /^Gathering result quantity formula can never award a positive amount$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultAmountNeverPositive',
+  ],
   [/requires at least one item drop row$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowNone'],
   [/drop rows require dropRate from 0 to 100$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowRate'],
   [

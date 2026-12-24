@@ -15,7 +15,7 @@
 <script>
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
-  import { localize } from '../../util/foundryBridge.js';
+  import { isGameMaster, localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import { formatRespawnDuration } from '../../util/formatDuration.js';
   import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
@@ -103,7 +103,9 @@
   // A misconfigured task is refused only on Attempt, so a GM's kept refusal of this task lists its
   // failing rules under the reason; a player keeps the notification's short reason.
   const shownReasons = $derived(blocked ? blockedReasons : (refusedReasons ?? []));
-  const rules = $derived(blocked ? [] : misconfigurationRules(refusedReasons, localize));
+  const rules = $derived(
+    blocked || !isGameMaster() ? [] : misconfigurationRules(refusedReasons, localize)
+  );
   const showReason = $derived(blocked || rules.length > 0);
   const blockReason = $derived(showReason ? describeBlockedReasons(shownReasons, localize) : '');
   // A disabled Attempt keeps its visible label as its name; the reason is visible text it is described by.

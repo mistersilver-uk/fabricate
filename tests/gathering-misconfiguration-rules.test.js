@@ -10,9 +10,12 @@ import { describe, it } from 'node:test';
 
 import { validateTaskConfiguration } from '../src/systems/GatheringEngine.js';
 import {
+  ENGINE_RULES,
   misconfigurationRules,
   reportRefusal,
 } from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
+
+import { withRoll } from './helpers/seededRoll.js';
 
 const en = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 const RULES = en.FABRICATE.App.Gathering.Detail.Rule;
@@ -29,6 +32,8 @@ const refused = (task) => [
   },
 ];
 const step = (id) => ({ id, componentId: 'c1', quantity: 1 });
+// The engine's group names reach the rules with angle brackets stripped.
+const plain = (text) => text.replaceAll(/[<>]/g, '');
 
 describe('misconfigurationRules', () => {
   it('tells a Progressive task with no result set one line: it needs exactly one', () => {
@@ -57,47 +62,104 @@ describe('misconfigurationRules', () => {
     );
   });
 
-  it('reads every rule the engine words for a broken task into a shipped sentence', () => {
-    const tasks = [
-      {
-        id: 'a',
-        resolutionMode: 'progressive',
-        resultGroups: [{ id: 'g', name: 'G', results: [] }],
-      },
-      {
-        id: 'b',
-        resolutionMode: 'straight',
-        resultGroups: [
-          { id: 'g', name: 'Failure', results: [{ id: 'r', componentId: 'c1', quantity: -1 }] },
-          { id: 'h', name: '', results: [] },
-        ],
-        failureOutcome: { mode: 'text', text: '' },
-      },
-      { id: 'c', resolutionMode: 'd100', dropRows: [] },
-      {
-        id: 'd',
-        resolutionMode: 'd100',
-        dropRows: [{ id: 'r', dropRate: 140, quantity: 0 }],
-        failureOutcome: { mode: 'macro' },
-      },
-      {
-        id: 'e',
-        resolutionMode: 'straight',
-        resultGroups: [
-          { id: 'g', name: 'Ore', results: [step('1')] },
-          { id: 'h', name: 'ore', results: [] },
-        ],
-      },
-    ];
-    for (const task of tasks) {
-      const errors = validateTaskConfiguration(task);
-      assert.ok(errors.length > 0, `task ${task.id} is refused`);
-      const rules = misconfigurationRules(refused(task), localize);
-      assert.equal(rules.length, new Set(rules).size, 'each rule once');
-      for (const rule of rules) {
-        assert.ok(rule.startsWith(PREFIX), `task ${task.id}: "${rule}" is a shipped rule key`);
-      }
+  // One broken task per rule, run through the real validator, so a reworded engine sentence that
+  // no longer matches its rule fails here rather than reaching a GM in the engine's own words.
+  const result = (overrides = {}) => ({ id: 'r', componentId: 'c1', quantity: 1, ...overrides });
+  const straight = (results, extra = {}) => ({
+    resolutionMode: 'straight',
+    resultGroups: [{ id: 'g', name: 'Ore', results }],
+    ...extra,
+  });
+  const BROKEN = {
+    Mode: { resolutionMode: 'bogus' },
+    ResultSetCount: { resolutionMode: 'progressive', resultGroups: [] },
+    ResultSetNone: { resolutionMode: 'routed', resultGroups: [] },
+    ResultSetNames: {
+      resolutionMode: 'straight',
+      resultGroups: [{ id: 'g', name: '', results: [result()] }],
+    },
+    ResultSetReserved: {
+      resolutionMode: 'straight',
+      resultGroups: [{ id: 'g', name: 'Failure', results: [result()] }],
+    },
+    ResultSetDuplicate: {
+      resolutionMode: 'straight',
+      resultGroups: [
+        { id: 'g', name: 'Ore', results: [result()] },
+        { id: 'h', name: 'ore', results: [result()] },
+      ],
+    },
+    ResultNone: straight([]),
+    ResultQuantity: straight([result({ quantity: -1 })]),
+    ResultChoice: straight([result({ alternatives: [] })]),
+    ResultKind: straight([result({ kind: 'essence' })]),
+    ResultAmount: straight([result({ quantityFormula: 'unrollable' })]),
+    ResultAmountNeverPositive: straight([result({ quantityFormula: '0' })]),
+    DropRowNone: { resolutionMode: 'd100', dropRows: [] },
+    DropRowRate: {
+      resolutionMode: 'd100',
+      dropRows: [{ id: 'r', componentId: 'c1', dropRate: 140, quantity: 1 }],
+    },
+    DropRowComponent: {
+      resolutionMode: 'd100',
+      dropRows: [{ id: 'r', dropRate: 50, quantity: 1 }],
+    },
+    DropRowQuantity: {
+      resolutionMode: 'd100',
+      dropRows: [{ id: 'r', componentId: 'c1', dropRate: 50, quantity: 0 }],
+    },
+    CheckFormula: {
+      resolutionMode: 'routed',
+      resultGroups: [{ id: 'g', name: 'Ore', results: [result()] }],
+    },
+    TimeRequirement: straight([result()], { timeRequirement: { hours: -1 } }),
+    FailureMode: straight([result()], { failureOutcome: { mode: 'chant' } }),
+    FailureText: straight([result()], { failureOutcome: { mode: 'text', text: '' } }),
+    FailureMacro: straight([result()], { failureOutcome: { mode: 'macro' } }),
+  };
+  /** A dice engine that cannot roll `unrollable` and rolls any number as itself. */
+  class NumberRoll {
+    total = 0;
+
+    constructor(formula) {
+      this.formula = formula;
     }
+    evaluateSync() {
+      if (this.formula === 'unrollable') throw new Error('not a formula');
+      this.total = Number(this.formula);
+      return this;
+    }
+  }
+
+  it('reads each rule the engine words for a broken task into its own key, and reaches every rule', () =>
+    withRoll(NumberRoll, () => {
+      const hit = new Set();
+      for (const [rule, task] of Object.entries(BROKEN)) {
+        const errors = validateTaskConfiguration({ id: rule, ...task });
+        assert.ok(errors.length > 0, `${rule}: the task is refused`);
+        for (const error of errors) {
+          const entry = ENGINE_RULES.find(([pattern]) => pattern.test(plain(error)));
+          assert.ok(entry, `${rule}: "${error}" has a rule`);
+          hit.add(entry[1]);
+        }
+        const keys = misconfigurationRules(refused({ id: rule, ...task }), localize);
+        assert.ok(
+          keys.every((key) => key.startsWith(PREFIX)),
+          `${rule}: ${keys.join(' | ')}`
+        );
+        assert.ok(
+          keys.some((key) => key.split(' ', 1)[0] === `${PREFIX}${rule}`),
+          `${rule}: its own rule is told, among ${keys.join(' | ')}`
+        );
+      }
+      const missed = ENGINE_RULES.map(([, key]) => key).filter((key) => !hit.has(key));
+      assert.deepEqual(missed, [], 'every rule is reached by a real engine sentence');
+    }));
+
+  it('leaves an engine sentence no rule names in its own words', () => {
+    const errors = ['Gathering result has a shape nobody has named yet'];
+    const reasons = [{ code: 'TASK_MISCONFIGURED', data: { errors } }];
+    assert.deepEqual(misconfigurationRules(reasons, localize), errors);
   });
 
   it('fills a result set name into its sentence', () => {
