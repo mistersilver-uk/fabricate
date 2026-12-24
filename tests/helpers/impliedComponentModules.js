@@ -424,14 +424,26 @@ export const IMPLIED_MODULES = Object.freeze(
     // The gathering check's editor and its two cards, drawn by every tree that draws the route.
     [
       'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
-      ['GatheringCheckEditor', 'GatheringD100Callout', 'GatheringFailureFeedback'].map(
-        (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
-      ),
+      [
+        ...['GatheringCheckEditor', 'GatheringD100Callout', 'GatheringD100Roll'].map(
+          (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
+        ),
+        'src/ui/svelte/apps/manager/checks/gathering/GatheringFailureFeedback.svelte',
+        // d100's The roll: its failure rule's stepper and the Rules tab's Modifier mode copy.
+        ...['Stepper.svelte', 'stepperLabels.js', 'Caption.svelte'].map(
+          (name) => `${COMPONENTS}/${name}`
+        ),
+        `${GATHERING_SETTINGS_DIR}/gatheringRuleDefs.js`,
+      ],
     ],
     // The gathering slots and props the route model stages.
     [
       'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js',
-      ['src/ui/svelte/apps/manager/checks/gathering/gatheringDraftSlots.js'],
+      [
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringDraftSlots.js',
+        // The d100 slot reads its rule block through the engine's own normalizer.
+        'src/systems/gatheringD100Rule.js',
+      ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],

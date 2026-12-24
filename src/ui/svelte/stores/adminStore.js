@@ -112,6 +112,7 @@ import {
   seedGatheringConditionOptions as _seedGatheringConditionOptions,
 } from './adminGatheringConditionOptions.js';
 import { createGatheringConfigEdit, unwritten } from './adminGatheringConfigEdit.js';
+import { newSystemPayload } from './adminGatheringModeActions.js';
 import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,
@@ -3678,9 +3679,8 @@ export function createAdminStore(services) {
     const name = _nextSystemName(systemManager);
     const description =
       'Configure categories, item tags, essences, and crafting behaviour for this system.';
-    // No `craftingCheck` seed: its combination rule has a shared default (`addAll`), so a UI-only
-    // seed could only disagree with the manager and importer about how a new system starts.
-    const system = await systemManager.createSystem({ name, description });
+    // Crafting's check keeps the manager's defaults; only gathering's d100 failure rule is seeded.
+    const system = await systemManager.createSystem(newSystemPayload({ name, description }));
     await craftingSettings.storeNewSystemGatheringMode(system.id);
     selectedSystemId.set(system.id);
     _clearSystemScopedSearches();

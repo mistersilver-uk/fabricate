@@ -2078,12 +2078,12 @@ export class GatheringEngine {
     viewer,
     visibility,
     blockedReasons,
-    forceVisible = false,
+    forceVisible = false, // a transparent model for an already-revealed blind task
     tools = null,
     interactableRef = null,
+    system = null,
   }) {
     const blind = environment.selectionMode === 'blind';
-    // `forceVisible` builds a transparent model for an already-revealed blind task.
     const opaqueBlind = !forceVisible && this._isOpaqueBlindTask({ environment, viewer });
     const rich = this._richListingMetadata({
       environment,
@@ -2131,7 +2131,7 @@ export class GatheringEngine {
       hasTimeRequirement: hasTimeRequirement(task),
       successChance:
         typeof this.richState?.taskSuccessChance === 'function'
-          ? this.richState.taskSuccessChance(task, environment)
+          ? this.richState.taskSuccessChance(task, environment, system)
           : this._taskSuccessChance(task),
       tools: Array.isArray(tools) ? tools : [],
       rich,
@@ -3863,7 +3863,7 @@ export class GatheringEngine {
     system,
     environment,
     task,
-    attemptRoll = null,
+    attemptRoll = null, // the answered face and bonus, else a silent roll with no bonus
     extraModifier = 0,
   }) {
     if (typeof this.richState?.resolveD100Attempt !== 'function') {
@@ -3878,7 +3878,6 @@ export class GatheringEngine {
     const eventModifier = Number(
       environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
     );
-    // The answered face and bonus, else a silent roll with no bonus (a timed or unprompted run).
     const resolved = await this.richState.resolveD100Attempt({
       task,
       environment,
@@ -3921,6 +3920,7 @@ export class GatheringEngine {
         events: iterableToArray(resolved?.events),
         eventPolicy: stringOrNull(resolved?.eventPolicy),
         characterModifierSnapshot: resolved?.characterModifierSnapshot || null,
+        ...(resolved?.failedBy && { failedBy: resolved.failedBy }),
       },
     };
   }

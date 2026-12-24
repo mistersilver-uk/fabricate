@@ -597,13 +597,12 @@ export class GatheringListingBuilder {
     }
     const taskModels = taskEntries.map((entry) =>
       this._taskModel({
-        task: entry.task,
+        ...entry,
         environment,
         actor,
         viewer,
-        visibility: entry.visibility,
-        blockedReasons: entry.blockedReasons,
         interactableRef,
+        system,
         tools: this._resolveTaskToolStates({
           actor,
           system,
@@ -772,14 +771,14 @@ export class GatheringListingBuilder {
         })),
       ];
       const model = this._taskModel({
-        task: entry.task,
+        ...entry,
         environment,
         actor,
         viewer,
-        visibility: entry.visibility,
         blockedReasons,
         forceVisible: true,
         interactableRef,
+        system,
         tools: this._resolveTaskToolStates({
           actor,
           system,

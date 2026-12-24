@@ -27,6 +27,13 @@ const SEEDS = Object.freeze({
   // Events keep the two rarest hits, so the read-only event limit stepper shows.
   'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
   'd100-check-off': { mode: 'd100', check: false },
+  // The d100 failure rule: a natural 1, and a face below 15.
+  'd100-natural1': { mode: 'd100', check: true, d100: { failureRule: 'natural1' } },
+  'd100-threshold': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'threshold', failureBelow: 15 },
+  },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
   // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.
   'd100-idle': { mode: 'd100', check: true, idle: true },
@@ -192,6 +199,7 @@ function seededCheck(check, seed) {
       progressive: { rollFormula: '1d20 + @skills.nat.total' },
     }),
     ...(seed.policy && { failureResultPolicy: seed.policy }),
+    ...(seed.d100 && { d100: seed.d100 }),
   };
 }
 

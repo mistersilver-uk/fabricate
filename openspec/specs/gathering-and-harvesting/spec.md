@@ -985,7 +985,7 @@ Versioned Journal history MUST prefer the applied createGatheredResults receipt 
 Recorded d100 roll, threshold and cleared/missed evidence remains usable when individual awarded quantities cannot be attributed; the Journal retains unknown per-row amounts and shows the unattributed actual receipt once.
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
-The d100 resolver's status is independent of item hits: it returns failed when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
+The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
 Recovery MUST retain blind-task redaction and expose only permitted receipt evidence, never the private task snapshot or arbitrary journal payloads.
@@ -1039,7 +1039,7 @@ It never falls back to `d100`, and no task's own mode stands in for it.
 The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM opens the world and finishes upgrading it to the new Fabricate version, and the start gate refuses each start with it before anything is spent.
 The listing's chip reads "Pending", and it is that row's only chip, because no other reason can be acted on before the upgrade; the task detail's callout reads "World upgrade pending" and its requirements give the whole reason.
 4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
-A crafting system created in the manager stores `d100` on its slice, and its check switch on.
+A crafting system created in the manager stores `d100` on its slice, its check switch on, and the `natural1` d100 failure rule (§ D100 Gathering Resolution, requirement 2a).
 A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).
 5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
 6. Composition stamps the resolved mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both; a `none`-source task is stamped with a null mode and the check off.
@@ -1162,6 +1162,17 @@ That is what makes a gathering attempt one reportable check; per-row draws could
 The roll is drawn only when the task has at least one enabled item row, except that a prompted attempt's `1d100` is drawn and posted when its answer is evaluated (requirement 21) and is the item-row roll only when an item row reads it.
 `environmentDropRateAdjustment` is zero when the selected environment disables task drop-rate adjustments for that task.
 An additive system mode yields `multiplicativeFactor === 1` and is byte-identical to the prior flat sum.
+2a. `gatheringCraftingCheck.d100 = {failureRule, failureBelow}`, the system's d100 failure rule, can fail the attempt on its shared roll before any item row is read.
+`failureRule` is `none`, `natural1` or `threshold`; an absent or unknown rule reads as `none`.
+`failureBelow` is a whole number from 2 to 99, and any other value reads as `5`.
+`none` fails no face, `natural1` fails a face of 1 exactly as `threshold` with `failureBelow` 2 does, and `threshold` fails every face below `failureBelow`.
+The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face.
+A task with no enabled drop rule rolls no d100 for its rows, so no face can fail it.
+A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
+The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
+A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
+A Tool that breaks on its own still breaks, and the attempt hands no check breakage to Tools, as before.
+A crafting system created in the manager stores `natural1`; any other new or imported system stores none and reads `none`.
 3. For every enabled composed event in the environment whose runtime condition gates are satisfied, resolve event character modifier references and matching condition modifiers, calculate `finalEventRate = round(clamp((foldedBase + additiveTotal) * multiplicativeFactor, 0, 100))` where `foldedBase = clamp(dropRate + environmentDropRateAdjustment, 0, 100)` is folded at compose time, using the same two-clamp additive-then-multiplicative-then-round aggregation (over both character and condition modifiers) as item rows, roll `d100`, add the event modifier, and drop the event when `effectiveRoll >= 101 - finalEventRate`.
 Each event rolls its OWN `d100`, independent of every other event and of the attempt's item-row roll.
 Events are environment hazards rather than part of the gathering check, and one shared roll would fire every matched event together on a high roll and none at all on a low one.
@@ -1190,7 +1201,7 @@ Condition-blocked events are skipped before event rolling and selection in every
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
 The prompt is a versioned player check (`resolution-modes/spec.md` § Versioned Check Entitlement): it names the task, states the `1d100` it rolls, and offers the situational bonus and the roll mode.
 It shows no target and no modifier, because every item row and every event is graded against its own threshold with its own roll-side modifier.
-d100 has no authored check configuration, so its prompt always offers and permits the situational bonus.
+d100's check has no formula and no bonus setting, so its prompt always offers and permits the situational bonus.
 When the answer is evaluated the active GM rolls the attempt's `1d100` and resolves the bonus once to a number: a plain number as typed, any other entry rolled against the actor's roll data, and a malformed entry `0`.
 The stage then resolves with that face as the shared item-row roll, and adds that flat bonus to the item-row roll and to every event's own roll, so a positive bonus makes each event likelier as well as each item row.
 The evaluation grades nothing itself: requirements 2 and 3 grade every row and event, and requirement 17 records the bonus inside the roll-side modifier.
@@ -1805,7 +1816,7 @@ A presence-only match is spared from usage/breakage and recorded as skipped, and
 - Under `CraftingSystem.toolBreakage.authority === "checkDriven"`, the active gathering check's `checkBreakage` triggers decide whether **all required Tools with `checkBreakable !== false`** break for the attempt via the single shared evaluator (`evaluateCheckBreakage`), reaching parity with crafting and salvage; each Tool's own `breakage.mode` is ignored.
 This is orthogonal to the realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`), which still governs whether a broken tool fails the gather outcome and is applied independently.
 Crafting and gathering route the same trigger + roll through the same evaluator, so the break decision cannot drift between surfaces.
-- **Acknowledged limit:** `d100` gathering resolution has no check sub-object, so `checkDriven` `checkBreakage` triggers cannot fire for `d100` gathering attempts; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
+- **Acknowledged limit:** `d100` has no Check shape (its `d100` block holds only the failure rule), so `checkDriven` triggers cannot fire for it; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
 A `d100` task's required tools therefore never force-break under `checkDriven`, and because each tool's own mode is also bypassed under that authority, no per-attempt force-break occurs.
 
 ## Gathering Task Tools
@@ -1994,9 +2005,8 @@ and the chat card all report as zero — a state an item-count-only assertion ca
    There is no tier, so there is no authored failure output to select.
 3. A `ROUTED_TIER_UNROUTED` misconfigured outcome (item 6 above).
 4. Every `d100` outcome.
-   The d100 resolver's `failureWithEvent` policy returns a failed outcome that still
-   carries its matched drop rows, so only the routed failure seam's own opt-in marker —
-   never the presence of groups — admits an outcome to this path.
+   A d100 failure, whether from the failure rule (requirement 2a) or from a `failureWithEvent` policy, awards nothing and carries no failure result group, so only the routed failure seam's own opt-in marker, never the presence of groups or a failed status, admits an outcome to this path.
+   Task failure feedback still runs on a failed d100 outcome.
 
 Gathering has no consumption block and gains none; `task.failureOutcome` dispatches
 through `_applyFailureFeedback` exactly as before and **is emitted by ALL THREE
@@ -2004,7 +2014,7 @@ gathering-task rebuilds** — both library whitelist rebuilds AND the engine-fac
 task builder — where it was emitted by none, so the field was unpersisted AND unread at
 roll time.
 The Checks Studio's gathering On-failure section cross-references it read-only.
-The `d100` branch is untouched.
+The `d100` branch awards no failure result.
 
 Task normalization and composition preserve routed mode and authored result groups, so this path executes for routed tasks.
 A policy-permitted failure result requires exactly one normalized-name match.

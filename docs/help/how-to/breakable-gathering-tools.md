@@ -47,7 +47,7 @@ It does not decide whether the Tool breaks.
 By default each Tool decides for itself when it breaks.
 To let the gathering check decide, set the **Breakage mode** at the top of **Tool Rules** to **Check-driven**, then add a Tool-breaking trigger to the gathering check under **Checks**.
 This works only in a **Routed by check** or **Progressive** system.
-A **d100 roll** system shows a read-only **Fixed d100 roll** under **Checks** then **Gathering**, with no **Triggers** section, so the trigger can be added only where the gathering check is editable.
+A **d100 roll** system has no formula, so it has no Tool-breaking trigger: its **The roll** under **Checks** then **Gathering** sets only the failure rule and **Modifier mode**.
 Choose the mode under **Gathering** > **Settings**.
 See [Gathering Checks]({% link checks/gathering.md %}), [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-triggers) and [Tools]({% link tools.md %}#tool-breakage-source).
 Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.

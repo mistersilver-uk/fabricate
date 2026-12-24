@@ -165,6 +165,14 @@ const modeChangeSummary = () => ({
   multiStepOff: false,
 });
 
+/** Store methods that only record their name and argument in `calls`. */
+function recorders(calls, names) {
+  const record = (name) => (value) => {
+    calls.push([name, value]);
+  };
+  return Object.fromEntries(names.map((name) => [name, record(name)]));
+}
+
 function createStore(calls = [], options = {}) {
   const selectedFeatures = options.selectedFeatures || {
     essences: true,
@@ -1517,30 +1525,17 @@ function createStore(calls = [], options = {}) {
       calls.push(['confirmDiscardDirtyChecksDraft', activities]);
       return options.confirmDiscardChecksResult ?? true;
     },
-    saveCraftingCheckActive: (enabled) => {
-      calls.push(['saveCraftingCheckActive', enabled]);
-    },
-    saveCraftingCheckConsumption: (patch) => {
-      calls.push(['saveCraftingCheckConsumption', patch]);
-    },
-    saveAlchemyConfig: (config) => {
-      calls.push(['saveAlchemyConfig', config]);
-    },
-    saveSalvageCheckProgressive: (progressive) => {
-      calls.push(['saveSalvageCheckProgressive', progressive]);
-    },
-    saveSalvageCheckActive: (enabled) => {
-      calls.push(['saveSalvageCheckActive', enabled]);
-    },
-    saveGatheringCheckProgressive: (progressive) => {
-      calls.push(['saveGatheringCheckProgressive', progressive]);
-    },
-    saveGatheringCheckRouted: (routed) => {
-      calls.push(['saveGatheringCheckRouted', routed]);
-    },
-    saveGatheringCheckActive: (enabled) => {
-      calls.push(['saveGatheringCheckActive', enabled]);
-    },
+    ...recorders(calls, [
+      'saveCraftingCheckActive',
+      'saveCraftingCheckConsumption',
+      'saveAlchemyConfig',
+      'saveSalvageCheckProgressive',
+      'saveSalvageCheckActive',
+      'saveGatheringCheckProgressive',
+      'saveGatheringCheckRouted',
+      'saveGatheringCheckD100',
+      'saveGatheringCheckActive',
+    ]),
     updateEnvironmentDraft: (updates) => {
       calls.push(['updateEnvironmentDraft', updates]);
       viewState.update((state) => ({

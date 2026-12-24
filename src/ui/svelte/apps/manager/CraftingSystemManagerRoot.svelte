@@ -401,6 +401,7 @@
     salvageResolutionMode: () => salvageResolutionMode,
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
     gatheringModeFromSystem: () => gathering.gatheringModeFromSystem,
+    gatheringRules: () => $viewState?.gatheringConfig?.systems?.[selectedSystemId]?.rules,
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
     // The raw records overrides live on, read behind the route model's `$derived` for the nav badge.
@@ -4318,8 +4319,6 @@
               'perRecord'}
             salvageFailureResultPolicy={selectedSystem?.salvageCraftingCheck?.failureResultPolicy ||
               'perRecord'}
-            gatheringFailureResultPolicy={selectedSystem?.gatheringCraftingCheck
-              ?.failureResultPolicy || 'perRecord'}
             modifiers={selectedSystemModifiers}
             craftingDefaultModifierPolicy={selectedSystem?.craftingCheck?.defaultModifierPolicy ||
               'addAll'}

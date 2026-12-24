@@ -1,8 +1,11 @@
 /**
  * The gathering check's staged slots, in the route model's `CHECK_SLOTS` row shape, and the props
  * the manager root spreads onto `ChecksView`. A later slot joins `GATHERING_DRAFT_SLOTS` and the
- * `gatheringCheck` bag, so neither the root nor `ChecksView` needs an edit for it.
+ * `gatheringCheck` bag, so neither the root nor `ChecksView` needs an edit for it. `read(system,
+ * inputs)` takes the route model's inputs too, for a slot stored outside the system, and a row
+ * that `follows` is reseeded from it whenever it is clean and its stored value moves.
  */
+import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
 import { cloneProgressiveCheck, cloneRoutedCheck, readCheckActive } from '../checkDraftClone.js';
 
 const keepValue = (value) => value;
@@ -15,7 +18,25 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     clone: keepValue,
     read: (system) => readCheckActive(system?.gatheringCraftingCheck),
   },
-  // d100 has no editable slot draft, so its Active flag is all a d100 gathering check persists.
+  // Modifier mode lives in the gathering rules, which Gathering settings › Rules also writes.
+  {
+    key: 'gatheringDropModifierMode',
+    activity: 'gathering',
+    follows: true,
+    save: (store, mode, systemId) =>
+      store?.updateGatheringRules?.(systemId, { dropModifierMode: mode }),
+    clone: keepValue,
+    read: (_system, inputs) => inputs?.gatheringRules?.()?.dropModifierMode || 'additive',
+  },
+  // d100's failure rule, a rule block rather than a check slot; the `slot` name is the mode's.
+  {
+    key: 'gatheringD100',
+    activity: 'gathering',
+    slot: 'd100',
+    save: 'saveGatheringCheckD100',
+    clone: normalizeD100Rule,
+    read: (system) => system?.gatheringCraftingCheck?.d100,
+  },
   {
     key: 'gatheringRouted',
     activity: 'gathering',
@@ -50,18 +71,33 @@ export function gatheringDraftWriters(drafts) {
       Object.freeze({
         onUpdateGatheringCheckRouted: writer('gatheringRouted'),
         onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
+        onUpdateGatheringD100: writer('gatheringD100'),
+        onUpdateGatheringDropModifierMode: writer('gatheringDropModifierMode'),
       })
     );
   }
   return WRITERS.get(drafts);
 }
 
-/** The props `ChecksView` takes for the gathering check, read from the route model's drafts. */
-export function gatheringCheckProps(drafts) {
+/** The props `ChecksView` takes for the gathering check, read from the route model's drafts and
+ * the selected `system`. */
+export function gatheringCheckProps(drafts, system) {
+  const writers = gatheringDraftWriters(drafts);
   return {
     gatheringCheckRouted: drafts.gatheringRouted.draft,
     gatheringCheckProgressive: drafts.gatheringProgressive.draft,
-    ...gatheringDraftWriters(drafts),
-    gatheringCheck: { drafts: {}, update: {} },
+    gatheringFailureResultPolicy:
+      system?.gatheringCraftingCheck?.failureResultPolicy || 'perRecord',
+    ...writers,
+    gatheringCheck: {
+      drafts: {
+        d100: drafts.gatheringD100.draft,
+        dropModifierMode: drafts.gatheringDropModifierMode.draft,
+      },
+      update: {
+        d100: writers.onUpdateGatheringD100,
+        dropModifierMode: writers.onUpdateGatheringDropModifierMode,
+      },
+    },
   };
 }

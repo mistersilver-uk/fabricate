@@ -84,7 +84,6 @@ export function registerChecksCases() {
     assertNoTitledIconButton(titled);
   });
 
-
   it('routes the Checks nav to a four-tab view with a tab-aware context menu', async () => {
     useKeyedCopy();
     mountManager();
@@ -173,18 +172,15 @@ export function registerChecksCases() {
       'salvage help card links to the salvage docs page'
     );
 
-    // Gathering page (default fixture economy is d100) renders the read-only card
-    // reflecting the d100-is-the-roll framing and links to its docs.
+    // Gathering page (default fixture economy is d100) renders The roll's failure rule, explains
+    // the d100 is the roll, and links to its docs.
     await openChecksActivity('gathering');
     const gatheringPanel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      gatheringPanel.hasAttribute('data-gathering-d100-readonly'),
-      'd100 gathering renders the read-only card, not an editor'
+      gatheringPanel.hasAttribute('data-gathering-percentile'),
+      'd100 gathering renders its own page, not a formula editor'
     );
-    assert.equal(
-      gatheringPanel.querySelector('.manager-checks-card-title').textContent.trim(),
-      rendered(`${CHECKS}.Gathering.D100Title`)
-    );
+    assert.ok(gatheringPanel.querySelector('[data-gathering-percentile-rule]'), 'the rule');
     assert.ok(
       mentions(gatheringPanel.textContent, `${CHECKS}.Gathering.D100Lead`),
       'the gathering page explains the d100 roll is the check'
@@ -1152,10 +1148,7 @@ export function registerChecksCases() {
     await openChecksActivity('gathering');
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
-    assert.ok(
-      panel.hasAttribute('data-gathering-d100-readonly'),
-      'd100 mode renders the read-only card'
-    );
+    assert.ok(panel.hasAttribute('data-gathering-percentile'), 'd100 mode renders its own page');
     assert.ok(
       panel.querySelector('[data-progressive-check-editor]') === null,
       'd100 mode renders no progressive editor'
@@ -1202,8 +1195,8 @@ export function registerChecksCases() {
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      panel.hasAttribute('data-gathering-d100-readonly') === false,
-      'progressive mode is not the read-only card'
+      panel.hasAttribute('data-gathering-percentile') === false,
+      'progressive mode is not the d100 page'
     );
     const editor = panel.querySelector('[data-progressive-check-editor]');
     assert.ok(editor, 'progressive gathering shows the progressive editor');
@@ -1858,7 +1851,9 @@ export function registerChecksCases() {
 
   // A trigger's controls sit behind a disclosure.
   function openTrigger(root, id) {
-    const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
+    const disclosure = root.querySelector(
+      `:scope [data-trigger="${id}"] [data-rule-row-disclosure]`
+    );
     assert.ok(Boolean(disclosure), `the head of trigger ${id} renders`);
     disclosure.click();
     flushSync();
@@ -2573,10 +2568,10 @@ export function registerChecksCases() {
 
   // A d100 attempt has no formula, so a named check modifier reaches no d100 roll: its drop
   // rules take their own modifiers in the units Modifier mode sets. The Modifiers tab says
-  // that in a callout that opens Gathering settings, and draws no catalogue whose selection
+  // that in a callout that opens The roll, and draws no catalogue whose selection
   // would read as though it applied. The selection itself is kept for the modes that roll
   // a formula, and the catalogue returns when the system switches to one.
-  it('checks view: gathering d100 explains its modifiers instead of drawing the catalogue', () => {
+  it('checks view: gathering d100 explains its modifiers instead of drawing the catalogue', async () => {
     const opened = [];
     mountChecksView(
       {
@@ -2598,7 +2593,13 @@ export function registerChecksCases() {
       'no catalogue, because no named check modifier reaches a d100 roll'
     );
     callout.querySelector('[data-gathering-percentile-open]').click();
-    assert.deepEqual(opened, ['settings'], 'its button opens Gathering settings');
+    await tick();
+    flushSync();
+    assert.deepEqual(opened, [], 'its button stays on the page');
+    assert.ok(
+      target.querySelector('[data-gathering-percentile-modifier-mode]'),
+      'and opens The roll, where Modifier mode is set'
+    );
   });
 
   it('checks view: an unstamped system shows the rule the ENGINE would apply, not a blank group', () => {
@@ -3048,7 +3049,10 @@ export function registerChecksCases() {
   /** A two-entry system whose Medicine entry is transformed, so ranking it needs an average. */
   const transformedModifierSystem = (defaultModifierPolicy) => {
     const system = modifierRuleSystem(defaultModifierPolicy);
-    system.modifiers = [{ ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' }, MODIFIER_CATALOGUE[1]];
+    system.modifiers = [
+      { ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' },
+      MODIFIER_CATALOGUE[1],
+    ];
     system.craftingCheck.defaultModifierIds = ['med', 'alch'];
     return system;
   };
@@ -3077,9 +3081,7 @@ export function registerChecksCases() {
     const noticeSelector = '[data-checks-section-notice="modifierAverageUnavailable"]';
     assert.ok(!target.querySelector(noticeSelector), 'addAll has no transformed-ranking warning');
 
-    const highest = target.querySelector(
-      '[data-crafting-modifier-policy-option="highest"] input'
-    );
+    const highest = target.querySelector('[data-crafting-modifier-policy-option="highest"] input');
     assert.ok(highest, 'the production highest policy input renders');
     await settleControl(highest);
     const highestWarning = target.querySelector(noticeSelector);
@@ -3090,9 +3092,15 @@ export function registerChecksCases() {
     const eligibility = target.querySelector('[data-crafting-modifier-eligibility-input="med"]');
     assert.ok(eligibility, 'the production eligibility control renders');
     await settleControl(eligibility);
-    assert.ok(!target.querySelector(noticeSelector), 'the warning clears when the entry is ineligible');
+    assert.ok(
+      !target.querySelector(noticeSelector),
+      'the warning clears when the entry is ineligible'
+    );
     await settleControl(eligibility);
-    assert.ok(target.querySelector(noticeSelector), 'the warning returns when the entry is eligible');
+    assert.ok(
+      target.querySelector(noticeSelector),
+      'the warning returns when the entry is eligible'
+    );
 
     const playerPicks = target.querySelector(
       '[data-crafting-modifier-policy-option="playerPicks"] input'
@@ -3197,7 +3205,6 @@ export function registerChecksCases() {
   });
 
   // ── Mounting the Checks route ────────────────────────────────────────────────────────
-
 
   async function mountChecks(calls = [], storeOptions = {}) {
     mountManager(calls, storeOptions);
@@ -3661,7 +3668,10 @@ export function registerChecksCases() {
       !/\brouted\b/.test(cardText),
       `and the salvage row does not print its raw token either:\n${cardText}`
     );
-    for (const [id, mode] of [['crafting', CRAFTING_ROUTED], ['salvage', SALVAGE_ROUTED]]) {
+    for (const [id, mode] of [
+      ['crafting', CRAFTING_ROUTED],
+      ['salvage', SALVAGE_ROUTED],
+    ]) {
       assert.equal(detailOf(id), `${rendered(mode)} · ${formula}`, `the ${id} row names its mode`);
     }
   });
@@ -3696,7 +3706,11 @@ export function registerChecksCases() {
     const each = rendered(`${CHECKS}.Count.InsetEach`);
     const salvage = `${rendered(SALVAGE_ROUTED)} · ${pool.base}d${pool.die} ${each} ≥ ${pool.threshold}`;
     assert.equal(detailOf('salvage'), salvage);
-    assert.equal(detailOf('crafting'), `${rendered(CRAFTING_ROUTED)} · ${formula}`, 'a summing check keeps its formula');
+    assert.equal(
+      detailOf('crafting'),
+      `${rendered(CRAFTING_ROUTED)} · ${formula}`,
+      'a summing check keeps its formula'
+    );
     assert.equal(
       detailNode('salvage').getAttribute('title'),
       salvage,
@@ -3806,7 +3820,11 @@ export function registerChecksCases() {
     await openChecksActivity('crafting');
     const notice = target.querySelector('[data-checks-section-notice="noRollFormula"]');
     assert.ok(Boolean(notice), 'the roll section explains its own dot');
-    assert.equal(notice.getAttribute('data-notice-tone'), 'warning', 'amber, as the prototype draws it');
+    assert.equal(
+      notice.getAttribute('data-notice-tone'),
+      'warning',
+      'amber, as the prototype draws it'
+    );
     assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueNoRollFormulaTitle`));
     assert.equal(
       notice.querySelector('.fab-notice-detail').textContent.trim(),
@@ -3817,7 +3835,10 @@ export function registerChecksCases() {
       panel.firstElementChild.matches('[data-checks-section-notices="roll"]'),
       'the notices open the pane, above its heading and the mode callout'
     );
-    assert.ok(!target.querySelector('[data-checks-section-callout]'), 'no readiness issue is a callout');
+    assert.ok(
+      !target.querySelector('[data-checks-section-callout]'),
+      'no readiness issue is a callout'
+    );
     const focused = await reviewNotice('noRollFormula');
     assert.ok(
       focused === target.querySelector('[data-validation-target="checks-roll-formula"]'),
@@ -3833,14 +3854,21 @@ export function registerChecksCases() {
 
   it('hides the section notices while the check is switched off, and restores them when it is on', async () => {
     // Off is the GM's choice, so an off check reports nothing to fix until it is back on.
-    await mountChecks([], { alchemyResolutionMode: 'simple', craftingCheck: { enabled: true, simple: { rollFormula: '' } } });
+    await mountChecks([], {
+      alchemyResolutionMode: 'simple',
+      craftingCheck: { enabled: true, simple: { rollFormula: '' } },
+    });
     await openChecksActivity('crafting');
     assert.deepEqual(noticeIds(), ['noRollFormula'], 'an on check explains its missing formula');
-    const toggle = () => target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
+    const toggle = () =>
+      target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
     toggle().click();
     await tick();
     flushSync();
-    assert.ok(target.querySelector('[data-checks-panel="crafting"][data-checks-off]'), 'the check reads off');
+    assert.ok(
+      target.querySelector('[data-checks-panel="crafting"][data-checks-off]'),
+      'the check reads off'
+    );
     assert.ok(!target.querySelector('[data-checks-section-notices]'), 'and states no notice');
     toggle().click();
     await tick();
@@ -3880,7 +3908,10 @@ export function registerChecksCases() {
     assert.ok(Boolean(notice), 'Outcomes explains its unnamed tier');
     assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueUnnamedOutcomeTitle`));
     const focused = await reviewNotice('unnamedOutcome');
-    assert.ok(focused === target.querySelector('[role="tabpanel"]'), 'Review focuses the Outcomes panel');
+    assert.ok(
+      focused === target.querySelector('[role="tabpanel"]'),
+      'Review focuses the Outcomes panel'
+    );
   });
 
   it('focuses the trigger list when a trigger’s target tier is missing', async () => {
@@ -3972,7 +4003,7 @@ export function registerChecksCases() {
       'a mode with no toggle is INERT, never "switched off"'
     );
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly]'),
+      target.querySelector('[data-gathering-percentile]'),
       'the d100 explanation is what renders'
     );
     assert.ok(
@@ -4001,7 +4032,7 @@ export function registerChecksCases() {
     });
     await openChecksActivity('gathering');
     assert.ok(target.querySelector('[data-checks-off-empty]'), 'switched off, never inert');
-    assert.ok(!target.querySelector('[data-gathering-d100-readonly]'), 'not the d100 page');
+    assert.ok(!target.querySelector('[data-gathering-percentile]'), 'not the d100 page');
     assert.ok(!target.querySelector('[data-checks-active-locked]'), 'the switch is not locked');
     assert.ok(target.querySelector('[data-checks-turn-on]'), 'the panel offers the way back on');
   });

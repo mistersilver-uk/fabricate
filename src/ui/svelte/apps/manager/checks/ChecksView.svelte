@@ -1559,7 +1559,7 @@
           kicker={pageKicker}
           {configTitle}
           failureCard={gatheringFailureCard}
-          onOpenSettings={onOpenGatheringSettings}
+          onOpenSection={(section) => (activeSection = section)}
           onOpenTasks={onOpenGatheringTasks}
           {...evaluationAttrs}
         >

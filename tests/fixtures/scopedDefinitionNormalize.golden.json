@@ -701,6 +701,10 @@
           "triggers": []
         }
       },
+      "d100": {
+        "failureRule": "none",
+        "failureBelow": 5
+      },
       "defaultModifierPolicy": "addAll",
       "defaultModifierIds": [
         "mod-medicine"

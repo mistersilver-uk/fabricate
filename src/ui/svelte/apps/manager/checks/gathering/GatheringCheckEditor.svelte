@@ -2,15 +2,17 @@
 <!--
   Checks › Gathering's editor, one branch per gathering mode, every one of the five tabs with a
   body. Routed and Progressive edit their drafts in the shared editors; d100 has no formula, so
-  its roll is read-only and every other tab is a `GatheringD100Callout`; Simple is read-only.
+  The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every other tab is a
+  `GatheringD100Callout`; Simple is read-only.
 
-  Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and `update` keyed by slot (`routed`,
-  `progressive`); `editorProps` (the editors' shared props, with `routed` and `progressive`
-  holding each one's own); `kicker`, `configTitle`; the `modifierCard` and `failureCard`
-  snippets; `onOpenSettings`, `onOpenTasks`.
+  Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
+  `update` keyed by slot (`routed`, `progressive`, `d100`, `dropModifierMode`); `editorProps` (the
+  editors' shared props, with `routed` and `progressive` holding each one's own); `kicker`,
+  `configTitle`; the `modifierCard` and `failureCard` snippets; `onOpenSection(section)`,
+  `onOpenTasks`.
 
   Rest spread:
-  - `{...rest}` lands on the editor stack of the two authored modes, carrying `data-*` hooks.
+  - `{...rest}` lands on the editor stack of every mode but Simple, carrying `data-*` hooks.
 -->
 <script>
   import EmptyState from '../../../../components/EmptyState.svelte';
@@ -20,6 +22,7 @@
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
   import { subsystemModeLabel } from '../checksActivityCopy.js';
   import GatheringD100Callout from './GatheringD100Callout.svelte';
+  import GatheringD100Roll from './GatheringD100Roll.svelte';
 
   let {
     mode = 'd100',
@@ -32,7 +35,7 @@
     configTitle = '',
     modifierCard,
     failureCard,
-    onOpenSettings = () => {},
+    onOpenSection = () => {},
     onOpenTasks = () => {},
     ...rest
   } = $props();
@@ -42,18 +45,38 @@
     const { routed: _routed, progressive: _progressive, ...props } = editorProps;
     return props;
   });
-  const readOnly = $derived(mode === 'd100' || mode === 'simple');
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
     section === 'roll' || section === 'outcomes' || section === 'triggers'
   );
 </script>
 
-{#if readOnly}
-  <GatheringReadOnlyCheck {mode} {section} {kicker} {configTitle}>
-    {#if mode === 'd100'}
-      <GatheringD100Callout {section} {keptModifiers} {onOpenSettings} {onOpenTasks} />
-    {:else if section === 'modifiers'}
+{#if mode === 'd100'}
+  <div
+    class="manager-checks-page"
+    data-checks-panel="gathering"
+    data-gathering-percentile
+    {...rest}
+  >
+    {#if section === 'roll'}
+      <GatheringD100Roll
+        rule={drafts.d100}
+        modifierMode={drafts.dropModifierMode}
+        onRule={update.d100}
+        onModifierMode={update.dropModifierMode}
+      />
+    {:else}
+      <GatheringD100Callout
+        {section}
+        {keptModifiers}
+        onOpenRoll={() => onOpenSection('roll')}
+        {onOpenTasks}
+      />
+    {/if}
+  </div>
+{:else if mode === 'simple'}
+  <GatheringReadOnlyCheck {section} {kicker} {configTitle}>
+    {#if section === 'modifiers'}
       {@render modifierCard?.()}
     {:else if section === 'on-failure'}
       {@render failureCard?.()}

@@ -190,7 +190,8 @@ Changing it later makes failed checks start producing results.
 1. Open **Checks** > **Crafting**, **Salvage** or **Gathering**, go to **On failure**, and read the card.
    Each activity has its own copy, so crafting on **Always** says nothing about salvage.
 2. If the section says the setting does not apply in this mode, that is the answer.
-   **Routed by ingredients** and **Progressive** have no failure outcome, and a gathering task in a d100 roll system has none either.
+   **Routed by ingredients** and **Progressive** have no failure outcome, and a gathering task in a d100 roll system has no **Failure** set either.
+   A d100 roll system's failure rule can still fail an attempt, which then awards nothing.
 3. The setting only picks a failure result you authored.
    Open the recipe's **Results** tab, or the component's salvage panel, and make sure a failure result set exists.
    In a Simple system with its crafting check on, a recipe has none until you turn on **Award results on a failed check** on its **Results** tab.

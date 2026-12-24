@@ -2,7 +2,11 @@ manager-checks-gathering-d100-outcomes
 manager-checks-gathering-d100-triggers
 manager-checks-gathering-d100-modifiers
 manager-checks-gathering-d100-on-failure
-manager-checks-gathering-d100-narrow
+manager-checks-gathering-d100-roll-none
+manager-checks-gathering-d100-roll-natural1
+manager-checks-gathering-d100-roll-threshold
+manager-checks-gathering-d100-roll-threshold-clamped
+manager-checks-gathering-d100-roll-narrow
 manager-checks-gathering-routed-roll
 manager-checks-gathering-routed-outcomes
 manager-checks-gathering-routed-no-tiers

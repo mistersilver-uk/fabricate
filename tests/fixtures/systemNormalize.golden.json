@@ -2767,6 +2767,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       },
@@ -3534,6 +3538,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -4510,6 +4518,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       },
@@ -5203,6 +5215,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -5933,6 +5949,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []

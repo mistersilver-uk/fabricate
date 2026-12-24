@@ -124,27 +124,31 @@ describe('Checks › Gathering tabs', () => {
 
   it('opens each d100 callout button at its own target', async () => {
     const { root, opened, open } = await mountMode('d100');
+    const roll = ['roll', `${CHECKS}.Gathering.D100.OpenRollLabel`];
     const expected = {
       outcomes: ['tasks', `${CHECKS}.Gathering.D100.OpenTasksLabel`],
-      triggers: null,
-      modifiers: ['settings', `${CHECKS}.Gathering.D100.OpenSettingsLabel`],
-      'on-failure': ['settings', `${CHECKS}.Gathering.D100.OpenSettingsLabel`],
+      triggers: roll,
+      modifiers: roll,
+      'on-failure': roll,
     };
-    for (const [section, action] of Object.entries(expected)) {
+    for (const [section, [target, name]] of Object.entries(expected)) {
       await open(section);
       const callout = root.querySelector(`[data-gathering-percentile-callout="${section}"]`);
       assert.ok(Boolean(callout), `${section}: the d100 callout`);
       const button = callout.querySelector('[data-gathering-percentile-open]');
-      // Triggers' callout has none: the mode callout above it already opens the resolution mode.
-      if (!action) {
-        assert.ok(!button, `${section}: no button`);
-        continue;
-      }
-      const [target, name] = action;
       assert.equal(button.getAttribute('aria-label'), localized(name), section);
       opened.length = 0;
       button.click();
-      assert.deepEqual(opened, [target], section);
+      await settle();
+      if (target === 'roll') {
+        // The roll is this page's own tab: the button selects it, and its failure rule shows.
+        const tab = root.querySelector('[data-checks-section-button="roll"]');
+        assert.equal(tab.getAttribute('aria-selected'), 'true', section);
+        assert.ok(root.querySelector('[data-gathering-percentile-rule]'), section);
+        assert.deepEqual(opened, [], section);
+      } else {
+        assert.deepEqual(opened, [target], section);
+      }
     }
   });
 

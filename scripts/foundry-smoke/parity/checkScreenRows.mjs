@@ -1,6 +1,7 @@
 /**
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
- * mode cards use. A row in a mode other than d100 stores it first, and d100 again once recorded.
+ * mode cards use, and d100's The roll and On failure. A row in a mode other than d100 stores it
+ * first, and d100 again once recorded.
  */
 import { M, gatheringChecks, restoring, seeded, shown } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
@@ -47,5 +48,23 @@ export const CHECK_SCREEN_ROWS = Object.freeze([
     tab: 'on-failure',
     expect: '[data-failure-result-policy="gathering"]',
     what: 'the failure result card under Progressive',
+  }),
+]);
+
+/** d100's own tabs, walked after the Rules rows: the failure rule and the callout that opens it. */
+export const D100_ROLL_ROWS = Object.freeze([
+  checkTabRow('GA48', {
+    mode: 'd100',
+    tab: 'roll',
+    expect:
+      '[data-gathering-percentile-roll] [data-gathering-percentile-rule] ~ [data-gathering-percentile-modifier-mode]',
+    what: "d100's failure rule and Modifier mode",
+  }),
+  checkTabRow('GA49', {
+    mode: 'd100',
+    tab: 'on-failure',
+    expect:
+      '[data-gathering-percentile-callout="on-failure"] [data-gathering-percentile-open="roll"]',
+    what: 'the d100 On failure callout, which opens The roll',
   }),
 ]);

@@ -97,8 +97,8 @@ test('_normalizeGatheringCraftingCheck defaults to enabled with simple/progressi
   assert.equal(check.simple.dc, 15);
   const kept = mgr._normalizeGatheringCraftingCheck({ simple: { rollFormula: '1d20', dc: 9 } });
   assert.deepEqual([kept.simple.rollFormula, kept.simple.dc], ['1d20', 9]);
-  // d100 needs no editable config — there is no `d100` sub-object.
-  assert.equal(check.d100, undefined);
+  // d100 stores its failure rule alone.
+  assert.deepEqual(check.d100, { failureRule: 'none', failureBelow: 5 });
 });
 
 test('_normalizeSystem includes a normalized gatheringCraftingCheck', () => {

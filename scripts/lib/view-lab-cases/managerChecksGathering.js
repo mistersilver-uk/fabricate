@@ -1,6 +1,7 @@
 /**
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
- * A d100 tab past The roll is a callout, with a button where its subject is set elsewhere; Routed
+ * d100's The roll sets its failure rule and Modifier mode, and each later d100 tab is a callout
+ * with the button that opens where its subject is set; Routed
  * draws its formula and outcome tiers, with and without any; Progressive's Triggers, Modifiers
  * and On failure tabs.
  */
@@ -42,12 +43,18 @@ const d100Tab = (section, target) =>
     id: `manager-checks-gathering-d100-${section}`,
     seed: 'd100',
     section,
-    label: target
-      ? `d100 ${section}: the callout and the button that opens where it is set`
-      : `d100 ${section}: the callout, with no button`,
-    expect: target
-      ? `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="${target}"]`
-      : `[data-gathering-percentile-callout="${section}"]:not(:has([data-gathering-percentile-open]))`,
+    label: `d100 ${section}: the callout and the button that opens where it is set`,
+    expect: `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="${target}"]`,
+  });
+
+/** d100's The roll under `seed`: its failure rule card, as `expect` names it, and Modifier mode. */
+const d100Roll = (rule, seed, expect, rest = {}) =>
+  gatheringCheckCase({
+    id: `manager-checks-gathering-d100-roll-${rule}`,
+    seed,
+    label: `d100 roll: the failure rule ${rule} and Modifier mode`,
+    expect: `[data-gathering-percentile-roll]:has([data-gathering-percentile-modifier-mode]) ${expect}`,
+    ...rest,
   });
 
 /** The five outcome tiers `routed-tiers` seeds, each by its row. */
@@ -66,18 +73,36 @@ const progressiveTab = (section, expect) =>
 
 export const CASES = Object.freeze([
   d100Tab('outcomes', 'tasks'),
-  d100Tab('triggers', null),
-  d100Tab('modifiers', 'settings'),
-  d100Tab('on-failure', 'settings'),
+  d100Tab('triggers', 'roll'),
+  d100Tab('modifiers', 'roll'),
+  d100Tab('on-failure', 'roll'),
+  d100Roll('none', 'd100', '[data-gathering-percentile-failing="0"]'),
+  d100Roll('natural1', 'd100-natural1', '[data-gathering-percentile-failing="1"]'),
+  d100Roll('threshold', 'd100-threshold', '[data-gathering-percentile-bar="15"]'),
+  // A bar typed past 99 is held at 99 once the field is left.
+  d100Roll('threshold-clamped', 'd100-threshold', '[data-gathering-percentile-bar="99"]', {
+    label: 'd100 roll: a bar typed outside 2 to 99, held at the nearest end',
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '[data-gathering-percentile-bar-input]', fill: '150' },
+      { selector: '[data-gathering-percentile-bar-input]', press: 'Tab' },
+    ],
+  }),
   gatheringCheckCase({
-    id: 'manager-checks-gathering-d100-narrow',
-    seed: 'd100',
-    label: 'd100 roll at 1000x720, the rail stacked below with no preview',
+    id: 'manager-checks-gathering-d100-roll-narrow',
+    seed: 'd100-threshold',
+    label: 'd100 roll at 1000x720: the failure rule and its bar in one track, with no preview',
     position: NARROW,
-    expect: '[data-gathering-readonly="d100"]',
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '[data-gathering-percentile-bar]', scroll: true },
+    ],
+    expect: '[data-gathering-percentile-roll]',
     expectSelector:
       '.fabricate-manager:has([data-checks-active="gathering"]):not(:has([data-checks-preview-as]))' +
-      ` [role="tabpanel"]:has(${CALLOUT('d100')}) [data-gathering-readonly="d100"]`,
+      ` [role="tabpanel"]:has(${CALLOUT('d100')}) [data-gathering-percentile-roll]`,
   }),
   gatheringCheckCase({
     id: 'manager-checks-gathering-routed-roll',

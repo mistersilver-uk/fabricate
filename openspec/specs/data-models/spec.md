@@ -134,11 +134,16 @@ CraftingSystem = {
   },
 
   // Present only when features.gathering is true. System-level gathering check
-  // (gathering resolution modes simple/d100/progressive/routed). d100 is the fixed d100
-  // roll and needs no editable config, so only simple, progressive and routed are authored.
+  // (gathering resolution modes simple/d100/progressive/routed). d100 stores only its
+  // failure rule; simple, progressive and routed are the authored checks.
   // A per-task DC override lives on the gathering task (task.dcOverride).
+  // A system created in the manager starts with d100.failureRule "natural1".
   gatheringCraftingCheck: {
     enabled: boolean,                  // default false
+    d100: {
+      failureRule: "none" | "natural1" | "threshold", // default "none"; unknown reads "none"
+      failureBelow: number,            // integer 2–99, default 5; read only under "threshold"
+    },
     simple: SimpleCheck,               // default rollFormula ""; Simple rolls only once it is active
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
