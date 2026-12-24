@@ -403,6 +403,10 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
     ACTION_MENU_ITEM_REASON,
   ],
   [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason)",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
     "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",
     SELECT_TRIGGER_REASON,
   ],

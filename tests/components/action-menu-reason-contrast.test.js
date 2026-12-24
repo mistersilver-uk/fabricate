@@ -40,8 +40,14 @@ test('the reason clears 4.5:1 on the menu ground and on the focused item’s fil
 
 test('an unavailable item dims its glyph and label, not the reason, and takes no hover fill', () => {
   const dimmed = rulesFor(`${ITEM}[aria-disabled='true'] > :not(.manager-action-menu-item-reason)`);
-  assert.equal(dimmed.length, 1);
-  assert.equal(propertiesOf(dimmed[0]).get('opacity'), '0.45');
+  // The dim, and the forced-colours rule that inks the same children GrayText where it cannot show.
+  assert.deepEqual(
+    dimmed.map((rule) => [propertiesOf(rule).get('opacity'), propertiesOf(rule).get('color')]),
+    [
+      ['0.45', undefined],
+      [undefined, 'GrayText'],
+    ]
+  );
   assert.equal(
     rulesFor(`${ITEM}[aria-disabled='true']`).every((rule) => !propertiesOf(rule).has('opacity')),
     true

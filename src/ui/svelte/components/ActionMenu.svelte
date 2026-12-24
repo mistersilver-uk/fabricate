@@ -60,7 +60,6 @@
   import { anchoredPopover } from '../actions/anchoredPopover.js';
   import { dismissPanelOnOutsideClick } from '../actions/dismissOnOutsideClick.js';
   import { computeActionMenuLayout } from '../util/actionMenuLayout.js';
-  import { trimString } from '../../../utils/scalars.js';
 
   let {
     items = [],
@@ -95,7 +94,10 @@
 
   const panelName = $derived(panelLabel || ariaLabel || undefined);
 
-  const unavailable = (item) => item.disabled === true && trimString(item.disabledReason) !== '';
+  const unavailable = (item) =>
+    item.disabled === true &&
+    typeof item.disabledReason === 'string' &&
+    item.disabledReason.trim() !== '';
 
   function focusableItems() {
     if (!panelRoot) return [];

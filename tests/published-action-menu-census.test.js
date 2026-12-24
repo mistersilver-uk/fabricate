@@ -70,7 +70,7 @@ const ITEM = '.fabricate-action-menu-panel button.manager-action-menu-item';
 
 const MARKED_ITEM = `${ITEM}[data-action-menu-focused]:not(:disabled)`;
 
-/** The twelve rules that draw the panel and its items, every one in its sheet. */
+/** The thirteen rules that draw the panel and its items, every one in its sheet. */
 const PANEL_FAMILY = Object.freeze([
   '.fabricate-action-menu-panel.manager-action-menu-panel',
   ITEM,
@@ -84,6 +84,8 @@ const PANEL_FAMILY = Object.freeze([
   `${ITEM}[aria-disabled='true']`,
   `${ITEM}[aria-disabled='true'] > :not(.manager-action-menu-item-reason)`,
   `${ITEM} > .manager-action-menu-item-reason`,
+  // The forced-colours rule that inks the unavailable item's glyph and label GrayText.
+  `${ITEM}[aria-disabled='true'] > :not(.manager-action-menu-item-reason)`,
 ]);
 
 /** The empty menu's markers: the unheaded panel, which a published menu draws, and the headed list. */
@@ -109,10 +111,10 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ActionMenu', () => {
-  it('reaches a published menu through 21 of the 30 selectors that name its two roots', () => {
+  it('reaches a published menu through 22 of the 31 selectors that name its two roots', () => {
     const [menu, panel] = [census(MENU), census(PANEL)];
     assert.equal(menu.length, 1, 'the census of every selector naming the trigger side root');
-    assert.equal(panel.length, 29, 'the census of every selector naming the menu root');
+    assert.equal(panel.length, 30, 'the census of every selector naming the menu root');
     assert.deepEqual(writtenOf(reachingOf(menu)), [
       `${SHEET}: .fabricate-action-menu.fabricate-action-menu`,
     ]);

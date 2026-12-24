@@ -2352,6 +2352,13 @@
   opacity: 0.45;
 }
 
+/* Forced colours ignore the dim, so an unavailable item's glyph and label take the system's disabled ink, as a native disabled item does. */
+@media (forced-colors: active) {
+  .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason) {
+    color: GrayText;
+  }
+}
+
 /* The reason is the label's second line, under the label in the text column, wrapping inside the panel. */
 .fabricate-action-menu-panel button.manager-action-menu-item > .manager-action-menu-item-reason {
   grid-column: 2;

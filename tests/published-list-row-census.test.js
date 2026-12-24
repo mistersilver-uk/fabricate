@@ -63,7 +63,7 @@ const LIST_ROW = Object.freeze({
   undrawn: new Set(['fabricate-list-row-children']),
 });
 
-/** The 49 rules that draw a published row, every one in its sheet. */
+/** The 53 rules that draw a published row, every one in its sheet. */
 const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row',
   '.fabricate-list-row .fabricate-list-row-name',
@@ -117,6 +117,11 @@ const LIST_ROW_FAMILY = Object.freeze([
   // A single-select list's start bar on its chosen row.
   '.fabricate-list-row.is-selection-bar:not(.is-danger)',
   '.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar',
+  '.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl)',
+  '.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar:dir(rtl)',
+  // Its forced-colours strip, which stands in for the shadow forced colours drop.
+  '.fabricate-list-row.is-selection-bar',
+  '.fabricate-list-row.is-selection-bar::before',
 ]);
 
 /** The rule that strips the module ring from the row's button, and the one that rings its overlay. */
@@ -149,9 +154,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 49 of the 59 selectors that name its root', () => {
+  it('reaches a published row through 53 of the 63 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 59, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 63, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),
@@ -228,6 +233,17 @@ describe('the module sheet and every component style against the published ListR
           {
             'box-shadow':
               'inset 3px 0 0 var(--fab-accent), inset 0 0 0 1px var(--fab-accent-border)',
+          },
+        ],
+        [
+          `${SHEET}: .fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl)`,
+          { 'box-shadow': 'inset -3px 0 0 var(--fab-accent)' },
+        ],
+        [
+          `${SHEET}: .fabricate-list-row.is-danger.is-selection-bar.is-selection-bar:dir(rtl)`,
+          {
+            'box-shadow':
+              'inset -3px 0 0 var(--fab-accent), inset 0 0 0 1px var(--fab-accent-border)',
           },
         ],
       ].sort(([a], [b]) => byName(a, b)),
