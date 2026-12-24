@@ -32,6 +32,8 @@ fabricate-journal-lifecycle-stale-choice
 fabricate-journal-lifecycle-waiting-coin-claimed-above
 fabricate-journal-blind-run
 fabricate-journal-blind-run-gm
+player-journal-gathering-simple-check
+player-journal-gathering-simple-check-prompt
 fabricate-journal-lifecycle-ready-single
 fabricate-journal-lifecycle-legacy-armed
 fabricate-journal-lifecycle-waiting-auto-eligible

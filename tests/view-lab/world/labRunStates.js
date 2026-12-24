@@ -1873,7 +1873,7 @@ function authoredRewards(recipe, stepIndex) {
 
 function requireGatheringTask(tasks, mode) {
   const task = (tasks ?? []).find((entry) => {
-    const resolutionMode = entry?.resolutionMode ?? 'd100';
+    const resolutionMode = entry?.labCaseMode ?? entry?.resolutionMode ?? 'd100';
     return resolutionMode === mode;
   });
   if (!task)

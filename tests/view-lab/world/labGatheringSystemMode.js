@@ -19,6 +19,8 @@ const SEEDS = Object.freeze({
   'routed-tiers': { mode: 'routed', check: true, tiers: true },
   // The five tiers, and a failure result the Rules tab's Map failure tiers reads as on.
   'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
+  // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
+  'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   progressive: { mode: 'progressive', check: true },
   // The Rules tab's Component complications switch off.
   'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
@@ -193,6 +195,36 @@ function seededCheck(check, seed) {
   };
 }
 
+const SLOWBLOOM = 'hb-task-slowbloom';
+
+/**
+ * Simple's own check, 1d20 against DC 15, and Tend the Slow Bloom stamped to roll it, with a
+ * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
+ * task up as the routed one, so `labCaseMode` keeps that lookup: the run reads as Simple.
+ */
+function rollSimpleTask(content, system) {
+  system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15, thresholdMode: 'meet' };
+  const failure = {
+    id: 'lab-gathering-failure',
+    name: 'Failure',
+    role: 'failure',
+    results: [{ id: 'lab-gathering-ash', componentId: 'hb-bitterbark', quantity: 1 }],
+  };
+  const rolled = (task) =>
+    task.id === SLOWBLOOM
+      ? {
+          ...task,
+          resolutionMode: 'simple',
+          checkEnabled: true,
+          labCaseMode: 'routed',
+          resultGroups: [...(task.resultGroups ?? []), failure],
+        }
+      : task;
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.tasks = slice.tasks.map(rolled);
+  content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(rolled);
+}
+
 export function seedGatheringSystemMode(content, flag) {
   if (flag === 'event-conditions') {
     seedEventConditions(content);
@@ -206,6 +238,7 @@ export function seedGatheringSystemMode(content, flag) {
   slice.tasks = seededTasks(slice.tasks, seed);
   system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
+  if (seed.rollSimple) rollSimpleTask(content, system);
   if (seed.economy) exhaustForage(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
   if (seed.rules) {
