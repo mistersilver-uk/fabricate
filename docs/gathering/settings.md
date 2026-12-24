@@ -80,6 +80,8 @@ When there is nothing to fix, the tab says so.
 A mode change you have staged but not yet saved stays staged if you visit another tab.
 The **Readiness** tab shows a mark while it waits.
 
+{% include screenshot.html case="manager-gathering-settings-readiness-blocked" caption="A blocked system, with its critical finding first and a button to open each record." %}
+
 ## Gathering Limitations
 
 Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card on the **Economy** tab.
@@ -93,6 +95,8 @@ With both on, one attempt uses up a node, either when it starts or when it succe
 That stops a large party from stripping a place in one visit, because the nodes run out however much stamina the party has between them.
 
 GMs are held to the same limits as players.
+
+{% include screenshot.html case="manager-gathering-settings-economy" caption="The Economy tab, with both limits turned off." %}
 
 ### Set up stamina
 
@@ -136,6 +140,8 @@ See [Adjust a record for one environment]({% link gathering/environments.md %}#a
 
 The **Conditions** tab holds the system's **Times of day**, **Weather conditions** and **Biomes**, which are set for the whole crafting system.
 Setting the current weather and time of day is covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
+
+{% include screenshot.html case="manager-gathering-settings-conditions" caption="The Conditions tab, with the times of day on their day bar." %}
 
 ## Gathering Rules
 
