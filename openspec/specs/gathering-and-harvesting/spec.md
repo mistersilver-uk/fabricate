@@ -1139,7 +1139,7 @@ A ready run whose formula can no longer be read is refused at its describe with 
 5. A stored run rolls only when its own start snapshot's task carries `checkEnabled: true`.
 A run with no start snapshot, or whose snapshot task carries no stamp, resolves with no roll, whatever the live check says.
 6. A hidden task's prompt and chat flavor name no DC, formula or task, and its Journal entry shows no mode or check.
-A hidden run that cannot start answers its describe with the generic refusal, whatever its mode, naming no code.
+A hidden run whose task can no longer start describes no check, whatever its mode, and its execution clears the run and awards nothing.
 
 ## D100 Gathering Resolution
 

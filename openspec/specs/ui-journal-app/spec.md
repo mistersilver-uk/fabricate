@@ -310,7 +310,7 @@ Earlier awards/spending and known legacy refunds remain visible without implying
 
 Direct gathering history, and Simple history that rolled nothing, MUST show Resolution/No roll and actual Brought back once.
 A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run that rolled nothing as No roll.
-A Simple run that rolled its check reads as a check, under crafting's `simple` label, Standard (DC) or Standard check, read from the run's start-snapshot check or its recorded grading, never the live check, with its recorded check shown as a routed run's is.
+A Simple run that rolled its check reads as a check, under crafting's `simple` label, Standard (DC) or Standard check, read from the run's start-snapshot check or its recorded grading rather than the live check, with its recorded check shown as a routed run's is.
 A live Simple run that will roll previews its success set with no chance line or chance chip, as a Routed tier's rows do, because the check can still lose it.
 D100 history MUST preserve its recorded rolls, effective high-roll thresholds and cleared/missed outcomes in one historical scale, without duplicate Final check or Received lists.
 An explicit shared root roll MUST retain one cut; legacy row-only rolls MUST render per row without a global cut, and equal row values MUST NOT establish sharing.

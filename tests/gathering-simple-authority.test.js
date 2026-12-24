@@ -358,7 +358,11 @@ async function describeUnreadable(selectionMode) {
   });
   engine.blindRunStore = mapBlindStore();
   engine.installVersionedRunAuthority({
-    consumeExecutionGrant: async (_grant, context) => ({ operationId: `op-${context.requestId}` }),
+    // What the run facade passes on for a stage that describes no check.
+    consumeExecutionGrant: async (_grant, context) => ({
+      operationId: `op-${context.requestId}`,
+      resolvedCheckResult: { success: true, outcome: null, value: null, engineEvaluated: true },
+    }),
   });
   const started = await engine.startVersionedRun({
     actor,
@@ -371,16 +375,26 @@ async function describeUnreadable(selectionMode) {
   const run = runManager.getActiveRuns(actor)[0];
   assert.ok(run, `the run started: ${JSON.stringify(started)}`);
   setGlobal('Roll', Unreadable);
-  return engine.describeVersionedStageCheck({
+  const described = await engine.describeVersionedStageCheck({
     actor,
     runId: run.id,
     preparationGrant: 'grant',
     requestId: 'describe',
   });
+  const execute = () =>
+    engine.executeVersionedStage({
+      actor,
+      runId: run.id,
+      expectedRevision: run.revision,
+      executionGrant: 'grant',
+      requestId: 'execute',
+      trigger: 'explicitUser',
+    });
+  return { described, execute, actor, runManager };
 }
 
 test('an unreadable formula is refused at describe with the blocked reason, not skipped', async () => {
-  const described = await describeUnreadable('targeted');
+  const { described } = await describeUnreadable('targeted');
   assert.deepEqual(described, {
     required: false,
     blocked: 'lifecycle-refused',
@@ -388,7 +402,12 @@ test('an unreadable formula is refused at describe with the blocked reason, not 
   });
 });
 
-test("a blind run's describe refusal is the generic one, naming no code or mode", async () => {
-  const described = await describeUnreadable('blind');
-  assert.deepEqual(described, { required: false, blocked: 'lifecycle-refused' });
+test('a blind run that can no longer start describes no check, and its execution clears it', async () => {
+  const { described, execute, actor, runManager } = await describeUnreadable('blind');
+  assert.deepEqual(described, { required: false }, 'the answer of every other mode, naming none');
+
+  const result = await execute();
+  assert.equal(result.success, false, JSON.stringify(result));
+  assert.deepEqual(runManager.getActiveRuns(actor), [], 'the player is free to gather again');
+  assert.equal(actor.items.length, 0, 'nothing is awarded');
 });

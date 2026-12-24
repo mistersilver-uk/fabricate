@@ -5153,12 +5153,11 @@ export function difficultyForResult(system, result) {
 }
 
 /** The describe answer for a task that cannot start: a rolling Simple task names the refusal, so
- * its player is told before anything runs; any other describes no check, as before. A blind run
- * answers the start path's generic refusal whatever its mode, so the answer names no mode. */
+ * its player is told before anything runs. Any other mode, and every blind run, describes no check,
+ * and its execution clears the run; a blind Simple answer therefore names no mode. */
 function misconfiguredCheckDescription(task, secret) {
+  if (secret || runtimeResolutionBranch(task) !== 'simple') return { required: false };
   const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
-  if (secret) return { required: false, blocked };
-  if (runtimeResolutionBranch(task) !== 'simple') return { required: false };
   return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };
 }
 
