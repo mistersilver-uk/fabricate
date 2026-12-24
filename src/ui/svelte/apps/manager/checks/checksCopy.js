@@ -10,6 +10,7 @@
 /** The satisfied/unsatisfied TICKS a check reports. */
 export const CHECK_TICK_LABELS = Object.freeze({
   hasRollFormula: ['CheckHasRollFormula', 'Has a roll formula'],
+  formulaReadable: ['CheckFormulaReadable', 'Foundry can read the formula'],
   outcomesNamed: ['CheckOutcomesNamed', 'Every outcome tier is named'],
   hasSuccessOutcome: ['CheckHasSuccessOutcome', 'At least one outcome is a Success'],
   rangesValid: ['CheckRangesValid', 'Every tier range is valid'],
@@ -93,6 +94,10 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
   noRollFormula: [
     'IssueNoRollFormula',
     'Nothing is rolled, so this check cannot resolve until you enter a formula.',
+  ],
+  formulaUnreadable: [
+    'IssueFormulaUnreadable',
+    'No attempt can start until you correct it. Look for a missing bracket or a stray symbol.',
   ],
   retiredPlaceholderInFormula: [
     'IssueRetiredPlaceholderInFormula',
@@ -304,6 +309,7 @@ const ISSUE_PHRASES = Object.freeze({
  *  notice alike. */
 const TITLE_FALLBACKS = {
   noRollFormula: 'The check has no roll formula',
+  formulaUnreadable: 'Foundry can’t read this formula',
   retiredPlaceholderInFormula: 'The formula still uses @craftingmod',
   retiredPlaceholderBreaksFormula: '@craftingmod breaks this formula',
   advantageKeepNoDie: 'Advantage cannot keep from this formula',

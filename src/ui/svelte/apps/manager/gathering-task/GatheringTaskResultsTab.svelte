@@ -18,7 +18,6 @@
   import RecipeResultsSection from '../recipe/RecipeResultsSection.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { newDraftId } from '../../../util/draftId.js';
-  import { withFailureSet, withResultSlot } from '../recipe/recipeRoutingEdits.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import Well from '../../../components/Well.svelte';
   import GatheringTaskComponentBrowserCard from './GatheringTaskComponentBrowserCard.svelte';
@@ -96,22 +95,35 @@
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
-  // The first edit of an absent Failure set adds it, named as its slot is, since a task's sets
-  // need names.
+  const SLOT_NAMES = { success: 'SimpleSuccess', failure: 'SimpleFailure' };
+  // Only the edited set changes; every other set keeps its place. An absent set is added on its
+  // first edit, named as its slot is since a task's sets need names: Success first, Failure last.
   function updateSimpleSlot(slot, nextGroup) {
-    if (slot !== 'failure' || resultGroups.some(isFailureGroup)) {
-      updateResultGroups(withResultSlot(resultGroups, slot, nextGroup));
+    const failure = slot === 'failure';
+    const role = failure ? { role: 'failure' } : {};
+    const index = resultGroups.findIndex((group) => isFailureGroup(group) === failure);
+    if (index >= 0) {
+      const current = resultGroups[index];
+      const next = { ...current, ...nextGroup, id: current.id || nextGroup?.id, ...role };
+      updateResultGroups(resultGroups.map((group, at) => (at === index ? next : group)));
       return;
     }
-    const name = text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleFailure');
-    const groups = withFailureSet(resultGroups, true);
-    updateResultGroups(
-      withResultSlot(groups, slot, { ...nextGroup, name: nextGroup?.name || name })
-    );
+    const name = text(`FABRICATE.Admin.Manager.Environment.Tasks.Results.${SLOT_NAMES[slot]}`);
+    const added = { id: newDraftId(), results: [], ...nextGroup, ...role };
+    added.name = nextGroup?.name || name;
+    updateResultGroups(failure ? [...resultGroups, added] : [added, ...resultGroups]);
   }
-  // Several success sets keep the list, which writes them back beside the Failure set.
+  // Several success sets keep the list. Its sets take the success places in order; a set it adds
+  // follows the last of them, and the Failure set keeps its place.
   function updateSuccessGroups(nextGroups) {
-    updateResultGroups([...nextGroups, ...resultGroups.filter(isFailureGroup)]);
+    const queue = [...nextGroups];
+    const merged = resultGroups.flatMap((group) => {
+      if (isFailureGroup(group)) return [group];
+      return queue.length > 0 ? [queue.shift()] : [];
+    });
+    const after = merged.findLastIndex((group) => !isFailureGroup(group)) + 1;
+    merged.splice(after, 0, ...queue);
+    updateResultGroups(merged);
   }
   function updateResultGroups(nextGroups) {
     onUpdateTask({ resultGroups: nextGroups });

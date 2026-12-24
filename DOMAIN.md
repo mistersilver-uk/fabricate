@@ -1617,7 +1617,7 @@ The system-level salvage check (`system.salvageCraftingCheck = { enabled, …per
 
 #### System Gathering Check
 
-The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, d100{failureRule, failureBelow}, progressive{…}, routed{…} }`), reusing the shared Check shapes (no `simple` sub-object); `d100` holds only the d100 failure rule.
+The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, simple{…}, d100{failureRule, failureBelow}, progressive{…}, routed{…} }`), reusing the shared Check shapes; `d100` holds only the d100 failure rule.
 
 [Notes](docs/domain/terms.md#system-gathering-check)
 
@@ -1814,7 +1814,7 @@ Crafting System
 |- recipeVisibility (LEGACY strategy, superseded by visibilityMode: listMode + knowledge.mode + knowledge.learn.dragDropEnabled; still read as a fallback; per-item caps moved to recipeItemDefinitions[].caps)
 |- craftingCheck ({ enabled, simple, routed, progressive, … } — shared Check shapes; *CraftingCheck naming kept verbatim for back-compat)
 |- salvageCraftingCheck ({ enabled, simple, routed, progressive } — system salvage check; routed routes by outcomeRouting map)
-|- gatheringCraftingCheck ({ enabled, progressive, routed } — system gathering check singleton; routed routes by result-group NAME, no simple sub-object)
+|- gatheringCraftingCheck ({ enabled, simple, d100, progressive, routed } — system gathering check singleton; routed routes by result-group NAME)
 |- requirements
 |- alchemy
 |- NO characterPrerequisites and NO modifiers (both lifted to the characterLibraries WORLD setting by the 1.28.0 migration; _normalizeSystem emits neither, and its allowlist rebuild sheds any legacy copy on the next save — what stays here is each check's defaultModifierIds SELECTION over the world library)

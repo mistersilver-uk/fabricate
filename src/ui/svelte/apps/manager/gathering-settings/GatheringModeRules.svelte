@@ -75,7 +75,7 @@
     ),
     help: `${localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureHelp',
-      'Off, a failed check produces nothing. On, a failed check awards the task’s failure set.'
+      'Off, a failed check produces nothing. On, a failed check awards the task’s Failure set.'
     )} ${sameAsChecks}`,
     on: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOn'),
     off: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOff'),

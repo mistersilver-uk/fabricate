@@ -18,6 +18,7 @@ import { countAuthoredTerms } from './countInsetModel.js';
  */
 export const CHECK_TO_ISSUES = Object.freeze({
   hasRollFormula: ['noRollFormula'],
+  formulaReadable: ['formulaUnreadable'],
   outcomesNamed: ['unnamedOutcome'],
   hasSuccessOutcome: ['noSuccessOutcome'],
   rangesValid: ['rangeInvalid'],

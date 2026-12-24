@@ -717,11 +717,9 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       { id: 'ok', label: 'Ok', expression: '@a' },
       { id: 'bad', label: 'Bad', expression: '@b', min: 5, max: -1 },
       { id: 'huge', label: 'Huge', expression: '@c', min: 1e21 },
-      // An expression nothing can roll: the reducer refuses `1d4]`
-      // outright, with no dice engine needed. This row reaches `modifierExpressionInvalid`.
+      // The reducer refuses this outright, needing no dice engine: `modifierExpressionInvalid`.
       { id: 'broken', label: 'Broken', expression: '1d4]' },
-      // A roll-shaped expression, kept in the sweep as a negative control: a check
-      // appends it as dice now, so it must raise NOTHING.
+      // A roll-shaped negative control: a check appends it as dice now, so it must raise NOTHING.
       { id: 'rolls', label: 'Rolls', expression: '1d4' },
       { id: 'transformed', label: 'Transformed', expression: '1d20cs>15' },
     ];
@@ -729,6 +727,8 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
     collect({ rollFormula: '' }, { mode: 'simple' });
     collect({ rollFormula: '1d20 + @craftingmod' }, { mode: 'simple' });
     collect({ rollFormula: '1d20 * @craftingmod' }, { mode: 'simple' });
+    const unreadable = { mode: 'simple', activity: 'gathering', Roll: Symbol }; // `new` throws
+    collect({ rollFormula: '1d20 +' }, unreadable);
     collect(
       {
         rollFormula: '1d20',

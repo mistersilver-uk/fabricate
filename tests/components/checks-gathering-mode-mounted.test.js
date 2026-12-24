@@ -193,6 +193,33 @@ describe('Checks › Gathering under a stored system mode', () => {
     }
   });
 
+  it("names Simple's unreadable formula on The roll and rolls no test check", async (t) => {
+    // ratchet-exempt(lint): the preview reads the dice engine from `globalThis.Roll`, as Foundry's.
+    globalThis.Roll = class {
+      total = null;
+
+      constructor(formula) {
+        if (formula.trim().endsWith('+')) throw new Error('unreadable');
+      }
+      evaluateSync() {
+        this.total = 20;
+      }
+    };
+    t.after(() => delete globalThis.Roll);
+    const simple = { rollFormula: '1d20 +', dc: 15, thresholdMode: 'meet' };
+    const { find } = await mountGathering({
+      mode: 'simple',
+      fromSystem: true,
+      props: { gatheringCheck: { drafts: { simple }, update: {} } },
+    });
+    const notice = find('[data-checks-section-notice="formulaUnreadable"]');
+    const V = 'FABRICATE.Admin.Manager.Checks.Validation';
+    assert.ok(notice?.textContent.includes(localized(`${V}.IssueFormulaUnreadableTitle`)));
+    assert.ok(find('[data-checks-section-dot="roll"]'), 'The roll carries the dot');
+    assert.ok(find('[data-checks-simulator-state="unreadable"]'), 'the simulator says why');
+    assert.ok(!find('[data-checks-simulator-roll]'), 'and offers no test roll');
+  });
+
   it('links the callout to Gathering settings only for a stored mode', async () => {
     const stored = await mountGathering({ mode: 'd100', fromSystem: true });
     stored.find('[data-checks-mode-open]').click();

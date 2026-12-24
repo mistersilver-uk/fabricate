@@ -18,6 +18,7 @@ import {
   keepGroupOf,
   planRetiredPlaceholderStrip,
 } from '../../../../../utils/craftingCheckExpression.js';
+import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 
 import { isBonusExpression } from './checkAdvantageCopy.js';
@@ -42,6 +43,7 @@ import { countReadiness, countRequiredReadiness as countRequiredRows } from './c
 export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   // Formula
   'noRollFormula',
+  'formulaUnreadable',
   'retiredPlaceholderBreaksFormula',
   'retiredPlaceholderInFormula',
   'freeTextCountingFormula',
@@ -117,6 +119,7 @@ export const CHECK_SECTION_IDS = Object.freeze([
  * @type {Readonly<Record<string, string>>} */
 export const CHECK_ISSUE_SECTIONS = Object.freeze({
   noRollFormula: 'roll',
+  formulaUnreadable: 'roll',
   retiredPlaceholderBreaksFormula: 'roll',
   retiredPlaceholderInFormula: 'roll',
   freeTextCountingFormula: 'roll',
@@ -185,6 +188,7 @@ const ADDITIONAL_DICE_CONTROLS = Object.freeze({
  * @type {Readonly<Record<string, string | Readonly<Record<string, string>>>>} */
 export const CHECK_ISSUE_CONTROLS = Object.freeze({
   noRollFormula: 'checks-roll-formula',
+  formulaUnreadable: 'checks-roll-formula',
   retiredPlaceholderBreaksFormula: 'checks-roll-formula',
   retiredPlaceholderInFormula: 'checks-roll-formula',
   freeTextCountingFormula: 'checks-roll-formula',
@@ -562,6 +566,12 @@ function formulaReadiness(check, evaluation, options) {
   const hasRollFormula = plan.outcome !== 'refused' && trimmed(plan.formula) !== '';
   checks.push({ id: 'hasRollFormula', satisfied: hasRollFormula });
   if (!hasRollFormula) pushIssue(issues, 'noRollFormula', 'warning');
+  // The gathering engine refuses an attempt whose formula Foundry cannot read, by this one rule.
+  if (hasRollFormula && options.activity === 'gathering') {
+    const readable = formulaReads(plan.formula, options.Roll);
+    checks.push({ id: 'formulaReadable', satisfied: readable });
+    if (!readable) pushIssue(issues, 'formulaUnreadable', 'critical');
+  }
   const legacyPlan = planRetiredPlaceholderStrip(trimmed(check?.rollExpression));
   if (plan.outcome === 'refused' || legacyPlan.outcome === 'refused') {
     pushIssue(issues, 'retiredPlaceholderBreaksFormula', 'critical');

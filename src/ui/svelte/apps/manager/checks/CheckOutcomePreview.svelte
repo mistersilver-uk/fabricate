@@ -7,7 +7,8 @@
   target line, a success-counting roll's tiles, the toned result card with its one note, and the
   "What happens" rows. `checkReadoutModel.js` builds every string it shows.
 
-  Five states are not the readout, each saying why: no formula; a dynamic DC, which the engine
+  Six states are not the readout, each saying why: no formula; a gathering formula Foundry cannot
+  read; a dynamic DC, which the engine
   resolves by running the linked macro and a preview must not, so it previews the static fallback
   and says so; unresolved roll data, where `Roll.parse`'s `missing: "0"` turns an `@` key the
   actor lacks into a plausible wrong total, the signal being `resolved === false`; abstaining,
@@ -82,6 +83,13 @@
       {text(
         'FABRICATE.Admin.Manager.Checks.Simulator.NoFormula',
         'Give this check a roll formula to preview an outcome.'
+      )}
+    </p>
+  {:else if preview.unreadable}
+    <p class="manager-muted" data-checks-simulator-state="unreadable">
+      {text(
+        'FABRICATE.Admin.Manager.Checks.Simulator.Unreadable',
+        'Foundry can’t read this formula, so there is nothing to roll. Correct it on The roll.'
       )}
     </p>
   {:else}

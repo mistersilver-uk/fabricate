@@ -79,7 +79,11 @@ async function rollRow(card) {
 describe('a Simple task’s Results tab', () => {
   it('draws the Success and Failure sets while the check is on and results on failure are on', async () => {
     for (const policy of ['perRecord', 'always']) {
-      const { panel, role } = await mountSimple({ policy, resultGroups: [SUCCESS, FAILURE] });
+      const { panel, role, patches } = await mountSimple({
+        policy,
+        resultGroups: [SUCCESS, FAILURE],
+      });
+      assert.equal(patches.length, 0, `${policy}: mounting writes nothing`);
       const card = panel.querySelector('[data-gathering-task-results="simple"]');
       assert.equal(card?.dataset.gatheringSimpleAward, 'failure', policy);
       assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleTitle`)), policy);
@@ -137,6 +141,61 @@ describe('a Simple task’s Results tab', () => {
       ]
     );
     assert.equal(resultGroups[1].results[0].componentId, 'cmp-ash');
+  });
+
+  it('keeps every other set, in order, when one set is edited', async () => {
+    const set = (id, extra = {}) => ({ ...SUCCESS, id, ...extra });
+    const failureOf = (id) => ({ ...FAILURE, id });
+    for (const [label, resultGroups, slot] of [
+      ['several success sets', [set('s1'), set('s2'), failureOf('f1')], 'failure'],
+      ['two failure sets', [failureOf('f1'), set('s1'), failureOf('f2')], 'success'],
+      [
+        'two failure sets, Failure edited',
+        [set('s1'), failureOf('f1'), failureOf('f2')],
+        'failure',
+      ],
+    ]) {
+      const { role, patches } = await mountSimple({ resultGroups });
+      await rollRow(role(slot));
+      assert.deepEqual(
+        patches.at(-1).resultGroups.map((group) => [group.id, group.role]),
+        resultGroups.map((group) => [group.id, group.role]),
+        label
+      );
+      harness.remount();
+    }
+  });
+
+  it('keeps a Failure set between several success sets in its place on a list edit', async () => {
+    const resultGroups = [SUCCESS, FAILURE, { ...SUCCESS, id: 'set-second' }];
+    const { panel, role, patches } = await mountSimple({ resultGroups });
+    const list = [...panel.querySelectorAll('[data-recipe-option-amount-mode="rolled"]')]
+      .map((mode) => mode.closest('[data-recipe-result-item]'))
+      .find((row) => !role('failure').contains(row));
+    await rollRow(list);
+    assert.deepEqual(
+      patches.at(-1).resultGroups.map((group) => group.id),
+      ['set-success', 'set-failure', 'set-second']
+    );
+  });
+
+  it('adds a Success set before a task’s only set, its Failure set, and keeps that set', async () => {
+    const { root, role, patches } = await mountSimple({ resultGroups: [FAILURE] });
+    role('success').querySelector('[data-recipe-add]').click();
+    await settle();
+    const options = [...root.ownerDocument.querySelectorAll('[role="option"]')];
+    options.find((option) => option.textContent.includes('Slow Bloom')).click();
+    await settle();
+    const [{ resultGroups }] = patches;
+    assert.deepEqual(
+      resultGroups.map((group) => [group.role, group.name]),
+      [
+        [undefined, localized(`${RESULTS}.SimpleSuccess`)],
+        ['failure', ''],
+      ]
+    );
+    assert.ok(resultGroups[0].id, 'the new set has an id');
+    assert.deepEqual(resultGroups[1], FAILURE, 'the Failure set is untouched');
   });
 
   it('leaves the Failure set out while results on failure are off, and keeps it on an edit', async () => {

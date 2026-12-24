@@ -98,7 +98,8 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 
 ## Set a task's result sets
 
-In a **Simple** system, a task has one result set, which is already there on **Results**, and it needs at least one result.
+In a **Simple** system, a task has a **Success** set, which is already there on **Results**, and it needs at least one result.
+While the gathering check and results on failure are both on, the task can also have one **Failure** set, which may be empty.
 Choose **Add item** and pick a component to add a result.
 In a **Routed by check** system, a task needs one result set for each success outcome of the gathering check.
 Choose **Add result set**, name the set after an outcome, then choose **Add item** in it for each result.
@@ -260,7 +261,7 @@ These rows block saving.
 
 - A task with no name.
 - In a d100 roll system, a task with no drop rule, or a drop rule that is incomplete.
-- In a Simple system, a task without exactly one result set, or a result set that is empty or incomplete.
+- In a Simple system, a task without exactly one **Success** set, a **Success** set that is empty or incomplete, or a task with more than one **Failure** set.
 - In a Routed by check system, a task whose success outcome does not have exactly one matching result set.
 - In a Routed by check system, a task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
 

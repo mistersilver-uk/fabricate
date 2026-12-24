@@ -78,7 +78,7 @@ To write your own check, choose **Simple**, **Routed by check** or **Progressive
 
 In a **Simple** system the check is optional.
 Turn it on with the switch at the top of the right rail, then set its formula on **The roll**.
-The roll is measured against the task's difficulty.
+The roll is measured against the check's DC, which a task's DC override replaces.
 **Outcomes** shows the two results: a pass awards the task's **Success** set, and a failure awards its **Failure** set while results on failure are on.
 Results on failure are set on **On failure**, or by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**.
 Each task's **Results** tab then shows a **Success** set and, while results on failure are on, a **Failure** set.

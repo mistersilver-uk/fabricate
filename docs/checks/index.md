@@ -16,7 +16,7 @@ You set them under **Checks** in the Crafting Admin panel's left rail.
 
 - [Crafting]({% link checks/crafting.md %}) decides what a recipe produces.
 - [Salvage]({% link checks/salvage.md %}) decides what a component yields when a player breaks it down.
-- [Gathering]({% link checks/gathering.md %}) decides what a gathering task yields in a **Routed by check** or **Progressive** system.
+- [Gathering]({% link checks/gathering.md %}) decides what a gathering task yields in a **Simple** system with its check on, or a **Routed by check** or **Progressive** system.
 
 This page covers what the three share, which is the editor, which way a roll is measured, and the named modifiers that add character bonuses to a roll.
 

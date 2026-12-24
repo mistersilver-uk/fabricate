@@ -148,18 +148,21 @@ The section strip is a real ARIA tablist driven by Arrow, Home and End, and only
 It renders through the ONE editor tab strip primitive, which draws both of its marks and offers that selected-tab-only mode; this route owns the section-to-tab mapping, its `checks-section-*` and `data-checks-*` hooks and the issue count's localized unit, and nothing about how a mark looks.
 Outcomes renders in EVERY mode and hosts that mode's own outcome model: the two-outcome pass/fail statement on `simple`, the `awardMode` selector on `progressive`, the band strip plus the tier rows on `routed`.
 Its count badge is emitted only where there is a tier list to count, so `simple` and `progressive` render it unbadged.
-Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and gathering `simple` and alchemy `none` draw the modifier card, which reports that a selection reaches no roll.
+Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and alchemy `none` draws the modifier card, which reports that a selection reaches no roll.
+Gathering `simple` draws the modifier card while its check is on; with the check off its route shows only The roll, so no Modifiers section is drawn to report it.
 Any section that cannot apply renders the shared `EmptyState` naming the mode rather than blanking the route.
 
-Checks › Gathering keeps all five sections in every gathering mode, and every section has a body:
+Checks › Gathering keeps all five sections in every gathering mode while its check is on, and every section has a body:
 
-| Section | Simple | d100 | Routed | Progressive |
+| Section | Simple (check on) | d100 | Routed | Progressive |
 | --- | --- | --- | --- | --- |
-| The roll | read-only, no roll | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
-| Outcomes | the stated inapplicable state | callout | check type, outcome tiers | award mode |
-| Triggers | the stated inapplicable state | callout | trigger editor | trigger editor |
+| The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
+| Outcomes | the two-outcome statement | callout | check type, outcome tiers | award mode |
+| Triggers | trigger editor | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
-| On failure | failure policy card, inert note | callout | failure policy card | failure policy card, inert note |
+| On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
+
+While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
 d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:

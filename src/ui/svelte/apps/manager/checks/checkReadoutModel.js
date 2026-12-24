@@ -11,6 +11,7 @@ import {
 import { fixedRangeHolds } from '../../../../../systems/checkRouting.js';
 import { evaluateCheckBreakage } from '../../../../../toolBreakageRuntime.js';
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
+import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
 import { tileModel } from '../../../../presenters/countDiceTiles.js';
 
 import { readoutBreakdown, readoutFamily, readsAttributeTarget } from './checkPreview.js';
@@ -753,6 +754,12 @@ export function buildReadoutModel(
     product: plan.evaluation.product ?? 'sum',
     direction: plan.evaluation.direction,
     hasFormula: plan.evaluation.product === 'count' || String(plan.formula ?? '').trim() !== '',
+    // A gathering formula Foundry cannot read is never test-rolled: the engine refuses it.
+    unreadable:
+      activity === 'gathering' &&
+      plan.evaluation.product !== 'count' &&
+      String(plan.formula ?? '').trim() !== '' &&
+      !formulaReads(plan.formula),
     dynamicNote: dynamicNote(plan),
     resolved,
     rolling,

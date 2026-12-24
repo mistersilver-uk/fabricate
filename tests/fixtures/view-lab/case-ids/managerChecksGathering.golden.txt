@@ -16,9 +16,11 @@ manager-checks-gathering-simple-outcomes
 manager-checks-gathering-simple-outcomes-failure-off
 manager-checks-gathering-simple-no-formula
 manager-checks-gathering-simple-bad-formula
+manager-checks-gathering-simple-difficulty
 manager-checks-gathering-simple-narrow
 manager-gathering-task-editor-simple-results
 manager-gathering-task-editor-simple-results-failure-off
+manager-gathering-task-editor-simple-results-several-sets
 manager-checks-gathering-progressive-triggers
 manager-checks-gathering-progressive-modifiers
 manager-checks-gathering-progressive-on-failure

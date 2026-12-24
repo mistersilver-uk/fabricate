@@ -170,6 +170,18 @@ export const CASES = Object.freeze([
     })
   ),
   gatheringCheckCase({
+    id: 'manager-checks-gathering-simple-difficulty',
+    seed: 'simple-check-on',
+    label: 'Simple roll scrolled to its Difficulty card, the DC the strip edits',
+    sourceMatches: SIMPLE_SOURCES,
+    steps: [
+      'Checks',
+      { selector: '#manager-checks-nav-gathering' },
+      { selector: '[data-check-difficulty-card]', scroll: true },
+    ],
+    expect: '[data-simple-check-editor] [data-check-difficulty-card]',
+  }),
+  gatheringCheckCase({
     id: 'manager-checks-gathering-simple-narrow',
     seed: 'simple-check-on',
     section: 'outcomes',
@@ -182,7 +194,14 @@ export const CASES = Object.freeze([
   ...[
     ['simple-results', 'simple-check-on', 'failure'],
     ['simple-results-failure-off', 'simple-failure-off', 'noFailure'],
-  ].map(([suffix, seed, award]) =>
+    // An older task's several success sets keep their list, above the Failure set.
+    [
+      'simple-results-several-sets',
+      'simple-several-sets',
+      'failure',
+      '[data-recipe-set-role="failure"]',
+    ],
+  ].map(([suffix, seed, award, claim = '[data-recipe-set-role="success"]']) =>
     managerCase({
       id: `manager-gathering-task-editor-${suffix}`,
       label: `Manager — Gathering task editor, a Simple task's Results with award ${award}`,
@@ -199,7 +218,7 @@ export const CASES = Object.freeze([
         { selector: '[data-gathering-task-tab="results"]' },
       ],
       expectView: 'gathering-task-edit',
-      expectSelector: `.fabricate-manager [data-gathering-simple-award="${award}"] [data-recipe-set-role="success"]`,
+      expectSelector: `.fabricate-manager [data-gathering-simple-award="${award}"] ${claim}`,
       expectCenterHit: '[data-gathering-task-tab="results"]',
       kinds: ['manager', 'environments'],
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],

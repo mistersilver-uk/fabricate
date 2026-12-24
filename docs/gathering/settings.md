@@ -41,7 +41,7 @@ Switching deletes nothing: a task keeps its results for the other modes, and the
 | **Routed by check** | The gathering check's outcome picks which result set a task awards. |
 | **Progressive** | The gathering check's value is spent down the task's ordered steps, each costing its component's DC. |
 
-To roll a formula you author yourself, choose **Routed by check** or **Progressive**, then write the check under **Checks** > **Gathering**.
+To roll a formula you author yourself, choose **Simple**, **Routed by check** or **Progressive**, then write the check under **Checks** > **Gathering**.
 See [How a task resolves]({% link gathering/tasks.md %}#how-a-task-resolves) for what each mode asks of a task.
 
 {: .warning }
