@@ -28,6 +28,7 @@ const ESLINT_SCRIPTS_GLOB = /files:\s*\[\s*'scripts\/\*\*\/\*\.\{([^}]+)}'/;
  * pinned list, which a new `.sh` cannot join by accident, and the `bash -n` parse below.
  */
 const SHELL_SCRIPTS = [
+  'scripts/cloud-foundry.sh',
   'scripts/forward-port-complete-merge.sh',
   'scripts/forward-port-content-gate.sh',
 ];
