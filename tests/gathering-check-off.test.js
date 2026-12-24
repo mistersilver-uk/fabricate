@@ -87,7 +87,7 @@ describe('gatheringActivation', () => {
   });
 });
 
-const stored = (mode, tasks = []) => ({
+const stored = (mode, tasks = [{ id: 't1' }]) => ({
   slice: { resolutionMode: mode, tasks },
   tasks,
   world: null,
@@ -116,7 +116,8 @@ describe('collectGatheringModeIssues for the gathering check', () => {
   });
 
   it('reads the world it is given: one past the mode version resolves an unstored slice', () => {
-    const unstored = { slice: { tasks: [] }, tasks: [] };
+    const tasks = [{ id: 't1' }];
+    const unstored = { slice: { tasks }, tasks };
     const migrated = { getSetting: () => '9.0.0' };
     const codes = (world) =>
       collectGatheringModeIssues(system(false), { ...unstored, world }).map((issue) => issue.code);

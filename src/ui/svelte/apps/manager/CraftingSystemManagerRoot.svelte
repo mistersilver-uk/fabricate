@@ -2471,10 +2471,9 @@
   }
 
   const overviewLinks = createOverviewDeepLinks({
+    ...drafts,
     editRecipe: (id) => editRecipe(id),
-    editEnvironment: (id) => drafts.editEnvironment(id),
     editComponent: (id) => editComponent(id),
-    editGatheringTask: (id) => drafts.editGatheringTask(id),
     openChecks: (activity) => setView(`checks-${activity}`),
     openCounter: iterativeRoute.openCounter,
     openAction: iterativeRoute.openAction,

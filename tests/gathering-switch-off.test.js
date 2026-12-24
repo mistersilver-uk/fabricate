@@ -157,6 +157,22 @@ describe('collectGatheringModeIssues', () => {
     );
   });
 
+  it('warns, with gathering on and its mode stored, when no task is enabled', () => {
+    const codes = (tasks) => collectGatheringModeIssues(system, stored(tasks)).map((i) => i.code);
+    const off = { ...marked, enabled: false };
+    assert.deepEqual(codes([off, { id: 't2', enabled: false }]), [
+      'taskSwitchedOff',
+      'noEnabledGatheringTask',
+    ]);
+    assert.deepEqual(codes([]), ['noEnabledGatheringTask']);
+    assert.deepEqual(codes([off, { id: 't2' }]), ['taskSwitchedOff']);
+    const [issue] = collectGatheringModeIssues(system, stored([]));
+    assert.deepEqual(
+      [issue.kind, issue.severity, issue.entityKind],
+      ['system', 'warning', 'gatheringLibrary']
+    );
+  });
+
   it('raises nothing for a system with no stored mode, whatever its tasks carry', () => {
     const legacy = { slice: { tasks: [marked] }, tasks: [marked], world: null };
     assert.deepEqual(collectGatheringModeIssues(system, legacy), []);
@@ -184,6 +200,24 @@ describe('switch-off navigation', () => {
     assert.ok(row, 'the finding has a row');
     assert.equal(row.viewLabel, 'FABRICATE.Admin.Manager.SystemOverview.LinkTask');
     assert.equal(row.detail, 'FABRICATE.Admin.Manager.SystemOverview.IssueTaskSwitchedOff');
+  });
+
+  it('links the no-enabled-task finding to the Tasks library', () => {
+    const opened = [];
+    const { selectIssue } = createOverviewDeepLinks({
+      openGatheringSection: (tab) => {
+        opened.push(tab);
+      },
+    });
+    const [issue] = collectGatheringModeIssues(system, stored([]));
+    selectIssue(issue);
+    assert.deepEqual(opened, ['tasks']);
+    const text = (key) => key;
+    const { groups } = systemValidationGroups({ issues: [issue] }, { system, text });
+    const row = groups
+      .flatMap((group) => group.rows)
+      .find((entry) => entry.dataAttrs['data-overview-issue'] === 'noEnabledGatheringTask');
+    assert.equal(row.viewLabel, 'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringTasks');
   });
 
   it('adds a warning row in the editor that points at the Active switch', () => {
