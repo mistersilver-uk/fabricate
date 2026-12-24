@@ -871,6 +871,7 @@ Neither answers `success: true`.
 Its `costs` and each reading are exactly `readPooledHoldings`', and each reading keeps that member's reading-level key.
 The members SHALL be resolved from the party store by `partyId`, never from the caller, so a caller cannot add a character who is not a member.
 A member that does not resolve, or that sits in a compendium, SHALL be skipped without being named, and a member listed twice SHALL count once.
+Members are distinct as the pooled reader's documents are, by identity, so an unlinked token's synthetic actor and its base actor SHALL count as two members with their own holdings.
 
 The answer SHALL be the party's combined total only.
 It SHALL carry no per-actor figure, no actor id, no actor UUID and no actor name, on any client, so a player learns what the party could pay and never who carries what.
@@ -884,12 +885,18 @@ Under the `macro` strategy a non-GM's client SHALL NOT run the `balance` macro.
 It SHALL instead send only its currency costs, and the party id, to the elected GM over the companion-operation module socket, with no user id in the message.
 The GM's client SHALL take the sender from the server-attested socket sender, resolve the party again from `partyId`, check that the sender owns a member, run the pooled read for those costs, and return each reading's `outcome` and `available` alone.
 It SHALL answer one request at a time per sender and at most `PARTY_CURRENCY_RATE_LIMIT` (20) a minute, refusing the rest, and SHALL drop a malformed request, a request from a sender the server does not attest, and one with more than `PARTY_RELAYED_COSTS_MAX` (8) costs, without spending budget.
+A relayed cost is malformed unless it is exactly `{ type: 'currency', name, quantity }` with `name` a non-blank string of at most 128 characters and `quantity` a safe positive integer, the range the pooled reader accepts; the requester sends each quantity as the pooled reader normalised it.
+The GM's own read SHALL be raced against `PARTY_CURRENCY_ANSWER_DEADLINE_MS` (eight seconds, inside the requester's wait): past it, or when the read throws, the GM answers `readFailed` and frees the sender's slot, and a late result SHALL NOT be sent.
+A read still unsettled past its deadline counts against its sender until it settles, and a sender holding `PARTY_CURRENCY_HUNG_MAX` (2) such reads SHALL be refused, so asking again after each deadline cannot stack hung macros on the GM's client.
+The requester SHALL send its relayed reads one at a time in the order asked, holding at most `PARTY_CURRENCY_QUEUE_MAX` (4) including the one in flight, so an honest client's concurrent reads are never refused as rate-limited; a read past that bound keeps its currency unseen, and each read's wait starts when it is sent.
 The requester SHALL accept a reply only from the elected GM, addressed to itself, for the exact request it sent.
 With no other GM connected, with no answer within `PARTY_CURRENCY_TIMEOUT_MS` (ten seconds), or with a refusal, each currency reading SHALL stay `balanceNotConfigured` with `available: null`, and every other reading is unaffected.
 
 - Scenario: a player owning one of three members of an enabled party reads one component cost, and the answer's reading holds the three members' combined count, with no actor named anywhere in the answer.
 - Scenario: a player owning no member of the party, and a player naming a party id that does not exist, both answer `partyNotFound`.
 - Scenario: in a `macro` world a player's currency reading is the elected GM's total, and a request whose sender owns no member is refused by the GM even when the message names another user.
+- Scenario: a GM's `balance` macro that never settles is answered `readFailed` at the deadline, and the same sender's next request is answered.
+- Scenario: a player's client asks three reads at once, and each is sent after the one before it is answered, and all three are answered.
 
 Its tables and answers live in `src/systems/companionPartyContract.js`, beside `companionContract.js`, which declares its row and the `partyNotFound` token.
 

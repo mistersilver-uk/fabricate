@@ -16,51 +16,18 @@ import {
 import {
   PARTY_CURRENCY_RATE_LIMIT,
   PARTY_CURRENCY_SOCKET_KIND,
-  createPartyCurrencyRelay,
 } from '../src/systems/companionPartySocket.js';
 import { createDepletionRateLimiter } from '../src/systems/gatheringNodeSocket.js';
 
-const GM = { id: 'user-gm', isGM: true };
-const PLAYER = { id: 'user-player', isGM: false };
-const STRANGER = { id: 'user-stranger', isGM: false };
-const USERS = new Map([GM, PLAYER, STRANGER].map((user) => [user.id, user]));
-const COIN = { type: 'currency', name: 'gp', quantity: 1 };
-
-/** A module socket between clients; `emit` delivers to each recipient as the server-attested sender. */
-function makeBus() {
-  const clients = new Map();
-  const sent = [];
-  let counter = 0;
-  const connect = (user, options = {}) => {
-    const relay = createPartyCurrencyRelay({
-      currentUser: () => user,
-      activeGM: () => (options.noGm ? null : GM),
-      getUser: (id) => USERS.get(id) ?? null,
-      emit: (message, { recipients }) => {
-        sent.push({ from: user.id, message: structuredClone(message), recipients });
-        for (const id of recipients) clients.get(id)?.handleSocketMessage(message, user.id);
-      },
-      randomId: () => `id-${++counter}`,
-      answer: options.answer ?? (async () => ({ status: 'answered', readings: [] })),
-      timeoutMs: options.timeoutMs ?? 1000,
-      ...(options.allowSender && { allowSender: options.allowSender }),
-    });
-    clients.set(user.id, relay);
-    return relay;
-  };
-  return { connect, sent, clients };
-}
-
-/** A raw request as a hostile client would write it. */
-const rawRequest = (overrides = {}) => ({
-  kind: PARTY_CURRENCY_SOCKET_KIND.REQUEST,
-  operationId: 'p1',
-  partyId: 'p1',
-  requestId: 'req-1',
-  sessionId: 'sess-1',
-  costs: [COIN],
-  ...overrides,
-});
+import {
+  COIN,
+  GM,
+  PLAYER,
+  STRANGER,
+  makeBus,
+  rawRequest,
+  tick,
+} from './helpers/partyCurrencyBus.js';
 
 describe('the relayed read round trip', () => {
   it('carries only the party and its currency costs, and answers the attested sender', async () => {
@@ -107,6 +74,7 @@ describe('the relayed read round trip', () => {
     const player = bus.connect(PLAYER, { timeoutMs: 20 });
     bus.connect(GM, { answer: () => new Promise(() => {}) });
     const pending = player.request({ partyId: 'p1', costs: [COIN] });
+    await tick();
     const [{ message }] = bus.sent;
     const forged = {
       kind: PARTY_CURRENCY_SOCKET_KIND.REPLY,
@@ -169,7 +137,8 @@ describe('a hostile sender', () => {
     const statuses = [];
     for (const index of flood) {
       const pending = gm.handleSocketMessage(rawRequest({ requestId: `f-${index}` }), STRANGER.id);
-      release?.({ status: 'answered', readings: [] });
+      await tick();
+      release({ status: 'answered', readings: [] });
       statuses.push((await pending).response.status);
     }
     const answered = statuses.filter((status) => status === 'answered').length;
@@ -180,6 +149,7 @@ describe('a hostile sender', () => {
     );
     now = 61_000;
     const later = gm.handleSocketMessage(rawRequest({ requestId: 'later' }), STRANGER.id);
+    await tick();
     release({ status: 'answered', readings: [] });
     assert.equal((await later).response.status, 'answered', 'the window refills');
   });

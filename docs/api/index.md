@@ -1348,6 +1348,7 @@ saveStageRoll(result.evaluation); // the formula, target, applied modifiers, tie
 It answers `{ success, partyId, readings, outcome, message }`, where `costs` and each reading are exactly those of `readPooledHoldings` above.
 Fabricate resolves the members from the party itself, so a caller cannot add a character who is not in it.
 A member that does not resolve, or sits in a compendium, is left out without being named.
+A member listed twice counts once, and an unlinked token's actor counts beside its base actor, because each is its own document with its own holdings.
 
 A GM may read any enabled party.
 A player may read a party when they own at least one of its members, and the answer is the party's combined total only.
@@ -1358,6 +1359,9 @@ A GM's party with no member that resolves answers `noActor`, and a party of more
 In a world that spends coin through a macro, a player's client cannot run the GM's `balance` macro.
 There, a player's read sends its currency costs, and nothing else, to the elected GM, whose client resolves the party again, checks that the sender owns a member and answers each total.
 The GM answers only the user the server says sent the request, never a user named inside it, and refuses a sender who asks again before its last read is answered or more than 20 times a minute.
+A GM's `balance` macro that has not settled within eight seconds is answered as `readFailed`, and its late result is never sent; a sender with two such macros still running is refused until one settles.
+A player's client sends its reads one at a time, in the order asked, and holds at most four, so two reads asked at once both get their answer, each waiting ten seconds from when it is sent.
+Ask for every cost you need in one read: each read waits its turn behind the last, and a fifth read asked while four are waiting keeps its currency unseen.
 With no GM connected, a GM that does not answer within ten seconds, or more than eight currency costs in one read, each currency reading stays `balanceNotConfigured` with `available: null`.
 
 ```javascript

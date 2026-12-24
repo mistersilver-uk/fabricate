@@ -47,7 +47,10 @@ function unseenCurrencyCosts(costs, readings) {
         reading.outcome === COMPANION_OUTCOMES.balanceNotConfigured
     );
   if (unseen.length === 0 || unseen.length > PARTY_RELAYED_COSTS_MAX) return [];
-  return unseen.map(({ index }) => ({ index, cost: costs[index] }));
+  return unseen.map(({ reading, index }) => ({
+    index,
+    cost: { type: reading.type, name: costs[index].name, quantity: reading.requested },
+  }));
 }
 
 /** A GM's reading as `{ outcome, available }`, or `null` for one this client cannot trust. */

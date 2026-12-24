@@ -186,6 +186,35 @@ describe('readPartyHoldings answers a member with the party’s total only', () 
   });
 });
 
+describe('which members count as distinct holdings', () => {
+  it('counts a member listed twice once, and an unlinked token beside its base actor twice', async () => {
+    const own = makeMember('own', [PLAYER.id], 2, 1);
+    const token = {
+      ...makeMember('own', [PLAYER.id], 5, 4),
+      uuid: 'Scene.s1.Token.t1.Actor.own',
+      isToken: true,
+    };
+    const facade = standUp({
+      user: PLAYER,
+      actors: [own],
+      documents: [token],
+      parties: [party('twice', [own, own]), party('token', [own, token])],
+    });
+    const twice = await facade.readPartyHoldings({ partyId: 'twice', costs: COSTS });
+    assert.deepEqual(
+      twice.readings.map((reading) => reading.available),
+      [2, 1],
+      'one actor, read once'
+    );
+    const tokened = await facade.readPartyHoldings({ partyId: 'token', costs: COSTS });
+    assert.deepEqual(
+      tokened.readings.map((reading) => reading.available),
+      [7, 5],
+      'the unlinked token is its own document, so its own holdings'
+    );
+  });
+});
+
 describe('readPartyHoldings refuses everyone else alike', () => {
   it('answers partyNotFound for no member owned, an unknown party and a disabled one', async () => {
     const own = makeMember('own', [PLAYER.id], 2);
