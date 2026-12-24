@@ -62,6 +62,12 @@ describe('recorded Journal presentation', () => {
       assert.ok(account.closed.startsWith(createdResults[0]?.quantity === null ? 'ClosedMissing' : 'ClosedSuccessEmpty'));
     }
   });
+  it('summarises a Simple gathering run as a check only once it rolled', () => {
+    const simple = (rolled) => presentHistory({ runType: 'gathering', status: 'succeeded',
+      gatheringYield: { mode: 'simple', ...(rolled && { rolled: true }), check: null } }, text).summary;
+    assert.equal(simple(false).kind, 'none');
+    assert.equal(simple(true).kind, 'check');
+  });
   it('does not turn an armed stage into an attempt or missing evidence into no check', () => {
     const account = presentHistory({ status: 'cancelled', steps: [{ attempted: false, startedAt: 10 }] }, text);
     assert.equal(account.stages.length, 0);

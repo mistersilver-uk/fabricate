@@ -308,8 +308,9 @@ Cancellation MUST NOT use a failed verdict or mark unexecuted stages successful.
 Before any attempt, cancellation shows timing and cancellation guidance only; after one completed stage it shows compact prior effects, and after multiple stages it shows their ordered recaps.
 Earlier awards/spending and known legacy refunds remain visible without implying a rollback of versioned effects.
 
-Direct and Simple gathering history MUST show Resolution/No roll and actual Brought back once.
-A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run alone as No roll.
+Direct gathering history, and Simple history that rolled nothing, MUST show Resolution/No roll and actual Brought back once.
+A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run that rolled nothing as No roll.
+A Simple run that rolled its check reads as a check, under crafting's `simple` label, Standard (DC) or Standard check, with its recorded check shown as a routed run's is.
 D100 history MUST preserve its recorded rolls, effective high-roll thresholds and cleared/missed outcomes in one historical scale, without duplicate Final check or Received lists.
 An explicit shared root roll MUST retain one cut; legacy row-only rolls MUST render per row without a global cut, and equal row values MUST NOT establish sharing.
 Each field and row MUST retain its known evidence independently: raw roll, effective roll when different, threshold, outcome and attributable actual quantity, including zero.

@@ -297,9 +297,10 @@ function gatheringSummary(run, localize) {
   }
   const mode = run?.gatheringYield?.mode;
   if (run?.runType === 'gathering') {
-    if (['simple', 'straight'].includes(mode))
+    const rolled = run.gatheringYield?.rolled === true;
+    if (['simple', 'straight'].includes(mode) && !rolled)
       return { kind: 'none', value: localize(`${prefix}NoRoll`) };
-    if (['routed', 'progressive'].includes(mode))
+    if (['routed', 'progressive'].includes(mode) || rolled)
       return {
         kind: 'check',
         value: checkText(run.gatheringYield.check, localize) || localize(`${prefix}NotRecorded`),

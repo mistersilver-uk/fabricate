@@ -3,29 +3,40 @@
  * run's preview, one small builder per mode. The caller passes the readers that map results and
  * check models; a blind result yields nothing.
  */
-import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
+import {
+  plainObjectOrNull,
+  stringOrNull,
+  successSets,
+} from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode } from '../../systems/gatheringRunSnapshot.js';
 import { isGatheringRunMode, resolvesWithoutRoll } from '../../systems/gatheringTaskModes.js';
 
-import { taskCountNeed } from './journalCheckText.js';
+import { activeModeLabelKey, taskCountNeed } from './journalCheckText.js';
 import { d100PreviewEntries } from './runJournalD100Preview.js';
 
 const isBlindResult = (run) => run?.checkResult?.blind === true;
 
-/** The mode a finished run reads in: a d100 provider, then a recorded `outcome` key (routed), then
- * the recorded or snapshot mode; `null` for no gathering mode. */
+/** The mode a finished run reads in: a d100 provider, then its recorded mode, then a recorded
+ * `outcome` key (routed), then its snapshot's mode; `null` for no gathering mode. */
 export function recordedGatheringMode(run) {
   const result = plainObjectOrNull(run?.checkResult);
   const snapshot = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot);
-  let mode = stringOrNull(run?.resolutionSnapshot?.mode) || runResolutionMode(snapshot);
+  const recorded = stringOrNull(run?.resolutionSnapshot?.mode);
+  let mode = recorded || runResolutionMode(snapshot);
   if (result?.provider === 'd100') mode = 'd100';
-  else if (Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
+  else if (!recorded && Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
   return isGatheringRunMode(mode) ? mode : null;
 }
 
-const recordedCheck = ({ result, system, task, readers }) => ({
-  check: readers.checkModel(result, taskCountNeed(system?.gatheringCraftingCheck?.routed, task)),
+const recordedCheck = ({ result, system, task, readers }, slot = 'routed') => ({
+  check: readers.checkModel(result, taskCountNeed(system?.gatheringCraftingCheck?.[slot], task)),
+});
+
+/** A rolled Simple run's fields: its label by crafting's rule, "Standard (DC)" for a DC check. */
+const rolledSimple = (system) => ({
+  rolled: true,
+  labelKey: activeModeLabelKey({ mode: 'simple', config: system?.gatheringCraftingCheck?.simple }),
 });
 
 const RECORDED_MODE_FIELDS = new Map([
@@ -37,6 +48,13 @@ const RECORDED_MODE_FIELDS = new Map([
   ],
   ['routed', recordedCheck],
   ['progressive', recordedCheck],
+  [
+    'simple',
+    (context) =>
+      context.run?.resolutionSnapshot?.kind === 'check'
+        ? { ...rolledSimple(context.system), ...recordedCheck(context, 'simple') }
+        : {},
+  ],
 ]);
 
 /**
@@ -89,16 +107,18 @@ const LIVE_MODE_FIELDS = new Map([
   ],
 ]);
 
-const noRollFields = ({ task, systemId, readers }) => ({
+/** A Simple or legacy straight run lists its success set; Simple rolls only on a stamp of true. */
+const setFields = ({ mode, system, task, systemId, readers }) => ({
   entries: readers.setEntries(task, systemId),
+  ...(mode === 'simple' && task.checkEnabled === true && rolledSimple(system)),
 });
 
 /** A live run's yield preview in the mode its snapshot or task names (`d100` when neither does);
- * `null` for a mode with no preview. */
+ * `null` for a mode with no preview. A Failure set is never previewed as a possible yield. */
 export function gatheringLiveYield({ run, system, context, readers }) {
   if (isBlindResult(run) || !context?.task) return null;
   const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
-  const fields = resolvesWithoutRoll(mode) ? noRollFields : LIVE_MODE_FIELDS.get(mode);
+  const fields = resolvesWithoutRoll(mode) ? setFields : LIVE_MODE_FIELDS.get(mode);
   if (!fields) return null;
   const systemId = stringOrNull(run.craftingSystemId);
   return {
@@ -106,6 +126,11 @@ export function gatheringLiveYield({ run, system, context, readers }) {
     entries: [],
     roll: readers.actualRoll(run),
     tiers: [],
-    ...fields({ run, system, task: context.task, systemId, readers }),
+    ...fields({ mode, run, system, task: previewTask(context.task), systemId, readers }),
   };
+}
+
+/** `task` with only its success sets: what a preview may offer. */
+function previewTask(task) {
+  return Array.isArray(task.resultGroups) ? { ...task, resultGroups: successSets(task) } : task;
 }

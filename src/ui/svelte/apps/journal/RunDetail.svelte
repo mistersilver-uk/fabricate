@@ -107,7 +107,7 @@
   });
   const resolutionModeLabel = $derived(
     gatheringYield?.mode
-      ? localize(`FABRICATE.App.Journal.Mode.${gatheringYield.mode}`)
+      ? localize(gatheringYield.labelKey ?? `FABRICATE.App.Journal.Mode.${gatheringYield.mode}`)
       : (run?.resolutionModeLabel ?? '')
   );
   const finishedLabel = $derived(calendarLabel(run?.finishedAt));
@@ -120,7 +120,7 @@
   const confirmedNoCheck = $derived(
     !run?.redacted &&
       (viewedStage?.detail?.checkKind === 'none' ||
-        ['simple', 'straight'].includes(gatheringYield?.mode))
+        (['simple', 'straight'].includes(gatheringYield?.mode) && !gatheringYield.rolled))
   );
   const runIdentity = $derived(
     String(
