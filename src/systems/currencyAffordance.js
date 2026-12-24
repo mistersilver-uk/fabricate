@@ -1141,8 +1141,8 @@ async function runPooledDebit(plan, debit) {
   if (failure === null) return { ledger, failure: null, wroteNothing: false };
 
   const restoredEverything = await restorePooledDebit(settled, debit);
-  // Zero-mutation here means net zero: the give-back is exact in base value, which makes the
-  // failed call safe to retry.
+  // Net zero over the settled payments only: the give-back is exact in base value, but a row
+  // marked `unconfirmed` may have moved coin too, and no retry is safe while one exists.
   return { ledger, failure, wroteNothing: restoredEverything };
 }
 

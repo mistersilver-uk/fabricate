@@ -16,8 +16,8 @@
  * back everything this call took, newest first. Not idempotent, as `awardComponents`: the caller
  * owns not double-consuming, and the `callSite` election is not a lease. A restore fires
  * `createItem` hooks and leaves held `Item` references stale. A Foundry-free leaf: the facade gates
- * and resolves, everything else is a seam. `runPooledHoldingsTake` is the body; given hooks, it
- * adds the line cap, the intent and claim hooks, the drift check and internal markers.
+ * and resolves, everything else is a seam. `runPooledHoldingsTake` is the body, which the
+ * internal pooled consume effect runs with hooks.
  */
 
 import {
@@ -231,7 +231,7 @@ async function probeCurrencyRequest(row, seams) {
   const probe = await consumePooledCurrency([], request, seams);
   const outcome = probe.outcome === COMPANION_OUTCOMES.insufficient ? null : probe.outcome;
   const { requiredBase, baseUnitId, strategy = null } = probe;
-  return { outcome, requiredBase, baseUnitId, strategy };
+  return { outcome, priced: { requiredBase, baseUnitId, strategy } };
 }
 
 /**
@@ -255,21 +255,20 @@ function refuseCurrencyRow(row, outcome) {
 async function bucketCurrencyRow(row, groups, seams) {
   const probe = await probeCurrencyRequest(row, seams);
   if (probe.outcome) return refuseCurrencyRow(row, probe.outcome);
-  if (!Number.isFinite(probe.requiredBase)) {
+  if (!Number.isFinite(probe.priced.requiredBase)) {
     row.outcome = COMPANION_OUTCOMES.insufficient;
     return COMPANION_OUTCOMES.insufficient;
   }
 
-  const key = String(probe.baseUnitId ?? '');
+  const key = String(probe.priced.baseUnitId ?? '');
   let group = groups.get(key);
   if (!group) {
     group = { unitId: row.unitId, rows: [], total: 0 };
     groups.set(key, group);
   }
   group.rows.push(row);
-  group.total += probe.requiredBase;
-  const { requiredBase, baseUnitId, strategy } = probe;
-  row.priced = { requiredBase, baseUnitId, strategy };
+  group.total += probe.priced.requiredBase;
+  row.priced = probe.priced;
   return null;
 }
 
@@ -329,27 +328,38 @@ async function callActorWrite(actor, method, payload, options = {}) {
   }
 }
 
-/** One batch over `takes`, whose lines are unconfirmed when it rejected; answers the write's. */
+/** The actor and document a take line names. */
+const documentLine = (take) => ({
+  actorUuid: take.parent?.uuid ?? null,
+  documentUuid: take.item?.uuid ?? null,
+});
+
+/** One batch over `takes`, answering what the write answered; a rejection leaves them unconfirmed. */
 async function writeBatch(run, takes, actor, method, payload, options = {}) {
   const { answer, rejected } = await callActorWrite(actor, method, payload, options);
   if (rejected) {
     for (const take of takes) {
-      const { parent, item, quantity } = take;
-      const line = { actorUuid: parent?.uuid ?? null, documentUuid: item?.uuid ?? null };
-      run.markers.unconfirmed.push({ ...line, unitId: null, quantity });
+      run.markers.unconfirmed.push({
+        ...documentLine(take),
+        unitId: null,
+        quantity: take.quantity,
+      });
     }
   }
   return answer;
 }
 
-/** Each reduced document's saved quantity, read from the `_source` the write answered. */
+/**
+ * Each reduced document's `{ actorUuid, documentUuid, planned, remaining }`: the remainder the
+ * plan expected and the quantity read from the `_source` the write answered (`null` without one).
+ */
 function recordSaved(run, takes, answer) {
   const returned = Array.isArray(answer) ? answer : [];
-  for (const { parent, item } of takes) {
-    const source = returned.find((entry) => entry?.id === item?.id)?._source;
+  for (const take of takes) {
+    const source = returned.find((entry) => entry?.id === take.item?.id)?._source;
     run.markers.saved.push({
-      actorUuid: parent?.uuid ?? null,
-      documentUuid: item?.uuid ?? null,
+      ...documentLine(take),
+      planned: take.remainingQuantity,
       remaining: readStoredStackQuantity(source, { absentDefault: null }),
     });
   }
@@ -460,7 +470,7 @@ function holdingsUnchanged(run, takes) {
   return unchanged;
 }
 
-/** One batch that will write: the claim check, the drift check of `recheck`, then `write`. */
+/** One batch that will write: the claim check, then the drift check of `recheck`, then `write`. */
 async function guardedBatch(run, takes, recheck, write) {
   if (takes.length === 0) return { ok: true, undo: null };
   if (!(await mayTake(run)) || !holdingsUnchanged(run, recheck)) return { ok: false, undo: null };
@@ -469,7 +479,7 @@ async function guardedBatch(run, takes, recheck, write) {
 
 /**
  * Take one bucket's plan; each undo step is pushed once its write moved anything, even failing.
- * An actor's planned documents are re-read before its first batch.
+ * Planned documents are re-read before each batch: all of the actor's, then those it deletes.
  */
 async function takeComponentBucket(bucket, undo, run) {
   for (const group of bucket.plan.groups) {
@@ -481,8 +491,7 @@ async function takeComponentBucket(bucket, undo, run) {
     );
     if (reduced.undo) undo.push({ rows: bucket.rows, run: reduced.undo });
     if (!reduced.ok) return false;
-    const recheck = reductions.length === 0 ? group.takes : [];
-    const deleted = await guardedBatch(run, deletions, recheck, () =>
+    const deleted = await guardedBatch(run, deletions, deletions, () =>
       deleteStacks(parent, deletions, run)
     );
     if (deleted.undo) undo.push({ rows: bucket.rows, run: deleted.undo });
@@ -494,8 +503,7 @@ async function takeComponentBucket(bucket, undo, run) {
 /** One component row's take lines; `unitId` and `share` are answered empty for one shape. */
 function allocationTakes(row) {
   return row.allocation.map(({ take, quantity }) => ({
-    actorUuid: take.parent?.uuid ?? null,
-    documentUuid: take.item?.uuid ?? null,
+    ...documentLine(take),
     quantity,
     unitId: null,
     share: [],
@@ -661,8 +669,7 @@ function publish(outcome, actors, rows) {
 /** The plan the `beforeWrite` hook is given; a currency row's `planned` is its price. */
 function takeIntent(actors, rows) {
   const plannedLine = ({ take, quantity }) => ({
-    actorUuid: take.parent?.uuid ?? null,
-    documentUuid: take.item?.uuid ?? null,
+    ...documentLine(take),
     available: take.available,
     quantity,
     deletes: take.exhausted,

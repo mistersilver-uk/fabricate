@@ -7,6 +7,7 @@ import { ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
 import { COMPANION_OUTCOMES } from '../src/systems/companionContract.js';
 import {
   POOLED_CONSUME_LINES_MAX,
+  consumePooledHoldings,
   runPooledHoldingsTake,
 } from '../src/systems/companionPooledConsumption.js';
 import {
@@ -101,7 +102,11 @@ class TakeActor extends PooledActorFake {
   }
 }
 
-const SYSTEM = { id: 'sys', components: [{ id: 'hide' }, { id: 'ore' }] };
+const SYSTEM = {
+  id: 'sys',
+  tags: ['pelt'],
+  components: [{ id: 'hide', tags: ['pelt'] }, { id: 'ore' }],
+};
 
 function takeSeams({ world, ...overrides } = {}) {
   return {
@@ -140,6 +145,7 @@ const component = (quantity, componentId = 'hide') => ({
   quantity,
 });
 const coin = (amount) => ({ type: 'currency', unitId: 'gp', amount });
+const pelt = (quantity) => ({ type: 'tag', systemId: SYSTEM.id, tag: 'pelt', quantity });
 
 const takeWith = (actors, costs, hooks, seams = takeSeams()) =>
   runPooledHoldingsTake(actors, { callSite: 'gmAction', costs }, seams, hooks);
@@ -199,7 +205,7 @@ describe('the intent and claim hooks', () => {
       },
     ]);
     assert.deepEqual(answer.saved, [
-      { actorUuid: idrin.uuid, documentUuid: kept.uuid, remaining: 4 },
+      { actorUuid: idrin.uuid, documentUuid: kept.uuid, planned: 4, remaining: 4 },
     ]);
     assert.deepEqual(answer.unconfirmed, []);
     assert.equal(answer.notAttempted || answer.aborted || answer.drifted || answer.tooLarge, false);
@@ -334,6 +340,48 @@ describe('writes whose effect is unknown', () => {
     assert.equal(answer.result.ledger[0].takes.length, 2, 'the failed bucket keeps its allocation');
   });
 
+  it('lists a give-back re-create that rejected after saving as unconfirmed', async () => {
+    const log = [];
+    const idrin = new TakeActor('Idrin', log);
+    const sera = new TakeActor('Sera', log);
+    const spent = addStack(idrin, 'i1', 2);
+    const short = addStack(sera, 's1', 5);
+    sera.dropIds = new Set([short.id]);
+    idrin.faults.create = ['saved'];
+
+    const answer = await takeWith([idrin, sera], [component(3)], makeHooks(log));
+
+    assert.deepEqual(answer.unconfirmed, [stackLine(spent, 2)]);
+    assert.ok(
+      idrin.items.some((item) => item.id === spent.id),
+      'the re-create was in fact saved'
+    );
+    assert.equal(answer.result.ledger[0].takes.length, 2, 'the take stays outstanding');
+  });
+
+  it("lists only the second payer's debit that threw, and refunds the first", async () => {
+    const log = [];
+    const idrin = new TakeActor('Idrin', log, { gp: 1 });
+    const sera = new TakeActor('Sera', log, { gp: 5 });
+    const base = new ActorPropertyCoinSpender();
+    const actorPropertyCoinSpender = {
+      readCoins: (actor, ctx) => base.readCoins(actor, ctx),
+      refund: (actor, requirement, ctx) => base.refund(actor, requirement, ctx),
+      spend: async (actor, requirement, ctx) => {
+        const spent = await base.spend(actor, requirement, ctx);
+        if (actor === sera) throw new Error('the sheet threw after the debit');
+        return spent;
+      },
+    };
+
+    const seams = takeSeams({ actorPropertyCoinSpender });
+    const answer = await takeWith([idrin, sera], [coin(3)], makeHooks(log), seams);
+
+    assert.deepEqual(answer.unconfirmed, [line(sera.uuid, null, 200)]);
+    assert.equal(idrin.totalCopper(), 100, 'the first payer was refunded');
+    assert.equal(sera.totalCopper(), 300, 'the debit that threw landed');
+  });
+
   it('lists a spend that debited then threw, a non-clean macro and an inconclusive refusal', async () => {
     const base = new ActorPropertyCoinSpender();
     const debitThenThrow = {
@@ -392,36 +440,101 @@ describe('saved quantities, the drift check and the line cap', () => {
 
     assert.equal(answer.result.outcome, COMPANION_OUTCOMES.consumed);
     assert.deepEqual(answer.saved, [
-      { actorUuid: idrin.uuid, documentUuid: stack.uuid, remaining: savedQuantity(stack) },
+      { actorUuid: idrin.uuid, documentUuid: stack.uuid, planned: 3, remaining: 4 },
     ]);
-    assert.notEqual(answer.saved[0].remaining, 5 - 2, 'not the remainder the plan expected');
+    assert.equal(savedQuantity(stack), 4);
+  });
+
+  it('pairs each saved quantity with its planned remainder, entry by entry', async () => {
+    const cases = {
+      'two costs reducing one stack': [component(2), pelt(1)],
+      'one document split over two rows': [component(1), component(2)],
+    };
+    const expected = {
+      'two costs reducing one stack': [4, 3],
+      'one document split over two rows': [3],
+    };
+    for (const [label, costs] of Object.entries(cases)) {
+      const log = [];
+      const idrin = new TakeActor('Idrin', log);
+      const stack = addStack(idrin, 'i1', 6);
+
+      const answer = await takeWith([idrin], costs, makeHooks(log));
+
+      assert.equal(answer.result.outcome, COMPANION_OUTCOMES.consumed, label);
+      const entry = (remaining) => ({
+        actorUuid: idrin.uuid,
+        documentUuid: stack.uuid,
+        planned: remaining,
+        remaining,
+      });
+      assert.deepEqual(
+        answer.saved,
+        expected[label].map((remaining) => entry(remaining)),
+        label
+      );
+    }
   });
 
   it("stops before any write when a planned stack changed or went, keeping the player's value", async () => {
-    const changes = {
-      changed: (stack) => {
-        stack._source.system.count.value = 7;
-      },
-      gone: (stack) => {
-        stack.parent.items.pop();
-      },
-    };
-    for (const [label, change] of Object.entries(changes)) {
-      const log = [];
+    const reduceOnly = (log) => {
       const idrin = new TakeActor('Idrin', log);
-      const stack = addStack(idrin, 'i1', 5);
+      return { idrin, edited: addStack(idrin, 'i1', 5), costs: [component(2)] };
+    };
+    const mixed = (log, pick) => {
+      const fixture = reduceAndDelete(log);
+      return { idrin: fixture.idrin, edited: fixture[pick], costs: [component(3)] };
+    };
+    const grow = (stack) => {
+      stack._source.system.count.value += 4;
+    };
+    const remove = (stack) => {
+      stack.parent.items.splice(stack.parent.items.indexOf(stack), 1);
+    };
+    const cases = [
+      ['a reduce-only actor', reduceOnly, grow],
+      ['a stack that went', reduceOnly, remove],
+      ['a delete-only actor', (log) => ({ ...mixed(log, 'spent'), costs: [component(2)] }), grow],
+      ['a mixed group with the delete line edited', (log) => mixed(log, 'spent'), grow],
+      ['two stacks with only the second edited', (log) => mixed(log, 'kept'), grow],
+    ];
+    for (const [label, build, change] of cases) {
+      const log = [];
+      const { idrin, edited, costs } = build(log);
+      const before = savedQuantity(edited);
       const intent = () => {
-        change(stack);
+        change(edited);
         return true;
       };
 
-      const answer = await takeWith([idrin], [component(2)], makeHooks(log, { intent }));
+      const answer = await takeWith([idrin], costs, makeHooks(log, { intent }));
 
       assert.equal(answer.drifted, true, label);
       assert.deepEqual(log, ['beforeWrite', 'continueTaking'], `${label}: nothing was written`);
-      assert.equal(savedQuantity(stack), label === 'changed' ? 7 : 5, label);
-      assert.deepEqual(answer.result.ledger[0].takes, [], label);
+      const kept = label === 'a stack that went' ? before : before + 4;
+      assert.equal(savedQuantity(edited), kept, `${label}: the player's value stands`);
+      assert.ok(
+        answer.result.ledger.every((row) => row.takes.length === 0),
+        label
+      );
     }
+  });
+
+  it('re-reads the stacks it deletes just before the delete batch, after the reduction', async () => {
+    const log = [];
+    const { idrin, spent, kept } = reduceAndDelete(log);
+    const claim = (check) => {
+      if (check === 2) spent._source.system.count.value = 4;
+      return true;
+    };
+
+    const answer = await takeWith([idrin], [component(3)], makeHooks(log, { claim }));
+
+    assert.equal(answer.drifted, true);
+    assert.deepEqual(log, ['beforeWrite', ...CHECKED_BATCHES.slice(0, 3), 'update:Idrin']);
+    assert.equal(savedQuantity(kept), 5, 'the reduction was given back');
+    assert.ok(idrin.items.includes(spent), 'the grown stack survives');
+    assert.equal(savedQuantity(spent), 4);
   });
 
   it('refuses more planned lines than the cap before beforeWrite, writing nothing', async () => {
@@ -438,5 +551,118 @@ describe('saved quantities, the drift check and the line cap', () => {
       assert.deepEqual(log, refused ? [] : ['beforeWrite'], `${lines} lines`);
       assert.equal(idrin.items.length, lines, `${lines} lines: nothing was taken`);
     }
+  });
+});
+
+// The public member is the internal take run without hooks
+
+/** Fresh fixtures per run, so the two entry points meet identical state. */
+const PARITY_CASES = {
+  'a component, a split and a coin cost': (log) => {
+    const idrin = new TakeActor('Idrin', log, { gp: 1 });
+    const sera = new TakeActor('Sera', log, { gp: 2 });
+    addStack(idrin, 'i1', 2);
+    addStack(idrin, 'i2', 3);
+    addStack(sera, 's1', 4);
+    return { actors: [idrin, sera], costs: [component(6), coin(2)] };
+  },
+  'a delete answering short': (log) => {
+    const { idrin, spent } = reduceAndDelete(log);
+    idrin.dropIds = new Set([spent.id]);
+    return { actors: [idrin], costs: [component(3)] };
+  },
+  'a rejected delete': (log) => {
+    const { idrin } = reduceAndDelete(log);
+    idrin.faults.delete = ['refused'];
+    return { actors: [idrin], costs: [component(3)] };
+  },
+  'a failed give-back': (log) => {
+    const idrin = new TakeActor('Idrin', log);
+    const sera = new TakeActor('Sera', log);
+    addStack(idrin, 'i1', 2);
+    sera.dropIds = new Set([addStack(sera, 's1', 5).id]);
+    idrin.faults.create = ['refused'];
+    return { actors: [idrin, sera], costs: [component(3)] };
+  },
+  'a shortfall': (log) => {
+    const { idrin } = reduceAndDelete(log, { gp: 1 });
+    return { actors: [idrin], costs: [component(2), coin(5)] };
+  },
+  'an unrecognised call site': (log) => ({
+    actors: [reduceAndDelete(log).idrin],
+    costs: [component(1)],
+    callSite: 'somewhere',
+  }),
+  'a throwing resolver': (log) => {
+    const findComponentItems = () => {
+      throw new TypeError('the resolver failed');
+    };
+    const seams = takeSeams({ findComponentItems });
+    return { actors: [reduceAndDelete(log).idrin], costs: [component(1)], seams };
+  },
+};
+
+/** Run one parity case through `run`, answering its result and every write it made. */
+async function runParityCase(build, run) {
+  const log = [];
+  const { actors, costs, callSite = 'gmAction', seams = takeSeams() } = build(log);
+  const result = await run(actors, { callSite, costs }, seams);
+  return { result, log, coins: actors.map((actor) => actor.updates) };
+}
+
+describe('the public member and the internal take without hooks', () => {
+  it('answer deep-equal results with identical write logs', async () => {
+    for (const [label, build] of Object.entries(PARITY_CASES)) {
+      const internal = await runParityCase(build, async (...args) => {
+        const answer = await runPooledHoldingsTake(...args);
+        assert.equal(answer.notAttempted || answer.aborted || answer.drifted, false, label);
+        return answer.result;
+      });
+      const published = await runParityCase(build, consumePooledHoldings);
+      assert.deepEqual(published.result, internal.result, label);
+      assert.deepEqual(published.log, internal.log, `${label}: the item writes`);
+      assert.deepEqual(published.coins, internal.coins, `${label}: the coin writes`);
+      assert.ok(Object.isFrozen(published.result), label);
+    }
+  });
+
+  it('takes more than the hooked line cap, which the public path does not apply', async () => {
+    const idrin = new TakeActor('Idrin', []);
+    const lines = POOLED_CONSUME_LINES_MAX + 1;
+    for (let index = 0; index < lines; index += 1) addStack(idrin, `i${index}`, 1);
+
+    const costs = [component(lines)];
+    const result = await consumePooledHoldings(
+      [idrin],
+      { callSite: 'gmAction', costs },
+      takeSeams()
+    );
+
+    assert.equal(result.outcome, COMPANION_OUTCOMES.consumed);
+    assert.equal(idrin.items.length, 0);
+  });
+
+  it('writes over a stack changed after planning, since the public path has no drift check', async () => {
+    const idrin = new TakeActor('Idrin', [], { gp: 1 });
+    const stack = addStack(idrin, 'i1', 5);
+    const base = new ActorPropertyCoinSpender();
+    // The first coin read prices the cost, after the component plan and before any write.
+    let reads = 0;
+    const actorPropertyCoinSpender = {
+      readCoins: (actor, ctx) => {
+        reads += 1;
+        if (reads === 1) stack._source.system.count.value = 9;
+        return base.readCoins(actor, ctx);
+      },
+      spend: (actor, requirement, ctx) => base.spend(actor, requirement, ctx),
+      refund: (actor, requirement, ctx) => base.refund(actor, requirement, ctx),
+    };
+
+    const costs = [component(2), coin(1)];
+    const seams = takeSeams({ actorPropertyCoinSpender });
+    const result = await consumePooledHoldings([idrin], { callSite: 'gmAction', costs }, seams);
+
+    assert.equal(result.outcome, COMPANION_OUTCOMES.consumed);
+    assert.equal(savedQuantity(stack), 3, 'the planned remainder overwrote the changed stack');
   });
 });
