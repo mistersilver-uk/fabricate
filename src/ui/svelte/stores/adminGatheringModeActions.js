@@ -13,6 +13,7 @@ import {
 } from '../../../systems/manager/gatheringModeChange.js';
 
 import { createGatheringSwitchOnActions } from './adminGatheringSwitchOnActions.js';
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
 
 const SETTING = 'gatheringConfig';
 // Each refusal's notice, by reason: a failed write is an error, any other refusal a warning.
@@ -45,7 +46,7 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
   const readRaw = () => services.getSetting?.(SETTING) || {};
   const systems = () => services.getCraftingSystemManager?.() ?? null;
   // The store's `gatheringWorld` seam bag, which the cards resolve through.
-  const world = { getSetting: (key) => services.getSetting?.(key) };
+  const world = gatheringWorldSeam(services);
   const savedMode = (systemId) => savableGatheringMode(readRaw().systems?.[systemId], world);
 
   /** The confirmation's input for switching `systemId` to `mode`, or null when no change applies. */

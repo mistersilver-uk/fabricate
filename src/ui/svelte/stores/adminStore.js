@@ -129,6 +129,7 @@ import { taskResultSetErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
 import { buildSystemValidationReport } from './systemValidationReport.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
@@ -4601,7 +4602,6 @@ export function createAdminStore(services) {
     return task;
   }
 
-  const gatheringWorld = () => ({ getSetting: (key) => services.getSetting?.(key) });
   function _selectedGatheringSystem(systemId = get(selectedSystemId)) {
     return services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null;
   }
@@ -6432,7 +6432,7 @@ export function createAdminStore(services) {
     deleteEssences,
     cancelEssenceDraft,
     updateGatheringConditions,
-    gatheringWorld,
+    gatheringWorld: () => gatheringWorldSeam(services),
     updateGatheringVocabulary,
     toggleGatheringConditionEnabled,
     addGatheringConditionValue,
