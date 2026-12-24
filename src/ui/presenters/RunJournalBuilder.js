@@ -14,9 +14,7 @@ import {
   stringOrEmpty,
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
-import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
-import { isGatheringRunMode, resolvesWithoutRoll } from '../../systems/gatheringTaskModes.js';
 import {
   enrichHistoricalConsumption,
   historicalItemSources,
@@ -51,6 +49,7 @@ import { cloneJson } from '../../utils/scalars.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
+import { gatheringHistoryYield, gatheringLiveYield } from './gatheringRunYield.js';
 import { materialStock } from './iterative/iterativeMaterialStock.js';
 import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
 import {
@@ -63,7 +62,6 @@ import {
   journalCountNeeded,
   journalModeLabelKey,
   recordedNumber,
-  taskCountNeed,
 } from './journalCheckText.js';
 import {
   authoredResultsById,
@@ -91,7 +89,6 @@ import {
   startedStageItems,
   unchosenRouteAvailability,
 } from './runJournalChoiceAvailability.js';
-import { d100PreviewEntries } from './runJournalD100Preview.js';
 import { SAFE_EXECUTION_EFFECT_KINDS, effectReceiptRows } from './runJournalEffectKinds.js';
 import { ingredientOverrideIndex, selectedIngredientIndex } from './runJournalIngredientOptions.js';
 import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
@@ -2224,68 +2221,26 @@ export class RunJournalBuilder {
 
   _gatheringYield({ run, system: liveSystem, context, terminal = false }) {
     if (context?.blind && !context.secret) return null;
-    if (run?.checkResult?.blind === true) return null;
     const system = runStartSystem(liveSystem, context?.snapshot);
-    if (terminal) return this._gatheringHistoryYield(run, system);
-    if (!context?.task) return null;
-    const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
-    if (!resolvesWithoutRoll(mode) && !['d100', 'routed'].includes(mode)) return null;
+    if (terminal) return gatheringHistoryYield({ run, system, readers: this._historyReaders() });
+    return gatheringLiveYield({ run, system, context, readers: this._liveYieldReaders() });
+  }
+
+  _historyReaders() {
     return {
-      mode,
-      entries: resolvesWithoutRoll(mode)
-        ? this._straightYieldEntries(context.task, stringOrNull(run.craftingSystemId))
-        : mode === 'd100'
-          ? d100PreviewEntries({
-              task: context.task,
-              run,
-              entryFor: (row, index, chance) =>
-                this._yieldEntry(row, stringOrNull(run.craftingSystemId), index, chance),
-            })
-          : [],
-      roll: this._gatheringActualRoll(run),
-      tiers:
-        mode === 'routed'
-          ? this._routedYieldTiers(context.task, system, stringOrNull(run.craftingSystemId))
-          : [],
-      // A roll-under or character-value ladder states its own selection rule.
-      ...(mode === 'routed' && this._ladderRuleField(system?.gatheringCraftingCheck?.routed)),
+      dropEntries: (rows, systemId) => this._historicalDropEntries(rows, systemId),
+      checkModel: (result, need) => this._checkResultModel(result, need),
+      components: resolvedComponentsFor,
     };
   }
 
-  /**
-   * Historical yield uses recorded fields and uniquely attributed receipts, never live odds.
-   * Only explicit root evidence is shared; independent row rolls cannot create a global cut.
-   * @private
-   */
-  _gatheringHistoryYield(run, system) {
-    const result = plainObjectOrNull(run?.checkResult);
-    const snapshot = plainObjectOrNull(run?.economyEvidence?.runtimeSnapshot);
-    const task = plainObjectOrNull(snapshot?.task);
-    let mode = stringOrNull(run.resolutionSnapshot?.mode) || runResolutionMode(snapshot);
-    if (result?.provider === 'd100') mode = 'd100';
-    else if (Object.hasOwn(result ?? {}, 'outcome')) mode = 'routed';
-    if (!isGatheringRunMode(mode)) return null;
-    const evidence = gatheringHistoryEvidence({
-      result: result ?? {},
-      awards: run.createdResults,
-      systemId: stringOrNull(run.craftingSystemId),
-      components: resolvedComponentsFor(system),
-    });
+  _liveYieldReaders() {
     return {
-      source: 'recorded',
-      mode,
-      entries:
-        mode === 'd100' ? this._historicalDropEntries(evidence.entries, run.craftingSystemId) : [],
-      roll: evidence.roll,
-      rollModel: evidence.rollModel,
-      unattributedAwardIndexes: evidence.unattributedAwardIndexes,
-      check: ['routed', 'progressive'].includes(mode)
-        ? this._checkResultModel(
-            result,
-            taskCountNeed(system?.gatheringCraftingCheck?.routed, task)
-          )
-        : null,
-      tiers: [],
+      rowEntry: (row, systemId, index, chance) => this._yieldEntry(row, systemId, index, chance),
+      setEntries: (task, systemId) => this._straightYieldEntries(task, systemId),
+      routedTiers: (task, system, systemId) => this._routedYieldTiers(task, system, systemId),
+      ladderRule: (routed) => this._ladderRuleField(routed),
+      actualRoll: (run) => this._gatheringActualRoll(run),
     };
   }
 

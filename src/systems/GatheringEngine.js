@@ -41,7 +41,6 @@ import {
 import { fireComplications } from './complicationRuntime.js';
 import {
   countDecisionPolicy,
-  countRequired,
   progressiveCheckRefusal,
   resolveActivityCheck,
 } from './countCheck.js';
@@ -52,6 +51,7 @@ import {
   passThroughAttempt,
 } from './gatheringAttemptResolution.js';
 import { BLIND_RESERVATION_UNITS } from './GatheringBlindRunStore.js';
+import { gatheringCheckTarget } from './gatheringCheckTarget.js';
 import {
   answeredD100Roll,
   describeD100Check,
@@ -896,7 +896,7 @@ export class GatheringEngine {
    * count pool that cannot resolve. */
   _versionedGatheringTarget({ mode, config, task, actor, evaluation }) {
     let resolved = { ok: true, target: null, source: null };
-    if (mode === 'routed') resolved = this._resolveGatheringRoutedTarget(config, task, actor);
+    if (mode === 'routed') resolved = gatheringCheckTarget(config, task, actor);
     if (mode === 'progressive' && evaluation.product === 'count') {
       const readRollData = () => actorRollData(actor);
       resolved = { ...resolveActivityCheck(config, { readRollData }), target: null };
@@ -3790,7 +3790,7 @@ export class GatheringEngine {
 
   /** Resolves the routed target before any roll; a refusal returns the misconfigured check result. */
   async _rollRoutedFormula({ routed, rollFormula, actor, task, interactive, craftingModifier }) {
-    const target = this._resolveGatheringRoutedTarget(routed, task, actor);
+    const target = gatheringCheckTarget(routed, task, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Gathering', target);
     const evaluation = activeCheckEvaluation(routed);
     return runFormulaRouted({
@@ -3828,32 +3828,6 @@ export class GatheringEngine {
         ...checkRequestOptions(interactive),
       },
     });
-  }
-
-  /** The routed target: the fixed DC, or the actor's character value adjusted by the task's
-   * adjustment override, else the base. */
-  _resolveGatheringRoutedTarget(routed, task, actor) {
-    return resolveActivityCheck(routed, {
-      anchor: this._resolveGatheringRoutedDc(routed, task),
-      override: task?.adjustmentOverride,
-      required: this._resolveGatheringRoutedRequired(routed, task),
-      readRollData: () => actorRollData(actor),
-    });
-  }
-
-  /** A count routed check's required count: the task's non-null `successesOverride`, else the
-   * pool's; the DC override is never read. */
-  _resolveGatheringRoutedRequired(routed, task) {
-    return countRequired(activeCheckEvaluation(routed), task?.successesOverride);
-  }
-
-  /** The routed base DC: a finite task `dcOverride`, else the routed `dc` (default 15), like
-   * salvage's `_resolveSalvageDc`. */
-  _resolveGatheringRoutedDc(routed, task) {
-    const override = task?.dcOverride;
-    if (Number.isFinite(override)) return Math.trunc(override);
-    const dc = Number(routed?.dc);
-    return Number.isFinite(dc) ? Math.trunc(dc) : 15;
   }
 
   async _resolveD100Outcome({

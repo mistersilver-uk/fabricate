@@ -5483,27 +5483,6 @@ export function createAdminStore(services) {
   const saveSalvageCheckSimple = (simple) => _saveSalvageCheckPatch({ simple });
   const saveSalvageCheckRouted = (routed) => _saveSalvageCheckPatch({ routed });
 
-  // Shallow-merge a patch into the selected system's gatheringCraftingCheck and persist; the manager
-  // normalizes the whole check on write. Shared by every gathering check saver below. The gathering
-  // check is system-level, not per task, and d100 mode has no editable config.
-  async function _saveGatheringCheckPatch(patch) {
-    const systemManager = services.getCraftingSystemManager();
-    const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
-    const existing = system.gatheringCraftingCheck || {};
-    await systemManager.updateSystem(sysId, {
-      gatheringCraftingCheck: { ...existing, ...patch },
-    });
-    await refresh();
-  }
-
-  const saveGatheringCheckActive = (enabled) =>
-    _saveGatheringCheckPatch({ enabled: enabled === true });
-  const saveGatheringCheckProgressive = (progressive) => _saveGatheringCheckPatch({ progressive });
-  const saveGatheringCheckRouted = (routed) => _saveGatheringCheckPatch({ routed });
-
   async function saveAlchemyConfig(config = {}) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
@@ -6519,9 +6498,6 @@ export function createAdminStore(services) {
     saveSalvageCheckProgressive,
     saveSalvageCheckSimple,
     saveSalvageCheckRouted,
-    saveGatheringCheckActive,
-    saveGatheringCheckProgressive,
-    saveGatheringCheckRouted,
     componentsForSystem,
     addCurrencyUnit: currency.addCurrencyUnit,
     updateCurrencyUnit: currency.updateCurrencyUnit,

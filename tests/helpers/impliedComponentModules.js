@@ -40,7 +40,11 @@ const ITEM_DETAILS_MODULES = [
   'src/models/toolDisplay.js',
   'src/utils/plainTextDescription.js',
 ];
-const JOURNAL_YIELD_MODULES = [...RESULT_IDENTITY_MODULES, 'src/ui/presenters/journalYieldRows.js'];
+const JOURNAL_YIELD_MODULES = [
+  ...RESULT_IDENTITY_MODULES,
+  'src/ui/presenters/journalYieldRows.js',
+  'src/ui/presenters/gatheringRunYield.js',
+];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.

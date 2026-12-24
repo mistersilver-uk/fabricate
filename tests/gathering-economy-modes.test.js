@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { gatheringBaseDc } from '../src/systems/gatheringCheckTarget.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
@@ -1112,7 +1113,7 @@ describe('gathering economy — per-character max override', () => {
 
 // The routed check's effective DC is "the task's dcOverride when finite, else the routed
 // check's own dc" (openspec spec.md, §System routed check resolution requirement 1), implemented by
-// GatheringEngine#_resolveGatheringRoutedDc reading `task?.dcOverride` off the COMPOSED runtime
+// gatheringBaseDc reading `task?.dcOverride` off the COMPOSED runtime
 // task.
 describe('gathering economy — library task dcOverride composition', () => {
   const LIB_TASK = (overrides = {}) => ({ id: 'lib-dc', name: 'Mine', ...overrides });
@@ -1167,21 +1168,11 @@ describe('gathering economy — library task dcOverride composition', () => {
     assert.ok(Array.isArray(composed.resultGroups), 'resultGroups is read by the routed path; kept');
   });
 
-  it('a composed dcOverride drives _resolveGatheringRoutedDc end to end (routed DC precedence)', async () => {
-    const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
-    const { service } = makeRichState({ config: {} });
-    const engine = new GatheringEngine({
-      environmentStore: { list: () => [environment()], get: () => environment() },
-      getSystems: () => [DEFAULT_TEST_SYSTEM],
-      richState: service,
-      localize: (key) => key
-    });
+  it('a composed dcOverride drives gatheringBaseDc end to end (routed DC precedence)', () => {
     const routed = { dc: 15 };
     // Override present and finite ⇒ wins over the routed check's own dc.
-    const overridden = engine._resolveGatheringRoutedDc(routed, composedTask({ dcOverride: 20 }));
-    assert.equal(overridden, 20);
+    assert.equal(gatheringBaseDc(routed, composedTask({ dcOverride: 20 })), 20);
     // Override absent (null, per the composed shape) ⇒ falls back to routed.dc.
-    const fallback = engine._resolveGatheringRoutedDc(routed, composedTask({}));
-    assert.equal(fallback, 15);
+    assert.equal(gatheringBaseDc(routed, composedTask({})), 15);
   });
 });
