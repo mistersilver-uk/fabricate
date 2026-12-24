@@ -1090,7 +1090,10 @@ Otherwise it removes the marker and enables the task, and the write reaches open
 The editor runs its Save and the switch-on one after the other and drops the marker from its draft once switched on, so a Save cannot restore the marker.
 Two GMs switching on or saving on two clients at once are not serialised; the last write wins.
 24. Duplicating a marked task copies its marker.
-25. System validation lists each marked task as a warning that opens its editor; a system with no stored mode raises none.
+25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the stored mode needs it as a blocking issue that opens Checks › Gathering; a system with no stored mode raises neither.
+26. In the Checks studio, a `simple` system that stores its mode renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
+For a system that stores its mode, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
+27. For a system that stores a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 
 ## Straight Gathering Resolution
 

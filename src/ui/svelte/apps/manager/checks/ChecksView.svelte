@@ -36,6 +36,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from './CheckModeCallout.svelte';
+  import GatheringReadOnlyCheck from './GatheringReadOnlyCheck.svelte';
   import { focusValidationTarget } from '../validationFocus.js';
   import { announceValidationOutcome } from '../validationAnnouncement.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -175,6 +176,8 @@
     // Route to another activity, for the catalogue link and the Validation deep links.
     foundrySystemId = '',
     onOpenActivity = () => {},
+    // Opens Gathering settings, where a system that stores its gathering mode chooses it.
+    onOpenGatheringSettings = () => {},
     // Navigate to the system editor's Modifiers section, the one surface authoring the library.
     onOpenModifierLibrary = () => {},
     onToggleCheckActive = () => {},
@@ -480,9 +483,11 @@
       (activity === 'salvage' && salvageRouted) ||
       (activity === 'gathering' && gatheringRouted)
   );
-  // GATHERING `d100` IS THE ONLY INERT ROUTE: alchemy `none` is an OFF check, so `routeIsOff`
-  // owns it and offers the way back.
-  const routeIsInert = $derived(activity === 'gathering' && gatheringD100);
+  // Gathering d100 and a locked Simple are the only inert routes: an off d100 under a stored mode,
+  // like alchemy `none`, is an OFF check, and `routeIsOff` (drawn first) offers the way back.
+  const routeIsInert = $derived(
+    activity === 'gathering' && (gatheringD100 || Boolean(activation?.gathering?.locked))
+  );
   // The check-OFF state, distinct from INERT: inert is what the MODE does, off is what the GM
   // chose, and the predicate is per activity for the reason "GM Checks Studio" gives.
   const routeIsOff = $derived.by(() => {
@@ -492,7 +497,7 @@
     if (activity === 'crafting' && craftingAlchemy && alchemyCheckMode === 'none') return true;
     const state = activation?.[activity];
     if (!state || state.enabled === true) return false;
-    if (activity === 'gathering') return state.mode !== 'd100';
+    if (activity === 'gathering') return !state.locked;
     return state.optional === true;
   });
 
@@ -1211,6 +1216,9 @@
               mode={calloutMode}
               {alchemyCheckMode}
               outcomeCount={outcomeCount ?? 0}
+              onOpenMode={activity === 'gathering' && activation?.gathering?.fromSystem
+                ? onOpenGatheringSettings
+                : null}
             />
           {/if}
         </div>
@@ -1229,6 +1237,7 @@
         <ChecksOffPane
           {activity}
           {...offCopyFor({ iterative }, text)}
+          {...activation?.[activity]?.offCopy}
           blocker={activation?.[activity]?.blocker}
           data-iterative-check-off={iterative ? '' : undefined}
           onTurnOn={() => onToggleCheckActive(activity, true)}
@@ -1601,37 +1610,19 @@
             </div>
           {/if}
         </div>
-      {:else if activity === 'gathering' && gatheringD100}
-        <div class="manager-checks-page" data-checks-panel="gathering" data-gathering-d100-readonly>
-          {#if activeSection === 'roll'}
-            <InspectorCard>
-              <p class="manager-kicker">{pageKicker}</p>
-              <h2 class="manager-checks-card-title">
-                {text('FABRICATE.Admin.Manager.Checks.Gathering.D100Title', 'Fixed d100 roll')}
-              </h2>
-              <p class="manager-muted">
-                {text(
-                  'FABRICATE.Admin.Manager.Checks.Gathering.D100Lead',
-                  'In d100 mode the gathering check is a fixed d100 roll against each drop’s chance. There is nothing to configure here.'
-                )}
-              </p>
-            </InspectorCard>
-            <InspectorCard>
-              <h3 class="manager-checks-card-title">{configTitle}</h3>
-              <p class="manager-muted">
-                {text(
-                  'FABRICATE.Admin.Manager.Checks.Gathering.D100Hint',
-                  'Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.'
-                )}
-              </p>
-            </InspectorCard>
-          {:else if activeSection === 'modifiers'}
-            <!-- d100 RENDERS Modifiers: the card is the one owned path for reporting that a selection
-                             reaches no roll. -->
+      {:else if routeIsInert}
+        <GatheringReadOnlyCheck
+          mode={gatheringResolutionMode}
+          fromSystem={activation?.gathering?.fromSystem === true}
+          section={activeSection}
+          kicker={pageKicker}
+          {configTitle}
+        >
+          <!-- Modifiers and On failure render here too: a selection reaching no roll is reported on
+               the modifier card, and the failure policy is per activity, not per mode. -->
+          {#if activeSection === 'modifiers'}
             {@render gatheringModifierCard()}
           {:else if activeSection === 'on-failure'}
-            <!-- On-failure renders under d100 too: the policy is per ACTIVITY, not per mode, so hiding
-                             it under the one selectable mode hides it always. -->
             {@render gatheringOnFailureSection()}
           {:else}
             {@render inapplicableSection(
@@ -1641,7 +1632,7 @@
               )
             )}
           {/if}
-        </div>
+        </GatheringReadOnlyCheck>
       {:else if activity === 'gathering'}
         <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...evaluationAttrs}>
           {#if gatheringProgressive}

@@ -32,6 +32,7 @@ const REACHABLE = [
   ['salvage', 'progressive', ''],
   ['salvage', 'routed', ''],
   ['gathering', 'd100', ''],
+  ['gathering', 'simple', ''],
   ['gathering', 'progressive', ''],
   ['gathering', 'routed', ''],
 ];

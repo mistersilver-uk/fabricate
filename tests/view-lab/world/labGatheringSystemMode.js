@@ -14,6 +14,8 @@ const SEEDS = Object.freeze({
   d100: { mode: 'd100', check: true },
   simple: { mode: 'simple', check: false },
   'routed-check-off': { mode: 'routed', check: false },
+  'routed-check-on': { mode: 'routed', check: true },
+  'd100-check-off': { mode: 'd100', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
   // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
   'd100-waiting': { mode: 'd100', check: true, waiting: true },

@@ -214,6 +214,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checksNav.js',
   'src/ui/svelte/apps/manager/checks/checksDocsLinks.js',
   'src/ui/svelte/apps/manager/checks/iterative/iterativeCheckSections.js',
+  // The gathering check's activation under a stored system mode, and the copy reader it uses.
+  'src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js',
+  'src/ui/svelte/util/localizeOr.js',
+  'src/ui/svelte/util/localizeOrWith.js',
   'src/ui/svelte/apps/manager/checks/iterative/difficultyTierUsage.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
   'src/systems/iterative/checkLanding.js',
@@ -306,6 +310,8 @@ export const CHECKS_TREE_COMPILED_MODULES = Object.freeze([
   // The rail's Landing Outcome picker and every activity's one off pane.
   'src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksOffPane.svelte',
+  // The gathering check's read-only roll section for d100 and Simple.
+  'src/ui/svelte/apps/manager/checks/GatheringReadOnlyCheck.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksValidationTab.svelte',
   'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte',
   // The catalogue's entry row, which the Tool Studio's check-bonus picker draws too.

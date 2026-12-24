@@ -400,10 +400,10 @@
     selectedSystemId: () => selectedSystemId,
     salvageResolutionMode: () => salvageResolutionMode,
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
+    gatheringModeFromSystem: () => gathering.gatheringModeFromSystem,
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
-    // Readiness reads the raw records overrides live on (every component's `salvage`, every task),
-    // which feed the rail's nav badge, so both thunks stay behind `$derived` in the route model.
+    // The raw records overrides live on, read behind the route model's `$derived` for the nav badge.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
     gatheringTasks: () => gathering.resolvedGatheringTasks,
   });
@@ -2490,6 +2490,7 @@
     editEnvironment: (id) => drafts.editEnvironment(id),
     editComponent: (id) => editComponent(id),
     editGatheringTask: (id) => drafts.editGatheringTask(id),
+    openChecks: (activity) => setView(`checks-${activity}`),
     openCounter: iterativeRoute.openCounter,
     openAction: iterativeRoute.openAction,
     openSessions: iterativeRoute.openSessions,
@@ -4380,9 +4381,7 @@
             onUpdateSalvageCheckProgressive={checks.onUpdateSalvageCheckProgressive}
             onUpdateGatheringCheckProgressive={checks.onUpdateGatheringCheckProgressive}
             onUpdateGatheringCheckRouted={checks.onUpdateGatheringCheckRouted}
-            onSetAlchemyCheckMode={(m) => {
-              checks.alchemyCheckModeDraft = m;
-            }}
+            onSetAlchemyCheckMode={checks.onSetAlchemyCheckMode}
             onUpdateCraftingConsumption={(patch) => store.saveCraftingCheckConsumption?.(patch)}
             onUpdateSalvageConsumption={(patch) => store.saveSalvageCheckConsumption?.(patch)}
             onUpdateCraftingFailureResultPolicy={(policy) =>
@@ -4400,6 +4399,7 @@
               setView(`checks-${activity}`);
             }}
             onOpenModifierLibrary={showSystemModifiers}
+            onOpenGatheringSettings={() => drafts.openGatheringSection('settings')}
             onToggleCheckActive={checks.onToggleCheckActive}
           />
         </section>
