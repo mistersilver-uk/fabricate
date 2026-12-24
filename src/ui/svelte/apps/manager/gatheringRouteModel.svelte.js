@@ -11,6 +11,7 @@ import {
 } from '../../../../systems/gatheringResolutionMode.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
+import { complicationsOn } from './gathering-settings/gatheringModeToggles.js';
 import { createGatheringSettingsTab } from './gathering-settings/gatheringSettingsTab.svelte.js';
 import {
   activeEnvironmentCount,
@@ -641,9 +642,14 @@ function staminaPools(world, systemId, enabled) {
 /**
  * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
  * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
- * moves, plus the `rules` the Rules tab edits and the open settings tab.
+ * moves, plus the `rules` and gathering check `failurePolicy` the Rules tab edits and the open
+ * settings tab.
  */
-function createSnapshotSource({ store, viewState, selectedSystemId }, library, resolution) {
+function createSnapshotSource(
+  { store, viewState, selectedSystem, selectedSystemId },
+  library,
+  resolution
+) {
   const settings = createGatheringSettingsTab(selectedSystemId);
   const systemSnapshot = $derived.by(() => {
     const state = viewState();
@@ -666,6 +672,7 @@ function createSnapshotSource({ store, viewState, selectedSystemId }, library, r
       },
       readClock: () => world?.worldClock?.() ?? null,
       rules: library.selectedGatheringRules,
+      failurePolicy: selectedSystem?.()?.gatheringCraftingCheck?.failureResultPolicy,
       settings,
     };
   });
@@ -723,6 +730,12 @@ export function createGatheringRouteModel(inputs = {}) {
       },
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
+      },
+      // Component Studio's gathering pill: `true` while Progressive fires complications, `'off'`
+      // while the Rules tab's switch is off, and `false` in every other mode.
+      get gatheringComplicationActivity() {
+        if (resolution.gatheringResolutionMode !== 'progressive') return false;
+        return complicationsOn(library.selectedGatheringRules) || 'off';
       },
       // A system that stores its mode chooses it on Settings, so its subtitle says so.
       get gatheringTabPageHint() {

@@ -621,7 +621,7 @@
   const complicationActivities = $derived({
     crafting: selectedSystem?.resolutionMode === 'progressive',
     salvage: salvageResolutionMode === 'progressive',
-    gathering: gatheringProgressive,
+    gathering: gathering.gatheringComplicationActivity,
   });
 
   // The triggers on the three PROGRESSIVE check blocks, as `{ id, label, clause, activity }`.

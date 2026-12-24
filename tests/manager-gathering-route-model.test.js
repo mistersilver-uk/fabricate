@@ -489,4 +489,24 @@ describe('gatheringRouteModel', () => {
     flushSync();
     assert.deepEqual(model.systemSnapshot.realms, { enabled: true, parties }, 'party realm');
   });
+
+  it('hands the Rules tab the check’s failure result, and Component Studio the switch', () => {
+    const viewState = viewStateFor();
+    viewState.gatheringConfig.systems.alchemy.resolutionMode = 'progressive';
+    const gatheringCraftingCheck = { failureResultPolicy: 'always' };
+    const { model, live } = openModel({ viewState, system: { gatheringCraftingCheck } });
+    assert.equal(model.systemSnapshot.failurePolicy, 'always');
+    assert.equal(model.gatheringComplicationActivity, true, 'on while the switch is absent');
+    const withSlice = (changes) => {
+      const state = live.get('viewState');
+      const alchemy = { ...state.gatheringConfig.systems.alchemy, ...changes };
+      const systems = { ...state.gatheringConfig.systems, alchemy };
+      live.set('viewState', { ...state, gatheringConfig: { systems } });
+      flushSync();
+    };
+    withSlice({ rules: { progressiveComplications: false } });
+    assert.equal(model.gatheringComplicationActivity, 'off', 'off with the switch off');
+    withSlice({ resolutionMode: 'routed' });
+    assert.equal(model.gatheringComplicationActivity, false, 'and false in another mode');
+  });
 });

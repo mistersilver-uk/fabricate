@@ -173,6 +173,16 @@ const MODULE_FRAMES = Object.freeze({
     ],
     views: ['theme-or-global-ui'],
   },
+  // The saved mode's own rules, which each mode's Rules frame scrolls to.
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringModeRules.svelte': {
+    cases: [
+      'manager-gathering-settings-rules-limited-rarest',
+      'manager-gathering-settings-rules-progressive-complications',
+      'manager-gathering-settings-rules-routed',
+      'manager-gathering-settings-rules-simple',
+    ],
+    views: ['theme-or-global-ui'],
+  },
   // The counts the snapshot rail and the gathering title bar both read.
   'src/ui/svelte/apps/manager/gathering-settings/gatheringSystemCounts.js': {
     cases: [

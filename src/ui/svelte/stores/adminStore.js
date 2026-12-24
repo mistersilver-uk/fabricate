@@ -5421,12 +5421,10 @@ export function createAdminStore(services) {
   /** Live-persist one activity's failure-result policy. */
   async function saveCheckFailureResultPolicy(activity, policy) {
     const activityKey = CHECK_ACTIVITY_SYSTEM_KEYS[activity];
-    if (!activityKey) return;
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
-    if (!sysId) return;
-    const system = systemManager.getSystem(sysId);
-    if (!system) return;
+    const system = sysId ? systemManager.getSystem(sysId) : null;
+    if (!activityKey || !system) return false;
     await systemManager.updateSystem(sysId, {
       [activityKey]: {
         ...system[activityKey],
@@ -5434,6 +5432,7 @@ export function createAdminStore(services) {
       },
     });
     await refresh();
+    return true;
   }
 
   const saveCraftingCheckFailureResultPolicy = (policy) =>

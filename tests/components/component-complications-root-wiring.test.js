@@ -44,7 +44,7 @@ describe('the manager root wires the complications section', () => {
     }
     // Crafting reads the SYSTEM's resolution mode and gathering the ECONOMY's.
     assert.match(derivation.slice(0, 600), /selectedSystem\?\.resolutionMode === 'progressive'/);
-    assert.match(derivation.slice(0, 600), /gathering: gatheringProgressive/);
+    assert.match(derivation.slice(0, 600), /gathering: gathering\.gatheringComplicationActivity/);
   });
 
   it('passes the trigger options, labelled by the activity that owns the id space', () => {

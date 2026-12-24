@@ -148,7 +148,7 @@ Setting the current weather and time of day is covered in [Current weather and t
 The **Rules** tab decides how attempts turn out for every environment in the system.
 Each rule is a card with a short line under its choice that says what the choice does.
 The rules under **Applies in every mode** keep their values when the resolution mode changes.
-In a **d100 roll** system, **Rewards** sits below them under **d100 roll rules**, because only d100 tasks have drop rules.
+Below them, a section named for the saved mode holds that mode's own rules, and a mode change replaces it.
 **Events**, **Event outcome** and **Event visibility** apply in **Simple**, **d100 roll** and **Routed by check** systems.
 A **Progressive** system rolls no events yet, so those three show their values but cannot be changed, and say **Not used in Progressive yet.**
 
@@ -171,7 +171,27 @@ A **Progressive** system rolls no events yet, so those three show their values b
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-A system whose gathering upgrade has not finished stores no mode, so its **Rules** tab shows **Rewards** first among the shared rules instead.
+### Rules for each mode
+
+The mode section follows the saved mode, so a mode change waiting on the **Readiness** tab does not change it until you save it.
+
+- **d100 roll rules** holds **Rewards** and its **Reward limit**, because only d100 tasks have drop rules.
+- **Routed by check rules** holds **Map failure tiers**.
+  When it is on, outcome tiers marked as failure appear in each task's mapping, and a failed check awards the result set mapped to its tier.
+  When it is off, failure tiers are left out of the mapping, and a failed check produces nothing.
+- **Progressive rules** holds **Component complications**, which is on by default.
+  When it is off, a step still awards its component, but none of that component's complications fire.
+  Component Studio then marks gathering as off on a component's complications.
+- **Simple rules** holds **Award gathering results on failure?**.
+  A Simple check cannot be switched on yet, so a Simple attempt cannot fail, and this switch stays unavailable until it can.
+
+**Map failure tiers** and **Award gathering results on failure?** are the gathering check's failure result, the same setting as **Produce a result on a failed check** on **Checks › Gathering**.
+Changing either switch changes that setting, and changing it on **Checks** changes the switch.
+It applies in **Routed by check**, and has no effect in **Simple** while a Simple check cannot be switched on.
+Turning the switch off sets **Never**.
+Turning it on sets **Decided per task**, unless **Checks** already sets **Always**, which is kept.
+
+A system whose gathering upgrade has not finished stores no mode, so its **Rules** tab shows **Rewards** first among the shared rules and no mode section.
 
 The rank of a drop is the order of the drop rules on its task, and the rank of an event is its order on the environment's **Events** tab.
 The rarest choices take the lowest chance after modifiers first, and use the rank only to break a tie, so the rank controls are hidden under them.

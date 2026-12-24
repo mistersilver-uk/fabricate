@@ -17,6 +17,10 @@ manager-gathering-settings-rules-progressive
 manager-gathering-settings-rules-events-limited-rarest
 manager-environment-edit-events-rarest
 manager-gathering-settings-rules-limited-rarest
+manager-gathering-settings-rules-routed
+manager-gathering-settings-rules-simple
+manager-gathering-settings-rules-progressive-complications
+manager-component-complications-gathering-off
 manager-gathering-settings-economy
 manager-gathering-settings-conditions
 manager-gathering-mode-staged-across-tabs

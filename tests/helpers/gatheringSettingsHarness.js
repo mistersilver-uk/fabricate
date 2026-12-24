@@ -84,25 +84,25 @@ export function fakeStore(slice, answer = true) {
   return { store, calls };
 }
 
-/** The real admin store over `sys-1` (d100), its config also holding `sys-2` (simple), with what
- * it writes: the world settings and the system writes. */
-export async function realStore() {
+/** The real admin store over `sys-1` (in `mode`, its gathering `check` stored), its config also
+ * holding `sys-2` (simple), with what it writes: the world settings and the system writes. */
+export async function realStore({ mode = 'd100', check = { enabled: true } } = {}) {
   const settings = {
     lastManagedCraftingSystem: 'sys-1',
     gatheringConfig: {
       systems: {
-        'sys-1': { resolutionMode: 'd100', tasks: [] },
+        'sys-1': { resolutionMode: mode, tasks: [] },
         'sys-2': { resolutionMode: 'simple', tasks: [] },
       },
     },
   };
   const systemWrites = [];
-  const system = makeSystem({ id: 'sys-1', gatheringCraftingCheck: { enabled: true } });
+  const system = makeSystem({ id: 'sys-1', gatheringCraftingCheck: check });
   const store = createAdminStore(
     createServices(system, [], [], { settings, systemWrites, isGM: () => true })
   );
   await store.refresh();
-  return { settings, systemWrites, store };
+  return { settings, systemWrites, store, system };
 }
 
 export const ECONOMY_SERVICES = Object.freeze({

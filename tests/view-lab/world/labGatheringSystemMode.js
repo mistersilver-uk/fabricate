@@ -17,7 +17,11 @@ const SEEDS = Object.freeze({
   // Routed with no outcome tiers yet, and with the five the prototype draws.
   'routed-check-on': { mode: 'routed', check: true },
   'routed-tiers': { mode: 'routed', check: true, tiers: true },
+  // The five tiers, and a failure result the Rules tab's Map failure tiers reads as on.
+  'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
   progressive: { mode: 'progressive', check: true },
+  // The Rules tab's Component complications switch off.
+  'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
   // Events keep the two rarest hits, so the read-only event limit stepper shows.
   'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
   'd100-check-off': { mode: 'd100', check: false },
@@ -173,6 +177,22 @@ function seedEventConditions(content) {
   }));
 }
 
+/** The system's gathering check with the seed's mode, tiers and failure policy written in. */
+function seededCheck(check, seed) {
+  return {
+    ...check,
+    enabled: seed.check,
+    routed: {
+      rollFormula: '1d20 + @skills.nat.total',
+      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+    },
+    ...(seed.mode === 'progressive' && {
+      progressive: { rollFormula: '1d20 + @skills.nat.total' },
+    }),
+    ...(seed.policy && { failureResultPolicy: seed.policy }),
+  };
+}
+
 export function seedGatheringSystemMode(content, flag) {
   if (flag === 'event-conditions') {
     seedEventConditions(content);
@@ -184,17 +204,7 @@ export function seedGatheringSystemMode(content, flag) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
   slice.tasks = seededTasks(slice.tasks, seed);
-  system.gatheringCraftingCheck = {
-    ...system.gatheringCraftingCheck,
-    enabled: seed.check,
-    routed: {
-      rollFormula: '1d20 + @skills.nat.total',
-      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
-    },
-    ...(seed.mode === 'progressive' && {
-      progressive: { rollFormula: '1d20 + @skills.nat.total' },
-    }),
-  };
+  system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.economy) exhaustForage(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
@@ -202,6 +212,7 @@ export function seedGatheringSystemMode(content, flag) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
     slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };
   }
+  if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
   if (seed.empty) slice.tasks = [];
   if (seed.idle) {
     for (const environment of content.environments) {

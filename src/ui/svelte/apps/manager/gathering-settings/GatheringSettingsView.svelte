@@ -13,7 +13,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `services` / `store` / `systemId` | the manager's | `null` / `null` / `''` | The economy's endpoints; the mode route's store, which also gates the mode cards; the selected system. |
-  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, its `rules` are the Rules tab's, and its `settings` is the open tab. |
+  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, its `rules` and `failurePolicy` are the Rules tab's, and its `settings` is the open tab. |
   | `onOpenIssue` | `(issue) => void` or `null` | `null` | A finding's Open: the System Overview deep link for its issue; without it no finding draws an Open. |
   | `children` | snippet | `undefined` | The Conditions tab's panels. |
 -->
@@ -70,14 +70,17 @@
 
   const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
 
-  /** Writes one rule for the selected system; a write that fails or is refused keeps the stored
-   * value and tells the GM. */
-  async function updateRules(patch) {
-    const write = Promise.resolve(store?.updateGatheringRules?.(systemId, patch));
-    if ((await write.catch(() => false)) !== false) return;
+  /** Awaits one write for the selected system; a write that fails or is refused keeps the stored
+   * value and tells the GM. The Rules tab's rules and the gathering check's failure result, which
+   * Checks › Gathering writes through the same store method, both land here. */
+  async function report(written) {
+    if ((await Promise.resolve(written).catch(() => false)) !== false) return;
     const key = 'FABRICATE.Admin.Manager.GatheringSettings.Rules.SaveFailed';
     services?.notify?.error?.(localizeOr(key, 'The rule was not saved. Try again.'));
   }
+  const updateRules = (patch) => report(store?.updateGatheringRules?.(systemId, patch));
+  const updateFailurePolicy = (policy) =>
+    report(store?.saveGatheringCheckFailureResultPolicy?.(policy));
 
   // A system switch shows Readiness at once, and forgets the old system's tab.
   const ownTab = createGatheringSettingsTab(() => systemId);
@@ -185,7 +188,13 @@
         {onOpenIssue}
       />
     {:else if activeTab === 'rules'}
-      <GatheringRulesTab rules={snapshot?.rules ?? null} mode={mode.saved} onUpdate={updateRules} />
+      <GatheringRulesTab
+        rules={snapshot?.rules ?? null}
+        mode={mode.saved}
+        failurePolicy={snapshot?.failurePolicy}
+        onUpdate={updateRules}
+        onFailurePolicy={updateFailurePolicy}
+      />
     {:else if activeTab === 'economy'}
       <GatheringEconomyView {services} {systemId} />
     {:else}

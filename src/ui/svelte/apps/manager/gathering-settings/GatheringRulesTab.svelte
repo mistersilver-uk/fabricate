@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Gathering settings' Rules tab: a note that these rules are system-wide, the rules that apply in
-  every mode, and then the saved mode's own rules, d100's Rewards. A system that stores no mode
+  every mode, and then the saved mode's own rules, `GatheringModeRules`. A system that stores no mode
   keeps today's set, Rewards first in the shared grid, and draws no mode section. While the system
   resolves progressively, the three event rules are readonly and say why: a progressive attempt
   rolls no events yet.
@@ -14,19 +14,26 @@
   | --- | --- | --- | --- |
   | `rules` | the system's stored rules | `null` | Read through the shared normalizer. |
   | `mode` | the saved gathering mode, or `null` | `null` | `null` is a system that stores no mode. |
+  | `failurePolicy` | the gathering check's `failureResultPolicy` | `undefined` | The mode rules' failure switch. |
   | `onUpdate` | `(patch) => void` | no-op | Persists one field. |
+  | `onFailurePolicy` | `(policy) => void` | no-op | Persists the gathering check's failure result. |
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
   import Kicker from '../../../components/Kicker.svelte';
-  import KickerHeading from '../../../components/KickerHeading.svelte';
   import { normalizeGatheringRules } from '../../../../../systems/gatheringRules.js';
   import { localizeOr } from '../../../util/localizeOr.js';
-  import { gatheringModeLabel } from '../gatheringModeOptions.js';
+  import GatheringModeRules from './GatheringModeRules.svelte';
   import GatheringRuleCard from './GatheringRuleCard.svelte';
   import { REWARDS_RULE, SHARED_RULES, localizeRule } from './gatheringRuleDefs.js';
 
-  let { rules = null, mode = null, onUpdate = () => {} } = $props();
+  let {
+    rules = null,
+    mode = null,
+    failurePolicy = undefined,
+    onUpdate = () => {},
+    onFailurePolicy = () => {},
+  } = $props();
 
   const normalized = $derived(normalizeGatheringRules(rules ?? {}));
   const rewards = localizeRule(REWARDS_RULE, localizeOr);
@@ -71,25 +78,7 @@
       {/each}
     </div>
   </section>
-  {#if mode === 'd100'}
-    <section class="gathering-rules-section" data-gathering-mode-rules={mode}>
-      <KickerHeading
-        tone="accent"
-        label={localizeOr(
-          'FABRICATE.Admin.Manager.GatheringSettings.Rules.ModeHeading',
-          '{mode} rules',
-          { mode: gatheringModeLabel(mode, localizeOr) }
-        )}
-        hint={localizeOr(
-          'FABRICATE.Admin.Manager.GatheringSettings.Rules.ModeHint',
-          'Replaced when the mode changes; the rules above stay.'
-        )}
-      />
-      <div class="gathering-rules-grid">
-        <GatheringRuleCard rule={rewards} rules={normalized} {onUpdate} />
-      </div>
-    </section>
-  {/if}
+  <GatheringModeRules {mode} rules={normalized} {failurePolicy} {onUpdate} {onFailurePolicy} />
 </div>
 
 <style>
