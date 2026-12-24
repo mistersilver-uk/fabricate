@@ -1,5 +1,5 @@
 /**
- * The companion reward effect kinds. `plan(payload, evidence)` validates a payload
+ * The companion reward and cost effect kinds. `plan(payload, evidence)` validates a payload
  * and resolves its world actors, answering `{ failure }` or `{ replayClass, units }`; each unit
  * names its positional `subwriteId` and `target`, and carries `write` and `probe`.
  */
@@ -14,6 +14,7 @@ import {
   resolveRecipientActors,
 } from './companionEffectSupport.js';
 import { grantRecipeKnowledgeEntry, probeRecipeKnowledgeGrant } from './companionKnowledgeGrant.js';
+import { createPooledHoldingsConsumeKind } from './companionPooledConsumeEffect.js';
 import { itemStackQuantityPath } from './itemStackQuantity.js';
 
 function actorItems(actor) {
@@ -140,11 +141,13 @@ function createKnowledgeGrantKind(seams) {
  * the component, knowledge and currency seams are those their writers take, except that the
  * knowledge grant's `resolveSystem(recipe)` and `isObservable(system)` are named
  * `resolveRecipeSystem` and `isKnowledgeObservable`, since `resolveSystem` takes a system id.
+ * The pooled consume takes the pooled leaf's seams, and `runTake` in place of its runner.
  */
 export function createCompanionEffectKinds(seams = {}) {
   return Object.freeze({
     componentAward: createComponentAwardKind(seams),
     currencyCredit: createCurrencyCreditKind(seams),
+    pooledHoldingsConsume: createPooledHoldingsConsumeKind(seams),
     recipeKnowledgeGrant: createKnowledgeGrantKind(seams),
   });
 }
