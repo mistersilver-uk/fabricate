@@ -116,7 +116,7 @@
         localize('FABRICATE.App.Journal.Yields.Awarded', { chance: entry.chance }),
       missed: (entry) => localize('FABRICATE.App.Journal.Yields.Missed', { chance: entry.chance }),
       quantity: (entry) => quantityText(entry.qty, localize),
-      chance: (entry) => `${entry.chance}%`,
+      chance: (entry) => (entry.chance == null ? '' : `${entry.chance}%`),
       cut: (roll) => String(roll),
     }}
   />

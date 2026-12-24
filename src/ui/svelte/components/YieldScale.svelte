@@ -9,7 +9,8 @@
 
   Invariants:
   - Explicit null outcomes remain neutral; row-only evidence never creates a cut.
-  - An entry whose `chance` is null claims no chance: it draws no chance chip and no cut.
+  - An entry with a null `chance` draws no cut, and a chance chip only where `labels.chance` still
+    answers text for it, such as history's not-recorded.
   - Outside `perRow` each row sets its reading as a sentence under its name, beside a borderless
     26px mark, on one flex line with its quantity and chance (`bodyBasis="fill"`); a `perRow`
     evidence row keeps its dense inline reading.
@@ -60,6 +61,10 @@
       : labels.missed?.(entry, Number(roll));
   }
 
+  function chanceText(entry) {
+    return String(labels.chance?.(entry) ?? entry.chance ?? '');
+  }
+
   // A cleared row's success ground drops the neutral ink under 4.5:1, so its pill reads secondary.
   function chanceTone(entry) {
     if (rollModel === 'shared' && !hasRoll && Number(entry.chance) >= 100) return 'positive';
@@ -105,7 +110,7 @@
           density="list"
           emphasis={rollModel === 'perRow' ? '' : 'bare'}
           tone={chanceTone(entry)}
-          mono>{labels.chance?.(entry) ?? entry.chance}</Chip
+          mono>{chanceText(entry)}</Chip
         >
       {/snippet}
       {#snippet mark()}
@@ -138,7 +143,7 @@
             quantity={labels.quantity?.(entry) ?? entry.qty}
             tone={outcome === true ? 'positive' : 'neutral'}
             muted={outcome === false}
-            trailing={entry.chance == null ? null : chance}
+            trailing={chanceText(entry) === '' ? null : chance}
           />
         {:else}
           <ListRow
@@ -149,7 +154,7 @@
             bodyBasis="fill"
             leading={mark}
             meta={sentence ? line : null}
-            trailing={entry.chance == null ? null : chance}
+            trailing={chanceText(entry) === '' ? null : chance}
           />
         {/if}
       </div>
