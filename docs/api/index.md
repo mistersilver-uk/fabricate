@@ -1384,6 +1384,7 @@ const canPay = party.readings.every((reading) => reading.sufficient === true);
 It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }` and `text` joins the parts with the locale's list formatter.
 The largest coin comes first, whatever order the caller gave or the world stores its coins in.
 Coins that don't convert into each other stay in separate groups.
+A coin whose worth can't be worked out comes last.
 A malformed list answers `invalidAmount` with its bound as `max`, and a unit the ladder does not hold answers `unitNotFound` naming it as `unit`.
 A refusal answers `text: null` and no `parts`.
 
