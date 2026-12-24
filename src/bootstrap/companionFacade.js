@@ -113,7 +113,7 @@ const callerOwns = (actor) => actor?.testUserPermission?.(game.user, 'OWNER') ==
  * The pooled address rule: an Actor outside any compendium, else `null`. `strict: false` answers a
  * pack-embedded address `null` rather than throwing.
  */
-function resolvePooledActor(uuid) {
+export function resolvePooledActor(uuid) {
   const addressed = globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null;
   if (addressed?.documentName !== 'Actor') return null;
   return addressed.inCompendium === true ? null : addressed;

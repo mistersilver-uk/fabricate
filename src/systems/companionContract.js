@@ -46,7 +46,7 @@ export const COMPANION_MEMBER_KINDS = Object.freeze({
   accessor: 'accessor',
 });
 
-/** One frozen member row; the table below is seventeen TUPLES through this one factory. */
+/** One frozen member row; the table below is nineteen TUPLES through this one factory. */
 function companionMember([name, host, path, promise, kind]) {
   return Object.freeze({ name, host, path, promise, kind });
 }
@@ -87,6 +87,8 @@ export const COMPANION_MEMBERS = Object.freeze(
     ['validateChoiceGroup', HOST_FACADE, 'validateChoiceGroup', STABLE, METHOD],
     ['describeSystemCheck', HOST_FACADE, 'describeSystemCheck', STABLE, METHOD],
     ['rollSystemCheck', HOST_FACADE, 'rollSystemCheck', STABLE, METHOD],
+    ['readPartyHoldings', HOST_FACADE, 'readPartyHoldings', STABLE, METHOD],
+    ['formatCurrencyAmounts', HOST_FACADE, 'formatCurrencyAmounts', STABLE, METHOD],
   ].map(companionMember)
 );
 
@@ -191,6 +193,9 @@ export const COMPANION_OUTCOMES = Object.freeze({
   // describeSystemCheck and rollSystemCheck (`companionSystemCheckContract.js`).
   checkModeUnsupported: 'checkModeUnsupported',
   invalidCheckKind: 'invalidCheckKind',
+
+  // readPartyHoldings (`companionPartyContract.js`).
+  partyNotFound: 'partyNotFound',
 });
 
 /**
@@ -639,12 +644,7 @@ function componentAwardPlacement(entry, index) {
  * and `0` for `awardFailed`. Deep-frozen, as `assertContractResult` checks only the top level.
  */
 export function componentAwardResult(outcome, messageData = null, record = null) {
-  const placements = Object.freeze(
-    (Array.isArray(record?.placements) ? record.placements : []).map((entry, index) =>
-      // An explicit arrow: `.map` passes a third argument a later parameter would receive.
-      componentAwardPlacement(entry, index)
-    )
-  );
+  const placements = frozenPooledEntries(record?.placements, componentAwardPlacement);
   return buildResult(
     outcome,
     COMPONENT_AWARD_MESSAGE_KEYS,

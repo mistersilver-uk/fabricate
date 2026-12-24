@@ -184,6 +184,14 @@
       "length": null
     },
     {
+      "name": "companionPartyRelay",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": null
+    },
+    {
       "name": "compendiumImporter",
       "enumerable": true,
       "writable": true,
@@ -466,6 +474,14 @@
   ],
   "prototypeProperties": [
     {
+      "name": "_answerPartyCurrency",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 2
+    },
+    {
       "name": "_buildNotPermittedRow",
       "enumerable": false,
       "writable": true,
@@ -552,6 +568,22 @@
       "configurable": true,
       "accessor": false,
       "length": 3
+    },
+    {
+      "name": "_partyPoolFor",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 2
+    },
+    {
+      "name": "_partyPooledReader",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
     },
     {
       "name": "_pooledConsumptionSeams",
@@ -896,6 +928,14 @@
       "configurable": true,
       "accessor": false,
       "length": 1
+    },
+    {
+      "name": "formatCurrencyAmounts",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
     },
     {
       "name": "getActorInventoryCoinSpender",
@@ -1347,6 +1387,14 @@
     },
     {
       "name": "listSelectableActors",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "readPartyHoldings",
       "enumerable": false,
       "writable": true,
       "configurable": true,

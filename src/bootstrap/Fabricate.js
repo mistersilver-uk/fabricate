@@ -1,5 +1,5 @@
 /**
- * The `game.fabricate` facade class, composed from the five slices. Every slice member goes on the
+ * The `game.fabricate` facade class, composed from the six slices. Every slice member goes on the
  * PROTOTYPE as a non-enumerable, writable, configurable property — what a class method is; the
  * instance, or `Object.assign`, would change the descriptors the boot-contract suite pins.
  */
@@ -13,6 +13,7 @@ import { progressiveOrderKey } from '../utils/progressiveResultOrder.js';
 
 import { bulkFacade } from './bulkFacade.js';
 import { companionFacade } from './companionFacade.js';
+import { companionPartyFacade } from './companionPartyFacade.js';
 import { composeFabricateServices } from './composeServices.js';
 import { craftingFacade } from './craftingFacade.js';
 import { gatheringFacade } from './gatheringFacade.js';
@@ -38,6 +39,7 @@ class Fabricate {
   journalRunCommands = null;
   journalRunReconciliation = null;
   companionOperations = null;
+  companionPartyRelay = null;
   sessionAdjustments = null;
   gatheringEnvironmentStore = null;
   gatheringNodeDepletionWriter = null;
@@ -398,9 +400,14 @@ function installFacadeSlice(slice) {
  * side effect; exported so `tests/facade-delegation-arity.test.js` asserts the install ran.
  */
 export const INSTALLED_FACADE_MEMBERS = Object.freeze(
-  [craftingFacade, gatheringFacade, companionFacade, bulkFacade, journalFacade].flatMap(
-    installFacadeSlice
-  )
+  [
+    craftingFacade,
+    gatheringFacade,
+    companionFacade,
+    companionPartyFacade,
+    bulkFacade,
+    journalFacade,
+  ].flatMap(installFacadeSlice)
 );
 
 export { Fabricate };

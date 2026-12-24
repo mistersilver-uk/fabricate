@@ -7,6 +7,7 @@ import { InteractableManager } from '../canvas/InteractableManager.js';
 import { handleInteractableSocketMessage } from '../canvas/interactableSocketBridge.js';
 import { applyBulkChatVisibility } from '../systems/bulkChatVisibility.js';
 import { COMPANION_OPERATION_SOCKET_KIND } from '../systems/companionOperationAuthority.js';
+import { PARTY_CURRENCY_SOCKET_KIND } from '../systems/companionPartySocket.js';
 import {
   gmComplicationCardEntries,
   rollGmComplicationEffect,
@@ -393,6 +394,37 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
   });
 }
 
+/** The request/reply kinds the Journal, companion and session authorities answer themselves. */
+function routeAuthorityKinds(fabricate, payload, senderId) {
+  // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
+  if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Journal run socket command failed', error)
+    );
+  }
+  // GM-only: the handler authenticates the attested sender and answers only the elected GM.
+  if (
+    payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REQUEST ||
+    payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY
+  ) {
+    Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Companion operation socket message failed', error)
+    );
+  }
+  // Any sender asks; only the elected GM answers, and only the server-attested sender.
+  if (Object.values(PARTY_CURRENCY_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.companionPartyRelay?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Party currency socket message failed', error)
+    );
+  }
+  // GM-only, as the companion operation: only the elected GM applies, to an attested GM sender.
+  if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Session adjustment socket message failed', error)
+    );
+  }
+}
+
 /**
  * The one `module.fabricate` listener. `senderId`, the second callback argument, is set by the
  * server from the authenticated session (`dist/server/sockets.mjs` `handleCustomSocket`); every
@@ -402,27 +434,7 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
 export function installSocketRouter(io) {
   const { fabricate } = io;
   game.socket?.on(EVENT_SCENE_SOCKET, (payload, senderId) => {
-    // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
-    if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
-      Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Journal run socket command failed', error)
-      );
-    }
-    // GM-only: the handler authenticates the attested sender and answers only the elected GM.
-    if (
-      payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REQUEST ||
-      payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY
-    ) {
-      Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Companion operation socket message failed', error)
-      );
-    }
-    // GM-only, as above: only the elected GM applies, and only to a server-attested GM sender.
-    if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
-      Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Session adjustment socket message failed', error)
-      );
-    }
+    routeAuthorityKinds(fabricate, payload, senderId);
     try {
       routeEventSceneSocketMessage(payload, {
         currentUserId: () => game.user?.id,

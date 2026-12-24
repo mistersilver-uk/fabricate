@@ -39,6 +39,7 @@ import {
   posts,
   roll,
   STUB_RUNNER,
+  TIERS,
 } from './helpers/systemCheckFixtures.js';
 
 const { gmAction, broadcast, ownerAction } = COMPANION_CALL_SITES;
@@ -569,6 +570,23 @@ describe('describeSystemCheck', () => {
       [described.resolutionMode, described.name, described.maxModifierPicks],
       ['routed', 'Smithing', 1]
     );
+  });
+
+  it('lists a routed slot’s tiers worst first, null for a simple slot and empty on a refusal', () => {
+    const routed = describeSystemCheck(
+      { systemId: 'sys-1', checkKind: 'crafting' },
+      makeSeams({ system: makeSystem({ mode: 'routedByCheck' }) }).seams
+    );
+    assert.deepEqual(
+      routed.outcomeTiers,
+      TIERS.map(({ id, name }) => ({ id, name }))
+    );
+    assert.ok(Object.isFrozen(routed.outcomeTiers) && Object.isFrozen(routed.outcomeTiers[0]));
+    const { seams } = makeSeams();
+    const simple = describeSystemCheck({ systemId: 'sys-1', checkKind: 'crafting' }, seams);
+    assert.equal(simple.outcomeTiers, null);
+    const refused = describeSystemCheck({ systemId: 'ghost', checkKind: 'crafting' }, seams);
+    assert.deepEqual(refused.outcomeTiers, []);
   });
 });
 

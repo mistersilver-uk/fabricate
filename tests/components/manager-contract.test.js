@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { headerBreadcrumbs } from '../../src/ui/svelte/apps/manager/headerBreadcrumbs.js';
+import { BOOTSTRAP_MODULES } from '../helpers/bootstrapModules.js';
 import { COMPONENT_EDITOR_CARD_FILES } from '../helpers/componentEditorCards.js';
 import {
   calledName,
@@ -120,30 +121,6 @@ const MANAGER_SERVICES = 'src/ui/managerServices.js';
 const KNOWLEDGE_SNAPSHOT = 'src/systems/knowledgeSnapshot.js';
 const KNOWLEDGE_TARGETS = 'src/ui/svelte/apps/manager/knowledge/knowledgeTargets.js';
 const MAIN = 'src/main.js';
-
-/** Every module the entry composes; each carries the chunk-split claim in its own contract row. */
-const BOOTSTRAP_MODULES = [
-  'src/bootstrap/Fabricate.js',
-  'src/bootstrap/bulkFacade.js',
-  'src/bootstrap/companionFacade.js',
-  'src/bootstrap/companionOperations.js',
-  'src/bootstrap/composeServices.js',
-  'src/bootstrap/craftingFacade.js',
-  'src/bootstrap/gatheringFacade.js',
-  'src/bootstrap/gatheringRuntime.js',
-  'src/bootstrap/hooks.js',
-  'src/bootstrap/interactableBehaviorHooks.js',
-  'src/bootstrap/iterativeRollDie.js',
-  'src/bootstrap/journalFacade.js',
-  'src/bootstrap/journalGatheringTools.js',
-  'src/bootstrap/journalOperations.js',
-  'src/bootstrap/migrations.js',
-  'src/bootstrap/publicApi.js',
-  'src/bootstrap/publications.js',
-  'src/bootstrap/sessionAdjustments.js',
-  'src/bootstrap/socketRouter.js',
-  'src/bootstrap/worldEntityIndex.js',
-];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
 const MANAGER_EXTENSIONS = 'src/ui/managerExtensions.js';
 const DOWNTIME_HOST = 'src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte';
