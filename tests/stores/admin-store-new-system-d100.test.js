@@ -1,10 +1,12 @@
 /**
  * A system made in the manager starts with its d100 attempt failing on a natural 1: the real
- * manager stores the seed, a fresh manager reads it back, a refused write leaves nothing behind,
- * and a system made any other way keeps no failure rule.
+ * manager stores the seed, a fresh manager reads it back, the manager's selected system shows it,
+ * a refused write leaves nothing behind, and a system made any other way keeps no failure rule.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
+import { get } from 'svelte/store';
 
 import { FABRICATE_SETTINGS_NAMESPACE, SETTING_KEYS } from '../../src/config/settings.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
@@ -56,7 +58,7 @@ async function openWorld(seam, systems = []) {
 }
 
 describe('a system made in the manager', () => {
-  it('fails a d100 attempt on a natural 1, and reads so after a reload', async () => {
+  it('fails a d100 attempt on a natural 1, and reads so after a reload and when selected', async () => {
     const seam = makeSettingsSeam();
     installGlobals(seam);
     const { store, settings } = await openWorld(seam);
@@ -66,6 +68,11 @@ describe('a system made in the manager', () => {
 
     const reloaded = await hydrateSystems(stored(seam));
     assert.deepEqual(reloaded.getSystem(created.id).gatheringCraftingCheck.d100, {
+      failureRule: 'natural1',
+      failureBelow: 5,
+    });
+    await store.selectSystem(created.id);
+    assert.deepEqual(get(store.viewState).selectedSystem.gatheringCraftingCheck.d100, {
       failureRule: 'natural1',
       failureBelow: 5,
     });

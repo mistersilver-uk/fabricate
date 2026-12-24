@@ -144,7 +144,7 @@ describe('Checks › Gathering tabs', () => {
         // The roll is this page's own tab: the button selects it, and its failure rule shows.
         const tab = root.querySelector('[data-checks-section-button="roll"]');
         assert.equal(tab.getAttribute('aria-selected'), 'true', section);
-        assert.ok(root.querySelector('[data-gathering-d100-failure-rule]'), section);
+        assert.ok(root.querySelector('[data-gathering-percentile-rule]'), section);
         assert.deepEqual(opened, [], section);
       } else {
         assert.deepEqual(opened, [target], section);

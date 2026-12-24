@@ -113,7 +113,10 @@ describe('the manager root and the gathering check editor', () => {
       'true',
       'Modifiers opens The roll'
     );
-    assert.ok(target.querySelector('[data-gathering-d100-modifier-mode]'), 'with Modifier mode');
+    assert.ok(
+      target.querySelector('[data-gathering-percentile-modifier-mode]'),
+      'with Modifier mode'
+    );
 
     await act(target.querySelector('#checks-section-outcomes'));
     await act(target.querySelector('[data-gathering-percentile-open="tasks"]'));
@@ -123,9 +126,11 @@ describe('the manager root and the gathering check editor', () => {
   it("stages d100's Modifier mode, saves it as a gathering rule, and follows the Rules tab", async () => {
     const calls = [];
     const store = await mountGatheringCheck(calls, 'd100');
-    const card = () => target.querySelector('[data-gathering-d100-modifier-mode]');
+    const card = () => target.querySelector('[data-gathering-percentile-modifier-mode]');
     const choose = async (mode) => {
-      const input = card().querySelector(`[data-gathering-d100-modifier-option="${mode}"] input`);
+      const input = card().querySelector(
+        `[data-gathering-percentile-modifier-option="${mode}"] input`
+      );
       input.checked = true;
       input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
       await tick();
@@ -133,13 +138,13 @@ describe('the manager root and the gathering check editor', () => {
     };
     // The fake store's selected system.
     const systemId = 'alchemy';
-    assert.equal(card().dataset.gatheringD100ModifierMode, 'additive');
+    assert.equal(card().dataset.gatheringPercentileModifierMode, 'additive');
 
     // Gathering settings › Rules writes the rule: the clean slot follows it.
     await store.updateGatheringRules(systemId, { dropModifierMode: 'multiplicative' });
     await tick();
     flushSync();
-    assert.equal(card().dataset.gatheringD100ModifierMode, 'multiplicative', 'it follows');
+    assert.equal(card().dataset.gatheringPercentileModifierMode, 'multiplicative', 'it follows');
     assert.ok(!target.querySelector('[data-checks-nav-dirty]'), 'and reads saved');
 
     calls.length = 0;

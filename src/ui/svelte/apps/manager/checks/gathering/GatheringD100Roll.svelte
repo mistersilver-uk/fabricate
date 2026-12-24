@@ -72,13 +72,20 @@
       { count: failing }
     );
   });
+  // Each mode's card shows its glyph and what a +10 modifier does under it.
+  const MODIFIER_ICONS = { additive: 'fas fa-plus-minus', multiplicative: 'fas fa-xmark' };
+  const MODIFIER_OPTIONS = modifier.options.map((option) => ({
+    ...option,
+    icon: MODIFIER_ICONS[option.value],
+    description: modifier.effective[option.value],
+  }));
   const chooseRule = (failureRule) => onRule({ ...rule, failureRule });
 </script>
 
-<div class="manager-checks-editor-stack" data-gathering-d100-roll>
+<div class="manager-checks-editor-stack" data-gathering-percentile-roll>
   <Callout text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100Lead')} />
 
-  <InspectorCard data-gathering-d100-failure-rule={rule?.failureRule}>
+  <InspectorCard data-gathering-percentile-rule={rule?.failureRule}>
     {#snippet title()}{heading}{/snippet}
     {#snippet note()}{localizeOr(
         'FABRICATE.Admin.Manager.Checks.Gathering.D100.FailureRule.Intro'
@@ -89,45 +96,42 @@
       value={rule?.failureRule ?? 'none'}
       columns={3}
       groupName="checks-gathering-d100-failure-rule"
-      optionDataAttr="data-gathering-d100-rule-option"
+      optionDataAttr="data-gathering-percentile-rule-option"
       onChange={chooseRule}
     />
     {#if rule?.failureRule === 'threshold'}
       <div class="manager-checks-d100-bar">
         <h4 class="manager-checks-card-subheading">{barLabel}</h4>
         <!-- `<div>`, not `<label>`: see the naming contract in `Stepper.svelte`. -->
-        <Field as="div" data-gathering-d100-bar={rule.failureBelow}>
+        <Field as="div" data-gathering-percentile-bar={rule.failureBelow}>
           <Stepper
             value={rule.failureBelow}
             min={2}
             max={99}
             {...stepperLabels(barLabel)}
-            inputProps={{ 'data-gathering-d100-bar-input': '' }}
+            inputProps={{ 'data-gathering-percentile-bar-input': '' }}
             onChange={(failureBelow) => onRule({ ...rule, failureBelow })}
           />
         </Field>
       </div>
     {/if}
     {#snippet footer()}
-      <Caption icon="fas fa-share" text={ruleCaption} data-gathering-d100-failing={failing} />
+      <Caption icon="fas fa-share" text={ruleCaption} data-gathering-percentile-failing={failing} />
     {/snippet}
   </InspectorCard>
 
-  <InspectorCard data-gathering-d100-modifier-mode={modifierMode}>
+  <InspectorCard data-gathering-percentile-modifier-mode={modifierMode}>
     {#snippet title()}{modifier.title}{/snippet}
     {#snippet note()}{modifier.help}
       {localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.ModifierModeShared')}{/snippet}
     <RadioCardGroup
       legend={modifier.title}
-      options={modifier.options}
+      options={MODIFIER_OPTIONS}
       value={modifierMode}
       groupName="checks-gathering-d100-modifier-mode"
-      optionDataAttr="data-gathering-d100-modifier-option"
+      optionDataAttr="data-gathering-percentile-modifier-option"
       onChange={onModifierMode}
     />
-    {#snippet footer()}
-      <Caption icon="fas fa-share" text={modifier.effective[modifierMode] ?? ''} />
-    {/snippet}
   </InspectorCard>
 </div>
 

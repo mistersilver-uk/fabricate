@@ -307,11 +307,13 @@ describe('a d100 failure rule authored in the Checks Studio', () => {
     const bag = () => model.gatheringCheckProps.gatheringCheck;
     const root = await d100Harness.mount({ rule: bag().drafts.d100, onRule: bag().update.d100 });
     const sync = () => d100Harness.setProps({ rule: bag().drafts.d100 });
-    const card = root.querySelector(':scope [data-gathering-d100-rule-option="threshold"] input');
+    const card = root.querySelector(
+      ':scope [data-gathering-percentile-rule-option="threshold"] input'
+    );
     card.checked = true;
     card.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
     await sync();
-    const bar = root.querySelector('[data-gathering-d100-bar-input]');
+    const bar = root.querySelector('[data-gathering-percentile-bar-input]');
     bar.value = '12';
     bar.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     await sync();

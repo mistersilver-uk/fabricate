@@ -52,7 +52,12 @@
 </script>
 
 {#if mode === 'd100'}
-  <div class="manager-checks-page" data-checks-panel="gathering" data-gathering-d100 {...rest}>
+  <div
+    class="manager-checks-page"
+    data-checks-panel="gathering"
+    data-gathering-percentile
+    {...rest}
+  >
     {#if section === 'roll'}
       <GatheringD100Roll
         rule={drafts.d100}

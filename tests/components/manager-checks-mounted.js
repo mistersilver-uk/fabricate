@@ -177,10 +177,10 @@ export function registerChecksCases() {
     await openChecksActivity('gathering');
     const gatheringPanel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      gatheringPanel.hasAttribute('data-gathering-d100'),
+      gatheringPanel.hasAttribute('data-gathering-percentile'),
       'd100 gathering renders its own page, not a formula editor'
     );
-    assert.ok(gatheringPanel.querySelector('[data-gathering-d100-failure-rule]'), 'the rule');
+    assert.ok(gatheringPanel.querySelector('[data-gathering-percentile-rule]'), 'the rule');
     assert.ok(
       mentions(gatheringPanel.textContent, `${CHECKS}.Gathering.D100Lead`),
       'the gathering page explains the d100 roll is the check'
@@ -1148,7 +1148,7 @@ export function registerChecksCases() {
     await openChecksActivity('gathering');
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
-    assert.ok(panel.hasAttribute('data-gathering-d100'), 'd100 mode renders its own page');
+    assert.ok(panel.hasAttribute('data-gathering-percentile'), 'd100 mode renders its own page');
     assert.ok(
       panel.querySelector('[data-progressive-check-editor]') === null,
       'd100 mode renders no progressive editor'
@@ -1195,7 +1195,7 @@ export function registerChecksCases() {
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      panel.hasAttribute('data-gathering-d100') === false,
+      panel.hasAttribute('data-gathering-percentile') === false,
       'progressive mode is not the d100 page'
     );
     const editor = panel.querySelector('[data-progressive-check-editor]');
@@ -2597,7 +2597,7 @@ export function registerChecksCases() {
     flushSync();
     assert.deepEqual(opened, [], 'its button stays on the page');
     assert.ok(
-      target.querySelector('[data-gathering-d100-modifier-mode]'),
+      target.querySelector('[data-gathering-percentile-modifier-mode]'),
       'and opens The roll, where Modifier mode is set'
     );
   });
@@ -4003,7 +4003,7 @@ export function registerChecksCases() {
       'a mode with no toggle is INERT, never "switched off"'
     );
     assert.ok(
-      target.querySelector('[data-gathering-d100]'),
+      target.querySelector('[data-gathering-percentile]'),
       'the d100 explanation is what renders'
     );
     assert.ok(
@@ -4032,7 +4032,7 @@ export function registerChecksCases() {
     });
     await openChecksActivity('gathering');
     assert.ok(target.querySelector('[data-checks-off-empty]'), 'switched off, never inert');
-    assert.ok(!target.querySelector('[data-gathering-d100]'), 'not the d100 page');
+    assert.ok(!target.querySelector('[data-gathering-percentile]'), 'not the d100 page');
     assert.ok(!target.querySelector('[data-checks-active-locked]'), 'the switch is not locked');
     assert.ok(target.querySelector('[data-checks-turn-on]'), 'the panel offers the way back on');
   });

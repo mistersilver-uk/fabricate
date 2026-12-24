@@ -1134,7 +1134,7 @@ const newSystemChecksRow = {
       // A saved d100 check is locked on, as GA21 shows: no switch to turn it off.
       await expectState(
         c.gm,
-        `${M}:not(:has([data-checks-off])):has(${RAIL_IN} [data-checks-active-locked="on"]) [data-gathering-d100]`,
+        `${M}:not(:has([data-checks-off])):has(${RAIL_IN} [data-checks-active-locked="on"]) [data-gathering-percentile]`,
         'the d100 check, locked on'
       );
       return shown(c, null);

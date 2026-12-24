@@ -34,6 +34,7 @@ import {
   TOOL_BREAKAGE_AUTHORITIES,
   resolveToolBreakageAuthority,
 } from '../../../systems/toolScope.js';
+import { normalizeD100Rule } from '../../../systems/gatheringD100Rule.js';
 import { resolvedToolsFor } from '../../../systems/scopedEntityReads.js';
 import {
   recipeItemLabelFromUuid as _recipeItemLabelFromUuid,
@@ -607,9 +608,9 @@ export function buildSelectedSystemViewData(
       ),
     },
     // System-level gathering check. The gathering editor reads these back per
-    // resolution mode (d100 has no editable config, so only progressive/routed
-    // are surfaced alongside the active flag).
+    // resolution mode: d100's failure rule, and the progressive and routed checks.
     gatheringCraftingCheck: {
+      d100: normalizeD100Rule(selectedSystem.gatheringCraftingCheck?.d100),
       enabled: selectedSystem.gatheringCraftingCheck?.enabled === true,
       // Gathering carries the produce axis and no consume axis — it has no
       // consumption block at all, so the On-failure section renders this control and no

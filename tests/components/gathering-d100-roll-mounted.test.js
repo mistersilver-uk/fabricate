@@ -76,16 +76,16 @@ async function mountRoll(rule, modifierMode = 'additive') {
 }
 
 const failing = (root) =>
-  root.querySelector('[data-gathering-d100-failing]')?.dataset.gatheringD100Failing;
+  root.querySelector('[data-gathering-percentile-failing]')?.dataset.gatheringPercentileFailing;
 
 describe("d100's The roll", () => {
   it('offers None, Natural 1 and Below a number, in that order', async () => {
     const { root } = await mountRoll({ failureRule: 'none', failureBelow: 5 });
     const cards = root.querySelectorAll(
-      ':scope [data-gathering-d100-failure-rule] [data-gathering-d100-rule-option]'
+      ':scope [data-gathering-percentile-rule] [data-gathering-percentile-rule-option]'
     );
     assert.deepEqual(
-      [...cards].map((card) => card.dataset.gatheringD100RuleOption),
+      [...cards].map((card) => card.dataset.gatheringPercentileRuleOption),
       ['none', 'natural1', 'threshold']
     );
     assert.ok(cards[1].textContent.includes(localized(`${KEY}Natural1`)), 'the card is named');
@@ -106,13 +106,16 @@ describe("d100's The roll", () => {
 
   it('draws the bar only under Below a number, and hands back the whole rule', async () => {
     const none = await mountRoll({ failureRule: 'none', failureBelow: 7 });
-    assert.ok(!none.root.querySelector('[data-gathering-d100-bar-input]'), 'no bar under None');
-    await none.choose('data-gathering-d100-rule-option', 'threshold');
+    assert.ok(
+      !none.root.querySelector('[data-gathering-percentile-bar-input]'),
+      'no bar under None'
+    );
+    await none.choose('data-gathering-percentile-rule-option', 'threshold');
     assert.deepEqual(none.handed, [['rule', { failureRule: 'threshold', failureBelow: 7 }]]);
     harness.remount();
 
     const below = await mountRoll({ failureRule: 'threshold', failureBelow: 7 });
-    const input = below.root.querySelector('[data-gathering-d100-bar-input]');
+    const input = below.root.querySelector('[data-gathering-percentile-bar-input]');
     assert.ok(input, 'the bar');
     assert.equal(input.getAttribute('min'), '2');
     assert.equal(input.getAttribute('max'), '99');
@@ -131,19 +134,26 @@ describe("d100's The roll", () => {
     }
   });
 
-  it('hands back the Modifier mode chosen, and names its effect', async () => {
+  it("hands back the Modifier mode chosen, and names each mode's effect on its card", async () => {
     const { root, handed, choose } = await mountRoll(
       { failureRule: 'none', failureBelow: 5 },
       'multiplicative'
     );
-    const card = root.querySelector('[data-gathering-d100-modifier-mode]');
-    assert.equal(card.dataset.gatheringD100ModifierMode, 'multiplicative');
-    assert.ok(
-      card.textContent.includes(
-        localized('FABRICATE.Admin.Manager.Environment.Rules.Effective.ModifierMultiplicative')
-      )
-    );
-    await choose('data-gathering-d100-modifier-option', 'additive');
+    const card = root.querySelector('[data-gathering-percentile-modifier-mode]');
+    assert.equal(card.dataset.gatheringPercentileModifierMode, 'multiplicative');
+    for (const [mode, key] of [
+      ['additive', 'ModifierAdditive'],
+      ['multiplicative', 'ModifierMultiplicative'],
+    ]) {
+      const option = card.querySelector(`[data-gathering-percentile-modifier-option="${mode}"]`);
+      assert.ok(
+        option.textContent.includes(
+          localized(`FABRICATE.Admin.Manager.Environment.Rules.Effective.${key}`)
+        ),
+        `${mode} names its effect`
+      );
+    }
+    await choose('data-gathering-percentile-modifier-option', 'additive');
     assert.deepEqual(handed, [['mode', 'additive']]);
   });
 });
