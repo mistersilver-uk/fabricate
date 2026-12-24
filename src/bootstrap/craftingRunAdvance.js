@@ -44,11 +44,12 @@ function stageRefusal(facade, actor, run, expectedRevision) {
     return { outcome: O.awaitingChoice, detail: 'awardChoicePending' };
   }
   const recipeStep = recipe?.getExecutionSteps?.()?.[index];
-  if (stageStartState({ activeStep, recipeStep, system })?.required) {
-    return stageUsesNothing(recipe, recipeStep)
-      ? { begin: true }
-      : { outcome: O.awaitingPlayer, detail: 'stageNotStarted' };
+  // With no wait there is no start to make, yet resolving the stage would spend what it uses.
+  const start = stageStartState({ activeStep, recipeStep, system });
+  if (start && !start.started && !stageUsesNothing(recipe, recipeStep)) {
+    return { outcome: O.awaitingPlayer, detail: 'stageNotStarted' };
   }
+  if (start?.required) return { begin: true };
   const availableAt = Number(activeStep?.timeGate?.availableAt ?? 0);
   if (Number(game.time?.worldTime ?? 0) < availableAt) return { outcome: O.notDue };
   return null;

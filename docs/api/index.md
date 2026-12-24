@@ -1452,7 +1452,7 @@ Only `advanced` and `stageBegun` answer `success: true`.
 - `checkFailed`: the stage was resolved and its check failed; read `finished` to see whether the run ended.
 - `staleRevision`: the run has moved on since your read, or `expectedRevision` is not a whole number of zero or more; read the run again.
 - `outcomeUnknown`: the reply was lost, so the stage may have been resolved; read the run again and compare its step.
-- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a timed stage not yet begun, whose begin uses materials or tools or needs a choice, or what it is missing.
+- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a stage its player has not begun, with or without a wait, that uses materials, essences or tools or needs a choice, or what it is missing.
 - `awaitingChoice`: a reward an earlier stage owes is waiting for its player to choose it, or the stage needs a pick of its own.
 - `notDue`: the stage's time has not passed, so give it time first with `advanceCraftingRunTime`.
 - `runPaused`, `iterativeStep` (a stage worked through `takeCraftingAction`), `legacyRun` (a run from before versioned runs, which has no revision) and `runNotFound` (no such run in progress, with `finished: true` when it has ended).

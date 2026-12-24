@@ -404,6 +404,14 @@ describe('a stage that is not the caller’s to finish now', () => {
     assert.equal((await world.advance()).outcome, O.notDue);
   });
 
+  it('spends nothing for a stage with no wait that its player has not begun', async () => {
+    const world = await stageWorld({ days: 0, ingredientSets: NEEDS_GEM });
+    const { runRevision } = world.read();
+    const left = await world.advance();
+    assert.deepEqual([left.outcome, left.detail], [O.awaitingPlayer, 'stageNotStarted']);
+    assert.equal(world.read().runRevision, runRevision);
+  });
+
   it('leaves a start that needs a tool, an essence or a route to its player', async () => {
     const bare = { ingredients: [] };
     for (const needs of [
