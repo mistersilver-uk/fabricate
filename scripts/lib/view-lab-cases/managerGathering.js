@@ -246,15 +246,16 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // Each standing statement and warning the editor routes to a Callout or a Notice,
-  // on the tab that draws it, and a Progressive system's task's ordered steps on Results.
+  // Overview in each rolled or no-roll mode, with no mode picker; each standing statement and
+  // warning the editor routes to a Callout or a Notice, on the tab that draws it; and a
+  // Progressive system's task's ordered steps on Results.
   ...[
-    [
-      'progressive-legacy',
-      'progressive',
+    ...['simple', 'routed', 'progressive'].map((mode) => [
+      `overview-${mode}`,
+      mode === 'simple' ? 'straight' : mode,
       'overview',
-      '[data-gathering-task-panel="overview"] [data-gathering-progressive-legacy] + [data-gathering-task-resolution]',
-    ],
+      '[data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]',
+    ]),
     [
       'progressive-results',
       'progressive',
@@ -592,17 +593,14 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\/Recipe(ResultGroupCard|ResultsSection)\.svelte$/,
     ],
   }),
-  ...['selector', 'straight', 'routed'].map((mode) =>
+  ...['straight', 'routed'].map((mode) =>
     managerCase({
       id: `manager-gathering-task-editor-${mode}-narrow`,
       label: `Manager — Gathering task ${mode}, narrow`,
       smokeLabels: [],
       reaches: 'beyond',
       position: { width: 1000, height: 720 },
-      query: {
-        system: 'lab-herbalism',
-        gatheringTaskMode: mode === 'selector' ? 'straight' : mode,
-      },
+      query: { system: 'lab-herbalism', gatheringTaskMode: mode },
       steps: [
         'Gathering',
         { selector: '#manager-gathering-nav-tasks' },
@@ -610,23 +608,11 @@ export const CASES = Object.freeze([
           selector:
             '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
         },
-        ...(mode === 'selector' ? [] : [taskTab('results')]),
-        {
-          selector:
-            mode === 'selector'
-              ? '[data-gathering-task-resolution]'
-              : '[data-gathering-task-results]',
-          scroll: true,
-        },
+        taskTab('results'),
+        { selector: '[data-gathering-task-results]', scroll: true },
       ],
       expectView: 'gathering-task-edit',
-      expectSelector:
-        mode === 'selector'
-          ? '[data-gathering-task-resolution-mode]'
-          : `[data-gathering-task-results="${mode}"]`,
-      // The editor's tab panel, not the body, scrolls below the 1120px rung.
-      // Overview overflows it; a Results tab holding one result card does not.
-      expectScrollable: mode === 'selector' ? '[data-gathering-task-panel="overview"]' : undefined,
+      expectSelector: `[data-gathering-task-results="${mode}"]`,
       kinds: ['manager', 'environments', 'responsive'],
       sourceMatches: [
         GATHERING_ROUTE_MODEL_PATTERN,
