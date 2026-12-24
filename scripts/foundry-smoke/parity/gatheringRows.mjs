@@ -9,6 +9,7 @@
  */
 
 import { AWAITING_ROWS } from './awaitingRows.mjs';
+import { CHECK_SCREEN_ROWS } from './checkScreenRows.mjs';
 import {
   NARROW_SIZE,
   M,
@@ -161,6 +162,7 @@ const MODE_CARD_ROWS = [
       '[data-gathering-conditions-note] + .manager-gathering-settings [data-gathering-condition-panel="timeOfDay"]',
     what: 'the Conditions tab with its note above the condition panels',
   }),
+  ...CHECK_SCREEN_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.
