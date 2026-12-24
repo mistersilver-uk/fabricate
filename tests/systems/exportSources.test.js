@@ -21,6 +21,7 @@ test('every slice reads from its own store', () => {
   assert.deepEqual(sources, {
     gatheringEnvironments: environments,
     gatheringConfig: { systems: {} },
+    migrationVersion: null,
     currencyConfig: { units: [] },
     travelConfig: { realms: [] },
     characterLibraries: { prerequisites: [] },
@@ -35,6 +36,7 @@ test('an absent store or setting reads empty', () => {
   assert.deepEqual(sources, {
     gatheringEnvironments: [],
     gatheringConfig: {},
+    migrationVersion: null,
     currencyConfig: {},
     travelConfig: {},
     characterLibraries: {},
@@ -58,4 +60,33 @@ test('the export carries the system recipes and the version it is given', () => 
   assert.deepEqual(recipes, [recipe.toJSON()]);
   assert.equal(payload.fabricateVersion, '7.7.7');
   assert.equal(payload.system.id, 'sys');
+});
+
+test('the gathering config and the migration version are read through getSetting', () => {
+  const settings = { gatheringConfig: { systems: { sys: {} } }, migrationVersion: '1.38.0' };
+  const sources = readExportSources({ getSetting: (key) => settings[key] });
+  assert.equal(sources.gatheringConfig, settings.gatheringConfig);
+  assert.equal(sources.migrationVersion, '1.38.0');
+});
+
+test('the export stamps the gathering mode its system resolves in, never a legacy one', () => {
+  const recipeManager = { getRecipes: () => [] };
+  const system = { id: 'sys', name: 'System', components: [] };
+  const exported = (slice, migrationVersion) =>
+    buildSystemExport(system, {
+      recipeManager,
+      version: '1.0.0',
+      sources: readExportSources({
+        getSetting: (key) =>
+          key === 'gatheringConfig' ? { systems: { sys: slice } } : migrationVersion,
+      }),
+    }).payload.gatheringConfig.system;
+  const tasks = [{ id: 't', resolutionMode: 'routed' }];
+  assert.deepEqual(exported({ resolutionMode: 'simple', tasks }, '1.38.0'), {
+    resolutionMode: 'simple',
+    tasks,
+  });
+  assert.equal(exported({ tasks: [] }, '1.38.0').resolutionMode, 'd100');
+  assert.equal(exported({ tasks }, '1.37.0').resolutionMode, undefined);
+  assert.equal(exported({ resolutionMode: 'routed', tasks }, '1.37.0').resolutionMode, 'routed');
 });

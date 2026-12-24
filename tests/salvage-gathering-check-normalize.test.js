@@ -76,10 +76,12 @@ test('_normalizeSalvageCraftingCheck normalizes provided salvage simple/progress
 
 // ── System-level gathering check ────────────────────────────────────────────
 
-test('_normalizeGatheringCraftingCheck defaults to disabled with progressive/routed shapes', () => {
+test('_normalizeGatheringCraftingCheck defaults to enabled with progressive/routed shapes', () => {
   const mgr = makeManager();
   const check = mgr._normalizeGatheringCraftingCheck({});
-  assert.equal(check.enabled, false);
+  // An absent switch reads as on; only a stored `false` turns the check off.
+  assert.equal(check.enabled, true);
+  assert.equal(mgr._normalizeGatheringCraftingCheck({ enabled: false }).enabled, false);
   assert.deepEqual(check.progressive, {
     awardMode: 'equal',
     thresholdMode: 'meet',

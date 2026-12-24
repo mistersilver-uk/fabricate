@@ -95,8 +95,8 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
   const objectResolving = resolved.filter(([, value]) => value !== undefined && typeof value !== 'string');
   assert.equal(
     objectResolving.length,
-    53,
-    'expected 53 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
+    54,
+    'expected 54 legitimate namespace bases, including the dynamic RollPrompt labels, to resolve to an object — ' +
       'among them Journal Mode, Verdict, History, StepDetails and Yields.AwardModes, whose leaf ' +
       'suffixes are selected from run state. ' +
       'Update this count only if the number of such bases genuinely changes. A base that stops ' +

@@ -117,7 +117,7 @@ describe('collectGatheringModeIssues for the gathering check', () => {
 
   it('reads the world it is given: one past the mode version resolves an unstored slice', () => {
     const unstored = { slice: { tasks: [] }, tasks: [] };
-    const migrated = { gatheringModeVersion: '1.0.0', getSetting: () => '9.0.0' };
+    const migrated = { getSetting: () => '9.0.0' };
     const codes = (world) =>
       collectGatheringModeIssues(system(false), { ...unstored, world }).map((issue) => issue.code);
     assert.deepEqual(codes(null), []);

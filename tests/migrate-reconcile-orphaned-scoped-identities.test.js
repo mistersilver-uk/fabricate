@@ -322,11 +322,13 @@ test('the runner captures the report into the summary, never persists it, and a 
     craftingSystems: [system('sys-a', { essences: [{ id: 'fire', name: 'Fire' }] })],
     essenceScope: {},
     toolScope: {},
+    // A stored gathering mode keeps the 1.38.0 election from writing this world's systems.
+    gatheringConfig: { systems: { 'sys-a': { resolutionMode: 'd100' } } },
   });
   const summary = await runner.run();
   assert.deepEqual(ids(summary.scopedIdentityReconcileReport.created), ['sys-a/fire']);
   assert.deepEqual(writes, ['essenceScope', 'migrationVersion']);
-  assert.equal(store.get('migrationVersion'), '1.37.0');
+  assert.equal(store.get('migrationVersion'), '1.38.0');
   assert.ok(!JSON.stringify([...store.values()]).includes('_scopedIdentityReconcileReport'));
 
   store.set('migrationVersion', '1.35.0');

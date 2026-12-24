@@ -358,7 +358,7 @@
       <p class="manager-muted" data-gathering-modifier-disambiguation>
         {text(
           'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDisambiguation',
-          'These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
+          'These are check modifiers: they add to a rolled gathering formula in Check and Progressive resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
         )}
       </p>
     {/if}
@@ -371,12 +371,12 @@
             <strong
               >{text(
                 'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
-                'Applies to Check gathering'
+                'Applies to Check and Progressive gathering'
               )}</strong
             >
             {text(
               'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-              'Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.'
+              'Check and Progressive gathering roll a formula, so these modifiers add to that roll. A d100 task rolls no formula and takes none.'
             )}
           </span>
         </p>

@@ -4,9 +4,12 @@
  */
 
 import {
+  electGatheringMode,
+  GATHERING_MODE_REPORT_KEY,
   migrateExportPayload,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
 } from '../migration/migrateExportPayload.js';
+import { arrayOrEmpty } from '../utils/scalars.js';
 
 import {
   FABRICATE_EXPORT_SCHEMA_VERSION,
@@ -251,7 +254,7 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   const worldScopeRefusals = Array.isArray(upcastReport?.refusals)
     ? structuredClone(upcastReport.refusals)
     : [];
-  const worldScopeReferences = [];
+  const worldScopeReferences = gatheringModeReferences(data[GATHERING_MODE_REPORT_KEY]);
   if (upcastReport?.droppedToolBreakage) {
     // A separate kind: the authority is `toolScope`'s fourth, world-scope sub-key rather than a
     // default, so it takes the `unknown` owner type and names the setting.
@@ -317,6 +320,51 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   worldScopeReferences.push(...reportWorldEntityCollisions(prepared, worldEntityIndex, mode));
 
   return prepared;
+}
+
+/** `packData` elected as an export is when its slice stores no mode, as a raw pack handed to
+ * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. */
+export function electPackGatheringMode(packData) {
+  const pack = { ...packData };
+  electGatheringMode(pack);
+  const report = pack[GATHERING_MODE_REPORT_KEY];
+  if (!report) return packData;
+  delete pack[GATHERING_MODE_REPORT_KEY];
+  const references = [...arrayOrEmpty(packData.worldScopeReferences)];
+  return { ...pack, worldScopeReferences: [...references, ...gatheringModeReferences(report)] };
+}
+
+/**
+ * Each task the `1.38.0` gathering mode election converted or switched off, reported by name. A
+ * converted row carries the mode it now uses and a switched-off row its marker, which the report
+ * words as the editor callout does; `referenceValue` keeps the raw codes for any other reader.
+ */
+function gatheringModeReferences(report) {
+  const reference = (kind, task, referenceValue, detail) => ({
+    kind,
+    ownerType: 'task',
+    ownerId: String(task?.taskId ?? ''),
+    ownerName: String(task?.taskName ?? task?.taskId ?? ''),
+    referenceValue,
+    disposition: 'reported',
+    ...detail,
+  });
+  // A converted task awards what it did, so the GM is told of it but nothing needs attention.
+  return [
+    ...arrayOrEmpty(report?.converted).map((task) =>
+      reference(REFERENCE_KINDS.GATHERING_TASK_CONVERTED, task, 'd100', { disposition: 'changed' })
+    ),
+    ...arrayOrEmpty(report?.switchedOff).map((task) =>
+      reference(
+        REFERENCE_KINDS.GATHERING_TASK_SWITCHED_OFF,
+        task,
+        `${task?.reason} (${task?.mode})`,
+        {
+          modeSwitchOff: { mode: task?.mode, reason: task?.reason },
+        }
+      )
+    ),
+  ];
 }
 
 /** Copy mode's rebinds, in order: recipe ids eagerly, so reference resolution sees them;

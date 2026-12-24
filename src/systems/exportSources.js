@@ -3,12 +3,22 @@
  * (Export, `game.fabricate.exportSystem`, Publish) builds through here, so all carry the same.
  */
 import { buildExportPayload } from './CraftingSystemExporter.js';
+import {
+  MIGRATION_VERSION_SETTING,
+  resolveGatheringResolution,
+  withGatheringSystemMode,
+} from './gatheringResolutionMode.js';
 
-/** The slices from the stores: `environments.list()`, each other `get()`; absent reads empty. */
+/**
+ * The slices from the stores: `environments.list()`, each other `get()`; absent reads empty. The
+ * gathering config and the world's migration version are read through `getSetting(key)`, unless
+ * `gatheringConfig` is given.
+ */
 export function readExportSources(stores) {
   return {
     gatheringEnvironments: stores.environments?.list?.() ?? [],
-    gatheringConfig: stores.gatheringConfig || {},
+    gatheringConfig: stores.gatheringConfig || stores.getSetting?.('gatheringConfig') || {},
+    migrationVersion: stores.getSetting?.(MIGRATION_VERSION_SETTING) ?? null,
     currencyConfig: stores.currency?.get?.() || {},
     travelConfig: stores.realms?.get?.() || {},
     characterLibraries: stores.characterLibraries?.get?.() || {},
@@ -36,5 +46,15 @@ export function buildSystemExport(system, { recipeManager, version, sources }) {
     sources.essenceScope,
     sources.toolScope
   );
+  stampGatheringMode(payload, system, sources.migrationVersion);
   return { payload, recipes };
+}
+
+/** The bundle's slice stamped with the mode its system resolves in, so importing it elects
+ * nothing; a slice the world still reads the legacy way is left for the import to elect. */
+function stampGatheringMode(payload, system, migrationVersion) {
+  const slice = payload.gatheringConfig.system;
+  const resolution = resolveGatheringResolution({ slice, system, migrationVersion });
+  if (resolution.source !== 'system') return;
+  payload.gatheringConfig.system = withGatheringSystemMode(slice, resolution.mode);
 }

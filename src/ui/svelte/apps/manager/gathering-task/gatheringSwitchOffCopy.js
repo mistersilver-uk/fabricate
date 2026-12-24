@@ -51,18 +51,19 @@ const LEGACY_LABELS = Object.freeze({
 
 const say = (key, data = null) => localizeOr(key, undefined, data);
 
-function modeName(mode) {
-  return LEGACY_LABELS[mode]
-    ? localizeOr(LEGACY_LABELS[mode])
-    : gatheringModeLabel(mode, localizeOr);
+const translate = (key) => localizeOr(key);
+
+function modeName(mode, text = translate) {
+  return LEGACY_LABELS[mode] ? text(LEGACY_LABELS[mode]) : gatheringModeLabel(mode, text);
 }
 
 export const switchedOffChipLabel = () => say(KEYS.chip);
 
-/** Why the task is off, in one sentence, or '' for a reason this list does not name. */
-export function switchOffReason(marker) {
+/** Why the task is off, in one sentence, or '' for a reason this list does not name. `text(key,
+ * data)` localizes, the bridge by default. */
+export function switchOffReason(marker, text = say) {
   if (!Object.hasOwn(REASON_KEYS, marker?.reason ?? '')) return '';
-  return say(REASON_KEYS[marker.reason], { old: modeName(marker.mode) });
+  return text(REASON_KEYS[marker.reason], { old: modeName(marker.mode, text) });
 }
 
 /** What would fix `marker` in `mode`: d100's own step per reason, else results that fit `mode`. */

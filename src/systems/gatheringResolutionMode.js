@@ -12,29 +12,24 @@ import {
   resolvesWithoutRoll,
 } from './gatheringTaskModes.js';
 
-/** The `migrationVersion` from which a slice with no stored mode reads as `d100`; null until the
- * migration that stores every system's mode is registered, so every such world is legacy. */
-export const GATHERING_SYSTEM_MODE_VERSION = null;
+/** The `migrationVersion` from which a slice with no stored mode reads as `d100`: the migration
+ * that stores every system's mode. Below it a mode-less slice is legacy. */
+export const GATHERING_SYSTEM_MODE_VERSION = '1.38.0';
 
 /** The world setting holding the migration version; `SETTING_KEYS.MIGRATION_VERSION`, mirrored so
  * the resolver stays out of the settings module's import graph. */
 export const MIGRATION_VERSION_SETTING = 'migrationVersion';
 
 /** Whether a world at `migrationVersion` still resolves a mode-less slice the legacy way. */
-export function isLegacyGatheringWorld(
-  migrationVersion,
-  modeVersion = GATHERING_SYSTEM_MODE_VERSION
-) {
-  if (modeVersion === null) return true;
+export function isLegacyGatheringWorld(migrationVersion) {
   const version = isExportVersion(migrationVersion) ? migrationVersion : '0.0.0';
-  return compareExportVersions(version, modeVersion) < 0;
+  return compareExportVersions(version, GATHERING_SYSTEM_MODE_VERSION) < 0;
 }
 
 /**
  * `{ mode, checkEnabled, source }` for a system's gathering `slice` and crafting `system`. `world`
- * is a seam bag: its `getSetting(key)` reads the world's migration version (unless
- * `migrationVersion` is given), and its `gatheringModeVersion`, when set, stands in for the
- * registered migration version. A legacy result carries `legacyMode` and reads the check as on.
+ * is a seam bag whose `getSetting(key)` reads the world's migration version, unless
+ * `migrationVersion` is given. A legacy result carries `legacyMode` and reads the check as on.
  * Simple is check-off only. The mode never depends on `system`: only the check flag reads it.
  */
 export function resolveGatheringResolution({
@@ -45,14 +40,11 @@ export function resolveGatheringResolution({
   legacyMode = 'd100',
 } = {}) {
   const stored = slice?.resolutionMode;
-  const modeVersion = world?.gatheringModeVersion ?? GATHERING_SYSTEM_MODE_VERSION;
   const legacy =
     !isGatheringSystemMode(stored) &&
-    (modeVersion === null ||
-      isLegacyGatheringWorld(
-        migrationVersion ?? world?.getSetting?.(MIGRATION_VERSION_SETTING) ?? null,
-        modeVersion
-      ));
+    isLegacyGatheringWorld(
+      migrationVersion ?? world?.getSetting?.(MIGRATION_VERSION_SETTING) ?? null
+    );
   if (legacy) return { mode: legacyMode, checkEnabled: true, source: 'legacy' };
   const mode = isGatheringSystemMode(stored) ? stored : 'd100';
   const checkEnabled = mode !== 'simple' && system?.gatheringCraftingCheck?.enabled !== false;

@@ -71,6 +71,11 @@
     onUpdateDrop = () => {},
     onMoveDrop = () => {},
     onImportDrop = () => {},
+    // A Progressive step's Edit, which opens its component's editor.
+    onOpenComponent = () => {},
+    // The system's script macros and check triggers a Progressive step's complications name.
+    macroOptions = [],
+    complicationTriggerOptions = [],
     onAddToolReference = () => {},
     onRemoveToolReference = () => {},
   } = $props();
@@ -223,6 +228,7 @@
           {text}
           {task}
           {taskResolutionMode}
+          {modeFromSystem}
           {routedOutcomeTiers}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
@@ -247,6 +253,9 @@
           {onUpdateDrop}
           {onMoveDrop}
           {onImportDrop}
+          {onOpenComponent}
+          {macroOptions}
+          {complicationTriggerOptions}
         />
       {:else}
         <GatheringTaskOverviewTab

@@ -567,13 +567,10 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
      An invalid value normalizes to `none`.
 9. If `features.gathering` is false, gathering environments and gathering tasks for that system are inert and hidden from normal UI flows.
    9a.
-   The per-system gathering economy block (`gatheringConfig.systems[systemId].economy`, defined in `gathering-and-harvesting`) carries a normalized `resolutionMode: "d100" | "progressive" | "routed"` (default `"d100"`).
-   An absent, invalid, or wrong-shape value (including a stray `"simple"`) normalizes to `"d100"` on both the read and persist paths.
-   It is GM configuration and is not part of the player gathering listing payload.
-   The economy mode is inert compatibility data and never overrides task-level `resolutionMode`.
-   Gathering task library normalization and composition preserve task-owned `resolutionMode` and canonical `resultGroups` across save, reload, export and import.
-   An absent task mode selects `d100`; straight and routed retain authored result groups, and progressive keeps its separate legacy budget contract.
-   This preservation introduces no lifecycle migration or run restamping.
+   A crafting system's gathering mode is its slice's `gatheringConfig.systems[systemId].resolutionMode`, the Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode): every task of a system the resolver answers with the `system` source resolves in it.
+   The per-task `resolutionMode` and the economy block's `economy.resolutionMode` are legacy keys: the `1.38.0` election deletes both, and a write keeps them only on a slice that stores no valid system mode, which a world below `1.38.0` still reads the legacy way.
+   Neither is part of the player gathering listing payload.
+   Gathering task library normalization and composition preserve canonical `resultGroups` across save, reload, export and import; a `simple` system, a legacy `straight` task and `routed` read authored result groups, `d100` reads drop rows (a legacy task-level `simple` reads as `d100`), and `progressive` keeps its separate legacy budget contract.
 10. `recipeItemDefinitions` are distinct from `components`; a recipe item definition must not be treated as a crafting ingredient/result component unless it is also intentionally imported as a component.
 11. `RecipeItemDefinition.id` values must be unique within a crafting system.
 12. `RecipeItemDefinition.originItemUuid` values should be unique within a crafting system so one system recipe item can be reused across multiple recipes.
@@ -4740,7 +4737,7 @@ The GM-only cascade walkers (`removeRunsForSystem`, `removeRunsForComponent`, an
    Gathering and salvage runs are not redacted by this projection (`redacted: false`); gathering's own blind-task redaction is applied upstream by its listing builder.
 4. **Step projection is crafting-only.**
    `steps`, `currentStep`, `structureLabel`, `multiStep`, `isFinalStep`, each step's `detail.checkLabel`, and each step's `requirements` / `consumedIngredients` are populated for crafting runs only; gathering and salvage project `steps: []`, `currentStep: null`, empty structure labels, and `multiStep: false` / `isFinalStep: false`.
-   Gathering's permitted mode-specific yield projection supplies its Direct, d100 or Check label independently of crafting step fields.
+   Gathering's permitted mode-specific yield projection supplies its mode label (Direct, d100 roll, Routed by check or Progressive, and No roll for a Simple run) independently of crafting step fields.
    A step's `requirements` come from its persisted snapshot and `consumedIngredients` from the persisted consumed refs.
    Historical consumption enrichment MUST clone rows and preserve captured nonempty name/image, physical identity, quantity, order and stage association.
    Missing metadata MUST use consistent same-stage prepared summaries by exact actor-qualified Item UUID, then permitted exact live Item metadata, then consistent earlier entitled historical Item metadata, then scoped-component metadata only where a genuine component reference exists.

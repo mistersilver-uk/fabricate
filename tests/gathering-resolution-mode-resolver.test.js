@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { SETTING_KEYS } from '../src/config/settings.js';
+import { migrateGatheringSystemModes } from '../src/migration/migrateGatheringSystemModes.js';
+import { MIGRATIONS } from '../src/migration/migrationRegistry.js';
 import { checkSlotForMode } from '../src/systems/checkModifierResolver.js';
 import {
   GATHERING_SYSTEM_MODE_VERSION,
@@ -26,7 +28,6 @@ import {
 } from '../src/systems/gatheringTaskModes.js';
 import { normalizeSystem } from '../src/systems/normalize/system.js';
 
-const MODE_VERSION = '2.0.0';
 const checkOff = { gatheringCraftingCheck: { enabled: false } };
 
 test('the mode lists: the legacy per-task four, the system four, and every run mode', () => {
@@ -66,9 +67,12 @@ test('an absent or invalid stored mode is legacy: the task’s own mode, the fla
   assert.equal(resolveTaskResolution({ task: { resolutionMode: 'bogus' } }).mode, 'd100');
 });
 
-test('until the mode migration is registered, every world is legacy', () => {
-  assert.equal(GATHERING_SYSTEM_MODE_VERSION, null);
-  assert.equal(isLegacyGatheringWorld('99.0.0'), true);
+test('the mode version is the registered migration that stores every system mode', () => {
+  const entry = MIGRATIONS.find((migration) => migration.version === GATHERING_SYSTEM_MODE_VERSION);
+  const world = { systems: [{ id: 's' }], gatheringConfig: {} };
+  assert.deepEqual(entry.migrate(world), migrateGatheringSystemModes(world));
+  assert.equal(isLegacyGatheringWorld('1.37.0'), true);
+  assert.equal(isLegacyGatheringWorld(GATHERING_SYSTEM_MODE_VERSION), false);
 });
 
 test('the resolver reads the world migration version under its settings key', () => {
@@ -76,18 +80,17 @@ test('the resolver reads the world migration version under its settings key', ()
 });
 
 test('the legacy gate is the world migration version, compared numerically', () => {
-  const world = { gatheringModeVersion: MODE_VERSION };
-  const legacyAt = (migrationVersion) =>
-    resolveGatheringResolution({ migrationVersion, world }).source;
-  assert.equal(legacyAt('1.99.0'), 'legacy');
+  const legacyAt = (migrationVersion) => resolveGatheringResolution({ migrationVersion }).source;
+  assert.equal(legacyAt('1.37.9'), 'legacy');
+  assert.equal(legacyAt('1.9.0'), 'legacy');
   assert.equal(legacyAt(null), 'legacy');
   assert.equal(legacyAt('not-a-version'), 'legacy');
-  assert.equal(legacyAt(MODE_VERSION), 'system');
-  assert.equal(legacyAt('10.0.0'), 'system');
+  assert.equal(legacyAt(GATHERING_SYSTEM_MODE_VERSION), 'system');
+  assert.equal(legacyAt('1.100.0'), 'system');
   const atVersion = resolveGatheringResolution({
     world: {
-      ...world,
-      getSetting: (key) => (key === MIGRATION_VERSION_SETTING ? MODE_VERSION : null),
+      getSetting: (key) =>
+        key === MIGRATION_VERSION_SETTING ? GATHERING_SYSTEM_MODE_VERSION : null,
     },
     system: checkOff,
   });
@@ -180,10 +183,12 @@ test('the rich state resolves a system: its stored mode, else its economy’s le
   assert.equal(rich.gatheringResolution({ id: 'absent' }).mode, 'd100');
 });
 
-test('a normalized system with no check flag stores it off: stored modes read check-off', () => {
+test('a normalized system with no check flag stores it on; a stored off stays off', () => {
   const system = normalizeSystem({ id: 'sys-n', name: 'Normalized' });
-  assert.equal(system.gatheringCraftingCheck.enabled, false);
+  assert.equal(system.gatheringCraftingCheck.enabled, true);
   const stored = resolveGatheringResolution({ slice: { resolutionMode: 'routed' }, system });
-  assert.equal(stored.checkEnabled, false);
-  assert.equal(resolveGatheringResolution({ slice: {}, system }).checkEnabled, true, 'legacy');
+  assert.equal(stored.checkEnabled, true);
+  const off = normalizeSystem({ id: 'sys-o', name: 'Off', ...checkOff });
+  assert.equal(off.gatheringCraftingCheck.enabled, false);
+  assert.equal(resolveGatheringResolution({ slice: {}, system: off }).checkEnabled, true, 'legacy');
 });

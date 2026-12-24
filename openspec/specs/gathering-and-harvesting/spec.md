@@ -38,7 +38,9 @@ An environment defines what can be gathered there and how gathering attempts are
 To avoid collision with `CraftingSystem.resolutionMode` from `resolution-modes/spec.md`, this spec uses:
 
 - **Environment selection mode** for `targeted` vs `blind`
-- **Task resolution mode** for `straight`, `d100`, `routed`, or legacy `progressive`
+- **Gathering Resolution Mode** for a crafting system's one gathering mode, `simple`, `d100`, `routed` or `progressive` (§ Gathering Resolution Mode)
+- **Task resolution mode**, legacy, for the `straight`, `d100`, `routed` or `progressive` mode a task authored for itself before the `1.38.0` election; only a legacy world still reads it
+- **Switched-off Task** for a task the gathering mode election, in a world or on import, switched off because it was authored for another mode; it keeps everything authored on it and carries a `modeSwitchOff` marker until the GM switches it back on
 
 ## Scope
 
@@ -774,12 +776,11 @@ The blocking `modifierRollExpression` readiness issue is retired; the two BOUNDS
 **The disambiguation is now a naming requirement about SECTIONS, not libraries.**
 The GM-facing section label on a Checks route is **"Check modifiers"** because what that route authors is a selection; the drop-row and event sections keep **"Character modifiers"** because what they author is a reference with its own arithmetic; and the one authoring surface is labelled simply **"Modifiers"**, because it is neither — it is the library both read.
 
-The check-modifier seam applies to task-owned formula modes (`routed` and legacy `progressive`).
+The check-modifier seam applies to the formula modes, `routed` and `progressive`, whether a task resolves in one as its system's Gathering Resolution Mode or, in a legacy world, as its own.
 These formula checks use the shared modifier placement plan, placed by the check's own evaluation: sum/over still appends the selected library terms to the check roll, and sum/under moves the target instead.
 The separate drop-row and event chance references, the `d100` situational-bonus path, and gathering's absence of numeric Tool bonuses retain their own behavior.
-Both library normalizers preserve `GatheringTask.checkModifierIds`, `resolutionMode` and `resultGroups`, and `_libraryTaskToRuntimeTask` forwards them to the engine.
-An absent task mode defaults to `d100`; the economy's compatibility mode never overrides it.
-Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
+Both library normalizers preserve `GatheringTask.checkModifierIds` and `resultGroups`, and a task's own `resolutionMode` only on a slice that stores no system mode; `_libraryTaskToRuntimeTask` forwards them to the engine.
+A task resolves in its system's Gathering Resolution Mode; only in a legacy world does an absent task mode default to `d100`, and the economy's legacy mode never overrides a task's own.
 
 ## Gathering Character Modifiers
 
@@ -897,7 +898,8 @@ GatheringTask = {
   img?: string,  // default is 'icons/containers/bags/pouch-leather-brown-green.webp'
   enabled: boolean,
 
-  resolutionMode: "straight" | "d100" | "routed" | "progressive", // absence defaults to d100
+  resolutionMode?: "straight" | "d100" | "routed" | "progressive", // legacy: deleted by the 1.38.0 election; only a legacy world reads it
+  modeSwitchOff?: { mode: string, reason: string }, // a Switched-off Task's marker (§ Gathering Resolution Mode)
 
   toolIds: string[],  // references the system-owned Tools library (system.tools[].id, the craftingSystems setting); legacy tasks default to []
   defaultEnvironmentId?: string | null,  // NEW optional field; drop-time env-resolution middle tier (placement hint only; see data-models Canvas Interactables)
@@ -932,9 +934,9 @@ GatheringTask = {
 
 ### Requirements
 
-1. Task-level `resolutionMode` governs `"straight"`, gathering-native `"d100"`, `"routed"`, or legacy `"progressive"` resolution.
-Absence defaults to `"d100"`; the economy mode is inert compatibility data.
-Both task-library normalization paths and runtime composition preserve the mode and canonical `ResultGroup` / `Result` data across save, reload, export and import.
+1. A task resolves in its system's Gathering Resolution Mode whenever the resolver answers the system with the `system` source (§ Gathering Resolution Mode); only in a legacy world does a task-level `resolutionMode` govern `"straight"`, `"d100"`, `"routed"` or `"progressive"` resolution, an absent one defaulting to `"d100"`.
+The economy block's mode is a legacy key and decides no task's mode; a legacy world's mode readers that have no task still fall back to it.
+Both task-library normalization paths and runtime composition preserve canonical `ResultGroup` / `Result` data across save, reload, export and import, and keep a task's own `resolutionMode` only on a slice that stores no system mode.
 Only the active mode's source produces awards: `dropRows` for d100 and authored `resultGroups` for the other modes.
 Inactive source data may remain stored.
 2. Gathering tasks have no ingredients.
@@ -974,6 +976,7 @@ The run's check prompt, its validation at completion and its outcome all read th
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
 A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+A run with no snapshot whose task carries a `modeSwitchOff` marker resolves that task from the system's library, which composition no longer offers, in the marker's mode with the check read as on; the Journal names its mode the same way.
 The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
@@ -1027,11 +1030,12 @@ One resolver returns a system's mode, whether its gathering check is on, and the
 2. A slice that stores a valid mode is the `system` source.
 Every task of that system resolves in that mode, whatever mode the task itself authors.
 The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`, and `simple` always resolves with the check off.
-A normalized crafting system stores `enabled: false` when the flag was never set, so its check reads as off.
-3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration version, is the `legacy` source.
+A normalized crafting system stores `enabled: true` when the flag was never set, so an absent flag reads as on everywhere.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `legacy` source.
 Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
-While no gathering-mode migration is registered, every world is below it.
-4. In a world at or above the gathering-mode migration version, a slice with no valid stored mode is the `system` source in `d100`.
+4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
+A crafting system created in the manager stores `d100` on its slice, and its check switch on.
+A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).
 5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
 6. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
 A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.
@@ -1041,7 +1045,7 @@ The start gate refuses it before anything is spent, and the listing shows the sa
 9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
-11. For a crafting system whose slice stores a valid mode, Gathering settings opens with the four mode cards, the saved mode badged Current.
+11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
 For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
 12. Pressing a card stages a mode and writes nothing.
 A staged mode other than the saved one shows a confirmation, and only its Save writes.
@@ -1070,30 +1074,30 @@ A write that never settles holds every later write on that client.
 The startup migration writes outside the queue, since it runs before any other writer exists on the client.
 The save reads the saved mode, and writes the check and the mode, in the same turn.
 Two GMs saving on two clients at once are not serialised; the last write wins.
-17. For a system that stores a mode, the task editor draws no per-task mode picker, and the Gathering settings subtitle names the resolution mode.
+17. For a system the resolver answers with the `system` source, the task editor draws no per-task mode picker, and the Gathering settings subtitle names the resolution mode.
 18. Staging a mode scrolls the confirmation into view, without smooth motion under reduced motion, and announces its title without moving focus; Crafting settings' confirmation does the same.
 19. A change to the world `gatheringConfig` setting announces `resolution-config` only for the crafting systems whose stored mode changed since that client last read the setting.
 A world with no stored mode never announces, and stamina, node, condition, rule and task writes announce nothing.
 The announcement reloads open gathering listings and the Journal, and refreshes open mode cards on every other client.
-20. A task carrying a well-formed switch-off marker (a nonempty `mode` and `reason`) in a system that stores its mode shows a "Switched off" chip beside its name in the task library and in its inspector.
-Its library and editor switches stay off and unavailable until the saved task validates under the stored mode, graded by the same post-switch grading the mode change confirmation uses.
+20. A task carrying a well-formed switch-off marker (a nonempty `mode` and `reason`) in a system the resolver answers with the `system` source shows a "Switched off" chip beside its name in the task library and in its inspector.
+Its library and editor switches stay off and unavailable until the saved task validates under the system's mode, graded by the same post-switch grading the mode change confirmation uses.
 The library switch is described by the reason and shows it on hover; pressing it while unavailable does nothing.
-A marked task in a system with no stored mode shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
+A marked task in a legacy system shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
 21. The task library shows a notice counting the marked tasks, whose action ("Show it" for one, "Show them" for many) sets the Status filter to "Switched off", an option offered only while a task is marked; once none is left, the filter reads "All".
 22. The task editor's Overview tab opens with a warning callout for a marked task that names no elected mode: it says the task was switched off when gathering moved to one mode for the whole system and which mode the system uses now.
 While the task does not validate, the callout gives the reason (`otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` or `severalResultSets`) and a next step that fixes it; it calls the old results kept and unused only when the mode pair keeps separate results, as the confirmation does.
 Once the task validates, it says the saved results now fit the mode and to switch it on in Task Identity.
 The switch is described by its short hint only, and the Validation tab lists the marked task as a warning that opens the switch.
 23. Switching a marked task on, from its library row or its editor, is one store action with no dialog, run as one turn of the `gatheringConfig` write queue that reads the setting inside that turn.
-It refuses a non-GM, a missing task, an unmarked task, a system with no stored mode and a task that does not validate, each with a notice.
+It refuses a non-GM, a missing task, an unmarked task, a legacy system and a task that does not validate, each with a notice.
 Otherwise it removes the marker and enables the task, and the write reaches open listings as any enable of a task does.
 The editor runs its Save and the switch-on one after the other and drops the marker from its draft once switched on, so a Save cannot restore the marker.
 Two GMs switching on or saving on two clients at once are not serialised; the last write wins.
 24. Duplicating a marked task copies its marker.
-25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the stored mode needs it as a blocking issue that opens Checks › Gathering; a system with no stored mode raises neither.
-26. In the Checks studio, a `simple` system that stores its mode renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
-For a system that stores its mode, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
-27. For a system that stores a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
+25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a legacy system raises neither.
+26. In the Checks studio, a `simple` system renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
+For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
+27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 
 ## Straight Gathering Resolution
 
@@ -1151,7 +1155,7 @@ Condition-blocked events are skipped before event rolling and selection in every
 17. D100 resolution must write roll, roll-side modifier, threshold-side modifier, selected item rows, selected events, condition snapshot, character modifier evidence, and event policy evidence where safe to reveal.
 18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, rules, mode, and gathering check so later configuration changes do not alter completion.
 19. D100 resolution must preserve history-before-side-effects ordering.
-20. Existing routed and progressive task resolution modes remain valid compatibility behavior.
+20. Routed and Progressive remain valid Gathering Resolution Modes, and a legacy world's `routed` and `progressive` tasks keep resolving in their own mode until its election.
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
 The prompt is a versioned player check (`resolution-modes/spec.md` § Versioned Check Entitlement): it names the task, states the `1d100` it rolls, and offers the situational bonus and the roll mode.
 It shows no target and no modifier, because every item row and every event is graded against its own threshold with its own roll-side modifier.
@@ -1320,7 +1324,7 @@ Allow crafting systems with gathering enabled to independently toggle two pacing
 // Two independent boolean toggles select the limitation models; there is no
 // single mutually-exclusive `mode` field.
 GatheringEconomyConfig = {
-  resolutionMode: "d100" | "progressive" | "routed", // inert compatibility data; default "d100"
+  resolutionMode?: "d100" | "progressive" | "routed", // legacy key: deleted by the 1.38.0 election, kept only on a slice that stores no system mode
   stamina: {
     enabled: boolean,                   // actor stamina limitation toggle
     max: string,                        // expression template (number or formula), blank ⇒ start full at max
@@ -1383,11 +1387,9 @@ A legacy pool persisted under the former `provider: "external"` value reads back
 23. Actor stamina state may be stored in Fabricate actor flags when no external provider owns stamina.
 24. Actor stamina display includes current and maximum values when known.
 25. Stamina history should record enough evidence for players and GMs to understand spend, manual adjustment, and regeneration events.
-26. The economy block carries a system-level `resolutionMode` (`"d100" | "progressive" | "routed"`, default `"d100"`) normalized on both the read and persist paths;
-an absent, invalid, or wrong-shape value (including a stray `"simple"`) falls back to `"d100"`.
-It is GM configuration and is not part of the player gathering listing payload.
-This field is inert compatibility data and never overrides task-level `resolutionMode`.
-Task-owned straight, d100 and routed resolution execute through distinct result sources; progressive retains its separate accumulated-budget runtime contract.
+26. The economy block's `resolutionMode` is a legacy key: the `1.38.0` election deletes it, the economy read and the `economyUpdated` hook never report it, and a write keeps a slice's stored value, an invalid one read as `"d100"`, only while that slice stores no system mode.
+It is not part of the player gathering listing payload and decides no task's mode; a legacy world's mode readers that have no task fall back to it.
+Straight or Simple, d100 and routed resolution execute through distinct result sources; progressive retains its separate accumulated-budget runtime contract.
 27. A stamina pool persists a `lastRegenWorldTime` accrual anchor (see "World-Time Anchors and Rewind Policy") recording the instant up to which regeneration has already been granted.
 A backward world-time delta leaves that anchor untouched and writes no actor state at all, so rewinding refunds no spent stamina, grants no regeneration, and mints none on the way forward again.
 A pool materialized without an anchor — for example by a GM `setGatheringStamina` on an actor with no prior pool, which persists no `lastRegenWorldTime` key — is seeded at the current world time on its first evaluation and regenerates normally thereafter.

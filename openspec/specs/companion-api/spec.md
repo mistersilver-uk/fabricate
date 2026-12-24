@@ -768,7 +768,7 @@ It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
 ## The System Check Members
 
 A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
-It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode).
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
@@ -871,6 +871,12 @@ The contract is specified in `system-publication/spec.md`.
 `game.fabricate.api.interactableExtensions`, holding `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
 It is versioned by its own descriptor's `apiVersion: 1`, and the promise below applies to it as to a member: its four methods keep their names, arguments and answer shapes while that version is unchanged.
 The contract is specified in `ui-extension-points/spec.md` § Canvas Interactable Extension.
+
+## The Gathering Economy Read
+
+`game.fabricate.getGatheringEconomy({ systemId })` and the `fabricate.gathering.economyUpdated` hook carry the per-system limitation block, `{ stamina, nodes }`, and no `resolutionMode`.
+The published block never listed the field, and a gathering mode now belongs to the system, so the field is omitted rather than answered from the resolver.
+A caller that needs the mode reads the system's Gathering Resolution Mode; an `economy.resolutionMode` passed to `setGatheringEconomy` is ignored, and a slice that stores no system mode keeps the one it stored for its legacy reads.
 
 ## The Compatibility Promise
 

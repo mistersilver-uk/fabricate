@@ -190,8 +190,8 @@ const MODES = Object.freeze({
     ...BASE_MODES['salvage:progressive'],
     body: [
       'GatheringProgressiveBody',
-      'Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, ' +
-        'not a verdict, which is spent down the task’s ordered results until it runs out.',
+      'The roll yields a value, not a verdict, which is spent down the task’s ordered results ' +
+        'until it runs out.',
     ],
   },
 });

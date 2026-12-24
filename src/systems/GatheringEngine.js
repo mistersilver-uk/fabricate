@@ -349,7 +349,7 @@ export class GatheringEngine {
 
   /**
    * Install the complication delivery writer, post-construction like
-   * {@link installBlindRunRelay}. Only legacy or externally-authored progressive tasks reach it.
+   * {@link installBlindRunRelay}. Only progressive tasks reach it.
    *
    * @param {?{deliver: (args: object) => boolean}} [deps.writer] The `main.js` writer, which owns
    *   the emit and mints the resolution id.
@@ -1440,14 +1440,10 @@ export class GatheringEngine {
   }
 
   _resolveWaitingRunContext({ actor, run }) {
-    if (!actor || !sameActorUuid(actor, run?.actorUuid)) {
-      return { missingReference: 'actor' };
-    }
+    if (!actor || !sameActorUuid(actor, run?.actorUuid)) return { missingReference: 'actor' };
 
     const system = this._allSystems().get(String(run.craftingSystemId));
-    if (!system) {
-      return { missingReference: 'system' };
-    }
+    if (!system) return { missingReference: 'system' };
 
     const environment = this._findEnvironment(run.environmentId);
     if (
@@ -1457,8 +1453,11 @@ export class GatheringEngine {
       return { missingReference: 'environment', system };
     }
 
+    // With no start snapshot, a switched-off task resolves from the library in its marker's mode.
     const liveTask =
-      iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ?? null;
+      iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ??
+      this.richState?.switchedOffRunTask?.(environment, system, run.taskId) ??
+      null;
     const startContext = resolveRunSnapshotContext({ run, system, environment, liveTask });
     if (!startContext.task) {
       return { missingReference: 'task', system, environment };
@@ -4006,7 +4005,7 @@ export class GatheringEngine {
       );
     }
     if (hasActiveCheck(progressive, rollFormula)) {
-      // Unavailable from the authoring surface, but legacy and external tasks still reach it.
+      // A Progressive system's tasks, and legacy or external progressive tasks, reach it.
       const rolled = await runFormulaProgressive({
         formula: rollFormula,
         triggers: progressive.checkBreakage?.triggers,

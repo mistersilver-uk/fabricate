@@ -235,6 +235,27 @@
         "OrphanedSystemMembershipsDetail": "{count} world link(s) name a crafting system that no longer exists: {names}. Nothing was removed.",
         "EquivalentEssenceCandidates": "{count} essence(s) look like the same essence in more than one system and were kept separate.",
         "EquivalentEssenceCandidatesDetail": "{count} essence(s) look like the same essence in more than one system and were kept separate: {names}. Review them under World › Essences."
+      },
+      "GatheringSystemModes": {
+        "Lead": "Each crafting system now has one gathering mode.",
+        "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
+        "SwitchedOffMany": "{count} tasks made for another mode were switched off; players can’t use them until you switch them back on.",
+        "ConvertedOne": "1 gathering task now uses the d100 roll and awards the same items.",
+        "ConvertedMany": "{count} gathering tasks now use the d100 roll and award the same items.",
+        "SystemsDetail": "Each crafting system with tasks took the gathering mode most of its tasks used: {names}.",
+        "SwitchedOffOneDetail": "1 gathering task made for another mode was switched off and keeps everything authored on it. In that system’s gathering tasks, choose Show it, open the task to see why, then switch it back on. {names}",
+        "SwitchedOffManyDetail": "{count} gathering tasks made for another mode were switched off and keep everything authored on them. In that system’s gathering tasks, choose Show them, open a task to see why, then switch it back on. {names}",
+        "ConvertedOneDetail": "1 gathering task now uses the d100 roll and awards the same items as before: {names}. Its result is recorded as a d100 roll. A task with no wait now asks its player for the d100 roll, which shows in chat; a bonus typed into it also changes the chance of events, and a negative one can make a drop miss.",
+        "ConvertedManyDetail": "{count} gathering tasks now use the d100 roll and award the same items as before: {names}. Their results are recorded as d100 rolls. A task with no wait now asks its player for the d100 roll, which shows in chat; a bonus typed into it also changes the chance of events, and a negative one can make a drop miss.",
+        "LeftoverRowsOneDetail": "1 of these tasks already had d100 drop rows, which are kept but turned off: {names}.",
+        "LeftoverRowsManyDetail": "{count} of these tasks already had d100 drop rows, which are kept but turned off: {names}.",
+        "SystemEntry": "{system} ({mode})",
+        "SystemEntryTie": "{system} ({mode}, a tie)",
+        "TaskEntry": "{task} ({system})",
+        "TaskEntryInactive": "{task} ({system}, already inactive)",
+        "SwitchedOffEntry": "{task} ({system}): {reason}",
+        "SwitchedOffEntryInactive": "{task} ({system}, already inactive): {reason}",
+        "Overflow": "…and {count} more"
       }
     },
     "Update": {
@@ -1717,8 +1738,9 @@
           "Alchemy": "Alchemy",
           "Iterative": "Iterative",
           "straight": "Direct",
-          "d100": "d100",
-          "routed": "Check",
+          "simple": "No roll",
+          "d100": "d100 roll",
+          "routed": "Routed by check",
           "progressive": "Progressive"
         },
         "Structure": {
@@ -3069,6 +3091,11 @@
         "EmptyStateTitle": "Everything resolved",
         "HandledLine": "{count} reference(s) resolved automatically.",
         "TableHeading": "References that need attention",
+        "ChangedHeading": "Changed on import",
+        "Gathering": {
+          "Converted": "Players now roll d100 for the same items.",
+          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on."
+        },
         "Close": "Close",
         "Kind": {
           "sourceItem": "Component source items",
@@ -3087,6 +3114,8 @@
           "worldDefaultDeclined": "Declined world defaults",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "gatheringTaskConverted": "Gathering tasks now using the d100 roll",
+          "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3106,6 +3135,8 @@
           "worldDefaultDeclined": "Declined world default",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "gatheringTaskConverted": "Gathering task now uses the d100 roll",
+          "gatheringTaskSwitchedOff": "Gathering task switched off",
           "unknown": "Other reference"
         },
         "OwnerType": {
@@ -6120,7 +6151,7 @@
             "Inspector": "Selected gathering task inspector",
             "InspectorHint": "The inspector shows gathering task availability, active environment matches, and drop summaries for the selected row.",
             "EditTitle": "Edit gathering task",
-            "EditSubtitle": "Edit identity, availability, resolution, and results for the selected gathering task.",
+            "EditSubtitle": "Edit identity, availability, requirements, and results for the selected gathering task.",
             "EditBreadcrumb": "Edit gathering task",
             "BackToLibrary": "Back to task library",
             "Save": "Save task",
@@ -6167,7 +6198,8 @@
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
               "ProgressiveTitle": "Results are not authored here",
-              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here."
+              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here.",
+              "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops."
             },
             "Tabs": {
               "Label": "Gathering task sections",
@@ -6873,6 +6905,7 @@
           "Switching": "Switching…"
         },
         "GatheringMode": {
+          "NewSystemModeFailed": "The crafting system was made, but its gathering mode wasn’t saved. It uses the d100 roll, and Fabricate saves that mode the next time a GM loads the world.",
           "Simple": {
             "Label": "Simple",
             "Description": "One result set, gated behind the gathering check — a passed check awards it.",
@@ -8494,9 +8527,9 @@
             "D100Lead": "In d100 mode the gathering check is a fixed d100 roll against each drop's chance. There is nothing to configure here.",
             "D100Hint": "Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.",
             "D100StoredHint": "To get an editable check, choose Routed by check or Progressive in Gathering settings. Per-task tuning adjusts difficulty, not the roll.",
-            "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
-            "ModifierDormantHeading": "Applies to Check gathering",
-            "ModifierDormantBody": "Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.",
+            "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check and Progressive resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
+            "ModifierDormantHeading": "Applies to Check and Progressive gathering",
+            "ModifierDormantBody": "Check and Progressive gathering roll a formula, so these modifiers add to that roll. A d100 task rolls no formula and takes none.",
             "ModifierInertNoModifierSupport": "The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.",
             "SimpleTitle": "No roll",
             "SimpleLead": "Nothing to configure here. Attempts award the Success set without rolling.",
@@ -9274,7 +9307,7 @@
             "SalvageProgressiveBody": "The roll produces a value rather than a verdict, and that value is spent down the item’s ordered salvage results until it runs out.",
             "GatheringD100": "d100 roll",
             "GatheringRoutedBody": "The roll is mapped onto a named tier, and the task’s result set named after that tier is produced.",
-            "GatheringProgressiveBody": "Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
+            "GatheringProgressiveBody": "The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
             "GatheringD100Body": "Each drop is rolled against its own percentage chance. There is no formula and no difficulty to author here — per-task tuning adjusts the chance, not the roll.",
             "Iterative": "Iterative",
             "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply.",

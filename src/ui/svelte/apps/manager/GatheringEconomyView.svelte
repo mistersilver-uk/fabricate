@@ -61,7 +61,6 @@
 
   function defaultEconomy() {
     return {
-      resolutionMode: 'd100',
       stamina: {
         enabled: false,
         max: '',
@@ -71,10 +70,6 @@
       nodes: { enabled: false },
     };
   }
-
-  // The economy's legacy mode, kept in its read/write shape and offered by no control; the mode
-  // cards write the gathering slice's own `resolutionMode`.
-  const GATHERING_RESOLUTION_MODES = ['d100', 'progressive', 'routed'];
 
   // Reload economy + actor stamina whenever the selected system changes.
   $effect(() => {
@@ -121,9 +116,6 @@
       raw.nodes != null && Object.prototype.hasOwnProperty.call(raw.nodes, 'enabled');
     const legacyMode = ['none', 'stamina', 'nodes'].includes(raw.mode) ? raw.mode : 'none';
     return {
-      resolutionMode: GATHERING_RESOLUTION_MODES.includes(raw.resolutionMode)
-        ? raw.resolutionMode
-        : 'd100',
       stamina: {
         enabled: hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina',
         max: raw.stamina?.max == null ? '' : String(raw.stamina.max),

@@ -3,15 +3,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
-import {
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  PAGINATION_COMPILED_MODULES,
-  SELECT_COMPILED_MODULES,
-  TYPEAHEAD_RUNE_MODULES,
-  RESULT_ROW_COMPILED_MODULES,
-  RESULT_ROW_RAW_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
+import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
 // The editor's seven converted pickers are opened and clicked through the shared helper.
@@ -24,11 +16,6 @@ import {
 } from '../helpers/select-control.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import {
-  GATHERING_TASK_EDITOR_COMPILED_MODULES,
-  GATHERING_TASK_EDITOR_RAW_MODULES,
-} from '../helpers/gatheringTaskEditorModules.js';
 import {
   CHECKS, ECONOMY, GATHERING, MEET, NO_ACTOR_NOTE, PLACEHOLDER, TASK_TABS, fixedOver, fixedUnder,
   keptAdjustment, keptDc, noCharacter, sourceValue, successesLine, underAt, unresolved,
@@ -43,123 +30,11 @@ const { normalizeGatheringResultGroups } = await import(
 );
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const EDITOR_PATH = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte';
 
 const SEARCH_DROPS = localized(`${TASK_TABS}.SearchDrops`);
 
-const harness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-gathering-task-stepper-',
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  rawModules: [
-    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    // The shared subject check-modifier picker's resolver.
-    'src/systems/characterLibraries.js',
-    'src/systems/checkModifierResolver.js',
-    'src/systems/checkModifierRouter.js',
-    'src/systems/salvageCheckUsability.js',
-    'src/utils/checkModifierPicks.js',
-    'src/systems/toolCheckBonus.js',
-    'src/utils/craftingCheckExpression.js',
-    'src/utils/rollExpressionAverage.js',
-    'src/utils/rollFormulaRollability.js',
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    // The result card's stage-list vocabularies.
-    'src/ui/svelte/apps/manager/complicationVocabularies.js',
-    'src/ui/svelte/components/stepperLabels.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`,
-    // which portals its panel and lays it out against the trigger.
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/gatheringImageDefaults.js',
-    'src/ui/model/complicationSummary.js',
-    'src/systems/characterPrerequisites.js',
-    // The seven converted option vocabularies.
-    'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
-    ...GATHERING_TASK_EDITOR_RAW_MODULES,
-    // The task check override reads the evaluation and formats an adjustment.
-    'src/systems/normalize/checkEvaluation.js',
-    'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
-    'src/utils/checkAdjustmentFormat.js',
-    'src/utils/scalars.js',
-    'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    // Its Player sees line, which resolves the target and names the Preview-as character.
-    'src/systems/checkTarget.js',
-    'src/systems/checkEvaluation.js',
-    'src/systems/expressionReader.js',
-    'src/utils/localizeWithFallback.js',
-    'src/ui/svelte/apps/manager/checks/previewActorId.js',
-    'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
-    // A count check's override and line: its copy, and the count description.
-    'src/ui/svelte/apps/manager/component/taskOverrideCopy.js',
-    'src/systems/countCheck.js',
-    'src/systems/countEvaluation.js',
-    ...RESULT_ROW_RAW_MODULES,
-    // The recipe results section's set drafts, routing model and routing edits.
-    'src/ui/svelte/apps/manager/recipe/setDrafts.js',
-    'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',
-    'src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js',
-    'src/ui/svelte/apps/manager/recipe/resultSetSources.js',
-    'src/utils/routedOutcomeKeywords.js',
-    'src/utils/failureResultPolicy.js',
-  ],
-  // A component missing here does not fail this suite — it HANGS it, reported as `# cancelled`.
-  compiledModules: [
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/ChanceSlider.svelte',
-    ...PAGINATION_COMPILED_MODULES,
-    // The shared `<Select>`'s whole compiled closure.
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
-    // The result group card renders the product's one ordered list and the stage's
-    // complication band through it.
-    'src/ui/svelte/components/SortableList.svelte',
-    'src/ui/svelte/apps/manager/StageComplicationList.svelte',
-    'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
-    ...RESULT_ROW_COMPILED_MODULES,
-    // The set card and the routing line every result set draws.
-    'src/ui/svelte/components/SetCard.svelte',
-    'src/ui/svelte/components/RouteSources.svelte',
-    // The shared subject check-modifier picker and the two primitives it
-    // renders. Omitting a `.svelte` the tree reaches HANGS the suite (# cancelled).
-    'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/ModifierPillSelect.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/ToggleCard.svelte',
-    'src/ui/svelte/components/SearchField.svelte',
-    'src/ui/svelte/components/Notice.svelte',
-    'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
-    'src/ui/svelte/components/Callout.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
-    // The task's identity art and its depleted-marker art.
-    'src/ui/svelte/components/ArtPicker.svelte',
-    ...GATHERING_TASK_EDITOR_COMPILED_MODULES,
-    EDITOR_PATH,
-  ],
-  componentPath: EDITOR_PATH,
-});
+const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-stepper-');
 
 let restoreI18n;
 before(async () => {

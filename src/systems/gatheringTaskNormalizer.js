@@ -6,13 +6,20 @@ import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import { nonNegativeNumber } from './gatheringRichStateInternals.js';
 import { modeSwitchOffOf } from './gatheringSwitchOffMarker.js';
-import { legacyTaskMode } from './gatheringTaskModes.js';
+import { isGatheringSystemMode, legacyTaskMode } from './gatheringTaskModes.js';
 import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from './normalize/checkEvaluation.js';
 
 export const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
+
+/** Whether `slice` keeps the legacy per-task and economy modes the `1.38.0` election deletes: only
+ * one that stores no system mode yet, as every slice of a world below the version does. Every
+ * write of a slice that stores one leaves them out. */
+export function keepsLegacyModes(slice) {
+  return !isGatheringSystemMode(slice?.resolutionMode);
+}
 
 function toolIdsOf(toolIds) {
   return Array.isArray(toolIds) ? toolIds.map((id) => String(id ?? '').trim()).filter(Boolean) : [];
@@ -54,8 +61,9 @@ function overrideFields(task) {
  * The admin store's task projection: random fallback ids, store-side helpers from `helpers`
  * (`img`, `tagList`, `conditionIdList`, `dropRow`, `modifierReferences`, `clonePlain`), the
  * modifier and time requirement as plain clones, `defaultEnvironmentId`, and `nodes` only when set.
+ * `keepMode` false leaves out the task's own `resolutionMode`, as a slice storing a mode does.
  */
-export function normalizeStoreTask(task, randomID, helpers) {
+export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
   const id = String(task.id || randomID());
   const rows = task.dropRows ?? task.itemDrops;
   const nodes = normalizeNodeConfig(task.nodes);
@@ -71,7 +79,7 @@ export function normalizeStoreTask(task, randomID, helpers) {
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
     itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
-    resolutionMode: legacyTaskMode(task),
+    ...(keepMode && { resolutionMode: legacyTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
       createId: () => randomID(),
       fallbackPrefix: id,
@@ -96,11 +104,11 @@ export function normalizeStoreTask(task, randomID, helpers) {
 
 /**
  * The runtime's library read: ids derived from names, legacy `modifier` alias and drop selection
- * modes, `nodes` always a key, no `defaultEnvironmentId`. `helpers` carries the service-private
- * normalizers (`text`, `conditionIdList`, `itemDrop`, `modifierReferences`, `modifierProvider`,
- * `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
+ * modes, `nodes` always a key, no `defaultEnvironmentId`, and `keepMode` as the store's. `helpers`
+ * carries the service-private normalizers (`text`, `conditionIdList`, `itemDrop`,
+ * `modifierReferences`, `modifierProvider`, `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
  */
-export function normalizeLibraryTask(task, helpers) {
+export function normalizeLibraryTask(task, helpers, keepMode = true) {
   const id = helpers.text(task.id, `task-${normalizeTag(task.name) || 'gather'}`);
   return {
     id,
@@ -114,7 +122,7 @@ export function normalizeLibraryTask(task, helpers) {
     itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
       ? task.itemSelectionMode
       : 'highestRankedDrop',
-    resolutionMode: legacyTaskMode(task),
+    ...(keepMode && { resolutionMode: legacyTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
     dropRows: helpers.arrayOrEmpty(task.dropRows ?? task.itemDrops).map(helpers.itemDrop),
     staminaCost: nonNegativeNumber(task.staminaCost, 0),

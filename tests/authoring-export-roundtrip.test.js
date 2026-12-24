@@ -113,7 +113,8 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   const fixture = buildFullAuthoringFixture();
   const authoredEvaluations = seedFutureCheckFields(fixture);
   const sourceTask = fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0];
-  sourceTask.resolutionMode = 'routed';
+  // An upgraded world stores the system's gathering mode, so the import elects nothing.
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].resolutionMode = 'routed';
   sourceTask.resultGroups = [
     {
       id: 'route-rich',
@@ -272,7 +273,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   assert.equal(recipeResult.quantityFormula, '1d4+1', 'a recipe result keeps its rolled amount');
   assert.equal(recipeResult.quantity, 2, 'beside the authored quantity');
   const task = second.gatheringConfig.system.tasks.find((entry) => entry.name === 'Forage Herbs');
-  assert.equal(task.resolutionMode, 'routed');
+  assert.equal(second.gatheringConfig.system.resolutionMode, 'routed');
   assert.deepEqual(task.resultGroups, sourceTask.resultGroups);
   assert.equal(
     task.resultGroups[0].results[0].quantityFormula,

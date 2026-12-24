@@ -181,6 +181,16 @@ A bump still cannot remove the seed residual, because a schema-`6` bundle export
 A bundle above the current schema, written by a newer build, still takes the legacy branch and is stamped down to the current marker, but neither derivation runs on it.
 It is idempotent, because a second pass finds the mark already non-empty and returns at the same test that made it so.
 
+A payload whose gathering slice stores no valid `resolutionMode` MUST have the world-side `1.38.0` gathering mode election applied to its one system, using the SAME per-system function that migration applies (`applyGatheringModeElection`), with the bundle's own environments as the adjustment source.
+It runs branch-independently and last, as `1.38.0` is the last world migration, so the bundle reaches the destination exactly as an in-place upgrade of the same data would.
+It is keyed on the slice storing no mode, so it is idempotent and needs no schema bump; a bundle without a gathering slice gets its system's check switch and no invented slice, as a slice with no mode reads as `d100` in an upgraded world.
+Its report rides the transient `_gatheringModeReport`, which `prepareForImport` turns into references owned by the task: each converted task as a `changed` `gatheringTaskConverted`, and each switched-off task as a reported `gatheringTaskSwitchedOff` with its reason and the mode it was made for.
+The import report lists a switched-off task as needing attention, its row giving the task editor's reason and saying to open it to see what it needs, then switch it back on, and a converted task under Changed on import, saying players now roll d100 for the same items, without counting it as needing attention.
+Both rows draw their reference as wrapping text with no copy action; neither is persisted.
+`game.fabricate.importFromPack` hands `importFromPackData` a raw pack that may never have passed this upcast, so `importFromPackData` first runs the same election on it (`electPackGatheringMode`), and the pack gets the same tasks and report rows as the file import without a change to the API's contract.
+An export stamps the gathering mode its system resolves in onto the slice (`readExportSources` reads the world's `migrationVersion`), so a bundle from an upgraded world is never elected again; a slice the exporting world still reads the legacy way is left unstamped for the destination to elect.
+The imported gathering slice is written through the client's `gatheringConfig` write queue.
+
 `CompendiumImporter.importFromPackData`, which file and pack imports both reach, MUST refuse an export it cannot read before any write or progress toast, right after its GM gate.
 It refuses a system whose `iterative.version` is above the build's (`reason: 'iterativeVersionUnsupported'`).
 The refusal is an `Error` whose `message` is plain English that never shows the `reason` code: "This export's iterative settings were made by a newer version of Fabricate."

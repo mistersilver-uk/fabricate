@@ -196,7 +196,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     target.remove();
   });
 
-  it('keeps legacy resolution data inert while persisting unrelated economy edits', async () => {
+  it('writes no economy resolution mode while persisting unrelated economy edits', async () => {
     const { services, calls } = makeServices({
       resolutionMode: 'progressive',
       stamina: { enabled: false, regen: { policy: 'none' } },
@@ -210,9 +210,9 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     target.querySelector('[data-economy-mode-option="nodes"]').click();
     flushSync();
     assert.equal(
-      calls.setEconomy.at(-1).economy.resolutionMode,
-      'progressive',
-      'an unrelated limitation edit retains the legacy compatibility value'
+      Object.hasOwn(calls.setEconomy.at(-1).economy, 'resolutionMode'),
+      false,
+      'the service keeps a legacy slice its stored value; the panel sends none'
     );
     assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, true);
     unmount(mounted);

@@ -15,7 +15,11 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import { depleteNodeOnce } from './gatheringNodeConfig.js';
+import {
+  depleteNodeOnce,
+  depletionPhaseMatches,
+  shouldDepleteNode,
+} from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import {
   resolveGatheringResolution,
@@ -40,8 +44,10 @@ import {
   selectDrops,
 } from './gatheringRules.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
+import { switchedOffRunTask } from './gatheringSwitchOffMarker.js';
 import {
   LEGACY_DROP_SELECTION_MODES,
+  keepsLegacyModes,
   normalizeLibraryTask as normalizeLibraryTaskWith,
   projectRuntimeTask,
 } from './gatheringTaskNormalizer.js';
@@ -1307,6 +1313,13 @@ export class GatheringRichStateService {
     }).matches;
   }
 
+  /** A switched-off library task as its snapshotless run resolves it, in its marker's mode, else null. */
+  switchedOffRunTask(environment, system, taskId) {
+    const systemId = String(system?.id || environment?.craftingSystemId);
+    const found = switchedOffRunTask(this._config().systems?.[systemId], taskId);
+    return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
+  }
+
   _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
@@ -1359,7 +1372,8 @@ export class GatheringRichStateService {
     const normalized = normalizeGatheringEconomy(economy);
     await this._updateConfig((stored) => {
       const raw = stored || {};
-      const slice = { ...raw.systems?.[target], economy: cloneJson(normalized) };
+      const current = raw.systems?.[target];
+      const slice = { ...current, economy: cloneJson(withLegacyMode(normalized, current)) };
       return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
     this._callHook('fabricate.gathering.economyUpdated', {
@@ -1416,7 +1430,7 @@ export class GatheringRichStateService {
   /** The system's gathering resolution, a legacy system reading its economy's mode. */
   gatheringResolution(system) {
     const slice = this._config().systems?.[String(system?.id ?? '')];
-    const legacyMode = normalizeGatheringEconomy(slice?.economy ?? null).resolutionMode;
+    const legacyMode = legacyEconomyMode(slice?.economy);
     return resolveGatheringResolution({ slice, system, world: this, legacyMode });
   }
 
@@ -1512,24 +1526,12 @@ export class GatheringRichStateService {
   }
 }
 
-/**
- * Whether this commit consumes the node for a multi-commit run. A timed run commits at
- * `waitingStart` and `timedMaturity`, and `shouldDepleteNode` is true at both for `onStart`, so
- * `onStart` consumes at start and `onSuccess` at resolution; an `immediate` attempt always does.
- *
- * @param {'immediate'|'waitingStart'|'timedMaturity'} phase
- */
-function depletionPhaseMatches(node, phase) {
-  if (phase !== 'waitingStart' && phase !== 'timedMaturity') return true;
-  const consumesOnStart = node?.depletionTiming !== 'onSuccess';
-  return consumesOnStart ? phase === 'waitingStart' : phase === 'timedMaturity';
-}
-
-function shouldDepleteNode(task, outcome) {
-  if (!task?.nodes) return false;
-  if (task.nodes.depletionTiming === 'onSuccess') return outcome?.status === 'succeeded';
-  return true;
-}
+/** A legacy economy's own mode, `d100` when absent or unknown; a legacy system reads it. */
+const legacyEconomyMode = (economy) =>
+  GATHERING_RESOLUTION_MODES.has(economy?.resolutionMode) ? economy.resolutionMode : 'd100';
+/** `economy` with `slice`'s legacy economy mode, which only a slice keeping legacy modes holds. */
+const withLegacyMode = (block, slice) =>
+  keepsLegacyModes(slice) ? { ...block, resolutionMode: legacyEconomyMode(slice?.economy) } : block;
 
 /**
  * Normalize a system's gathering economy. `stamina.enabled` (actor pools) and `nodes.enabled`
@@ -1537,10 +1539,9 @@ function shouldDepleteNode(task, outcome) {
  * expression per actor once per elapsed `unit` of world time under `policy: 'overTime'`.
  *
  * A legacy `mode` maps to the flags only when neither flag key is present, so a stale `mode` never
- * resurrects a disabled limitation. `resolutionMode` (default `d100`, the only honoured value) is
- * GM config and never reaches the player listing.
+ * resurrects a disabled limitation. It carries no `resolutionMode`: the system's mode decides.
  *
- * @returns {{resolutionMode: string, stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}}
+ * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}}
  */
 function normalizeGatheringEconomy(raw = {}) {
   const regen = raw?.stamina?.regen || {};
@@ -1553,9 +1554,6 @@ function normalizeGatheringEconomy(raw = {}) {
   const staminaEnabled = hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina';
   const nodesEnabled = hasNodesFlag ? raw.nodes.enabled === true : legacyMode === 'nodes';
   return {
-    resolutionMode: GATHERING_RESOLUTION_MODES.has(raw?.resolutionMode)
-      ? raw.resolutionMode
-      : 'd100',
     stamina: {
       enabled: staminaEnabled,
       // Expressions ("40", "4 * @abilities.con.mod") rolled once per character at seed time;
@@ -1600,6 +1598,7 @@ function normalizeGatheringConfig(raw = {}) {
     normalizeConditionId(raw?.conditions?.timeOfDay) || DEFAULT_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, config] of Object.entries(raw?.systems || {})) {
+    const keepMode = keepsLegacyModes(config);
     systems[String(systemId)] = withStoredSliceMode(config, {
       rules: normalizeGatheringRules(config?.rules),
       conditions: normalizeSystemConditions(config?.conditions, {
@@ -1607,11 +1606,11 @@ function normalizeGatheringConfig(raw = {}) {
         conditions: { weather, timeOfDay },
       }),
       vocabularies: normalizeSystemVocabularies(config?.vocabularies, vocabularies),
-      tasks: arrayOrEmpty(config?.tasks).map(normalizeLibraryTask),
+      tasks: arrayOrEmpty(config?.tasks).map((task) => normalizeLibraryTask(task, keepMode)),
       tools: arrayOrEmpty(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
       // `characterModifiers` is not emitted: this allowlist rebuild retires it.
-      economy: normalizeGatheringEconomy(config?.economy),
+      economy: withLegacyMode(normalizeGatheringEconomy(config?.economy), config),
     });
   }
   return {
@@ -1721,8 +1720,8 @@ const LIBRARY_TASK_HELPERS = {
   arrayOrEmpty,
 };
 
-function normalizeLibraryTask(task = {}) {
-  return normalizeLibraryTaskWith(task, LIBRARY_TASK_HELPERS);
+function normalizeLibraryTask(task = {}, keepMode = true) {
+  return normalizeLibraryTaskWith(task, LIBRARY_TASK_HELPERS, keepMode);
 }
 
 function normalizeItemDrop(row = {}) {

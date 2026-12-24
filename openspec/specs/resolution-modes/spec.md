@@ -247,7 +247,7 @@ Fail-open relaxes VALIDATION only: steps 2 and 4 are positional and structural i
 The placement classifier `describeRetiredModifierPlaceholder` answers only step 2 and is NOT a substitute for it: `1d20 - @craftingmod -`, `@craftingmod +` and `1d20 * -@craftingmod` are ADDITIVE placements that the decider REFUSES at step 4, so a surface asking the classifier where usability is decided by the decider gives the GM the OPPOSITE instruction on exactly those formulas.
 - **All THREE active-check derivations apply the shim BEFORE their emptiness test** — `resolveActiveCraftingCheckFormula`, `resolveActiveSalvageCheckFormula` (which delegates to `resolveSalvageCheck`, the single salvage `(mode, checkUsable)` derivation) and `resolveActiveGatheringCheckFormula` — so readiness and the roll path can never disagree on any activity: a stored `'@craftingmod'` alone reports `noFormula` rather than reporting usable, reaching `evaluateCheckRoll`, stripping to `''` and throwing inside `new Roll('')` as a rolled — and therefore consuming — failure.
 All three return the same shape, which is what lets the per-activity inert cause (`noCheck` / `noFormula`) be one derivation rather than three, with gathering `d100` the single documented exception that overrides it to `noModifierSupport`.
-`resolveActiveGatheringCheckFormula` takes the gathering task's resolution MODE as an argument rather than reading it off the crafting system or the inert gathering economy mode.
+`resolveActiveGatheringCheckFormula` takes the mode the gathering task resolves in as an argument, the system's Gathering Resolution Mode or, in a legacy world, the task's own, rather than reading it off the crafting system or the legacy economy mode.
 - **Salvage and gathering gain a modifier seam they never had.**
 Salvage's is live: `salvageCraftingCheck` selects over the system catalogue with the COMPONENT as its `bySubject` subject, tool bonuses append first and the modifier term after them, and all three salvage modes carry it.
 Gathering's seam is on the **FORMULA-ROLLED modes only** (`progressive`, `routed`); the `d100` mode rolls no authored formula and reports the check-modifier selection inert with cause `noModifierSupport`.
@@ -257,8 +257,7 @@ It is no longer a separate LIBRARY.
 `migrateUnifyModifierLibraries` merges `gatheringConfig.systems[].characterModifiers` into `CraftingSystem.modifiers`, rewrites every reference on drop rows, stamina-cost modifiers and events, and deletes BOTH legacy keys — the gathering one and `CraftingSystem.checkModifiers`, where the check library had lived since `1.22.0` — so one library now serves both applications.
 **The partition is stated in both directions, and it partitions APPLICATIONS rather than entries:** the character-modifier application does not participate in `progressive` or `routed`, exactly as the check-modifier application does not participate in `d100`.
 One entry may be reached by both, and it is the SELECTION or the REFERENCE that decides which arithmetic applies, never the entry itself.
-Gathering composition preserves task-owned modes, so routed and legacy progressive tasks reach the formula-check seam.
-Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
+Gathering composition stamps the system's Gathering Resolution Mode onto each runtime task, so every task of a Routed or Progressive system reaches the formula-check seam; in a legacy world a task reaches it through its own `routed` or `progressive` mode.
 - **`playerPicks` is the one rule deferred to ROLL time.** CRAFTING and SALVAGE supply a `modifierChoice`, built through one shared derivation (`CraftingEngine._buildInteractiveModifierChoice`), and their dialogs render the modifier fieldset on the same terms.
 GATHERING does NOT, and the gap is deliberate rather than an omission: it threads the modifier CONTEXT through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, but builds no roll-time prompt, and that prompt is deferred with the rest of the seam.
 That is not the dormancy the seam claims elsewhere: dormancy means unreachable-but-complete, and a prompt for a path no GM-selectable configuration can reach would be speculative rather than dormant.
@@ -322,9 +321,12 @@ The player-facing Journal screen (see `ui-journal-app/spec.md` *Journal App*) ma
 | `alchemy`             | `FABRICATE.App.Journal.Mode.Alchemy`             | Alchemy               |
 | `iterative`           | `FABRICATE.App.Journal.Mode.Iterative`           | Iterative             |
 | `straight` (gathering) | `FABRICATE.App.Journal.Mode.straight` | Direct |
-| `d100` (gathering) | `FABRICATE.App.Journal.Mode.d100` | d100 |
-| `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Check |
+| `simple` (gathering) | `FABRICATE.App.Journal.Mode.simple` | No roll |
+| `d100` (gathering) | `FABRICATE.App.Journal.Mode.d100` | d100 roll |
+| `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Routed by check |
+| `progressive` (gathering) | `FABRICATE.App.Journal.Mode.progressive` | Progressive |
 
+- A gathering run's label names its mode as the gathering mode cards do, and the retired `straight` as Direct; only a Simple run reads "No roll", because it rolls nothing.
 - There is no canonical "Standard" resolution mode.
 `simple` (a DC pass/fail check) renders as "Standard (DC)" for players, even though its internal token stays `simple`.
 - Only a summed roll-high check against a DC reads "Standard (DC)": a `simple` run whose check counts successes, rolls under its target or reads a character value reads "Standard check".
@@ -340,12 +342,12 @@ See `recipes-and-steps/spec.md` § Captured Execution Evidence for the write-sid
 An executed, permitted versioned crafting check additionally records the product and direction it actually executed in its snapshot; a later edit to the authored record never changes those executed values.
 
 1. Every applicable completed managed write MUST capture `resolutionSnapshot` as `{kind, mode}`, where `mode` is the resolution mode that executed and `kind` is `check`, `ingredients` or `none`.
-Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Direct, d100, routed and legacy progressive gathering are all in scope.
+Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Simple, Direct, d100, routed and progressive gathering are all in scope.
 2. On crafting and salvage, `kind` is `check` when the canonical active-check derivation reported the check required or usable at execution, `ingredients` for `routedByIngredients` routing, and `none` only for a confirmed no-check resolution.
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
 An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
 It is `none` at start and becomes `check` at its first checked Iterative Attempt, and finalization keeps the step's own snapshot, never retaining `product` or `direction`, because the step carries no `lastCheckResult`.
-Native gathering derives `kind` from the task's own mode instead: Direct records `none`, and every rolled mode — d100, routed and legacy progressive — records `check`.
+Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a legacy task's own: Direct and Simple record `none`, and every rolled mode — d100, routed and progressive — records `check`.
 Reading gathering history back therefore uses `mode`, not `kind`, to choose the terminal composition.
 A recorded `d100` check-result provider, or a recorded outcome tier, overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
 3. The snapshot is captured from the derivation at execution, never re-derived from configuration at read time.
@@ -520,8 +522,9 @@ The public prompt and semantic `resolutionSnapshot` remain separate from that pr
 
 ## Gathering Task Modes
 
-1. A gathering task owns its mode; absence selects `d100`, and the economy mode is inert compatibility data.
-2. `straight` awards all Results in exactly one nonempty authored group without a yield or check roll.
+1. A gathering task resolves in its system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode) whenever the resolver answers the system with the `system` source; only a legacy world's system resolves each task in its own mode, an absent one selecting `d100`.
+   The economy block's mode is a legacy key and decides no task's mode; a legacy world's mode readers that have no task still fall back to it.
+2. A `simple` system, and a legacy task naming the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll; a legacy task-level `simple` reads as `d100`.
 3. `d100` resolves only drop rows using the shared item-drop roll; hazard rolls remain independent.
 4. `routed` uses `gatheringCraftingCheck.routed` and the existing `failureResultPolicy`.
 A succeeding tier requires exactly one group whose trim-normalized, case-insensitive name matches the resolved tier name; missing or duplicate matches are misconfiguration.
@@ -530,9 +533,11 @@ Gathering does not use recipe `checkOutcomeIds` as routing authority.
 5. `progressive` retains its distinct accumulated numeric-budget semantics; it is never an alias for routed resolution.
 6. Immediate and matured-waiting execution select the same active result source, and production/reference reporting follows that source.
 Inactive mode data may remain stored but never contributes awards jointly.
-7. New task authoring offers Direct, d100 and Check; a persisted progressive task retains its legacy budget behavior until explicitly changed to an authorable mode.
+7. A task of a system the resolver answers with the `system` source has no mode of its own, and its editor draws no per-task mode picker.
+   Only in a legacy world does task authoring offer Direct, d100 roll and Routed by check, and a persisted progressive task there retains its legacy budget behavior until explicitly changed to an authorable mode.
 8. Journal previews MUST distinguish authored possible yields from actual received results.
-Direct displays its one result set, d100 displays one shared roll cut against drop chances, and Check displays the complete noninteractive outcome ladder including failure.
+Simple and Direct display the one result set, d100 roll displays one shared roll cut against drop chances, and Routed by check displays the complete noninteractive outcome ladder including failure.
+The run's mode label reads Direct, d100 roll, Routed by check or Progressive, and No roll for a Simple run.
 Progressive retains ordered component costs and accumulated-budget semantics rather than being rendered as drop chances or outcome tiers.
 Historical d100 uses recorded high-roll thresholds and cleared/missed evidence, and historical routed gathering uses its recorded check/outcome log rather than the authored preview ladder.
 Whether that d100 history shows one shared cut or each row's own recorded roll follows the roll-model rule in `ui-journal-app/spec.md`.

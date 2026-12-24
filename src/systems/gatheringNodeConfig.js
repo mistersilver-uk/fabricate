@@ -130,3 +130,23 @@ export function normalizeNodeRuntime(data = null) {
   }
   return out;
 }
+
+/**
+ * Whether this commit consumes the node for a multi-commit run. A timed run commits at
+ * `waitingStart` and `timedMaturity`, and `shouldDepleteNode` is true at both for `onStart`, so
+ * `onStart` consumes at start and `onSuccess` at resolution; an `immediate` attempt always does.
+ *
+ * @param {'immediate'|'waitingStart'|'timedMaturity'} phase
+ */
+export function depletionPhaseMatches(node, phase) {
+  if (phase !== 'waitingStart' && phase !== 'timedMaturity') return true;
+  const consumesOnStart = node?.depletionTiming !== 'onSuccess';
+  return consumesOnStart ? phase === 'waitingStart' : phase === 'timedMaturity';
+}
+
+/** Whether `outcome` consumes `task`'s node: always on start, only a success on success. */
+export function shouldDepleteNode(task, outcome) {
+  if (!task?.nodes) return false;
+  if (task.nodes.depletionTiming === 'onSuccess') return outcome?.status === 'succeeded';
+  return true;
+}

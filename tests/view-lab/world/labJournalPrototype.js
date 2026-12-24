@@ -627,7 +627,14 @@ function seedGathering(content, components, template) {
     },
   });
   content.gatheringConfig.tasks.push(...tasks);
-  content.gatheringConfig.systems[systemId('gathering')] = { tasks, events: [], rules: {} };
+  // A stored mode keeps the gathering mode election off these old-mode tasks; their runs resolve
+  // from their own start snapshots.
+  content.gatheringConfig.systems[systemId('gathering')] = {
+    tasks,
+    events: [],
+    rules: {},
+    resolutionMode: 'd100',
+  };
   content.environments = [
     ...content.environments,
     {

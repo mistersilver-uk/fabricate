@@ -1,6 +1,7 @@
 <!--
   The gathering task editor's Results tab: a straight or routed task's result sets, a
-  d100 task's component browser and drop rules, or a legacy Progressive task's pointer to Overview.
+  d100 task's component browser and drop rules, a Progressive task's ordered steps where the
+  system stores its mode, or, in a legacy world, a Progressive task's pointer to Overview.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
   the view holds the save-blocking notice above the panel. Result sets are written whole via
   `onUpdateTask`.
@@ -24,6 +25,8 @@
     text,
     task,
     taskResolutionMode,
+    // True when the system stores its mode: a Progressive task then authors its steps here.
+    modeFromSystem = false,
     routedOutcomeTiers = [],
     warnings = [],
     selectedRowId = '',
@@ -48,7 +51,18 @@
     onUpdateDrop = () => {},
     onMoveDrop = () => {},
     onImportDrop = () => {},
+    // A step's Edit, which opens its component: its DC is the step's cost.
+    onOpenComponent = () => {},
+    // The system's script macros and check triggers, which a step's complication sentence names.
+    macroOptions = [],
+    complicationTriggerOptions = [],
   } = $props();
+
+  // The engine spends the check's value down the steps in order, each costing its component's
+  // DC, and the system's award mode decides where the spend stops.
+  const PROGRESSIVE_ORDER_HINT =
+    'The check’s value is spent down these steps in order. Each step costs its component’s DC, ' +
+    'set on the component, and the award mode on the Checks tab decides where awarding stops.';
 
   const resultGroups = $derived(Array.isArray(task?.resultGroups) ? task.resultGroups : []);
   const groupKeys = $derived(uniqueRowKeys(resultGroups));
@@ -117,6 +131,27 @@
       {resultGroups}
       componentOptions={managedItemOptions}
       idPrefix="gathering-task-"
+      onChange={updateResultGroups}
+    />
+  </GatheringTaskCard>
+{:else if taskResolutionMode === 'progressive' && modeFromSystem}
+  <GatheringTaskCard
+    class="manager-task-results-card"
+    title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
+    hint={text(
+      'FABRICATE.Admin.Manager.Environment.Tasks.Results.ProgressiveOrderHint',
+      PROGRESSIVE_ORDER_HINT
+    )}
+    data-gathering-task-results="progressive"
+  >
+    <RecipeResultsSection
+      {resultGroups}
+      componentOptions={managedItemOptions}
+      idPrefix="gathering-task-"
+      progressive
+      {onOpenComponent}
+      {macroOptions}
+      {complicationTriggerOptions}
       onChange={updateResultGroups}
     />
   </GatheringTaskCard>
