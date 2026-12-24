@@ -29,12 +29,7 @@
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
-  import {
-    riskLabel,
-    riskTone,
-    biomeChipStyle,
-    biomeTintKey,
-  } from '../../util/gatheringFormat.js';
+  import { riskLabel, riskTone, biomeChipStyle, biomeTintKey } from '../../util/gatheringFormat.js';
   import { watchSceneImage } from './linkedSceneImage.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import GatheringDetailTabs from './GatheringDetailTabs.svelte';
@@ -121,9 +116,6 @@
   // Localize the danger value to match the GM editor's risk labels (Safe,
   // Hazardous, …); fall back to the raw value for any unmapped level.
   const dangerLabel = $derived(riskLabel(danger, localize));
-  // Tier class so the danger pip's icon can escalate in colour with the risk
-  // level (success -> warning -> danger); unmapped values fall back to the
-  // base danger colour.
 
   // The GM-configured event visibility tier the engine resolved for this viewer:
   // 'dangerLevelOnly' shows only the danger pip + a risk note above the tasks,

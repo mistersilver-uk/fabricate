@@ -8,7 +8,10 @@
   import Select from '../../../components/Select.svelte';
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../../gatheringImageDefaults.js';
   import { formatList, localize } from '../../../util/foundryBridge.js';
-  import { biomeChipStyle, biomeTintKey as sharedBiomeTintKey } from '../../../util/gatheringFormat.js';
+  import {
+    biomeChipStyle,
+    biomeTintKey as sharedBiomeTintKey,
+  } from '../../../util/gatheringFormat.js';
   import CompositionModeControl from './CompositionModeControl.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';

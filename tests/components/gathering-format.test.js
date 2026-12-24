@@ -85,6 +85,8 @@ describe('gatheringFormat', () => {
       );
       assert.equal(biomeChipStyle({}), '--fab-chip-color: var(--fab-tag-sage)');
       assert.equal(biomeChipStyle(null), '--fab-chip-color: var(--fab-tag-sage)');
+      const unsafe = biomeChipStyle({ colorToken: 'Not A Key!' });
+      assert.equal(unsafe, '--fab-chip-color: var(--fab-tag-sage)', 'an unsafe key falls back');
     });
   });
 

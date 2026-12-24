@@ -515,7 +515,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const pipName = (key, value) =>
       `FABRICATE.App.Gathering.Detail.${key}:${JSON.stringify({ value })}`;
     assert.deepEqual(
-      [...pips.querySelectorAll('li')].map((pip) => pip.querySelector('.manager-chip-name').textContent),
+      [...pips.querySelectorAll(':scope li .manager-chip-name')].map((name) => name.textContent),
       [
         pipName('Pips.Biome', environment().biomeTags[0].label),
         pipName('Pips.Danger', 'FABRICATE.App.Gathering.Detail.Risk.safe'),

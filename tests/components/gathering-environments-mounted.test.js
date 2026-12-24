@@ -497,7 +497,8 @@ describe('GatheringView mounted behavior', () => {
     ])));
 
     const chips = target.querySelectorAll('[data-environment-id="env-hex"] .gathering-env-card-chip');
-    assert.equal(chips.length, 2, 'both biome chips render'); assert.ok(chips[0].classList.contains('has-tint') && chips[0].getAttribute('data-chip-tint') === 'sage', 'the hex chip is tinted');
+    assert.equal(chips.length, 2, 'both biome chips render');
+    assert.ok(chips[0].classList.contains('has-tint') && chips[0].getAttribute('data-chip-tint') === 'sage', 'the hex chip is tinted');
 
     const hexStyle = chips[0].getAttribute('style') || '';
     assert.ok(

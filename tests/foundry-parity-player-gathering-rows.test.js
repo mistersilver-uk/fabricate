@@ -26,7 +26,7 @@ async function walk(chip) {
     answering([d100], { createRealmLockedEnvironment: made, realmChipFacts: chip })
   );
   const run = rowOf('GA38').drive(context(page));
-  return { run, events };
+  return { run, events, page };
 }
 
 describe('the player gathering row', () => {
@@ -44,6 +44,19 @@ describe('the player gathering row', () => {
     assert.deepEqual(removal.arg, made);
     const closed = events.findLast((e) => e.name === 'closeApplication');
     assert.ok(events.indexOf(closed) < events.indexOf(removal), 'the player app is closed first');
+  });
+
+  it('still removes what it wrote when the player app cannot be closed', async () => {
+    const { run, events, page } = await walk(facts());
+    const shown = await run;
+    const evaluate = page.evaluate.bind(page);
+    page.evaluate = async (fn, arg) => {
+      if (fn.name === 'closeApplication') throw new Error('the player page is gone');
+      return evaluate(fn, arg);
+    };
+    await assert.rejects(shown.after(), /the player page is gone/);
+    assert.deepEqual(events.at(-1).arg, made);
+    assert.equal(events.at(-1).name, 'removeRealmLockedEnvironment');
   });
 
   it('fails, removing what it wrote, when the chip is missing, clipped or unnamed', async () => {

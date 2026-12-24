@@ -9,12 +9,7 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { watchSceneImage } from './linkedSceneImage.js';
-  import {
-    riskLabel,
-    riskTone,
-    biomeChipStyle,
-    biomeTintKey,
-  } from '../../util/gatheringFormat.js';
+  import { riskLabel, riskTone, biomeChipStyle, biomeTintKey } from '../../util/gatheringFormat.js';
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
   import Chip from '../../components/Chip.svelte';
   import ListRow from '../../components/ListRow.svelte';

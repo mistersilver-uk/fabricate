@@ -51,8 +51,12 @@ const realmLockedCardRow = {
       environment,
     });
     const after = async () => {
-      await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
-      await c.gm.evaluate(removeRealmLockedEnvironment, made);
+      // The world is put back even when the player page cannot close its app.
+      try {
+        await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
+      } finally {
+        await c.gm.evaluate(removeRealmLockedEnvironment, made);
+      }
     };
     return restoring(c, after, async () => {
       await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });

@@ -68,11 +68,8 @@
 {/snippet}
 
 {#snippet badges()}
-  <Chip
-    class="gathering-event-danger"
-    density="list"
-    tone={riskTone(danger)}
-    icon="fas fa-skull">{dangerLabel}</Chip
+  <Chip class="gathering-event-danger" density="list" tone={riskTone(danger)} icon="fas fa-skull"
+    >{dangerLabel}</Chip
   >
 {/snippet}
 
