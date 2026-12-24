@@ -10,7 +10,7 @@ import {
   VALIDATE_ONLY_HOLES,
   recordedModifierRoll,
 } from './helpers/recordedModifierRollShapes.js';
-import { RECORDED_ROLL_TERMS } from './helpers/recordedRollParse.js';
+import { RECORDED_ROLL_TERMS, RECORDED_TERM_BUILDS } from './helpers/recordedRollParse.js';
 
 const {
   appendResolvedCheckModifier,
@@ -239,7 +239,10 @@ test('transformed entries stay unblocked and contribute their exact formulas aft
     resolve,
     TransformedRoll
   );
-  assert.deepEqual(mixed.selected.map(({ id }) => id), ['count', 'negative', 'positive']);
+  assert.deepEqual(
+    mixed.selected.map(({ id }) => id),
+    ['count', 'negative', 'positive']
+  );
   assert.equal(mixed.scalar, 4, 'the positive and negative magnitude entries both contribute');
   assert.deepEqual(mixed.rollTerms, ['(1d20cs>15)'], 'the spare transformed entry still rolls');
 });
@@ -323,7 +326,10 @@ test('an expression the reducer cannot read never reaches the engine at all', ()
   const context = buildCheckModifierContext(
     {
       modifiers: CATALOGUE,
-      craftingCheck: { defaultModifierPolicy: 'addAll', defaultModifierIds: ['unreadable', 'flat'] },
+      craftingCheck: {
+        defaultModifierPolicy: 'addAll',
+        defaultModifierIds: ['unreadable', 'flat'],
+      },
     },
     'crafting',
     {}
@@ -340,7 +346,10 @@ test('the resolver actually CONSULTS the engine about each rolling fragment', ()
   // identical, because a dropped entry and an un-emitted one produce the same formula.
   const calls = [];
   const context = buildCheckModifierContext(
-    { modifiers: CATALOGUE, craftingCheck: { defaultModifierPolicy: 'addAll', defaultModifierIds: ['die', 'flat'] } },
+    {
+      modifiers: CATALOGUE,
+      craftingCheck: { defaultModifierPolicy: 'addAll', defaultModifierIds: ['die', 'flat'] },
+    },
     'crafting',
     {}
   );
@@ -454,25 +463,27 @@ test('the recorded oracle carries fragments Roll.validate accepts and the engine
   }
 });
 
-test('the oracle is the 14.365 recording, row for row', () => {
-  const { fragments } = RECORDED_ROLL_TERMS['14.365'];
+test('the oracle is each recorded build, row for row', () => {
   assert.deepEqual(
     RECORDED_FRAGMENT_VALIDITY.map(([fragment]) => fragment),
     [...FRAGMENT_VALIDITY_CORPUS],
     'record a new shape with `node scripts/foundry-test.mjs --check=roll-terms`'
   );
-  for (const [fragment, validates, evaluates] of RECORDED_FRAGMENT_VALIDITY) {
-    assert.deepEqual(
-      [validates, evaluates],
-      [fragments[fragment].validates, fragments[fragment].evaluates],
-      fragment
-    );
-    // The maximized proof applies no dice modifier, so a real roll is recorded beside it.
-    assert.equal(
-      fragments[fragment].completes,
-      evaluates !== 'throws',
-      `${fragment}: a real roll agrees`
-    );
+  for (const version of RECORDED_TERM_BUILDS) {
+    const { fragments } = RECORDED_ROLL_TERMS[version];
+    for (const [fragment, validates, evaluates] of RECORDED_FRAGMENT_VALIDITY) {
+      assert.deepEqual(
+        [validates, evaluates],
+        [fragments[fragment].validates, fragments[fragment].evaluates],
+        `${version}: ${fragment}`
+      );
+      // The maximized proof applies no dice modifier, so a real roll is recorded beside it.
+      assert.equal(
+        fragments[fragment].completes,
+        evaluates !== 'throws',
+        `${version}: ${fragment}: a real roll agrees`
+      );
+    }
   }
 });
 

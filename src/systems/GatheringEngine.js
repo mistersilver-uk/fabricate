@@ -15,10 +15,14 @@ import {
 import { planComplications, publicComplications } from '../utils/complicationPlan.js';
 import { activityPermitsFailureResults } from '../utils/failureResultPolicy.js';
 import { resolveProgressiveAward as resolveProgressiveAwardLoop } from '../utils/progressiveAward.js';
-import { matchResultGroupsByName, normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
+import { matchResultGroupsByName } from '../utils/routedOutcomeKeywords.js';
 
 import { advantageOfferFields, authoredOfferOptions } from './checkAdvantage.js';
-import { buildCheckModifierContext, checkSlotForMode } from './checkModifierResolver.js';
+import {
+  buildCheckModifierContext,
+  checkSlotForMode,
+  resolveActiveGatheringCheckFormula,
+} from './checkModifierResolver.js';
 import {
   resolveCheckFormulaDisplay,
   resolveRolledFormula,
@@ -81,6 +85,7 @@ import {
   stringOrEmpty,
   stringOrNull,
   stripRuntimeSnapshotFromRun,
+  successSets,
 } from './gatheringEngineInternals.js';
 import {
   buildRealmDisclosure,
@@ -98,11 +103,12 @@ import {
   runtimeTaskMode,
   startTaskRefusal,
 } from './gatheringResolutionMode.js';
-import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
 import { complicationsEnabled } from './gatheringRules.js';
 import { resolveRunSnapshotContext, takeRunSnapshot } from './gatheringRunSnapshot.js';
-import { isGatheringTaskMode } from './gatheringTaskModes.js';
+import { rollSimpleCheck, simpleCheckOutcome } from './gatheringSimpleCheck.js';
+import { FAILURE_KEYWORDS, validateTaskConfiguration } from './gatheringTaskValidation.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
+import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
 import {
@@ -115,6 +121,8 @@ import { getRunLifecycleContract } from './runLifecycleState.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 import { computeSystemVisibility } from './systemValidation.js';
+
+export { validateTaskConfiguration } from './gatheringTaskValidation.js';
 
 const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
   NO_SELECTABLE_ACTORS: 'FABRICATE.Gathering.Blocked.NoSelectableActors',
@@ -157,24 +165,6 @@ class GatheringLifecycleExecutionError extends Error {
     this.code = code;
   }
 }
-const FAILURE_KEYWORDS = new Set([
-  'f',
-  'fail',
-  'failed',
-  'failure',
-  'miss',
-  'missed',
-  'm',
-  'none',
-  'nothing',
-  'whiff',
-  'whiffed',
-  'hazard',
-  'danger',
-  'complication',
-  'trap',
-  'oops',
-]);
 
 /**
  * Composes gathering stores, visibility and runtime gates into player listings and guarded
@@ -387,7 +377,7 @@ export class GatheringEngine {
       if (!complicationsEnabled(task, environment)) return null;
       const meta = outcome?.checkResult?.resolutionMeta;
       if (!Array.isArray(meta?.awardedResultIds)) return null;
-      const group = iterableToArray(task?.resultGroups)[0];
+      const group = successSets(task)[0];
       const stages = iterableToArray(group?.results).map((result) => {
         const componentId = stringOrNull(result?.componentId ?? result?.systemItemId);
         return {
@@ -557,11 +547,9 @@ export class GatheringEngine {
     this._assertVersionedRunExecutable(run, { requireReady: true });
     const resolvedRun = this._hydrateBlindWaitingRun(run);
     const resolved = this._resolveWaitingRunContext({ actor, run: resolvedRun });
-    if (
-      resolved.missingReference ||
-      this._validateStartTask(resolved.task, resolved.system).valid !== true
-    ) {
-      return { required: false };
+    if (resolved.missingReference) return { required: false };
+    if (this._validateStartTask(resolved.task, resolved.system).valid !== true) {
+      return misconfiguredCheckDescription(resolved.task, isBlindWaitingTaskId(run?.taskId));
     }
     if (offersD100Prompt({ task: resolved.task, run })) {
       return describeD100Check({ actor, run, ...resolved, localize: this.localize });
@@ -814,6 +802,8 @@ export class GatheringEngine {
       ? countDecisionPolicy(evaluation, target.policy, target.target)
       : null;
     const dc = count ? null : target.target;
+    // A hidden Simple task names no DC in chat; the routed flavor is pinned as it was.
+    const flavorDc = secret && mode === 'simple' ? null : dc;
     const label = secret ? this.localize(BLIND_TASK_LABEL_KEY) : stringOrEmpty(task?.name);
     // Fixed ranges grade the raw roll and hidden tasks name no numbers: neither shows a target.
     const routedFixed = mode === 'routed' && config?.type === 'fixed';
@@ -866,7 +856,7 @@ export class GatheringEngine {
       privateEvaluation: {
         secret,
         actorUuid: stringOrNull(actor?.uuid),
-        flavor: `${label ? `${label} — ` : ''}Gathering check${checkFlavorSuffix(dc, evaluation)}`,
+        flavor: `${label ? `${label} — ` : ''}Gathering check${checkFlavorSuffix(flavorDc, evaluation)}`,
         speaker: cloneJson(globalThis.ChatMessage?.getSpeaker?.({ actor })) ?? null,
         craftingSystemId: stringOrNull(system?.id),
         environmentId: stringOrNull(environment?.id),
@@ -897,7 +887,7 @@ export class GatheringEngine {
    * count pool that cannot resolve. */
   _versionedGatheringTarget({ mode, config, task, actor, evaluation }) {
     let resolved = { ok: true, target: null, source: null };
-    if (mode === 'routed') resolved = gatheringCheckTarget(config, task, actor);
+    if (['routed', 'simple'].includes(mode)) resolved = gatheringCheckTarget(config, task, actor);
     if (mode === 'progressive' && evaluation.product === 'count') {
       const readRollData = () => actorRollData(actor);
       resolved = { ...resolveActivityCheck(config, { readRollData }), target: null };
@@ -3105,9 +3095,19 @@ export class GatheringEngine {
       case 'straight': {
         outcome = {
           status: 'succeeded',
-          resultGroups: iterableToArray(task.resultGroups),
+          resultGroups: successSets(task),
           checkResult: null,
         };
+        break;
+      }
+      case 'simple': {
+        outcome = await this._resolveSimpleOutcome({
+          actor,
+          system,
+          task,
+          interactive,
+          resolvedCheckResult,
+        });
         break;
       }
       case 'd100': {
@@ -3669,6 +3669,34 @@ export class GatheringEngine {
     }
   }
 
+  /** A rolling Simple attempt: the prompted answer or its own roll, graded by `success` alone. */
+  async _resolveSimpleOutcome({ actor, system, task, interactive, resolvedCheckResult }) {
+    const { config, rollFormula } = resolveActiveGatheringCheckFormula(system, 'simple');
+    const craftingModifier = buildCheckModifierContext(system, 'gathering', task);
+    const rolled =
+      resolvedCheckResult ??
+      (await rollSimpleCheck({
+        check: config,
+        rollFormula,
+        actor,
+        task,
+        interactive,
+        craftingModifier,
+      }));
+    if (rolled.misconfigured) {
+      const checkResult = { data: rolled.data, additionalDiceNotice: rolled.additionalDiceNotice };
+      return misconfiguredOutcome({
+        code: 'CHECK_TARGET_INVALID',
+        message: rolled.message,
+        checkResult,
+      });
+    }
+    if (rolled.cancelled) return cancelledOutcome(rolled);
+    return normalizeTerminalOutcome(simpleCheckOutcome(task, rolled), {
+      retainFailureResultGroups: true,
+    });
+  }
+
   async _resolveRoutedOutcome({
     actor,
     system,
@@ -3749,7 +3777,7 @@ export class GatheringEngine {
     // carries nothing and never awards.
     if (rolled.success !== true || !outcomeName) {
       const failureGroups = outcomeName
-        ? matchResultGroupsByName(outcomeName, iterableToArray(task.resultGroups), {
+        ? matchResultGroupsByName(outcomeName, successSets(task), {
             firstOnly: false,
           })
         : [];
@@ -3768,7 +3796,7 @@ export class GatheringEngine {
         { retainFailureResultGroups: true }
       );
     }
-    const matched = matchResultGroupsByName(outcomeName, iterableToArray(task.resultGroups), {
+    const matched = matchResultGroupsByName(outcomeName, successSets(task), {
       firstOnly: false,
     });
     // A success tier matching no group is reported misconfigured, which blocks the start at no
@@ -4153,10 +4181,10 @@ export class GatheringEngine {
     });
   }
 
-  /** The active gathering check's `checkBreakage`: routed on the routed check,
-   * progressive on the progressive check, none for d100. */
+  /** The active gathering check's `checkBreakage`: the slot a rolling branch reads, none for
+   * d100 or a Simple attempt with no roll. */
   _resolveGatheringCheckBreakage(system, task) {
-    const slot = checkSlotForMode(runtimeTaskMode(task));
+    const slot = checkSlotForMode(runtimeResolutionBranch(task));
     return slot ? (system?.gatheringCraftingCheck?.[slot]?.checkBreakage ?? null) : null;
   }
 
@@ -5052,7 +5080,7 @@ function misconfiguredOutcome({
 }
 
 function resolveProgressiveAward({ system, task, checkResult }) {
-  const group = iterableToArray(task.resultGroups)[0];
+  const group = successSets(task)[0];
   if (!group) {
     return misconfiguredOutcome({
       code: 'MISSING_RESULT_GROUP',
@@ -5124,6 +5152,15 @@ export function difficultyForResult(system, result) {
   return Number.isFinite(difficulty) ? difficulty : null;
 }
 
+/** The describe answer for a task that cannot start: a rolling Simple task names the refusal, so
+ * its player is told before anything runs. Any other mode, and every blind run, describes no check,
+ * and its execution clears the run; a blind Simple answer therefore names no mode. */
+function misconfiguredCheckDescription(task, secret) {
+  if (secret || runtimeResolutionBranch(task) !== 'simple') return { required: false };
+  const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
+  return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };
+}
+
 function hasAwardedResults(resultGroups) {
   return iterableToArray(resultGroups).some((group) => iterableToArray(group?.results).length > 0);
 }
@@ -5176,165 +5213,10 @@ function routedGroupMatchError({ outcomeName, matched, task, checkResult, allowM
   });
 }
 
-export function validateTaskConfiguration(task, system = null) {
-  const errors = [];
-  const resolutionMode = runtimeResolutionBranch(task);
-  const resultGroups = iterableToArray(task?.resultGroups);
-
-  if (!isGatheringTaskMode(resolutionMode)) {
-    errors.push('Gathering task requires a straight, d100, progressive, or routed resolution mode');
-    return errors;
-  }
-
-  if (resolutionMode !== 'd100' && resultGroups.length === 0) {
-    errors.push('Gathering task requires at least one result group');
-  }
-  if (resolutionMode !== 'd100') {
-    errors.push(...validateResultGroupNames(resultGroups));
-    if (hasInvalidFixedResultQuantity(resultGroups)) {
-      errors.push('Gathering results require finite positive numeric quantities');
-    }
-    errors.push(...gatheringResultAmountErrors(resultGroups));
-  }
-
-  if (resolutionMode === 'd100') {
-    const rows = iterableToArray(task?.dropRows ?? task?.itemDrops).filter(
-      (row) => row?.enabled !== false
-    );
-    if (rows.length === 0) {
-      errors.push('D100 gathering task requires at least one item drop row');
-    }
-    for (const row of rows) {
-      const dropRate = Number(row?.dropRate);
-      if (!Number.isInteger(dropRate) || dropRate < 0 || dropRate > 100) {
-        errors.push('D100 gathering item drop rows require dropRate from 0 to 100');
-      }
-      if (!stringOrNull(row?.componentId) && !stringOrNull(row?.itemUuid)) {
-        errors.push('D100 gathering item drop rows require componentId or itemUuid');
-      }
-      const quantity = Number(row?.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0) {
-        errors.push('D100 gathering item drop rows require positive quantity');
-      }
-    }
-  }
-
-  if (resolutionMode === 'straight') {
-    if (resultGroups.length !== 1) {
-      errors.push('Straight gathering task requires exactly one result group');
-    }
-    if (resultGroups.length === 1 && iterableToArray(resultGroups[0]?.results).length === 0) {
-      errors.push('Straight gathering task requires at least one result');
-    }
-  }
-
-  // Routed gathering resolves through the system-level check formula, not a per-task provider.
-  const routedCheck = system?.gatheringCraftingCheck?.routed;
-  if (
-    resolutionMode === 'routed' &&
-    !hasActiveCheck(routedCheck, stringOrNull(routedCheck?.rollFormula))
-  ) {
-    errors.push('Routed gathering task requires a system-level gathering check roll formula');
-  }
-
-  if (resolutionMode === 'progressive') {
-    if (resultGroups.length !== 1) {
-      errors.push('Progressive gathering task requires exactly one result group');
-    }
-    if (resultGroups.length === 1 && iterableToArray(resultGroups[0]?.results).length === 0) {
-      errors.push('Progressive gathering task requires at least one result');
-    }
-  }
-
-  const unusableDurations = unusableTimeRequirementFields(task?.timeRequirement);
-  if (unusableDurations.length > 0) {
-    errors.push(
-      `Gathering time requirement fields must be non-negative numbers: ${unusableDurations.join(', ')}`
-    );
-  }
-
-  if (task?.failureOutcome) {
-    errors.push(...validateFailureOutcome(task.failureOutcome));
-  }
-
-  return errors;
-}
-
-function hasInvalidFixedResultQuantity(resultGroups) {
-  return resultGroups.some((group) =>
-    iterableToArray(group?.results).some((result) => {
-      if (!result || typeof result !== 'object' || !Object.hasOwn(result, 'quantity')) return false;
-      return (
-        typeof result.quantity !== 'number' ||
-        !Number.isFinite(result.quantity) ||
-        result.quantity <= 0
-      );
-    })
-  );
-}
-
-function validateFailureOutcome(failureOutcome) {
-  const errors = [];
-  const mode = stringOrNull(failureOutcome?.mode);
-  if (mode !== 'text' && mode !== 'macro') {
-    errors.push('Gathering failureOutcome.mode must be text or macro');
-  }
-  if (mode === 'text' && !stringOrNull(failureOutcome?.text)) {
-    errors.push('Gathering failureOutcome text mode requires text');
-  }
-  if (mode === 'macro' && !stringOrNull(failureOutcome?.macroUuid)) {
-    errors.push('Gathering failureOutcome macro mode requires macroUuid');
-  }
-  return errors;
-}
-
-function validateResultGroupNames(resultGroups) {
-  const errors = [];
-  const seen = new Map();
-
-  for (const group of resultGroups) {
-    // Validation uses the routed match path's `normalizeRoutedName`, so a name can never
-    // validate yet fail to route.
-    const normalizedName = normalizeRoutedName(group?.name);
-    if (!normalizedName) {
-      errors.push('Gathering result groups require names');
-      continue;
-    }
-    if (FAILURE_KEYWORDS.has(normalizedName)) {
-      errors.push(`Gathering result group "${group.name}" collides with reserved failure keyword`);
-    }
-    if (seen.has(normalizedName)) {
-      errors.push(
-        `Gathering result group "${group.name}" duplicates "${seen.get(normalizedName)}"`
-      );
-    } else {
-      seen.set(normalizedName, group.name);
-    }
-  }
-
-  return errors;
-}
-
 /** Whether a task takes time: at least one positive duration field. An empty or all-zero
  * `timeRequirement` is a cleared duration, so it resolves immediately. */
 function hasTimeRequirement(task) {
   return normalizeTimeRequirement(task?.timeRequirement) !== null;
-}
-
-/**
- * Duration fields present and non-blank yet not a finite non-negative number; an absent or zero
- * field just means "no duration".
- *
- * @returns {string[]} Offending field names.
- */
-function unusableTimeRequirementFields(timeRequirement) {
-  if (!timeRequirement || typeof timeRequirement !== 'object') return [];
-  return ['minutes', 'hours', 'days', 'months', 'years'].filter((field) => {
-    const raw = timeRequirement[field];
-    if ([undefined, null, ''].includes(raw)) return false;
-    const value = Number(raw);
-    return !Number.isFinite(value) || value < 0;
-  });
 }
 
 /**

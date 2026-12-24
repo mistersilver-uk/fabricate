@@ -308,8 +308,10 @@ Cancellation MUST NOT use a failed verdict or mark unexecuted stages successful.
 Before any attempt, cancellation shows timing and cancellation guidance only; after one completed stage it shows compact prior effects, and after multiple stages it shows their ordered recaps.
 Earlier awards/spending and known legacy refunds remain visible without implying a rollback of versioned effects.
 
-Direct and Simple gathering history MUST show Resolution/No roll and actual Brought back once.
-A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run alone as No roll.
+Direct gathering history, and Simple history that rolled nothing, MUST show Resolution/No roll and actual Brought back once.
+A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run that rolled nothing as No roll.
+A Simple run that rolled its check reads as a check, under crafting's `simple` label, Standard (DC) or Standard check, read from the run's start-snapshot check or its recorded grading rather than the live check, with its recorded check shown as a routed run's is.
+A live Simple run that will roll previews its success set with no chance line or chance chip, as a Routed tier's rows do, because the check can still lose it.
 D100 history MUST preserve its recorded rolls, effective high-roll thresholds and cleared/missed outcomes in one historical scale, without duplicate Final check or Received lists.
 An explicit shared root roll MUST retain one cut; legacy row-only rolls MUST render per row without a global cut, and equal row values MUST NOT establish sharing.
 Each field and row MUST retain its known evidence independently: raw roll, effective roll when different, threshold, outcome and attributable actual quantity, including zero.
@@ -386,7 +388,7 @@ It exposes pause/resume, manual execution, cancellation and an eligible completi
 Arming cancellation replaces the sibling actions with confirm/keep controls in the bar.
 In the opened run's header the bar's plain control line sits on the card's right content edge after the identity block.
 The completion switch is visible on an actively counting-down stage without a player check even when unresolved materials block automatic execution.
-A gathering run has a player check exactly when the engine prompts for one on resolve: a routed or progressive task, or a d100 run started without a time gate; a timed d100 run needs none and offers the switch, and a task the viewer cannot see counts as prompting.
+A gathering run has a player check exactly when the engine prompts for one on resolve: a routed or progressive task, a Simple task whose start stamped its check on, or a d100 run started without a time gate; a timed d100 run needs none and offers the switch, and a task the viewer cannot see counts as prompting.
 Its displayed choices are Ask me (`manual`) and Complete (`worldTime`); the run-level preference survives automatic blockers and never grants permission to spend editable materials automatically.
 The clock remains read-only; pausing a run never changes world time.
 A live, visible (non-blind, non-withheld) gathering run whose task needs a Tool that is neither held by the actor nor supplied by the viewer's Active Canvas Tool projects `actions.execute` false with `actions.disabledReason` `toolRequired`, and its row and detail show **Needs tools**, because the gathering `execute` command refuses on the same presence match (`matchGatheringTools`) under the command's own station.

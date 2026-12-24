@@ -4607,9 +4607,8 @@ export function createAdminStore(services) {
   }
 
   function _validateGatheringLibraryTaskForSystem(task, systemId = get(selectedSystemId)) {
-    const resultErrors = [];
     if (!task || typeof task !== 'object') {
-      return { valid: false, errors: ['Task is required'], nameErrors: [], resultErrors };
+      return { valid: false, errors: ['Task is required'], nameErrors: [], resultErrors: [] };
     }
     const name = String(task.name || '').trim();
     // The editor files `nameErrors` under Overview; `errors` stays the union the Save reads.
@@ -4617,7 +4616,8 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    const branch = systemTaskBranch(_currentGatheringConfig()?.systems?.[systemId], services);
+    const slice = _currentGatheringConfig()?.systems?.[systemId];
+    const branch = systemTaskBranch(slice, services, system);
     if (branch === 'd100') {
       errors.push(
         ...validateDropRows(task.dropRows, label, {
@@ -4634,7 +4634,7 @@ export function createAdminStore(services) {
         }
       }
     }
-    resultErrors.push(...taskResultSetErrors(branch, task.resultGroups, system, label));
+    const resultErrors = taskResultSetErrors(branch, task.resultGroups, system, label);
     errors.push(...resultErrors);
     return { valid: errors.length === 0, errors, nameErrors, resultErrors };
   }

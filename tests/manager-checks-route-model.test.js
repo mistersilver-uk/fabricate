@@ -392,6 +392,28 @@ describe('checksRouteModel', () => {
     });
   }
 
+  // Until Simple's check has an editor, the studio judges no other slot's draft by Simple's rules.
+  for (const enabled of [true, false]) {
+    it(`badges nothing for a Simple gathering system, check ${enabled ? 'on' : 'off'}`, () => {
+      const counts = [];
+      for (const routed of [{}, { rollFormula: '' }, SYSTEM.gatheringCraftingCheck.routed]) {
+        const gatheringCraftingCheck = { enabled, routed, simple: { rollFormula: '1d20', dc: 15 } };
+        const { model } = openModel({
+          system: { ...SYSTEM, gatheringCraftingCheck },
+          gatheringMode: 'simple',
+          fromSystem: true,
+          gatheringTasks: () => [{ id: 't1', name: 'Forage', resolutionMode: 'simple' }],
+        });
+        const gathering = () => model.checksNavItems.find((item) => item.id === 'gathering');
+        counts.push(gathering().issueCount);
+        model.onUpdateGatheringCheckRouted(withFormula(model.gatheringRoutedDraft, '1d20 +'));
+        flushSync();
+        counts.push(gathering().issueCount);
+      }
+      assert.deepEqual(counts, [0, 0, 0, 0, 0, 0]);
+    });
+  }
+
   it('grades a kept salvage or gathering task override, badging the rail and the nav total', () => {
     const attributeMultiply = {
       product: 'sum',

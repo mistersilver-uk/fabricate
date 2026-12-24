@@ -437,8 +437,12 @@ describe('must-not-regress — persisted state with no surface', () => {
       assert.equal(Object.hasOwn(task, 'failureOutcome'), false, `${rebuild} leaves it absent`);
     }
     // …and it IS still validated and diagnosed, so the field is live rather than dead.
-    const engineSource = readFileSync(resolve(repoRoot, 'src/systems/GatheringEngine.js'), 'utf8');
-    assert.match(engineSource, /validateFailureOutcome/, 'the engine still validates it');
+    // The engine's task validation lives in its own module, which the engine re-exports.
+    const validationSource = readFileSync(
+      resolve(repoRoot, 'src/systems/gatheringTaskValidation.js'),
+      'utf8'
+    );
+    assert.match(validationSource, /validateFailureOutcome/, 'the engine still validates it');
   });
 
   // ── minSuccessOutcomeId: routedByCheck + fixed ONLY ─────────────────────────

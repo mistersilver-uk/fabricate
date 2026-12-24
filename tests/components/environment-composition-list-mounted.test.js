@@ -381,14 +381,14 @@ describe('CompositionList mounted layout', () => {
       // the missing file instead.
       'src/systems/gatheringComposition.js',
       'src/systems/gatheringMatch.js',
-      // `gatheringMatch.js` imports the shared scalar helpers. This loop has no
-      // dependency validator, so omitting it does not fail an assertion — the whole file is
-      // reported as `# cancelled` behind one ERR_MODULE_NOT_FOUND in the hook.
+      // `gatheringMatch.js` imports the shared scalar helpers.
       'src/utils/scalars.js',
       'src/systems/gatheringRules.js', // `isRankedSelection`, the rank controls' gate, and its imports
       'src/systems/gatheringEventVisibility.js',
       'src/systems/gatheringResolutionMode.js',
       'src/systems/gatheringTaskModes.js',
+      'src/systems/salvageCheckUsability.js',
+      'src/utils/craftingCheckExpression.js',
       'src/utils/exportVersion.js',
       'src/ui/svelte/apps/manager/environment/compositionStateMeta.js',
       ...FOUNDRY_BRIDGE_RAW_MODULES,

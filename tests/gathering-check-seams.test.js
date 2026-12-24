@@ -103,18 +103,23 @@ describe('d100 settling', () => {
 describe('gathering check slots', () => {
   it('normalizes each slot with the normalizer passed for it', () => {
     const slots = normalizeGatheringSlots(
-      { progressive: 'p', routed: 'r', simple: 's' },
-      { progressive: (value) => `P:${value}`, routed: (value) => `R:${value}` }
+      { progressive: 'p', routed: 'r', simple: 's', d100: 'd' },
+      {
+        progressive: (value) => `P:${value}`,
+        routed: (value) => `R:${value}`,
+        simple: (value) => `S:${value}`,
+      }
     );
-    assert.deepEqual(slots, { progressive: 'P:p', routed: 'R:r' });
+    assert.deepEqual(slots, { progressive: 'P:p', routed: 'R:r', simple: 'S:s' });
   });
 
-  it('keeps the stored key order of the gathering check', () => {
-    assert.deepEqual(Object.keys(normalizeGatheringCraftingCheck({})).slice(0, 4), [
+  it('keeps the stored key order of the gathering check, Simple after the older slots', () => {
+    assert.deepEqual(Object.keys(normalizeGatheringCraftingCheck({})).slice(0, 5), [
       'enabled',
       'failureResultPolicy',
       'progressive',
       'routed',
+      'simple',
     ]);
   });
 });

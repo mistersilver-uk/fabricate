@@ -31,6 +31,7 @@ export const POINTER_HEADINGS = [
   'Remaining Drift to Track',
   'Research Notes',
   'Current Realm Resolution (Phase 1 shipped)',
+  'Gathering Lifecycle',
   ITERATIVE_SECTION,
 ];
 

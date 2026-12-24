@@ -838,6 +838,7 @@ It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
 
 A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
 It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode).
+A gathering system in `simple` names its `gatheringCraftingCheck.simple` slot, which grades pass/fail as a crafting `simple` slot does.
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
@@ -894,7 +895,8 @@ A malformed active override, or an `overrides` that is not a plain object, refus
 A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
 A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
 A total below every tier answers the lowest tier, with a negative `margin`.
-A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+A progressive slot, alchemy `none`, a slot with no usable check, an iterative check switched off and a switched-off gathering check refuse `checkModeUnsupported` before any roll.
+A gathering `simple` slot is rollable only while its check is switched on and active, so one with no formula is refused the same way and describes `enabled: false`.
 The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
 `margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
 Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.

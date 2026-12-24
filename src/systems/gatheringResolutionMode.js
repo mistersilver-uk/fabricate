@@ -3,10 +3,12 @@
  * `resolutionMode` is the `system` source. A slice with none is d100 in an upgraded world and has
  * no mode (`none` source) in a world below the system-mode migration, so nothing can be gathered.
  */
+import { stripRetiredModifierPlaceholder } from '../utils/craftingCheckExpression.js';
 import { compareExportVersions, isExportVersion } from '../utils/exportVersion.js';
 import { stringOrNull } from '../utils/scalars.js';
 
 import { isGatheringSystemMode, resolvesWithoutRoll } from './gatheringTaskModes.js';
+import { hasActiveCheck } from './salvageCheckUsability.js';
 
 /** The `migrationVersion` from which a slice with no stored mode reads as `d100`: the migration
  * that stores every system's mode. Below it a mode-less slice has no mode. */
@@ -25,8 +27,9 @@ export function awaitsGatheringModeUpgrade(migrationVersion) {
 /**
  * `{ mode, checkEnabled, source }` for a system's gathering `slice` and crafting `system`. `world`
  * is a seam bag whose `getSetting(key)` reads the world's migration version, unless
- * `migrationVersion` is given. The `none` result has a null mode and the check off. Simple is
- * check-off only. The mode never depends on `system`: only the check flag reads it.
+ * `migrationVersion` is given. The `none` result has a null mode and the check off. Simple's check
+ * is on only while its switch is on and it has an active check. The mode never depends on
+ * `system`: only the check flag reads it.
  */
 export function resolveGatheringResolution({
   slice = null,
@@ -42,8 +45,18 @@ export function resolveGatheringResolution({
     );
   if (awaiting) return { mode: null, checkEnabled: false, source: 'none' };
   const mode = isGatheringSystemMode(stored) ? stored : 'd100';
-  const checkEnabled = mode !== 'simple' && system?.gatheringCraftingCheck?.enabled !== false;
+  const check = system?.gatheringCraftingCheck;
+  const switchedOn = check?.enabled !== false;
+  const checkEnabled = mode === 'simple' ? switchedOn && simpleCheckActive(check) : switchedOn;
   return { mode, checkEnabled, source: 'system' };
+}
+
+/** Whether a gathering check's Simple slot holds an active check: a count, or a formula that is
+ * not blank once the retired placeholder is stripped. */
+export function simpleCheckActive(check) {
+  const simple = check?.simple;
+  const authored = typeof simple?.rollFormula === 'string' ? simple.rollFormula : '';
+  return hasActiveCheck(simple, stripRetiredModifierPlaceholder(authored.trim()).trim());
 }
 
 /** The stamp composition writes onto every runtime task: its system's mode, null for none, and
@@ -76,18 +89,23 @@ export function runtimeTaskCheckEnabled(task) {
   return task?.checkEnabled !== false;
 }
 
-/** The branch `mode` resolves and validates through: the no-roll modes share `straight`. */
-export function resolutionBranch(mode) {
+/** The branch `mode` resolves and validates through: Simple with its check stamped on is
+ * `simple`, and the no-roll modes share `straight`. */
+export function resolutionBranch(mode, checkEnabled = false) {
+  if (mode === 'simple' && checkEnabled === true) return 'simple';
   return resolvesWithoutRoll(mode) ? 'straight' : mode;
 }
 
+/** A runtime task's branch; Simple rolls only for an explicit `checkEnabled: true` stamp. */
 export function runtimeResolutionBranch(task) {
-  return resolutionBranch(runtimeTaskMode(task));
+  return resolutionBranch(runtimeTaskMode(task), task?.checkEnabled);
 }
 
-/** The branch every stored task of a system's `slice` validates under, in `world`. */
-export function systemTaskBranch(slice, world) {
-  return resolutionBranch(resolveGatheringResolution({ slice, world }).mode);
+/** The branch every stored task of a system's `slice` validates under, in `world`, with the
+ * crafting `system` whose check decides whether Simple rolls. */
+export function systemTaskBranch(slice, world, system = null) {
+  const { mode, checkEnabled } = resolveGatheringResolution({ slice, world, system });
+  return resolutionBranch(mode, checkEnabled);
 }
 
 /** The refusal the start gate and the listing both read for a runtime task's mode: no mode until

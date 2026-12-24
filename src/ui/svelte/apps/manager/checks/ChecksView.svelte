@@ -29,6 +29,7 @@
     issueControl,
     readinessModeForSlot,
     sectionForIssue,
+    studioGatheringCheck,
   } from './checksReadiness.js';
   import { convertCountingFormula } from './countFormulaConversion.js';
   import Callout from '../../../components/Callout.svelte';
@@ -54,7 +55,6 @@
   import {
     buildCheckModifierContext,
     resolveActiveCraftingCheckFormula,
-    resolveActiveGatheringCheckFormula,
     resolveActiveSalvageCheckFormula,
     makeRollDataExpressionResolver,
     resolveCheckModifierContribution,
@@ -280,7 +280,7 @@
   const salvageModifierInertCause = $derived(inertCauseFor(activeSalvageCheck));
 
   const activeGatheringCheck = $derived(
-    resolveActiveGatheringCheckFormula(
+    studioGatheringCheck(
       {
         gatheringCraftingCheck: {
           progressive: gatheringCheckProgressive,

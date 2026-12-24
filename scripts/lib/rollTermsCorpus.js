@@ -199,6 +199,13 @@ export const FRAGMENT_VALIDITY_CORPUS = Object.freeze([
   '(2d6r<)',
   '(2d6cs>5>)',
   'min(max((1d20cs>), -1), 6)',
+  // Whole Simple gathering formulas, a character reference rolled with no actor data, and a dice
+  // modifier Foundry does not know.
+  '1d20',
+  '1d20 + 2',
+  '1d20 + bogus(',
+  '1d20 + @abilities.wis.mod',
+  '1d20zz',
 ]);
 
 /** The key a recording is filed under: the formula, qualified by any non-default data set. */

@@ -167,8 +167,10 @@ export function resolveActiveCraftingCheckFormula(system) {
 }
 
 /** Gathering's formula-rolled slots. `d100` has none: it rolls against each drop's chance, and
- *  its library references shift that chance rather than append to a formula. */
+ *  its library references shift that chance rather than append to a formula. Simple's slot holds
+ *  its optional pass/fail check. */
 const GATHERING_CHECK_SLOTS = new Map([
+  ['simple', 'simple'],
   ['progressive', 'progressive'],
   ['routed', 'routed'],
 ]);
@@ -213,8 +215,8 @@ export function resolveActiveGatheringCheckFormula(system, resolutionMode = 'd10
     config,
     rollFormula,
     checkUsable: hasActiveCheck(config, rollFormula),
-    // Routed routes by tier name and progressive spends the total, so both need a roll.
-    requiresCheck: slot !== null,
+    // Routed routes by tier name and progressive spends the total; Simple's check is optional.
+    requiresCheck: slot !== null && slot !== 'simple',
   };
 }
 

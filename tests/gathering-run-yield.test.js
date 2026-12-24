@@ -48,11 +48,21 @@ describe('recordedGatheringMode', () => {
     assert.deepEqual(read, RECORDED_MODES);
   });
 
-  it('reads any recorded mode as routed once the result has an outcome key, even a null one', () => {
+  it('keeps a recorded mode whatever outcome key the result carries', () => {
     const read = RECORDED_MODES.map((mode) =>
       recordedGatheringMode(recordedRun(mode, { outcome: null }))
     );
-    assert.deepEqual(read, ['routed', 'routed', 'routed', 'routed', 'routed']);
+    assert.deepEqual(read, RECORDED_MODES);
+  });
+
+  it('reads an outcome key as routed only for a run that recorded no mode', () => {
+    const unrecorded = { checkResult: { outcome: 'Great' }, createdResults: [] };
+    assert.equal(recordedGatheringMode(unrecorded), 'routed');
+    const snapshotOnly = {
+      ...unrecorded,
+      economyEvidence: { runtimeSnapshot: { task: { resolutionMode: 'progressive' } } },
+    };
+    assert.equal(recordedGatheringMode(snapshotOnly), 'routed');
   });
 
   it('reads a d100 provider as d100 before the outcome key', () => {
@@ -102,6 +112,32 @@ describe('gatheringHistoryYield', () => {
     }
   });
 
+  it("reads a rolled Simple run's check from its own slot, under crafting's label", () => {
+    const calls = [];
+    const simple = { rollFormula: '1d20', dc: 15 };
+    const run = {
+      ...recordedRun('simple', { success: true, outcome: 'pass' }),
+      resolutionSnapshot: { kind: 'check', mode: 'simple' },
+    };
+    const yielded = gatheringHistoryYield({
+      run,
+      system: { gatheringCraftingCheck: { simple } },
+      readers: historyReaders(calls),
+    });
+    assert.equal(yielded.mode, 'simple');
+    assert.equal(yielded.rolled, true);
+    assert.equal(yielded.labelKey, 'FABRICATE.App.Journal.Mode.Standard');
+    assert.deepEqual(yielded.check, { model: 'pass' });
+    assert.deepEqual(calls, [['checkModel', null]]);
+    const under = { ...simple, evaluation: { product: 'sum', direction: 'under' } };
+    const underYield = gatheringHistoryYield({
+      run,
+      system: { gatheringCraftingCheck: { simple: under } },
+      readers: historyReaders(),
+    });
+    assert.equal(underYield.labelKey, 'FABRICATE.App.Journal.Mode.StandardCheck');
+  });
+
   it('reads neither entries nor a check for a Simple run', () => {
     const calls = [];
     const yielded = gatheringHistoryYield({
@@ -144,6 +180,46 @@ describe('gatheringLiveYield', () => {
         tiers: [],
       });
     }
+  });
+
+  it('marks a Simple run stamped to roll, and only a stamp of true', () => {
+    assert.equal(live('simple', { checkEnabled: true }).rolled, true);
+    assert.equal(
+      live('simple', { checkEnabled: true }).labelKey,
+      'FABRICATE.App.Journal.Mode.Standard'
+    );
+    for (const checkEnabled of [false, undefined, 'true']) {
+      assert.equal(live('simple', { checkEnabled }).rolled, undefined, String(checkEnabled));
+    }
+    assert.equal(
+      live('straight', { checkEnabled: true }).rolled,
+      undefined,
+      'straight never rolls'
+    );
+  });
+
+  it('claims a certain chance for a set that awards without a roll, and none once it rolls', () => {
+    const asked = [];
+    const readers = {
+      ...liveReaders(),
+      setEntries: (task, systemId, chance) => {
+        asked.push(chance);
+        return [];
+      },
+    };
+    for (const [mode, checkEnabled] of [
+      ['straight', true],
+      ['simple', false],
+      ['simple', true],
+    ]) {
+      gatheringLiveYield({
+        run: liveRun(),
+        system: {},
+        context: context(mode, { checkEnabled }),
+        readers,
+      });
+    }
+    assert.deepEqual(asked, [100, 100, null]);
   });
 
   it('previews each enabled d100 row with its chance and threshold, d100 by default', () => {

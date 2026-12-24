@@ -2,6 +2,7 @@ import { resolveDeterministicExpression } from '../../../../../systems/checkEval
 import {
   classifyModifierExpression,
   modifierExpressionResolves,
+  resolveActiveGatheringCheckFormula,
   resolveEligibleModifierIds,
   resolveMaxModifierPicks,
   resolveModifierBounds,
@@ -245,6 +246,17 @@ const SUPPORTED_MODES = new Set(CHECK_READINESS_MODES);
  * @returns {'simple'|'routed'|'progressive'|'none'} */
 export function readinessModeForSlot(slot) {
   return slot || NO_CHECK_MODE;
+}
+
+/**
+ * The gathering check the studio reads for `mode`. Until Simple's check has an editor, a Simple
+ * system reads as rolling no check here, as it did before the engine rolled it, so no draft of
+ * another slot is judged by Simple's rules.
+ */
+export function studioGatheringCheck(system, mode) {
+  const resolved = resolveActiveGatheringCheckFormula(system, mode);
+  if (resolved.slot !== 'simple') return resolved;
+  return { ...resolved, slot: null, config: null, rollFormula: '', checkUsable: false };
 }
 
 /**

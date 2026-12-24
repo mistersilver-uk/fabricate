@@ -326,7 +326,8 @@ The player-facing Journal screen (see `ui-journal-app/spec.md` *Journal App*) ma
 | `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Routed by check |
 | `progressive` (gathering) | `FABRICATE.App.Journal.Mode.progressive` | Progressive |
 
-- A gathering run's label names its mode as the gathering mode cards do, and the retired `straight` as Direct; only a Simple run reads "No roll", because it rolls nothing.
+- A gathering run's label names its mode as the gathering mode cards do, and the retired `straight` as Direct; a Simple run that rolls nothing reads "No roll".
+- A Simple gathering run that rolled its check is labelled by crafting's `simple` rule, "Standard (DC)" or "Standard check": a live run reads the run's start-snapshot `gatheringCraftingCheck.simple`, and a finished run reads how its recorded check was graded, so editing the live check relabels neither; only a record with no grading, such as a roll that threw, falls back to the current check.
 - There is no canonical "Standard" resolution mode.
 `simple` (a DC pass/fail check) renders as "Standard (DC)" for players, even though its internal token stays `simple`.
 - Only a summed roll-high check against a DC reads "Standard (DC)": a `simple` run whose check counts successes, rolls under its target or reads a character value reads "Standard check".
@@ -347,9 +348,10 @@ Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, n
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
 An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
 It is `none` at start and becomes `check` at its first checked Iterative Attempt, and finalization keeps the step's own snapshot, never retaining `product` or `direction`, because the step carries no `lastCheckResult`.
-Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a run's recorded start mode: Direct and Simple record `none`, and every rolled mode — d100, routed and progressive — records `check`.
+Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a run's recorded start mode: Direct, and Simple with its check off, record `none`, and every rolled mode — Simple with its check on, d100, routed and progressive — records `check`.
 Reading gathering history back therefore uses `mode`, not `kind`, to choose the terminal composition.
-A recorded `d100` check-result provider, or a recorded outcome tier, overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
+A recorded `d100` check-result provider overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
+A recorded outcome tier reads as `routed` only for a run that captured no mode; a captured mode is never replaced by it.
 3. The snapshot is captured from the derivation at execution, never re-derived from configuration at read time.
 Editing or deleting the recipe, component, task, system or check configuration afterwards MUST NOT change a captured snapshot, and MUST NOT retroactively supply one.
 4. A record with no captured snapshot is **unknown**.
@@ -524,7 +526,8 @@ The public prompt and semantic `resolutionSnapshot` remain separate from that pr
 
 1. A gathering task resolves in its system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode); a task's own mode and the economy block's mode decide nothing.
    Below the `1.38.0` election a system that stores no mode has none, and its tasks are unavailable rather than `d100`.
-2. A `simple` system, and a run recorded as the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll.
+2. A `simple` system with its check off, and a run recorded as the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll.
+   A `simple` system with its check on rolls `gatheringCraftingCheck.simple` as a pass/fail check, awarding that group on a pass and its Failure set, where the failure-result policy permits it, on a failure (`gathering-and-harvesting/spec.md` § Simple Gathering Check).
 3. `d100` resolves only drop rows using the shared item-drop roll; hazard rolls remain independent.
 4. `routed` uses `gatheringCraftingCheck.routed` and the existing `failureResultPolicy`.
 A succeeding tier requires exactly one group whose trim-normalized, case-insensitive name matches the resolved tier name; missing or duplicate matches are misconfiguration.
@@ -535,8 +538,8 @@ Gathering does not use recipe `checkOutcomeIds` as routing authority.
 Inactive mode data may remain stored but never contributes awards jointly.
 7. A gathering task has no mode of its own, and its editor draws no per-task mode picker.
 8. Journal previews MUST distinguish authored possible yields from actual received results.
-Simple and Direct display the one result set, d100 roll displays one shared roll cut against drop chances, and Routed by check displays the complete noninteractive outcome ladder including failure.
-The run's mode label reads Direct, d100 roll, Routed by check or Progressive, and No roll for a Simple run.
+Simple and Direct display the one result set and never a Failure set, d100 roll displays one shared roll cut against drop chances, and Routed by check displays the complete noninteractive outcome ladder including failure.
+The run's mode label reads Direct, d100 roll, Routed by check or Progressive, No roll for a Simple run that rolls nothing, and crafting's `simple` label for a Simple run that rolls.
 Progressive retains ordered component costs and accumulated-budget semantics rather than being rendered as drop chances or outcome tiers.
 Historical d100 uses recorded high-roll thresholds and cleared/missed evidence, and historical routed gathering uses its recorded check/outcome log rather than the authored preview ladder.
 Whether that d100 history shows one shared cut or each row's own recorded roll follows the roll-model rule in `ui-journal-app/spec.md`.

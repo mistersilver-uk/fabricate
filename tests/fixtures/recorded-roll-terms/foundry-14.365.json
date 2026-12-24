@@ -5290,6 +5290,31 @@
       "validates": true,
       "evaluates": "rolls",
       "completes": true
+    },
+    "1d20": {
+      "validates": true,
+      "evaluates": "rolls",
+      "completes": true
+    },
+    "1d20 + 2": {
+      "validates": true,
+      "evaluates": "rolls",
+      "completes": true
+    },
+    "1d20 + bogus(": {
+      "validates": false,
+      "evaluates": "throws",
+      "completes": false
+    },
+    "1d20 + @abilities.wis.mod": {
+      "validates": true,
+      "evaluates": "rolls",
+      "completes": true
+    },
+    "1d20zz": {
+      "validates": true,
+      "evaluates": "rolls",
+      "completes": true
     }
   }
 }

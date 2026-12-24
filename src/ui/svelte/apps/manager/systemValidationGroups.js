@@ -248,6 +248,10 @@ const ISSUE_LABELS = {
     'IssueNoEnabledGatheringTask',
     'No gathering task is enabled, so players have nothing to attempt.',
   ],
+  simpleCheckNoFormula: [
+    'IssueSimpleCheckNoFormula',
+    'The Simple check is on but has no formula, so attempts still award the Success set with no roll.',
+  ],
   gatheringCheckOff: [
     'IssueGatheringCheckOff',
     'The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.',

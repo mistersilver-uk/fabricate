@@ -91,6 +91,8 @@ Once a stage has begun, its materials section reads **Consumed** and records wha
 Gathering works the same way with its own action.
 An untimed d100 gather asks for its roll as soon as it starts, and **Roll a d100** appears only if you dismiss that prompt.
 A timed d100 gather needs no roll, so its action is **Collect** once the time has passed.
+A Simple gather whose check is on asks for its roll the way a routed gather does, and its history reads **Standard (DC)** or **Standard check**.
+A Simple gather with its check off rolls nothing, and its history reads **No roll**.
 Gathering keeps its start-time costs, such as stamina and node use, so waiting to collect does not postpone them.
 
 {% include screenshot.html case="fabricate-journal-craft-detail" %}
@@ -118,7 +120,7 @@ A stage you have not begun has nothing consumed to return.
 While a run counts down and has no player check, **When ready** offers **Ask me** and **Complete**.
 **Ask me** is the default and leaves the ready run waiting for your action.
 **Complete** lets the run finish when world time advances.
-A timed d100 gather needs no check and offers the choice, while a timed routed or progressive gather asks for one and does not.
+A timed d100 gather needs no check and offers the choice, while a timed routed, progressive or rolling Simple gather asks for one and does not.
 
 A run finishing itself never begins a stage, so it spends nothing, when the stage needs materials, an ingredient choice, currency, an essence allocation, a tool or a player check.
 Choosing materials in advance does not allow automatic spending.

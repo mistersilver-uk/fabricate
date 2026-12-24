@@ -1290,7 +1290,8 @@ A malformed active override, or an `overrides` that is not a plain object, refus
 A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
 A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
 A total below every tier answers the lowest tier, with a negative `margin`.
-A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+A progressive slot, alchemy `none`, a slot with no usable check, an iterative check switched off and a switched-off gathering check refuse `checkModeUnsupported` before any roll.
+A gathering system in Simple rolls its own `gatheringCraftingCheck.simple` slot as a pass/fail check, but only while the gathering check is switched on and that slot has a formula; otherwise it is refused the same way.
 The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
 `margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
 Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.

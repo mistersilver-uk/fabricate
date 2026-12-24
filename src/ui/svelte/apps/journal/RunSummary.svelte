@@ -38,7 +38,9 @@
   const checkLabel = $derived(
     String(
       stage?.detail?.checkLabel ??
-        (['d100', 'routed'].includes(gatheringYield?.mode) ? resolutionModeLabel : '')
+        (['d100', 'routed'].includes(gatheringYield?.mode) || gatheringYield?.rolled
+          ? resolutionModeLabel
+          : '')
     )
   );
   const checkOutcome = $derived(

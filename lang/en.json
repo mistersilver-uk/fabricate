@@ -3673,6 +3673,7 @@
           "IssueTaskSwitchedOff": "Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.",
           "IssueNoEnabledGatheringTask": "No gathering task is enabled, so players have nothing to attempt.",
           "IssueGatheringCheckOff": "The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.",
+          "IssueSimpleCheckNoFormula": "The Simple check is on but has no formula, so attempts still award the Success set with no roll.",
           "LinkGatheringCheck": "Open gathering check",
           "LinkGatheringTasks": "Open gathering tasks"
         },

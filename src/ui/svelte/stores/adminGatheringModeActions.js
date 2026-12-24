@@ -45,6 +45,7 @@ function newSystemModeFailed(services) {
 export function createGatheringModeActions({ services, gatheringConfig, refresh }) {
   const readRaw = () => services.getSetting?.(SETTING) || {};
   const systems = () => services.getCraftingSystemManager?.() ?? null;
+  const savedCheck = (systemId) => systems()?.getSystem?.(systemId)?.gatheringCraftingCheck;
   // The store's `gatheringWorld` seam bag, which the cards resolve through.
   const world = gatheringWorldSeam(services);
   const savedMode = (systemId) => savableGatheringMode(readRaw().systems?.[systemId], world);
@@ -64,7 +65,7 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
   }
 
   async function writeCheck(systemId, enabled) {
-    const check = systems().getSystem(systemId)?.gatheringCraftingCheck ?? {};
+    const check = savedCheck(systemId) ?? {};
     if (check.enabled === enabled) return;
     await systems().updateSystem(systemId, { gatheringCraftingCheck: { ...check, enabled } });
   }
@@ -86,7 +87,7 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
   async function saveTurn(systemId, mode) {
     const fromMode = savedMode(systemId);
     if (!fromMode) throw refusedWrite('noStoredMode');
-    const check = gatheringCheckWrite(fromMode, mode);
+    const check = gatheringCheckWrite(fromMode, mode, savedCheck(systemId));
     if (check === true) await writeCheck(systemId, true);
     await writeMode(systemId, mode);
     if (check !== false) return;
