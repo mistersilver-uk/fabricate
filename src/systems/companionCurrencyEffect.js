@@ -27,8 +27,9 @@ const knownFailure = (intent, reason, detail = null) =>
 const messageOf = (error) => error?.message ?? String(error);
 
 function intentOf(prepared, postValues = null) {
-  const { unit, amount, baseValue, creditedBase, strategy } = prepared;
-  return { unitId: unit.id, amount, baseValue, creditedBase, strategy, postValues };
+  const { unit, amount, baseValue, creditedBase, strategy, spender } = prepared;
+  const macroUuid = strategy === 'macro' ? spender.macroUuid('increment') : null;
+  return { unitId: unit.id, amount, baseValue, creditedBase, strategy, postValues, macroUuid };
 }
 
 function receiptOf(prepared, observedDelta = null) {
@@ -124,13 +125,30 @@ async function creditActorInventory(prepared, { beforeWrite }) {
   return settled('applied', intent, receiptOf(prepared, delta), null);
 }
 
-/** Runs once under intent-then-receipt; anything but a clean success is uncertain. */
+/** The refusal message of an Increment macro that cannot run now, or `null` when it can. */
+async function unrunnableMessage({ spender }) {
+  try {
+    const refusal = await spender.describeUnrunnable('increment');
+    return refusal ? (refusal.message ?? '') : null;
+  } catch (error) {
+    return messageOf(error);
+  }
+}
+
+/**
+ * A macro that cannot run is a known failure before its intent; otherwise it runs once under
+ * intent then receipt, and anything but a clean success is uncertain.
+ */
 async function creditMacro(prepared, { beforeWrite }) {
+  const refused = await unrunnableMessage(prepared);
+  if (refused !== null) return knownFailure(null, 'writeRefused', refused);
   const intent = intentOf(prepared);
   if ((await beforeWrite(intent)) !== true) return settled('notAttempted', intent, null, null);
   const { answer, result } = await refundOnce(prepared, intent, prepared.ctx);
   if (answer) return answer;
-  if (result?.valid !== true || result.thrown === true) {
+  // `thrown` without `wroteNothing` comes only from a throw after the macro was invoked.
+  if (result?.thrown === true) return uncertain(intent, 'macroThrew', result.message ?? null);
+  if (result?.valid !== true) {
     return uncertain(intent, 'macroIndeterminate', result?.message ?? null);
   }
   return settled('applied', intent, receiptOf(prepared), null);

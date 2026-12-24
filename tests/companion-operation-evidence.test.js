@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { nextEffectTransition } from '../src/systems/companionOperationEvidence.js';
 import {
   COMPANION_REPLAY_CLASSES,
   CompanionOperationRecordError,
@@ -8,6 +9,7 @@ import {
   createCompanionOperationRecord,
   deriveCompanionEffectPhase,
   hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   observeCompanionOperationRecord,
   transitionCompanionOperationEffect,
 } from '../src/systems/companionOperationRecord.js';
@@ -16,7 +18,9 @@ import {
   INTENT,
   RECEIPT,
   TARGET,
+  THREW,
   evidenceOf,
+  replayDueEvidence,
   subwrite,
 } from './helpers/companionEffectEvidence.js';
 
@@ -27,14 +31,14 @@ const SKELETON = {
   subwrites: ['r0.a0', 'r0.a1', 'r0.a2'].map((subwriteId) => ({ subwriteId, target: TARGET })),
 };
 
-function plan({ effects = ['award'], decisionBound = false } = {}) {
+function plan({ effects = ['award'], decisionBound = false, kind = 'componentAward' } = {}) {
   return {
     schemaVersion: 1,
     source: { namespace: 'fabricate-premium', occurrenceId: 'activity-1', kind: 'resolution' },
     decisions: decisionBound ? [{ decisionId: 'check', kind: 'roll', payload: null }] : [],
     effects: effects.map((effectId) => ({
       effectId,
-      kind: 'componentAward',
+      kind,
       payload: { systemId: 'sys' },
       requiresDecisionIds: decisionBound ? ['check'] : [],
     })),
@@ -46,8 +50,8 @@ function accepted(options) {
 }
 
 /** A record at its first revision whose first effect holds `evidence`, observed as valid or thrown. */
-function withEvidence(evidence, { phase = deriveCompanionEffectPhase(evidence), effects } = {}) {
-  const record = accepted({ effects });
+function withEvidence(evidence, { phase = deriveCompanionEffectPhase(evidence), effects, kind } = {}) {
+  const record = accepted({ effects, kind });
   record.revision = 1;
   record.updatedAt = 110;
   record.effectStates[0] = { effectId: record.effectStates[0].effectId, phase, evidence, waiver: null };
@@ -377,6 +381,7 @@ test('an already-known grant is applied from pending with no intent, only for an
     intent: null,
     phase: 'applied',
     receipt: { result: 'alreadyKnown' },
+    replays: [],
     subwriteId: 'r0.k0',
     target: TARGET,
   });
@@ -423,4 +428,145 @@ test('in flight means a subwrite applying, or an applying effect with no readabl
 
 function phaseOf(phases) {
   return deriveCompanionEffectPhase(evidenceOf(phases));
+}
+
+const REPLAY = { type: 'replay', intent: INTENT };
+const credit = (evidence, options = {}) =>
+  observeCompanionOperationRecord(withEvidence(evidence, { kind: 'currencyCredit', ...options }));
+const replayed = (phase, entries = [{ failure: THREW, at: 150 }]) => {
+  const evidence = evidenceOf([phase], 'opaqueMacro');
+  evidence.subwrites[0].replays = structuredClone(entries);
+  if (phase === 'uncertain') evidence.subwrites[0].failure = structuredClone(THREW);
+  return evidence;
+};
+
+test('replays are valid only on a thrown macro credit replayed once', () => {
+  for (const phase of ['applying', 'applied', 'uncertain']) credit(replayed(phase));
+  const cases = [
+    [replayed('applied', null)],
+    [replayed('applied', [{ failure: THREW }])],
+    [replayed('applied', [{ failure: THREW, at: '150' }])],
+    [replayed('applied', [{ failure: null, at: 150 }])],
+    [replayed('applied', [{ failure: { ...THREW, 'a.b': 1 }, at: 150 }])],
+    [replayed('applied', [{ failure: { ...THREW, reason: 'macroIndeterminate' }, at: 150 }])],
+    [
+      replayed('applied', [
+        { failure: THREW, at: 150 },
+        { failure: THREW, at: 160 },
+      ]),
+    ],
+    [replayed('knownFailure')],
+    [{ ...replayed('applied'), replayClass: 'structuredMarker' }],
+    [replayed('applied'), 'pooledHoldingsConsume'],
+  ];
+  for (const [evidence, kind = 'currencyCredit'] of cases) {
+    invalidRecord(withEvidence(evidence, { kind }));
+  }
+  const pending = evidenceOf(['pending'], 'opaqueMacro');
+  pending.subwrites[0].replays = [{ failure: THREW, at: 150 }];
+  invalidRecord(withEvidence(pending, { kind: 'currencyCredit', phase: 'applying' }));
+});
+
+test('replay runs a thrown macro credit once more, recording what it failed with', () => {
+  const due = credit(replayDueEvidence(['pending']));
+  const reordered = Object.fromEntries(Object.entries(INTENT).toReversed());
+  const next = step(due, { type: 'replay', intent: reordered }, { at: 250 });
+  assert.deepEqual(next.effectStates[0].evidence.subwrites[0], {
+    ...subwrite('applying'),
+    replays: [{ failure: THREW, at: 250 }],
+  });
+  assert.equal(next.effectStates[0].phase, 'applying');
+  assert.equal(next.state, 'pending');
+  assert.equal(next.revision, due.revision + 1);
+
+  const applied = step(next, { type: 'applied', receipt: RECEIPT });
+  assert.deepEqual(applied.effectStates[0].evidence.subwrites[0].replays, [
+    { failure: THREW, at: 250 },
+  ]);
+  const uncertain = step(next, { type: 'uncertain', failure: THREW });
+  assert.equal(uncertain.state, 'reviewRequired');
+  const knownFailure = { type: 'knownFailure', failure: FAILURE };
+  refuses(() => step(next, knownFailure));
+  refuses(() => nextEffectTransition(next, { ...input(next), change: knownFailure }));
+  refuses(() => nextEffectTransition(uncertain, { ...input(uncertain), change: REPLAY }));
+  refuses(() => step(uncertain, REPLAY));
+});
+
+test('replay refuses every record not due one, before and after re-observation', () => {
+  const twoEffects = credit(replayDueEvidence(), { effects: ['award', 'other'] });
+  twoEffects.effectStates[1] = {
+    effectId: 'other',
+    phase: 'applying',
+    evidence: null,
+    waiver: null,
+  };
+  const indeterminate = replayDueEvidence();
+  indeterminate.subwrites[0].failure.reason = 'macroIndeterminate';
+  const waived = withEvidence(replayDueEvidence(), { kind: 'currencyCredit', phase: 'waived' });
+  waived.effectStates[0].waiver = { userId: 'gm', at: 105, reason: 'paid by hand' };
+  const due = credit(replayDueEvidence(['pending', 'applied']));
+  const cases = [
+    [withEvidence(replayDueEvidence(), { kind: 'pooledHoldingsConsume' }), REPLAY],
+    [
+      withEvidence(
+        { ...replayDueEvidence(), replayClass: 'structuredMarker' },
+        { kind: 'currencyCredit' }
+      ),
+      REPLAY,
+    ],
+    [credit(indeterminate), REPLAY],
+    [credit(replayed('uncertain')), REPLAY],
+    [credit(replayDueEvidence(['uncertain'])), REPLAY],
+    [due, REPLAY, 'r0.a1'],
+    [due, REPLAY, 'r0.a2'],
+    [observeCompanionOperationRecord(twoEffects), REPLAY],
+    [due, { type: 'replay', intent: { ...INTENT, stackBefore: 9 } }],
+    [due, { type: 'applying', intent: INTENT }, 'r0.a1'],
+    [due, { ...REPLAY, skeleton: SKELETON }],
+    [observeCompanionOperationRecord(waived), REPLAY],
+  ];
+  for (const [record, change, subwriteId = 'r0.a0'] of cases) {
+    refuses(() => nextEffectTransition(record, { ...input(record, subwriteId), change }));
+    refuses(() => step(record, change, { subwriteId }));
+  }
+});
+
+test('a record may resume past review only when every review is a due macro replay', () => {
+  const due = credit(replayDueEvidence(['pending']));
+  assert.equal(hasReplayableCompanionMacro(due), true);
+  const indeterminate = replayDueEvidence();
+  indeterminate.subwrites[0].failure.reason = 'macroIndeterminate';
+  const failedSibling = withEvidence(replayDueEvidence(), {
+    kind: 'currencyCredit',
+    effects: ['award', 'other'],
+  });
+  failedSibling.effectStates[1] = {
+    effectId: 'other',
+    phase: 'knownFailure',
+    evidence: evidenceOf(['knownFailure']),
+    waiver: null,
+  };
+  const inFlight = withEvidence(replayDueEvidence(), {
+    kind: 'currencyCredit',
+    effects: ['award', 'other'],
+  });
+  inFlight.effectStates[1] = { effectId: 'other', phase: 'applying', evidence: null, waiver: null };
+  for (const record of [
+    withEvidence(replayDueEvidence(), { kind: 'pooledHoldingsConsume' }),
+    withEvidence(
+      { ...replayDueEvidence(), replayClass: 'structuredMarker' },
+      { kind: 'currencyCredit' }
+    ),
+    withEvidence(indeterminate, { kind: 'currencyCredit' }),
+    withEvidence(replayed('uncertain'), { kind: 'currencyCredit' }),
+    withEvidence(replayDueEvidence(['uncertain']), { kind: 'currencyCredit' }),
+    { ...failedSibling, state: 'reviewRequired' },
+    inFlight,
+  ]) {
+    assert.equal(hasReplayableCompanionMacro(observeCompanionOperationRecord(record)), false);
+  }
+});
+
+function input(record, subwriteId = 'r0.a0') {
+  return { effectId: 'award', subwriteId, expectedRevision: record.revision, at: 300 };
 }

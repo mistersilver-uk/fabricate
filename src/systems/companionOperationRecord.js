@@ -10,6 +10,7 @@ export {
   COMPANION_REPLAY_CLASSES,
   deriveCompanionEffectPhase,
   hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   CompanionOperationRecordError,
 } from './companionOperationEvidence.js';
 
@@ -340,7 +341,8 @@ function assertSlotInvariants(record, code) {
       invalid('An effect waiver must agree with the waived phase', code);
     }
   }
-  assertCompanionEffectEvidence(record.effectStates, code);
+  const kinds = record.plan.effects.map(({ kind }) => kind);
+  assertCompanionEffectEvidence(record.effectStates, kinds, code);
   const decisions = new Map(record.decisionStates.map((slot) => [slot.decisionId, slot]));
   for (const [index, effect] of record.plan.effects.entries()) {
     const hasPendingDependency = effect.requiresDecisionIds.some(

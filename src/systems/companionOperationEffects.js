@@ -8,12 +8,14 @@
  * store answer other than `updated`: it returns a summary, so the run authority releases a claim
  * the stored evidence already guards. A lost claim after a recorded intent, an intent hook that
  * threw, an intent that may have been stored, and a settlement the store did not record once the
- * intent was stored ask for recovery.
+ * intent was stored ask for recovery. A review-required effect resumes only for a due macro
+ * replay (`hasReplayableCompanionMacro`).
  */
 import { canonicalJson } from '../utils/canonicalJson.js';
 
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
 import { effectFailureOf } from './companionEffectSupport.js';
+import { hasReplayableCompanionMacro } from './companionOperationRecord.js';
 import { createCompanionOperationStore } from './companionOperationStore.js';
 
 const SETTLED_CHANGE = Object.freeze({
@@ -44,10 +46,14 @@ function effectState(record, effectId) {
   return record.effectStates[effectIndex(record, effectId)];
 }
 
-function subwritePhase(record, effectId, subwriteId) {
+function subwriteOf(record, effectId, subwriteId) {
   const { evidence } = effectState(record, effectId);
-  if (evidence === null) return 'pending';
-  return evidence.subwrites.find((subwrite) => subwrite.subwriteId === subwriteId)?.phase ?? null;
+  if (evidence === null) return { phase: 'pending', replays: [] };
+  return evidence.subwrites.find((subwrite) => subwrite.subwriteId === subwriteId) ?? null;
+}
+
+function subwritePhase(record, effectId, subwriteId) {
+  return subwriteOf(record, effectId, subwriteId)?.phase ?? null;
 }
 
 function awaitsDecision(record, effect) {
@@ -100,9 +106,10 @@ class EffectRun {
         return stopped('awaitingDecision', where);
       }
       const resumable =
-        phase === 'applying' &&
-        evidence !== null &&
-        evidence.subwrites.every((subwrite) => subwrite.phase !== 'applying');
+        (phase === 'applying' &&
+          evidence !== null &&
+          evidence.subwrites.every((subwrite) => subwrite.phase !== 'applying')) ||
+        (phase === 'reviewRequired' && hasReplayableCompanionMacro(this.record));
       if (phase !== 'pending' && !resumable) return stopped('effectNotApplied', where);
       const stop = await this.runEffect(effect);
       if (stop) return stop;
@@ -128,7 +135,7 @@ class EffectRun {
 
   async runEffect(effect) {
     const where = { effectId: effect.effectId };
-    const { evidence } = effectState(this.record, effect.effectId);
+    const { phase, evidence } = effectState(this.record, effect.effectId);
     const planned = await planEffect(this.kinds, effect, evidence);
     if (planned.threw && evidence !== null) return stopped('planThrew', where);
     if (planned.failure && evidence === null) {
@@ -138,18 +145,23 @@ class EffectRun {
       );
     }
     const drift = planned.failure ?? planDrift(planned, evidence);
+    if (drift && phase === 'reviewRequired') return stopped(drift.reason, where);
     if (drift) return this.failPending(where, evidence, drift);
     const skeleton = {
       replayClass: planned.replayClass,
       subwrites: planned.units.map(({ subwriteId, target }) => ({ subwriteId, target })),
     };
-    for (const unit of planned.units) {
-      if (subwritePhase(this.record, effect.effectId, unit.subwriteId) !== 'pending') continue;
-      const stop = await this.runSubwrite(
-        { ...where, subwriteId: unit.subwriteId },
-        unit,
-        skeleton
-      );
+    const due =
+      phase === 'reviewRequired'
+        ? evidence.subwrites.find((subwrite) => subwrite.phase === 'uncertain')
+        : null;
+    for (const unit of replayFirst(planned.units, due)) {
+      const replayed = unit.subwriteId === due?.subwriteId ? due : null;
+      if (!replayed && subwritePhase(this.record, effect.effectId, unit.subwriteId) !== 'pending') {
+        continue;
+      }
+      const subwriteWhere = { ...where, subwriteId: unit.subwriteId };
+      const stop = await this.runSubwrite(subwriteWhere, unit, skeleton, replayed);
       if (stop) return stop;
     }
     return null;
@@ -166,29 +178,48 @@ class EffectRun {
     return stopped('effectNotApplied', where);
   }
 
-  async runSubwrite(where, unit, skeleton) {
-    if (!(await this.claimHeld())) return stopped('claimLost', where);
-    let stop = null;
-    const beforeWrite = async (intent) => {
-      const answer = await this.persist(where, { type: 'applying', intent }, skeleton);
-      if (answer.status !== 'updated') {
-        stop = await this.unstoredIntentStop(where, answer.status);
+  /**
+   * The kind's `beforeWrite`: persist `applying`, or `replay` when `replayed` names the stored
+   * uncertain subwrite and the fresh intent equals its own, then check the claim again.
+   */
+  intentHook(where, skeleton, replayed, outcome) {
+    const before = subwriteOf(this.record, where.effectId, where.subwriteId);
+    return async (intent) => {
+      if (replayed && canonicalJson(intent) !== canonicalJson(replayed.intent)) {
+        outcome.stop = stopped('replayIntentChanged', where);
         return false;
       }
+      const change = { type: replayed ? 'replay' : 'applying', intent };
+      const answer = await this.persist(where, change, skeleton);
+      if (answer.status !== 'updated') {
+        outcome.stop = await this.unstoredIntentStop(where, answer.status, before);
+        return false;
+      }
+      outcome.replayStored = replayed !== null;
       if (!(await this.claimHeld())) {
-        stop = summary('stopped', 'claimLost', where, true);
+        outcome.stop = summary('stopped', 'claimLost', where, true);
         return false;
       }
       return true;
     };
+  }
+
+  async runSubwrite(where, unit, skeleton, replayed = null) {
+    if (!(await this.claimHeld())) return stopped('claimLost', where);
+    const outcome = { stop: null, replayStored: false };
+    const beforeWrite = this.intentHook(where, skeleton, replayed, outcome);
     const marker = { operationId: this.record.operationId, ...where };
     // The kind checks the claim between its own batches; the executor adds no check inside it.
     const claimHeld = () => this.claimHeld();
-    const result = await unit.write({ marker, beforeWrite, claimHeld });
+    const written = await unit.write({ marker, beforeWrite, claimHeld });
+    if (replayed && !outcome.replayStored && written?.status === 'knownFailure') {
+      return stopped('replayRefused', where);
+    }
+    const result = replayedResult(written, outcome.replayStored);
     const toChange = Object.hasOwn(SETTLED_CHANGE, result?.status)
       ? SETTLED_CHANGE[result.status]
       : null;
-    if (!toChange) return unsettledStop(result, stop, where);
+    if (!toChange) return unsettledStop(result, outcome.stop, where);
     const answer = await this.persist(where, toChange(result), skeleton);
     const intentStored =
       subwritePhase(this.record, where.effectId, where.subwriteId) === 'applying';
@@ -197,16 +228,33 @@ class EffectRun {
 
   /**
    * The stop for an intent the store did not answer `updated`. An `unavailable` answer may still
-   * have been stored, so it asks for recovery unless a reread shows the subwrite still pending.
+   * have been stored, so it asks for recovery unless a reread shows the subwrite as it was
+   * `before` the attempt: the same phase and the same `replays`.
    */
-  async unstoredIntentStop(where, status) {
+  async unstoredIntentStop(where, status, before) {
     if (status !== 'unavailable') return stopped(status, where);
     const reread = await this.store.read(this.record.operationId);
-    const pending =
-      reread.status === 'found' &&
-      subwritePhase(reread.record, where.effectId, where.subwriteId) === 'pending';
-    return summary('stopped', status, where, !pending);
+    const now =
+      reread.status === 'found'
+        ? subwriteOf(reread.record, where.effectId, where.subwriteId)
+        : null;
+    const unchanged =
+      now?.phase === before.phase && canonicalJson(now.replays) === canonicalJson(before.replays);
+    return summary('stopped', status, where, !unchanged);
   }
+}
+
+/** The units with a due replay's first, the rest in plan order. */
+function replayFirst(units, due) {
+  const isDue = ({ subwriteId }) => subwriteId === due?.subwriteId;
+  return [...units.filter(isDue), ...units.filter((unit) => !isDue(unit))];
+}
+
+/** A known failure answered once a replay is stored settles uncertain: the macro may have paid. */
+function replayedResult(result, replayStored) {
+  return replayStored && result?.status === 'knownFailure'
+    ? { ...result, status: 'uncertain' }
+    : result;
 }
 
 /** A write that settled nothing: an intent hook that threw leaves `applying` unknown. */
