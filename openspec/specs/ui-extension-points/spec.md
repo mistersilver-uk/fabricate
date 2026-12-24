@@ -493,6 +493,8 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Select`, `Stepper`, `DurationField`, `RadioCardGroup` and `SetPicker` each gained `validationTarget` at `version` 1 as a `data` key: an added optional key is additive, so no entry's `version` changed, and a Fabricate that predates it refuses it with `"validationTarget" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 A non-blank string is written as `data-validation-target` on the one control a Validation row focuses, and a blank one writes nothing.
+- `ListRow`'s `selectionMark`, an `ActionMenu` item's `disabledReason` and `Chip`'s `'plain'` `emphasis` were added at `version` 1: an added optional key, member or value is additive, so no entry's `version` changed.
+  A Fabricate that predates them refuses `selectionMark` with `"selectionMark" is not a data attribute`, drops `disabledReason`, so the item is natively disabled and skipped, and draws `'plain'` as the filled default chip, the last two of which `describe` cannot show, so a companion takes `selectionMark` in `describe('ListRow').props` as the sign of all three, since they ship in that one release.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
 - `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
@@ -580,7 +582,7 @@ A state the component shows (`aria-pressed`, `aria-checked`, `aria-selected`, `a
 A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `aria-controls`, `aria-haspopup` and `aria-busy` among them, are not published at version 1 unless an entry's group names the key (`StatusToggle`'s group names `aria-labelledby`); publishing one later is additive.
 - Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` is not an attribute channel, and the publishable subset states which members are stripped.
 - Fabricate passes a data-attribute member of every item of a published `data` value holding only its scalar `data-*` names that no entry reserves on a control, and writes those as attributes: a `DataTable` row whose `data` is `{ 'data-id': 'x', onclick: 'y' }` draws a `<tr>` carrying `data-id` and no `onclick`, and the publishable subset states which members these are.
-- Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger` and `tone`, so its `hook` and `title` are never written.
+- Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger`, `tone` and `disabledReason`, so its `hook` and `title` are never written.
 - `TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` are eager for the life of `schemaVersion: 1`.
   `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState`, `Caption`, `SortableList` and `LinkField` were published with `load`.
   A companion calls it for each before mounting.
@@ -1080,8 +1082,10 @@ Each group states the accepted values of every key that entry publishes.
   - `density` is `default` or `list`; this is the chip's own set, not `FillBar`'s.
     At `list` the label is one line and is never wrapped or clipped, so a label wider than `target` overflows the chip: the companion keeps a `list` label short or sets `truncate`.
     At `default` a long label wraps inside the chip.
-  - `emphasis` is `outlined`, `bare`, `solid` or `dashed`; absent, the chip is drawn in its tone's own fill.
-    It is a second axis beside `tone`: `outlined` keeps the tone's edge and ink on `--fab-bg-1`, `bare` draws no edge and a smaller glyph, `solid` draws an opaque ground for a chip read over artwork, in the tone's colour where the tone has one, and `dashed` dashes the tone's edge, for a locked or provisional chip.
+  - `emphasis` is `outlined`, `bare`, `solid`, `dashed` or `plain`; absent, the chip is drawn in its tone's own fill.
+    It is a second axis beside `tone`: `outlined` keeps the tone's edge and ink on `--fab-bg-1`, `bare` draws no edge and a smaller glyph and keeps the tone's fill, `solid` draws an opaque ground for a chip read over artwork, in the tone's colour where the tone has one, `dashed` dashes the tone's edge, for a locked or provisional chip, and `plain` draws the tone's ink alone, with no visible edge and no fill, for a state word read on the ground beneath it.
+    A `plain` chip stands the height of the filled chip at each density, 18.4px for one line at `list`, because its edge is transparent rather than gone, and its label in the default ink or in any published `tone`'s ink, `neutral` included, clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, so the companion mounts it on one of those grounds, never on a tinted fill.
+    `plain` and `dashed` are alternatives, so a plain chip has no edge to dash; beside `struck` a plain chip keeps the label's line-through and draws neither the dashed edge nor the fill `struck` adds, and the line-through alone says the value is switched off.
     `dashed` is drawn and never announced, and the edge stays dashed under forced colors, so the label or `ariaLabel` says the state, as a lock glyph beside `Locked until the harvest` does.
     On the default tone the dashed edge is `--fab-border`, 1.46 to 1.78:1 against the four grounds across the palettes, so it is decoration; and `struck` dashes the edge too, so an icon-only `struck` chip and an icon-only `dashed` one look alike.
     The figures stated for `neutral` hold for a chip with no `emphasis`; the companion measures the combination it draws.
@@ -1100,7 +1104,7 @@ Each group states the accepted values of every key that entry publishes.
     No screen reader was tested.
     `describe('Chip').props.children` stays `{ kind: 'text', required: true }`, and a `describe` that names `ariaLabel` is from a Fabricate that draws the icon-only chip and `dashed`: one that predates them refuses `ariaLabel` (M13) and an empty `children` (M9), and draws `dashed` as the default chip, so a companion reads `describe('Chip').props.ariaLabel` before it passes any of them; adding them is additive, and the entry stays at `version` 1.
   - `mono` is `true` or `false`; `true` sets the label in the monospace face with tabular figures, so columns of counts, DCs and quantities line up.
-  - `struck` is `true` or `false`; `true` draws the label struck through on a dashed-edged chip, for a value switched off in the scope being read, and `bare` draws no edge.
+  - `struck` is `true` or `false`; `true` draws the label struck through on a dashed-edged chip, for a value switched off in the scope being read, `bare` draws no edge, and `plain` draws neither the edge nor the fill.
     It is drawn and never announced, so the label says the state.
   - `truncate` is `true` or `false`; `true` keeps the label to one line and ends it in an ellipsis where `target` is too narrow, at any `density`, keeping the `icon` glyph whole.
     The ellipsis is drawn only: the label stays whole in the chip's text and so in its name, and the colour, `mono`, `struck` and `icon` are drawn as without it; only the corner changes, to a pill (`border-radius: 999px`).
@@ -2273,37 +2277,42 @@ Each group states the accepted values of every key that entry publishes.
 - **`ActionMenu`.**
   - It is Fabricate's overflow menu (`<Menu>` in the library): an icon-only trigger button showing Fabricate's overflow glyph, which opens a menu of commands, in an overlay, each of which `onSelect` reports as it is chosen.
     The trigger is the only focusable element inside `target`, so to return focus to the `ActionMenu` the companion focuses its trigger, `target.querySelector('button')`.
-  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger, tone }`, of which `id` and `label` are required.
+  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, disabledReason, danger, tone }`, of which `id` and `label` are required.
     `id` is a string unique within `items`, which `onSelect` reports.
     `label` is the item's final display text and its accessible name, and it names the command, not the record, because the trigger identifies the record.
     A label too long for the menu is cut with an ellipsis, and its whole text stays its name.
     `icon` is a Font Awesome class string drawn before the label and hidden from assistive technology, and an item without one keeps the glyph's column empty.
-    `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
+    `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose, unless the item has a reason.
+    `disabledReason` is final display text saying why a disabled item cannot be chosen now, as "Needs an alembic in the workshop", and is read only beside `disabled: true`; a blank one, or one that is not a string, is no reason.
+    With a reason the item is unavailable rather than disabled: it is `aria-disabled="true"` and not natively disabled, so the arrow keys, Home and End land on it and the menu opens onto it, its reason is drawn beneath its label as a muted second line that wraps inside the menu, and that line is the item's description and no part of its name, which stays `label`.
+    Under forced colours its glyph and label are drawn in `GrayText`, as a natively disabled item's are, and its reason in the item's own ink.
+    Enter, Space or a press on an unavailable item chooses nothing, calls no `onSelect`, and leaves the menu open with focus on it.
+    Its glyph and label are dimmed as a disabled item's are and the pointer over it draws no hover fill, while keyboard focus draws the mark every item takes; its reason is drawn at full strength in the muted ink, which clears 4.5:1 on the menu's ground and on that focus fill in every palette.
     `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
     In `foundry-native` that ink is the window's ordinary text ink, so the item's label, not its colour, states what it does, and the companion gives a danger item an `icon`.
     `tone` is a requirement kind, `component`, `tag`, `currency`, `essence`, `knowledge`, `standing` or `activity`, and tints the item's glyph in that kind's colour and never its label, so it shows only on an item with an `icon`; any other value is private.
     Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
-    With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it.
+    With `items` empty, or every item disabled without a reason, a press opens a menu with no item to reach, focus rests on the menu itself, and Escape, Tab or a press outside it closes it.
     A companion with no command to offer leaves the menu unmounted.
   - `ariaLabel` is required and is final display text naming the trigger and the menu, as "Reagent actions for Flask", and it is also the trigger's tooltip, shown as the `IconButton` group states.
     A name of white space alone leaves the trigger and the menu with no name, so the companion never passes one.
   - `align` is `'end'` or `'start'` and defaults to `'end'`, and any other value is private.
     With `'end'` the menu lines up with the trigger's end edge, for a trigger at a row's end, and with `'start'` with its start edge, for one at a list's start; either way it is kept inside its host's left and right edges where the host is wide enough to hold it.
-  - `onSelect` is a required callback, called with one argument, the chosen item's `id`, each time the user chooses an enabled item by pointer, Enter or Space.
+  - `onSelect` is a required callback, called with one argument, the chosen item's `id`, each time the user chooses an enabled item by pointer, Enter or Space; a disabled item, with a reason or without, is never chosen.
     It is not called by `mount`, `update`, opening or closing the menu, the arrow keys, Escape, Tab, a press outside the menu, or the repeats of an Enter held on the trigger.
     A menu marks no item selected or current, and each choice of an enabled item calls it, the item chosen last time included.
     Fabricate calls `onSelect` only with the `id` of an item the menu draws when it is chosen.
     The companion runs a command only for an `id` it matches by name, so no item, the last one included, runs a command meant for another `id`.
-  - A press on the trigger, by pointer, Enter or Space, opens the menu and moves focus to its first enabled item, outside `target`.
+  - A press on the trigger, by pointer, Enter or Space, opens the menu and moves focus to its first reachable item, an enabled or unavailable one, outside `target`.
     After a pointer press, the focus Fabricate moves into the menu shows the mark it shows after a key: the item takes its raised fill and a 1px accent ring drawn inside its edge, and a menu with no item to choose takes the window's accent ring, 2px wide and 2px clear of it.
-    ArrowDown on the trigger does the same, and ArrowUp opens the menu onto its last enabled item.
+    ArrowDown on the trigger does the same, and ArrowUp opens the menu onto its last reachable item.
     An Enter held on the trigger opens the menu once, and an Enter held on an item chooses it once; the repeats of either choose and open nothing, and a fresh Enter on an item chooses it.
     A second press on the trigger closes the menu without choosing and moves no focus, so focus goes where the pointer press puts it, which in Chromium, Foundry's desktop client, is the trigger.
-    In the menu, ArrowDown and ArrowUp move focus to the next and the previous enabled item, wrapping at either end, and Home and End move it to the first and the last.
+    In the menu, ArrowDown and ArrowUp move focus to the next and the previous reachable item, wrapping at either end, and Home and End move it to the first and the last.
     A choice calls `onSelect`, closes the menu, and then returns focus to the trigger, so focus that `onSelect` moves before it returns goes back to the trigger, and a companion that moves focus in response moves it from a later task, as from a `setTimeout`.
     Escape in the menu closes it without choosing and returns focus to the trigger before the key reaches Foundry, so Foundry's dismiss keybinding closes no window; whether an open ApplicationV1 `Dialog`, which listens for Escape itself, also closes is private.
     Tab and Shift+Tab in the menu close it without choosing and return focus to the trigger, departing from the APG menu button pattern, in which Tab closes the menu and moves on, as Tab in an `IconPicker`'s query field does; the published behaviour is kept so a companion's Tab handling does not change.
-    A press on a disabled item or between the items chooses nothing and leaves the menu open, and the arrow keys still move among the enabled items.
+    A press on a disabled or unavailable item or between the items chooses nothing and leaves the menu open, and the arrow keys still move among the reachable items.
     A press outside the menu closes it without choosing, and focus goes where the press puts it: to the element pressed when that element, or an element around it, takes focus, and otherwise to the page.
     With focus on the page, the next Escape reaches Foundry, which asks every open window to close.
   - The trigger announces the menu with `aria-haspopup="menu"` and its open state with `aria-expanded`, and the menu is a `role="menu"` of `role="menuitem"` items named by `ariaLabel`, with no selection state.
@@ -2318,7 +2327,7 @@ Each group states the accepted values of every key that entry publishes.
     With no item to choose, the menu itself takes the window's accent ring, 2px wide and 2px clear of its edge.
     The trigger's ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, so the companion mounts the menu on one of those grounds and leaves room for the ring inside any edge of its own that clips.
     The item's ring clears 3:1 against its raised fill over the menu's ground, and against that ground, in every palette.
-  - An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and enabled.
+  - An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and reachable.
     `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus the companion moves focus to an element of its own first.
   - A menu opened after Foundry 14 moves the window is placed and heard in the window that then holds the trigger, its focus and arrow keys included, as Overlays states.
 - **Private:** `ActionMenu`'s glyph, its trigger, menu, item and type figures, its colours beyond what its group states, the menu's placement and width, its `manager-action-menu-*` classes and `data-action-menu-*` hooks, and how Fabricate draws a menu in its own rows, adders and kind menus.
@@ -2478,6 +2487,12 @@ Each group states the accepted values of every key that entry publishes.
     Without `onOpen` the face is drawn on the row's own box and inset, so a selected row stands the height of its neighbours, and nothing is written for it, so the face is seen and not announced: the companion says what it means in the row's text as well, in `detail` or `badges`.
     The face's name and its ink, which the detail and the quantity take, clear 4.5:1 on its translucent fill over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; a `muted` name over it clears 4.5:1 only on `--fab-bg-0`, and its accent edge falls short of 3:1 against each of those grounds in some palette, so the text carries the meaning.
     The companion does not pass `muted` beside `selected: true` on a ground other than `--fab-bg-0`.
+  - `selectionMark` is `'none'` or `'bar'` and defaults to `'none'`: `'bar'` adds a 3px start bar in the accent colour to a row whose `selected` is `true`, read-only or with `onOpen`, drawn inside the row's edge so its geometry never moves, and draws nothing on a row that is not selected; any other value draws as `'none'`.
+    It marks the one answer of a single-select list, so the companion passes it only where its list takes one answer, and never on a list that lets more than one row be selected at once, whose selected rows draw the face alone.
+    The bar clears 3:1 against the selected face's fill, and against a danger row's fill, which a selected danger row keeps beside its 1px accent edge, over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette.
+    The bar is on the row's inline-start edge, its right edge in a right-to-left list, and under forced colours, which drop every shadow, it is drawn again as a 3px strip in `Highlight` on that edge, which moves nothing in the row.
+    It is drawn and never announced, so `aria-pressed` with `onOpen`, or the row's text without it, still says which row is chosen.
+    A Fabricate that predates it refuses it with `"selectionMark" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; it is additive, and the entry stays at `version` 1.
   - `disabled` is `true` or `false`, defaults to `false`, and is read only with `onOpen`: `true` disables the button natively, so a press calls nothing and the button leaves the tab order, and dims the row.
   - `current` is `true` or `'step'`, or absent: `true` marks the row as the current item of its list and `'step'` as the current step of a sequence, by writing `aria-current="true"` or `aria-current="step"` on the button with `onOpen` and on the row's root without it, and `false` or any other value writes none.
     It draws nothing, so the companion passes `selected: true` beside it to draw the current row's face.
@@ -2504,6 +2519,7 @@ Each group states the accepted values of every key that entry publishes.
     The row never moves `aside` while it is requested: an `update` that adds or drops `onOpen`, or changes any other key, keeps the slot element in place.
   - `leading` is a content slot whose element is a `<span>`, drawn first in the row's content in place of the mark, so `art`, `icon` and `tint` are ignored while it is requested.
     The companion draws a glyph or image of its own there, marked `aria-hidden="true"` where it adds nothing to the button's name.
+    The slot's element paints no tile, edge or fill, so a bare glyph there is the row's mark without the `Medallion` tile; a glyph that sets no colour of its own takes the row's ink, which clears 3:1 on the row's own fill, the selected and hovered fills and each tone's fill over the four grounds in every palette, and a glyph in a colour of its own is the companion's to measure.
   - `badges` is a content slot whose element is a `<span>`, drawn after the name on the name's line, and wrapping beneath a name that fills the line.
   - `meta` is a content slot whose element is a `<span>`, drawn beneath the name and its badges, and with `onOpen` the button's `aria-describedby` names it too.
   - `trailing` is a content slot whose element is a `<span>`, drawn after the row's content at the row's end, beside the button and above the layer the button draws over the row.
@@ -4036,11 +4052,23 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **AND** Fabricate calls `onSelect` once with the third item's `id`, closes the menu, and returns focus to the trigger
 - **AND** a mount that omits `ariaLabel` throws M9, and one that passes `heading` throws M8
 
+#### Scenario: A published action menu with an unavailable item
+
+- **WHEN** a companion mounts `ActionMenu` with three items, the second `disabled: true` with the `disabledReason` "Needs an alembic in the workshop", presses Enter on the trigger, then ArrowDown and Enter in the menu
+- **THEN** ArrowDown lands on the second item, which is `aria-disabled="true"` and described by its reason, drawn beneath its label
+- **AND** Enter calls no `onSelect` and the menu stays open with focus on that item, while the same item with a blank `disabledReason` is natively disabled and ArrowDown skips it to the third
+
 #### Scenario: A published list row
 
 - **WHEN** a companion mounts `ListRow` under a Fabricate window with `name: 'Iron ingot'`, `quantity: 3`, `selected: true` and an `onOpen`
 - **THEN** one native button covers the row, named by its text, with `aria-pressed="true"` and `data-keyboard-focus="true"`
 - **AND** a press calls `onOpen` with no argument, and an `update` that omits `onOpen` draws the read-only row with nothing focusable
+
+#### Scenario: A published single-select list marks its chosen row
+
+- **WHEN** a companion mounts three `ListRow`s for a list that takes one answer, each with `selectionMark: 'bar'` and an `onOpen`, the second with `selected: true`
+- **THEN** the second row draws the 3px accent start bar over its selected face and its button carries `aria-pressed="true"`, and the others draw no bar
+- **AND** a multi-select list's rows, mounted without `selectionMark`, draw the selected face with no bar
 
 #### Scenario: A slot key drawn in exclusive branches
 

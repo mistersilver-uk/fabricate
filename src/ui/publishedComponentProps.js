@@ -205,7 +205,15 @@ const ATTRIBUTE_PATHS = pathsOf(DATA_ATTRIBUTE_ITEM_MEMBERS);
  */
 export const ALLOWED_ITEM_MEMBERS = Object.freeze({
   // An item's `hook` and `title` are plain attributes, so a spread row cannot name them.
-  'ActionMenu.items': Object.freeze(['id', 'label', 'icon', 'disabled', 'danger', 'tone']),
+  'ActionMenu.items': Object.freeze([
+    'id',
+    'label',
+    'icon',
+    'disabled',
+    'danger',
+    'tone',
+    'disabledReason',
+  ]),
   // A tab's `tierGated` padlock is a premium signal, which a published component never draws.
   'EditorTabs.tabs': Object.freeze(['id', 'icon', 'label', 'count', 'ariaLabel', 'tooltip']),
   // A row's `action` and the names Fabricate's own callers write stay Fabricate's.

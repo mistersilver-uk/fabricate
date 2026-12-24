@@ -1,7 +1,8 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts one `ActionMenu` through the
-  page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent's three commands,
-  the second disabled and the third a danger, whose `onSelect` writes the chosen id on the ground.
+  page-session seam `game.fabricate.api.ui` binds, as a companion does: a reagent's four commands,
+  the second disabled, the third a danger and the fourth unavailable with its reason, whose
+  `onSelect` writes the chosen id on the ground.
   Every word is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it
   for `?specimen=published-action-menu` only.
 
@@ -20,6 +21,13 @@
       { id: 'duplicate', label: 'Duplicate reagent', icon: 'fas fa-copy' },
       { id: 'archive', label: 'Archive reagent', icon: 'fas fa-box-archive', disabled: true },
       { id: 'delete', label: 'Delete reagent', icon: 'fas fa-trash', danger: true },
+      {
+        id: 'transmute',
+        label: 'Transmute reagent',
+        icon: 'fas fa-flask',
+        disabled: true,
+        disabledReason: 'Needs an alembic in the workshop',
+      },
     ],
     ariaLabel: 'Reagent actions for Flask',
   });

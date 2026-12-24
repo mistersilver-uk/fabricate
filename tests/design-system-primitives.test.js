@@ -1163,7 +1163,7 @@ test('(a) a Modal change publishes its five frames, then the four specimens that
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) an ActionMenu change publishes its seven frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) an ActionMenu change publishes its seven frames, then the five specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/ActionMenu.svelte';
   const frames = [
     'manager-environment-edit-automatic-force-add',
@@ -1175,6 +1175,8 @@ test('(a) an ActionMenu change publishes its seven frames, then the three specim
     'manager-recipe-edit-ingredients-adder-menu',
     'manager-published-action-menu-specimen',
     'manager-published-action-menu-choice',
+    'manager-published-action-menu-unavailable',
+    'manager-published-action-menu-unavailable-light',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-action-menu-open',

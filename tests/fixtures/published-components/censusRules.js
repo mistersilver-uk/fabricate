@@ -160,6 +160,11 @@ const DISCLOSURE_HEAD_REASON = Object.freeze({
   reason:
     "the rule draws the published Disclosure's own disabled face, which `disabled` writes as its group states, and the entry takes no aria key",
 });
+/** Why a rule on an `ActionMenu` item reads the `aria-disabled` an item's `disabledReason` writes. */
+const ACTION_MENU_ITEM_REASON = Object.freeze({
+  reason:
+    "the rule draws the published ActionMenu's own unavailable item, which an item's `disabled` and `disabledReason` write as its group states",
+});
 const SELECT_OPTION_REASON = Object.freeze({
   reason:
     "the published Select's options are { value, label } by contract, so no in-contract row takes aria-disabled",
@@ -384,6 +389,22 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
   [
     "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
     BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item:hover:not(:disabled, [aria-disabled='true'])",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true']",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason)",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason)",
+    ACTION_MENU_ITEM_REASON,
   ],
   [
     "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",

@@ -950,6 +950,48 @@
   },
   {
     "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Smithy board",
+      "selected": true,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-hammer", "aria-hidden": "true" } }],
+    "note": "The list takes one answer, so every row passes selectionMark bar and only the chosen one draws it; each mark is a bare glyph in leading, in the row’s ink."
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Alchemy bench",
+      "selected": false,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-flask", "aria-hidden": "true" } }]
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Tannery",
+      "detail": "Recommended",
+      "tone": "accent",
+      "selected": false,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-leaf", "aria-hidden": "true" } }]
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
     "cap": "default with an aside — a leading thumb, block content beneath",
     "draws": ".k-row",
     "path": "src/ui/svelte/components/ListRow.svelte",

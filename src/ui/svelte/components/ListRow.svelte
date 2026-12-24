@@ -11,6 +11,8 @@
      `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each; `0` draws no mark,
      no leading wrapper and no gap, so the name starts at the row's edge, though a busy row still
      shows its spinner and `leading` still wins.
+     `selectionMark="bar"` adds a 3px start bar to a `selected` row, for a single-select list only;
+     the default `'none'` draws none. A mark without its tile is a glyph in `leading`.
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner.
      `chevron` (with `onOpen`, unpublished) ends the open button with a hidden chevron, a mark and not a
@@ -80,6 +82,7 @@
     ariaLabel = '',
     asideControls = false,
     frame = 'box',
+    selectionMark = 'none',
     nameClass = '',
     leading = null,
     badges = null,
@@ -119,6 +122,7 @@
       'is-frameless': (frame === 'none' || frame === 'flush') && !isDefault && !isCard,
       'is-flush': frame === 'flush' && !isDefault && !isCard,
       'is-aside-controls': asideControls === true && Boolean(aside),
+      'is-selection-bar': selectionMark === 'bar' && selected === true,
     },
   ]);
   const markless = $derived(markSize === 0 && !busy);

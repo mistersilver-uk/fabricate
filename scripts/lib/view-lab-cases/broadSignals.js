@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published list leaves name the standalone and leaves specimens that mount them, which these lists pin by name
+// ratchet-exempt(file-size): each published specimen case is named in the broad-signal list of the component it mounts, so the action menu's unavailable cases join its list here
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -853,6 +853,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The menu mounted through the published seam: open, and a keyboard choice.
     'manager-published-action-menu-specimen',
     'manager-published-action-menu-choice',
+    // Its unavailable item, opened onto and pressed, in the dark and light schemes.
+    'manager-published-action-menu-unavailable',
+    'manager-published-action-menu-unavailable-light',
     // The four that mount it with and without a Fabricate root above its target, one with its menu
     // open on the standalone layer.
     'published-standalone',

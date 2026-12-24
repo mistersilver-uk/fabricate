@@ -87,7 +87,7 @@ function mountChip(props = {}) {
 const classesOf = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
 
 describe('the published Chip, emphasis', () => {
-  for (const emphasis of ['outlined', 'bare', 'solid']) {
+  for (const emphasis of ['outlined', 'bare', 'solid', 'plain']) {
     it(`writes is-${emphasis} beside the root and the tone, and removes it when an update omits it`, async () => {
       const { handle, chip } = mountChip({ tone: 'warning', emphasis });
       await settle();

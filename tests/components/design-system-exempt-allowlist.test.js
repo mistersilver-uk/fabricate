@@ -326,6 +326,10 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-webkit-slider-thumb border: 2px solid var(--fab-bg-1)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb border: 2px solid var(--fab-bg-1)': 1,
+    // A selected danger row's start bar beside its selected ring, left to right and right to left:
+    // two allowed edges in one declaration, whose value Prettier wraps off the property's line.
+    'box-shadow:': 2,
+    '.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl) box-shadow: inset -3px 0 0 var(--fab-accent)': 1,
   },
 });
 
