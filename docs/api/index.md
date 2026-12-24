@@ -1432,6 +1432,61 @@ const daysLeftOver = result.unusedSeconds / 86400;
 `advanceCraftingRunTime` adds the outcomes `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
 Only `advanced` and `alreadyDue` answer `success: true`.
 
+### Advancing A Crafting Run One Stage
+
+`advanceCraftingRun({ actorId, runId, expectedRevision, interactive, presentTools })` resolves the current stage of a crafting run, as the Journal's advance button does.
+Give `expectedRevision`, the run's `runRevision` as you last read it, and the stage you meant is the only one it can resolve.
+The active GM's run authority compares it with the run under its claim, so a run that has moved on since your read is refused and nothing changes.
+Without `expectedRevision` the call answers as it always has, and with it the call is not a member of the companion contract, because its `message` is the text the run authority or the Journal shows rather than a localization key.
+
+With `expectedRevision` the answer keeps the run authority's reply, its `success` and `message` included, and adds `outcome`, `runRevision`, `currentStepIndex` and `finished`, as this client reads the run after the call.
+`runRevision` is the revision to send next, `currentStepIndex` is `null` once the run has ended, and `finished` says that it has.
+A revision rises by more than one for each stage, so always read it from the answer or the run, never by adding one.
+Only `advanced` answers `success: true`.
+
+- `advanced`: the stage was resolved.
+- `checkFailed`: the stage was resolved and its check failed; read `finished` to see whether the run ended.
+- `staleRevision`: the run has moved on since your read, or `expectedRevision` is not a whole number of zero or more; read the run again.
+- `outcomeUnknown`: the reply was lost, so the stage may have been resolved; read the run again and compare its step.
+- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a timed stage not yet begun, whose begin spends its materials, or what it is missing.
+- `awaitingChoice`: a reward an earlier stage owes is waiting for its player to choose it, or the stage needs a pick of its own.
+- `notDue`: the stage's time has not passed, so give it time first with `advanceCraftingRunTime`.
+- `runPaused`, `iterativeStep` (a stage worked through `takeCraftingAction`), `legacyRun` (a run from before versioned runs, which has no revision) and `runNotFound` (no such run in progress, with `finished: true` when it has ended).
+- `ownerRequired`: the caller owns neither the actor nor a component source; a GM owns every actor.
+- `noActor`, `notReady`, `cancelled` (an interactive roll prompt was dismissed), and `advanceFailed` for anything else, with the reason in `detail`.
+
+Every outcome but `advanced`, `checkFailed` and `outcomeUnknown` changed nothing.
+`interactive` defaults to `false`, and then no dialog opens: a check is rolled on the system's own defaults and its roll is posted to chat by this call.
+
+To move a run to a later stage, repeat these steps until the run reaches the stage you want, stopping on any other outcome:
+
+```javascript
+const fabricate = game.fabricate;
+const manager = fabricate.getCraftingRunManager();
+for (;;) {
+  const run = manager.getRun(actor, runId);
+  if (!run || run.currentStepIndex === null || run.currentStepIndex >= target) break;
+  const gate = run.steps[run.currentStepIndex].timeGate;
+  const wait = gate ? Math.ceil(gate.availableAt - game.time.worldTime) : 0;
+  let revision = run.runRevision;
+  if (wait > 0) {
+    const given = await fabricate.advanceCraftingRunTime({ actorId: actor.id, runId, seconds: wait, expectedRevision: revision });
+    if (!given.success) break;
+    revision = given.runRevision;
+  }
+  const step = run.currentStepIndex;
+  const result = await fabricate.advanceCraftingRun({ actorId: actor.id, runId, expectedRevision: revision });
+  const movedOn = result.finished || result.currentStepIndex > step;
+  if (!movedOn && !['staleRevision', 'outcomeUnknown'].includes(result.outcome)) break;
+}
+```
+
+A step that moved on was resolved, by this call or by something else, and a retry sends the revision just read, so no stage is resolved twice, after a reload, a lost reply or a second GM.
+A run set to finish as time passes can have its stage taken by the world-time scan that `advanceCraftingRunTime` starts.
+Then the call answers `staleRevision` with the step the scan left the run on, or the scan finds the stage already resolved and does nothing.
+The scan also goes on through each later stage that needs no wait and no player, so on such a run it can pass the stage you meant to stop at.
+
+
 ### The Outcome Vocabulary
 
 `companion.outcomes` is **open by declaration and closed by enumeration**: it is complete for this `schemaVersion`, a member may emit a **new** outcome without a version bump, and renaming or removing one is a bump.

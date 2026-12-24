@@ -950,6 +950,28 @@ Its tables and answers live in `src/systems/companionRunTimeContract.js`, and th
 The advance adds `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
 Only `advanced` and `alreadyDue` answer `success: true`.
 
+## The Revision-Pinned Crafting Run Advance
+
+`advanceCraftingRun({ actorId, runId, expectedRevision, interactive, presentTools })` SHALL, when `expectedRevision` is supplied, send the current stage's `execute` command with that revision unread, so the active GM's Journal run authority refuses it `stale-run` under its claim when the run's `runRevision` differs and nothing is written.
+A call without `expectedRevision` SHALL behave and answer exactly as before.
+It is not a companion contract member, because its `message` stays the run authority's or the Journal's text.
+
+The answer SHALL keep the reply, its `success` and `message` included, and add `outcome`, `runRevision`, `currentStepIndex` and `finished`, read from the run on the calling client after the call; `runRevision` is the higher of the reply's and the read's, and `currentStepIndex` is `null` once `finished`.
+Only `advanced`, a resolved stage, answers `success: true`; `checkFailed` is a resolved stage whose check failed, and `outcomeUnknown` answers a `command-timeout`, after which the stage may have been resolved.
+`expectedRevision` SHALL be a non-negative safe integer, or the call answers `staleRevision` before anything is sent.
+
+Before anything is sent, and in this order, the call SHALL answer `notReady`, `noActor`, `staleRevision` for a malformed revision, `ownerRequired` when the caller does not own the actor and every component source, `runNotFound` (with `finished: true` for an ended run), `legacyRun` for a run with no current lifecycle version, `staleRevision` when the run as this client reads it holds another revision, `runPaused`, `iterativeStep` for an iterative stage or system, `awaitingChoice` with `detail: 'awardChoicePending'` while an earlier stage owes a claimable pick, `awaitingPlayer` with `detail: 'stageNotStarted'` for a stage whose own start has not been made, and `notDue` while its time gate has not passed.
+The reply SHALL map `stale-run` to `staleRevision`, `run-not-found` to `runNotFound`, `unsupported-version` to `legacyRun`, `owner-required` and `source-owner-required` to `ownerRequired`, `roll-cancelled` to `cancelled`, a stage blocker to `awaitingChoice` for a pick and `awaitingPlayer` otherwise, with the blocker in `detail`, and any other refusal to `advanceFailed` with its reason in `detail`.
+With `interactive` `false`, its default, the command SHALL be sent non-interactively so no dialog opens, and the call SHALL post the reply's roll handoff itself.
+
+A due stage of a `worldTime` run MAY be taken by the due scan `advanceCraftingRunTime` requests; the revision alone keeps the two apart, so whichever is second answers or finds nothing due, and the stage is resolved once.
+
+- Scenario: a pinned call sent again with the revision it resolved a stage at answers `staleRevision` with the next step and writes nothing.
+- Scenario: a reply lost after the stage was resolved answers `outcomeUnknown` with the step it moved to, and a retry with the same revision answers `staleRevision`.
+- Scenario: a pinned call sent after the scan took the stage answers `staleRevision` with the step the scan left the run on.
+
+Its outcomes and answer live in `src/systems/craftingRunAdvanceContract.js`, and the call in `src/bootstrap/craftingRunAdvance.js`.
+
 ## The Publication Registration Surface
 
 `game.fabricate.api.publications`, holding `register` and `settled`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.

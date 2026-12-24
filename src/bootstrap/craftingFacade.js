@@ -24,6 +24,7 @@ import { InventoryListingBuilder } from '../ui/presenters/InventoryListingBuilde
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 
+import { advancePinnedCraftingRun } from './craftingRunAdvance.js';
 import { localizeGathering } from './gatheringRuntime.js';
 
 /** One redaction-safe projection for GM and player viewers; Foundry globals are injected here. */
@@ -412,9 +413,20 @@ export const craftingFacade = {
 
   /**
    * The one player-triggerable advance boundary. A non-owner gets a "needs owner" message, not a
-   * throw. The recipe comes from the resolved run, never the caller.
+   * throw. The recipe comes from the resolved run, never the caller. A supplied `expectedRevision`
+   * pins the stage it resolves and adds an `outcome`; see `./craftingRunAdvance.js`.
    */
-  async advanceCraftingRun({ actorId, runId, interactive = false, presentTools = null } = {}) {
+  async advanceCraftingRun({
+    actorId,
+    runId,
+    expectedRevision,
+    interactive = false,
+    presentTools = null,
+  } = {}) {
+    if (expectedRevision !== undefined) {
+      const pinned = { actorId, runId, expectedRevision, interactive, presentTools };
+      return advancePinnedCraftingRun(this, pinned);
+    }
     this._requireReady();
     const actor = game.actors?.get(actorId);
     const run = actor ? (this.craftingRunManager?.getActiveRun(actor, runId) ?? null) : null;
