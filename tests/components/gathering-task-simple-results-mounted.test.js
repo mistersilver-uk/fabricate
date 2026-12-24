@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
+import { chooseSetCardAction } from '../helpers/setCardActions.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-simple-results-');
@@ -176,6 +177,18 @@ describe('a Simple task’s Results tab', () => {
     assert.deepEqual(
       patches.at(-1).resultGroups.map((group) => group.id),
       ['set-success', 'set-failure', 'set-second']
+    );
+  });
+
+  it('offers no Add result set over several success sets, and still removes one', async () => {
+    const resultGroups = [SUCCESS, { ...SUCCESS, id: 'set-second' }, FAILURE];
+    const { panel, patches } = await mountSimple({ resultGroups });
+    assert.ok(!panel.querySelector('[data-recipe-add="result-set"]'), 'no Add result set');
+    const second = panel.querySelector('[data-recipe-result-set-id="set-second"]');
+    await chooseSetCardAction(second, '[data-menu-item="remove-result-set"]');
+    assert.deepEqual(
+      patches.at(-1).resultGroups.map((group) => group.id),
+      ['set-success', 'set-failure']
     );
   });
 

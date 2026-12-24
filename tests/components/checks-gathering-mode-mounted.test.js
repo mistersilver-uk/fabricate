@@ -218,6 +218,11 @@ describe('Checks › Gathering under a stored system mode', () => {
     assert.ok(find('[data-checks-section-dot="roll"]'), 'The roll carries the dot');
     assert.ok(find('[data-checks-simulator-state="unreadable"]'), 'the simulator says why');
     assert.ok(!find('[data-checks-simulator-roll]'), 'and offers no test roll');
+    find('[data-checks-section-button="outcomes"]').click();
+    await tick();
+    const note = find('[data-simple-band-strip-unreadable]')?.textContent ?? '';
+    assert.ok(note.includes(localized(`${V}.IssueFormulaUnreadableTitle`)), 'Outcomes names it');
+    assert.ok(note.includes(localized(`${V}.IssueFormulaUnreadable`)), 'in the issue’s words');
   });
 
   it('links the callout to Gathering settings only for a stored mode', async () => {

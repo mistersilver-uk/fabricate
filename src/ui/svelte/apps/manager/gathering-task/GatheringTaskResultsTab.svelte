@@ -181,6 +181,7 @@
         resultGroups={successGroups}
         componentOptions={managedItemOptions}
         idPrefix="gathering-task-"
+        addsSets={false}
         onChange={updateSuccessGroups}
       />
     {/if}

@@ -31,7 +31,13 @@
   } from '../../../../../systems/normalize/checkEvaluation.js';
   import { countRequired } from '../../../../../systems/countCheck.js';
   import { activeCheckEvaluation } from '../../../../../systems/checkTarget.js';
-  import { checkTargetChip, countOutcomeCopy, formulaCardLead } from './checksCopy.js';
+  import {
+    checkIssueText,
+    checkTargetChip,
+    countOutcomeCopy,
+    formulaCardLead,
+  } from './checksCopy.js';
+  import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
   import {
     bandsAreEditable,
@@ -211,6 +217,13 @@
   const trackUnknown = $derived(
     strictTrack && (suppliedBound(trackMin) === null || suppliedBound(trackMax) === null)
   );
+  // A formula Foundry cannot read is named in the readiness issue's own words, not as no range.
+  const unreadableNote = $derived.by(() => {
+    const formula = String(value?.rollFormula ?? '').trim();
+    if (!trackUnknown || counts || formula === '' || formulaReads(formula)) return '';
+    const { title, detail } = checkIssueText('formulaUnreadable', null, text);
+    return `${title}. ${detail}`;
+  });
   const bandStripBands = $derived.by(() => {
     if (trackUnknown) return [];
     if (editableBands) return editableBandsList;
@@ -341,16 +354,18 @@
           )}
           boundaryLabel={() =>
             text('FABRICATE.Admin.Manager.Checks.Crafting.SimpleBoundary', 'Difficulty class')}
-          fallbackNote={readonlyTarget && readonlyTarget.state !== 'ok'
-            ? describeBandsUnavailable(
-                readonlyTarget,
-                { character: previewCharacter, expression: graded.target.expression },
-                text
-              )
-            : text(
-                'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
-                'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
-              )}
+          fallbackNote={unreadableNote ||
+            (readonlyTarget && readonlyTarget.state !== 'ok'
+              ? describeBandsUnavailable(
+                  readonlyTarget,
+                  { character: previewCharacter, expression: graded.target.expression },
+                  text
+                )
+              : text(
+                  'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
+                  'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
+                ))}
+          data-simple-band-strip-unreadable={unreadableNote ? '' : undefined}
           data-simple-band-strip
           onChange={applyBandStripChange}
         />
