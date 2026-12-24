@@ -306,7 +306,7 @@ const EDITORS = {
       `.manager-task-component-browser-card, ${VALIDATION}`,
     raise: async () => {
       await openTaskEditor({
-        taskResolutionMode: 'straight',
+        gatheringResolutionMode: 'simple',
         gatheringTaskValidation: () => ({
           valid: false,
           errors: ['Direct mode requires exactly one result group'],

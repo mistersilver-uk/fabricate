@@ -1,6 +1,8 @@
 /**
  * The admin store's gathering-mode readers: task validation and the world-scope production leg
  * both resolve a stored task in its system's mode, and in a world past the gathering-mode version.
+ * Below the version a system with no stored mode has none: it produces nothing and validates
+ * neither half, whatever mode its task authored.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -43,14 +45,20 @@ async function openStore({ slice = {}, version = null } = {}) {
 }
 
 // Which authored half the validator demands under each branch: drop rows, a result group, neither.
-const DEMANDS = { straight: [false, true], d100: [true, false], routed: [false, false] };
+const DEMANDS = {
+  straight: [false, true],
+  d100: [true, false],
+  routed: [false, false],
+  none: [false, false],
+};
+const PRODUCES = { straight: ['coal'], d100: ['ingot'], routed: ['coal'], none: [] };
 
 // Each case: the store options and the branch the task then resolves and validates in.
 const CASES = [
-  ['a legacy system', {}, 'straight'],
+  ['no stored mode, no world version', {}, 'none'],
   ['a stored d100 system', { slice: { resolutionMode: 'd100' } }, 'd100'],
   ['a stored routed system', { slice: { resolutionMode: 'routed' } }, 'routed'],
-  ['no stored mode, world below the version', { version: '1.37.0' }, 'straight'],
+  ['no stored mode, world below the version', { version: '1.37.0' }, 'none'],
   ['no stored mode, world at the version', { version: AT }, 'd100'],
   [
     'an invalid stored mode, world above the version',
@@ -66,7 +74,7 @@ for (const [label, options, branch] of CASES) {
     const producers = entries
       .filter((entry) => entry.producedBy.some((reference) => reference.id === TASK.id))
       .map((entry) => entry.id);
-    assert.deepEqual(producers, [branch === 'd100' ? 'ingot' : 'coal'], 'production leg');
+    assert.deepEqual(producers, PRODUCES[branch], 'production leg');
     const task = get(store.viewState).gatheringConfig.systems.sys1.tasks[0];
     const fails = (draft) => store.validateGatheringLibraryTask(draft).errors.length > 0;
     assert.deepEqual(

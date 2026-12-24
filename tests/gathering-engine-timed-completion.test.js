@@ -15,7 +15,7 @@ import {
   installGatheringJournalRunAuthority
 } from '../src/systems/journalRunCommands.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { routedRoll, routedSystemCheck } from './helpers/gathering.js';
+import { routedRoll, routedSystemCheck, UPGRADED_WORLD } from './helpers/gathering.js';
 
 const viewer = { id: 'user-1', isGM: false };
 
@@ -219,7 +219,7 @@ function makeNodesRichState(environments, { tasks = [nodesLibraryTask()], events
   const byId = new Map(environments.map(env => [env.id, env]));
   const system = { economy: { mode: 'nodes' }, tasks, events };
   if (rules) system.rules = rules;
-  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { 'system-a': system } }]]);
+  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { 'system-a': system } }], UPGRADED_WORLD]);
   return new GatheringRichStateService({
     getSetting: key => settings.get(key),
     setSetting: async (key, value) => { settings.set(key, value); return value; },
@@ -2011,7 +2011,7 @@ function modifierRef() {
 }
 
 /** A timed library task and a real rich-state service whose composed environment carries the library. */
-function modifierWorld({ events = [], task = null, evaluateCalls = [] } = {}) {
+function modifierWorld({ events = [], task = null, evaluateCalls = [], slice = {} } = {}) {
   resetActor();
   let worldTime = 1000;
   const runManager = makeRunManager({ now: () => worldTime });
@@ -2020,7 +2020,7 @@ function modifierWorld({ events = [], task = null, evaluateCalls = [] } = {}) {
     dropRows: [{ id: 'row-a', componentId: 'comp-a', quantity: 2, dropRate: 100, enabled: true, characterModifiers: [modifierRef()] }]
   });
   const env = environment([], { compositionMode: 'automatic', tasks: [] });
-  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { 'system-a': { tasks: [libraryTask], events } } }]]);
+  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { 'system-a': { tasks: [libraryTask], events, ...slice } } }], UPGRADED_WORLD]);
   const richState = new GatheringRichStateService({
     getSetting: key => settings.get(key),
     setSetting: async (key, value) => { settings.set(key, value); return value; },
@@ -2081,7 +2081,7 @@ test('a matured non-d100 run resolves an event that references a library modifie
     triggerChance: 100,
     characterModifiers: [modifierRef()]
   };
-  const { engine, mature } = modifierWorld({ events: [event], task, evaluateCalls });
+  const { engine, mature } = modifierWorld({ events: [event], task, evaluateCalls, slice: { resolutionMode: 'simple' } });
   await engine.startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
 
   const result = await mature();

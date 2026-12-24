@@ -37,6 +37,10 @@ function viewStateFor({ tasks = TASKS, events = EVENTS, environments = [], ...re
   };
 }
 
+const worldAt = (version) => ({
+  getSetting: (key) => (key === 'migrationVersion' ? version : null),
+});
+
 describe('gatheringRouteModel', () => {
   let compiler;
   let createGatheringRouteModel;
@@ -50,8 +54,14 @@ describe('gatheringRouteModel', () => {
     compiler.cleanup();
   });
 
-  /** One model over a live view state, route and gates, with the rail's writes logged. */
-  function openModel({ viewState = viewStateFor(), system = {}, validateTask, world = null } = {}) {
+  /** One model over a live view state, route and gates, with the rail's writes logged; the world
+   * is upgraded unless one is given. */
+  function openModel({
+    viewState = viewStateFor(),
+    system = {},
+    validateTask,
+    world = worldAt(GATHERING_SYSTEM_MODE_VERSION),
+  } = {}) {
     const live = new SvelteMap([
       ['viewState', viewState],
       ['system', { id: 'alchemy', features: { gathering: true }, ...system }],
@@ -366,7 +376,8 @@ describe('gatheringRouteModel', () => {
     );
   });
 
-  // An explicit `enabled` wins; without one the legacy single economy mode decides.
+  // An explicit `enabled` wins; without one the legacy single economy mode decides. An economy
+  // resolution mode decides nothing.
   const ECONOMIES = [
     { economy: { stamina: { enabled: true } }, stamina: true, nodes: false },
     { economy: { mode: 'stamina', stamina: { enabled: false } }, stamina: false, nodes: false },
@@ -381,22 +392,20 @@ describe('gatheringRouteModel', () => {
       const { model } = openModel({ viewState });
       assert.equal(model.selectedGatheringTaskStaminaEnabled, stamina);
       assert.equal(model.selectedGatheringTaskNodesEnabled, nodes);
-      assert.equal(model.gatheringResolutionMode, economy.resolutionMode || 'd100');
+      assert.equal(model.gatheringResolutionMode, 'd100');
     });
   }
 
   // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
-  // world version with none stored, decides what every gathering reader sees.
+  // world version with none stored, decides what every gathering reader sees, and below the
+  // version no mode at all.
   const AT = GATHERING_SYSTEM_MODE_VERSION;
-  const worldAt = (version) => ({
-    getSetting: (key) => (key === 'migrationVersion' ? version : null),
-  });
   const MODE_CASES = [
-    { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
+    { label: 'no world', slice: {}, system: null, task: null, groups: false },
     { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
     { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: true },
     { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
-    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: 'progressive', task: 'straight', groups: true },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: null, task: null, groups: false },
     { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
     { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
   ];
@@ -414,7 +423,7 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
       assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
       assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
-      const legacy = ['legacy', 'none stored, world below the version'].includes(label);
+      const legacy = ['no world', 'none stored, world below the version'].includes(label);
       assert.equal(model.gatheringModeFromSystem, !legacy, 'tasks cannot override the mode');
       model.activeGatheringTab = 'settings';
       flushSync();

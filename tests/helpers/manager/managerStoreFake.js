@@ -1,8 +1,10 @@
+// ratchet-exempt(file-size): the double models an upgraded world, so it answers the migration version and stores the slice mode
 /**
  * The manager store double every manager mount suite drives.
  */
 import { get, writable } from 'svelte/store';
 
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../../src/systems/gatheringResolutionMode.js';
 import { iterativeLibraryEntry } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { failedValidation } from '../toolStudioFixtures.js';
@@ -853,9 +855,10 @@ function createStore(calls = [], options = {}) {
             eventLimit: 1,
             eventPolicy: 'successWithEvent',
           },
-          // The gathering economy's resolution mode selects the Checks gathering
-          // editor (d100 → read-only card; progressive/routed → an editor).
-          economy: { resolutionMode: options.gatheringResolutionMode || 'd100' },
+          // The system's gathering mode selects the Checks gathering editor (d100 → read-only
+          // card; progressive/routed → an editor) and every task's Results.
+          resolutionMode: options.gatheringResolutionMode || 'd100',
+          economy: {},
           tasks: options.emptyGatheringTasks
             ? []
             : [
@@ -1114,6 +1117,10 @@ function createStore(calls = [], options = {}) {
 
   return {
     viewState,
+    // An upgraded world, where a slice's stored mode is every task's.
+    gatheringWorld: () => ({
+      getSetting: (key) => (key === 'migrationVersion' ? GATHERING_SYSTEM_MODE_VERSION : null),
+    }),
     selectSystem: (id) => {
       calls.push(['selectSystem', id]);
       applySelectedSystem(id);

@@ -2,6 +2,7 @@
 import { COMPONENTS, systemCheck } from '../fixtures/gatheringModeWorldCases.js';
 
 import { GatheringDocumentActor, runRealGatheringAttempt } from './real-gathering-attempt.js';
+import { composeAsReleasedBuild } from './releasedBuildComposition.js';
 
 const STAMINA_MAX = 5;
 const START_WORLD_TIME = 100;
@@ -105,15 +106,19 @@ function observed(worldCase, { record, actor, response }) {
 /**
  * The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. The
  * world reads as `1.37.0` until `upgrade(world)` changes it in place, before the start or, with
- * `upgradeAt: 'mature'`, between the start and the maturity of a timed attempt.
+ * `upgradeAt: 'mature'`, between the start and the maturity of a timed attempt. `released` starts
+ * the attempt as the released build did, which this build then matures; without it a world below
+ * the upgrade cannot gather.
  */
 export async function runWorldAttempt(worldCase, attempt, index, upgrading = {}) {
-  const { upgrade = null, upgradeAt = 'start' } = upgrading;
+  const { upgrade = null, upgradeAt = 'start', released = false } = upgrading;
   const systemId = `system-${index}`;
   const world = { ...worldFor(worldCase, systemId, attempt), migrationVersion: '1.37.0' };
   const { config, system, environment } = world;
   if (upgrade && upgradeAt === 'start') upgrade(world);
+  let restore = () => {};
   const beforeMature = async (context) => {
+    restore();
     if (upgrade && upgradeAt === 'mature') upgrade(world);
     await attempt.beforeMature?.(context);
   };
@@ -126,7 +131,10 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
     rolls: attempt.rolls ?? [1],
     rollTotal: attempt.rollTotal ?? 18,
     toolBreakage: worldCase.toolBreakage ?? null,
-    beforeStart: attempt.beforeStart ?? null,
+    beforeStart: async (context) => {
+      if (released) restore = composeAsReleasedBuild(context.engine.richState, () => config);
+      await attempt.beforeStart?.(context);
+    },
     beforeMature,
     versioned: attempt.versioned ?? false,
     resolvedCheckResult: attempt.resolvedCheckResult ?? null,

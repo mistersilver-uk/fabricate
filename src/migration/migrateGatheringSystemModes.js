@@ -8,7 +8,7 @@ import { withGatheringSystemMode } from '../systems/gatheringResolutionMode.js';
 import { normalizeGatheringResultGroups } from '../systems/gatheringResultGroups.js';
 import { keepsEveryHit, normalizeGatheringRules, selectDrops } from '../systems/gatheringRules.js';
 import { switchOffMarkerOf } from '../systems/gatheringSwitchOffMarker.js';
-import { isGatheringSystemMode, legacyTaskMode } from '../systems/gatheringTaskModes.js';
+import { isGatheringSystemMode, authoredTaskMode } from '../systems/gatheringTaskModes.js';
 import { isAllOfAlternative, isChoiceGroup } from '../utils/choiceGroupShape.js';
 import { normalizeFailureResultPolicy } from '../utils/failureResultPolicy.js';
 import { isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
@@ -41,7 +41,7 @@ function warnReplaced(owner, what) {
 export function electGatheringMode(tasks) {
   const counts = Object.fromEntries(TIE_ORDER.map((mode) => [mode, 0]));
   for (const task of Array.isArray(tasks) ? tasks : []) {
-    if (isPlainObject(task)) counts[legacyTaskMode(task)] += 1;
+    if (isPlainObject(task)) counts[authoredTaskMode(task)] += 1;
   }
   const top = Math.max(...Object.values(counts));
   const leaders = TIE_ORDER.filter((mode) => counts[mode] === top);
@@ -187,7 +187,7 @@ function convertTask(task, taskId, { raw, normalized }, context) {
 /** One task under the elected mode: kept, converted or switched off, without its own mode. */
 function electTask(task, context) {
   const { resolutionMode: _authored, ...stripped } = task;
-  const mode = legacyTaskMode(task);
+  const mode = authoredTaskMode(task);
   const legacyElected = context.mode === 'simple' ? 'straight' : context.mode;
   if (mode === legacyElected) return { task: stripped };
   const plan =

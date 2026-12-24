@@ -1,4 +1,5 @@
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../../src/config/settings.js';
 
@@ -8,6 +9,13 @@ export const DEFAULT_TEST_ACTOR = Object.freeze({
   name: 'Test Gatherer',
   items: []
 });
+
+/** The settings entry of a world past the migration that stores each system's gathering mode. */
+export const UPGRADED_WORLD = Object.freeze([SETTING_KEYS.MIGRATION_VERSION, GATHERING_SYSTEM_MODE_VERSION]);
+
+/** A `getSetting` seam over `read` that answers the migration version as an upgraded world's. */
+export const upgradedSettings = (read) => (key) =>
+  key === SETTING_KEYS.MIGRATION_VERSION ? GATHERING_SYSTEM_MODE_VERSION : read(key);
 
 export const DEFAULT_TEST_VIEWER = Object.freeze({ id: 'user-test', isGM: false });
 
@@ -58,7 +66,7 @@ export function makeRichState({
   runMacro = null,
   secondsPerUnit = null
 } = {}) {
-  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
+  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config], UPGRADED_WORLD]);
   const writes = [];
   const rollQueue = [...rolls];
   const rollCalls = [];

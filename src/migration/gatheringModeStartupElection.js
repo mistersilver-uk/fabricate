@@ -6,7 +6,7 @@
  */
 import { SETTING_KEYS } from '../config/settings.js';
 import { queueGatheringConfigWrite } from '../systems/gatheringConfigWriteQueue.js';
-import { isLegacyGatheringWorld } from '../systems/gatheringResolutionMode.js';
+import { awaitsGatheringModeUpgrade } from '../systems/gatheringResolutionMode.js';
 
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
 
@@ -18,7 +18,7 @@ export async function electUnelectedGatheringSystems({
   setSetting,
   craftingSystemCorpus,
 }) {
-  if (isLegacyGatheringWorld(getSetting(SETTING_KEYS.MIGRATION_VERSION))) return null;
+  if (awaitsGatheringModeUpgrade(getSetting(SETTING_KEYS.MIGRATION_VERSION))) return null;
   return queueGatheringConfigWrite(async () => {
     const elected = migrateGatheringSystemModes({
       systems: await craftingSystemCorpus.loadAll(),

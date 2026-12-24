@@ -91,8 +91,8 @@ import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
 import {
-  checkOffRefusal,
   isD100Task,
+  modeRefusal,
   runtimeResolutionBranch,
   runtimeTaskMode,
   startTaskRefusal,
@@ -132,6 +132,7 @@ const DEFAULT_BLOCKED_REASON_KEYS = Object.freeze({
   SYSTEM_DISABLED: 'FABRICATE.Gathering.Blocked.SystemDisabled',
   TASK_DISABLED: 'FABRICATE.Gathering.Blocked.TaskDisabled',
   GATHERING_CHECK_OFF: 'FABRICATE.Gathering.Blocked.CheckOff',
+  GATHERING_NOT_UPGRADED: 'FABRICATE.Gathering.Blocked.NotUpgraded',
   TASK_HIDDEN: 'FABRICATE.Gathering.Blocked.TaskHidden',
   TASK_MISCONFIGURED: 'FABRICATE.Gathering.Blocked.TaskMisconfigured',
   RUN_CREATION_FAILED: 'FABRICATE.Gathering.Blocked.RunCreationFailed',
@@ -798,7 +799,9 @@ export class GatheringEngine {
 
   _versionedCheckDescriptor({ actor, run, system, environment, task }) {
     const secret = isBlindWaitingTaskId(run?.taskId);
-    const mode = runtimeTaskMode(task) || 'd100';
+    // No mode is a world awaiting its upgrade: refuse rather than describe a d100 check.
+    const mode = runtimeTaskMode(task);
+    if (!mode) throw gatheringLifecycleError('No gathering mode', 'GATHERING_NOT_UPGRADED');
     const slot = checkSlotForMode(mode);
     const config = slot ? plainObjectOrNull(system?.gatheringCraftingCheck?.[slot]) : null;
     const rollFormula = stringOrNull(config?.rollFormula);
@@ -1453,15 +1456,13 @@ export class GatheringEngine {
       return { missingReference: 'environment', system };
     }
 
-    // With no start snapshot, a switched-off task resolves from the library in its marker's mode.
+    // With no start snapshot, the library says first whether the run keeps its start mode.
     const liveTask =
+      this.richState?.snapshotlessRunTask?.(environment, system, run) ??
       iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ??
-      this.richState?.switchedOffRunTask?.(environment, system, run.taskId) ??
       null;
     const startContext = resolveRunSnapshotContext({ run, system, environment, liveTask });
-    if (!startContext.task) {
-      return { missingReference: 'task', system, environment };
-    }
+    if (!startContext.task) return { missingReference: 'task', system, environment };
 
     return {
       ...startContext,
@@ -1851,16 +1852,14 @@ export class GatheringEngine {
     // A revealed blind task keeps its real reason data; an opaque one stays nulled.
     const redact = !transparent && this._isOpaqueBlindTask({ environment, viewer });
     const taskData = redact ? null : { taskId: task.id };
-    if (this._gamePaused()) {
-      blockedReasons.push(this._blockedReason('GAME_PAUSED'));
-    }
+    if (this._gamePaused()) blockedReasons.push(this._blockedReason('GAME_PAUSED'));
 
     if (this.runManager?.findActiveRunForTask?.(actor, task.id)) {
       blockedReasons.push(this._blockedReason('DUPLICATE_ACTIVE_RUN', { data: taskData }));
     }
-    // The start gate's own check-off refusal, so the listing offers no Start that always fails.
-    const checkOff = checkOffRefusal(task);
-    if (checkOff) blockedReasons.push(this._blockedReason(checkOff, { data: taskData }));
+    // The start gate's own mode refusal, so the listing offers no Start that always fails.
+    const refusal = modeRefusal(task);
+    if (refusal) blockedReasons.push(this._blockedReason(refusal, { data: taskData }));
 
     const taskTools = this._resolveTaskTools({ environment, task });
     if (this._hasBlockedToolReferences(taskTools)) {

@@ -2449,7 +2449,7 @@
             "missing": "You don't have this tool."
           },
           "Callout": {
-            "MissingTools": "Missing tool(s)",
+            "MissingTools": "Missing tools",
             "VisitScene": "Visit linked scene",
             "Conditions": "Wrong conditions",
             "Paused": "Game paused",
@@ -2458,7 +2458,23 @@
             "NodeExhausted": "Exhausted",
             "StaminaBlocked": "Not enough stamina",
             "Location": "Not available in this realm",
-            "NoRealm": "No party realm set"
+            "NoRealm": "No party realm set",
+            "NotUpgraded": "World upgrade pending"
+          },
+          "Chip": {
+            "MissingTools": "Missing tools",
+            "Conditions": "Wrong conditions",
+            "Paused": "Paused",
+            "InProgress": "In progress",
+            "Depleted": "Depleted",
+            "Exhausted": "Exhausted",
+            "LowStamina": "Low stamina",
+            "WrongRealm": "Wrong realm",
+            "NoRealm": "No realm",
+            "Pending": "Pending",
+            "Disabled": "Disabled",
+            "NeedsSetup": "Needs setup",
+            "Unavailable": "Unavailable"
           },
           "NodesRemaining": "Nodes remaining",
           "NodesAvailable": "Nodes available: {count}",
@@ -6174,15 +6190,7 @@
             "TaskIdentityHint": "Name the task, give it a description, choose an image, and toggle whether it is enabled.",
             "TaskAvailability": "Task Availability",
             "Resolution": {
-              "Title": "Gathering resolution",
-              "Hint": "Choose how this task turns an attempt into gathered results.",
-              "Straight": "Direct",
-              "StraightDesc": "Awards every item in one result set without rolling for yields.",
-              "D100": "d100",
-              "D100Desc": "Rolls once against this task’s drop rows.",
-              "Routed": "Check",
-              "RoutedDesc": "A gathering-check tier selects the same-named result set.",
-              "ProgressiveLegacy": "This legacy task keeps its Progressive runtime behavior. Choose Direct, d100, or Check to replace it; Progressive is not available for new task authoring."
+              "Straight": "Direct"
             },
             "Results": {
               "Title": "Results",
@@ -6197,8 +6205,6 @@
               "AddSet": "Add result set",
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
-              "ProgressiveTitle": "Results are not authored here",
-              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here.",
               "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops."
             },
             "Tabs": {
@@ -6905,6 +6911,7 @@
           "Switching": "Switching…"
         },
         "GatheringMode": {
+          "NotUpgraded": "This world has not finished upgrading to the new gathering modes. Reload Foundry to finish it. If this message stays, check the console (F12).",
           "NewSystemModeFailed": "The crafting system was made, but its gathering mode wasn’t saved. It uses the d100 roll, and Fabricate saves that mode the next time a GM loads the world.",
           "Simple": {
             "Label": "Simple",
@@ -11483,6 +11490,7 @@
         "SystemDisabled": "Gathering is disabled for this crafting system.",
         "TaskDisabled": "This gathering task is disabled.",
         "CheckOff": "Gathering needs this crafting system's gathering check, which is switched off.",
+        "NotUpgraded": "Gathering is unavailable until your GM opens this world and finishes upgrading it to the new Fabricate version.",
         "TaskHidden": "This gathering task is not visible to the selected actor.",
         "TaskMisconfigured": "This gathering task needs GM configuration before it can be used.",
         "RunCreationFailed": "Gathering could not create an active run.",

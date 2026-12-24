@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the drop-row producer test states the d100 system mode that reads its rows
 /**
  * The composed component membership verbs, over the REAL published write path. The
  * composed verb keeps the GENERIC KEY.
@@ -316,6 +317,7 @@ test('a gathering task contributes its DROPS to producedBy, off dropRows', async
       ? {
           systems: {
             sys1: {
+              resolutionMode: 'd100', // a d100 system reads the drop rows
               tasks: [
                 {
                   id: 'task-forage',

@@ -618,10 +618,10 @@ export function registerComponentsCases() {
       options: { alchemyResolutionMode: 'routedByCheck', salvageResolutionMode: 'progressive' },
     },
     {
-      name: 'routedByCheck recipes with a progressive gathering economy',
+      name: 'routedByCheck recipes with a progressive gathering mode',
       options: {
         alchemyResolutionMode: 'routedByCheck',
-        gatheringConfig: { systems: { alchemy: { economy: { resolutionMode: 'progressive' } } } },
+        gatheringConfig: { systems: { alchemy: { resolutionMode: 'progressive' } } },
       },
     },
   ];

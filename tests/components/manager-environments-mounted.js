@@ -699,7 +699,7 @@ export function registerEnvironmentsCases() {
     // The page hint is the rail record's, as the browse view has no section header of its own.
     assert.equal(
       target.querySelector(':scope .manager-header .manager-subtitle').textContent.trim(),
-      rendered('FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsPlaceholderHint')
+      rendered('FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsModeHint')
     );
     const panelCopy = (panel) => [
       target.querySelector(panel).getAttribute('aria-label'),
@@ -3847,7 +3847,7 @@ export function registerEnvironmentsCases() {
         ...shell.props,
         editing: true,
         task: { id: 'task-1' },
-        editingTask: { resolutionMode: 'd100' },
+        taskResolutionMode: 'd100',
         selectedDrop: { id: 'drop-1', dropRate: 40, quantity: 2 },
         gatheringDropRateValue: (drop) => drop.dropRate,
         gatheringDropCountValue: (drop) => drop.quantity,
@@ -3884,7 +3884,7 @@ export function registerEnvironmentsCases() {
         ...shell.props,
         editing: true,
         task: { id: 'task-1' },
-        editingTask: { resolutionMode: 'd100' },
+        taskResolutionMode: 'd100',
         selectedDrop: { id: 'drop-1' },
         // Forwarded on to the panel via `bind:`; a leaf-level bindable with no fallback of its
         // own needs an entry value, or the panel's own `$bindable('')` fallback throws.

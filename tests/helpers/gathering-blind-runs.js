@@ -2,6 +2,7 @@
 import { SETTING_KEYS } from '../../src/config/settings.js';
 import { GatheringBlindRunStore } from '../../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { GatheringRunManager } from '../../src/systems/GatheringRunManager.js';
 
@@ -113,6 +114,8 @@ function blindEnvironment(id) {
  * @param {Function|null} [options.getRunViewer] How a matured run's viewer is resolved from the
  * run's own `userId`. Production injects `getGatheringRunViewer`; absent, the engine's fallback
  * hard-codes `isGM: false` and cannot see a mis-stamped owner.
+ * @param {object} [options.slice] Fields merged onto the system's gathering slice, e.g. its mode.
+ * @param {string} [options.migrationVersion] The world's migration version, upgraded by default.
  */
 export function makeBlindWorld({
   tasks = [blindLibraryTask()],
@@ -128,6 +131,8 @@ export function makeBlindWorld({
   getSelectableActors = null,
   getRunViewer = null,
   systemOverrides = {},
+  slice = {},
+  migrationVersion = GATHERING_SYSTEM_MODE_VERSION,
 } = {}) {
   const clock = { worldTime: 1000 };
   const environments = environmentIds.map((id) => blindEnvironment(id));
@@ -141,11 +146,13 @@ export function makeBlindWorld({
             economy: { nodes: { enabled: nodesEnabled }, stamina: { enabled: false } },
             tasks,
             events: [],
+            ...slice,
           },
         },
       },
     ],
     [SETTING_KEYS.GATHERING_BLIND_RUNS, {}],
+    [SETTING_KEYS.MIGRATION_VERSION, migrationVersion],
   ]);
   const settingWrites = [];
   const getSetting = (key) => settings.get(key);

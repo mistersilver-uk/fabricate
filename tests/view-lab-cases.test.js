@@ -2859,9 +2859,7 @@ test('no case resolves a token through a probe inside a void element', () => {
 test('the side-rail band cases name the scroller that owns their overflow', () => {
   const scrollers = {
     'manager-recipe-edit-step-narrow': 'main.manager-recipe-edit-main',
-    // The task editor's tab panel scrolls under its fixed tab bar.
-    'manager-gathering-task-editor-selector-narrow': '[data-gathering-task-panel="overview"]',
-    // A Results tab of one result card fits the window, so only Overview overflows.
+    // A Results tab of one result card fits the window.
     'manager-gathering-task-editor-straight-narrow': undefined,
     'manager-gathering-task-editor-routed-narrow': undefined,
     'world-tool-catalogue-stacked': '.manager-scoped-list-layout',
@@ -9679,7 +9677,7 @@ test('a change confined to one gathering task tab or card selects every task-edi
     'manager-gathering-task-editor-straight',
     'manager-gathering-task-editor-check-add',
     'manager-gathering-task-stamina-modifier-list',
-    'manager-gathering-task-editor-progressive-legacy',
+    'manager-gathering-task-editor-overview-progressive',
     'manager-gathering-task-editor-progressive-results',
     'manager-gathering-task-editor-routed-no-tiers',
     'manager-gathering-task-editor-reward-rule',

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the stored d100 system with its check off is pinned on the real Checks route, beside its check-on half
 /** The Checks route: its four tabs, every check editor and the Validation activity rail. */
 
 import { afterEach, before, it } from 'node:test';
@@ -3959,10 +3960,10 @@ export function registerChecksCases() {
   });
 
   it('keeps the gathering d100 route on its own explanation, not the check-OFF empty state', async () => {
-    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering.
+    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering, its check switch on.
     await mountChecks([], {
       gatheringResolutionMode: 'd100',
-      gatheringCraftingCheck: { enabled: false },
+      gatheringCraftingCheck: { enabled: true },
     });
     await openChecksActivity('gathering');
     assert.ok(
@@ -3989,6 +3990,19 @@ export function registerChecksCases() {
       'an optional check the GM switched off does collapse'
     );
     assert.ok(target.querySelector('[data-checks-turn-on]'), 'with the way back on in the panel');
+  });
+
+  it('collapses a stored d100 whose check is off to the check-OFF pane, with the way back', async () => {
+    const calls = [];
+    await mountChecks(calls, {
+      gatheringResolutionMode: 'd100',
+      gatheringCraftingCheck: { enabled: false },
+    });
+    await openChecksActivity('gathering');
+    assert.ok(target.querySelector('[data-checks-off-empty]'), 'switched off, never inert');
+    assert.ok(!target.querySelector('[data-gathering-d100-readonly]'), 'not the d100 page');
+    assert.ok(!target.querySelector('[data-checks-active-locked]'), 'the switch is not locked');
+    assert.ok(target.querySelector('[data-checks-turn-on]'), 'the panel offers the way back on');
   });
 
   it('prompts on leaving a dirty Checks route, and discards when the prompt says so', async () => {

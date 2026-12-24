@@ -12,6 +12,7 @@ import {
   GatheringDocumentActor,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
+import { composeAsReleasedBuild } from './helpers/releasedBuildComposition.js';
 
 const SYSTEM_ID = 'system-convert';
 const TASK_ID = 'dig';
@@ -118,7 +119,8 @@ function recordingToolBreakage(calls) {
   return { plan: record('plan'), apply: record('apply') };
 }
 
-async function attempt(world, { face, timed }) {
+/** One attempt in `world`; `released` starts it as the released build did, before the upgrade. */
+async function attempt(world, { face, timed, released = false }) {
   const [system] = world.systems;
   const environment = structuredClone(world.environments[0]);
   const config = structuredClone(world.gatheringConfig);
@@ -128,6 +130,7 @@ async function attempt(world, { face, timed }) {
     fabricate: { gatheringState: { stamina: { [SYSTEM_ID]: { current: 5, max: 5 } } } },
   };
   const tools = [];
+  let restore = () => {};
   const result = await runRealGatheringAttempt({
     system: { ...system, enabled: true, features: { gathering: true } },
     environment,
@@ -147,6 +150,10 @@ async function attempt(world, { face, timed }) {
       evaluateExpression: async () => 1,
     },
     richStateMethods: ['evaluateStart', 'composeEnvironment'],
+    beforeStart: ({ engine }) => {
+      if (released) restore = composeAsReleasedBuild(engine.richState, () => config);
+    },
+    beforeMature: () => restore(),
   });
   const record = result.record;
   return {
@@ -179,7 +186,7 @@ for (const systemRules of [true, false]) {
     test(`the converted task behaves as the straight task did: ${label}`, async () => {
       const outcomes = new Set();
       for (const face of [1, 100]) {
-        const before = await attempt(legacyWorld({ systemRules }), { face, timed });
+        const before = await attempt(legacyWorld({ systemRules }), { face, timed, released: true });
         const after = await attempt(migratedWorld({ systemRules }), { face, timed });
         assert.equal(before.mode, 'straight');
         assert.ok(before.error === null && before.tools.length > 0, `face ${face}`);

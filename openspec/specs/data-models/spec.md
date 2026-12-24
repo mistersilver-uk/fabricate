@@ -568,9 +568,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
 9. If `features.gathering` is false, gathering environments and gathering tasks for that system are inert and hidden from normal UI flows.
    9a.
    A crafting system's gathering mode is its slice's `gatheringConfig.systems[systemId].resolutionMode`, the Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode): every task of a system the resolver answers with the `system` source resolves in it.
-   The per-task `resolutionMode` and the economy block's `economy.resolutionMode` are legacy keys: the `1.38.0` election deletes both, and a write keeps them only on a slice that stores no valid system mode, which a world below `1.38.0` still reads the legacy way.
+   The per-task `resolutionMode` and the economy block's `economy.resolutionMode` are retired keys: the `1.38.0` election reads the task key and deletes both, a write keeps the task key only on a slice that stores no valid system mode, as the election's input, and drops the economy key.
    Neither is part of the player gathering listing payload.
-   Gathering task library normalization and composition preserve canonical `resultGroups` across save, reload, export and import; a `simple` system, a legacy `straight` task and `routed` read authored result groups, `d100` reads drop rows (a legacy task-level `simple` reads as `d100`), and `progressive` keeps its separate legacy budget contract.
+   Gathering task library normalization and composition preserve canonical `resultGroups` across save, reload, export and import; a `simple` system and `routed` read authored result groups, `d100` reads drop rows, and `progressive` keeps its separate budget contract.
 10. `recipeItemDefinitions` are distinct from `components`; a recipe item definition must not be treated as a crafting ingredient/result component unless it is also intentionally imported as a component.
 11. `RecipeItemDefinition.id` values must be unique within a crafting system.
 12. `RecipeItemDefinition.originItemUuid` values should be unique within a crafting system so one system recipe item can be reused across multiple recipes.

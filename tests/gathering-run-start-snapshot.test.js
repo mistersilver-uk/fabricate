@@ -150,6 +150,7 @@ test('a blind timed run keeps its start check in the GM-only secret and resolves
     tasks: [routedLibraryTask()],
     nodesEnabled: false,
     systemOverrides: { gatheringCraftingCheck: startCheck() },
+    slice: { resolutionMode: 'routed' },
   });
   const started = await world.start();
   assert.equal(started.started, true);
@@ -205,7 +206,11 @@ test('in-place edits to the environment do not reach a targeted run', async () =
 });
 
 test('in-place edits to the environment do not reach a blind run', async () => {
-  const world = makeBlindWorld({ tasks: [routedLibraryTask()], nodesEnabled: false });
+  const world = makeBlindWorld({
+    tasks: [routedLibraryTask()],
+    nodesEnabled: false,
+    slice: { resolutionMode: 'routed' },
+  });
   Object.assign(world.environments[0], nestedEnvironment());
   world.systems[0].gatheringCraftingCheck = startCheck();
   await world.start();

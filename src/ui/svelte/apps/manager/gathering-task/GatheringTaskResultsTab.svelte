@@ -1,7 +1,7 @@
 <!--
-  The gathering task editor's Results tab: a straight or routed task's result sets, a
-  d100 task's component browser and drop rules, a Progressive task's ordered steps where the
-  system stores its mode, or, in a legacy world, a Progressive task's pointer to Overview.
+  The gathering task editor's Results tab, by its system's mode: a Simple or routed task's result
+  sets, a d100 task's component browser and drop rules, or a Progressive task's ordered steps.
+  A system with no mode yet, below the world's upgrade, draws none of them.
   Its readiness warnings (`warnings`, the Validation tab's own rows) lead it in the stacking region;
   the view holds the save-blocking notice above the panel. Result sets are written whole via
   `onUpdateTask`.
@@ -25,8 +25,6 @@
     text,
     task,
     taskResolutionMode,
-    // True when the system stores its mode: a Progressive task then authors its steps here.
-    modeFromSystem = false,
     routedOutcomeTiers = [],
     warnings = [],
     selectedRowId = '',
@@ -134,7 +132,7 @@
       onChange={updateResultGroups}
     />
   </GatheringTaskCard>
-{:else if taskResolutionMode === 'progressive' && modeFromSystem}
+{:else if taskResolutionMode === 'progressive'}
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
@@ -297,17 +295,14 @@
     {onImportDrop}
   />
 {:else}
-  <EmptyState
-    icon="fas fa-clock-rotate-left"
-    title={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.ProgressiveTitle',
-      'Results are not authored here'
+  <!-- A world below the upgrade has no mode, so no result editor: say why, never a blank tab. -->
+  <Callout
+    icon="fas fa-circle-exclamation"
+    text={text(
+      'FABRICATE.Admin.Manager.GatheringMode.NotUpgraded',
+      'This world has not finished upgrading to the new gathering modes.'
     )}
-    hint={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.ProgressiveHint',
-      'This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here.'
-    )}
-    data-gathering-task-results="progressive"
+    data-gathering-not-upgraded=""
   />
 {/if}
 

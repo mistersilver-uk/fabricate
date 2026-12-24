@@ -1,19 +1,15 @@
 <!--
-  The gathering task editor's Overview tab: the task's identity, its resolution mode and
-  its resource node. A legacy Progressive task is told, before the mode card, that leaving it is
-  one-way. Under `modeFromSystem` the system's stored mode applies and neither is drawn, so no
-  task can appear to override it. A task a mode conversion switched off is told why above its
-  identity, and its switch stays unavailable until `switchOff` reads ready. Every write goes
-  through `onUpdateTask(patch)`.
+  The gathering task editor's Overview tab: the task's identity and its resource node. The mode is
+  its system's, so no task chooses one here. A task a mode conversion switched off is told why
+  above its identity, and its switch stays unavailable until `switchOff` reads ready. Every write
+  goes through `onUpdateTask(patch)`.
 -->
 <script>
   import ArtPicker from '../../../components/ArtPicker.svelte';
   import Callout from '../../../components/Callout.svelte';
   import Field from '../../../components/Field.svelte';
-  import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import Select from '../../../components/Select.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
-  import { localizeOptions, localizeOr } from '../../../util/localizeOr.js';
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../../gatheringImageDefaults.js';
   import { defaultEnvironmentOptions } from '../gatheringTaskSelectOptions.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
@@ -23,42 +19,12 @@
   let {
     text,
     task,
-    taskResolutionMode,
-    modeFromSystem = false,
     switchOff = null,
     nodesEnabled = false,
     environmentOptions = [],
     onPickImagePath = null,
     onUpdateTask = () => {},
   } = $props();
-
-  const AUTHORABLE_RESOLUTION_MODES = new Set(['straight', 'd100', 'routed']);
-  const resolutionModeOptions = [
-    {
-      value: 'straight',
-      icon: 'fas fa-gift',
-      labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Straight',
-      fallback: 'Direct',
-      descKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.StraightDesc',
-      descFallback: 'Awards every item in one result set without rolling for yields.',
-    },
-    {
-      value: 'd100',
-      icon: 'fas fa-dice-d20',
-      labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.D100',
-      fallback: 'd100',
-      descKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.D100Desc',
-      descFallback: 'Rolls once against this task’s drop rows.',
-    },
-    {
-      value: 'routed',
-      icon: 'fas fa-route',
-      labelKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Routed',
-      fallback: 'Check',
-      descKey: 'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.RoutedDesc',
-      descFallback: 'A gathering-check tier selects the same-named result set.',
-    },
-  ];
 
   // The caption ids the name input and the default-environment picker are named by.
   const instanceId = $props.id();
@@ -75,11 +41,6 @@
   const environmentSelectOptions = $derived(
     defaultEnvironmentOptions(environmentOptions || [], text)
   );
-
-  function setTaskResolutionMode(mode) {
-    if (!AUTHORABLE_RESOLUTION_MODES.has(mode)) return;
-    onUpdateTask({ resolutionMode: mode });
-  }
 
   function taskImage() {
     return task?.img || DEFAULT_GATHERING_TASK_IMG;
@@ -221,50 +182,5 @@
     </div>
   </div>
 </GatheringTaskCard>
-
-{#if !modeFromSystem}
-  <!-- A standing statement, so a warning `Callout` before the card it qualifies: leaving Progressive
-     is one-way. -->
-  {#if taskResolutionMode === 'progressive'}
-    <Callout
-      tone="warning"
-      icon="fas fa-clock-rotate-left"
-      text={text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.ProgressiveLegacy',
-        'This legacy task keeps its Progressive runtime behavior. Choose Direct, d100, or Check to replace it; Progressive is not available for new task authoring.'
-      )}
-      data-gathering-progressive-legacy
-    />
-  {/if}
-
-  <GatheringTaskCard
-    class="manager-task-resolution-card"
-    title={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Title',
-      'Gathering resolution'
-    )}
-    hint={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Hint',
-      'Choose how this task turns an attempt into gathered results.'
-    )}
-    data-gathering-task-resolution
-  >
-    <RadioCardGroup
-      legend={localizeOr(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Resolution.Title',
-        'Gathering resolution'
-      )}
-      options={localizeOptions(resolutionModeOptions)}
-      value={taskResolutionMode}
-      groupName={`gathering-task-resolution-${task.id}`}
-      columns={3}
-      layout="stacked"
-      legendVisible={false}
-      data-gathering-task-resolution-mode
-      optionDataAttr="data-gathering-task-resolution-option"
-      onChange={setTaskResolutionMode}
-    />
-  </GatheringTaskCard>
-{/if}
 
 <GatheringTaskNodesCard {text} {task} {nodesEnabled} {onPickImagePath} {onUpdateTask} />

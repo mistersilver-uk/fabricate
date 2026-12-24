@@ -153,7 +153,11 @@ const parsedByText = new Map();
 function parseText(file, text) {
   if (!parsedByText.has(text)) {
     try {
-      parsedByText.set(text, parseModule(text));
+      const module = parseModule(text);
+      // Unread here, and ~40% of a parsed module: holding them for every file exhausts the heap.
+      module.ast.tokens = [];
+      module.ast.comments = [];
+      parsedByText.set(text, module);
     } catch (error) {
       // `parseModule` names its probe path, never the real one, so attribute it here.
       throw new Error(`${file} failed to parse: ${error.message}`, { cause: error });

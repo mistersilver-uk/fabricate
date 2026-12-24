@@ -8,7 +8,7 @@ import { MIGRATIONS } from '../src/migration/migrationRegistry.js';
 import { MigrationRunner } from '../src/migration/MigrationRunner.js';
 import {
   GATHERING_SYSTEM_MODE_VERSION,
-  resolveTaskResolution,
+  resolveGatheringResolution,
 } from '../src/systems/gatheringResolutionMode.js';
 
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
@@ -125,21 +125,24 @@ test('a write that fails leaves a world a second pass finishes as one clean pass
   }
 });
 
-test('a world whose gathering config was not saved still reads every task the legacy way', async () => {
+test('a world whose gathering config was not saved has no mode and keeps every authored one', async () => {
   const crashed = settingsWorld(mixedWorld(), { failOn: 'gatheringConfig' });
   await crashed.runner.run();
   const world = { getSetting: (key) => crashed.store.get(key) };
   const herbs = crashed.store.get('craftingSystems')[1];
   assert.equal(herbs.gatheringCraftingCheck.enabled, false, 'the check flag landed');
   const slice = crashed.store.get('gatheringConfig').systems.herbs;
-  for (const task of slice.tasks) {
-    const resolution = resolveTaskResolution({ task, slice, system: herbs, world });
-    assert.deepEqual(
-      resolution,
-      { mode: task.resolutionMode, checkEnabled: true, source: 'legacy' },
-      task.id
-    );
-  }
+  assert.deepEqual(resolveGatheringResolution({ slice, system: herbs, world }), {
+    mode: null,
+    checkEnabled: false,
+    source: 'none',
+  });
+  const authored = mixedWorld().gatheringConfig.systems.herbs.tasks;
+  assert.deepEqual(
+    slice.tasks.map((task) => task.resolutionMode),
+    authored.map((task) => task.resolutionMode),
+    'the next run elects from the same authored modes'
+  );
 });
 
 test('an ordinary d100 world keeps every task enabled and tells the GM nothing', async () => {

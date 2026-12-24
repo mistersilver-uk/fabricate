@@ -671,7 +671,7 @@ The crafting check is the SAME **optional** pass/fail check as `simple`/`alchemy
 It runs only when `craftingCheck.simple.rollFormula` is authored and never changes which group is produced; a missing simple formula simply means no check runs, so this mode **never** raises `routedCheckNoFormula`.
 With one result group, explicit `resultGroupId` mapping may be omitted; with multiple, every satisfiable ingredient set must resolve to exactly one group.
 The GM authors `simple | routedByIngredients | routedByCheck | progressive | alchemy` and nothing else.
-**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (the system's Gathering Resolution Mode, and the legacy `economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
+**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (the system's Gathering Resolution Mode, and the retired `economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
 
 Canonical mapping: `resolutionMode: "routedByIngredients"`
 
@@ -1375,19 +1375,21 @@ Canonical mapping: `GatheringEnvironment.selectionMode`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
-## Task Resolution Mode (legacy)
+## Task Resolution Mode (retired)
 
-Retired by the `1.38.0` gathering mode election, which deletes it; a write keeps it only on a slice that stores no system mode, which a world below the election reads the legacy way.
+Retired by the `1.38.0` gathering mode election, which reads it to elect its system's mode and then deletes it; a write keeps it only on a slice that stores no system mode, as the election's input.
+No task resolves in it, except that a run a released build started before the upgrade with no start snapshot finishes in it while the world is below the election.
 
-Canonical mapping: `GatheringTask.resolutionMode`, `legacyTaskMode` in `src/systems/gatheringTaskModes.js`
+Canonical mapping: `GatheringTask.resolutionMode`, `authoredTaskMode` in `src/systems/gatheringTaskModes.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
-## Gathering Resolution Mode (system-level economy)
+## Gathering Resolution Mode
 
-It is distinct from `CraftingSystem.resolutionMode` (recipe) and from the per-task `GatheringTask.resolutionMode`, which only a world below the `1.38.0` election and a run started before it still read.
+It is distinct from `CraftingSystem.resolutionMode` (recipe) and from the retired per-task `GatheringTask.resolutionMode`, which only the `1.38.0` election and a run started before it still read.
+Below the election a system that stores no mode has none: the resolver answers the `none` source, the listing blocks every task with `GATHERING_NOT_UPGRADED`, and the start gate refuses it, never falling back to `d100`.
 The election stores each system the mode most of its tasks used, converts a no-roll task in a `d100` system whose awards stay the same, and switches off every other task authored for another mode with `modeSwitchOff`.
-The GM changes it on the Gathering settings mode cards; the old `economy.resolutionMode` copy is read only below the election, which deletes it.
+The GM changes it on the Gathering settings mode cards; the old `economy.resolutionMode` copy is read by nothing, and the election and every economy write delete it.
 It is GM configuration and is not part of the player gathering listing payload.
 
 Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode`, `resolveGatheringResolution` in `src/systems/gatheringResolutionMode.js`

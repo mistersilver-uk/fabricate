@@ -1157,7 +1157,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
 
     const row = target.querySelector('[data-task-id="task-tools"]');
     assert.ok(
-      row.querySelector('[data-gathering-callouts]').textContent.includes('Callout.MissingTools'),
+      row.querySelector('[data-gathering-callouts]').textContent.includes('Chip.MissingTools'),
       'missing-tools callout shown'
     );
     assert.ok(
@@ -2223,7 +2223,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
     assert.deepEqual(control.getAttribute('aria-label').split(', '), [
       'Gather Iron',
-      'FABRICATE.App.Gathering.Detail.Callout.MissingTools',
+      'FABRICATE.App.Gathering.Detail.Chip.MissingTools',
       'FABRICATE.App.Gathering.Detail.Blocked',
     ]);
     control.click();
@@ -2296,7 +2296,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const callouts = target.querySelector('[data-gathering-callouts]');
     assert.ok(callouts, 'header callout bar renders for a blocked task');
     assert.ok(
-      callouts.textContent.includes('Callout.NodeExhausted'),
+      callouts.textContent.includes('Chip.Exhausted'),
       'the exhausted callout label is shown'
     );
   });
@@ -2318,11 +2318,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.deepEqual(
       chips.map((chip) => [chip.textContent.trim(), chip.classList.contains('manager-chip')]),
       [
-        ['FABRICATE.App.Gathering.Detail.Callout.MissingTools', true],
-        ['FABRICATE.App.Gathering.Detail.Callout.Paused', true],
-        ['Unmapped reason', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.MissingTools', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.Paused', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.Unavailable', true],
       ],
-      'one shared Chip per distinct blocked reason, with its label unchanged'
+      'one shared Chip per distinct blocked reason, and never the reason’s own message'
     );
     assert.ok(
       chips.every((chip) => chip.classList.contains('is-list')),

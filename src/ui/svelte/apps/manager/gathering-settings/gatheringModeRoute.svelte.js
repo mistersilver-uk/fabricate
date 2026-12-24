@@ -1,7 +1,7 @@
 /**
  * Gathering settings' resolution mode state: whether the selected system stores a mode, the saved
  * and staged modes, the staged change's confirmation input, and its Save. Pressing a card writes
- * nothing; only `save()` does. A system that stores no mode is `available: false`.
+ * nothing; only `save()` does. A system that stores no mode has `saved: null`.
  */
 import { fromStore } from 'svelte/store';
 
@@ -67,9 +67,6 @@ export function createGatheringModeRoute({ store, systemId }) {
   }
 
   return {
-    get available() {
-      return saved !== null;
-    },
     get systemName() {
       return state.selectedSystem?.name ?? '';
     },

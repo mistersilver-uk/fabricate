@@ -897,11 +897,7 @@ describe('the task identity art picker', () => {
 describe('the task editor`s four tabs', () => {
   // The cards each tab draws, under a routed task with every gated card on.
   const TAB_CARDS = {
-    overview: [
-      '[data-gathering-task-core-editor]',
-      '[data-gathering-task-resolution]',
-      '[data-gathering-task-nodes]',
-    ],
+    overview: ['[data-gathering-task-core-editor]', '[data-gathering-task-nodes]'],
     requirements: [
       '[data-gathering-task-availability]',
       '[data-gathering-task-stamina]',
@@ -1023,9 +1019,9 @@ describe('the task editor`s four tabs', () => {
 
   it('puts each standing statement directly before the card it explains', async () => {
     const { root } = await mountTabs({ resolutionMode: 'progressive' });
-    const legacy = root.querySelector('[data-gathering-progressive-legacy]');
-    assert.equal(legacy.dataset.calloutTone, 'warning', 'leaving Progressive is a hazard');
-    assert.ok(legacy.nextElementSibling.matches('[data-gathering-task-resolution]'));
+    const overview = root.querySelector('[role="tabpanel"]');
+    assert.ok(overview.querySelector('[data-gathering-progressive-legacy]') === null);
+    assert.ok(overview.querySelector('[data-gathering-task-resolution]') === null, 'no task mode');
 
     await harness.setProps({ resolutionMode: 'd100', activeTab: 'results' });
     const formula = root.querySelector('[data-gathering-task-drop-formula]');
@@ -1161,18 +1157,20 @@ describe('the Results tab`s notices and authoring', () => {
     });
   }
 
-  it('points a legacy Progressive task`s Results to Overview', async () => {
+  it('authors a Progressive task`s Results as steps, and draws none with no system mode', async () => {
     const { root } = await mountControlled({
       task: taskFixture(),
       activeTab: 'results',
       resolutionMode: 'progressive',
     });
-    const empty = root.querySelector(
+    const steps = root.querySelector(
       ':scope [role="tabpanel"] [data-gathering-task-results="progressive"]'
     );
-    assert.ok(Boolean(empty), 'the panel says why it is empty');
-    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveTitle`));
-    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveHint`));
+    assert.ok(Boolean(steps), 'the system mode authors the steps here');
+    assert.ok(mentions(steps.textContent, `${TASK_TABS}.Results.ProgressiveOrderHint`));
+    await harness.setProps({ resolutionMode: null });
+    const panel = root.querySelector(':scope [role="tabpanel"]');
+    assert.ok(panel.querySelector('[data-gathering-task-results]') === null, 'before the upgrade');
   });
 
   it('adds, renames and removes a Check task`s result sets', async () => {

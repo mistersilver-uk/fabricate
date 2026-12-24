@@ -1,8 +1,7 @@
 /**
  * A long blocked-reason callout stays inside its chip, and so inside a narrow
- * task row, and keeps its glyph and the start of its text, ending in an ellipsis. An unmapped code
- * falls back to the reason's own message, which a provider or a translation can make far longer
- * than the chip. Measured in Chromium on the text itself, not the chip's box.
+ * task row, and keeps its glyph and the start of its text, ending in an ellipsis. A translation
+ * can be far longer than the chip; the harness's echoed key stands in for one. Measured in Chromium on the text itself, not the chip's box.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,8 +15,7 @@ import { GATHERING_TASK_ROW_HARNESS } from '../helpers/gatheringTaskRowHarness.j
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const LONG_LABEL =
-  'The provider supplied a blocking reason that runs on far longer than any shipped callout label would';
+const LONG_LABEL = 'FABRICATE.App.Gathering.Detail.Chip.Unavailable';
 const ROW_WIDTH = 220;
 
 const harness = createMountedComponentHarness({
@@ -39,7 +37,7 @@ before(async () => {
           id: 'task-long',
           name: 'Vein',
           attemptable: false,
-          blockedReasons: [{ code: 'SOMETHING_UNMAPPED', message: LONG_LABEL }],
+          blockedReasons: [{ code: 'SOMETHING_UNMAPPED' }],
         },
       })
     ).innerHTML;

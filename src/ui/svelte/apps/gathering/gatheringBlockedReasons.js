@@ -24,7 +24,8 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   NODE_EXHAUSTED: 'FABRICATE.App.Gathering.Detail.Callout.NodeExhausted',
   STAMINA_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.StaminaBlocked',
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
-  NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm'
+  NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
+  GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded'
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -48,50 +49,98 @@ const DETAIL_SHOWN = 2;
 const DETAIL_MAX_LENGTH = 90;
 
 /**
- * Icon/tone presentation for the blocked-reason codes that surface as per-task
- * header callout chips in GatheringTaskRow. The label vocabulary lives in
- * BLOCK_LABEL_KEYS; this map co-locates the chip's icon and tone so the row
- * stays a pure consumer. Codes absent here fall back to a generic warning chip.
+ * A task row's chip per blocked-reason code. The chip categorises the row in a word or two; the
+ * inspector explains it, through BLOCK_LABEL_KEYS and the reason's own `message`.
  *
- * @type {Readonly<Record<string, {icon: string, tone: string}>>}
+ * @type {Readonly<Record<string, {icon: string, tone: string, key: string}>>}
  */
 const CALLOUT_PRESENTATION = Object.freeze({
-  TOOL_BLOCKED: { icon: 'fa-screwdriver-wrench', tone: 'warning' },
-  CONDITIONS_BLOCKED: { icon: 'fa-cloud-sun', tone: 'warning' },
-  GAME_PAUSED: { icon: 'fa-pause', tone: 'neutral' },
-  DUPLICATE_ACTIVE_RUN: { icon: 'fa-hourglass-half', tone: 'neutral' },
-  NODE_DEPLETED: { icon: 'fa-mountain', tone: 'warning' },
-  NODE_EXHAUSTED: { icon: 'fa-mountain', tone: 'warning' },
-  STAMINA_BLOCKED: { icon: 'fa-bolt', tone: 'warning' }
+  TOOL_BLOCKED: {
+    icon: 'fa-screwdriver-wrench',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.MissingTools',
+  },
+  CONDITIONS_BLOCKED: {
+    icon: 'fa-cloud-sun',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Conditions',
+  },
+  GAME_PAUSED: {
+    icon: 'fa-pause',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Paused',
+  },
+  DUPLICATE_ACTIVE_RUN: {
+    icon: 'fa-hourglass-half',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.InProgress',
+  },
+  NODE_DEPLETED: {
+    icon: 'fa-mountain',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Depleted',
+  },
+  NODE_EXHAUSTED: {
+    icon: 'fa-mountain',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Exhausted',
+  },
+  STAMINA_BLOCKED: {
+    icon: 'fa-bolt',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.LowStamina',
+  },
+  LOCATION_BLOCKED: {
+    icon: 'fa-location-dot',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.WrongRealm',
+  },
+  NO_CURRENT_REALM: {
+    icon: 'fa-location-dot',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NoRealm',
+  },
+  TASK_DISABLED: {
+    icon: 'fa-ban',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Disabled',
+  },
+  TASK_MISCONFIGURED: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
+  },
+  MISSING_REFERENCE: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
+  },
+  GATHERING_NOT_UPGRADED: {
+    icon: 'fa-hourglass-half',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Pending',
+  },
+});
+
+/** Any other code: never the reason's `message`, which is a sentence the inspector shows. */
+const GENERIC_CALLOUT = Object.freeze({
+  icon: 'fa-triangle-exclamation',
+  tone: 'warning',
+  key: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable',
 });
 
 /**
- * Build the icon/tone/label descriptor for a single blocked-reason callout chip.
- * Known codes (present in CALLOUT_PRESENTATION) pair their icon/tone with the
- * label key from BLOCK_LABEL_KEYS; unknown codes fall back to a generic warning
- * chip using the reason's own `message`, then the generic blocked label.
+ * Build the icon/tone/label descriptor for a single blocked-reason chip.
  *
  * @param {string} code The blocked-reason code.
- * @param {{message?: string}} [reason] The originating reason (for the fallback message).
  * @param {(key: string, data?: object) => string} localize
  * @returns {{code: string, icon: string, tone: string, label: string}}
  */
-export function calloutFor(code, reason, localize) {
-  const presentation = CALLOUT_PRESENTATION[code];
-  if (presentation) {
-    return {
-      code,
-      icon: presentation.icon,
-      tone: presentation.tone,
-      label: localize(BLOCK_LABEL_KEYS[code])
-    };
-  }
-  return {
-    code,
-    icon: 'fa-triangle-exclamation',
-    tone: 'warning',
-    label: reason?.message || localize(GENERIC_BLOCKED_KEY)
-  };
+export function calloutFor(code, localize) {
+  const { icon, tone, key } = Object.hasOwn(CALLOUT_PRESENTATION, code)
+    ? CALLOUT_PRESENTATION[code]
+    : GENERIC_CALLOUT;
+  return { code, icon, tone, label: localize(key) };
 }
 
 /**

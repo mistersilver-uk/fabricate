@@ -5,6 +5,8 @@ import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
 
+import { UPGRADED_WORLD } from './helpers/gathering.js';
+
 // A gathering app opened through an independent interactable lists the interactable's own
 // task pool (50/50) rather than the shared one (98/99), and gates attemptability on it,
 // because the listing path carries the interactable ref the attempt path carries.
@@ -87,6 +89,7 @@ function makeEngine({ environments, behaviors }) {
         },
       },
     ],
+    UPGRADED_WORLD,
   ]);
   const richState = new GatheringRichStateService({
     environmentStore: {
