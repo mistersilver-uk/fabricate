@@ -1050,8 +1050,13 @@ function planPooledDebit(readings, requiredBase) {
   return { plan, remaining };
 }
 
-/** One pooled spender call; `applySpenderToGroup` is recipe-shaped and hardcodes `craft`. */
-async function applyPooledSpender({ spender, method, verb, entry, profile, baseUnit }) {
+/**
+ * One pooled spender call; `applySpenderToGroup` is recipe-shaped and hardcodes `craft`. A failed
+ * spend is `unconfirmed` unless it provably wrote nothing: a throw, any `macro` refusal, or another
+ * strategy's refusal without `wroteNothing` may have moved coin.
+ */
+async function applyPooledSpender({ spender, profile, baseUnit, strategy }, method, entry) {
+  const verb = method === 'spend' ? 'spend' : 'restore';
   const requirement = { unit: baseUnit, amount: entry.amount };
   const ctx = buildPooledContext({
     profile,
@@ -1067,10 +1072,11 @@ async function applyPooledSpender({ spender, method, verb, entry, profile, baseU
   try {
     const result = await spender[method](entry.reading.actor || null, requirement, ctx);
     if (result?.valid) return { ok: true };
-    return { ok: false, message: result?.message || fallbackMessage };
+    const unconfirmed = strategy === 'macro' || result?.wroteNothing !== true;
+    return { ok: false, message: result?.message || fallbackMessage, unconfirmed };
   } catch (error) {
     console.error(`Fabricate | Failed to ${verb} pooled currency`, error);
-    return { ok: false, message: error?.message || fallbackMessage };
+    return { ok: false, message: error?.message || fallbackMessage, unconfirmed: true };
   }
 }
 
@@ -1078,17 +1084,10 @@ async function applyPooledSpender({ spender, method, verb, entry, profile, baseU
  * Give back each settled payment in the base unit it was taken in: the total is exact, the coin
  * mix may differ. A failed give-back is recorded and forfeits the zero-mutation claim.
  */
-async function restorePooledDebit({ settled, spender, profile, baseUnit }) {
+async function restorePooledDebit(settled, debit) {
   let restoredEverything = true;
   for (const entry of settled) {
-    const outcome = await applyPooledSpender({
-      spender,
-      method: 'refund',
-      verb: 'restore',
-      entry,
-      profile,
-      baseUnit,
-    });
+    const outcome = await applyPooledSpender(debit, 'refund', entry);
     entry.record.restored = outcome.ok;
     if (!outcome.ok) {
       restoredEverything = false;
@@ -1103,7 +1102,7 @@ async function restorePooledDebit({ settled, spender, profile, baseUnit }) {
  * down the ladder, published together: one for arithmetic, one for a person. An
  * unattempted payer's `share` is its planned amount.
  */
-function pooledLedgerRow(entry, baseUnit, profile, { attempted, settled, message }) {
+function pooledLedgerRow(entry, baseUnit, profile, { attempted, settled, message, unconfirmed }) {
   const row = {
     ...describePooledActor(entry.reading.actor),
     unitId: baseUnit.id,
@@ -1113,11 +1112,13 @@ function pooledLedgerRow(entry, baseUnit, profile, { attempted, settled, message
     settled: settled === true,
   };
   if (message) row.message = message;
+  if (unconfirmed) row.unconfirmed = true;
   return row;
 }
 
 /** Pay the plan, aborting at the first failure and giving back what settled. */
-async function runPooledDebit({ plan, spender, profile, baseUnit }) {
+async function runPooledDebit(plan, debit) {
+  const { profile, baseUnit } = debit;
   const ledger = [];
   const settled = [];
   let failure = null;
@@ -1126,18 +1127,12 @@ async function runPooledDebit({ plan, spender, profile, baseUnit }) {
       ledger.push(pooledLedgerRow(entry, baseUnit, profile, { attempted: false, settled: false }));
       continue;
     }
-    const outcome = await applyPooledSpender({
-      spender,
-      method: 'spend',
-      verb: 'spend',
-      entry,
-      profile,
-      baseUnit,
-    });
+    const outcome = await applyPooledSpender(debit, 'spend', entry);
     const record = pooledLedgerRow(entry, baseUnit, profile, {
       attempted: true,
       settled: outcome.ok,
       message: outcome.message,
+      unconfirmed: outcome.unconfirmed,
     });
     ledger.push(record);
     if (outcome.ok) settled.push({ ...entry, record });
@@ -1145,7 +1140,7 @@ async function runPooledDebit({ plan, spender, profile, baseUnit }) {
   }
   if (failure === null) return { ledger, failure: null, wroteNothing: false };
 
-  const restoredEverything = await restorePooledDebit({ settled, spender, profile, baseUnit });
+  const restoredEverything = await restorePooledDebit(settled, debit);
   // Zero-mutation here means net zero: the give-back is exact in base value, which makes the
   // failed call safe to retry.
   return { ledger, failure, wroteNothing: restoredEverything };
@@ -1236,7 +1231,8 @@ export async function consumePooledCurrency(actors, { unitId, amount } = {}, sea
   }
 
   const { available, readings } = await poolActorCoins(actors, ladder);
-  const planned = { requiredBase, baseUnitId: baseUnit.id, available };
+  const strategy = world.spendStrategy;
+  const planned = { requiredBase, baseUnitId: baseUnit.id, available, strategy };
 
   if (available === null) {
     const detail = readings.find((reading) => reading.copperValue === null)?.message || '';
@@ -1256,12 +1252,8 @@ export async function consumePooledCurrency(actors, { unitId, amount } = {}, sea
     );
   }
 
-  const { ledger, failure, wroteNothing } = await runPooledDebit({
-    plan,
-    spender,
-    profile,
-    baseUnit,
-  });
+  const debit = { spender, profile, baseUnit, strategy };
+  const { ledger, failure, wroteNothing } = await runPooledDebit(plan, debit);
   return {
     outcome: failure === null ? null : COMPANION_OUTCOMES.consumeFailed,
     messageData: failure === null ? null : { detail: failure },

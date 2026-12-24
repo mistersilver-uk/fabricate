@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the parity cases replay this file's own fixtures through the internal take, so they sit beside them
 /** `consumePooledHoldings`' behaviour — the pooled holdings consume. */
 
 import assert from 'node:assert/strict';
@@ -9,7 +10,11 @@ import {
   POOLED_COSTS_MAX,
   POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
 } from '../src/systems/companionContract.js';
-import { consumePooledHoldings } from '../src/systems/companionPooledConsumption.js';
+import {
+  POOLED_CONSUME_LINES_MAX,
+  consumePooledHoldings,
+  runPooledHoldingsTake,
+} from '../src/systems/companionPooledConsumption.js';
 import {
   configureItemStackQuantityPath,
   resetItemStackQuantityPath,
@@ -1189,5 +1194,124 @@ describe('a seam that THROWS', () => {
         share: [{ unitId: 'gp', unitLabel: 'gp', amount: 1 }],
       },
     ]);
+  });
+});
+
+// The public member is the internal take run without hooks
+
+/** Fresh fixtures per run, so the two entry points meet identical state. */
+const PARITY_CASES = {
+  'a component, a split and a coin cost': () => {
+    const idrin = new ConsumptionActor('Idrin', { gp: 1 });
+    const sera = new ConsumptionActor('Sera', { gp: 2 });
+    makeItem(idrin, 'i1', 'hide', 2);
+    makeItem(idrin, 'i2', 'hide', 3);
+    makeItem(sera, 's1', 'hide', 4);
+    return { actors: [idrin, sera], costs: [componentCost('hide', 6), currencyCost(2)] };
+  },
+  'a refused delete and its restore': () => {
+    const idrin = new ConsumptionActor('Idrin');
+    makeItem(idrin, 'i1', 'hide', 3);
+    makeItem(idrin, 'i2', 'hide', 3);
+    idrin.denyDelete = true;
+    return { actors: [idrin], costs: [componentCost('hide', 4)] };
+  },
+  'a rejected delete': () => {
+    const idrin = new ConsumptionActor('Idrin');
+    makeItem(idrin, 'i1', 'hide', 3);
+    makeItem(idrin, 'i2', 'hide', 5);
+    idrin.rejectDelete = true;
+    return { actors: [idrin], costs: [componentCost('hide', 5)] };
+  },
+  'a short answer and a failed give-back': () => {
+    const idrin = new ConsumptionActor('Idrin');
+    const sera = new ConsumptionActor('Sera');
+    makeItem(idrin, 'i1', 'hide', 2);
+    makeItem(sera, 's1', 'hide', 5);
+    sera.dropUpdateIds = new Set(['s1']);
+    idrin.denyCreate = true;
+    return { actors: [idrin, sera], costs: [componentCost('hide', 4)] };
+  },
+  'a shortfall': () => {
+    const idrin = new ConsumptionActor('Idrin', { gp: 1 });
+    makeItem(idrin, 'i1', 'hide', 5);
+    return { actors: [idrin], costs: [componentCost('hide', 2), currencyCost(5)] };
+  },
+  'an unrecognised call site': () => ({
+    actors: [new ConsumptionActor('Idrin')],
+    costs: [componentCost('hide', 1)],
+    callSite: 'somewhere',
+  }),
+  'a throwing resolver': () => {
+    const idrin = new ConsumptionActor('Idrin');
+    makeItem(idrin, 'i1', 'hide', 5);
+    const findComponentItems = () => {
+      throw new TypeError('the resolver failed');
+    };
+    return {
+      actors: [idrin],
+      costs: [componentCost('hide', 1)],
+      seams: makeSeams({ findComponentItems }),
+    };
+  },
+};
+
+/** Run one parity case through `run`, answering its result and every write it made. */
+async function runParityCase(build, run) {
+  const { actors, costs, callSite = 'gmAction', seams = makeSeams() } = build();
+  const { result } = await withCapturedErrors(() => run(actors, { callSite, costs }, seams));
+  const writes = actors.map((actor) => [actor.itemWrites, actor.updates]);
+  return { result, writes };
+}
+
+describe('the public member and the internal take without hooks', () => {
+  it('answer deep-equal results with identical write logs', async () => {
+    for (const [label, build] of Object.entries(PARITY_CASES)) {
+      const internal = await runParityCase(build, async (...args) => {
+        const answer = await runPooledHoldingsTake(...args);
+        assert.equal(answer.notAttempted || answer.aborted || answer.drifted, false, label);
+        return answer.result;
+      });
+      const published = await runParityCase(build, consumePooledHoldings);
+      assert.deepEqual(published.result, internal.result, label);
+      assert.deepEqual(published.writes, internal.writes, `${label}: the write log`);
+      assert.ok(Object.isFrozen(published.result), label);
+    }
+  });
+
+  it('takes more than the hooked line cap, which the public path does not apply', async () => {
+    const idrin = new ConsumptionActor('Idrin');
+    const lines = POOLED_CONSUME_LINES_MAX + 1;
+    for (let index = 0; index < lines; index += 1) makeItem(idrin, `i${index}`, 'hide', 1);
+
+    const result = await take([idrin], [componentCost('hide', lines)]);
+
+    assertConsumeAnswer(result, COMPANION_OUTCOMES.consumed);
+    assert.equal(result.ledger[0].takes.length, lines);
+  });
+
+  it('writes over a stack changed after planning, since the public path has no drift check', async () => {
+    const idrin = new ConsumptionActor('Idrin', { gp: 1 });
+    const stack = makeItem(idrin, 'i1', 'hide', 5);
+    // The first coin read prices the cost, after the component plan and before any write.
+    let reads = 0;
+    const actorPropertyCoinSpender = {
+      readCoins: () => {
+        reads += 1;
+        if (reads === 1) stack.system.count.value = 9;
+        return { valid: true, copperValue: idrin.totalCopper() };
+      },
+      spend: async () => ({ valid: true }),
+      refund: async () => ({ valid: true }),
+    };
+
+    const result = await take(
+      [idrin],
+      [componentCost('hide', 2), currencyCost(1)],
+      makeSeams({ actorPropertyCoinSpender })
+    );
+
+    assertConsumeAnswer(result, COMPANION_OUTCOMES.consumed);
+    assert.equal(stackOf(stack), 3, 'the planned remainder overwrote the changed stack');
   });
 });
