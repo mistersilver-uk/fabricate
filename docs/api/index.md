@@ -2913,6 +2913,7 @@ The published components, in publication order:
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
 | `PageHeader` | 1 | `fabricate` | `kicker`, `title` (required), `subtitle`, `headingLevel`, `actions` (slot) | yes |
+| `KickerHeading` | 1 | `any` | `label`, `hint`, `tone` | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -6814,6 +6815,29 @@ fabUi.mount('Button', {
 Its rest keys land on the root `<header>`, so hook the header with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so draw your own header there.
 `PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, and its padding, rule, ground and type figures are private, and a mount refuses those props (M8).
+
+### KickerHeading
+
+`KickerHeading` draws the design system's kicker heading (`<KickerHeading>` in the design-system library): a region's `Kicker` with a hint beside it on one baseline row, `--fab-space-2` apart and at least 20px tall, so the kicker names the region and the hint says one thing more about it.
+Fabricate draws one element directly in `target`: the row, or, with no `hint`, the bare `Kicker`.
+It needs no Fabricate ancestor (`root: 'any'`).
+`label` is final display text, the kicker's words, drawn in upper case as a `Kicker`, a `span` in the row; `''` or absence draws no kicker, so a `hint` alone keeps its row.
+`hint` is final display text, the line beside the kicker, at 10.5px on a 1.5 line in the muted ink, which clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; `''` or absence draws no row, so a `label` alone is a bare `Kicker`, a `p`, and neither draws nothing.
+It wraps and is never cut.
+It draws no heading element: the row is a `div` and a bare kicker a `p`, so a screen reader reads the kicker and then the hint as text, and its heading list does not reach them.
+To make it a heading, mount it into an element of your own that carries `role="heading"` and an `aria-level`, or give `target` an `id` and point the region's `aria-labelledby` at it, so the kicker and hint name the region.
+`tone` is `'default'` or `'accent'`, forwarded to the `Kicker`, and any other value draws the default ink; `accent` is colour alone and says nothing.
+
+```javascript
+fabUi.mount('KickerHeading', {
+  target,
+  props: { label: 'Standing', hint: 'With the Ironvale Caravan', 'data-acme-summary': 'standing' },
+});
+```
+
+Its rest keys land on the row, or on the bare `Kicker`'s `p` where no `hint` is drawn, so hook it with a `data-*` key.
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"KickerHeading" is not published` (M3), so draw a published `Kicker` beside your own hint there.
+`KickerHeading`'s classes and its `class` are private, and a mount refuses `class` (M8); it does not publish the `Kicker`'s `as`, `size` and `for`.
 
 ### The descriptor
 

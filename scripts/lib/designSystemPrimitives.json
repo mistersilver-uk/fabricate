@@ -1152,7 +1152,8 @@
       "scope": "shared",
       "why": [
         "A `Kicker` and an optional hint on one baseline row, drawn by `components/ChoiceBand`, `components/SlotRow`, `apps/crafting/detail/RequirementRail` and `apps/journal/StepDetails`, so it clears the two-importer bar.",
-        "`library.html`'s `<KickerHeading>` specifies it, and it is shared."
+        "`library.html`'s `<KickerHeading>` specifies it, and it is shared.",
+        "The published seam's adapter `publishedComponents.svelte.js` offers it to a companion with its `label`, `hint` and `tone`, under any root."
       ]
     },
     {

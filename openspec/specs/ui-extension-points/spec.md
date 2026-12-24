@@ -456,6 +456,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - The published set continues with `SortableList` and `LinkField`, in that order.
 - The published set continues with `TreeTable`.
 - The published set continues with `PageHeader`.
+- The published set continues with `KickerHeading`.
 - A published component's contract is exactly the keys its manifest entry lists and the accepted values stated for each in this capability or in the design-system requirement for that component; `docs/api/index.md` MUST state the same.
 - A member or value of a published key that those statements do not name is private, and changing it is not a breaking change.
 - A component may declare props it does not publish: `class`, a class under another name (`EmptyState`'s `contextClass`), a deprecated alias, a prop that takes an attribute name and a prop that carries attributes (`Stepper`'s and `SearchField`'s `inputProps`) are never published, and an alternative name source (`Meter`'s `labelId`, `InfoStrip`'s `ariaLabelledBy` and `ariaLabel`, `SearchField`'s `label` and `ariaLabelledBy`, `StageBars`' `ariaLabelledBy`) is not published at version 1; publishing one later is additive.
@@ -3567,6 +3568,22 @@ Each group states the accepted values of every key that entry publishes.
   - Its rest keys land on the root `<header>`, so the companion hooks the header with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so the companion draws its own header there.
 - **Private:** `PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, which a mount refuses (M8), and its padding, rule, ground and type figures.
+
+### KickerHeading
+
+- **`KickerHeading`.**
+  - It is the design system's kicker heading (`<KickerHeading>` in the library): a region's `Kicker` with a hint beside it on one baseline row, `--fab-space-2` apart and at least 20px tall, so the kicker names the region and the hint says one thing more about it.
+    Fabricate draws one element directly in `target`: the row, or, with no `hint`, the bare `Kicker`.
+  - It needs no Fabricate ancestor (`root: 'any'`).
+  - `label` is final display text, the kicker's words, drawn in upper case as a `Kicker`, a `span` in the row; `''` or absence draws no kicker, so a `hint` alone keeps its row.
+  - `hint` is final display text, the line beside the kicker, at 10.5px on a 1.5 line in the muted ink, which clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; `''` or absence draws no row, so a `label` alone is a bare `Kicker`, a `p`, and neither draws nothing.
+    It wraps and is never cut.
+  - It draws no heading element: the row is a `div` and a bare kicker a `p`, so a screen reader reads the kicker and then the hint as text, and its heading list does not reach them.
+    To make it a heading, the companion mounts it into an element of its own that carries `role="heading"` and an `aria-level`, or gives `target` an `id` and points the region's `aria-labelledby` at it, so the kicker and hint name the region.
+  - `tone` is `'default'` or `'accent'`, forwarded to the `Kicker`, and any other value draws the default ink; `accent` is colour alone and says nothing.
+  - Its rest keys land on the row, or on the bare `Kicker`'s `p` where no `hint` is drawn, so the companion hooks it with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"KickerHeading" is not published` (M3), so the companion draws a published `Kicker` beside its own hint there.
+- **Private:** `KickerHeading`'s classes and its `class`, which a mount refuses (M8), and the `Kicker`'s `as`, `size` and `for`, which it does not publish.
 
 ### The publishable subset
 

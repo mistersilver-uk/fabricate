@@ -34,6 +34,7 @@ import InfoStrip from './svelte/components/InfoStrip.svelte';
 import InspectorCard from './svelte/components/InspectorCard.svelte';
 import ItemDropZone from './svelte/components/ItemDropZone.svelte';
 import Kicker from './svelte/components/Kicker.svelte';
+import KickerHeading from './svelte/components/KickerHeading.svelte';
 import KindAdder from './svelte/components/KindAdder.svelte';
 import ListRow from './svelte/components/ListRow.svelte';
 import ListState from './svelte/components/ListState.svelte';
@@ -126,6 +127,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/ItemDropZone.svelte': ItemDropZone,
   'src/ui/svelte/components/TreeTable.svelte': TreeTable,
   'src/ui/svelte/components/PageHeader.svelte': PageHeader,
+  'src/ui/svelte/components/KickerHeading.svelte': KickerHeading,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

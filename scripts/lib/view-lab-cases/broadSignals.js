@@ -108,6 +108,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-crafting-all-of-met',
     'fabricate-journal-lifecycle-waiting-open-choice',
     'fabricate-journal-lifecycle-stage-consumed',
+    // And the published kicker heading specimens, which mount it through the seam.
+    'manager-published-kicker-heading-specimen',
+    'manager-published-kicker-heading-specimen-light',
   ]),
   // The Journal's shared essence stage and crafting's pool.
   'src/ui/svelte/components/EssencePool.svelte': Object.freeze([

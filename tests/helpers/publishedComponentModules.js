@@ -160,6 +160,7 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ItemDropZone.svelte',
   'src/ui/svelte/components/TreeTable.svelte',
   'src/ui/svelte/components/PageHeader.svelte',
+  'src/ui/svelte/components/KickerHeading.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

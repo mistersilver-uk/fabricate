@@ -11764,7 +11764,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">props</span>
         <ul class="props">
           <li><b>label</b> the kicker&rsquo;s text; a blank label draws no <code>&lt;Kicker&gt;</code> · <b>hint</b> the line beside it; without one a label draws a bare <code>&lt;Kicker&gt;</code> and no row, and neither draws nothing</li>
-          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, none on a bare <code>&lt;Kicker&gt;</code>, and no <code>class</code></li>
+          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, or on a bare <code>&lt;Kicker&gt;</code> where no hint is drawn, and no <code>class</code></li>
+          <li class="k-hint">Published through <code>game.fabricate.api.ui</code> as <code>KickerHeading</code>, with <b>label</b>, <b>hint</b> and <b>tone</b> and its rest, under any root.</li>
         </ul>
       </div>
     </div>

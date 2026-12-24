@@ -1265,7 +1265,9 @@ The 8px and 9px rungs are read from that companion's measured scales; a new rung
 
 `KickerHeading` draws a `Kicker` and an optional hint on one baseline row, `--fab-space-2` apart, at least 20px tall.
 The hint is 10.5px on a 1.5 line and inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; it states no other face.
-`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`.
+`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`; its rest lands on the row, or on the bare `Kicker` where no hint is drawn.
+It is published through `game.fabricate.api.ui` as `KickerHeading`, with `label`, `hint` and `tone`, under any root.
+It draws no heading element, so a caller that needs one mounts it inside its own element with `role="heading"` and an `aria-level`, or names the region with `aria-labelledby` pointing at the element it is mounted in.
 The Choose one band's heading, the crafting rail's "Every craft uses" region, `SlotRow`'s heading and the journal stage receipt's heading MUST render through it.
 A kicker with no hint stays a bare `Kicker`.
 
