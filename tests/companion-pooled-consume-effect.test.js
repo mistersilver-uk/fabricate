@@ -25,9 +25,18 @@ import {
 } from '../src/systems/itemStackQuantity.js';
 
 import { OPERATION_ID, rewardPlan } from './helpers/companionRewardWorld.js';
-import { POOLED_MACROS, PooledActorFake, pooledSeams } from './helpers/pooled-currency-fixtures.js';
-
-const QUANTITY_PATH = 'system.count.value';
+import { POOLED_MACROS } from './helpers/pooled-currency-fixtures.js';
+import {
+  QUANTITY_PATH,
+  TAKE_SYSTEM as SYSTEM,
+  TakeActor,
+  addStack,
+  coin,
+  component,
+  pelt,
+  savedQuantity,
+  takeSeams,
+} from './helpers/pooled-take-fixtures.js';
 
 before(() => {
   configureItemStackQuantityPath(QUANTITY_PATH);
@@ -40,108 +49,10 @@ after(() => {
 
 // Fixtures
 
-class Stack {
-  constructor(parent, id, quantity, componentId) {
-    this.parent = parent;
-    this.id = id;
-    this.uuid = `${parent.uuid}.Item.${id}`;
-    this.componentId = componentId;
-    this._source = { _id: id, componentId, system: { count: { value: quantity } } };
-  }
-
-  get system() {
-    return this._source.system;
-  }
-
-  get count() {
-    return this._source.system.count.value;
-  }
-
-  toObject() {
-    return structuredClone(this._source);
-  }
-}
-
-/**
- * A payer whose embedded writes save, then answer. `faults` maps `method#call` to `before`, which
- * rejects unsaved, or `after`, which saves and then rejects; `vetoed` ids are dropped unsaved.
- */
-class Payer extends PooledActorFake {
-  constructor(name, currency = {}) {
-    super(name, currency);
-    this.calls = [];
-    this.faults = new Map();
-    this.vetoed = new Set();
-    this.adjust = (value) => value;
-  }
-
-  hold(id, quantity, componentId = 'hide') {
-    const stack = new Stack(this, id, quantity, componentId);
-    this.items.push(stack);
-    return stack;
-  }
-
-  stack(id) {
-    return this.items.find((item) => item.id === id);
-  }
-
-  async embedded(method, entries, apply) {
-    this.calls.push(method);
-    const fault = this.faults.get(`${method}#${this.calls.filter((m) => m === method).length}`);
-    if (fault === 'before') throw new Error('rejected unsaved');
-    const answer = entries.filter((entry) => !this.vetoed.has(entry?._id ?? entry)).map(apply);
-    if (fault === 'after') throw new Error('saved, then rejected');
-    return answer;
-  }
-
-  updateEmbeddedDocuments(_type, updates) {
-    return this.embedded('update', updates, (update) => {
-      const stack = this.stack(update._id);
-      stack._source.system.count.value = this.adjust(update[QUANTITY_PATH]);
-      return stack;
-    });
-  }
-
-  deleteEmbeddedDocuments(_type, ids) {
-    return this.embedded(
-      'delete',
-      ids,
-      (id) => this.items.splice(this.items.indexOf(this.stack(id)), 1)[0]
-    );
-  }
-
-  createEmbeddedDocuments(_type, payloads) {
-    return this.embedded('create', payloads, (data) =>
-      this.hold(data._id, data.system.count.value, data.componentId)
-    );
-  }
-}
-
-const SYSTEM = { id: 'sys', tags: ['pelt'], components: [{ id: 'hide', tags: ['pelt'] }] };
-
-function worldSeams(actors, { world, ...overrides } = {}) {
-  return {
-    resolveActor: (id) => actors.find((actor) => actor.id === id) ?? null,
-    isElectedExecutor: () => true,
-    resolveSystem: (systemId) => (systemId === SYSTEM.id ? SYSTEM : null),
-    resolveComponent: (system, componentId) =>
-      system.components.find((entry) => entry.id === componentId) ?? null,
-    findComponentItems: (actor, wanted) =>
-      actor.items.filter((item) => item.componentId === wanted.id),
-    actorPropertyCoinSpender: new ActorPropertyCoinSpender(),
-    ...pooledSeams(world),
-    ...overrides,
-  };
-}
-
-const component = (quantity, componentId = 'hide') => ({
-  type: 'component',
-  systemId: SYSTEM.id,
-  componentId,
-  quantity,
-});
-const pelt = (quantity) => ({ type: 'tag', systemId: SYSTEM.id, tag: 'pelt', quantity });
-const coin = (amount) => ({ type: 'currency', unitId: 'gp', amount });
+const payer = (name, currency = {}) => new TakeActor(name, [], currency);
+const count = (stack) => savedQuantity(stack);
+const worldSeams = (actors, seams = {}) =>
+  takeSeams({ resolveActor: (id) => actors.find((actor) => actor.id === id) ?? null, ...seams });
 
 const planOf = (seams, payload) =>
   createCompanionEffectKinds(seams).pooledHoldingsConsume.plan(payload);
@@ -201,8 +112,8 @@ const stackLine = (stack, quantity) => {
 
 /** Idrin with a stack the take deletes (`d1`, 2) and one it reduces (`h1`, 5 less 1). */
 function reduceAndDelete() {
-  const idrin = new Payer('Idrin');
-  return { idrin, spent: idrin.hold('d1', 2), kept: idrin.hold('h1', 5) };
+  const idrin = payer('Idrin');
+  return { idrin, spent: addStack(idrin, 'd1', 2), kept: addStack(idrin, 'h1', 5) };
 }
 
 function assertFailure(result, status, reason, expected) {
@@ -217,7 +128,7 @@ function assertFailure(result, status, reason, expected) {
 // The payload and the plan
 
 describe('the payload and the plan', () => {
-  const idrin = new Payer('Idrin');
+  const idrin = payer('Idrin');
   const seams = worldSeams([idrin]);
   const valid = { payerActorIds: [idrin.id], costs: [component(1)] };
   const manyIds = (count) => Array.from({ length: count }, (_, index) => `a${index}`);
@@ -267,7 +178,7 @@ describe('the payload and the plan', () => {
   });
 
   it('plans one take whose target is the payers in payment order, and an uncertain probe', () => {
-    const sera = new Payer('Sera');
+    const sera = payer('Sera');
     const planned = planOf(worldSeams([idrin, sera]), {
       payerActorIds: [sera.id, idrin.id],
       costs: [component(1)],
@@ -297,10 +208,10 @@ describe('the payload and the plan', () => {
 
 describe('a take that applies', () => {
   it('records the receipt from what the writes answered, and calls the runner as gmAction', async () => {
-    const idrin = new Payer('Idrin');
-    const sera = new Payer('Sera', { gp: 1 });
-    const spent = idrin.hold('d1', 1);
-    const kept = idrin.hold('h1', 6);
+    const idrin = payer('Idrin');
+    const sera = payer('Sera', { gp: 1 });
+    const spent = addStack(idrin, 'd1', 1);
+    const kept = addStack(idrin, 'h1', 6);
 
     const settled = await settle([idrin, sera], [component(2), component(2), pelt(1), coin(1)]);
     const { result, calls } = settled;
@@ -308,7 +219,7 @@ describe('a take that applies', () => {
     assert.equal(result.status, 'applied', JSON.stringify(result.failure));
     assert.deepEqual(result.intent, calls.intents[0]);
     assert.equal(calls.claims, 4, 'the reduction, the delete, the tag reduction and the coin');
-    assert.equal(kept.count, 2);
+    assert.equal(count(kept), 2);
     assert.equal(sera.totalCopper(), 0);
     const [first, second, tag, currency] = result.receipt.rows;
     assert.deepEqual(result.receipt.actorUuids, [idrin.uuid, sera.uuid]);
@@ -342,14 +253,14 @@ describe('a take refused before its intent was saved', () => {
     },
     'an unknown component': () => ({
       actors: [reduceAndDelete().idrin],
-      costs: [component(1, 'ore')],
+      costs: [component(1, 'flint')],
       reason: COMPANION_OUTCOMES.consumeFailed,
       cause: COMPANION_OUTCOMES.componentNotFound,
     }),
     'more lines than the cap': () => {
-      const idrin = new Payer('Idrin');
+      const idrin = payer('Idrin');
       const lines = POOLED_CONSUME_LINES_MAX + 1;
-      for (let index = 0; index < lines; index += 1) idrin.hold(`i${index}`, 1);
+      for (let index = 0; index < lines; index += 1) addStack(idrin, `i${index}`, 1);
       return { actors: [idrin], costs: [component(lines)], reason: 'takeTooLarge' };
     },
     'a throwing resolver': () => ({
@@ -366,7 +277,7 @@ describe('a take refused before its intent was saved', () => {
       const { canAfford, decrement, balance } = POOLED_MACROS;
       const macros = { canAfford, decrement, balance };
       return {
-        actors: [new Payer('Idrin', { gp: 5 })],
+        actors: [payer('Idrin', { gp: 5 })],
         costs: [coin(1)],
         seams: { world: { spendStrategy: 'macro', macros } },
         reason: COMPANION_OUTCOMES.creditNotConfigured,
@@ -386,7 +297,7 @@ describe('a take refused before its intent was saved', () => {
       assert.equal(settled.result.intent, null);
       assert.deepEqual(settled.calls.intents, []);
       assert.deepEqual(
-        actors.flatMap((actor) => [...actor.calls, ...actor.updates]),
+        actors.flatMap((actor) => actor.log),
         []
       );
       persisted(settled);
@@ -400,7 +311,7 @@ describe('a take refused before its intent was saved', () => {
     const settled = await settle([idrin], [component(3)], { context });
     assertFailure(settled.result, 'knownFailure', 'claimCheckUnavailable', { rolledBack: true });
     assert.equal(intents, 0);
-    assert.equal(kept.count, 5);
+    assert.equal(count(kept), 5);
     persisted(settled);
   });
 });
@@ -409,7 +320,9 @@ describe('a take whose intent hook refused', () => {
   it('is not attempted, and says whether beforeWrite threw', async () => {
     const intents = {
       false: () => false,
-      throw: () => assert.fail('the intent was not saved'),
+      throw: () => {
+        throw new Error('the intent was not saved');
+      },
     };
     for (const [label, intent] of Object.entries(intents)) {
       const { idrin, kept } = reduceAndDelete();
@@ -418,8 +331,8 @@ describe('a take whose intent hook refused', () => {
       assert.equal(result.beforeWriteThrew, label === 'throw', label);
       assert.deepEqual(result.intent, calls.intents[0], label);
       assert.equal(calls.claims, 0, label);
-      assert.deepEqual(idrin.calls, [], label);
-      assert.equal(kept.count, 5, label);
+      assert.deepEqual(idrin.log, [], label);
+      assert.equal(count(kept), 5, label);
     }
   });
 });
@@ -428,7 +341,10 @@ describe('a take that wrote and then stopped', () => {
   it('reviews a claim lost or unreadable between batches, even when fully given back', async () => {
     const claims = {
       false: (check) => check < 2,
-      throw: (check) => check < 2 || assert.fail('the claim could not be read'),
+      throw: (check) => {
+        if (check < 2) return true;
+        throw new Error('the claim could not be read');
+      },
     };
     for (const [label, claim] of Object.entries(claims)) {
       const { idrin, spent, kept } = reduceAndDelete();
@@ -439,7 +355,7 @@ describe('a take that wrote and then stopped', () => {
         unconfirmed: [],
       });
       assert.equal(settled.result.claimLost, true, label);
-      assert.equal(kept.count, 5, `${label}: the reduction was given back`);
+      assert.equal(count(kept), 5, `${label}: the reduction was given back`);
       assert.ok(idrin.items.includes(spent), label);
       persisted(settled);
     }
@@ -448,8 +364,8 @@ describe('a take that wrote and then stopped', () => {
   it('reviews a failed give-back, ahead of a lost claim, with every outstanding take', async () => {
     for (const lost of [false, true]) {
       const { idrin, spent, kept } = reduceAndDelete();
-      if (!lost) idrin.faults.set('delete#1', 'before');
-      idrin.faults.set('update#2', 'before');
+      if (!lost) idrin.faults.delete = ['refused'];
+      idrin.faults.update = [null, 'refused'];
       const claim = (check) => !lost || check < 2;
       const settled = await settle([idrin], [component(3)], { claim });
       const unconfirmed = lost ? [stackLine(kept, 1)] : [stackLine(spent, 2), stackLine(kept, 1)];
@@ -466,7 +382,7 @@ describe('a take that wrote and then stopped', () => {
 
   it('reviews a batch that rejected after saving, and a debit that threw', async () => {
     const { idrin, spent } = reduceAndDelete();
-    idrin.faults.set('delete#1', 'after');
+    idrin.faults.delete = ['saved'];
     const rejected = await settle([idrin], [component(3)]);
     assertFailure(rejected.result, 'uncertain', 'writeUnconfirmed', {
       rolledBack: false,
@@ -475,7 +391,7 @@ describe('a take that wrote and then stopped', () => {
     });
     persisted(rejected);
 
-    const payer = new Payer('Sera', { gp: 5 });
+    const sera = payer('Sera', { gp: 5 });
     const base = new ActorPropertyCoinSpender();
     const actorPropertyCoinSpender = {
       readCoins: (actor, ctx) => base.readCoins(actor, ctx),
@@ -485,18 +401,71 @@ describe('a take that wrote and then stopped', () => {
         throw new Error('the sheet threw after the debit');
       },
     };
-    const threw = await settle([payer], [coin(1)], { seams: { actorPropertyCoinSpender } });
+    const threw = await settle([sera], [coin(1)], { seams: { actorPropertyCoinSpender } });
     assertFailure(threw.result, 'uncertain', 'writeUnconfirmed', {
-      unconfirmed: [{ actorUuid: payer.uuid, documentUuid: null, unitId: 'cp', quantity: 100 }],
+      unconfirmed: [{ actorUuid: sera.uuid, documentUuid: null, unitId: 'cp', quantity: 100 }],
     });
     persisted(threw);
   });
 
   it('reviews a saved quantity that differs from the planned remainder', async () => {
     const { idrin } = reduceAndDelete();
-    idrin.adjust = (value) => value + 1;
+    idrin.preUpdate = (value) => value + 1;
     const settled = await settle([idrin], [component(3)]);
     assertFailure(settled.result, 'uncertain', 'ledgerMismatch', { rolledBack: false });
+    persisted(settled);
+  });
+
+  it('reviews a throw after a write, never failing it known', async () => {
+    const { idrin, spent, kept } = reduceAndDelete();
+    const error = new Error('the item could not be copied');
+    spent.toObject = () => {
+      idrin.dropIds.add(kept.id);
+      throw error;
+    };
+    const settled = await settle([idrin], [component(3)]);
+    assertFailure(settled.result, 'uncertain', 'takeThrew', {
+      message: error.message,
+      rolledBack: false,
+    });
+    assert.equal(count(kept), 4, 'the give-back answered nothing, so the reduction stands');
+    persisted(settled);
+  });
+
+  it('reviews a throw in the currency leg after a debit landed', async () => {
+    const sera = payer('Sera', { gp: 1 });
+    let debited = false;
+    Object.defineProperty(sera, 'name', {
+      get: () => {
+        if (debited) throw new Error('the sheet could not be read');
+        return 'Sera';
+      },
+    });
+    const base = new ActorPropertyCoinSpender();
+    const actorPropertyCoinSpender = {
+      readCoins: (actor, ctx) => base.readCoins(actor, ctx),
+      refund: (actor, requirement, ctx) => base.refund(actor, requirement, ctx),
+      spend: async (actor, requirement, ctx) => {
+        const spent = await base.spend(actor, requirement, ctx);
+        debited = true;
+        return spent;
+      },
+    };
+    const settled = await settle([sera], [coin(1)], { seams: { actorPropertyCoinSpender } });
+    assertFailure(settled.result, 'uncertain', 'takeThrew', { rolledBack: false });
+    assert.equal(typeof settled.result.failure.detail.message, 'string');
+    debited = false;
+    assert.equal(sera.totalCopper(), 0, 'the debit stands');
+    persisted(settled);
+  });
+
+  it('reviews a saved quantity that differed even when a later refusal gave it back', async () => {
+    const { idrin, spent } = reduceAndDelete();
+    let changed = false;
+    idrin.preUpdate = (value) => (changed ? value : ((changed = true), value + 1));
+    idrin.dropIds.add(spent.id);
+    const settled = await settle([idrin], [component(3)]);
+    assertFailure(settled.result, 'uncertain', 'ledgerMismatch', { rows: [], unconfirmed: [] });
     persisted(settled);
   });
 
@@ -509,7 +478,7 @@ describe('a take that wrote and then stopped', () => {
           return true;
         },
       [COMPANION_OUTCOMES.consumeFailed]: ({ idrin, spent }) => {
-        idrin.vetoed.add(spent.id);
+        idrin.dropIds.add(spent.id);
         return () => true;
       },
     };
@@ -523,7 +492,7 @@ describe('a take that wrote and then stopped', () => {
       });
       assert.deepEqual(settled.result.intent, settled.calls.intents[0], reason);
       const kept = reason === 'holdingsChanged' ? 9 : 5;
-      assert.equal(fixture.kept.count, kept, `${reason}: the player's value stands`);
+      assert.equal(count(fixture.kept), kept, `${reason}: the player's value stands`);
       persisted(settled);
     }
   });
@@ -532,7 +501,7 @@ describe('a take that wrote and then stopped', () => {
 // Answers injected through the `runTake` seam
 
 describe('answers only an injected runner can give', () => {
-  const idrin = new Payer('Idrin');
+  const idrin = payer('Idrin');
   const documentUuid = `${idrin.uuid}.Item.h1`;
   const planned = {
     actorUuid: idrin.uuid,
@@ -591,7 +560,7 @@ describe('answers only an injected runner can give', () => {
     });
     assertFailure(early.result, 'knownFailure', COMPANION_OUTCOMES.consumeFailed, {
       message: error.message,
-      rolledBack: false,
+      rolledBack: true,
     });
     assert.equal(early.result.intent, null);
     persisted(early);
@@ -635,6 +604,10 @@ describe('answers only an injected runner can give', () => {
       'a wrong index': wrongIndex,
       'a null remaining': consumed({ saved: [{ ...consumed({}).saved[0], remaining: null }] }),
       'no saved quantity': consumed({ saved: [] }),
+      'fewer takes than planned': answerOf(COMPANION_OUTCOMES.consumed, [row('consumed', [])]),
+      'a row of the wrong type': answerOf(COMPANION_OUTCOMES.consumed, [
+        { ...row('consumed'), type: 'tag', componentId: null, tag: 'pelt' },
+      ]),
       'a take off the plan': answerOf(COMPANION_OUTCOMES.consumed, [
         row('consumed', [{ ...take, quantity: 1 }]),
       ]),
@@ -651,11 +624,47 @@ describe('answers only an injected runner can give', () => {
     const unconfirmed = [{ actorUuid: idrin.uuid, documentUuid, unitId: null, quantity: 2 }];
     const cases = [
       ['claimLostDuringTake', failed([row('consumeFailed', [])], { aborted: true, unconfirmed })],
+      ['takeThrew', failed([row('consumeFailed', [])], { threw: true, unconfirmed })],
       ['writeUnconfirmed', failed([], { unconfirmed })],
     ];
     for (const [reason, answer] of cases) {
       const settled = await inject(cleared(answer));
       assertFailure(settled.result, 'uncertain', reason, { rolledBack: false, unconfirmed });
+      persisted(settled);
+    }
+  });
+
+  it('keeps a known outstanding take ahead of a throw', async () => {
+    const answer = failed([row('consumeFailed')], { threw: true });
+    const settled = await inject(cleared(answer));
+    assert.equal(settled.result.failure.reason, 'compensationIncomplete');
+    persisted(settled);
+  });
+
+  it('reviews a lost claim as such, whether the runner then threw or did not mark the abort', async () => {
+    const error = new Error('the runner failed');
+    const scripts = {
+      'a throw': () => {
+        throw error;
+      },
+      'an answer that did not mark the abort': () => failed([row('consumeFailed', [])], {}),
+      'an answer that threw': () => failed([row('consumeFailed', [])], { threw: true }),
+    };
+    for (const [label, script] of Object.entries(scripts)) {
+      const settled = await settle([idrin], [component(2)], {
+        claim: () => false,
+        seams: {
+          runTake: async (_actors, _request, _seams, hooks) => {
+            await hooks.beforeWrite(intent);
+            assert.equal(await hooks.continueTaking(), false, label);
+            return script();
+          },
+        },
+      });
+      assert.equal(settled.result.failure.reason, 'claimLostDuringTake', label);
+      assert.equal(settled.result.claimLost, true, label);
+      const unmoved = label === 'an answer that did not mark the abort';
+      assert.equal(settled.result.failure.detail.rolledBack, unmoved, label);
       persisted(settled);
     }
   });

@@ -65,6 +65,7 @@ function readPayload(payload) {
  */
 function replayClassOf(costs, actorId, seams) {
   const currency = costs.filter((cost) => cost.type === CURRENCY);
+  // The strategy is the world's, so any one resolved payer reads it.
   if (currency.length === 0) return 'structuredObserved';
   const priced = currency
     .map(({ unitId, amount }) => prepareWorldCurrencyCredit({ actorId, unitId, amount }, seams))
@@ -91,6 +92,7 @@ const failureOf = (reason, ledger, message = null) =>
     unconfirmed: ledger.unconfirmed,
   });
 
+const NOTHING_WRITTEN = Object.freeze({ rolledBack: true, rows: [], unconfirmed: [] });
 const NOTHING_KNOWN = Object.freeze({ rolledBack: false, rows: [], unconfirmed: [] });
 
 const shareOf = (take) =>
@@ -110,7 +112,8 @@ const ROW_TOKENS_WITHOUT_CAUSE = new Set([
 
 /**
  * What the answer leaves outstanding: each row that still has takes or refused on its own, and each
- * unconfirmed line. `rolledBack` holds only when the ledger reads whole and nothing is outstanding.
+ * unconfirmed line. `rolledBack` holds only when the ledger reads whole, the run did not throw and
+ * nothing is outstanding.
  */
 function ledgerOf(answer, whole) {
   const ledger = Array.isArray(answer?.result?.ledger) ? answer.result.ledger : [];
@@ -127,13 +130,20 @@ function ledgerOf(answer, whole) {
     })
   );
   const moved = rows.some((row) => row.takes.length > 0) || unconfirmed.length > 0;
-  return { rolledBack: whole && !moved, rows, unconfirmed };
+  return { rolledBack: whole && answer?.threw !== true && !moved, rows, unconfirmed };
 }
 
-/** Whether the answer has one row per intent row, at its index and of its type. */
+/**
+ * Whether the answer has one row per intent row, at its index and of its type, and every document
+ * it reduced was saved at its planned remainder.
+ */
 function rowsWhole(intent, answer) {
   const ledger = answer?.result?.ledger;
   if (!Array.isArray(ledger) || ledger.length !== intent.rows.length) return false;
+  const saved = Array.isArray(answer.saved) ? answer.saved : [];
+  if (saved.some((entry) => entry?.remaining == null || entry.remaining !== entry.planned)) {
+    return false;
+  }
   return ledger.every(
     (row, index) =>
       row?.index === index && row.type === intent.rows[index].type && Array.isArray(row.takes)
@@ -166,8 +176,7 @@ function receiptTake(take, line, intent, saved) {
     (candidate) =>
       candidate?.documentUuid === planned.documentUuid && candidate.planned === remainder
   );
-  if (!entry || entry.remaining !== remainder) return null;
-  return { ...receipt, remaining: entry.remaining };
+  return entry ? { ...receipt, remaining: entry.remaining } : null;
 }
 
 function receiptRow(row, intent, saved) {
@@ -196,6 +205,7 @@ function uncertainReason(watch, answer, ledger, whole) {
     return 'compensationIncomplete';
   }
   if (watch.claimLost || answer.aborted === true) return 'claimLostDuringTake';
+  if (answer.threw === true) return 'takeThrew';
   if (ledger.unconfirmed.length > 0) return 'writeUnconfirmed';
   return whole ? null : 'ledgerMismatch';
 }
@@ -207,25 +217,29 @@ function earlyReason(answer) {
 }
 
 function settleAnswer(watch, answer) {
+  const message = answer.threw === true ? (answer.thrownMessage ?? null) : null;
   if (watch.intent === null) {
-    return settled(
-      watch,
-      'knownFailure',
-      null,
-      failureOf(earlyReason(answer), ledgerOf(answer, true))
-    );
+    const early = { ...ledgerOf(answer, true), rolledBack: true };
+    return settled(watch, 'knownFailure', null, failureOf(earlyReason(answer), early, message));
   }
   if (!watch.cleared) return settled(watch, 'notAttempted', null, null);
   const whole = rowsWhole(watch.intent, answer);
   const ledger = ledgerOf(answer, whole);
   const reason = uncertainReason(watch, answer, ledger, whole);
-  if (reason) return settled(watch, 'uncertain', null, failureOf(reason, ledger));
+  if (reason) return settled(watch, 'uncertain', null, failureOf(reason, ledger, message));
   if (answer.result.outcome !== COMPANION_OUTCOMES.consumed) {
     const refusal = answer.drifted === true ? 'holdingsChanged' : answer.result.outcome;
     return settled(watch, 'knownFailure', null, failureOf(refusal, ledger));
   }
   const receipt = receiptOf(watch.intent, answer);
-  if (!receipt) return settled(watch, 'uncertain', null, failureOf('ledgerMismatch', ledger));
+  if (!receipt) {
+    return settled(
+      watch,
+      'uncertain',
+      null,
+      failureOf('ledgerMismatch', { ...ledger, rolledBack: false })
+    );
+  }
   return settled(watch, 'applied', receipt, null);
 }
 
@@ -233,11 +247,12 @@ function settleAnswer(watch, answer) {
 function settleThrow(watch, error) {
   const message = error?.message ?? String(error);
   if (watch.intent === null) {
-    const failure = failureOf(COMPANION_OUTCOMES.consumeFailed, NOTHING_KNOWN, message);
+    const failure = failureOf(COMPANION_OUTCOMES.consumeFailed, NOTHING_WRITTEN, message);
     return settled(watch, 'knownFailure', null, failure);
   }
   if (!watch.cleared) return settled(watch, 'notAttempted', null, null);
-  return settled(watch, 'uncertain', null, failureOf('takeThrew', NOTHING_KNOWN, message));
+  const reason = watch.claimLost ? 'claimLostDuringTake' : 'takeThrew';
+  return settled(watch, 'uncertain', null, failureOf(reason, NOTHING_KNOWN, message));
 }
 
 // The write.
@@ -275,7 +290,7 @@ async function writeTake({ actors, costs, seams, runTake }, context) {
       watch,
       'knownFailure',
       null,
-      failureOf('claimCheckUnavailable', ledgerOf(null, true))
+      failureOf('claimCheckUnavailable', NOTHING_WRITTEN)
     );
   }
   let answer;
