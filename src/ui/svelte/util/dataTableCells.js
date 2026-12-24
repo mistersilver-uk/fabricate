@@ -1,6 +1,7 @@
 /**
  * `DataTable`'s declarative cells: the cell kinds a column names, the chip and action shapes it
- * reads from a row, and the ids it writes on a row's action buttons. Plain data in, plain data out.
+ * reads from a row, and the ids it writes on a row's action buttons. Plain data in, plain data out,
+ * but for `rowsDrawnReporter`, which schedules the table's drawn callback.
  */
 
 import { isPlainObject, trimString } from '../../../utils/scalars.js';
@@ -95,14 +96,22 @@ export function chipCell(value) {
 }
 
 /**
- * A text cell's value as `{ text, chip, sub }`: a plain object's `text` as written, '' when it is not
- * text, its `chip` read as a chip cell's and its `sub` trimmed, '' when blank; any other value is the
+ * A chip cell's value, or a text cell's `chip`, as the chips it draws in order: an array read item by
+ * item, anything else as one chip, each as `chipCell` reads it and a chip that draws nothing dropped.
+ */
+export function chipsCell(value) {
+  return (Array.isArray(value) ? value : [value]).map(chipCell).filter(Boolean);
+}
+
+/**
+ * A text cell's value as `{ text, chips, sub }`: a plain object's `text` as written, '' when it is not
+ * text, its `chip` read by `chipsCell` and its `sub` trimmed, '' when blank; any other value is the
  * text itself, with no chip and no second line.
  */
 export function textCell(value) {
-  if (!isPlainObject(value)) return { text: value ?? '', chip: null, sub: '' };
+  if (!isPlainObject(value)) return { text: value ?? '', chips: [], sub: '' };
   const sub = filled(value.sub) ? written(value.sub).trim() : '';
-  return { text: written(value.text), chip: chipCell(value.chip), sub };
+  return { text: written(value.text), chips: chipsCell(value.chip), sub };
 }
 
 const ALIGN_CLASSES = Object.freeze({ center: 'is-align-center', end: 'is-align-end' });
@@ -126,8 +135,9 @@ export const figureCell = written;
 
 /**
  * An actions cell's value as the actions it draws, each `{ id, label, ariaLabel, icon, role,
- * disabled, disabledReason }`, `ariaLabel` the name that replaces `label` when it is text, else '': an item that is not a plain object, or has a blank `id` or `label`, is dropped,
+ * disabled, disabledReason, description }`, `ariaLabel` the name that replaces `label` when it is text, else '': an item that is not a plain object, or has a blank `id` or `label`, is dropped,
  * and so is a later action whose id's text form, `String(id)`, an earlier one already holds.
+ * `description` is the action's own description, '' when blank, which an unavailable action's reason replaces.
  */
 export function actionsCell(value) {
   if (!Array.isArray(value)) return [];
@@ -148,6 +158,7 @@ export function actionsCell(value) {
       role: typeof action.role === 'string' ? action.role : '',
       disabled: action.disabled === true,
       disabledReason: action.disabled === true ? written(action.disabledReason) : '',
+      description: filled(action.description) ? written(action.description) : '',
     }));
 }
 
@@ -229,4 +240,29 @@ export function actionElementId(stem, rowKey, actionId) {
  */
 export function withRowData(rows, attributes) {
   return rows.map((row, index) => ({ ...row, data: { ...row?.data, ...attributes(row, index) } }));
+}
+
+const sameKeys = (a, b) => a.length === b.length && a.every((key, at) => Object.is(key, b[at]));
+
+/**
+ * A table's drawn-callback reporter. Each call with the drawn rows' keys queues `callbackOf()(keys)`
+ * on the microtask queue, so it runs after the flush that drew them and outside any effect, unless
+ * those keys, in order, are the ones last reported; it returns the cancel an effect hands back, so a
+ * redraw or a destroy before the call runs drops it.
+ */
+export function rowsDrawnReporter(callbackOf) {
+  let reported = null;
+  return (keys) => {
+    if (reported && sameKeys(reported, keys)) return;
+    let pending = true;
+    queueMicrotask(() => {
+      const call = pending ? callbackOf() : null;
+      if (typeof call !== 'function') return;
+      reported = keys;
+      call(keys);
+    });
+    return () => {
+      pending = false;
+    };
+  };
 }

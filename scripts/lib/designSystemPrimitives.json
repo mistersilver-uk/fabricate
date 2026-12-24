@@ -1430,6 +1430,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DataTableChips.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s chip run: a chip cell's chips, or a text cell's after its words, each a `row`-density `Chip`, wrapping 4px apart, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose chip run specimen draws it."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/DataTableActions.svelte",
       "library": null,
       "evidence": "broad",

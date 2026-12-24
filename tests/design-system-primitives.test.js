@@ -126,6 +126,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The data table's actions cell, on the published specimen's Claims table.
   'src/ui/svelte/components/DataTableActions.svelte',
+  // The data table's chip run, on the published specimen's Claims table.
+  'src/ui/svelte/components/DataTableChips.svelte',
   // The data table's identity cell, on the published identity specimen.
   'src/ui/svelte/components/DataTableIdentity.svelte',
   // The data table's progress cell, on the published specimen's Tracking table.

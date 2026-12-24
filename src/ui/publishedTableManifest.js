@@ -41,6 +41,7 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       idStem: Object.freeze({ kind: 'data' }),
       onCellAction: Object.freeze({ kind: 'callback', args: 2 }),
       actionsLabel: Object.freeze({ kind: 'data' }),
+      onRowsDrawn: Object.freeze({ kind: 'callback', args: 1 }),
       search: Object.freeze({ kind: 'slot', element: 'span' }),
       footer: Object.freeze({ kind: 'slot' }),
     }),

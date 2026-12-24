@@ -276,6 +276,19 @@ describe('the DataTable action buttons', () => {
     assert.ok(!icon.classList.contains('is-unavailable'));
   });
 
+  it('describes an available action by its description, and an unavailable one by its reason first', async () => {
+    const OPEN = { ...RENEW, description: 'Opens the claim ledger.' };
+    const SPARE = { id: 'spare', label: 'Spare', disabled: true, description: 'Spares the claim.' };
+    const WHY = { ...HELD, description: 'Moves the claim.' };
+    const { target } = await mountTable([claim('r1', { actions: [OPEN, SPARE, WHY] })]);
+    const [open, spare, held] = actionsIn(rowOf(target, 0));
+    assert.deepEqual(descriptions(open), ['Claim r1', OPEN.description]);
+    assert.equal(open.getAttribute('aria-disabled'), null, 'a description leaves it available');
+    assert.deepEqual(descriptions(spare), ['Claim r1', SPARE.description]);
+    assert.deepEqual(descriptions(held), ['Claim r1', HELD.disabledReason]);
+    assert.equal(cells.actionsCell([{ id: 'a', label: 'A', description: ' ' }])[0].description, '');
+  });
+
   it('hands over a key from the rowKey function and a numeric action id, each as passed', async () => {
     const rows = [{ ...claim('r1'), n: 7, actions: [{ id: 3, label: 'Survey' }] }];
     const { target, actions } = await mountTable(rows, { rowKey: (row) => row.n });
@@ -370,6 +383,48 @@ describe('the DataTable chip and figure cells', () => {
     }
   });
 
+  it('draws an array of chips as one run in order, and a single chip bare as before', async () => {
+    const run = ['Ingotwort', { text: 'Ember salt', tone: 'accent' }, ' ', { text: 'Ash' }];
+    const { target } = await mountTable([claim('r1', { standing: run }), claim('r2')]);
+    const runIn = (index) =>
+      rowOf(target, index).querySelector(
+        ':scope .fabricate-data-table-cell .fabricate-data-table-chips'
+      );
+    const chips = [...runIn(0).querySelectorAll(':scope > .manager-chip')];
+    assert.deepEqual(
+      chips.map((chip) => chip.textContent.trim()),
+      ['Ingotwort', run[1].text, run[3].text],
+      'a chip that draws nothing is dropped'
+    );
+    assert.ok(chips[1].classList.contains('is-accent'));
+    assert.ok(
+      chips.every((chip) => chip.classList.contains('is-row')),
+      'each is a row chip'
+    );
+    assert.ok(!runIn(1), 'one chip draws no run');
+    assert.equal(rowOf(target, 1).querySelectorAll('.manager-chip').length, 1);
+  });
+
+  it('draws a text cell’s chip run after its words', async () => {
+    const name = { text: 'Ashfall', chip: [{ text: 'Held', tone: 'positive' }, 'Group'] };
+    const { target } = await mountTable([claim('r1', { name })]);
+    const pair = rowOf(target, 0).querySelector(':scope .fabricate-data-table-text-chip');
+    const run = pair.querySelector(':scope > .fabricate-data-table-chips');
+    assert.equal(pair.firstChild.textContent, name.text, 'the words come first');
+    assert.equal(run.querySelectorAll(':scope > .manager-chip').length, 2);
+  });
+
+  it('reads a chip run item by item, and any other value as one chip', () => {
+    assert.deepEqual(cells.chipsCell(['a', null, { text: 'b', tone: 'info' }]), [
+      cells.chipCell('a'),
+      cells.chipCell({ text: 'b', tone: 'info' }),
+    ]);
+    assert.deepEqual(cells.chipsCell('a'), [cells.chipCell('a')]);
+    for (const value of [null, undefined, ' ', [], [' ']]) {
+      assert.deepEqual(cells.chipsCell(value), [], String(value));
+    }
+  });
+
   it('reads a chip’s text from a string or a number, and a tone only from its list', () => {
     assert.equal(cells.chipCell({ text: 'x', tone: 'muted' }).tone, '');
     assert.equal(cells.chipCell({ text: ' ' }), null);
@@ -461,5 +516,91 @@ describe('the DataTable headers and copy', () => {
     );
     assert.ok(pager.textContent.includes('1–2 of 12 claims'));
     assert.ok(pager.textContent.includes('Sheet 1 of 6'));
+  });
+});
+
+describe('the DataTable drawn callback', () => {
+  /** A recorder of each `onRowsDrawn` call, with how many rows the document held as it ran. */
+  function drawnRecorder() {
+    const calls = [];
+    const record = (keys) => {
+      const drawn = harness.target?.querySelectorAll(':scope tbody > tr.fabricate-data-table-row');
+      calls.push({ keys, drawn: drawn?.length ?? 0 });
+    };
+    return { calls, record };
+  }
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  it('reports every drawn row once per mount, after the rows are in the document', async () => {
+    const { calls, record } = drawnRecorder();
+    await mountTable([claim('b'), claim('a')], { onRowsDrawn: record });
+    await settle();
+    assert.deepEqual(calls, [{ keys: ['b', 'a'], drawn: 2 }]);
+  });
+
+  it('reports once per update that changes the drawn keys, and not for one that keeps them', async () => {
+    const { calls, record } = drawnRecorder();
+    await mountTable([claim('a')], { onRowsDrawn: record });
+    await harness.setProps({ heading: 'Held claims' });
+    await harness.setProps({ rows: [claim('a', { yield: '9' })] });
+    await settle();
+    assert.equal(calls.length, 1, 'the same keys in the same order report nothing');
+    await harness.setProps({ rows: [claim('a'), claim('c')] });
+    await settle();
+    assert.deepEqual(calls.at(-1), { keys: ['a', 'c'], drawn: 2 });
+    await harness.setProps({ loading: true });
+    await settle();
+    assert.deepEqual(calls.at(-1), { keys: [], drawn: 0 }, 'a loading table draws no rows');
+    assert.equal(calls.length, 3);
+  });
+
+  it('reports keys from the rowKey function, as it returns them', async () => {
+    const { calls, record } = drawnRecorder();
+    await mountTable([{ ...claim('r1'), n: 7 }], { rowKey: (row) => row.n, onRowsDrawn: record });
+    await settle();
+    assert.deepEqual(calls[0].keys, [7]);
+  });
+
+  it('runs no pending call after the table is destroyed', async () => {
+    const { calls, record } = drawnRecorder();
+    await mountTable([claim('a')], { onRowsDrawn: record });
+    // The update draws and queues its call synchronously; the destroy lands before it runs.
+    const updating = harness.setProps({ rows: [claim('b')] });
+    harness.remount();
+    await updating;
+    await settle();
+    assert.deepEqual(
+      calls.map(({ keys }) => keys),
+      [['a']]
+    );
+  });
+
+  it('drops a call cancelled before it ran, and reports keys again only once they differ', async () => {
+    const calls = [];
+    const record = (keys) => {
+      calls.push(keys);
+    };
+    const report = cells.rowsDrawnReporter(() => record);
+    report(['a'])();
+    report(['b']);
+    await settle();
+    assert.equal(report(['b']), undefined, 'the keys last reported queue nothing');
+    report(['b', 'a']);
+    await settle();
+    assert.deepEqual(calls, [['b'], ['b', 'a']]);
+  });
+
+  it('reports nothing while no callback is passed, and the keys once one is', async () => {
+    let callback = null;
+    const calls = [];
+    const report = cells.rowsDrawnReporter(() => callback);
+    report(['a']);
+    await settle();
+    callback = (keys) => {
+      calls.push(keys);
+    };
+    report(['a']);
+    await settle();
+    assert.deepEqual(calls, [['a']]);
   });
 });

@@ -254,6 +254,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/scalars.js',
         'src/ui/svelte/actions/watchOverflow.js',
         `${COMPONENTS}/DataTableActions.svelte`,
+        `${COMPONENTS}/DataTableChips.svelte`,
         `${COMPONENTS}/DataTableStatus.svelte`,
         `${COMPONENTS}/EmptyState.svelte`,
         `${COMPONENTS}/Button.svelte`,

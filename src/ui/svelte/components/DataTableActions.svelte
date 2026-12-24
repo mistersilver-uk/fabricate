@@ -5,7 +5,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `[{ id, label, ariaLabel, icon, role, disabled, disabledReason }]` | `[]` | Read by `actionsCell` in `util/dataTableCells.js`. |
+  | `value` | `[{ id, label, ariaLabel, icon, role, disabled, disabledReason, description }]` | `[]` | Read by `actionsCell` in `util/dataTableCells.js`; an action's description is its `disabledReason` while unavailable with one, else its `description`. |
   | `stem` | string | `''` | The table's id stem, which `actionElementId` joins with the row key and the action id. |
   | `rowKey` | any | — | The row's key, handed back on a press. |
   | `ariaDescribedBy` | string | `undefined` | The row header's id, which describes each action. |
@@ -27,6 +27,9 @@
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   const act = (action) => onAction?.(rowKey, action.id);
+
+  // An unavailable action's reason is its description; else its own `description`, if any.
+  const describe = (action) => action.disabledReason || action.description;
 
   // The name a button speaks: `ariaLabel` when given, else `label`.
   const nameOf = (action) => action.ariaLabel || action.label;
@@ -51,7 +54,7 @@
         role={action.role}
         size="28"
         unavailable={action.disabled}
-        description={action.disabledReason}
+        description={describe(action)}
         tooltip={iconTooltip(action)}
         aria-describedby={ariaDescribedBy}
         onclick={() => act(action)}
@@ -62,7 +65,7 @@
         role={action.role}
         size="28"
         unavailable={action.disabled}
-        description={action.disabledReason}
+        description={describe(action)}
         tooltip={action.disabledReason}
         ariaLabel={action.ariaLabel || undefined}
         aria-describedby={ariaDescribedBy}

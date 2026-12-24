@@ -1,7 +1,7 @@
 /**
  * The published list and toolbar leaves on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table: `ArmedDangerButton`'s arm, confirm and disarm paths and
- * their callbacks, `LogList`'s open control with its stripped members, `WorldClockChip`'s tone,
+ * their callbacks, `LogList`'s open control with its data-attribute members, `WorldClockChip`'s tone,
  * `FilterBar`'s named landmark and slot, `ListState`'s three forms and its Try again action, and
  * `RadioCardGroup`'s visible legend and hint, each under a companion's shell too.
  * Limit: happy-dom lays out nothing, so geometry is the rendered suites'.
@@ -260,8 +260,13 @@ const ENTRIES = Object.freeze([
     key: 'r1',
     text: 'Forged an iron ingot',
     when: 'Day 3',
-    props: { 'data-run': 'r1', onclick: 'alert(1)' },
-    outcome: { icon: 'fa-check', label: 'Success', tone: 'success', props: { 'data-x': '1' } },
+    props: { 'data-run': 'r1', onclick: 'alert(1)', 'data-action': 'close', 'data-n': { a: 1 } },
+    outcome: {
+      icon: 'fa-check',
+      label: 'Success',
+      tone: 'success',
+      props: { 'data-x': '1', 'data-tooltip': 'Tip', class: 'x' },
+    },
   },
   { key: 'r2', text: 'Brewed a tonic', when: 'Day 4', tone: 'danger' },
 ]);
@@ -281,14 +286,17 @@ describe('the published LogList', () => {
     };
   }
 
-  it('names the list, draws each entry, and writes no member it strips', () => {
+  it('names the list, draws each entry, and writes only the data hooks of its props', () => {
     const { target, controls } = mountLog();
     const list = target.querySelector('[role="list"]');
     assert.equal(list.getAttribute('aria-label'), 'Finished runs');
     assert.equal(target.querySelectorAll('[role="listitem"]').length, ENTRIES.length);
+    assert.equal(controls()[0].getAttribute('data-run'), ENTRIES[0].props['data-run']);
+    const outcome = controls()[0].querySelector(':scope .fab-log-list-outcome');
+    assert.equal(outcome.getAttribute('data-x'), ENTRIES[0].outcome.props['data-x']);
     assert.ok(
-      !target.querySelector('[data-run], [onclick], [data-x]'),
-      'no stripped member is written'
+      !target.querySelector('[onclick], [data-action], [data-n], [data-tooltip], .x'),
+      'no other name is written'
     );
     assert.equal(controls().length, ENTRIES.length);
     for (const [index, { text, when }] of ENTRIES.entries()) {
@@ -344,8 +352,8 @@ describe('the published LogList', () => {
         [1, 'r2'],
       ]
     );
-    assert.ok(!Object.hasOwn(open.calls[0][0], 'props'), 'the entry arrives without its props');
-    assert.ok(!Object.hasOwn(open.calls[0][0].outcome, 'props'));
+    assert.deepEqual(open.calls[0][0].props, { 'data-run': ENTRIES[0].props['data-run'] });
+    assert.deepEqual(open.calls[0][0].outcome.props, { 'data-x': '1' });
     handle.update({ ...given, selectedKey: 'r2' });
     await settle();
     assert.deepEqual(

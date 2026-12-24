@@ -2717,7 +2717,7 @@ The published components, in publication order:
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback), `memberDetail` (itemSlot) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
-| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `onRowsDrawn` (callback), `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback), `layout` | yes |
@@ -6062,10 +6062,11 @@ A table with a `hideBelow` column takes the width of the box you place it in, no
 
 `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
-A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
+A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text, or a run of chips from an array of those, in order, such as a run's ingredients.
+A run's chips sit 4px apart and wrap onto further lines where the column is too narrow, so the row grows taller and no chip is cut; an item that draws no chip is dropped.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
-A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
+A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, one chip or an array of them, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
 `sub` is final display text drawn as a second line under the words and chip, in the muted ink, as an `'identity'` cell's `sub` is; a blank or non-text `sub` draws no line, and a selected, hovered or toned row draws it in the secondary ink.
 A blank `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
@@ -6096,14 +6097,15 @@ A video path, or an image that fails to load, such as a deleted file, draws the 
 The tile is decoration, so `label` and `sub` are the cell's words, and the initials are never read; on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
 Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of `label`.
 A Fabricate that predates the `'identity'` cell, `hideBelow` and `minWidth`, added at `version` 1, refuses none of them, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and a `minWidth` column with no floor; `describe` cannot show any of them, so require Fabricate 1.16.0 or later where you rely on them.
-An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason, description }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
 `ariaLabel` is optional final display text naming an action: on an action without an `icon` the button still draws `label` and is named by `ariaLabel`, which MUST contain the visible `label` so a voice-control user can say what they see (WCAG 2.5.3, label in name), and on an action with an `icon` it names the button with `label` the fallback.
 Absent, blank or non-text draws and names the action exactly as before, and an unavailable icon action's tooltip reads the same resolved name.
 Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
 `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
-`disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
+`disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why.
+`description` is final display text describing an available action, as "Opens the run in the Journal", and an unavailable one that has no `disabledReason`; it is read, never drawn as a tooltip, and a blank one describes nothing.
 An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
 Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
 An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
@@ -6114,7 +6116,8 @@ A press in an actions cell, and focus entering one, never call `onSelectRow`.
 
 `rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
 A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
-A row's `data` member is dropped from a copy of every row on `mount` and on `update` and is never drawn.
+A row's `data` member is a plain object of attributes for its `<tr>`, so you can find the row's element again, as `{ 'data-run-id': 'r1' }`.
+Fabricate keeps only its `data-*` names holding a string, number or boolean and not reserved on a control, such as `data-action` or `data-tooltip`, from a copy of every row on `mount` and on `update`, and drops every other name, an `onclick` or a `class` included; the table's own attributes win over one of the same name.
 `rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows by its text form, `String(value)`.
 A function is refused with `"rowKey" must not hold a function`.
 `heading` is required final display text, the caption's heading.
@@ -6164,6 +6167,10 @@ A row is never focusable itself, so while `onSelectRow` is passed, a `'text'` ce
 A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
 The table draws the row `selectedKey` names until your `update` passes another.
 `actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
+`onRowsDrawn` is a callback, called with one argument, the keys of every row now drawn, in order, each as its `rowKey` member holds it, and `[]` while `loading`, `error` or no row replaces them.
+It runs once after `mount` and once after each `update` that changes which rows are drawn or their order, in a microtask after Fabricate has put those rows in the document, so you can reach each row's `<tr>` through its `data` hook there.
+An `update` that keeps the same keys in the same order, a row's other members changed included, does not call it, because each of those rows keeps its `<tr>`.
+Unlike every other callback it is not called from a user's event, and never while Fabricate draws or runs an effect; after `destroy` it is not called.
 `search` is a content slot drawn in the caption beside the heading, in a `<span>`, for a query field of your own.
 `footer` is a content slot drawn inside the table's frame after the rows and the pager.
 
@@ -6173,6 +6180,7 @@ A `data-*` prop lands on the table's root.
 A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
 A Fabricate that predates a column's `muted` and a text value's `sub` refuses neither and draws neither: the words come out in the usual ink and without the second line.
 A Fabricate that predates `fill`, `pagerPersistent` and `headingHidden`, added at `version` 1, refuses each with `"fill" is not a data attribute`, and `describe('DataTable').props` leaves them out, so check for `fill` there before you pass any of them.
+A Fabricate that predates `onRowsDrawn`, added at `version` 1, refuses it with `"onRowsDrawn" is not a data attribute`, and draws no chip for an array, no action `description` and no row `data`, which `describe` cannot show, so check for `onRowsDrawn` in `describe('DataTable').props` before you rely on any of them.
 A Fabricate that predates `pagerShowPage`, likewise added at `version` 1, refuses it with `"pagerShowPage" is not a data attribute`, so check for it in `describe('DataTable').props`.
 It also draws a `'text'` cell's `{ text, chip }` as "[object Object]" and drops an empty action's `icon`, which `describe` cannot show, so draw the chip in its own `'chip'` column where `fill` is absent.
 
@@ -6292,7 +6300,8 @@ It is one `role="list"` element, the only element Fabricate draws directly in `t
 `outcome` is `{ icon, label, tone? }`, a chip drawn beside the name saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
 `icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
 A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
-An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
+An entry's `props` lands on its open control and its outcome's `props` on its outcome chip, each keeping only its `data-*` names that hold a string, number or boolean and are not reserved on a control, as a `DataTable` row's `data` does, so you can hook an entry; its other members are private.
+A Fabricate that predates this writes neither, so check for `onRowsDrawn` in `describe('DataTable').props`, which shipped with it, before you rely on it.
 `sub` is secondary text drawn before `when` on the entry's second line, ellipsized with its whole text as its `title`.
 `chips` is an array of `{ label, icon?, tone?, struck?, struckLabel? }`, a run of chips drawn under the entry's line, each saying `label` after the glyph `icon` in the ink of its `tone`, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, the untoned chip for any other, and struck through where `struck` is `true`, as a declined reward; a chip whose `label` is blank is not drawn, and the entry grows to hold the run.
 `struckLabel` is final screen-reader text a struck chip says after its `label`, drawn inside the chip as visually hidden text after a comma, so a chip reads "Raven ink, declined", because the strike is drawn only; it is not drawn on a chip whose `struck` is not `true`, and a detail line's chips take it too.
@@ -6303,7 +6312,7 @@ An entry's `props` and its outcome's `props` are stripped, so Fabricate writes n
 A chip's, an entry's and an action's `icon` is a Font Awesome glyph named without its `fas` prefix, as `fa-eye`, or its full classes, as `fas fa-eye`.
 `actions` is the entry's own row actions, in the shape of `rowActions`, drawn in place of them, and `[]` draws none.
 `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
-`onOpen` is a callback, called with one argument, the entry as you passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
+`onOpen` is a callback, called with one argument, the entry as you passed it, its `props` keeping only their data attributes, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
 While it is passed each entry is one `role="button"` control carrying `data-keyboard-focus`, its own Tab stop, and absent, the entries are inert and take no focus.
 It is not called by `mount`, `update` or `destroy`.
 `rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, the last of which a worded action draws `neutral`.

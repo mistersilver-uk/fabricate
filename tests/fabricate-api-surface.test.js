@@ -1171,6 +1171,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           idStem: optional,
           onCellAction: { kind: 'callback', required: false },
           actionsLabel: optional,
+          onRowsDrawn: { kind: 'callback', required: false },
           search: slot,
           footer: slot,
         },

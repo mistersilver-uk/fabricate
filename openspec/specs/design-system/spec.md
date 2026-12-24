@@ -3144,6 +3144,9 @@ The tone never states the state alone: the row's text or a control's name carrie
 A compact pager closes the table's frame as its `edge`, so it carries the section inset rather than meeting the frame's border.
 `hint` is a second caption line, outside the table's accessible name, that describes the table through `aria-describedby`.
 `footer` draws inside the frame after the scroll container and, when the table pages, after the pager, so an adder and its notes sit under the rows.
+A `chip` cell, and a `text` cell's `chip`, take an array of chips as well as one, drawn in order as a run of `row`-density chips 4px apart that wraps onto further lines where the column is too narrow, so a 38px row grows to hold the run and no chip is cut or overlaps another; one chip draws exactly as it did before the run existed.
+An available action's `description` is its accessible description, as an unavailable one's `disabledReason` is, and is never drawn as a tooltip.
+`onRowsDrawn(keys)` is called in a microtask after the flush that drew a mount's rows, or an update's that changed which rows are drawn or their order, outside any effect, with the key of every row drawn, in order, so a caller can reach each row's `<tr>` through the attributes its `data` writes.
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
 `TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
 The gathering task editor's drop rules are a table, paged, searchable, selectable, ranked under highest-ranked rewards and a drop target per row, and so are `IoTable`'s essence, tool and output groups in the crafting detail, which are bounded and carry no pager.

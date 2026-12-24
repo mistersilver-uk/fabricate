@@ -230,6 +230,7 @@ const ADJUDICATED_NON_MEMBERS = Object.freeze([
   'src/ui/svelte/components/DataTableProgress.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableIdentity.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableActions.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableChips.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableStatus.svelte', // compiled beside its table
 ]);
 
