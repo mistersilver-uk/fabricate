@@ -119,6 +119,22 @@ export function resolvePooledActor(uuid) {
   return addressed.inCompendium === true ? null : addressed;
 }
 
+/**
+ * The knowledge grant's seams over `fabricate`'s managers, read when each seam is called. Not a
+ * slice member, so it adds nothing to `game.fabricate`; the effect executor shares it.
+ */
+export function knowledgeGrantSeams(fabricate) {
+  return {
+    resolveRecipe: (id) => fabricate.recipeManager?.getRecipe?.(id) ?? null,
+    resolveSystem: (recipe) =>
+      fabricate.craftingSystemManager?.getSystem?.(recipe?.craftingSystemId) ?? null,
+    isObservable: (system) =>
+      fabricate.recipeVisibilityService?.isLearnedKnowledgeObservable?.(system) === true,
+    readFlag: (actor, key, fallback) => getFabricateFlag(actor, key, fallback),
+    writeFlag: (actor, key, value) => setFabricateFlag(actor, key, value),
+  };
+}
+
 // Member order is deliberate: adjacent near-identical delegators here, or in the harness mirror,
 // form one duplicated run over the Sonar bar.
 export const companionFacade = {
@@ -227,15 +243,7 @@ export const companionFacade = {
     }
     return await grantRecipeKnowledgeToActor(
       { actor: gate.actor, recipeId, grantedBy },
-      {
-        resolveRecipe: (id) => this.recipeManager?.getRecipe?.(id) ?? null,
-        resolveSystem: (recipe) =>
-          this.craftingSystemManager?.getSystem?.(recipe?.craftingSystemId) ?? null,
-        isObservable: (system) =>
-          this.recipeVisibilityService?.isLearnedKnowledgeObservable?.(system) === true,
-        readFlag: (actor, key, fallback) => getFabricateFlag(actor, key, fallback),
-        writeFlag: (actor, key, value) => setFabricateFlag(actor, key, value),
-      }
+      knowledgeGrantSeams(this)
     );
   },
 

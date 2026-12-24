@@ -653,7 +653,7 @@ The operation id is reused across users, clients, delivery attempts, reloads and
 
 This submission and its persistence adapter remain internal in this increment.
 They publish no operation method on `game.fabricate.api.companion` and do not alter the compatibility contract below.
-Core ships an internal effect executor that no ingress invokes; no effect runs in this increment.
+Core ships an internal effect executor, and a GM's operation request on the module socket is the one ingress that reaches it.
 
 ## Companion Operation Authority
 
@@ -688,11 +688,16 @@ A second browser of the elected User that loses the claim sends no contention re
 The socket acknowledgement confirms relay only.
 A relay that times out reports the same operation id as pending and indeterminate, never as a rejection, a replacement identity or a reason to retire a claim.
 
-This increment publishes no operation method on `game.fabricate.api.companion`, ships an internal effect executor that no ingress invokes (no effect runs in this increment), and performs no automatic startup or handoff recovery.
+This increment publishes no operation method on `game.fabricate.api.companion` and performs no automatic startup or handoff recovery.
+Nothing in Core submits an operation, so effects run only for a GM's request on the module socket, which is answered once the module is ready.
+A run that reports recovery required keeps the claim it shares with the Journal run authority, so crafting, salvage and gathering run commands wait until a GM reconciles it.
 
 ## Companion Reward Effects
 
-The internal executor runs one stored record's effects in plan order under the held run claim, and is not wired into bootstrap.
+The internal executor runs one stored record's effects in plan order under the held run claim, and bootstrap wires it into the companion operation authority.
+Its world seams are the public credit, award and grant members' own, read when each run starts.
+An effect that resolves its crafting system, component, recipe, knowledge visibility or currency configuration through a manager that is absent then fails whole before any write.
+An absent crafting engine finds no held stack, so an award creates a new item rather than failing.
 It stops at the first effect whose declared decision is still pending, leaving that effect and every later one untouched.
 It validates an effect only when the walk reaches it: an unknown kind, an invalid payload, an empty recipient list, a recipient with an empty award or recipe list, or an actor that does not resolve to a world actor fails that effect whole before any write, and the walk stops.
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
