@@ -498,6 +498,7 @@ describe('GatheringView mounted behavior', () => {
 
     const chips = target.querySelectorAll('[data-environment-id="env-hex"] .gathering-env-card-chip');
     assert.equal(chips.length, 2, 'both biome chips render');
+    assert.ok(chips[0].classList.contains('has-tint') && chips[0].getAttribute('data-chip-tint') === 'sage', 'the hex chip is tinted');
 
     const hexStyle = chips[0].getAttribute('style') || '';
     assert.ok(
@@ -785,12 +786,10 @@ describe('GatheringView mounted behavior', () => {
     const safeEvent = safeCard.querySelector('.gathering-env-card-event');
     assert.ok(safeEvent, 'danger pill renders on a non-blind card');
     assert.ok(safeBadges.contains(safeEvent), 'danger pill is one of the badges');
-    assert.ok(safeEvent.classList.contains('risk-safe'), 'pill carries the risk tier class');
+    assert.ok(safeEvent.classList.contains('is-neutral'), 'safe draws the neutral chip');
     assert.ok(safeEvent.querySelector('.fa-skull'), 'pill shows the danger icon');
-    // The chip now shows the level name, not just the icon.
-    const safeLabel = safeEvent.querySelector('.gathering-env-card-event-label');
-    assert.ok(safeLabel, 'danger pill renders a level-name label');
-    assert.ok((safeLabel.textContent || '').includes('Risk.safe'), 'label shows the localized danger level');
+    // The chip shows the level name, not just the icon.
+    assert.ok((safeEvent.textContent || '').includes('Risk.safe'), 'chip shows the localized danger level');
 
     // On a blind card the pill sits to the RIGHT of the blind chip among the badges.
     const blindCard = target.querySelector('[data-environment-id="env-blind-deadly"]');
@@ -799,7 +798,7 @@ describe('GatheringView mounted behavior', () => {
     const event = badges.querySelector('.gathering-env-card-event');
     assert.ok(blind && event, 'both the blind chip and the danger pill render');
     assert.equal(blind.nextElementSibling, event, 'danger pill is to the right of the blind chip');
-    assert.ok(event.classList.contains('risk-deadly'), 'deadly tier class applied');
+    assert.ok(event.classList.contains('is-danger'), 'deadly draws the danger chip');
   });
 
   it('uses the linked-scene thumbnail for the card image when the environment links a scene', async () => {

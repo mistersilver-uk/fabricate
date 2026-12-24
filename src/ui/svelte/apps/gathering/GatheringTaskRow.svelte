@@ -125,24 +125,24 @@
 {#snippet economy()}
   <span class="gathering-task-economy" data-gathering-economy>
     {#if nodeCount != null}
-      <span
-        class="gathering-economy-chip"
+      <Chip
+        density="list"
+        tone="neutral"
+        mono
+        icon="fas fa-mountain"
         data-gathering-node-count
-        title={localize('FABRICATE.App.Gathering.Detail.NodesRemaining')}
+        title={localize('FABRICATE.App.Gathering.Detail.NodesRemaining')}>{nodeCount}</Chip
       >
-        <i class="fas fa-mountain" aria-hidden="true"></i>
-        <span>{nodeCount}</span>
-      </span>
     {/if}
     {#if staminaCost != null}
-      <span
-        class="gathering-economy-chip"
+      <Chip
+        density="list"
+        tone="neutral"
+        mono
+        icon="fas fa-bolt"
         data-gathering-stamina-cost
-        title={localize('FABRICATE.App.Gathering.Detail.StaminaCost')}
+        title={localize('FABRICATE.App.Gathering.Detail.StaminaCost')}>{staminaCost}</Chip
       >
-        <i class="fas fa-bolt" aria-hidden="true"></i>
-        <span>{staminaCost}</span>
-      </span>
     {/if}
   </span>
 {/snippet}
@@ -240,23 +240,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--fab-space-1);
-  }
-
-  .gathering-economy-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 0 var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text-muted);
-  }
-
-  .gathering-economy-chip i {
-    font-size: 10px;
   }
 
   .gathering-task-chance {

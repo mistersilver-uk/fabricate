@@ -125,7 +125,11 @@ describe('the switched-off parity rows', () => {
       { length: 12 },
       (_, i) => `GA${String(i + 9 + (i > 8)).padStart(2, '0')}`
     );
-    assert.equal(ids[at - 1], 'GA06');
+    assert.deepEqual(
+      ids.slice(at - 2, at),
+      ['GA06', 'GA38'],
+      'after the mode-card rows and the player row'
+    );
     assert.deepEqual(ids.slice(at, at + 12), expected);
     assert.deepEqual(
       ids.slice(at + 9, at + 12),

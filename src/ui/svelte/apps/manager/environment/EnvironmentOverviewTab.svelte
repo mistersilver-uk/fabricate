@@ -8,7 +8,7 @@
   import Select from '../../../components/Select.svelte';
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../../gatheringImageDefaults.js';
   import { formatList, localize } from '../../../util/foundryBridge.js';
-  import { biomeChipStyle } from '../../../util/gatheringFormat.js';
+  import { biomeChipStyle, biomeTintKey } from '../../../util/gatheringFormat.js';
   import CompositionModeControl from './CompositionModeControl.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
@@ -159,9 +159,9 @@
   }
   // The palette key `Chip`'s `tint` validates, defaulting exactly as `biomeChipStyle` does so
   // the two never disagree about which biome has no authored colour.
-  function biomeTintKey(id) {
+  function biomeTintOf(id) {
     const option = biomeOptions.find((entry) => optId(entry) === id);
-    return String(option?.colorToken || 'sage');
+    return biomeTintKey(option);
   }
   function dangerLabel(id) {
     const option = renderedDangerOptions.find((option) => option.id === id);
@@ -465,7 +465,7 @@
               {#if biomes.length > 0}
                 {#each biomes as id (id)}
                   <Chip
-                    tint={biomeTintKey(id)}
+                    tint={biomeTintOf(id)}
                     style={biomeColorStyle(id)}
                     removable
                     removeLabel={text(

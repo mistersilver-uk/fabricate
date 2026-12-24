@@ -110,7 +110,58 @@ export function restoreNonRegeneratingPoolAfterBoot(settings, keyOf, flag) {
   settings.set(keyOf('gatheringConfig'), config);
 }
 
+/** What `event-conditions` gives Old Karrun Mine's events: criteria to match and tiers above Safe. */
+const EVENT_CONDITIONS = Object.freeze({
+  'sm-event-collapse': {
+    dangerTags: ['dangerous', 'hazardous'],
+    weather: ['rain', 'storm'],
+    timeOfDay: ['night'],
+    biomes: ['underground', 'forest'],
+  },
+  'sm-event-firedamp': {
+    dangerTags: ['deadly', 'hazardous'],
+    weather: ['clear'],
+    timeOfDay: ['day', 'night'],
+  },
+  'sm-event-floodwater': { dangerTags: ['unsafe', 'hazardous'], biomes: ['underground'] },
+});
+/**
+ * The risk each environment reads at, so the cards and headers draw every tone. The store keeps
+ * four levels, and an event is eligible only up to its environment's danger, so Old Karrun Mine is
+ * Extreme to list events as dangerous as Deadly.
+ */
+const ENVIRONMENT_RISKS = Object.freeze({
+  'hb-env-thicket': 'hazardous',
+  'hb-env-ridge': 'unsafe',
+  'sm-env-mine': 'extreme',
+  'sm-env-deepvault': 'extreme',
+});
+
+/**
+ * The `event-conditions` value of the same flag: Old Karrun Mine's events carry weather, time of
+ * day and biome criteria and danger tags above Safe, and each environment a stored risk.
+ * Replaces the arrays, as the lab's authored ones are shared between builds.
+ */
+function seedEventConditions(content) {
+  const withConditions = (events) =>
+    events.map((event) => ({ ...event, ...EVENT_CONDITIONS[event.id] }));
+  content.gatheringConfig.events = withConditions(content.gatheringConfig.events);
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
+  slice.events = withConditions(slice.events);
+  content.environments = content.environments.map((environment) => ({
+    ...environment,
+    ...(ENVIRONMENT_RISKS[environment.id] && {
+      risk: ENVIRONMENT_RISKS[environment.id],
+      dangerTags: [ENVIRONMENT_RISKS[environment.id]],
+    }),
+  }));
+}
+
 export function seedGatheringSystemMode(content, flag) {
+  if (flag === 'event-conditions') {
+    seedEventConditions(content);
+    return;
+  }
   const seed = SEEDS[flag];
   if (!seed) return;
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);

@@ -3247,10 +3247,6 @@
   grid-template-columns: 30px minmax(0, 1fr) max-content 24px;
 }
 
-.fabricate-manager .manager-vocabulary-pill.is-region {
-  grid-template-columns: minmax(0, 1fr) 24px;
-}
-
 .fabricate-manager .manager-vocabulary-pill.is-biome {
   grid-template-columns: 30px minmax(0, 1fr) 24px;
   overflow: visible;

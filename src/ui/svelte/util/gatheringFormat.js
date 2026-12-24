@@ -2,11 +2,21 @@
 // views that mirror its chip and percentage idioms. `localize` is INJECTED, never imported here, so
 // the module stays pure and unit-testable without the Foundry bridge, as `dropRateTier.js` does.
 
-// A value outside this set is treated as a free-form label: shown verbatim, with no risk-tier class.
+// A value outside this set is treated as a free-form label: shown verbatim, in the default chip.
 export const KNOWN_RISKS = new Set(['safe', 'unsafe', 'hazardous', 'dangerous', 'deadly', 'extreme']);
 
-export function riskClass(value) {
-  return KNOWN_RISKS.has(value) ? `risk-${value}` : '';
+// The chip tone a risk tier reads in; an unmapped label keeps the default chip.
+const RISK_TONES = new Map(Object.entries({
+  safe: 'neutral',
+  unsafe: 'warning',
+  hazardous: 'warning',
+  dangerous: 'danger',
+  deadly: 'danger',
+  extreme: 'danger',
+}));
+
+export function riskTone(value) {
+  return RISK_TONES.get(value) ?? '';
 }
 
 // The empty-string arm is preserved: an empty value yields `''`, so no danger pip renders.
@@ -15,11 +25,16 @@ export function riskLabel(value, localize) {
   return KNOWN_RISKS.has(value) ? localize(`FABRICATE.App.Gathering.Detail.Risk.${value}`) : value;
 }
 
-// A valid 6-digit hex `customColor` wins; otherwise the themed token, defaulting to `sage`.
+// The palette key `Chip`'s `tint` takes; a missing or unsafe token reads as `sage`.
+export function biomeTintKey(tag) {
+  const key = String(tag?.colorToken || 'sage').replace(/^--fab-tag-/, '');
+  return /^[a-z0-9-]+$/.test(key) ? key : 'sage';
+}
+
+// A valid 6-digit hex `customColor` wins; otherwise the themed token.
 export function biomeChipStyle(tag) {
   const hex = /^#[0-9a-fA-F]{6}$/.test(tag?.customColor || '') ? tag.customColor : '';
-  const token = String(tag?.colorToken || 'sage').replace(/^--fab-tag-/, '');
-  return `--fab-chip-color: ${hex || `var(--fab-tag-${token})`}`;
+  return `--fab-chip-color: ${hex || `var(--fab-tag-${biomeTintKey(tag)})`}`;
 }
 
 // `Number(value) || 0` runs BEFORE the clamp so a non-numeric value lands on 0 — do not reorder.
