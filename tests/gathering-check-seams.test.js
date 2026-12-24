@@ -105,12 +105,25 @@ describe('gathering check slots', () => {
     const slots = normalizeGatheringSlots(
       { progressive: 'p', routed: 'r', simple: 's', d100: 'd' },
       {
-        progressive: (value) => `P:${value}`,
+        progressive: (value) => ({ formula: `P:${value}` }),
         routed: (value) => `R:${value}`,
         simple: (value) => `S:${value}`,
       }
     );
-    assert.deepEqual(slots, { progressive: 'P:p', routed: 'R:r', simple: 'S:s' });
+    assert.deepEqual(slots, {
+      progressive: { formula: 'P:p', awardStages: 'all' },
+      routed: 'R:r',
+      simple: 'S:s',
+    });
+  });
+
+  it('keeps highest step only, except under Partial, and reads anything else as all', () => {
+    const stages = (progressive) => normalizeGatheringCraftingCheck({ progressive }).progressive;
+    assert.equal(stages({ awardStages: 'highest' }).awardStages, 'highest');
+    assert.equal(stages({ awardMode: 'exceed', awardStages: 'highest' }).awardStages, 'highest');
+    assert.equal(stages({ awardMode: 'partial', awardStages: 'highest' }).awardStages, 'all');
+    assert.equal(stages({ awardStages: 'lowest' }).awardStages, 'all');
+    assert.equal(stages(undefined).awardStages, 'all');
   });
 
   it('keeps the stored key order of the gathering check, Simple after the older slots', () => {

@@ -90,6 +90,7 @@ test('_normalizeGatheringCraftingCheck defaults to enabled with simple/progressi
     offerSituationalBonus: true,
     advantage: normalizeCheckAdvantage(),
     checkBreakage: { triggers: [] },
+    awardStages: 'all',
   });
   assert.equal(check.routed.type, 'relative');
   // Simple's own slot defaults to no formula, so a system saved before it existed never rolls.

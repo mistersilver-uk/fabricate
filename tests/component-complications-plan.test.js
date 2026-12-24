@@ -178,7 +178,7 @@ test('stagePartial never matches under equal, and the exceed boundary halts wher
   assert.equal(bucketsByResultId(exceedPlan).r2, 'halted');
 });
 
-test('every stage lands in exactly one of the five declared buckets', () => {
+test('every stage lands in exactly one of the six declared buckets', () => {
   const stages = ['r1', 'r2', 'r3', 'r4'].map((id, index) => stage(id, component(`c${index}`)));
   const award = runAward(stages, { r1: 2, r2: 0, r3: 2, r4: 2 }, { budget: 3 });
   const plan = planComplications({ activity: 'salvage', stages, award });
@@ -190,6 +190,29 @@ test('every stage lands in exactly one of the five declared buckets', () => {
       `${entry.resultId} landed in an undeclared bucket`
     );
   }
+});
+
+test('a step highest step only did not grant is met, and no stage clause fires on it', () => {
+  const every = complication({ when: { stageAwarded: true, stagePartial: true, stageMissed: true } });
+  const stages = ['r1', 'r2', 'r3'].map((id, index) => stage(id, component(`c${index}`, [every])));
+  const award = {
+    awarded: [{ id: 'r2' }],
+    metResults: [{ id: 'r1' }],
+    partialResult: null,
+    haltedResult: { id: 'r3' },
+    skippedResults: [],
+  };
+
+  const plan = planComplications({ activity: 'salvage', stages, award });
+
+  assert.deepEqual(bucketsByResultId(plan), { r1: 'met', r2: 'full', r3: 'halted' });
+  assert.deepEqual(
+    plan.firings.map((firing) => [firing.resultId, firing.matchedConditions]),
+    [
+      ['r2', ['stageAwarded']],
+      ['r3', ['stageMissed']],
+    ]
+  );
 });
 
 // ── the per-RESULT-ENTRY firing rule ────────────────────────────────────────
@@ -546,7 +569,7 @@ test('a resolution aborted by invalidCost `fail` fires nothing', () => {
 
   assert.equal(award.invalidResultId, 'r1');
 
-  const plan = planComplications({ activity: 'gathering', stages, award });
+  const plan = planComplications({ activity: 'salvage', stages, award });
 
   assert.equal(plan.aborted, true);
   assert.deepEqual(plan.firings, [], 'the crafting misconfiguration gate fires nothing either');

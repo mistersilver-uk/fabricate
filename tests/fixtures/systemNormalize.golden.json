@@ -2638,7 +2638,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -3410,7 +3411,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -4389,7 +4391,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -5087,7 +5090,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -5821,7 +5825,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",

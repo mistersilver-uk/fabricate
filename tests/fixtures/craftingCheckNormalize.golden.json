@@ -462,7 +462,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -1690,7 +1691,8 @@
               6,
               9
             ]
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -2783,7 +2785,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "fixed",
@@ -3517,7 +3520,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -4480,7 +4484,8 @@
                 }
               }
             ]
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -5253,7 +5258,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -5887,7 +5893,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -6486,7 +6493,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "fixed",
@@ -7085,7 +7093,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -7684,7 +7693,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -8283,7 +8293,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -9568,7 +9579,8 @@
                 }
               }
             ]
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -10363,7 +10375,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -10962,7 +10975,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -11561,7 +11575,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -12160,7 +12175,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -12765,7 +12781,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -13367,7 +13384,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -13972,7 +13990,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -14580,7 +14599,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -15182,7 +15202,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -15781,7 +15802,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -16380,7 +16402,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -16981,7 +17004,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -17583,7 +17607,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -18201,7 +18226,8 @@
               3,
               8.5
             ]
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
@@ -18800,7 +18826,8 @@
           },
           "checkBreakage": {
             "triggers": []
-          }
+          },
+          "awardStages": "all"
         },
         "routed": {
           "type": "relative",
