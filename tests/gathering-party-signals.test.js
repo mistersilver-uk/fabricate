@@ -7,7 +7,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createGatheringPartySignals } from '../src/bootstrap/gatheringPartySignals.js';
+import {
+  createGatheringPartySignals,
+  touchesPartyReading,
+} from '../src/bootstrap/gatheringPartySignals.js';
 import { GATHERING_HOOKS } from '../src/config/hooks.js';
 import { handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
@@ -74,6 +77,7 @@ function client(viewer, parties, actors) {
     senseSceneRegions: (uuid) => sensed.get(uuid) ?? [],
   });
   const fired = [];
+  const scheduled = new Set();
   const resolveActor = (uuid) => byUuid.get(uuid) ?? null;
   const signals = createGatheringPartySignals({
     partyStore,
@@ -91,10 +95,34 @@ function client(viewer, parties, actors) {
     callAll: (hook, payload) => {
       fired.push([hook, payload]);
     },
+    // Scene Region compares wait for `settle()`, so a test steps the debounce by hand.
+    schedule: (run) => {
+      scheduled.add(run);
+      return run;
+    },
+    cancel: (run) => scheduled.delete(run),
   });
   return {
     fired,
     signals,
+    scheduled,
+    settle() {
+      for (const run of scheduled) {
+        scheduled.delete(run);
+        run();
+      }
+    },
+    /** The actor `uuid` deleted from the world. */
+    deleteActor(uuid) {
+      const actor = byUuid.get(uuid);
+      byUuid.delete(uuid);
+      signals.onActorPresence(actor);
+    },
+    /** A Scene Region edit that leaves the marker `uuid` in `regions`. */
+    editRegion(uuid, regions) {
+      sensed.set(uuid, regions);
+      signals.onRegionChange();
+    },
     /** A replicated `gatheringParties` write, through the setting bridge first, as `hooks.js` does. */
     write(next) {
       stored = structuredClone(next);
@@ -221,6 +249,77 @@ describe('partyRealmsChanged', () => {
     outsider.move(marker, ['R.wood']);
     outsider.write([party('a', [ana.uuid, bo.uuid], { travelActorUuid: marker })]);
     assert.deepEqual(outsider.fired, []);
+  });
+});
+
+describe('partyRealmsChanged, the less common triggers', () => {
+  const marker = 'Actor.marker';
+
+  it("fires when a member is deleted, since that member's discoveries go with it", () => {
+    const scout = member('scout', [PLAYER.id], ['realm-vault']);
+    const lone = member('lone', [PLAYER.id]);
+    const player = client(PLAYER, [party('a', [scout.uuid, lone.uuid])], [...ACTORS, scout, lone]);
+    player.deleteActor(bo.uuid);
+    assert.deepEqual(player.of(REALMS), [], 'an actor in no party is not compared');
+    player.deleteActor(scout.uuid);
+    assert.deepEqual(player.of(REALMS), [{ partyId: 'a' }]);
+  });
+
+  it('compares once per burst of Scene Region edits, and only when the reading moved', () => {
+    const gm = client(GM, [party('a', [ana.uuid], { travelActorUuid: marker })], ACTORS);
+    gm.editRegion(marker, ['R.wood']);
+    gm.editRegion(marker, ['R.wood']);
+    assert.equal(gm.scheduled.size, 1, 'a burst schedules one compare');
+    assert.deepEqual(gm.of(REALMS), [], 'nothing fires before the burst settles');
+    gm.settle();
+    assert.deepEqual(gm.of(REALMS), [{ partyId: 'a' }]);
+    gm.editRegion(marker, ['R.wood']);
+    gm.settle();
+    assert.deepEqual(gm.of(REALMS), [{ partyId: 'a' }], 'an edit that moved no reading is quiet');
+  });
+
+  it('schedules no region compare in a world with no travel marker', () => {
+    const gm = client(GM, [party('a', [ana.uuid])], ACTORS);
+    gm.signals.onRegionChange();
+    assert.equal(gm.scheduled.size, 0);
+  });
+
+  it('compares on a delete or replace of every namespace above the discovery flag', () => {
+    const scout = member('scout', [PLAYER.id]);
+    const player = client(PLAYER, [party('a', [scout.uuid])], [...ACTORS, scout]);
+    const diffs = [
+      { flags: { fabricate: { '-=fabricate': null } } },
+      { flags: { fabricate: { '==fabricate': {} } } },
+      { flags: { '-=fabricate': null } },
+      { flags: { '==fabricate': {} } },
+      { '-=flags': null },
+      { '==flags': {} },
+      { '==ownership': { default: 0 } },
+    ];
+    for (const [index, diff] of diffs.entries()) {
+      scout.flags.discoveredGatheringRealms = { [`realm-${index}`]: { discoveredAt: index } };
+      player.signals.onActorUpdate(scout, diff);
+    }
+    assert.equal(player.of(REALMS).length, diffs.length);
+    player.signals.onActorUpdate(scout, { flags: { other: { note: 1 } } });
+    player.signals.onActorUpdate(scout, { flags: { fabricate: { fabricate: { runs: {} } } } });
+    assert.equal(player.of(REALMS).length, diffs.length, 'a plain write of another flag is quiet');
+    assert.deepEqual(
+      [
+        { flags: { other: { note: 1 } } },
+        { flags: { fabricate: { fabricate: { runs: {} } } } },
+      ].map(touchesPartyReading),
+      [false, false],
+      'neither write is compared at all'
+    );
+  });
+
+  it('answers whether a uuid is a travel marker, the test asked before a move settles', () => {
+    const gm = client(GM, [party('a', [ana.uuid], { travelActorUuid: marker })], ACTORS);
+    assert.deepEqual(
+      [marker, ana.uuid, null].map((uuid) => gm.signals.isMarker(uuid)),
+      [true, false, false]
+    );
   });
 });
 

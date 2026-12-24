@@ -21,18 +21,29 @@ const REALM_KEYS = new Set([
   settingKey(SETTING_KEYS.CRAFTING_SYSTEMS),
 ]);
 
-/** A member's discovered-realm flag, the legacy key included, in every update-operator form. */
-const DISCOVERY_DIFF_PATHS = Object.freeze(
-  ['discoveredGatheringRealms', 'discoveredGatheringRegions'].flatMap((key) =>
-    runContainerDiffPaths(`flags.fabricate.fabricate.${key}`)
-  )
-);
+/**
+ * A member's discovered-realm flag, the legacy key included, and its ownership, in every
+ * update-operator form; then a delete or replace of any namespace holding the flag, which a plain
+ * write of that namespace is not, since it may carry only other flags.
+ */
+const READING_DIFF_PATHS = Object.freeze([
+  ...[
+    'flags.fabricate.fabricate.discoveredGatheringRealms',
+    'flags.fabricate.fabricate.discoveredGatheringRegions',
+    'ownership',
+  ].flatMap(runContainerDiffPaths),
+  ...['flags.fabricate.fabricate', 'flags.fabricate', 'flags']
+    .flatMap(runContainerDiffPaths)
+    .filter((path) => /(^|\.)(-=|==)[^.]+$/.test(path)),
+]);
 
-/** Whether an `updateActor` diff touches a member's discoveries or who owns it. */
+/** Whether an `updateActor` diff may touch a member's discoveries or who owns it. */
 export const touchesPartyReading = (changes) =>
   Boolean(changes && typeof changes === 'object') &&
-  (Object.hasOwn(changes, 'ownership') ||
-    DISCOVERY_DIFF_PATHS.some((path) => hasByPath(changes, path)));
+  READING_DIFF_PATHS.some((path) => hasByPath(changes, path));
+
+/** How long a burst of Scene Region edits waits before one comparison runs. */
+export const REGION_SETTLE_MS = 250;
 
 /**
  * The signal state over `partyStore`. `readRealms(partyId)` answers the viewer's redacted current
@@ -44,6 +55,8 @@ export function createGatheringPartySignals({
   resolveActor,
   viewer,
   callAll,
+  schedule = (run) => setTimeout(run, REGION_SETTLE_MS),
+  cancel = (handle) => clearTimeout(handle),
 }) {
   const seams = () => ({ viewer: viewer(), resolveActor, readRealms });
   let parties = partyStore?.list?.() ?? [];
@@ -75,6 +88,7 @@ export function createGatheringPartySignals({
     );
   const isMarker = (uuid) =>
     Boolean(uuid) && parties.some((party) => party?.travelActorUuid === uuid);
+  let pendingRegionCompare = null;
 
   return {
     /** After the setting bridge has reloaded the stores for `key`. */
@@ -85,9 +99,23 @@ export function createGatheringPartySignals({
     onActorUpdate(actor, changes) {
       if (isMember(actor?.uuid) && touchesPartyReading(changes)) announceRealms();
     },
+    /** A member actor created or deleted: its discoveries and ownership come or go with it. */
+    onActorPresence(actor) {
+      if (isMember(actor?.uuid)) announceRealms();
+    },
     onTravelMarkerMove(actorUuid) {
       if (isMarker(actorUuid)) announceRealms();
     },
+    /** A Scene Region created, edited or deleted, perhaps under a marker: one compare per burst. */
+    onRegionChange() {
+      if (parties.every((party) => !party?.travelActorUuid)) return;
+      if (pendingRegionCompare !== null) cancel(pendingRegionCompare);
+      pendingRegionCompare = schedule(() => {
+        pendingRegionCompare = null;
+        guarded(announceRealms)();
+      });
+    },
+    isMarker,
   };
 }
 
@@ -119,6 +147,12 @@ export function installGatheringPartySignals(fabricate) {
     return () => {};
   }
   Hooks.on('updateActor', guarded(signals.onActorUpdate));
-  subscribeTravelMarkerMove(guarded(signals.onTravelMarkerMove));
+  for (const hook of ['createActor', 'deleteActor']) {
+    Hooks.on(hook, guarded(signals.onActorPresence));
+  }
+  for (const hook of ['createRegion', 'updateRegion', 'deleteRegion']) {
+    Hooks.on(hook, guarded(signals.onRegionChange));
+  }
+  subscribeTravelMarkerMove(guarded(signals.onTravelMarkerMove), { isMarker: signals.isMarker });
   return guarded(signals.onSettingChange);
 }

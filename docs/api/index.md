@@ -1402,6 +1402,7 @@ Only `read` answers `success: true`.
 `advanceCraftingRunTime({ actorId, runId, seconds, expectedRevision })` gives one waiting crafting run time without moving the world clock, as a downtime companion does when a character spends days at the bench off the table.
 It moves the current stage's start and ready time earlier by the seconds it uses, never past the present, and answers `{ success, runId, runRevision, usedSeconds, unusedSeconds, outcome, message }`.
 Time never carries into the next stage: a run with two days left given three days answers `usedSeconds` of two days and `unusedSeconds` of one.
+Both are whole seconds: a wait with a fraction of a second in it is rounded up, and a fraction left over is given free, so a stage given enough time is always due.
 The advance runs no stage.
 Once it has used any time, Fabricate runs the same due-stage scan that world time passing runs, so a run set to finish as time passes finishes as it would have, and a run set to finish by hand is ready for its player to finish.
 
@@ -1524,7 +1525,8 @@ It fires once per change to the parties, on each client after that client has re
 A player hears only the parties holding a character they own before or after the change, and only the characters joining or leaving those.
 
 `partyRealmsChanged` carries `{ partyId }` alone, once per party, and never a realm id, because the realms a player may see depend on what their own characters have discovered.
-It fires when the party's travel marker settles somewhere new, a GM places or clears the party's realm, the world's realm library or a crafting system's realm switch changes, or a member discovers or forgets a realm.
+It fires when the party's travel marker settles somewhere new, a Scene Region under it changes, a GM places or clears the party's realm, the world's realm library or a crafting system's realm switch changes, a member discovers or forgets a realm, or a member is deleted.
+A Scene Region edit is compared a quarter of a second after the last edit of a burst, so dragging a region's edge fires once rather than on every step.
 It fires only when what this user would read has changed, so a marker moving within one realm fires nothing.
 Read the realms again with `game.fabricate.getGatheringPartyCurrentRealms({ partyId })`, which answers each user what they may see.
 

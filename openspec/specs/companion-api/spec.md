@@ -928,7 +928,8 @@ The run SHALL be a current, unpaused crafting run whose current stage waits on t
 Each call carries a fresh request id, so a second call is never taken for a duplicate of the first, and each call that uses time advances `runRevision`, so replaying a call with the revision it already used answers `staleRevision` and is not applied twice.
 Two GMs advancing one run at once are kept apart by the revision alone, and the second answers `staleRevision`.
 
-The advance SHALL move the current stage's `availableAt` and `initiatedAt` earlier by the seconds it uses, which are the requested seconds or the stage's remaining wait, whichever is smaller, so `availableAt` never passes the present world time and the stage's required seconds never change.
+The advance SHALL move the current stage's `availableAt` and `initiatedAt` earlier by the seconds it uses, which are the requested seconds or the stage's remaining wait rounded up to a whole second, whichever is smaller, so `availableAt` never passes the present world time and the stage's required seconds never change.
+`usedSeconds` and `unusedSeconds` are always whole, and a remaining wait under a second after the advance is given with it, so the stage is due rather than left a fraction of a second short.
 Seconds beyond the remaining wait SHALL NOT carry into a later stage, and are answered in `unusedSeconds`.
 A stage already due SHALL answer `alreadyDue` with every second unused, and SHALL write nothing, its revision included.
 The advance SHALL run no stage.
@@ -938,6 +939,7 @@ A paused run SHALL answer `runPaused`, its frozen remainder unchanged.
 A current iterative stage answers `iterativeStep`, a run not waiting on time answers `runNotWaiting`, a legacy or unsupported run answers `legacyRun`, a run that is not active answers `runNotFound`, and any other refusal, such as no active GM, answers `advanceFailed` with the reason in `messageData.detail`.
 
 - Scenario: a run with two days left given three days answers `usedSeconds` of two days, `unusedSeconds` of one day and the next revision, and the world-time due scan then takes its stage.
+- Scenario: a gate from `0.5` to `100.5` at world time `10` given `500` seconds answers `usedSeconds` of `91` and `unusedSeconds` of `409`, and the stage is due at `10`.
 - Scenario: the same call repeated with its original `expectedRevision` answers `staleRevision`, and the stage's wait shrinks once.
 - Scenario: a player's call answers `gmOnly`, and a player's `advanceTime` command sent to the authority is refused `gm-required`.
 

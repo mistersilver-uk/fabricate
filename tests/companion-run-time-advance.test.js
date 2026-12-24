@@ -193,6 +193,38 @@ describe('a GM giving a waiting run time', () => {
     assert.deepEqual(executes, [[world.run.id, 'worldTime', runRevision]]);
   });
 
+  it('rounds a fractional wait up to whole seconds and leaves the stage due, asking for the scan', async () => {
+    const world = await waitingWorld({ waitDays: 1 });
+    const run = world.read();
+    Object.assign(run.steps[0].timeGate, { initiatedAt: 0.5, availableAt: 100.5 });
+    await world.manager.updateRun(world.actor, run);
+    globalThis.game.time.worldTime = 10;
+    const scans = [];
+    world.engine.processVersionedWorldTime = async (args) => {
+      scans.push(args);
+    };
+    const result = await world.advance(500);
+    assert.equal(result.outcome, O.advanced);
+    assert.deepEqual([result.usedSeconds, result.unusedSeconds], [91, 409]);
+    const gate = world.read().steps[0].timeGate;
+    assert.deepEqual([gate.initiatedAt, gate.availableAt], [-90, 10], 'due now, never past it');
+    assert.deepEqual(scans, [{ worldTime: 10 }]);
+  });
+
+  it('gives a remainder under a second with the seconds used, never leaving the stage short', async () => {
+    const world = await waitingWorld({ waitDays: 1 });
+    const run = world.read();
+    Object.assign(run.steps[0].timeGate, { initiatedAt: 0.5, availableAt: 100.5 });
+    await world.manager.updateRun(world.actor, run);
+    globalThis.game.time.worldTime = 10;
+    const partial = await world.advance(40);
+    assert.deepEqual([partial.usedSeconds, world.read().steps[0].timeGate.availableAt], [40, 60.5]);
+    const result = await world.advance(50);
+    assert.deepEqual([result.usedSeconds, result.unusedSeconds], [50, 0]);
+    assert.equal(world.read().steps[0].timeGate.availableAt, 10);
+    assert.ok(worldTimeDueStep(world.read(), { worldTime: 10 }));
+  });
+
   it('changes nothing for a gate already due: every second unused, no revision bump', async () => {
     const world = await waitingWorld({ waitDays: 1 });
     await world.advance(DAY);

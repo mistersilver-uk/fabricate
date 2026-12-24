@@ -42,6 +42,11 @@
     "renderItemDirectory",
     "updateItem",
     "updateActor",
+    "createActor",
+    "deleteActor",
+    "createRegion",
+    "updateRegion",
+    "deleteRegion",
     "updateToken",
     "createToken",
     "deleteToken",
@@ -63,11 +68,11 @@
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 38
+      "registrationsBefore": 43
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 38
+      "registrationsBefore": 43
     }
   ],
   "socketListenerCount": 1,

@@ -271,7 +271,7 @@ function sceneServices() {
     getCurrentSceneRegions: () =>
       readSceneRegions(game?.scenes?.current ?? game?.scene ?? globalThis.canvas?.scene ?? null),
     subscribeSceneChange: (handler) => subscribeSceneChange(handler),
-    subscribeTravelMarkerMove: (handler) => subscribeTravelMarkerMove(handler),
+    subscribeTravelMarkerMove: (handler, options) => subscribeTravelMarkerMove(handler, options),
     // Of the given actor uuids, those whose token sits inside the named Scene Region right now.
     // Answers [] when the Foundry globals or the region are unavailable (headless / no canvas).
     getActorUuidsInSceneRegion: (sceneRegionUuid, actorUuids) => {

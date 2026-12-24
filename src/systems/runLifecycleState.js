@@ -240,7 +240,9 @@ export async function persistResumedRun(location, options = {}) {
 
 /**
  * Move a waiting gate's `initiatedAt` and `availableAt` earlier by the seconds it uses, never past
- * `now`, and bump the revision. A gate already due uses none and changes nothing.
+ * `now`, and bump the revision. A gate already due uses none and changes nothing. The seconds used
+ * are whole: a fractional wait rounds up, and a remainder under a second is given with them, so the
+ * gate is never left a sub-second short of due.
  * @returns {{run: object, usedSeconds: number, unusedSeconds: number}}
  */
 export function applyTimeAdvance(run, timeGate, { seconds, now } = {}) {
@@ -251,11 +253,13 @@ export function applyTimeAdvance(run, timeGate, { seconds, now } = {}) {
       'INVALID_TIME_ADVANCE'
     );
   }
-  const remaining = Math.max(0, finiteNumber(timeGate.availableAt, 0) - finiteNumber(now, 0));
-  const usedSeconds = Math.min(requested, remaining);
+  const availableAt = finiteNumber(timeGate.availableAt, 0);
+  const remaining = Math.max(0, availableAt - finiteNumber(now, 0));
+  const usedSeconds = Math.min(requested, Math.ceil(remaining));
   if (usedSeconds > 0) {
-    timeGate.availableAt = finiteNumber(timeGate.availableAt, 0) - usedSeconds;
-    timeGate.initiatedAt = finiteNumber(timeGate.initiatedAt, timeGate.availableAt) - usedSeconds;
+    const shift = remaining - usedSeconds < 1 ? remaining : usedSeconds;
+    timeGate.initiatedAt = finiteNumber(timeGate.initiatedAt, availableAt) - shift;
+    timeGate.availableAt = availableAt - shift;
     incrementRunRevision(run);
   }
   return { run, usedSeconds, unusedSeconds: requested - usedSeconds };

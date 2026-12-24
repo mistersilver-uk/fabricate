@@ -2286,8 +2286,10 @@ Membership counts enabled parties only, so disabling or enabling a party with me
 `partyIds` names the touched parties the user may read before or after the change, in party order, and `actorUuids` names the actors who joined or left those parties.
 A change that moves no actor, such as a rename, fires nothing.
 4. `partyRealmsChanged` SHALL fire once per party whose realms, as this user reads them through `getGatheringPartyCurrentRealms`, or whose members' discoveries readable by this user, have changed.
-It is compared after a party change, a change to `travelConfig` or `craftingSystems`, a settled move of the party's travel actor, and an update to a member's discovery flag in any update form (set, replace `==` or delete `-=`) or ownership.
-A change that leaves the user's reading the same, such as a marker moving within one realm, fires nothing.
+It is compared after a party change, a change to `travelConfig` or `craftingSystems`, a settled move of the party's travel actor, a member actor's creation or deletion, and an update to a member's discovery flag or ownership in any update form (set, replace `==` or delete `-=`), or a replace or delete of `flags`, `flags.fabricate` or `flags.fabricate.fabricate`.
+A Scene Region created, edited or deleted in a world with a travel marker is compared once, `REGION_SETTLE_MS` (250 ms) after the last edit of a burst, because a region edit cannot cheaply be traced to the markers under it.
+A token that is no party's travel marker is tested before its move is awaited, and is never compared.
+The comparison alone decides whether the hook fires: a change that leaves the user's reading the same, such as a marker moving within one realm, fires nothing.
 5. `partyRealmsChanged` SHALL NOT carry realm ids or names, so a payload never reveals a secret realm; a reader reads the realms again and is answered what it may see.
 6. Every client SHALL reload its party store from the replicated `gatheringParties` setting, so the realms and party reads on a player's client follow the GM's edits.
 7. A signal SHALL never throw into Foundry's hook dispatch or the setting bridge; a failure is caught and logged.
