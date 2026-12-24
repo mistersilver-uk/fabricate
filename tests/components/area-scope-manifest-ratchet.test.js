@@ -76,6 +76,9 @@ const UNCOVERED_SHARED = Object.freeze([
   // Registered once `TreeTable` became its second caller; it draws `Chip`s and only its own scoped
   // rules lay them out, so it has no area paint to measure.
   'src/ui/svelte/components/DataTableChips.svelte',
+  // Promoted from the Journal; only its own scoped rules paint `fact-row`, so it has no area paint
+  // to measure.
+  'src/ui/svelte/components/FactRow.svelte',
 ]);
 
 /** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */

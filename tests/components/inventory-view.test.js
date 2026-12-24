@@ -115,7 +115,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageSimpleBody.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRoutedBody.svelte',
     // The shared ladder the routed body draws, and the row each recovered result is.

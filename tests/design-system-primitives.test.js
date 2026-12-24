@@ -149,6 +149,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The player window's shared top bar has no entry here, and its absence is intended.
   'src/ui/svelte/components/EssencePool.svelte',
   'src/ui/svelte/components/EssenceSourceSelector.svelte',
+  // The fact row, on the reward, consumed-stage and check-evidence frames that draw its forms.
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/components/Field.svelte',
   'src/ui/svelte/components/FillBar.svelte',
   'src/ui/svelte/components/FilterBar.svelte',

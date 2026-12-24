@@ -163,7 +163,7 @@ export function journalAwardChoiceCases() {
       steps: [{ selector: '[data-history-run-id="lab-v1-award-choice-history"]' }],
       expectSelector:
         '[data-journal-detail]:has([data-journal-history-detail])' +
-        ':has([data-history-items="produced"] [title="Iron Ingot"]):has([data-journal-fact] i.fa-coins)' +
+        ':has([data-history-items="produced"] [title="Iron Ingot"]):has([data-fact-row] i.fa-coins)' +
         ':not(:has([data-award-face]))',
     }),
   ];

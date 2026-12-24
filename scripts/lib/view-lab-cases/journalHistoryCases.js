@@ -107,7 +107,7 @@ const JOURNAL_HISTORY_DATA_EVIDENCE = Object.freeze({
   salvage:
     ':has([data-journal-verdict="failed"])' +
     ':has([data-history-items="produced"] [data-list-row] ~ [data-list-row])' +
-    ':has([data-history-items="produced"] + [data-journal-fact])' +
+    ':has([data-history-items="produced"] + [data-fact-row])' +
     ':not(:has([data-history-items="consumed"]))' +
     ':not(:has([data-history-summary]))',
 });
@@ -141,8 +141,8 @@ const REWARD_AWARDS_CASE = playerCase({
   expectSelector:
     '[data-journal-detail]' +
     ':has([data-history-items="produced"] [title="Iron Ingot"])' +
-    ':has([data-journal-fact] i.fa-coins)' +
-    ':has([data-journal-fact] i.fa-book-open + * + *)',
+    ':has([data-fact-row] i.fa-coins)' +
+    ':has([data-fact-row] i.fa-book-open + * + *)',
   kinds: ['player', 'journal'],
   sourceMatches: [JOURNAL_SOURCES, /^src\/systems\/(?:runHistoryEvidence|resultKindAward)\.js$/],
 });
@@ -181,7 +181,7 @@ const REWARD_JUST_RESOLVED_CASE = playerCase({
   expectTab: 'journal',
   expectSelector:
     '[data-journal-verdict="succeeded"] .fab-notice-evidence' +
-    ':has([data-history-items="transient-produced"]):has([data-journal-fact] i.fa-coins)',
+    ':has([data-history-items="transient-produced"]):has([data-fact-row] i.fa-coins)',
   kinds: ['player', 'journal'],
   sourceMatches: [JOURNAL_SOURCES, /^src\/systems\/resultKindAward\.js$/],
 });

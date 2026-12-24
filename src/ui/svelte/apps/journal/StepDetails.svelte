@@ -8,7 +8,7 @@
   import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import KickerHeading from '../../components/KickerHeading.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
+  import FactRow from '../../components/FactRow.svelte';
   import StageChoiceBands from './StageChoiceBands.svelte';
   import { arrayOrEmpty } from '../../../../utils/scalars.js';
   import {
@@ -256,10 +256,10 @@
         </div>
       {/if}
       {#each consumedCurrency as spend (spend.id)}
-        <JournalFactRow icon="fa-coins" label={spend.label} value={spend.value} />
+        <FactRow icon="fa-coins" label={spend.label} value={spend.value} />
       {/each}
       {#if spentNothing}
-        <JournalFactRow
+        <FactRow
           icon="fa-circle-minus"
           label={localize('FABRICATE.App.Journal.Stage.Consumed')}
           value={localize('FABRICATE.App.Journal.Stage.ConsumedNothing')}
@@ -316,7 +316,7 @@
         <Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Stage.Requirements')}</Kicker>
       </h4>
       {#each historicalRequirements as requirement (requirement.groupId)}
-        <JournalFactRow
+        <FactRow
           label={`${requirement.name}: ${requirement.option?.name ?? ''}`}
           value={requirement.option?.kind === 'allOf'
             ? ''
@@ -330,7 +330,7 @@
         <Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Stage.Requirements')}</Kicker>
       </h4>
       {#each step.requirements as requirement, index (index)}
-        <JournalFactRow
+        <FactRow
           label={requirement.name ?? requirement.componentId}
           value={localize('FABRICATE.App.Journal.Quantity', { n: requirement.quantity })}
         />
@@ -375,7 +375,7 @@
   {/if}
 
   <div class="journal-stage-facts" data-journal-stage-evidence>
-    {#if step?.detail?.failureText}<JournalFactRow
+    {#if step?.detail?.failureText}<FactRow
         label={localize('FABRICATE.App.Journal.StepDetails.Failure')}
         value={step.detail.failureText}
         danger

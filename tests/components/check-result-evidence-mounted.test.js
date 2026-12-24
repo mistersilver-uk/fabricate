@@ -42,7 +42,7 @@ const SHARED = {
   ],
   rootClass: 'fabricate fabricate-app',
 };
-const FACT_ROW = 'src/ui/svelte/apps/journal/JournalFactRow.svelte';
+const FACT_ROW = 'src/ui/svelte/components/FactRow.svelte';
 const EVIDENCE = 'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte';
 const TILES = 'src/ui/svelte/components/DiceTiles.svelte';
 const MEDALLION = 'src/ui/svelte/components/Medallion.svelte';
@@ -78,8 +78,8 @@ const OVER_ROWS = [
 function rowsOf(root) {
   return [...root.querySelectorAll('[data-check-evidence]')].map((row) => [
     row.dataset.checkEvidence,
-    row.querySelector('.journal-fact-label').textContent,
-    row.querySelector('.journal-fact-value').textContent,
+    row.querySelector('.fact-row-label').textContent,
+    row.querySelector('.fact-row-value').textContent,
   ]);
 }
 
@@ -215,7 +215,7 @@ describe('RollResultBox evidence rows', () => {
 
   it('offers a break only after each @path dot, with the text unchanged', async () => {
     const root = await harness.mount({ result: result(executedCheck()) });
-    const value = root.querySelector('[data-check-evidence="target"] .journal-fact-value');
+    const value = root.querySelector('[data-check-evidence="target"] .fact-row-value');
     assert.equal(
       value.textContent,
       UNDER_ROWS[0][2],
@@ -227,7 +227,7 @@ describe('RollResultBox evidence rows', () => {
       html.includes(UNDER_DATA.targetExpression.replaceAll('.', '.<wbr>')),
       'each directly after a path dot'
     );
-    const margin = root.querySelector('[data-check-evidence="margin"] .journal-fact-value');
+    const margin = root.querySelector('[data-check-evidence="margin"] .fact-row-value');
     assert.ok(!margin.innerHTML.includes('<wbr'), 'a value without a path has none');
   });
 
@@ -398,7 +398,7 @@ describe('RollResultBox evidence rows', () => {
     const proseOf = (root) =>
       [...root.querySelectorAll('[data-check-evidence]')].map((row) => [
         row.dataset.checkEvidence,
-        row.querySelector('.journal-fact-row').classList.contains('is-prose'),
+        row.querySelector('.fact-row').classList.contains('is-prose'),
       ]);
     const counted = await harness.mount({ result: { ...result(executedCountCheck()), total: 2 } });
     assert.deepEqual(proseOf(counted), [
@@ -431,9 +431,7 @@ describe('RollResultBox evidence rows', () => {
       root.querySelector('[data-roll-summary]').textContent,
       localized(`${COUNT_KEY}.Botched`)
     );
-    assert.ok(
-      root.querySelector(':scope [data-check-evidence="count"] .journal-fact-row.is-danger')
-    );
+    assert.ok(root.querySelector(':scope [data-check-evidence="count"] .fact-row.is-danger'));
   });
 
   it('marks the bought die on the last original tile and states its row', async () => {
