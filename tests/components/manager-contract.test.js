@@ -571,14 +571,12 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('authors the world coin ladder on one page', WORLD_CURRENCY, {
     declaresProp: ['currencyValidationErrors'],
     declares: ['currencyHasProviders', 'currencyMacroMode', 'currencyUnitsReadOnly'],
-    names: ['dragDrop'],
-    calls: ['resolveDropData'],
-    compares: ['Macro'],
+    renders: ['WorldCurrencyMacros'],
     spellsExactly: [
       'FABRICATE.Admin.Manager.CurrencyUnits.MacroConversionHint',
       'FABRICATE.Admin.Manager.CurrencyUnits.ProviderManagedTitle',
     ],
-    namesNo: ['inventoryMode'],
+    namesNo: ['inventoryMode', 'dragDrop', 'resolveDropData'],
     spellsNo: ['data-world-currency-inventory-mode-select'],
   });
 

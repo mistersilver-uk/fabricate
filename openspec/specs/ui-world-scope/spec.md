@@ -52,6 +52,9 @@ Shipped controls:
   Each zone shows the linked macro's current name and icon, so renaming the Macro or changing its icon updates it while the link stays by uuid, and a deleted Macro reads missing.
   The `increment` hint names every occasion the macro is actually invoked on — the player-cancel refund (the `refundOnPlayerCancel` policy), a companion's currency credit, and giving back a pooled cost a take could not complete — and says what its absence costs, because a hint that describes a macro as reserved or single-purpose sends a GM past the field that a pooled currency take is refused for want of.
   The `balance` zone is the fourth key and the only one that ASKS rather than acts: it is what lets a `macro` world answer a pooled holdings read at all, it is OPTIONAL on the `increment` precedent, and its hint states the return contract — a number of the ladder's smallest coin, anything else reading as unknown.
+  Above the four zones the page SHALL show a persistent warning Callout (`data-world-currency-macro-warning`, role `note`) stating that when a companion module pays through the Increment macro and the macro stops with an error, Fabricate may run it once more and the character may receive the coins twice, and advising that adding the coins be the macro's last step.
+  It SHALL offer no action or dialog, and SHALL NOT render under the other strategies.
+  The Can afford and Balance hints SHALL say the macro must not change anything, and the Increment hint SHALL ask it to return true once the coins are added.
   There is no nested inventory-mode `<select>` — macro is its own peer strategy.
 - Add currency unit and seed preset actions.
   Adding a unit refuses and writes nothing for an empty or colliding unit id.

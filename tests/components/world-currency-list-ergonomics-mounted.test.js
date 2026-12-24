@@ -8,6 +8,7 @@ import {
 import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -20,6 +21,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-world-currency-ergonomics-',
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
+    ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
@@ -53,6 +55,8 @@ const harness = createMountedComponentHarness({
     // The manager's labelled push-button, which the currency card header and each unit render.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
+    'src/ui/svelte/components/Callout.svelte',
+    'src/ui/svelte/apps/manager/world/WorldCurrencyMacros.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'

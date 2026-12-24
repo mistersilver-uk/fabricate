@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { assertSelectHasResolvedName, openSelectPanel } from '../helpers/select-control.js';
@@ -25,6 +26,7 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-currency-subunit-',
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
+    ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/util/dropUtils.js',
@@ -59,6 +61,8 @@ const harness = createMountedComponentHarness({
     // THE manager's labelled push-button. The currency card header and each expanded unit render it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
+    'src/ui/svelte/components/Callout.svelte',
+    'src/ui/svelte/apps/manager/world/WorldCurrencyMacros.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'
