@@ -1,7 +1,8 @@
 /** The GM notice for the gathering mode election: counts of active tasks in the toast, the
- * conversions only when nothing was switched off, and plain capped names in the console detail. Silent unless an active task was converted or switched off; a
- * permanent warning when one was switched off, informational otherwise. Mode names and switch-off
- * reasons are the task editor's own keys, so every surface words them alike. Pure. */
+ * conversions only when nothing was switched off, and plain capped names in the console detail.
+ * Silent unless an active task was converted or switched off; a permanent warning when one was
+ * switched off, informational otherwise. Mode names and switch-off reasons are the task editor's
+ * own keys, so every surface words them alike. Pure. */
 import { composeFindingsNotice, localizeNoticeClause } from '../migration/migrationNoticeDetail.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 

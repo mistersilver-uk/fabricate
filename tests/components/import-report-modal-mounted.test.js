@@ -138,8 +138,8 @@ const GATHERING_CONTENT = {
   changedGroups: [
     {
       kind: 'gatheringTaskConverted',
-      kindLabel: 'Gathering tasks moved onto d100 drop rows',
-      issueLabel: 'Gathering task moved onto d100 drop rows',
+      kindLabel: 'Gathering tasks now using the d100 roll',
+      issueLabel: 'Gathering task now uses the d100 roll',
       count: 1,
       rows: [
         {

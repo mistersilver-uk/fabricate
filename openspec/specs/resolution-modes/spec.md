@@ -342,7 +342,7 @@ See `recipes-and-steps/spec.md` § Captured Execution Evidence for the write-sid
 An executed, permitted versioned crafting check additionally records the product and direction it actually executed in its snapshot; a later edit to the authored record never changes those executed values.
 
 1. Every applicable completed managed write MUST capture `resolutionSnapshot` as `{kind, mode}`, where `mode` is the resolution mode that executed and `kind` is `check`, `ingredients` or `none`.
-Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Direct, d100, routed and legacy progressive gathering are all in scope.
+Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Simple, Direct, d100, routed and progressive gathering are all in scope.
 2. On crafting and salvage, `kind` is `check` when the canonical active-check derivation reported the check required or usable at execution, `ingredients` for `routedByIngredients` routing, and `none` only for a confirmed no-check resolution.
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
 An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
@@ -523,8 +523,8 @@ The public prompt and semantic `resolutionSnapshot` remain separate from that pr
 ## Gathering Task Modes
 
 1. A gathering task resolves in its system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode) whenever the resolver answers the system with the `system` source; only a legacy world's system resolves each task in its own mode, an absent one selecting `d100`.
-   The economy block's mode is a legacy key and decides nothing.
-2. `simple`, and the retired `straight` a legacy task may still name, award all Results in exactly one nonempty authored group without a yield or check roll.
+   The economy block's mode is a legacy key and decides no task's mode; a legacy world's mode readers that have no task still fall back to it.
+2. A `simple` system, and a legacy task naming the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll; a legacy task-level `simple` reads as `d100`.
 3. `d100` resolves only drop rows using the shared item-drop roll; hazard rolls remain independent.
 4. `routed` uses `gatheringCraftingCheck.routed` and the existing `failureResultPolicy`.
 A succeeding tier requires exactly one group whose trim-normalized, case-insensitive name matches the resolved tier name; missing or duplicate matches are misconfiguration.
@@ -533,9 +533,11 @@ Gathering does not use recipe `checkOutcomeIds` as routing authority.
 5. `progressive` retains its distinct accumulated numeric-budget semantics; it is never an alias for routed resolution.
 6. Immediate and matured-waiting execution select the same active result source, and production/reference reporting follows that source.
 Inactive mode data may remain stored but never contributes awards jointly.
-7. New task authoring offers Direct, d100 and Check; a persisted progressive task retains its legacy budget behavior until explicitly changed to an authorable mode.
+7. A task of a system the resolver answers with the `system` source has no mode of its own, and its editor draws no per-task mode picker.
+   Only in a legacy world does task authoring offer Direct, d100 roll and Routed by check, and a persisted progressive task there retains its legacy budget behavior until explicitly changed to an authorable mode.
 8. Journal previews MUST distinguish authored possible yields from actual received results.
-Direct displays its one result set, d100 displays one shared roll cut against drop chances, and Check displays the complete noninteractive outcome ladder including failure.
+Simple and Direct display the one result set, d100 roll displays one shared roll cut against drop chances, and Routed by check displays the complete noninteractive outcome ladder including failure.
+The run's mode label reads Direct, d100 roll, Routed by check or Progressive, and No roll for a Simple run.
 Progressive retains ordered component costs and accumulated-budget semantics rather than being rendered as drop chances or outcome tiers.
 Historical d100 uses recorded high-roll thresholds and cleared/missed evidence, and historical routed gathering uses its recorded check/outcome log rather than the authored preview ladder.
 Whether that d100 history shows one shared cut or each row's own recorded roll follows the roll-model rule in `ui-journal-app/spec.md`.

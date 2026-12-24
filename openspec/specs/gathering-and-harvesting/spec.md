@@ -779,9 +779,8 @@ The GM-facing section label on a Checks route is **"Check modifiers"** because w
 The check-modifier seam applies to the formula modes, `routed` and `progressive`, whether a task resolves in one as its system's Gathering Resolution Mode or, in a legacy world, as its own.
 These formula checks use the shared modifier placement plan, placed by the check's own evaluation: sum/over still appends the selected library terms to the check roll, and sum/under moves the target instead.
 The separate drop-row and event chance references, the `d100` situational-bonus path, and gathering's absence of numeric Tool bonuses retain their own behavior.
-Both library normalizers preserve `GatheringTask.checkModifierIds`, `resolutionMode` and `resultGroups`, and `_libraryTaskToRuntimeTask` forwards them to the engine.
-An absent task mode defaults to `d100`; the economy's compatibility mode never overrides it.
-Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
+Both library normalizers preserve `GatheringTask.checkModifierIds` and `resultGroups`, and a task's own `resolutionMode` only on a slice that stores no system mode; `_libraryTaskToRuntimeTask` forwards them to the engine.
+A task resolves in its system's Gathering Resolution Mode; only in a legacy world does an absent task mode default to `d100`, and the economy's legacy mode never overrides a task's own.
 
 ## Gathering Character Modifiers
 
@@ -936,7 +935,7 @@ GatheringTask = {
 ### Requirements
 
 1. A task resolves in its system's Gathering Resolution Mode whenever the resolver answers the system with the `system` source (§ Gathering Resolution Mode); only in a legacy world does a task-level `resolutionMode` govern `"straight"`, `"d100"`, `"routed"` or `"progressive"` resolution, an absent one defaulting to `"d100"`.
-The economy block's mode is a legacy key and decides nothing.
+The economy block's mode is a legacy key and decides no task's mode; a legacy world's mode readers that have no task still fall back to it.
 Both task-library normalization paths and runtime composition preserve canonical `ResultGroup` / `Result` data across save, reload, export and import, and keep a task's own `resolutionMode` only on a slice that stores no system mode.
 Only the active mode's source produces awards: `dropRows` for d100 and authored `resultGroups` for the other modes.
 Inactive source data may remain stored.
@@ -1046,7 +1045,7 @@ The start gate refuses it before anything is spent, and the listing shows the sa
 9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
-11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the saved mode badged Current.
+11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
 For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
 12. Pressing a card stages a mode and writes nothing.
 A staged mode other than the saved one shows a confirmation, and only its Save writes.

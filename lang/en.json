@@ -3114,7 +3114,7 @@
           "worldDefaultDeclined": "Declined world defaults",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
-          "gatheringTaskConverted": "Gathering tasks moved onto d100 drop rows",
+          "gatheringTaskConverted": "Gathering tasks now using the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "unknown": "Other references"
         },
@@ -3135,7 +3135,7 @@
           "worldDefaultDeclined": "Declined world default",
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
-          "gatheringTaskConverted": "Gathering task moved onto d100 drop rows",
+          "gatheringTaskConverted": "Gathering task now uses the d100 roll",
           "gatheringTaskSwitchedOff": "Gathering task switched off",
           "unknown": "Other reference"
         },
