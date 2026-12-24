@@ -207,6 +207,8 @@ describe('the companion operation executor at bootstrap', () => {
       flags: { fabricate: { companionOperationRecord: record } },
     });
     world.ledger.getFlag = (scope, key) => scope === 'fabricate' && key === AUTHORITY_FLAG;
+    globalThis.game.journal = [world.ledger, { getFlag: world.ledger.getFlag }];
+    assert.equal((await companion.recover()).status, 'idle', 'two ledgers name no work');
     globalThis.game.journal = [world.ledger];
 
     const report = await companion.recover();

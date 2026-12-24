@@ -1,8 +1,8 @@
-import { observeCompanionOperationId } from './companionOperationRecord.js';
 import {
-  continueStoredRecord,
-  createCompanionOperationRecovery,
-} from './companionOperationRecovery.js';
+  isExecutableCompanionRecord,
+  observeCompanionOperationId,
+} from './companionOperationRecord.js';
+import { createCompanionOperationRecovery } from './companionOperationRecovery.js';
 import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunAuthority.js';
 import { JOURNAL_RUN_COMMAND_TIMEOUT_MS } from './journalRunCommands.js';
 
@@ -57,6 +57,48 @@ function checkedOperationId(value) {
  * acceptance proves the claim again before it may go on.
  */
 function createClaimedAcceptance({ createStore, clock, executor }) {
+  // `run` stands in for the executor, so a recovery pass can read the summary it answers.
+  async function continueAccepted({ store, operationId, accepted, heldClaim, run = executor }) {
+    const observed = { status: accepted.status, operationId, record: accepted.record };
+    if (!(await heldClaim.claimStillHeld())) {
+      return { ...observed, continued: false, reason: 'claim-lost' };
+    }
+    const stored = await store.read(operationId);
+    if (stored.status !== 'found') {
+      return { ...observed, continued: false, reason: 'record-unavailable' };
+    }
+    const current = { ...observed, record: stored.record };
+    if (!isExecutableCompanionRecord(stored.record)) return { ...current, continued: false };
+    if (!(await heldClaim.claimStillHeld())) {
+      return { ...current, continued: false, reason: 'claim-lost' };
+    }
+    if (typeof run !== 'function') return { ...current, continued: false };
+    let ran;
+    try {
+      ran = await run({ record: structuredClone(stored.record), heldClaim });
+    } catch (error) {
+      // Whatever the executor had begun is uncertain, so the claim is retained for reconciliation.
+      return {
+        ...current,
+        continued: true,
+        reason: 'executor-failed',
+        message: error?.message ?? String(error),
+        recoveryRequired: true,
+      };
+    }
+    const after = await store.read(operationId);
+    const settled = {
+      ...current,
+      record: after.status === 'found' ? after.record : current.record,
+      continued: true,
+    };
+    // A claim lost after an intent was recorded leaves a write that may still land elsewhere.
+    if (ran?.recoveryRequired === true) {
+      return { ...settled, reason: ran.reason ?? 'claim-lost', recoveryRequired: true };
+    }
+    return settled;
+  }
+
   async function acceptUnderClaim({ operationId, plan }, helpers) {
     const heldClaim = helpers?.heldClaim;
     if (!heldClaim) return unavailable(operationId, 'claim-context-unavailable');
@@ -74,11 +116,10 @@ function createClaimedAcceptance({ createStore, clock, executor }) {
     if (!CONTINUABLE_ACCEPTANCE.has(accepted.status)) {
       return { ...accepted, operationId, continued: false };
     }
-    const observed = { status: accepted.status, operationId, record: accepted.record };
-    return continueStoredRecord({ store, operationId, heldClaim, executor, observed });
+    return continueAccepted({ store, operationId, accepted, heldClaim });
   }
 
-  return acceptUnderClaim;
+  return { acceptUnderClaim, continueAccepted };
 }
 
 /** The relaying side: pending requests, their timeouts, and the only replies that settle them. */
@@ -189,7 +230,8 @@ export function createCompanionOperationAuthority({
   readLocalLedger = () => null,
 }) {
   const sessionId = randomId();
-  const acceptUnderClaim = createClaimedAcceptance({ createStore, clock, executor });
+  const claimed = createClaimedAcceptance({ createStore, clock, executor });
+  const { acceptUnderClaim, continueAccepted } = claimed;
   const relayDeps = { currentUser, activeGM, getUser, emit, sessionId, timeoutMs };
   const { relay, acceptReply } = createRelay(relayDeps);
   const realmIsElected = electedCheck(currentUser, activeGM);
@@ -198,6 +240,7 @@ export function createCompanionOperationAuthority({
     createStore,
     clock,
     executor,
+    continueAccepted,
     randomId,
     sessionId,
     readLocalLedger,

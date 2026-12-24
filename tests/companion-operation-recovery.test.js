@@ -80,7 +80,7 @@ function recoveryWorld(options = {}) {
   const seams = { ...worldSeams(hero, strategy, macro), ...options.seams };
   const real = createCompanionOperationEffectExecutor({ ...seams, clock: world.clock });
   const executor = (run) => real(run);
-  executor.probe = probe ? (query) => probe(real, query) : real.probe;
+  executor.probe = probe ? (query) => probe(real, query, world) : real.probe;
   const counts = { passes: 0, runs: 0, claims: 0 };
   withSynchronousHooks(world, (name, document, changes) => {
     if (name === 'createJournalEntryPage' && document.id === CLAIM) counts.claims += 1;
@@ -90,7 +90,11 @@ function recoveryWorld(options = {}) {
     counts.passes += 1;
     return world.ledger;
   };
-  const { companion, authority } = world.realm(userId, { executor, readLocalLedger });
+  const { companion, authority } = world.realm(userId, {
+    executor,
+    readLocalLedger,
+    ...options.realm,
+  });
   const run = authority.run;
   authority.run = (...args) => {
     counts.runs += 1;
@@ -226,6 +230,7 @@ describe('a pass over work never started or a subwrite left applying', () => {
     ({ world }) =>
       store(world, applyingRecord(effect, replayClass, subwriteId, target));
   const actor = { actorUuid: 'Actor.hero' };
+  const withReceipt = { status: 'uncertain', receipt: { itemUuid: 'Item.iron' } };
   const unproven = [
     ['an award that never landed', {}, unlanded],
     [
@@ -240,6 +245,7 @@ describe('a pass over work never started or a subwrite left applying', () => {
       { probe: () => Promise.reject(new Error('down')) },
       landed,
     ],
+    ['a landed award probed uncertain with a receipt', { probe: async () => withReceipt }, landed],
   ];
   for (const [label, options, arrange] of unproven) {
     it(`settles ${label} uncertain as recoveryUnproven, and nothing runs it again`, async () => {
@@ -266,40 +272,46 @@ describe('a pass over work never started or a subwrite left applying', () => {
     });
   }
 
-  it('stops with nothing written when the claim is lost after the probe', async () => {
-    const fixture = recoveryWorld({
-      probe: async (real, query) => {
-        const answer = await real.probe(query);
-        fixture.world.pages.delete(CLAIM);
-        return answer;
-      },
-    });
-    const { world, companion } = fixture;
-    await landed(fixture);
-    const record = world.record();
-
-    const report = await companion.recover();
-    assert.deepEqual(column(report.operations, 'reason'), ['claim-lost']);
-    assert.deepEqual(world.record(), record);
-  });
-
-  it('stops, keeps no claim and remembers the revision when the settle is not recorded', async () => {
-    const fixture = recoveryWorld();
-    const { world, companion, counts } = fixture;
+  const reading = (answer) => ({ realm: { createStore: () => ({ read: async () => answer() }) } });
+  const twoAccepted = async ({ world }) => {
+    await accept(world, [awardOf('e0', 'iron')]);
+    await accept(world, [awardOf('e0', 'iron')], 'SecondOperation1');
+  };
+  const lostAfterProbe = async (real, query, world) => {
+    const answer = await real.probe(query);
+    world.pages.delete(CLAIM);
+    return answer;
+  };
+  const unrecorded = async (fixture) => {
     await unlanded(fixture);
-    const record = world.record();
-    world.hooks.beforeUpdate = () => [];
+    fixture.world.hooks.beforeUpdate = () => [];
+  };
+  const threw = reading(() => Promise.reject(new Error('read failed')));
+  const unread = reading(() => ({ status: 'unavailable' }));
+  const failed = ['recovery-failed', 'recovery-failed'];
+  const stops = [
+    ['when the claim is lost after the probe', { probe: lostAfterProbe }, landed, ['claim-lost']],
+    ['and keeps no claim when the settle is not recorded', {}, unrecorded, ['settle-unrecorded']],
+    ['and releases the claim after an unexpected throw', threw, twoAccepted, failed],
+    ['and ends the pass at an unanswered read', unread, twoAccepted, [], 'blocked'],
+  ];
+  for (const [label, options, arrange, reasons, again = 'idle'] of stops) {
+    it(`stops with nothing written ${label}, remembering the revision only if it was read`, async () => {
+      const fixture = recoveryWorld(options);
+      const { world, companion, counts } = fixture;
+      await arrange(fixture);
+      const pages = () => structuredClone([...world.pages.values()]);
+      const before = pages();
 
-    const report = await companion.recover();
-    const [{ settled, continued, reason, recoveryRequired }] = report.operations;
-    const stopped = [settled, continued, reason, recoveryRequired];
-    assert.deepEqual(stopped, [null, false, 'settle-unrecorded', undefined]);
-    assert.deepEqual(world.record(), record);
-    assert.equal(world.pages.has(CLAIM), false);
-
-    assert.equal((await companion.recover()).status, 'idle');
-    assert.equal(counts.runs, 1);
-  });
+      const report = await companion.recover();
+      assert.deepEqual(column(report.operations, 'reason'), reasons);
+      const quiet = ({ settled, continued, recoveryRequired }) =>
+        !settled && !continued && !recoveryRequired;
+      assert.ok(report.operations.every(quiet));
+      assert.deepEqual([pages(), counts.runs], [before, Math.max(reasons.length, 1)]);
+      assert.equal((await companion.recover()).status, again);
+    });
+  }
 });
 
 describe('a due macro replay, records left alone and no progress', () => {
@@ -370,21 +382,53 @@ describe('a due macro replay, records left alone and no progress', () => {
     assert.equal(warn.mock.callCount(), 1, 'each is warned once per session');
   });
 
-  it('attempts a resumed planThrew record once per session', async () => {
-    const resolveSystem = () => {
+  it('reports and warns a due replay whose intent changed, and never runs its macro again', async (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const { world, seams, macro, companion } = await thrownCredit();
+    seams.getCurrencyConfig().macros = { ...MACROS, increment: 'Macro.renamed' };
+    const record = world.record();
+
+    const report = await companion.recover();
+    const stuck = [{ operationId: OPERATION_ID, reason: 'replayIntentChanged' }];
+    assert.deepEqual([report.stuck, column(report.operations, 'continued')], [stuck, [false]]);
+    assert.deepEqual([world.record(), macro.runs, report.replayed], [record, 1, []]);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.deepEqual(warn.mock.calls[0].arguments[1].stuck, stuck);
+  });
+
+  it('takes work never started before stuck resumed records, and attempts each once per session', async (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const resolveSystem = (id) => {
+      if (id === SYSTEM.id) return SYSTEM;
       throw new Error('system manager unavailable');
     };
     const { world, companion, counts } = recoveryWorld({ seams: { resolveSystem } });
-    const evidence = evidenceOf(['applied', 'pending']);
-    const effectStates = [slot('e0', 'applying', evidence)];
-    const effects = [awardOf('e0', 'iron', 'copper')];
-    store(world, recordWith({ state: 'pending', effectStates }, { effects }));
-    const record = world.record();
+    const [, kind, payload] = awardOf('e0', 'iron', 'copper');
+    const effects = [['e0', kind, { ...payload, systemId: 'gone' }]];
+    const effectStates = [slot('e0', 'applying', evidenceOf(['applied', 'pending']))];
+    const ids = Array.from(
+      { length: COMPANION_RECOVERY_PASS_MAX },
+      (_, n) => `StuckOperation${10 + n}`
+    );
+    for (const operationId of ids) {
+      store(world, recordWith({ state: 'pending', effectStates }, { operationId, effects }));
+    }
+    const stored = ids.map((id) => world.record(id));
+    await accept(world, [awardOf('e0', 'iron')], 'FreshOperation01');
 
-    assert.equal((await companion.recover()).status, 'recovered');
-    assert.deepEqual(world.record(), record);
+    const report = await companion.recover();
+    assert.equal(world.record('FreshOperation01').state, 'completed');
+    const stuck = ids.slice(0, -1).map((operationId) => ({ operationId, reason: 'planThrew' }));
+    assert.deepEqual([report.more, report.stuck], [true, stuck]);
+    assert.deepEqual(warn.mock.calls[0].arguments[1].stuck, stuck);
+    const again = await companion.recover();
+    assert.deepEqual(column(again.operations, 'operationId'), ids.slice(-1));
     assert.equal((await companion.recover()).status, 'idle');
-    assert.equal(counts.runs, 1);
+    assert.deepEqual(
+      ids.map((id) => world.record(id)),
+      stored
+    );
+    assert.equal(counts.runs, COMPANION_RECOVERY_PASS_MAX + 1);
   });
 });
 
@@ -435,9 +479,10 @@ describe('the bound, the turns and the election', () => {
     }
   });
 
-  it('is refused by a retained claim, writes nothing and remembers nothing', async () => {
+  it('is refused by a retained claim, ends the pass, writes nothing and remembers nothing', async () => {
     const { world, authority, companion, counts } = recoveryWorld();
     await accept(world, [awardOf('e0', 'iron')]);
+    await accept(world, [awardOf('e0', 'iron')], 'SecondOperation1');
     const crashed = { requestId: 'crashed', senderId: 'gm', sessionId: 's' };
     await authority.run(crashed, async () => ({ status: 'stopped', recoveryRequired: true }));
     const claimId = world.ledger.state.requests.crashed.claimId;
@@ -447,11 +492,11 @@ describe('the bound, the turns and the election', () => {
 
     const { status, reason, operations } = await companion.recover();
     assert.deepEqual([status, reason, operations], ['blocked', 'claim-held', []]);
-    assert.deepEqual(snapshot(), before);
+    assert.deepEqual([snapshot(), counts.runs], [before, 2]);
 
     assert.equal((await authority.reconcile({ claimId, disposition: 'reconciled' })).success, true);
     assert.equal((await companion.recover()).status, 'recovered');
-    assert.equal(world.record().state, 'completed');
-    assert.equal(counts.runs, 3);
+    assert.equal(world.record('SecondOperation1').state, 'completed');
+    assert.equal(counts.runs, 4);
   });
 });

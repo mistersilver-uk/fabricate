@@ -323,7 +323,7 @@ function storeFor(createStore, heldClaim, clock) {
  * Create the executor, `async ({ record, heldClaim }) => summary`, where the summary is
  * `{ status: 'completed'|'stopped', reason, effectId, subwriteId, recoveryRequired }`.
  * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt or
- * `uncertain` for an applying subwrite, never a throw or rejection; a recovery pass calls it.
+ * `uncertain` for an applying subwrite; a recovery pass calls it.
  */
 export function createCompanionOperationEffectExecutor(seams = {}) {
   const { createStore = createCompanionOperationStore, clock = Date.now } = seams;

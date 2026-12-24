@@ -14,53 +14,11 @@ export const COMPANION_RECOVERY_PASS_MAX = 16;
 
 const ACTIONABLE_STATES = new Set(['accepted', 'pending', 'reviewRequired']);
 
+/** Reads that went unanswered: nothing is remembered, and the pass ends as for a refused run. */
+const UNREAD = new Set(['unavailable', 'record-unavailable', 'store-unavailable']);
+
 /** Never a replay reason: only `macroThrew` replays, so an unproven subwrite waits for review. */
 const UNPROVEN = Object.freeze({ reason: 'recoveryUnproven', detail: null });
-
-/**
- * The tail after an acceptance or a recovery settle: prove the claim, reread the stored record,
- * and invoke `executor` only for a record `isExecutableCompanionRecord` admits, with the claim
- * proven again. `observed` is the answer this extends; a throw retains the claim.
- */
-export async function continueStoredRecord({ store, operationId, heldClaim, executor, observed }) {
-  if (!(await heldClaim.claimStillHeld())) {
-    return { ...observed, continued: false, reason: 'claim-lost' };
-  }
-  const stored = await store.read(operationId);
-  if (stored.status !== 'found') {
-    return { ...observed, continued: false, reason: 'record-unavailable' };
-  }
-  const current = { ...observed, record: stored.record };
-  if (!isExecutableCompanionRecord(stored.record)) return { ...current, continued: false };
-  if (!(await heldClaim.claimStillHeld())) {
-    return { ...current, continued: false, reason: 'claim-lost' };
-  }
-  if (typeof executor !== 'function') return { ...current, continued: false };
-  let ran;
-  try {
-    ran = await executor({ record: structuredClone(stored.record), heldClaim });
-  } catch (error) {
-    // Whatever the executor had begun is uncertain, so the claim is retained for reconciliation.
-    return {
-      ...current,
-      continued: true,
-      reason: 'executor-failed',
-      message: error?.message ?? String(error),
-      recoveryRequired: true,
-    };
-  }
-  const after = await store.read(operationId);
-  const settled = {
-    ...current,
-    record: after.status === 'found' ? after.record : current.record,
-    continued: true,
-  };
-  // A claim lost after an intent was recorded leaves a write that may still land elsewhere.
-  if (ran?.recoveryRequired === true) {
-    return { ...settled, reason: ran.reason ?? 'claim-lost', recoveryRequired: true };
-  }
-  return settled;
-}
 
 function inFlightWithoutEvidence(record) {
   return record.effectStates.some(({ phase, evidence }) => phase === 'applying' && !evidence);
@@ -87,8 +45,12 @@ function replayCount(record) {
   return subwrites.reduce((count, { replays }) => count + replays.length, 0);
 }
 
+/** Work never started first, so stuck older records cannot hold it back; then oldest first. */
+const started = ({ state }) => (state === 'accepted' ? 0 : 1);
 const byAge = (left, right) =>
-  left.updatedAt - right.updatedAt || (left.operationId < right.operationId ? -1 : 1);
+  started(left) - started(right) ||
+  left.updatedAt - right.updatedAt ||
+  (left.operationId < right.operationId ? -1 : 1);
 
 /** The probe's receipt when it proves the subwrite applied, else `null`: a throw proves nothing. */
 async function provenReceipt(executor, record, where) {
@@ -122,7 +84,8 @@ function recovered(operationId, fields) {
   return { status: 'recovered', operationId, ...base, ...fields };
 }
 
-async function recoverOperation({ operationId, heldClaim, createStore, clock, executor }) {
+async function recoverOperation(args) {
+  const { operationId, heldClaim, createStore, clock, executor, continueAccepted } = args;
   if (!heldClaim) return recovered(operationId, { reason: 'claim-context-unavailable' });
   let store;
   try {
@@ -142,30 +105,38 @@ async function recoverOperation({ operationId, heldClaim, createStore, clock, ex
     if (outcome.stop) return recovered(operationId, { reason: outcome.stop });
     ({ settled, record } = outcome);
   }
-  const observed = { status: 'recovered', operationId, record };
-  const ran = await continueStoredRecord({ store, operationId, heldClaim, executor, observed });
+  let stop = null;
+  const run = executor && (async (args) => ((stop = await executor(args)), stop));
+  const accepted = { status: 'recovered', record };
+  const ran = await continueAccepted({ store, operationId, accepted, heldClaim, run });
   const { record: after, ...rest } = ran;
   return recovered(operationId, {
     ...rest,
+    reason: rest.reason ?? (stop?.status === 'stopped' ? stop.reason : null),
+    continued: after.revision !== record.revision,
     settled,
     replayed: replayCount(after) > replayCount(record),
   });
 }
 
-/** One operation under its own claim; an unexpected throw retains the claim, as a run's does. */
+/**
+ * One operation under its own claim. An unexpected throw releases the claim, as an acceptance's
+ * does: the stored record, not the claim, keeps any uncertainty.
+ */
 async function recoverUnderClaim(args) {
   try {
     return await recoverOperation(args);
   } catch {
-    return recovered(args.operationId, { reason: 'recovery-failed', recoveryRequired: true });
+    return recovered(args.operationId, { reason: 'recovery-failed' });
   }
 }
 
 function report(status, fields = {}) {
-  const empty = { released: [], operations: [], invalidStored: [], replayed: [], more: false };
-  return { status, ...empty, ...fields };
+  const lists = { released: [], operations: [], invalidStored: [], replayed: [], stuck: [] };
+  return { status, ...lists, more: false, ...fields };
 }
 
+const pick = ({ operationId, reason }) => ({ operationId, reason });
 const memoKey = ({ operationId, revision }) => `${operationId}:${revision}`;
 
 /** This browser's local work: invalid and in-flight records to report, and those to attempt. */
@@ -193,7 +164,8 @@ function findWork(readLocalLedger, attempted) {
 function warnOnce({ warned, warn }, result, work) {
   const unwarned = [...work.invalidStored, ...work.inFlight].filter((id) => !warned.has(id));
   const unproven = result.operations.some(({ settled }) => settled === 'uncertain');
-  if (unwarned.length === 0 && !unproven && result.replayed.length === 0 && !result.more) return;
+  const noted = result.replayed.length > 0 || result.stuck.length > 0 || result.more;
+  if (unwarned.length === 0 && !unproven && !noted) return;
   for (const id of unwarned) warned.add(id);
   warn('Fabricate | Companion operation recovery needs a GM', {
     ...result,
@@ -212,6 +184,7 @@ export function createCompanionOperationRecovery({
   createStore,
   clock,
   executor,
+  continueAccepted,
   randomId,
   sessionId,
   readLocalLedger,
@@ -228,7 +201,14 @@ export function createCompanionOperationRecovery({
     const request = { requestId: randomId(), operationId, senderId: currentUserId(), sessionId };
     try {
       return await authority.run(request, ({ heldClaim } = {}) =>
-        recoverUnderClaim({ operationId, heldClaim, createStore, clock, executor })
+        recoverUnderClaim({
+          operationId,
+          heldClaim,
+          createStore,
+          clock,
+          executor,
+          continueAccepted,
+        })
       );
     } catch {
       return { success: false, reason: 'authority-failed' };
@@ -241,8 +221,8 @@ export function createCompanionOperationRecovery({
     const result = report('idle', { invalidStored: work.invalidStored, more });
     for (const record of work.candidates.slice(0, COMPANION_RECOVERY_PASS_MAX)) {
       const answer = await runOne(record);
-      // A refused run wrote nothing, so nothing is remembered and the pass ends.
-      if (answer?.status !== 'recovered') {
+      // A refused run or an unanswered read wrote nothing, so nothing is remembered and it ends.
+      if (answer?.status !== 'recovered' || UNREAD.has(answer.reason)) {
         Object.assign(result, { status: 'blocked', reason: answer?.reason ?? null });
         break;
       }
@@ -250,6 +230,7 @@ export function createCompanionOperationRecovery({
       result.status = 'recovered';
       result.operations.push(answer);
       if (answer.replayed) result.replayed.push(answer.operationId);
+      if (!answer.settled && !answer.continued) result.stuck.push(pick(answer));
     }
     warnOnce({ warned, warn }, result, work);
     return result;

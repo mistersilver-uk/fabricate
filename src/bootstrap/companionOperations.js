@@ -9,7 +9,7 @@ import { createCompanionOperationEffectExecutor } from '../systems/companionOper
 import { createCompanionOperationStore } from '../systems/companionOperationStore.js';
 import { createPartyCurrencyRelay } from '../systems/companionPartySocket.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
-import { AUTHORITY_FLAG } from '../systems/journalRunAuthority.js';
+import { isRunLedger } from '../systems/journalRunAuthority.js';
 
 import { knowledgeGrantSeams } from './companionFacade.js';
 
@@ -46,8 +46,7 @@ function createDeferredEffectExecutor(fabricate) {
 
 /** This browser's copy of the one Run Authority ledger, or `null`; no server call is made. */
 function localRunLedger() {
-  const isLedger = (entry) => entry?.getFlag?.('fabricate', AUTHORITY_FLAG) === true;
-  const ledgers = [...(game.journal ?? [])].filter(isLedger);
+  const ledgers = [...(game.journal ?? [])].filter(isRunLedger);
   return ledgers.length === 1 ? ledgers[0] : null;
 }
 

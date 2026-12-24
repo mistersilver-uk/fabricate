@@ -806,7 +806,7 @@ No pass SHALL run on a timer.
 Each operation revision SHALL be attempted at most once without progress per session.
 A pass SHALL release no claim.
 A retained claim refuses the pass's runs, and the pass then writes nothing.
-A pass SHALL take at most `COMPANION_RECOVERY_PASS_MAX` (16) actionable operations, oldest `updatedAt` first, each reread under its own claim, and SHALL stop at the first refused run with nothing written.
+A pass SHALL take at most `COMPANION_RECOVERY_PASS_MAX` (16) actionable operations, `accepted` ones first and oldest `updatedAt` first within each group, each reread under its own claim, and SHALL stop at the first refused run or unanswered read with nothing written.
 
 Terminal, `failed`, `awaitingDecision` and non-replayable review-required records SHALL be left unchanged.
 Invalid stored evidence SHALL be reported, never run, written or claimed.
@@ -815,9 +815,10 @@ A subwrite left `applying` SHALL settle `applied` with the probe's receipt only 
 No subwrite whose intent was stored SHALL be treated as unapplied.
 A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.
-It is retried on a reload, or when its revision moves.
+It is attempted again on a reload.
 After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
-A pass SHALL report what it settled, the replays it ran, invalid stored evidence and a remainder over the bound.
+An unexpected throw SHALL release the claim, since the record holds the uncertainty.
+A pass SHALL report what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence and a remainder over the bound.
 
 These guarantees have stated limits:
 
@@ -825,7 +826,10 @@ These guarantees have stated limits:
 - a claim a GM releases by hand while its browser may still write gives up the guarantee: a late settlement can overwrite a later revision, and a later run could repeat a subwrite;
 - a crashed browser that is still connected can stay elected for about 10 minutes (`pingTimeout`);
 - probes read this browser's copy, so they err towards unproven;
-- an unknown kind still fails `unknownKind`.
+- an unknown kind still fails `unknownKind`;
+- more than 16 stuck records can still delay another interrupted record until a later check;
+- two tabs of one GM starting together can collide on the claim: one waits, nothing runs twice, and Foundry may show an error notice;
+- a due macro replay runs by itself at the next start, so a GM who already paid the character by hand should expect the second payment.
 
 ## The Choice Group Validator
 
