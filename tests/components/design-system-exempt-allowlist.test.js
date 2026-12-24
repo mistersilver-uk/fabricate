@@ -144,6 +144,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte': {
     '<Medallion': 1,
   },
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringSnapshotHeadline.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': {
     '<InspectorCard': 1,
   },

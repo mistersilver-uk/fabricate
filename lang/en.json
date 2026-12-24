@@ -3716,7 +3716,11 @@
           "PremiumStatus": "Fabricate Premium is installed and connected",
           "Status": "Selected system:",
           "RecipesInSystemOne": "{count} recipe in {system}",
-          "RecipesInSystemOther": "{count} recipes in {system}"
+          "RecipesInSystemOther": "{count} recipes in {system}",
+          "GatheringTasksOne": "{count} task",
+          "GatheringTasksOther": "{count} tasks",
+          "GatheringEnvironmentsOne": "{count} environment served",
+          "GatheringEnvironmentsOther": "{count} environments served"
         },
         "PremiumIconsAd": {
           "Title": "Crafting icons",
@@ -6978,17 +6982,43 @@
         "ModeChange": {
           "Switching": "Switching…"
         },
+        "GatheringSettings": {
+          "Tabs": {
+            "Label": "Gathering settings sections",
+            "Readiness": "Readiness",
+            "Economy": "Economy",
+            "Conditions": "Conditions"
+          },
+          "ConditionsNote": "Times of day, weather and biomes are set per crafting system for now. They will move to world settings.",
+          "Findings": {
+            "Title": "Readiness",
+            "CriticalOne": "{count} Critical",
+            "CriticalOther": "{count} Critical",
+            "WarningOne": "{count} Warning",
+            "WarningOther": "{count} Warnings",
+            "OptionalOne": "{count} Optional",
+            "OptionalOther": "{count} Optional",
+            "None": "No gathering findings: nothing here needs a look.",
+            "WhereEnvironment": "Environments · {name}",
+            "WhereTask": "Tasks · {name}",
+            "WhereEvent": "Events · {name}",
+            "WhereTasks": "Tasks",
+            "WhereCheck": "Checks · Gathering",
+            "OpenEnvironment": "Open environment",
+            "OpenTask": "Open task"
+          }
+        },
         "GatheringSnapshot": {
           "Label": "System snapshot",
           "WorldLabel": "Current world state",
           "AttentionLabel": "Attention",
           "Ready": "Ready to run",
           "ReadyText": "Nothing prevents a player attempt.",
-          "WorthOne": "1 finding is worth a look under System Overview › Validation.",
-          "WorthOther": "{count} findings are worth a look under System Overview › Validation.",
+          "WorthOne": "1 finding is worth a look on the Readiness tab.",
+          "WorthOther": "{count} findings are worth a look on the Readiness tab.",
           "Blocked": "Blocked",
-          "BlockedOne": "1 critical finding stops players attempting. Fix it under System Overview › Validation.",
-          "BlockedOther": "{count} critical findings stop players attempting. Fix them under System Overview › Validation.",
+          "BlockedOne": "1 critical finding stops players attempting. Fix it from the Readiness tab.",
+          "BlockedOther": "{count} critical findings stop players attempting. Fix them from the Readiness tab.",
           "NeedsAttention": "Needs attention",
           "NoTasks": "This system has no gathering tasks yet, so players have nothing to attempt.",
           "NothingOn": "No task or environment is switched on, so players have nothing to attempt.",

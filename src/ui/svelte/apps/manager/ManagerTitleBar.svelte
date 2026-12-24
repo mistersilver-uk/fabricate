@@ -1,48 +1,74 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The manager's title band above the page header, on every route including the Tool routes: the
-  PREMIUM mark and the selected system's resolution summary.
+  PREMIUM mark and the selected system's summary: on a gathering screen its enabled tasks and its
+  environments, elsewhere its resolution mode, recipe count and name.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `text` | the shell's localizer | — | `(key, fallback)` |
   | `premiumInstalled` | `boolean` | `false` | a companion is registered on any surface; the shell derives it |
-  | `modeLabel` | `string` | `''` | the selected system's resolution mode; empty draws no status line |
+  | `selectedSystem` | the selected system or `null` | `null` | no system draws no status line |
   | `recipeCount` | `number` | `0` | the selected system's recipe count |
-  | `systemName` | `string` | `''` | the selected system's name |
+  | `gathering` | the gathering route model's `systemSnapshot`, or `null` | `null` | set on a gathering screen only |
 
   Invariants:
   - The only caller is `CraftingSystemManagerRoot.svelte`, which renders none of this markup —
     pinned by `tests/components/manager-title-bar-mounted.test.js`.
   - Renders `AppTitleBar` and none of its markup — pinned by
     `tests/components/manager-title-bar-mounted.test.js`.
-  - With no `modeLabel` it hands no caption, whatever the recipe count.
 -->
 <script>
   import AppTitleBar from '../../components/AppTitleBar.svelte';
+  import { localizeOr } from '../../util/localizeOr.js';
+  import { gatheringSystemCounts } from './gathering-settings/gatheringSystemCounts.js';
+  import { resolutionModeLabel } from './resolutionModeOptions.js';
 
   let {
-    text,
     premiumInstalled = false,
-    modeLabel = '',
+    selectedSystem = null,
     recipeCount = 0,
-    systemName = '',
+    gathering = null,
   } = $props();
 
+  /** The `one` or `other` form, each `[key, fallback]`, filled with `count` and `data`. */
+  function counted(count, one, other, data = {}) {
+    const [key, fallback] = count === 1 ? one : other;
+    return localizeOr(key, fallback, { ...data, count: String(count) });
+  }
+
+  function gatheringStatus() {
+    const { tasks, environments } = gatheringSystemCounts(gathering);
+    return [
+      counted(
+        tasks,
+        ['FABRICATE.Admin.Manager.Titlebar.GatheringTasksOne', '{count} task'],
+        ['FABRICATE.Admin.Manager.Titlebar.GatheringTasksOther', '{count} tasks']
+      ),
+      counted(
+        environments,
+        ['FABRICATE.Admin.Manager.Titlebar.GatheringEnvironmentsOne', '{count} environment served'],
+        [
+          'FABRICATE.Admin.Manager.Titlebar.GatheringEnvironmentsOther',
+          '{count} environments served',
+        ]
+      ),
+    ].join(' · ');
+  }
+
+  function craftingStatus() {
+    const recipes = counted(
+      recipeCount,
+      ['FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOne', '{count} recipe in {system}'],
+      ['FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther', '{count} recipes in {system}'],
+      { system: selectedSystem.name ?? '' }
+    );
+    return `${resolutionModeLabel(selectedSystem.resolutionMode, localizeOr)} · ${recipes}`;
+  }
+
   const statusLabel = $derived.by(() => {
-    if (!modeLabel) return '';
-    const recipes =
-      recipeCount === 1
-        ? text('FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOne', '{count} recipe in {system}')
-        : text(
-            'FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther',
-            '{count} recipes in {system}'
-          );
-    const caption = recipes
-      .replace('{count}', () => String(recipeCount))
-      .replace('{system}', () => systemName);
-    return `${modeLabel} · ${caption}`;
+    if (!selectedSystem) return '';
+    return gathering ? gatheringStatus() : craftingStatus();
   });
 </script>
 

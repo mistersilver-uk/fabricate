@@ -20,7 +20,7 @@
     createEnvironmentsBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
-  import GatheringEconomyView from './GatheringEconomyView.svelte';
+  import GatheringSettingsView from './gathering-settings/GatheringSettingsView.svelte';
   import GatheringPartiesTab from './GatheringPartiesTab.svelte';
   import GatheringConditionPanel from './environment/GatheringConditionPanel.svelte';
   import EnvironmentsEmptyActions from './environment/EnvironmentsEmptyActions.svelte';
@@ -46,6 +46,7 @@
     activeTravelTab = 'parties',
     services = null,
     store = null,
+    gatheringSnapshot = null,
     selectedTaskId = '',
     selectedEventId = '',
     managedItemOptions = [],
@@ -907,14 +908,13 @@
       {/if}
     </div>
   {:else if activeGatheringTab === 'settings'}
-    <div
-      class="manager-gathering-panel manager-gathering-settings"
-      id="manager-gathering-panel-settings"
-      role="tabpanel"
-      aria-labelledby="manager-gathering-nav-settings"
+    <GatheringSettingsView
+      {services}
+      {store}
+      systemId={selectedSystemId}
+      snapshot={gatheringSnapshot}
+      openers={{ environment: onEditEnvironment, task: onEditGatheringTask }}
     >
-      <GatheringEconomyView {services} {store} systemId={selectedSystemId} />
-
       {#key selectedSystemId}
         {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
           <GatheringConditionPanel
@@ -1118,7 +1118,7 @@
           </div>
         </section>
       {/each}
-    </div>
+    </GatheringSettingsView>
   {:else}
     {@const activeTab = gatheringTabs.find((tab) => tab.id === activeGatheringTab)}
     <div

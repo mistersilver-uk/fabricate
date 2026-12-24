@@ -1328,9 +1328,9 @@ export function registerGatheringCases() {
     target.querySelector('[data-gathering-task-back]').click();
     await tick();
     flushSync();
-    gatheringSubitem('Settings').click();
+    flushSync(() => gatheringSubitem('Settings').click());
+    target.querySelector('#manager-gathering-settings-tab-economy').click();
     await tick();
-    flushSync();
     assert.ok(!target.querySelector('[data-gathering-resolution-mode]'));
     assert.ok(target.querySelector('[data-economy-mode-card]'));
   });

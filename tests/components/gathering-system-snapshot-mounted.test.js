@@ -22,6 +22,7 @@ const harness = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/apps/manager/gathering-settings/gatheringSystemSnapshot.js',
+    'src/ui/svelte/apps/manager/gathering-settings/gatheringSystemCounts.js',
     'src/systems/gatheringSwitchOffMarker.js',
     'src/systems/gatheringTaskModes.js',
     'src/systems/gatheringComposition.js',

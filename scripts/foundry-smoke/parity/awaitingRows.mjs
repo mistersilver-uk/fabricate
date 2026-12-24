@@ -23,7 +23,7 @@ import { switchedOffSystems } from './switchedOffRows.mjs';
 import { switchedOffSeedSpec } from './switchedOffSeed.mjs';
 
 const NOT_UPGRADED = '[data-gathering-not-upgraded]';
-const SETTINGS_PANEL = `${M} #manager-gathering-panel-settings`;
+const SETTINGS_PANEL = `${M} #manager-gathering-settings-panel-readiness`;
 const EDITOR_SWITCH = `${OVERVIEW} [data-gathering-task-core-editor] [data-gathering-task-field="enabled"]`;
 const MARKED_TASK = switchedOffSeedSpec().legacyTask;
 

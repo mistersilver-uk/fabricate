@@ -273,7 +273,8 @@ function entityName(issue, system, text) {
   return everySessionName(entry, labelled(library?.counters), text);
 }
 
-function issueMessage(issue, text) {
+/** An issue's localized sentence, by its code; an iterative fault reads its own. */
+export function issueMessage(issue, text) {
   const iterative = iterativeIssueSentence(issue, text);
   if (iterative) return iterative;
   const meta = ISSUE_LABELS[issue.code] || [issue.code, issue.message || issue.code];

@@ -34,7 +34,7 @@ export { NARROW_SIZE } from './gatheringNav.mjs';
 const SECTION = `${M} [data-gathering-mode-section]`;
 const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
 const PANEL = (mode) => `${SECTION} [data-gathering-mode-change="${mode}"]`;
-const SETTINGS_PANEL = `${M} #manager-gathering-panel-settings`;
+const SETTINGS_PANEL = `${M} #manager-gathering-settings-panel-readiness`;
 
 /** Wildwood, seeded once, as `{ id, name }`. */
 async function wildwood(c) {

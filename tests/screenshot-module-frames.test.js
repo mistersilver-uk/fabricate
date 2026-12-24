@@ -141,6 +141,33 @@ const MODULE_FRAMES = Object.freeze({
       ...TOOL_STUDIO_VIEW_IDS,
     ],
   },
+  // The Readiness findings draw on every settings tab frame, as Readiness opens first.
+  'src/ui/svelte/apps/manager/gathering-settings/gatheringReadinessFindings.js': {
+    cases: [
+      'manager-gathering-mode-staged-across-tabs',
+      'manager-gathering-settings-conditions',
+      'manager-gathering-settings-economy',
+      'manager-gathering-settings-readiness-blocked',
+      'manager-gathering-settings-readiness-narrow',
+      'manager-gathering-settings-readiness-progressive',
+      'manager-gathering-settings-readiness-routed',
+    ],
+    views: ['theme-or-global-ui'],
+  },
+  // The counts the snapshot rail and the gathering title bar both read.
+  'src/ui/svelte/apps/manager/gathering-settings/gatheringSystemCounts.js': {
+    cases: [
+      'manager-gathering-settings-snapshot-attention',
+      'manager-gathering-settings-snapshot-blocked',
+      'manager-gathering-settings-snapshot-economy',
+      'manager-gathering-settings-snapshot-narrow',
+      'manager-gathering-settings-snapshot-no-tasks',
+      'manager-gathering-settings-snapshot-not-upgraded',
+      'manager-gathering-settings-snapshot-ready',
+      'manager-gathering-settings-snapshot-realms',
+    ],
+    views: ['theme-or-global-ui'],
+  },
   'src/ui/svelte/apps/manager/bulkSelection.svelte.js': {
     cases: [
       'manager-components-bulk-edit',

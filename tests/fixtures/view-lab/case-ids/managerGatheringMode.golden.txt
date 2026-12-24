@@ -7,6 +7,13 @@ manager-gathering-mode-change-narrow
 manager-gathering-mode-long-system-name
 manager-gathering-mode-switched
 manager-gathering-mode-kept
+manager-gathering-settings-readiness-routed
+manager-gathering-settings-readiness-progressive
+manager-gathering-settings-readiness-blocked
+manager-gathering-settings-readiness-narrow
+manager-gathering-settings-economy
+manager-gathering-settings-conditions
+manager-gathering-mode-staged-across-tabs
 manager-gathering-mode-task-editor
 manager-gathering-mode-not-upgraded
 manager-gathering-task-results-not-upgraded
