@@ -1,7 +1,8 @@
 /**
  * `advanceCraftingRun` with `expectedRevision`: the revision goes unread to the active GM's
  * authority, which refuses a run that has moved on, and the answer gains an `outcome`. Facts this
- * client can see refuse before anything is sent; see `docs/api/index.md`.
+ * client can see refuse before anything is sent. A stage not yet begun whose start uses nothing is
+ * begun instead of resolved, answering `stageBegun`; see `docs/api/index.md`.
  */
 import { resolveAdvanceSources } from '../systems/advanceCraftingSources.js';
 import { postCheckRollHandoff } from '../systems/checkRoll.js';
@@ -16,13 +17,17 @@ import {
 import { actorUuidList } from '../systems/journalRunCommands.js';
 import { getRunLifecycleContract } from '../systems/runLifecycleState.js';
 import { resolveRunRecipe } from '../systems/runTerms.js';
+import { stageUsesNothing } from '../systems/stageReadiness.js';
 import { stageStartState } from '../ui/presenters/runJournalActions.js';
 
 import { localizeGathering } from './gatheringRuntime.js';
 
 const O = RUN_ADVANCE_OUTCOMES;
 
-/** Why this client already knows the stage cannot be resolved now, else `null`. */
+/**
+ * Why this client already knows the stage cannot be resolved now, `{ begin: true }` for one whose
+ * own start uses nothing and is made first, else `null`.
+ */
 function stageRefusal(facade, actor, run, expectedRevision) {
   if (getRunLifecycleContract(run) !== 'current') return { outcome: O.legacyRun };
   if (validRevision(run.runRevision) !== expectedRevision) return { outcome: O.staleRevision };
@@ -40,7 +45,9 @@ function stageRefusal(facade, actor, run, expectedRevision) {
   }
   const recipeStep = recipe?.getExecutionSteps?.()?.[index];
   if (stageStartState({ activeStep, recipeStep, system })?.required) {
-    return { outcome: O.awaitingPlayer, detail: 'stageNotStarted' };
+    return stageUsesNothing(recipe, recipeStep)
+      ? { begin: true }
+      : { outcome: O.awaitingPlayer, detail: 'stageNotStarted' };
   }
   const availableAt = Number(activeStep?.timeGate?.availableAt ?? 0);
   if (Number(game.time?.worldTime ?? 0) < availableAt) return { outcome: O.notDue };
@@ -71,7 +78,8 @@ export async function advancePinnedCraftingRun(
   if (sources.blocked) return refused(O.ownerRequired, { run });
   if (!run) return refused(O.runNotFound, { run: readAfter() });
   const refusal = stageRefusal(facade, actor, run, expectedRevision);
-  if (refusal) return refused(refusal.outcome, { run, detail: refusal.detail });
+  if (refusal?.outcome) return refused(refusal.outcome, { run, detail: refusal.detail });
+  const begins = refusal?.begin === true;
   let reply;
   try {
     reply = await facade.executeJournalRunCommand(
@@ -80,10 +88,12 @@ export async function advancePinnedCraftingRun(
         runType: 'crafting',
         runId: run.id,
         expectedRevision,
-        action: 'execute',
+        action: begins ? 'beginStep' : 'execute',
         payload: {
-          selectionPlan: { selectedIngredientSetId: null },
-          trigger: 'manual',
+          ...(!begins && {
+            selectionPlan: { selectedIngredientSetId: null },
+            trigger: 'manual',
+          }),
           sourceActorUuids: actorUuidList(sources.componentSourceActors),
           ...(presentTools && { presentTools }),
         },
@@ -94,6 +104,6 @@ export async function advancePinnedCraftingRun(
     reply = { success: false, reason: String(error?.message ?? error) };
   }
   if (interactive !== true && reply?.rollHandoff) await postCheckRollHandoff(reply.rollHandoff);
-  const { outcome, detail } = runAdvanceReplyOutcome(reply);
+  const { outcome, detail } = runAdvanceReplyOutcome(reply, begins ? O.stageBegun : O.advanced);
   return runAdvanceResult(outcome, { base: reply ?? { success: false }, run: readAfter(), detail });
 }
