@@ -163,6 +163,9 @@ async function paintedAt(x, y) {
 const startPixel = (dir, drawn) =>
   paintedAt(dir === 'ltr' ? drawn.row.left + 2 : drawn.row.right - 3, drawn.row.middle);
 
+/** The pixel just inside a row's inline-end border, halfway down it. */
+const endPixel = (dir, drawn) => startPixel(dir === 'ltr' ? 'rtl' : 'ltr', drawn);
+
 async function withForcedColours(run) {
   await tab.emulateMedia({ forcedColors: 'active' });
   try {
@@ -194,11 +197,14 @@ describe('the published ListRow start bar in Chromium', () => {
       const before = { ltr: await rowOf(`ltr-${id}`), rtl: await rowOf(`rtl-${id}`) };
       await withForcedColours(async () => {
         const highlight = await systemColour('highlight');
+        const painted = [];
         for (const dir of ['ltr', 'rtl']) {
           const drawn = await rowOf(`${dir}-${id}`);
           assert.equal(drawn.strip.drawn, true, dir);
           assert.equal(drawn.strip.fill, highlight, `${dir}: in the system highlight`);
-          assert.equal(await startPixel(dir, drawn), highlight, `${dir}: painted on its start`);
+          // Linux's highlight is translucent, so the pixel is a blend: read against the far edge.
+          painted.push(await startPixel(dir, drawn));
+          assert.notEqual(painted.at(-1), await endPixel(dir, drawn), `${dir}: on its start only`);
           assert.equal(drawn.strip.width, before[dir].offsets[0] * (dir === 'rtl' ? -1 : 1));
           assert.equal(
             dir === 'ltr' ? drawn.strip.left : drawn.strip.right,
@@ -208,6 +214,7 @@ describe('the published ListRow start bar in Chromium', () => {
           assert.deepEqual(drawn.name, before[dir].name, `${dir}: the name does not move`);
           assert.deepEqual(drawn.row, before[dir].row, `${dir}: the row does not move`);
         }
+        assert.equal(painted[0], painted[1], 'both directions paint alike');
       });
     });
   }
