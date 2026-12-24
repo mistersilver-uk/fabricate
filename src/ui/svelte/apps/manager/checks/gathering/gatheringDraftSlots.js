@@ -16,9 +16,11 @@ import {
 const keepValue = (value) => value;
 
 export const GATHERING_DRAFT_SLOTS = Object.freeze([
+  // A mode change in Gathering settings also turns the check on or off.
   {
     key: 'gatheringCheckActive',
     activity: 'gathering',
+    follows: true,
     save: 'saveGatheringCheckActive',
     clone: keepValue,
     read: (system) => readCheckActive(system?.gatheringCraftingCheck),

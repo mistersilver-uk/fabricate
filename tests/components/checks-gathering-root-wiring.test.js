@@ -159,6 +159,35 @@ describe('the manager root and the gathering check editor', () => {
     );
   });
 
+  it('shows the check off once a mode change in Gathering settings turns it off', async () => {
+    const store = await mountGatheringCheck([], 'd100');
+    assert.ok(target.querySelector('[data-gathering-percentile]'), 'd100 opens with its check on');
+
+    store.viewState.update((state) => ({
+      ...state,
+      selectedSystem: {
+        ...state.selectedSystem,
+        gatheringCraftingCheck: { ...state.selectedSystem.gatheringCraftingCheck, enabled: false },
+      },
+      gatheringConfig: {
+        ...state.gatheringConfig,
+        systems: Object.fromEntries(
+          Object.entries(state.gatheringConfig.systems).map(([id, system]) => [
+            id,
+            { ...system, resolutionMode: 'simple' },
+          ])
+        ),
+      },
+    }));
+    await tick();
+    flushSync();
+    assert.ok(target.querySelector('[data-checks-off]'), 'Simple opens with its check off');
+    assert.ok(!target.querySelector('[data-checks-nav-dirty]'), 'and nothing is staged');
+
+    await act(target.querySelector('[data-checks-turn-on]'));
+    assert.ok(target.querySelector('[data-checks-nav-dirty="gathering"]'), 'turning it on stages');
+  });
+
   it('saves a d100 check without touching its modifier selection, which Routed shows again', async () => {
     const calls = [];
     const store = await mountGatheringCheck(calls, 'd100', {
@@ -179,8 +208,13 @@ describe('the manager root and the gathering check editor', () => {
       'no save rewrites the stored selection'
     );
 
+    // The fake store records a save without storing it, so the saved switch is stored here.
     store.viewState.update((state) => ({
       ...state,
+      selectedSystem: {
+        ...state.selectedSystem,
+        gatheringCraftingCheck: { ...state.selectedSystem.gatheringCraftingCheck, enabled: true },
+      },
       gatheringConfig: {
         ...state.gatheringConfig,
         systems: Object.fromEntries(

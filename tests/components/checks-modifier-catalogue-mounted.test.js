@@ -166,7 +166,10 @@ describe('the check-modifier catalogue card (mounted)', () => {
     const inverted = card.querySelector('[data-crafting-modifier-bounds-invalid="inverted"]');
     assert.ok(inverted, 'an inverted pair is called out where the GM authored it');
     assert.equal(inverted.dataset.craftingModifierBoundsCause, 'inverted');
-    assert.equal(inverted.textContent.trim(), localized(`${CHECKS}.Crafting.ModifierBoundsInverted`));
+    assert.equal(
+      inverted.textContent.trim(),
+      localized(`${CHECKS}.Crafting.ModifierBoundsInverted`)
+    );
 
     const huge = card.querySelector('[data-crafting-modifier-bounds-invalid="huge"]');
     assert.ok(huge, 'so is a bound the dice grammar cannot express');
@@ -218,10 +221,26 @@ describe('the check-modifier catalogue card (mounted)', () => {
   it('gives the not-selected state one word per KIND of rule, and the two deferring rules share', async () => {
     const seen = new Map();
     for (const [policy, on, off] of [
-      ['addAll', localized(`${CHECKS}.Crafting.ModifierEligibilityApplied`), localized(`${CHECKS}.Crafting.ModifierEligibilityOff`)],
-      ['highest', localized(`${CHECKS}.Crafting.ModifierEligibilityConsidered`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffHighest`)],
-      ['playerPicks', localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`)],
-      ['bySubject', localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`), localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`)],
+      [
+        'addAll',
+        localized(`${CHECKS}.Crafting.ModifierEligibilityApplied`),
+        localized(`${CHECKS}.Crafting.ModifierEligibilityOff`),
+      ],
+      [
+        'highest',
+        localized(`${CHECKS}.Crafting.ModifierEligibilityConsidered`),
+        localized(`${CHECKS}.Crafting.ModifierEligibilityOffHighest`),
+      ],
+      [
+        'playerPicks',
+        localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`),
+        localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`),
+      ],
+      [
+        'bySubject',
+        localized(`${CHECKS}.Crafting.ModifierEligibilitySelectable`),
+        localized(`${CHECKS}.Crafting.ModifierEligibilityOffPlayerPicks`),
+      ],
     ]) {
       harness.remount();
       const target = await mountChecks({ craftingDefaultModifierPolicy: policy });
@@ -268,7 +287,9 @@ describe('the check-modifier catalogue card (mounted)', () => {
         'to a reader who never sees the rule grid'
     );
     assert.equal(
-      card.querySelector('[data-crafting-modifier-eligibility="huge"]').getAttribute('aria-pressed'),
+      card
+        .querySelector('[data-crafting-modifier-eligibility="huge"]')
+        .getAttribute('aria-pressed'),
       'false',
       'and an unselected entry reads as unpressed rather than merely differently coloured'
     );
@@ -408,8 +429,14 @@ describe('the check-modifier catalogue card (mounted)', () => {
     const option = (value) =>
       policyCard.querySelector(`[data-crafting-modifier-policy-option="${value}"]`);
     const optionText = (value) => option(value).textContent.replaceAll(/\s+/g, ' ').trim();
-    assert.equal(optionText('addAll'), `${localized(`${CHECKS}.Crafting.ModifierPolicyAddAll`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyAddAllDesc`)}`);
-    assert.equal(optionText('highest'), `${localized(`${CHECKS}.Crafting.ModifierPolicyHighest`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyHighestDesc`)}`);
+    assert.equal(
+      optionText('addAll'),
+      `${localized(`${CHECKS}.Crafting.ModifierPolicyAddAll`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyAddAllDesc`)}`
+    );
+    assert.equal(
+      optionText('highest'),
+      `${localized(`${CHECKS}.Crafting.ModifierPolicyHighest`)} ${localized(`${CHECKS}.Crafting.ModifierPolicyHighestDesc`)}`
+    );
     option('highest').querySelector('input').click();
     await new Promise((done) => setTimeout(done, 0));
     assert.equal(patches.at(-1)?.defaultModifierPolicy, 'highest', 'the rule is still chosen here');
@@ -601,9 +628,7 @@ describe('the Validation tab reads each activity’s OWN modifier context', () =
   /** The issue ids listed inside one subsystem's validation section. */
   function issuesIn(target, subsystem) {
     return [
-      ...target.querySelectorAll(
-        `[data-checks-validation-section="${subsystem}"] [data-issue]`
-      ),
+      ...target.querySelectorAll(`[data-checks-validation-section="${subsystem}"] [data-issue]`),
     ].map((node) => node.dataset.issue);
   }
 
@@ -639,7 +664,7 @@ describe('the Validation tab reads each activity’s OWN modifier context', () =
     harness.remount();
   });
 
-  it('reports nothing for a selection kept under gathering d100, and no-check under Simple', async () => {
+  it('reports nothing for a selection kept under gathering d100, and no formula under Simple', async () => {
     const target = await mountChecks({ activity: 'validation', gatheringResolutionMode: 'd100' });
     // A kept selection is harmless under d100: it applies again once the mode rolls a formula.
     assert.deepEqual(
@@ -650,11 +675,11 @@ describe('the Validation tab reads each activity’s OWN modifier context', () =
     harness.remount();
     const simple = await mountChecks({ activity: 'validation', gatheringResolutionMode: 'simple' });
     assert.ok(
-      issuesIn(simple, 'gathering').includes('modifiersInertNoCheck'),
-      'Simple rolls nothing, so its selection reaches no roll'
+      issuesIn(simple, 'gathering').includes('modifiersInertNoFormula'),
+      'Simple rolls its own check, whose blank formula leaves the selection no roll'
     );
     assert.ok(
-      !issuesIn(simple, 'crafting').includes('modifiersInertNoCheck'),
+      !issuesIn(simple, 'crafting').includes('modifiersInertNoFormula'),
       'while crafting, which does roll a formula, says nothing of the kind'
     );
     harness.remount();
