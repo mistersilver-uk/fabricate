@@ -1538,6 +1538,9 @@ function createStore(calls = [], options = {}) {
     saveGatheringCheckRouted: (routed) => {
       calls.push(['saveGatheringCheckRouted', routed]);
     },
+    saveGatheringCheckD100: (d100) => {
+      calls.push(['saveGatheringCheckD100', d100]);
+    },
     saveGatheringCheckActive: (enabled) => {
       calls.push(['saveGatheringCheckActive', enabled]);
     },

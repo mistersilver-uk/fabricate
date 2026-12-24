@@ -87,7 +87,7 @@ describe('Checks › Gathering under a stored system mode', () => {
     });
     const section = find('[data-gathering-readonly="simple"]');
     assert.ok(section, 'the read-only section');
-    assert.ok(find('[data-gathering-d100-readonly]') === null, 'not the d100 section');
+    assert.ok(find('[data-gathering-d100]') === null, 'not the d100 section');
     assert.ok(find('[data-checks-off]') === null, 'not the off pane, which offers a turn-on');
     for (const key of ['SimpleTitle', 'SimpleLead', 'SimpleHint']) {
       assert.ok(section.textContent.includes(localized(`${G}${key}`)), key);
@@ -122,8 +122,8 @@ describe('Checks › Gathering under a stored system mode', () => {
     ]) {
       const { find } = await mountGathering({ mode: 'd100', ...options });
       const why = JSON.stringify(options);
-      const section = find('[data-gathering-d100-readonly]');
-      assert.equal(section?.dataset.gatheringReadonly, 'd100', why);
+      const section = find('[data-gathering-d100]');
+      assert.ok(section?.querySelector('[data-gathering-d100-failure-rule]'), why);
       assert.ok(section.textContent.includes(localized(`${G}D100Lead`)), why);
       assert.equal(find('[data-checks-active-locked]')?.dataset.checksActiveLocked, 'on', why);
       const required = find('[data-checks-active-required]')?.textContent.trim();
@@ -158,7 +158,7 @@ describe('Checks › Gathering under a stored system mode', () => {
       active: false,
       fromSystem: true,
     });
-    assert.ok(find('[data-gathering-readonly]') === null, 'not the read-only page');
+    assert.ok(find('[data-gathering-d100]') === null, 'not the d100 page');
     assert.ok(find('[data-checks-off] [data-notice-tone="danger"]'), 'the blocker');
     assert.ok(find('[data-checks-active-locked]') === null, 'not locked');
     const toggle = find('[data-checks-active-toggle]');
@@ -178,7 +178,7 @@ describe('Checks › Gathering under a stored system mode', () => {
       stored: false,
       fromSystem: true,
     });
-    assert.ok(find('[data-gathering-d100-readonly]'), 'the d100 page');
+    assert.ok(find('[data-gathering-d100]'), 'the d100 page');
     assert.ok(find('[data-checks-off]') === null, 'no blocker while staged on');
     assert.ok(find('[data-checks-active-locked]') === null, 'not locked before Save');
     const toggle = find('[data-checks-active-toggle]');

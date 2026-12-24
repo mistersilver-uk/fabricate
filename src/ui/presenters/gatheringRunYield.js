@@ -3,7 +3,7 @@
  * run's preview, one small builder per mode. The caller passes the readers that map results and
  * check models; a blind result yields nothing.
  */
-import { d100Rule } from '../../systems/gatheringD100Settle.js';
+import { d100Rule } from '../../systems/gatheringD100Rule.js';
 import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode } from '../../systems/gatheringRunSnapshot.js';

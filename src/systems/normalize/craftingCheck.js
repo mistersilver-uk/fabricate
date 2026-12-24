@@ -7,7 +7,7 @@
 import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheckExpression.js';
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
 import { normalizeModifierPolicy, resolveMaxModifierPicks } from '../checkModifierResolver.js';
-import { normalizeD100Rule } from '../gatheringD100Settle.js';
+import { normalizeD100Rule } from '../gatheringD100Rule.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
 
 import { normalizeCheckAdvantage } from './checkAdvantage.js';

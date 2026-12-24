@@ -145,7 +145,7 @@ export const CASES = Object.freeze([
     view: 'checks-gathering',
     sources: CHECK_SOURCES,
     expectSelector:
-      '.fabricate-manager:has([data-gathering-readonly="d100"])' +
+      '.fabricate-manager:has([data-gathering-d100])' +
       ':not(:has([data-checks-active-locked])) [data-checks-active-toggle]',
   }),
   switchedOffCase({

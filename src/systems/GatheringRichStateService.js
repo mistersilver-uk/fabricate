@@ -13,7 +13,8 @@ import {
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
-import { anyFindChance, d100Rule, settleD100Attempt } from './gatheringD100Settle.js';
+import { d100Rule } from './gatheringD100Rule.js';
+import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import {
@@ -753,7 +754,6 @@ export class GatheringRichStateService {
   /**
    * The condition-adjusted "at least one find" chance for a task, the synchronous no-actor
    * counterpart to `previewDropBreakdown`; character modifiers are layered on by the inspector.
-   *
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
   taskSuccessChance(task, environment) {

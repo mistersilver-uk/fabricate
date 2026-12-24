@@ -156,15 +156,21 @@ function createDraftSlot(clone, source) {
     rebaseline() {
       baseline = clone(draft);
     },
+    // A clean slot takes a stored value that moved elsewhere; a staged edit is left as it is.
+    follow(next) {
+      if (dirty || JSON.stringify(clone(next)) === JSON.stringify(baseline)) return;
+      draft = clone(next);
+      baseline = clone(next);
+    },
     discard() {
       draft = clone(baseline);
     },
   };
 }
 
-function createCheckDrafts(system) {
+function createCheckDrafts(system, inputs) {
   return Object.fromEntries(
-    CHECK_SLOTS.map(({ key, clone, read }) => [key, createDraftSlot(clone, read(system))])
+    CHECK_SLOTS.map(({ key, clone, read }) => [key, createDraftSlot(clone, read(system, inputs))])
   );
 }
 
@@ -201,7 +207,7 @@ function createCheckActivity(activity, { drafts, slotName, store, selectedSystem
   const persist = (spec) =>
     persistSlot(drafts[spec.key], (draft) =>
       typeof spec.save === 'function'
-        ? spec.save(store?.(), draft)
+        ? spec.save(store?.(), draft, selectedSystemId?.())
         : store?.()?.[spec.save]?.(draft)
     );
 
@@ -399,7 +405,7 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
 }
 
 /** The staged drafts `ChecksView` renders, under the names the route passes them by. */
-function draftAccessors(drafts) {
+function draftAccessors(drafts, { selectedSystem }) {
   return {
     get alchemyCheckModeDraft() {
       return drafts.alchemyCheckMode.draft;
@@ -432,7 +438,7 @@ function draftAccessors(drafts) {
       return drafts.gatheringRouted.draft;
     },
     get gatheringCheckProps() {
-      return gatheringCheckProps(drafts);
+      return gatheringCheckProps(drafts, selectedSystem?.());
     },
   };
 }
@@ -495,9 +501,11 @@ function composeModel(...parts) {
 
 /**
  * A system switch reseeds every draft; a same-system resolution-mode change reseeds crafting only.
- * A refresh of the same system reseeds nothing, so a save never clobbers an open draft.
+ * A refresh of the same system reseeds nothing, so a save never clobbers an open draft; only a
+ * slot that `follows` takes a value stored elsewhere, and only while it is clean.
  */
-function createReseed(drafts, { selectedSystem, selectedSystemId }) {
+function createReseed(drafts, inputs) {
+  const { selectedSystem, selectedSystemId } = inputs;
   let lastChecksSystemId = selectedSystem?.()?.id || '';
   let lastChecksResolutionMode = selectedSystem?.()?.resolutionMode || 'simple';
   return function reseed() {
@@ -505,11 +513,13 @@ function createReseed(drafts, { selectedSystem, selectedSystemId }) {
     const systemId = selectedSystemId?.();
     const resolutionMode = system?.resolutionMode || 'simple';
     const systemChanged = systemId !== lastChecksSystemId;
-    if (!systemChanged && resolutionMode === lastChecksResolutionMode) return;
+    const modeChanged = resolutionMode !== lastChecksResolutionMode;
     lastChecksSystemId = systemId;
     lastChecksResolutionMode = resolutionMode;
-    for (const { key, activity, read } of CHECK_SLOTS) {
-      if (systemChanged || activity === 'crafting') drafts[key].reseed(read(system));
+    for (const { key, activity, read, follows } of CHECK_SLOTS) {
+      if (systemChanged || (modeChanged && activity === 'crafting')) {
+        drafts[key].reseed(read(system, inputs));
+      } else if (follows) drafts[key].follow(read(system, inputs));
     }
   };
 }
@@ -539,7 +549,7 @@ function createCheckActivities(
 
 export function createChecksRouteModel(inputs = {}) {
   const { selectedSystem } = inputs;
-  const drafts = createCheckDrafts(selectedSystem?.());
+  const drafts = createCheckDrafts(selectedSystem?.(), inputs);
   // Which section a deep link asked for, and the request's identity, bumped on every deep link.
   let checksActiveSection = $state('');
   let checksSectionRequestNonce = $state(0);
@@ -586,7 +596,7 @@ export function createChecksRouteModel(inputs = {}) {
     return saved;
   }
 
-  return composeModel(draftAccessors(drafts), draftHandlers(drafts, inputs), rail, {
+  return composeModel(draftAccessors(drafts, inputs), draftHandlers(drafts, inputs), rail, {
     get checkActivation() {
       return checkActivation;
     },

@@ -74,10 +74,10 @@ export const CASES = Object.freeze([
     seed: 'd100',
     label: 'd100 roll at 1000x720, the rail stacked below with no preview',
     position: NARROW,
-    expect: '[data-gathering-readonly="d100"]',
+    expect: '[data-gathering-d100]',
     expectSelector:
       '.fabricate-manager:has([data-checks-active="gathering"]):not(:has([data-checks-preview-as]))' +
-      ` [role="tabpanel"]:has(${CALLOUT('d100')}) [data-gathering-readonly="d100"]`,
+      ` [role="tabpanel"]:has(${CALLOUT('d100')}) [data-gathering-d100]`,
   }),
   gatheringCheckCase({
     id: 'manager-checks-gathering-routed-roll',

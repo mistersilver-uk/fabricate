@@ -1,4 +1,4 @@
-import { d100Rule } from '../../systems/gatheringD100Settle.js';
+import { d100Rule } from '../../systems/gatheringD100Rule.js';
 import {
   iterableToArray,
   laxNumberOrNull,

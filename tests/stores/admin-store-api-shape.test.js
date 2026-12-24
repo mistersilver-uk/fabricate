@@ -167,6 +167,7 @@ const ACTION_MEMBERS = [
   'saveGatheringCheckActive',
   'saveGatheringCheckProgressive',
   'saveGatheringCheckRouted',
+  'saveGatheringCheckD100',
   'componentsForSystem',
   'addCurrencyUnit',
   'updateCurrencyUnit',

@@ -228,11 +228,11 @@ describe('must-not-regress — the states the prototype never depicts', () => {
       gatheringResolutionMode: 'd100',
     });
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly]'),
+      target.querySelector('[data-gathering-d100]'),
       'd100 explains itself rather than rendering an editor for a roll nobody authors'
     );
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly] [data-check-roll-formula]') === null,
+      target.querySelector('[data-gathering-d100] [data-check-roll-formula]') === null,
       'and it offers no formula field, because there is no formula'
     );
     harness.remount();

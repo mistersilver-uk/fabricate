@@ -1,7 +1,7 @@
 /**
  * The manager root wires Checks › Gathering through the gathering editor: an edit in each
- * editing mode reaches the store's own save, a d100 callout's buttons open the Gathering screens
- * they name, and a system switch reseeds the gathering drafts.
+ * editing mode reaches the store's own save, a d100 callout's buttons open what they name, d100's
+ * Modifier mode stages and follows the Rules tab, and a system switch reseeds the gathering drafts.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -104,20 +104,53 @@ describe('the manager root and the gathering check editor', () => {
     });
   }
 
-  it('opens the Gathering tasks and settings from the d100 callouts', async () => {
+  it('opens the Gathering tasks and The roll from the d100 callouts', async () => {
     await mountGatheringCheck([], 'd100');
+    await act(target.querySelector('#checks-section-modifiers'));
+    await act(target.querySelector('[data-gathering-percentile-open="roll"]'));
+    assert.equal(
+      target.querySelector('#checks-section-roll')?.getAttribute('aria-selected'),
+      'true',
+      'Modifiers opens The roll'
+    );
+    assert.ok(target.querySelector('[data-gathering-d100-modifier-mode]'), 'with Modifier mode');
+
     await act(target.querySelector('#checks-section-outcomes'));
     await act(target.querySelector('[data-gathering-percentile-open="tasks"]'));
     assert.equal(currentGatheringTab(), 'manager-gathering-nav-tasks', 'Outcomes opens the tasks');
+  });
 
-    await act(target.querySelector('#manager-nav-checks'));
-    await act(target.querySelector('[data-checks-nav-item="gathering"]'));
-    await act(target.querySelector('#checks-section-modifiers'));
-    await act(target.querySelector('[data-gathering-percentile-open="settings"]'));
-    assert.equal(
-      currentGatheringTab(),
-      'manager-gathering-nav-settings',
-      'Modifiers opens settings'
+  it("stages d100's Modifier mode, saves it as a gathering rule, and follows the Rules tab", async () => {
+    const calls = [];
+    const store = await mountGatheringCheck(calls, 'd100');
+    const card = () => target.querySelector('[data-gathering-d100-modifier-mode]');
+    const choose = async (mode) => {
+      const input = card().querySelector(`[data-gathering-d100-modifier-option="${mode}"] input`);
+      input.checked = true;
+      input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+      await tick();
+      flushSync();
+    };
+    // The fake store's selected system.
+    const systemId = 'alchemy';
+    assert.equal(card().dataset.gatheringD100ModifierMode, 'additive');
+
+    // Gathering settings › Rules writes the rule: the clean slot follows it.
+    await store.updateGatheringRules(systemId, { dropModifierMode: 'multiplicative' });
+    await tick();
+    flushSync();
+    assert.equal(card().dataset.gatheringD100ModifierMode, 'multiplicative', 'it follows');
+    assert.ok(!target.querySelector('[data-checks-nav-dirty]'), 'and reads saved');
+
+    calls.length = 0;
+    await choose('additive');
+    assert.ok(target.querySelector('[data-checks-nav-dirty="gathering"]'), 'the choice is staged');
+    assert.deepEqual(calls, [], 'and nothing is written before Save');
+    await act(target.querySelector('[data-checks-save]'));
+    await settleRouteExit();
+    assert.deepEqual(
+      calls.filter(([name]) => name === 'updateGatheringRules'),
+      [['updateGatheringRules', systemId, { dropModifierMode: 'additive' }]]
     );
   });
 

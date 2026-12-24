@@ -305,7 +305,7 @@ const turnOnRow = {
       // Recovered once the blocker is gone; the switch stays live, reading the staged flag.
       await expectState(
         c.gm,
-        `${M}:not(:has([data-checks-off])):has(${RAIL_IN} [data-checks-active-toggle].is-on) [data-gathering-readonly="d100"]`,
+        `${M}:not(:has([data-checks-off])):has(${RAIL_IN} [data-checks-active-toggle].is-on) [data-gathering-d100]`,
         'the recovered d100 page, its switch staged on'
       );
       await c.gm.locator(`${M} [data-checks-save]`).first().click();
@@ -313,7 +313,7 @@ const turnOnRow = {
       // Fixed once saved: the lock reads the saved flag.
       await expectState(
         c.gm,
-        `${M}:has(${RAIL_IN} [data-checks-active-locked="on"]) [data-gathering-readonly="d100"]`,
+        `${M}:has(${RAIL_IN} [data-checks-active-locked="on"]) [data-gathering-d100]`,
         'the saved d100 page, its switch locked on'
       );
       const note = expectFacts(

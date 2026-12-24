@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { d100Rule, normalizeD100Rule } from '../src/systems/gatheringD100Settle.js';
+import { d100Rule, normalizeD100Rule } from '../src/systems/gatheringD100Rule.js';
 import { gatheringLiveYield } from '../src/ui/presenters/gatheringRunYield.js';
 import { presentHistory } from '../src/ui/svelte/apps/journal/historyPresentation.js';
 

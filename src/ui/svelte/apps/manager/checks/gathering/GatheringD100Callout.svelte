@@ -1,11 +1,11 @@
 <!-- Svelte 5 runes mode -->
 <!--
   What a d100 gathering check's Outcomes, Triggers, Modifiers or On failure tab says: one shared
-  `Callout` stating what the tab means for a roll with no formula, and, where the subject is set
-  elsewhere, the button that opens it. Triggers has none: the mode callout above already opens the
-  resolution mode. Modifiers also says how many selected check modifiers are kept.
+  `Callout` stating what the tab means for a roll with no formula, and the button that opens where
+  its subject is set: the tasks for Outcomes, The roll's failure rule and Modifier mode for the
+  rest. Modifiers also says how many selected check modifiers are kept.
 
-  Props: `section`, `keptModifiers` (the count of selected check modifiers), `onOpenSettings`,
+  Props: `section`, `keptModifiers` (the count of selected check modifiers), `onOpenRoll`,
   `onOpenTasks`.
 -->
 <script>
@@ -16,14 +16,14 @@
   let {
     section = 'outcomes',
     keptModifiers = 0,
-    onOpenSettings = () => {},
+    onOpenRoll = () => {},
     onOpenTasks = () => {},
   } = $props();
 
-  const settings = {
-    label: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenSettings',
-    name: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenSettingsLabel',
-    target: 'settings',
+  const roll = {
+    label: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenRoll',
+    name: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenRollLabel',
+    target: 'roll',
   };
   const TABS = {
     outcomes: {
@@ -34,14 +34,14 @@
         target: 'tasks',
       },
     },
-    triggers: { text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers', action: null },
+    triggers: { text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers', action: roll },
     modifiers: {
       text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Modifiers',
-      action: settings,
+      action: roll,
     },
     'on-failure': {
       text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OnFailure',
-      action: settings,
+      action: roll,
     },
   };
 
@@ -62,17 +62,17 @@
   <Button
     ariaLabel={localizeOr(action.name)}
     data-gathering-percentile-open={action.target}
-    onclick={() => (action.target === 'tasks' ? onOpenTasks() : onOpenSettings())}
+    onclick={() => (action.target === 'tasks' ? onOpenTasks() : onOpenRoll())}
   >
     <span>{localizeOr(action.label)}</span>
     <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </Button>
 {/snippet}
 
-{#if entry}
+{#if entry && action}
   <Callout
     text={body}
-    actions={action ? openButton : undefined}
+    actions={openButton}
     data-gathering-percentile-callout={section}
     data-gathering-kept-modifiers={kept ? keptModifiers : undefined}
   />
