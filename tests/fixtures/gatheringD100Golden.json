@@ -2,14 +2,14 @@
   "rows-additive": {
     "chances": {
       "breakdown": {
-        "successChance": 0.9678,
+        "successChance": 0.9,
         "drops": [
           ["row-herb", 0.3, 71],
           ["row-moss", 0.54, 47],
           ["row-ore", 0.9, 11]
         ]
       },
-      "taskSuccessChance": 0.965
+      "taskSuccessChance": 0.9
     },
     "faces": [
       {
@@ -4352,14 +4352,14 @@
   "limited-multiplicative": {
     "chances": {
       "breakdown": {
-        "successChance": 0.96256,
+        "successChance": 0.9,
         "drops": [
           ["row-herb", 0.22, 79],
           ["row-moss", 0.52, 49],
           ["row-ore", 0.9, 11]
         ]
       },
-      "taskSuccessChance": 0.961
+      "taskSuccessChance": 0.9
     },
     "faces": [
       {
@@ -8393,14 +8393,14 @@
   "prompted-bonus": {
     "chances": {
       "breakdown": {
-        "successChance": 0.9678,
+        "successChance": 0.9,
         "drops": [
           ["row-herb", 0.3, 71],
           ["row-moss", 0.54, 47],
           ["row-ore", 0.9, 11]
         ]
       },
-      "taskSuccessChance": 0.965
+      "taskSuccessChance": 0.9
     },
     "faces": [
       {
