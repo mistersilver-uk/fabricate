@@ -12,18 +12,18 @@ Open it from the Crafting Admin panel by selecting the system and choosing **Gat
 Only a GM can change these settings.
 Each change applies at once, except edits in the **Actor stamina pools** table, which need **Save**.
 
-Settings has three tabs, **Readiness**, **Economy** and **Conditions**, and it opens on **Readiness**.
+Settings has four tabs, **Readiness**, **Rules**, **Economy** and **Conditions**, and it opens on **Readiness**.
 
 - **Readiness** holds the **Resolution mode** cards, then the findings that say what stops or weakens gathering.
+- **Rules** holds the gathering rules, which decide how attempts turn out.
 - **Economy** holds the **Limitation mode** card, stamina and the actor stamina pools.
 - **Conditions** holds the system's times of day, weather and biomes.
 
-The **Rules** panel stays in the inspector on the right, whichever tab is open.
 The system snapshot on the right shows whether players can attempt anything.
 When it reports a problem, select **Show findings** to jump to **Readiness** and its first finding.
 On a narrow window the same summary leads each tab, with its own **Show findings** button.
 
-{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings page, opened on the Readiness tab, with the Resolution mode cards and the rules in the inspector beside them." %}
+{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings page, opened on the Readiness tab, with the Resolution mode cards and the system snapshot beside them." %}
 
 ## Gathering Resolution
 
@@ -145,35 +145,41 @@ Setting the current weather and time of day is covered in [Current weather and t
 
 ## Gathering Rules
 
-The **Rules** panel in the inspector, beside every Settings tab, decides how attempts turn out for every environment in the system.
-**Rewards** and **Reward limit** apply in a **d100 roll** system, where tasks have drop rules.
-**Events**, **Event limit** and **Event outcome** apply in **Simple**, **d100 roll** and **Routed by check** systems.
+The **Rules** tab decides how attempts turn out for every environment in the system.
+Each rule is a card with a short line under its choice that says what the choice does.
+The rules under **Applies in every mode** keep their values when the resolution mode changes.
+In a **d100 roll** system, **Rewards** sits below them under **d100 roll rules**, because only d100 tasks have drop rules.
+**Events**, **Event outcome** and **Event visibility** apply in **Simple**, **d100 roll** and **Routed by check** systems.
+A **Progressive** system rolls no events yet, so those three show their values but cannot be changed, and say **Not used in Progressive yet.**
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Rule | What it decides | Default |
 | :--- | :--- | :--- |
-| **Rewards** | Which successful drop rules are awarded: **Highest ranked successful drop**, **All successful drops** or **Limit successful drops**. | **Highest ranked successful drop** |
-| **Reward limit** | How many drops are awarded when **Rewards** is **Limit successful drops**. It appears only then. | 1 |
-| **Events** | Which triggered events count: **Highest ranked triggered event**, **All triggered events** or **Limit triggered events**. | **All triggered events** |
-| **Event limit** | How many events count when **Events** is **Limit triggered events**. It appears only then. | 1 |
+| **Events** | Which triggered events fire: **All triggered events**, **Highest ranked triggered event**, **Rarest triggered event**, **Limit to first N by rank** or **Limit to N rarest**. | **All triggered events** |
+| **Event limit** | How many events fire under either limit. It appears in the **Events** card only then. | 1 |
 | **Event outcome** | Whether an attempt still succeeds when an event triggers (**Gathering succeeds**), or fails and awards nothing (**Gathering fails**). | **Gathering succeeds** |
 | **Event visibility** | How much players see of an environment's events: **Danger level only**, **Encounter chance** or **Full details**. GMs always see full details, and an event that happens is always named in the result. | **Encounter chance** |
-| **Tool breakage outcome** | Whether an attempt whose required tool breaks fails (**Attempt fails on break**) or keeps its success (**Attempt succeeds despite break**). | **Attempt fails on break** |
-| **Modifier mode** | Whether every drop and event modifier adds percentage points (**Additive**) or scales the chance (**Multiplicative**). It cannot be overridden per modifier. | **Additive** |
 | **Biome modifiers** | How several matching biome modifiers combine. **Strongest of each** applies the largest boost and the largest penalty. **Cumulative** adds them all. **Dominant biome** applies only the one with the largest effect. | **Strongest of each** |
 | **Blind candidate gate** | Which tasks a blind gather can pick from, either **Only attemptable tasks** or **Any matching task**. | **Only attemptable tasks** |
 | **Blind reveal** | When a blind task is revealed to players: **Never reveal**, **Reveal on success** or **Reveal on any attempt**. | **Never reveal** |
 | **Reveal scope** | Who learns a revealed task: **Actor**, **User**, **Party** or **Everyone**. | **Actor** |
+| **Tool breakage** | Whether an attempt whose required tool breaks fails (**Attempt fails on break**) or keeps its success (**Attempt succeeds despite break**). | **Attempt fails on break** |
+| **Modifier mode** | Whether every drop and event modifier adds percentage points (**Additive (percentage points)**) or scales the chance (**Multiplicative (scale by percentage)**). It cannot be overridden per modifier. | **Additive (percentage points)** |
+| **Rewards** | Which successful drop rules are granted: **All successful drops**, **Highest ranked successful drop**, **Rarest successful drop**, **Limit to first N by rank** or **Limit to N rarest**. | **Highest ranked successful drop** |
+| **Reward limit** | How many drops are granted under either limit. It appears in the **Rewards** card only then. | 1 |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
+A system whose gathering upgrade has not finished stores no mode, so its **Rules** tab shows **Rewards** first among the shared rules instead.
+
 The rank of a drop is the order of the drop rules on its task, and the rank of an event is its order on the environment's **Events** tab.
+The rarest choices take the lowest chance after modifiers first, and use the rank only to break a tie, so the rank controls are hidden under them.
 See [Set what a d100 task drops]({% link gathering/tasks.md %}#set-what-a-d100-task-drops) and [Rank events]({% link gathering/environments.md %}#rank-events).
 
 All of a task's drop rules share one d100 roll, while each event rolls on its own.
 A d100 attempt where no drop rule rolls still succeeds, with nothing found.
-It only fails when an event triggers and **Event outcome** is **Gathering fails**, or when a required tool breaks and **Tool breakage outcome** is **Attempt fails on break**.
+It only fails when an event triggers and **Event outcome** is **Gathering fails**, or when a required tool breaks and **Tool breakage** is **Attempt fails on break**.
 
 ## Blind Mode
 

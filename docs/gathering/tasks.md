@@ -73,7 +73,7 @@ A d100 roll task needs at least one drop rule to save.
 Fabricate also refuses a rule that points at a component or item that no longer exists.
 
 The system's **Rewards** rule decides how many of the successful rules are awarded.
-The order of the rules is their rank, and the rank matters when **Rewards** is **Highest ranked successful drop** or **Limit successful drops**.
+The order of the rules is their rank, and the rank matters when **Rewards** is **Highest ranked successful drop** or **Limit to first N by rank**.
 The **#** column, with its move up and move down controls, appears only under **Highest ranked successful drop**.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 
@@ -195,7 +195,7 @@ See [Tool breakage source]({% link tools.md %}#tool-breakage-source).
 This applies in **Routed by check** and **Progressive** systems.
 A **Simple** or **d100 roll** system rolls no check, so its tools are never force-broken under this source.
 
-The gathering setting **Tool breakage outcome** then decides what a broken tool does to the attempt.
+The gathering rule **Tool breakage** then decides what a broken tool does to the attempt.
 By default the attempt fails and nothing is awarded.
 You can instead let the attempt keep its success.
 Either way, the tool's own on-break action still happens.

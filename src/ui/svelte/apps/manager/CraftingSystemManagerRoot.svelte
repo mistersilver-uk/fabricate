@@ -4929,7 +4929,6 @@
             onUpdateEventCharacterModifier={modifiers.onUpdateEventCharacterModifier}
             onDeleteEventCharacterModifier={modifiers.onDeleteEventCharacterModifier}
             onSetEventCharacterModifierOverride={modifiers.setEventCharacterModifierOverrideEnabled}
-            onUpdateRules={drafts.updateSelectedGatheringRules}
             onDeleteRealm={(realmId) => store.deleteRealm?.(realmId)}
             onRenameRealm={(realmId, name) => store.renameRealm?.(realmId, name)}
           />

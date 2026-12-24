@@ -109,7 +109,7 @@ test('the $props() reader reports a name for every prop of the components that b
     ['src/ui/svelte/components/ThresholdBandStrip.svelte', 26],
     ['src/ui/svelte/apps/manager/checks/CheckOddsPanel.svelte', 1],
     ['src/ui/svelte/apps/manager/checks/CheckOutcomePreview.svelte', 2],
-    ['src/ui/svelte/apps/manager/environment/GatheringRuleLimitStepper.svelte', 3],
+    ['src/ui/svelte/apps/manager/gathering-settings/GatheringRuleLimitStepper.svelte', 4],
   ];
   for (const [componentPath, count] of measured) {
     const declared = declaredPropNames(readFileSync(path.join(REPO_ROOT, componentPath), 'utf8'));

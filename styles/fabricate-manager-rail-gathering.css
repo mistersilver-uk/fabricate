@@ -3459,18 +3459,6 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-rule-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  color: var(--fab-warning-text);
-  background: var(--fab-overlay-dark-20);
-}
-
 .fabricate-manager .manager-rule-copy {
   display: flex;
   flex-direction: column;
@@ -3505,13 +3493,6 @@
 /* The rule's `<Select>` fills the description column at the `form` rung's 38. */
 .fabricate-manager .manager-rule-field .fabricate-select-trigger {
   width: 100%;
-}
-
-/* PLACEMENT only, now that the control itself is the shared `Stepper`. The limit field is a SIBLING of its `.manager-rule-row` inside the rules `.fab-stack`, not a child of it, so `padding-left` is what lines it up under the description column: the row's icon track is 34px plus its 8px gap. */
-.fabricate-manager .manager-rule-stepper {
-  padding-left: 42px;
-  min-width: 0;
-  max-width: 160px;
 }
 
 /* The no-state panel's own appearance now lives in its component's scoped block (`src/ui/svelte/components/EmptyState.svelte`), not here: co-located CSS keeps `VIEW_RECIPES` screenshot detection scoped to the views that render the panel instead of matching the broad `theme-or-global-ui` recipe. */

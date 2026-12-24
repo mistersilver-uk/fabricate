@@ -36,6 +36,10 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
 /** Plain modules the parts import. */
 export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskEditorLookups.js',
+  'src/systems/gatheringRules.js',
+  'src/utils/exportVersion.js',
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
   // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
   'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',

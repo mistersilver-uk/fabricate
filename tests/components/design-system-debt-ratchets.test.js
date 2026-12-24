@@ -1873,7 +1873,7 @@ test('a converted select file renders no native <select>, marked or not', () => 
     // The relocated manager selects.
     'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
-    'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte',
+    'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte',
   ];
   const probe = '<!-- ratchet-exempt(design-system): a probe -->\n<select></select>';
   assert.equal(

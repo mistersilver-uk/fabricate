@@ -27,8 +27,23 @@ const LEGACY_EVENT_POLICIES = Object.freeze({
   successWithHazard: 'successWithEvent',
   failureWithHazard: 'failureWithEvent',
 });
-const LIMITED_MODES = new Set(['limitedDrops', 'limitedRarestDrops']);
+/** The selection modes that keep up to a limit, and so show the limit beside the mode. */
+export const LIMITED_MODES = new Set(['limitedDrops', 'limitedRarestDrops']);
 const RARITY_MODES = new Set(['rarestDrop', 'limitedRarestDrops']);
+
+/** Every value each chosen rule field keeps, which the Rules tab offers. */
+export const GATHERING_RULE_VALUES = Object.freeze({
+  rewardSelectionMode: DROP_SELECTION_MODES,
+  eventSelectionMode: DROP_SELECTION_MODES,
+  eventPolicy: EVENT_POLICIES,
+  toolBreakagePolicy: TOOL_BREAKAGE_POLICIES,
+  biomeModifierAggregation: BIOME_MODIFIER_AGGREGATIONS,
+  blindCandidateGate: BLIND_CANDIDATE_GATES,
+  revealPolicy: REVEAL_POLICIES,
+  revealScope: REVEAL_SCOPES,
+  eventVisibility: GATHERING_EVENT_VISIBILITIES,
+  dropModifierMode: DROP_MODIFIER_MODES,
+});
 
 export const DEFAULT_GATHERING_RULES = Object.freeze({
   rewardSelectionMode: 'highestRankedDrop',

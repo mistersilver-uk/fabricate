@@ -195,7 +195,7 @@ function overlayBases(block, ladder) {
 }
 
 // Exact rung counts: a rung rewritten as hex or `color-mix` drops out of the base match.
-const OVERLAY_RUNGS = Object.freeze({ dark: 11, light: 9 });
+const OVERLAY_RUNGS = Object.freeze({ dark: 10, light: 9 });
 
 function findColourLiteralOffenders() {
   // Not `flatMap(collectProductFiles)`: `flatMap` passes the INDEX as the second argument.

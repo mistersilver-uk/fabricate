@@ -143,8 +143,8 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './downtime/routeChromeChannel.js',
   './downtime/worldDowntimePreviewProvider.js',
   // The gathering, travel and environment inspector branch lives in this rail. The rail owns the
-  // whole chain, so it — not the root — imports the four leaves, `GatheringModifierEditor`,
-  // `GatheringRuleLimitStepper`, `ChanceSlider` and `InlineRenameField`.
+  // whole chain, so it — not the root — imports the leaves, `GatheringModifierEditor`,
+  // `ChanceSlider` and `InlineRenameField`.
   './environment/GatheringInspectorRail.svelte',
   './essences/EssenceBehaviorPreview.svelte',
   './essences/EssenceBrowserInspector.svelte',

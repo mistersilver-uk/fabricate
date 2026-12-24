@@ -314,9 +314,6 @@ export const CASES = Object.freeze([
       GATHERING_ROUTE_MODEL_PATTERN,
       /^src\/ui\/svelte\/apps\/manager\/EnvironmentsBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/GatheringSettingsView\.svelte$/,
-      // The only frame that draws the Gathering Rules rail, which lives outside the
-      // root: this is the case that has to fire when its ten selects change.
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringRulesInspector\.svelte$/,
       // And the rail that picks that arm, which moved out of the root. Deliberately, this frame now asks for one
       // when the chain changes, since it is the only case that photographs the settings arm at all.
       /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
@@ -481,8 +478,8 @@ export const CASES = Object.freeze([
     kinds: ['manager', 'environments'],
     sourceMatches: BIOME_COLOUR_SOURCES,
   }),
-  // A Gathering Rules select open: the rewards rule, the card's first row, so the
-  // ticked list drops below its trigger inside the inspector rail.
+  // A Gathering Rules select open: the rewards rule, under d100 roll's heading at the foot of the
+  // Rules tab, so the ticked list opens above its trigger and stays inside the manager.
   managerCase({
     id: 'manager-gathering-rules-select-open',
     label: 'Manager — Gathering rules rewards list open',
@@ -490,11 +487,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
     // Stops on the trigger and clicks no row, so the list is still open when the frame is taken.
-    steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
-      { selector: '#manager-gathering-rule-rewards' },
-    ],
+    steps: [...gatheringTab('rules'), { selector: '#manager-gathering-rule-rewards' }],
     expectView: 'environments',
     expectSelector:
       '.fabricate-manager > .fabricate-select-popover.fabricate-select-popover-ticked' +
@@ -502,8 +495,7 @@ export const CASES = Object.freeze([
     expectContained: [{ container: '.fabricate-manager', target: '.fabricate-select-popover' }],
     kinds: ['manager', 'environments'],
     sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringRulesInspector\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/environment\/GatheringInspectorRail\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringRulesTab|GatheringRuleCard)\.svelte$/,
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),

@@ -41,7 +41,7 @@ describe('Gathering settings tabs', () => {
       [...root.querySelectorAll('[data-gathering-settings-tab]')].map(
         (node) => node.dataset.gatheringSettingsTab
       ),
-      ['readiness', 'economy', 'conditions']
+      ['readiness', 'rules', 'economy', 'conditions']
     );
     assert.equal(selected(root), 'readiness');
     assert.equal(shown(root).id, 'manager-gathering-settings-panel-readiness');
