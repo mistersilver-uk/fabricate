@@ -1226,7 +1226,7 @@ const clean = result.problems.length === 0;
 ### Rolling A System Check
 
 A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
-It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering mode, the one chosen on its gathering settings, and not a task's.
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.

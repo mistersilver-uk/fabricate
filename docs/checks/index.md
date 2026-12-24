@@ -16,7 +16,7 @@ You set them under **Checks** in the Crafting Admin panel's left rail.
 
 - [Crafting]({% link checks/crafting.md %}) decides what a recipe produces.
 - [Salvage]({% link checks/salvage.md %}) decides what a component yields when a player breaks it down.
-- [Gathering]({% link checks/gathering.md %}) decides what a gathering task set to **Check** yields.
+- [Gathering]({% link checks/gathering.md %}) decides what a gathering task yields in a **Routed by check** or **Progressive** system.
 
 This page covers what the three share, which is the editor, which way a roll is measured, and the named modifiers that add character bonuses to a roll.
 
@@ -178,9 +178,9 @@ That means under **Highest** with two or more eligible, or under **Player picks*
 The warning blocks nothing.
 
 **Gathering check modifiers apply only to Check gathering.**
-A task resolved by **Check** rolls the gathering check, so the selected modifiers add to that roll.
-A d100 task rolls the d100 against each drop's chance, and that roll takes no check modifiers.
-A legacy Progressive task also rolls the gathering check, so the same modifiers add to it.
+In a **Routed by check** system, tasks roll the gathering check, so the selected modifiers add to that roll.
+In a **d100 roll** system, tasks roll the d100 against each drop's chance, and that roll takes no check modifiers.
+A **Progressive** system also rolls the gathering check, so the same modifiers add to it.
 A gathering check modifier is a different use of the library from a character modifier on a drop row or event, which shifts the drop's chance in d100 gathering.
 Neither applies where the other does.
 

@@ -21,8 +21,8 @@ A complication fires from a progressive result in these places:
 
 - A progressive crafting recipe, for each stage that produces the component.
 - A progressive salvage, for each stage that produces the component.
-- A legacy Progressive gathering task, which a system can still carry from before Progressive was removed for new tasks.
-  See [Legacy Progressive Tasks]({% link gathering/tasks.md %}#legacy-progressive-tasks).
+- A gathering task in a **Progressive** system.
+  See [Progressive tasks]({% link gathering/tasks.md %}#progressive-tasks).
 
 A complication never fires when its component is itself salvaged or spent as an ingredient, only when it is produced as a stage.
 It also never fires from a recipe or task that does not resolve progressively.
@@ -59,8 +59,6 @@ It applies to each activity that already resolves progressively.
 - **Applies to** picks **Gathering**, **Salvage** and **Crafting**.
   You can pick an activity the system does not resolve progressively yet, so you can prepare ahead of a mode change.
   It is stored and does nothing until that activity does resolve progressively.
-  **Gathering** is the exception.
-  New gathering tasks cannot be Progressive, so a **Gathering** complication only matters for a legacy Progressive task that already exists.
   To give a gathering attempt a consequence, use a [Gathering Event]({% link gathering/events.md %}).
 
 {% include screenshot.html case="manager-component-complications-expanded" caption="An expanded complication, with its conditions above and its effects below." %}
@@ -163,6 +161,7 @@ This saves you from remembering which component carries what.
 
 - A progressive salvage stage in the component editor's **Salvage** panel.
 - A progressive stage on a recipe's **Results** tab.
+- A step on a gathering task's **Results** tab, in a **Progressive** system.
 
 Each stage lists only the complications enabled for that activity, whatever **Tell the player** says, and marks the ones players are told about with a **Player** tag.
 To change one, choose the stage's **Edit** control, which opens the component the complication belongs to.

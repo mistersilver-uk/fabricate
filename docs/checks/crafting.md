@@ -176,7 +176,7 @@ While failure results are permitted, those tiers appear in the **Assign** list o
 Setting **Never** hides and stops them without deleting anything you authored.
 
 Progressive and Routed by ingredients have no failure outcome, so the setting does nothing there and the section says so.
-Salvage and gathering each keep their own copy on their own check, and gathering's applies only to a task resolved by **Check**.
+Salvage and gathering each keep their own copy on their own check, and gathering's applies only in a **Routed by check** system.
 A salvage component has no **Award results on a failed check** toggle, as [Salvage Checks]({% link checks/salvage.md %}#choose-what-a-failed-salvage-costs) explains.
 
 A system created before this setting existed has it set to **Never**.

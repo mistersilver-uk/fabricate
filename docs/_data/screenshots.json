@@ -192,8 +192,8 @@
     },
     {
       "case": "manager-gathering-task-editor-normal",
-      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment, and the Gathering resolution choice of Direct, d100 or Check.",
-      "sha256": "b08bdd5e8ce88508e4b1b42f47d54413cc5917176ba5f262aba66a7330af5582"
+      "alt": "The Overview tab of the gathering task editor, showing a task’s name, description, image and on switch, its default environment, and the resource node card.",
+      "sha256": "81d5b09c5660a1c21a859f327613c3f19a3ae7b0509eede45c5d874ae7ea3e8c"
     },
     {
       "case": "manager-gathering-event-editor-normal",
@@ -202,8 +202,8 @@
     },
     {
       "case": "manager-checks-gathering",
-      "alt": "The Gathering page of the Checks screen, showing that in d100 mode the gathering check is a fixed roll against each drop’s own chance, with nothing to configure.",
-      "sha256": "77edac1124917dce5aab6b7bf293f4db8cc9c88c99294692f99a4592eb997308"
+      "alt": "The Gathering page of the Checks screen in a d100 roll system, showing that the gathering check is a fixed roll against each drop’s own chance, with nothing to configure and a check switch that is locked on.",
+      "sha256": "dc31ee16f918999283e0db1a3a2dc3972af5759b011295e3c01443802dccb0fb"
     },
     {
       "case": "fabricate-journal",
@@ -377,8 +377,8 @@
     },
     {
       "case": "manager-gathering-settings-normal",
-      "alt": "The gathering Settings tab for a crafting system, showing the limitation mode card with neither limitation turned on, the times of day panel with its day and night periods, and the system gathering rules in the inspector beside them.",
-      "sha256": "6ab2cb4a3380c55447898b02af20f334eb4975b6aaa489194ee956825c1d4847"
+      "alt": "The gathering Settings page for a crafting system, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the Limitation mode card with neither limitation turned on, and the system gathering rules in the inspector beside them.",
+      "sha256": "d4fe307e12a8abc2d2a184a0064ae40146097b3efdc878a2f03578d7c55a49cf"
     },
     {
       "case": "manager-environment-edit-events",
