@@ -65,6 +65,11 @@ export const RECORDED_FRAGMENT_VALIDITY = Object.freeze([
   ['(2d6r<)', true, 'rolls'],
   ['(2d6cs>5>)', true, 'rolls'],
   ['min(max((1d20cs>), -1), 6)', true, 'rolls'],
+  ['1d20', true, 'rolls'],
+  ['1d20 + 2', true, 'rolls'],
+  ['1d20 + bogus(', false, 'throws'],
+  ['1d20 + @abilities.wis.mod', true, 'rolls'],
+  ['1d20zz', true, 'rolls'],
 ]);
 
 /** The fragments `Roll.validate` accepts but the engine cannot actually roll. */
