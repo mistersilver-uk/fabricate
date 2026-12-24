@@ -177,6 +177,22 @@ function seedEventConditions(content) {
   }));
 }
 
+/** The system's gathering check with the seed's mode, tiers and failure policy written in. */
+function seededCheck(check, seed) {
+  return {
+    ...check,
+    enabled: seed.check,
+    routed: {
+      rollFormula: '1d20 + @skills.nat.total',
+      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+    },
+    ...(seed.mode === 'progressive' && {
+      progressive: { rollFormula: '1d20 + @skills.nat.total' },
+    }),
+    ...(seed.policy && { failureResultPolicy: seed.policy }),
+  };
+}
+
 export function seedGatheringSystemMode(content, flag) {
   if (flag === 'event-conditions') {
     seedEventConditions(content);
@@ -188,18 +204,7 @@ export function seedGatheringSystemMode(content, flag) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   slice.resolutionMode = seed.mode;
   slice.tasks = seededTasks(slice.tasks, seed);
-  system.gatheringCraftingCheck = {
-    ...system.gatheringCraftingCheck,
-    enabled: seed.check,
-    routed: {
-      rollFormula: '1d20 + @skills.nat.total',
-      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
-    },
-    ...(seed.mode === 'progressive' && {
-      progressive: { rollFormula: '1d20 + @skills.nat.total' },
-    }),
-    ...(seed.policy && { failureResultPolicy: seed.policy }),
-  };
+  system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
   if (seed.name) system.name = seed.name;
   if (seed.economy) exhaustForage(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
