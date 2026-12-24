@@ -977,7 +977,7 @@ The actor's own data, the system's components and modifier catalogue values, ite
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
 A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
 A run with no snapshot whose task carries a `modeSwitchOff` marker resolves that task from the system's library, which composition no longer offers, in the marker's mode with the check read as on; the Journal names its mode the same way.
-In a world below `1.38.0`, a run with no snapshot resolves its library task in the task's own authored mode with the check read as on, so a run a released build started before the upgrade still finishes as it would have.
+In a world below `1.38.0` whose slice stores no mode, a run with no snapshot resolves its library task in the task's own authored mode with the check read as on, so a run a released build started before the upgrade still finishes as it would have.
 The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
@@ -1035,6 +1035,7 @@ A normalized crafting system stores `enabled: true` when the flag was never set,
 3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `none` source, with no mode and the check off.
 It never falls back to `d100`, and no task's own mode stands in for it.
 The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM finishes upgrading the world, and the start gate refuses each start with it before anything is spent.
+The listing's chip and callout read "World upgrade pending", and the task detail gives the whole reason.
 4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
 A crafting system created in the manager stores `d100` on its slice, and its check switch on.
 A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).
@@ -1085,19 +1086,19 @@ The announcement reloads open gathering listings and the Journal, and refreshes 
 20. A task carrying a well-formed switch-off marker (a nonempty `mode` and `reason`) in a system the resolver answers with the `system` source shows a "Switched off" chip beside its name in the task library and in its inspector.
 Its library and editor switches stay off and unavailable until the saved task validates under the system's mode, graded by the same post-switch grading the mode change confirmation uses.
 The library switch is described by the reason and shows it on hover; pressing it while unavailable does nothing.
-A marked task in a legacy system shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
+A marked task in a system with no mode shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
 21. The task library shows a notice counting the marked tasks, whose action ("Show it" for one, "Show them" for many) sets the Status filter to "Switched off", an option offered only while a task is marked; once none is left, the filter reads "All".
 22. The task editor's Overview tab opens with a warning callout for a marked task that names no elected mode: it says the task was switched off when gathering moved to one mode for the whole system and which mode the system uses now.
 While the task does not validate, the callout gives the reason (`otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` or `severalResultSets`) and a next step that fixes it; it calls the old results kept and unused only when the mode pair keeps separate results, as the confirmation does.
 Once the task validates, it says the saved results now fit the mode and to switch it on in Task Identity.
 The switch is described by its short hint only, and the Validation tab lists the marked task as a warning that opens the switch.
 23. Switching a marked task on, from its library row or its editor, is one store action with no dialog, run as one turn of the `gatheringConfig` write queue that reads the setting inside that turn.
-It refuses a non-GM, a missing task, an unmarked task, a legacy system and a task that does not validate, each with a notice.
+It refuses a non-GM, a missing task, an unmarked task, a system with no mode and a task that does not validate, each with a notice.
 Otherwise it removes the marker and enables the task, and the write reaches open listings as any enable of a task does.
 The editor runs its Save and the switch-on one after the other and drops the marker from its draft once switched on, so a Save cannot restore the marker.
 Two GMs switching on or saving on two clients at once are not serialised; the last write wins.
 24. Duplicating a marked task copies its marker.
-25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a legacy system raises neither.
+25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a system with no mode raises neither.
 26. In the Checks studio, a `simple` system renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
 For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
 27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
@@ -1327,7 +1328,7 @@ Allow crafting systems with gathering enabled to independently toggle two pacing
 // Two independent boolean toggles select the limitation models; there is no
 // single mutually-exclusive `mode` field.
 GatheringEconomyConfig = {
-  resolutionMode?: "d100" | "progressive" | "routed", // legacy key: deleted by the 1.38.0 election, kept only on a slice that stores no system mode
+  resolutionMode?: "d100" | "progressive" | "routed", // retired: the 1.38.0 election and every economy write delete it
   stamina: {
     enabled: boolean,                   // actor stamina limitation toggle
     max: string,                        // expression template (number or formula), blank ⇒ start full at max

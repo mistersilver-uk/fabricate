@@ -893,7 +893,7 @@ Gathering-only choice between `targeted` and `blind` environment behavior.
 
 #### Task Resolution Mode (retired)
 
-A gathering task's own mode from before the `1.38.0` election, which reads it to elect its system's mode and then deletes it; no task resolves in it.
+A gathering task's own mode from before the `1.38.0` election, which reads it to elect its system's mode and then deletes it; only a run with no start snapshot, from before the upgrade, still finishes in it.
 
 [Notes](docs/domain/terms.md#task-resolution-mode-retired)
 

@@ -188,7 +188,7 @@ Its report rides the transient `_gatheringModeReport`, which `prepareForImport` 
 The import report lists a switched-off task as needing attention, its row giving the task editor's reason and saying to open it to see what it needs, then switch it back on, and a converted task under Changed on import, saying players now roll d100 for the same items, without counting it as needing attention.
 Both rows draw their reference as wrapping text with no copy action; neither is persisted.
 `game.fabricate.importFromPack` hands `importFromPackData` a raw pack that may never have passed this upcast, so `importFromPackData` first runs the same election on it (`electPackGatheringMode`), and the pack gets the same tasks and report rows as the file import without a change to the API's contract.
-An export stamps the gathering mode its system resolves in onto the slice (`readExportSources` reads the world's `migrationVersion`), so a bundle from an upgraded world is never elected again; a slice the exporting world still reads the legacy way is left unstamped for the destination to elect.
+An export stamps the gathering mode its system resolves in onto the slice (`readExportSources` reads the world's `migrationVersion`), so a bundle from an upgraded world is never elected again; a slice the exporting world has no mode for yet is left unstamped for the destination to elect.
 The imported gathering slice is written through the client's `gatheringConfig` write queue.
 
 `CompendiumImporter.importFromPackData`, which file and pack imports both reach, MUST refuse an export it cannot read before any write or progress toast, right after its GM gate.
