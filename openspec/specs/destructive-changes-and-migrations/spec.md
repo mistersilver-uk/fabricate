@@ -1230,7 +1230,8 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
    The detail sends the GM to Show them in the system's gathering tasks to open each switched-off task and switch it back on, and never asks for a task to be rebuilt or deleted.
    Mode names and reasons are the task editor's own: "d100 roll", "Routed by check", "Progressive", "Simple" and "Direct" for the retired `straight`, and the switch-off callout's reason sentences.
    A world where no active task changed sees nothing.
-7. **UNTIL THE VERSION MOVES, A WORLD READS THE LEGACY WAY.** A system whose slice stores no mode resolves each task in its own mode while the world is below `1.38.0`, so a client that loads before the pass finishes, or a world whose `gatheringConfig` write failed after its `craftingSystems` write, behaves as before.
+7. **UNTIL THE VERSION MOVES, GATHERING WAITS.** A system whose slice stores no mode has no mode while the world is below `1.38.0`, so on a client that loads before the pass finishes, or in a world whose `gatheringConfig` write failed after its `craftingSystems` write, every task is listed as unavailable until the world is upgraded and every start is refused, never resolved as `d100`.
+   Each task keeps its own authored mode for the next pass to elect from.
    A failed write leaves the version unchanged, and the next pass finishes the world as one clean pass would.
    A pass whose version write failed after its `gatheringConfig` write finds every mode stored and reports nothing again.
    That is an accepted limit: no data is lost and each switched-off task still shows its state in validation and on its row, but the GM is not told which tasks were converted.
@@ -1244,6 +1245,7 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
 8. **RUNS IN PROGRESS FINISH IN THEIR START MODE**, timed and blind, whatever the pass did to their task.
    A run with a start snapshot resolves against it.
    A run with none resolves against its live task: a kept task in the mode the system elected, which is its own, and a converted task as `d100` with the same awards.
+   Below the version it resolves its library task in that task's own authored mode, so it matures and awards what it would have while the pass has yet to run.
    A switched-off task's snapshotless run reads that task from the system's library, which composition no longer offers, in the mode its `modeSwitchOff` names with the check read as on, so it matures and awards what it would have; the task stays switched off for new attempts.
    Snapshotless runs exist in released versions: through `v1.9.10` a targeted timed run took a snapshot only when its task was `d100` or its environment or task carried rich gathering data, as a blind one did through `v1.6.0`; every targeted run takes one from `v1.10.0`, and an opaque-blind run has kept one in its GM-only record since `v1.7.0`.
 9. **IMPORT SHARES IT.** `migrateExportPayload` applies the same per-system election to a bundle whose slice stores no mode, in both schema branches, after every other step (`import-export/spec.md` § Migration of older exports).

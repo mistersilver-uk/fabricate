@@ -891,17 +891,18 @@ Gathering-only choice between `targeted` and `blind` environment behavior.
 
 [Notes](docs/domain/terms.md#environment-selection-mode)
 
-#### Task Resolution Mode (legacy)
+#### Task Resolution Mode (retired)
 
-A gathering task's own mode, read only below the `1.38.0` election, which deletes it.
+A gathering task's own mode from before the `1.38.0` election, which reads it to elect its system's mode and then deletes it; no task resolves in it.
 
-[Notes](docs/domain/terms.md#task-resolution-mode-legacy)
+[Notes](docs/domain/terms.md#task-resolution-mode-retired)
 
-#### Gathering Resolution Mode (system-level economy)
+#### Gathering Resolution Mode
 
-The one mode every gathering task of a crafting system resolves in (`simple`, `d100`, `routed` or `progressive`), stored on its slice; a slice with none reads as `d100` once the world has run the `1.38.0` election.
+The one mode every gathering task of a crafting system resolves in (`simple`, `d100`, `routed` or `progressive`), stored on its slice.
+A slice with none reads as `d100` once the world has run the `1.38.0` election, and as no mode before it, when its tasks are unavailable until the world is upgraded.
 
-[Notes](docs/domain/terms.md#gathering-resolution-mode-system-level-economy)
+[Notes](docs/domain/terms.md#gathering-resolution-mode)
 
 #### Simple (gathering)
 

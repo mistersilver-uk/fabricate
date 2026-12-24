@@ -787,7 +787,7 @@ Capabilities:
 - Edit managed item essences (if enabled).
 - Edit managed item difficulty: the component editor's body exposes an editable
   progressive-difficulty stepper, titled "This component's Progressive DC".
-  It is shown when the system is progressive on any axis that reads component difficulty — crafting resolution mode, salvage resolution mode, or the system's Gathering Resolution Mode (in a legacy world, the economy block's legacy mode).
+  It is shown when the system is progressive on any axis that reads component difficulty — crafting resolution mode, salvage resolution mode, or the system's Gathering Resolution Mode.
   The read-only badge on the components-browser row and the browser's bulk-edit progressive-DC section obey the same condition, so all three appear together.
   It accepts an integer from 0 to 35; zero clears the value.
   The stepper is staged into the component editor's draft and persisted with the rest of the edit on Save (not written on change), contributing to the editor's dirty state and unsaved-changes guard.
@@ -1507,7 +1507,7 @@ Current GM editor behavior:
 - Expanded override panels contain per-environment override fields only; Gathering Task fields remain edited in their library surface.
 - Expanded override rows are keyboard reachable, preserve focus on save/error where practical, and stack without horizontal clipping in narrow Manager widths.
 - The scene link is authored on the Overview tab's Linked scene card: a Scene drop links or replaces it, a visible Unlink clears it, and a link whose scene no longer resolves reads as missing.
-- Gathering Task authoring is a tabbed editor — Overview (identity, a legacy task's own mode, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
+- Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
   Its d100 Results tab alone keeps the selected-drop rail.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
@@ -1517,7 +1517,7 @@ Current GM editor behavior:
   At the manager's stacking width, a d100 task's Results tab stacks its drop rail beneath the editor without moving the nav, so a tab switch never moves the tab bar.
   Where the system stores Progressive, a Progressive task's Results tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
   A reorder saves as the task's result order, and each step shows its component's gathering complications.
-  In a legacy world a Progressive task's Results tab renders `EmptyState`, saying its results are not authored here and pointing to Overview's resolution card.
+  Until the world is upgraded, a task of a system with no mode has a Results tab that draws no result editor.
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
 - Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rows, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
@@ -1542,9 +1542,9 @@ Current GM editor behavior:
 - Manual restock controls are GM-only and show whether they affect current count, max count, or both.
 - Economy authoring shows the selected gathering economy mode and exposes only relevant controls as primary: time requirement for `time`, node controls for `nodes`, stamina cost/regeneration for `stamina`, and combined controls for `hybrid`.
 - Economy authoring SHALL expose no resolution control.
-  A crafting system's gathering mode is chosen on the Gathering settings mode cards (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode), and a task of a system the resolver answers with the `system` source offers no mode of its own: its Overview tab draws no mode control, so no task can appear to override the system.
-  The economy block's `economy.resolutionMode` is a legacy key that no UI edits and the Economy view never sends; the service keeps a slice's stored value only while that slice stores no system mode.
-  The Checks › Gathering editor and the component editor's progressive-DC gate read the system's mode, and in a legacy world the economy block's legacy mode.
+  A crafting system's gathering mode is chosen on the Gathering settings mode cards (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode), and no task offers a mode of its own: its Overview tab draws no mode control, so no task can appear to override the system.
+  The economy block's retired `economy.resolutionMode` is a key that no UI edits, the Economy view never sends and the service drops.
+  The Checks › Gathering editor and the component editor's progressive-DC gate read the system's mode.
 - Stamina authoring exposes system-level stamina configuration, including max/current provider strategy, regeneration mode, regeneration rule, manual adjustment permissions, and task stamina costs.
 - GM controls allow authorized GMs to manually set an actor's current gathering stamina and, when Fabricate owns the maximum, maximum gathering stamina.
 - Risk / Encounters authoring exposes environment risk, task risk overrides, encounter table links, trigger hooks, and player-facing risk copy.
@@ -1555,7 +1555,7 @@ Current GM editor behavior:
 - Chat message controls should allow GMs to choose which gathering lifecycle events produce chat messages and whether GM diagnostics are whispered/restricted.
 - The editor evidence column should preview the player-facing environment card, task availability, modified yields/costs, risk, encounter hooks, stamina cost, and validation.
 - The selected draft can add, select, duplicate, delete, and reorder tasks.
-- The selected task can edit `name`, `description`, `img` and `enabled`; its mode is its system's, and only a legacy world's task keeps its own `resolutionMode`.
+- The selected task can edit `name`, `description`, `img` and `enabled`; its mode is its system's.
 - The selected task can add, rename, delete, and reorder result groups.
 - The selected task can add, edit, delete, and reorder component-based results within a result group.
 - Editable result fields are `componentId` and `quantity`.
