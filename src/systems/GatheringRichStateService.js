@@ -43,6 +43,7 @@ import {
   normalizeRuleLimit,
   selectDrops,
 } from './gatheringRules.js';
+import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
 import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
 import {
@@ -1069,9 +1070,7 @@ export class GatheringRichStateService {
   }
 
   async updateConditions({ environmentId, conditions = {} } = {}) {
-    if (!environmentId) {
-      return this.setConditions(conditions);
-    }
+    if (!environmentId) return this.setConditions(conditions);
     const environment = this.environmentStore?.get?.(environmentId);
     if (!environment) return null;
     const updated = await this.environmentStore.update(environmentId, {
@@ -1311,12 +1310,13 @@ export class GatheringRichStateService {
     }).matches;
   }
 
-  /** A library task as its run with no start snapshot resolves it: switched off, in its marker's
+  /** `run`'s library task, read once and only with no snapshot task: switched off, in its marker's
    * mode, or, while the world awaits its upgrade, in its authored mode; else null. */
-  snapshotlessRunTask(environment, system, taskId) {
-    const systemId = String(system?.id || environment?.craftingSystemId);
-    const awaitsUpgrade = this.gatheringResolution({ id: systemId }).source === 'none';
-    const found = snapshotlessRunTask(this._config().systems?.[systemId], taskId, awaitsUpgrade);
+  snapshotlessRunTask(environment, system, run) {
+    if (normalizeRunSnapshot(run?.economyEvidence?.runtimeSnapshot)?.task) return null;
+    const slice = this._config().systems?.[String(system?.id || environment?.craftingSystemId)];
+    const awaitsUpgrade = resolveGatheringResolution({ slice, world: this }).source === 'none';
+    const found = snapshotlessRunTask(slice, run?.taskId, awaitsUpgrade);
     return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
   }
 

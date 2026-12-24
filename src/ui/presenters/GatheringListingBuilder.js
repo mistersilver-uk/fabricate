@@ -407,11 +407,11 @@ export class GatheringListingBuilder {
       .filter(Boolean);
   }
 
-  /** The run's task as the engine reads it: its library task with no snapshot, else composed. */
+  /** The run's task: its library task with no snapshot, else composed, else its snapshot's. */
   _runTask(environment, system, run) {
-    const library =
-      environment && this.richState?.snapshotlessRunTask?.(environment, system, run.taskId);
-    return library || iterableToArray(environment?.tasks).find((task) => task?.id === run.taskId);
+    const library = environment && this.richState?.snapshotlessRunTask?.(environment, system, run);
+    const found = library || iterableToArray(environment?.tasks).find((t) => t?.id === run.taskId);
+    return found || plainObjectOrNull(run.economyEvidence?.runtimeSnapshot?.task);
   }
 
   _runModel({ run, viewer, terminal }) {

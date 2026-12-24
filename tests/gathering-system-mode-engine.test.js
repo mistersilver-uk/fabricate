@@ -110,3 +110,15 @@ for (const resolutionMode of ['straight', 'bogus', null]) {
     });
   }
 }
+
+test('a run task with no mode fails closed: the check descriptor refuses, never d100', async () => {
+  const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
+  const engine = Object.create(GatheringEngine.prototype);
+  for (const resolutionMode of [null, undefined, '']) {
+    assert.throws(
+      () => engine._versionedCheckDescriptor({ run: { taskId: 't' }, task: { resolutionMode } }),
+      (error) => error.code === 'GATHERING_NOT_UPGRADED',
+      String(resolutionMode)
+    );
+  }
+});

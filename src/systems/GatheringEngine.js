@@ -799,7 +799,9 @@ export class GatheringEngine {
 
   _versionedCheckDescriptor({ actor, run, system, environment, task }) {
     const secret = isBlindWaitingTaskId(run?.taskId);
-    const mode = runtimeTaskMode(task) || 'd100';
+    // No mode is a world awaiting its upgrade: refuse rather than describe a d100 check.
+    const mode = runtimeTaskMode(task);
+    if (!mode) throw gatheringLifecycleError('No gathering mode', 'GATHERING_NOT_UPGRADED');
     const slot = checkSlotForMode(mode);
     const config = slot ? plainObjectOrNull(system?.gatheringCraftingCheck?.[slot]) : null;
     const rollFormula = stringOrNull(config?.rollFormula);
@@ -1456,13 +1458,11 @@ export class GatheringEngine {
 
     // With no start snapshot, the library says first whether the run keeps its start mode.
     const liveTask =
-      this.richState?.snapshotlessRunTask?.(environment, system, run.taskId) ??
+      this.richState?.snapshotlessRunTask?.(environment, system, run) ??
       iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ??
       null;
     const startContext = resolveRunSnapshotContext({ run, system, environment, liveTask });
-    if (!startContext.task) {
-      return { missingReference: 'task', system, environment };
-    }
+    if (!startContext.task) return { missingReference: 'task', system, environment };
 
     return {
       ...startContext,
