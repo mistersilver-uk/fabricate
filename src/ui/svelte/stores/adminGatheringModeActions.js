@@ -27,6 +27,12 @@ const NOTICES = Object.freeze({
 
 const NEW_SYSTEM_FAILED = 'FABRICATE.Admin.Manager.GatheringMode.NewSystemModeFailed';
 
+/** The payload a system made in the manager is created with: `fields`, and a gathering check whose
+ * d100 attempt fails on a natural 1. Importers and API callers send their own, which read `none`. */
+export function newSystemPayload(fields) {
+  return { ...fields, gatheringCraftingCheck: { d100: { failureRule: 'natural1' } } };
+}
+
 const refusedWrite = (reason) =>
   Object.assign(new Error(`Gathering mode write: ${reason}`), { reason });
 

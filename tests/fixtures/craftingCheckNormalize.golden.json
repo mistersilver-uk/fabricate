@@ -591,6 +591,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -2043,6 +2047,10 @@
             ]
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "bySubject",
         "defaultModifierIds": [
           "med",
@@ -3035,6 +3043,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -3633,6 +3645,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -4697,6 +4713,10 @@
             ]
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -5397,6 +5417,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -5991,6 +6015,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -6587,6 +6615,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -7181,6 +7213,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -7777,6 +7813,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -8371,6 +8411,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -9849,6 +9893,10 @@
             ]
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -10443,6 +10491,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -11039,6 +11091,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -11634,6 +11690,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -12228,6 +12288,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -12830,6 +12894,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "bySubject",
         "defaultModifierIds": [
           "med",
@@ -13427,6 +13495,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "highest",
         "defaultModifierIds": []
@@ -14028,6 +14100,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "playerPicks",
         "defaultModifierIds": [
@@ -14633,6 +14709,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": [
           "med",
@@ -15231,6 +15311,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -15826,6 +15910,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -16420,6 +16508,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
@@ -17018,6 +17110,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": [],
         "maxModifierPicks": 3
@@ -17615,6 +17711,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": [],
@@ -18230,6 +18330,10 @@
             "triggers": []
           }
         },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
+        },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []
       }
@@ -18824,6 +18928,10 @@
           "checkBreakage": {
             "triggers": []
           }
+        },
+        "d100": {
+          "failureRule": "none",
+          "failureBelow": 5
         },
         "defaultModifierPolicy": "addAll",
         "defaultModifierIds": []

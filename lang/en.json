@@ -1852,6 +1852,8 @@
           "EssenceSpent": "How the essence was spent",
           "FailureReason": "The run did not meet what it needed. Its recorded effects are shown below.",
           "CheckFailed": "The run failed its check. Its recorded effects are shown below.",
+          "D100FailedNatural1": "The d100 showed a natural 1, which fails the attempt. Its recorded effects are shown below.",
+          "D100FailedBelow": "The d100 showed {face}, below {below}, which fails the attempt. Its recorded effects are shown below.",
           "YourMove": "Your move",
           "PastNote": "Finished — kept here as a record of what this step took.",
           "FutureNote": "Not reached yet. Its choices open when the run gets here.",

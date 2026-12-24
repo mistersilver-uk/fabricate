@@ -13,7 +13,7 @@ import {
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
-import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
+import { anyFindChance, d100Rule, settleD100Attempt } from './gatheringD100Settle.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import {
@@ -333,18 +333,17 @@ export class GatheringRichStateService {
       __libraryCharacterModifiers: hidden(libraryCharacterModifiers),
       __libraryTools: hidden(libraryTools),
       __systemId: hidden(systemId),
+      __d100FailingFaces: hidden(d100Rule.failingFaces(system)),
     });
     return composed;
   }
 
   /**
-   * Resolve a d100 gathering attempt. Returns `{ status: 'misconfigured', diagnostics }` when a
-   * reference or override cannot resolve, so the caller stops before touching nodes, stamina or
-   * attempt limits.
+   * Resolve a d100 attempt; `{ status: 'misconfigured', diagnostics }` when a reference or override
+   * cannot resolve, so the caller stops before touching nodes, stamina or attempt limits.
    *
-   * @returns {Promise<object>} Resolution payload (status, roll, itemRows, items, events,
-   *   eventPolicy, characterModifierSnapshot, [diagnostics]); `itemRows` keeps every evaluated row
-   *   and `items` the reward-selected subset.
+   * @returns {Promise<object>} status, roll, itemRows (every row), items (the reward-selected
+   *   ones), [failedBy], events, eventPolicy, characterModifierSnapshot and [diagnostics].
    */
   async resolveD100Attempt({
     task,
@@ -408,6 +407,7 @@ export class GatheringRichStateService {
       presetRoll: attemptRoll,
     });
 
+    const settled = d100Rule.apply(itemRoll, system); // the raw face, before any bonus
     const eventResolution = this._resolvePreparedEnvironmentalEvents({
       eventContributions,
       eventSnapshots,
@@ -418,10 +418,11 @@ export class GatheringRichStateService {
     });
 
     return {
-      status: eventResolution.status === 'failed' ? 'failed' : 'succeeded',
-      roll: itemRoll.roll,
-      itemRows: itemRoll.itemRows,
-      items: itemRoll.selectedItems,
+      status: eventResolution.status === 'failed' || settled.failedBy ? 'failed' : 'succeeded',
+      roll: settled.roll,
+      itemRows: settled.itemRows,
+      items: settled.selectedItems,
+      ...(settled.failedBy && { failedBy: settled.failedBy }),
       events: eventResolution.events,
       eventPolicy: eventResolution.eventPolicy,
       characterModifierSnapshot: { rows: rowSnapshots, events: eventSnapshots },
@@ -631,10 +632,9 @@ export class GatheringRichStateService {
   }
 
   /**
-   * A no-dice preview of each drop row's chance for the "What you might find" inspector, using
-   * `resolveD100Attempt`'s per-row math without rolling: base and adjusted chance, the roll's own
-   * `threshold` for that chance, and a weather, time-of-day, biome and per-ability breakdown.
-   * Unresolvable character modifiers are omitted, with no diagnostics shown to players.
+   * The "What you might find" preview of each drop row, by `resolveD100Attempt`'s per-row math:
+   * base and listed chance (capped by the failure rule), the roll's `threshold`, and a weather,
+   * time-of-day, biome and per-ability breakdown; a character modifier that fails is left out.
    *
    * @returns {Promise<{drops: object[], awardMode: string, awardLimit: number, eventPolicy: string}>}
    */
@@ -727,7 +727,7 @@ export class GatheringRichStateService {
         itemUuid: row.itemUuid,
         quantity: row.quantity,
         baseChance: base / 100,
-        finalChance: finalRate / 100,
+        finalChance: d100Rule.listedRate(finalRate, environment?.__d100FailingFaces) / 100,
         threshold: dropThreshold(finalRate),
         modifiers: {
           weather: {
@@ -780,7 +780,7 @@ export class GatheringRichStateService {
           dropModifierMode
         )
       );
-      return finalRate / 100;
+      return d100Rule.listedRate(finalRate, environment?.__d100FailingFaces) / 100;
     });
     return anyFindChance(rates);
   }

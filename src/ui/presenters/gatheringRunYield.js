@@ -3,6 +3,7 @@
  * run's preview, one small builder per mode. The caller passes the readers that map results and
  * check models; a blind result yields nothing.
  */
+import { d100Rule } from '../../systems/gatheringD100Settle.js';
 import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode } from '../../systems/gatheringRunSnapshot.js';
@@ -47,8 +48,9 @@ function recordedGrading(data) {
 const RECORDED_MODE_FIELDS = new Map([
   [
     'd100',
-    ({ run, evidence, readers }) => ({
+    ({ run, result, evidence, readers }) => ({
       entries: readers.dropEntries(evidence.entries, run.craftingSystemId),
+      ...(plainObjectOrNull(result?.failedBy) && { failedBy: result.failedBy }),
     }),
   ],
   ['routed', recordedCheck],
@@ -101,10 +103,11 @@ export function gatheringHistoryYield({ run, system, readers }) {
 const LIVE_MODE_FIELDS = new Map([
   [
     'd100',
-    ({ run, task, systemId, readers }) => ({
+    ({ run, system, task, systemId, readers }) => ({
       entries: d100PreviewEntries({
         task,
         run,
+        failingFaces: d100Rule.failingFaces(system),
         entryFor: (row, index, chance) => readers.rowEntry(row, systemId, index, chance),
       }),
     }),

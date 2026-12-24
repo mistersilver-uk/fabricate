@@ -7,6 +7,7 @@
 import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheckExpression.js';
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
 import { normalizeModifierPolicy, resolveMaxModifierPicks } from '../checkModifierResolver.js';
+import { normalizeD100Rule } from '../gatheringD100Settle.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
 
 import { normalizeCheckAdvantage } from './checkAdvantage.js';
@@ -455,9 +456,9 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
   };
 }
 
-// System-level gathering check. d100 needs no editable config (the fixed d100 roll), so only the
-// progressive, routed and simple sub-objects are authored, reusing the crafting shapes; Simple's
-// is its optional pass/fail check.
+// System-level gathering check. The progressive, routed and simple sub-objects reuse the crafting
+// shapes, Simple's being its optional pass/fail check; d100 rolls no formula and stores only its
+// failure rule block.
 // A per-task DC override lives on the gathering task (`task.dcOverride`). An absent switch reads
 // as on, as the mode resolver reads it; only a stored `false` turns the check off.
 export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = null) {
@@ -472,6 +473,7 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
       routed: normalizeRoutedCraftingCheck,
       simple: normalizeSimpleCraftingCheck,
     }),
+    d100: normalizeD100Rule(source.d100),
     // Gathering's own selection over the system catalogue, applying to the
     // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted
     // regardless of the current mode so switching never destroys it.

@@ -3863,7 +3863,7 @@ export class GatheringEngine {
     system,
     environment,
     task,
-    attemptRoll = null,
+    attemptRoll = null, // the answered face and bonus, else a silent roll with no bonus
     extraModifier = 0,
   }) {
     if (typeof this.richState?.resolveD100Attempt !== 'function') {
@@ -3878,7 +3878,6 @@ export class GatheringEngine {
     const eventModifier = Number(
       environment?.eventModifier?.value ?? environment?.eventModifier ?? 0
     );
-    // The answered face and bonus, else a silent roll with no bonus (a timed or unprompted run).
     const resolved = await this.richState.resolveD100Attempt({
       task,
       environment,
@@ -3921,6 +3920,7 @@ export class GatheringEngine {
         events: iterableToArray(resolved?.events),
         eventPolicy: stringOrNull(resolved?.eventPolicy),
         characterModifierSnapshot: resolved?.characterModifierSnapshot || null,
+        ...(resolved?.failedBy && { failedBy: resolved.failedBy }),
       },
     };
   }
