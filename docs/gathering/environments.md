@@ -71,7 +71,7 @@ Players stay blocked until you link another scene or unlink the missing one.
 ## Current weather and time of day
 
 Weather and time of day are not environment settings.
-They are conditions the GM sets on the **Settings** tab under **Gathering**, in the **Weather conditions** and **Times of day** panels.
+They are conditions the GM sets under **Gathering** > **Settings**, on the **Conditions** tab, in the **Weather conditions** and **Times of day** panels.
 
 - Choose **Current weather** and **Current time of day** from the values the system defines.
 Only a GM can change them, and changing one updates every system that offers the same value.

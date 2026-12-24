@@ -12,15 +12,23 @@ Open it from the Crafting Admin panel by selecting the system and choosing **Gat
 Only a GM can change these settings.
 Each change applies at once, except edits in the **Actor stamina pools** table, which need **Save**.
 
-The tab has the **Limitation mode** card, panels for the system's times of day, weather and biomes, and a **Rules** panel in the inspector beside it.
-The times of day, weather and biomes are covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
+Settings has three tabs, **Readiness**, **Economy** and **Conditions**, and it opens on **Readiness**.
 
-{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings tab, with the Resolution mode cards, the Limitation mode card and the rules in the inspector beside them." %}
+- **Readiness** holds the **Resolution mode** cards, then the findings that say what stops or weakens gathering.
+- **Economy** holds the **Limitation mode** card, stamina and the actor stamina pools.
+- **Conditions** holds the system's times of day, weather and biomes.
+
+The **Rules** panel stays in the inspector on the right, whichever tab is open.
+The system snapshot on the right shows whether players can attempt anything.
+When it reports a problem, select **Show findings** to jump to **Readiness** and its first finding.
+On a narrow window the same summary leads each tab, with its own **Show findings** button.
+
+{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings page, opened on the Readiness tab, with the Resolution mode cards and the rules in the inspector beside them." %}
 
 ## Gathering Resolution
 
 Each crafting system has one gathering mode, and every task in it resolves that way.
-Choose it on the **Resolution mode** card at the top of **Gathering** > **Settings**.
+Choose it on the **Resolution mode** card at the top of the **Readiness** tab in **Gathering** > **Settings**.
 Select a card, read the confirmation under it, and select its **Switch to** button to save, for example **Switch to d100 roll**.
 Nothing changes until you do.
 The confirmation counts the tasks that are ready, the tasks that need results, and the runs in progress, which finish in the mode they started in.
@@ -63,9 +71,20 @@ The GM sees one message that counts the tasks switched off, or the tasks convert
 A world where no active task changed shows nothing.
 If you go back to an older version and upgrade again, a system made in between is given a mode the same way at the next start.
 
+## Readiness findings
+
+Under the mode cards, the **Readiness** tab lists what needs a look in this system, grouped by severity as **Critical**, **Warning** and **Optional**.
+A **Critical** finding stops players attempting.
+Each finding names where the problem is, such as an environment, a task, an event or the gathering check, and has an **Open** button that takes you there, for example **Open task** or **Open check**.
+When there is nothing to fix, the tab says so.
+A mode change you have staged but not yet saved stays staged if you visit another tab.
+The **Readiness** tab shows a mark while it waits.
+
+{% include screenshot.html case="manager-gathering-settings-readiness-blocked" caption="A blocked system, with its critical finding first and a button to open each record." %}
+
 ## Gathering Limitations
 
-Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card.
+Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card on the **Economy** tab.
 
 - **Stamina** gives each character a pool that every attempt spends from, and the pool refills over time.
 - **Resource nodes** give each task a finite number of uses in each environment, and attempts use them up, either when they start or when they succeed, as each task chooses.
@@ -77,9 +96,11 @@ That stops a large party from stripping a place in one visit, because the nodes 
 
 GMs are held to the same limits as players.
 
+{% include screenshot.html case="manager-gathering-settings-economy" caption="The Economy tab, with both limits turned off." %}
+
 ### Set up stamina
 
-1. In the **Limitation mode** card, turn on **Stamina**.
+1. On the **Economy** tab, in the **Limitation mode** card, turn on **Stamina**.
 2. Under **Stamina regeneration**, enter **Maximum stamina** as a number or a formula, such as `4 * @abilities.con.mod`.
 Leave it blank and no one has a stamina pool, so stamina never blocks an attempt.
 See [Expressions]({% link expressions.md %}).
@@ -106,7 +127,7 @@ Reset also refills **Current** to **Starting stamina** and removes any **Max (ov
 
 ### Set up resource nodes
 
-1. In the **Limitation mode** card, turn on **Resource nodes**.
+1. On the **Economy** tab, in the **Limitation mode** card, turn on **Resource nodes**.
 2. Open each task that should run out and set up its **Resource node** card.
 See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes).
 
@@ -115,9 +136,16 @@ Once its nodes are used up, the task is blocked in that environment until they c
 How they come back is set on the task's **Respawn** field, and you can also restock them by hand for one environment from its **Available nodes** field.
 See [Adjust a record for one environment]({% link gathering/environments.md %}#adjust-a-record-for-one-environment).
 
+## Gathering Conditions
+
+The **Conditions** tab holds the system's **Times of day**, **Weather conditions** and **Biomes**, which are set for the whole crafting system.
+Setting the current weather and time of day is covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
+
+{% include screenshot.html case="manager-gathering-settings-conditions" caption="The Conditions tab, with the times of day on their day bar." %}
+
 ## Gathering Rules
 
-The **Rules** panel beside the Settings tab decides how attempts turn out for every environment in the system.
+The **Rules** panel in the inspector, beside every Settings tab, decides how attempts turn out for every environment in the system.
 **Rewards** and **Reward limit** apply in a **d100 roll** system, where tasks have drop rules.
 **Events**, **Event limit** and **Event outcome** apply in **Simple**, **d100 roll** and **Routed by check** systems.
 

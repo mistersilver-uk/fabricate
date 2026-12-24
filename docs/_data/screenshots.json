@@ -377,8 +377,23 @@
     },
     {
       "case": "manager-gathering-settings-normal",
-      "alt": "The gathering Settings page for a crafting system, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the Limitation mode card with neither limitation turned on, and the system gathering rules in the inspector beside them.",
-      "sha256": "d4fe307e12a8abc2d2a184a0064ae40146097b3efdc878a2f03578d7c55a49cf"
+      "alt": "The gathering Settings page for a crafting system, opened on the Readiness tab, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the findings beneath it, and the system gathering rules in the inspector beside them.",
+      "sha256": "58fac8bd0caad703aaf29a40c9a2ffaf0b3028c456d16882bbfb22f59c0c6989"
+    },
+    {
+      "case": "manager-gathering-settings-economy",
+      "alt": "The Economy tab of the gathering Settings page, showing the Limitation mode card with Stamina and Resource nodes both turned off, beside the system snapshot.",
+      "sha256": "97f407a3ab9535be0c8505b1dde441a539ca83af4da7d68a488eb5ae85b46697"
+    },
+    {
+      "case": "manager-gathering-settings-conditions",
+      "alt": "The Conditions tab of the gathering Settings page, showing the times of day on a day bar with their start hours, and the weather and biome panels beneath it.",
+      "sha256": "525e578edadf680252b8144395e50f5fc907cf803ef8e817e00148881a1cac39"
+    },
+    {
+      "case": "manager-gathering-settings-readiness-blocked",
+      "alt": "The Readiness tab of the gathering Settings page for a blocked system, showing a critical finding with an Open check button above warnings for two environments and a task, and a Blocked summary with a Show findings button.",
+      "sha256": "01339aa4a75e80ffe0b1e37af81e075b3f4b6be5a67774cd320415b76e9c39d4"
     },
     {
       "case": "manager-environment-edit-events",
