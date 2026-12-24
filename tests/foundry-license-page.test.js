@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 
 import { acceptLicenseIfPresent } from '../scripts/lib/foundryBrowserBoot.js';
 
-const ORIGIN = 'http://foundry.test';
+const ORIGIN = 'https://foundry.test';
 const EULA =
   '<form action="/setup"><input type="checkbox" name="agree"><button type="submit">Agree</button></form>';
 const KEY_FORM = '<form><input name="licenseKey"><button type="submit">Submit Key</button></form>';
@@ -38,7 +38,9 @@ describe('the harness licence step', () => {
     const reporter = {
       log() {},
       screenshot: async () => {},
-      recordStep: (step) => steps.push(step),
+      recordStep: (step) => {
+        steps.push(step);
+      },
     };
     try {
       await acceptLicenseIfPresent(page, { reporter });
