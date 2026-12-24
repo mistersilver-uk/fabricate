@@ -1,0 +1,63 @@
+name: Commit lint
+
+# The required `lint-commits` check, in a workflow of its own because it alone must answer a title
+# edit. `ci.yml` does not listen for `edited`, so an edit never posts a skipped, and therefore
+# passing, `unit-tests` or `lint` beside the ones still running.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  # The newest event reads the live title and head, so it supersedes an older run.
+  group: commit-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint-commits:
+    runs-on: ubuntu-latest
+    # A slow `npm ci` once outlasted a 5-minute ceiling, though the whole job takes ~41s when
+    # healthy, so this bound is a hang guard, not a budget.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Lint commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Lint all commits on this PR (from base to HEAD). Invoked through the local bin rather
+          # than `npx` per Sonar S6505/S8543: `npx` falls back to fetching and RUNNING an unpinned
+          # package from the registry when the name does not resolve locally, so a lockfile-verified
+          # @commitlint/cli is the supply-chain-safe form. This is the same idiom the playwright
+          # steps already use.
+          ./node_modules/.bin/commitlint \
+            --from "$BASE_SHA" \
+            --to "$HEAD_SHA" \
+            --verbose
+
+      - name: Lint PR title
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REPO: ${{ github.repository }}
+        run: |
+          # Read the live title (not the event payload) so a re-run or `edited`
+          # event always lints the current PR title.
+          PR_TITLE=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json title --jq .title)
+          echo "$PR_TITLE" | ./node_modules/.bin/commitlint --verbose

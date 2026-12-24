@@ -76,33 +76,45 @@ function renderGroup(template, action) {
   );
 }
 
-test('CI runs full gates for source events in either draft state and isolates metadata edits', () => {
+test('CI runs every gate for source events in either draft state and none for a metadata edit', () => {
   const workflow = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
-  // A code event's screenshot gate runs in pr-screenshots.yml, once its capture concludes.
-  const fullGateJobs = [
-    'lint',
-    'lint-commits',
-    'unit-test-shards',
-    'unit-tests',
-  ];
-
-  assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened', 'edited']);
-  assert.deepEqual(jobsFor(workflow, 'edited'), ['lint-commits']);
-  for (const action of ['opened', 'synchronize', 'reopened']) {
+  assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened']);
+  for (const action of workflow.types) {
     for (const draft of [true, false]) {
       assert.deepEqual(
         jobsFor(workflow, action, draft),
-        fullGateJobs,
+        ['lint', 'unit-test-shards', 'unit-tests'],
         `${action} must run every full gate when draft=${draft}`
       );
     }
   }
 
-  const edited = renderGroup(workflow.group, 'edited');
-  const source = renderGroup(workflow.group, 'synchronize');
-  assert.notEqual(edited, source);
-  assert.match(edited, /metadata/);
-  assert.match(source, /code/);
+  const commitLint = parseWorkflow(readFileSync('.github/workflows/commit-lint.yml', 'utf8'));
+  assert.deepEqual(commitLint.types, ['opened', 'synchronize', 'reopened', 'edited']);
+  assert.deepEqual(Object.keys(commitLint.jobs), ['lint-commits']);
+  assert.notEqual(
+    renderGroup(commitLint.group, 'edited'),
+    renderGroup(workflow.group, 'synchronize'),
+    'an edit must not cancel a running code gate'
+  );
+});
+
+// GitHub counts a skipped required check as a pass, so a job skipped on an edit replaces the
+// verdict of the one still running for the same head, and auto-merge goes through early.
+test('no workflow that listens for `edited` skips a job on it', () => {
+  const listeners = readdirSync('.github/workflows')
+    .filter((file) => file.endsWith('.yml'))
+    .map((file) => [file, parseWorkflow(readFileSync(`.github/workflows/${file}`, 'utf8'))])
+    .filter(([, workflow]) => workflow.types.includes('edited'));
+  assert.deepEqual(
+    listeners.map(([file]) => file),
+    ['commit-lint.yml', 'pr-screenshots-edit.yml']
+  );
+  for (const [file, { jobs }] of listeners) {
+    for (const [name, job] of Object.entries(jobs)) {
+      assert.ok(!job.if, `${file}: ${name} must run on every event it listens for`);
+    }
+  }
 });
 
 test('a push to main runs only Beta, and a merge never cancels a running beta', () => {
@@ -165,18 +177,13 @@ test('the required unit-tests check is green only when every shard of the suite 
   // The gate is the check the ruleset requires. It runs after a failed or cancelled shard (always),
   // and passes only on the shards' success, so neither can read as green.
   assert.deepEqual(needsOf(gate), ['unit-test-shards']);
-  assert.match(unwrap(gate.if), /^always\(\) && /);
+  assert.equal(unwrap(gate.if), 'always()', 'nothing may skip the gate: a skip reads as a pass');
+  assert.ok(!shards.if, 'the shards run on every event ci.yml listens for');
   const check = gate.steps.find((step) => step.env.SHARDS);
   assert.equal(check?.env.SHARDS, '${{ needs.unit-test-shards.result }}');
   for (const [result, status] of [['success', 0], ['failure', 1], ['cancelled', 1], ['skipped', 1]]) {
     const run = spawnSync('bash', ['-e'], { input: check.run, env: { PATH: process.env.PATH, SHARDS: result } });
     assert.equal(run.status, status, `the gate exits ${run.status} when the shards ended ${result}`);
-  }
-
-  // The gate is skipped exactly when the shards are, on a metadata edit.
-  for (const action of ['edited', 'synchronize']) {
-    const context = contextFor(action);
-    assert.equal(gateValue(gate.if, context), gateValue(shards.if, context), action);
   }
 });
 

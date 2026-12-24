@@ -4,9 +4,12 @@ The narrative for every workflow in this directory, moved here from `CONTRIBUTIN
 
 ## Conventional Commits gate
 
-Job: `lint-commits` in `.github/workflows/ci.yml`
+File: `.github/workflows/commit-lint.yml`, job `lint-commits`
 
-Runs on every pull request.
+Runs on every pull request, and again when its title, description or base changes.
+It is the only gate a title edit can change, so it has a workflow of its own and `ci.yml` does not listen for `edited`.
+A job skipped on an edit posts a skipped check, which GitHub counts as passing, so a required check skipped that way could let a pull request merge before its tests finish.
+No workflow that listens for `edited` may skip a job on it; `tests/ci-workflow-semantics.test.js` pins that.
 Validates all commits in the PR using `commitlint` and checks that the PR title itself also follows the Conventional Commits format.
 
 ## Docs workflow
