@@ -471,15 +471,28 @@ describe('companion operation authority', () => {
 
   /** A review-required record whose effects, of `kinds`, hold `evidences`; valid once stored. */
   function reviewRecord(kinds, evidences) {
-    const effects = kinds.map((kind, index) => ({ ...plan().effects[0], effectId: `e${index}`, kind }));
-    const initial = createCompanionOperationRecord({ operationId: OPERATION_ID, plan: { ...plan(), effects } }, 400);
+    const effects = kinds.map((kind, index) => ({
+      ...plan().effects[0],
+      effectId: `e${index}`,
+      kind,
+    }));
+    const initial = createCompanionOperationRecord(
+      { operationId: OPERATION_ID, plan: { ...plan(), effects } },
+      400
+    );
     const effectStates = evidences.map((evidence, index) => ({
       effectId: `e${index}`,
       phase: deriveCompanionEffectPhase(evidence),
       evidence,
       waiver: null,
     }));
-    return observeCompanionOperationRecord({ ...initial, state: 'reviewRequired', revision: 1, updatedAt: 450, effectStates });
+    return observeCompanionOperationRecord({
+      ...initial,
+      state: 'reviewRequired',
+      revision: 1,
+      updatedAt: 450,
+      effectStates,
+    });
   }
   const variant = (change) => {
     const evidence = replayDueEvidence();
@@ -488,34 +501,58 @@ describe('companion operation authority', () => {
   };
 
   for (const [label, record, admitted] of [
-    ['a thrown macro credit due a replay', reviewRecord(['currencyCredit'], [replayDueEvidence(['pending'])]), true],
+    [
+      'a thrown macro credit due a replay',
+      reviewRecord(['currencyCredit'], [replayDueEvidence(['pending'])]),
+      true,
+    ],
     ['a pooled take under macro', reviewRecord(['pooledHoldingsConsume'], [replayDueEvidence()])],
     [
       'an actorProperty credit settled receiptMismatch',
-      reviewRecord(['currencyCredit'], [variant((evidence, uncertain) => {
-        evidence.replayClass = 'structuredMarker';
-        uncertain.failure.reason = 'receiptMismatch';
-      })]),
+      reviewRecord(
+        ['currencyCredit'],
+        [
+          variant((evidence, uncertain) => {
+            evidence.replayClass = 'structuredMarker';
+            uncertain.failure.reason = 'receiptMismatch';
+          }),
+        ]
+      ),
     ],
     [
       'an actorInventory credit',
-      reviewRecord(['currencyCredit'], [variant((evidence) => (evidence.replayClass = 'structuredObserved'))]),
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((evidence) => (evidence.replayClass = 'structuredObserved'))]
+      ),
     ],
     [
       'a macroIndeterminate credit',
-      reviewRecord(['currencyCredit'], [variant((_e, uncertain) => (uncertain.failure.reason = 'macroIndeterminate'))]),
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((_e, uncertain) => (uncertain.failure.reason = 'macroIndeterminate'))]
+      ),
     ],
     [
       'a credit left applying',
-      reviewRecord(['currencyCredit', 'currencyCredit'], [replayDueEvidence(), evidenceOf(['applying'], 'opaqueMacro')]),
+      reviewRecord(
+        ['currencyCredit', 'currencyCredit'],
+        [replayDueEvidence(), evidenceOf(['applying'], 'opaqueMacro')]
+      ),
     ],
     [
       'a known failure',
-      reviewRecord(['currencyCredit', 'currencyCredit'], [replayDueEvidence(), evidenceOf(['knownFailure'], 'opaqueMacro')]),
+      reviewRecord(
+        ['currencyCredit', 'currencyCredit'],
+        [replayDueEvidence(), evidenceOf(['knownFailure'], 'opaqueMacro')]
+      ),
     ],
     [
       'a replayed subwrite that settled uncertain',
-      reviewRecord(['currencyCredit'], [variant((_e, uncertain) => (uncertain.replays = [{ failure: THREW, at: 440 }]))]),
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((_e, uncertain) => (uncertain.replays = [{ failure: THREW, at: 440 }]))]
+      ),
     ],
   ]) {
     it(`${admitted ? 'continues' : 'does not continue'} a review-required record holding ${label}`, async () => {

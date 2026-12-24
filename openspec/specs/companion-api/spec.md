@@ -723,7 +723,7 @@ Each reward kind names its subwrites by plan position:
 A reward subwrite target records the resolved world actor's uuid, and a pooled consume's target is `{ actorUuids }`.
 For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
-Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite, and resumes past one only by § Companion Macro Replay, on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
+Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite (resuming past one only by § Companion Macro Replay), on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
 When every effect is applied it completes the record.
 A resumed run skips settled subwrites, runs pending ones and a due replay, and stacks a later award onto the item an applied receipt names.
 
@@ -751,6 +751,7 @@ A `currencyCredit` subwrite under the `macro` strategy (`opaqueMacro`) that sett
 Its evidence and the `replay` transition are data-models § Companion Effect Evidence, and the store guards are stated there.
 
 - A subwrite settled `macroIndeterminate` SHALL NOT replay: its macro finished, and it has probably paid.
+- A credit effect that also holds a `knownFailure` subwrite SHALL NOT replay, and SHALL wait for GM review.
 - A pooled take, an effect of any structured replay class, a subwrite left `applying`, a replayed subwrite and a known failure SHALL NOT replay, and SHALL wait for GM review.
 - The trigger SHALL be an equal resubmission of the operation, including one sent after a relay timeout or queued behind the attempt that threw.
 - `hasReplayableCompanionMacro(record)` SHALL hold only when nothing is in flight, no effect is a known failure, and every review-required effect is due a replay.

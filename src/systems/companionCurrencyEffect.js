@@ -136,8 +136,8 @@ async function unrunnableMessage({ spender }) {
 }
 
 /**
- * A macro that cannot run is a known failure before its intent; otherwise it runs once under
- * intent then receipt, and anything but a clean success is uncertain.
+ * A macro that cannot run is a known failure before its intent; otherwise it runs under intent
+ * then receipt, and anything but a clean success is uncertain.
  */
 async function creditMacro(prepared, { beforeWrite }) {
   const refused = await unrunnableMessage(prepared);
@@ -146,7 +146,8 @@ async function creditMacro(prepared, { beforeWrite }) {
   if ((await beforeWrite(intent)) !== true) return settled('notAttempted', intent, null, null);
   const { answer, result } = await refundOnce(prepared, intent, prepared.ctx);
   if (answer) return answer;
-  // `thrown` without `wroteNothing` comes only from a throw after the macro was invoked.
+  // `thrown` without `wroteNothing` is any throw out of the run, even before the script's first
+  // line; a macro that never ran was refused above, so it cannot pay twice.
   if (result?.thrown === true) return uncertain(intent, 'macroThrew', result.message ?? null);
   if (result?.valid !== true) {
     return uncertain(intent, 'macroIndeterminate', result?.message ?? null);

@@ -155,7 +155,7 @@ class EffectRun {
       phase === 'reviewRequired'
         ? evidence.subwrites.find((subwrite) => subwrite.phase === 'uncertain')
         : null;
-    for (const unit of replayFirst(planned.units, due)) {
+    for (const unit of planned.units) {
       const replayed = unit.subwriteId === due?.subwriteId ? due : null;
       if (!replayed && subwritePhase(this.record, effect.effectId, unit.subwriteId) !== 'pending') {
         continue;
@@ -242,12 +242,6 @@ class EffectRun {
       now?.phase === before.phase && canonicalJson(now.replays) === canonicalJson(before.replays);
     return summary('stopped', status, where, !unchanged);
   }
-}
-
-/** The units with a due replay's first, the rest in plan order. */
-function replayFirst(units, due) {
-  const isDue = ({ subwriteId }) => subwriteId === due?.subwriteId;
-  return [...units.filter(isDue), ...units.filter((unit) => !isDue(unit))];
 }
 
 /** A known failure answered once a replay is stored settles uncertain: the macro may have paid. */

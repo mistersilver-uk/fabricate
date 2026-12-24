@@ -104,7 +104,7 @@ export function hasReplayableCompanionMacro(record) {
   });
 }
 
-/** The one uncertain subwrite of a thrown macro credit not yet replayed, or `null`. */
+/** The one uncertain subwrite of a thrown macro credit not yet replayed and with no failed sibling. */
 function replayDueSubwrite(record, index, evidence) {
   const kind = record.plan.effects[index].kind;
   if (kind !== 'currencyCredit' || evidence?.replayClass !== 'opaqueMacro') return null;
@@ -112,6 +112,7 @@ function replayDueSubwrite(record, index, evidence) {
   const [subwrite] = uncertain;
   const due =
     uncertain.length === 1 &&
+    evidence.subwrites.every(({ phase }) => phase !== 'knownFailure') &&
     subwrite.failure.reason === 'macroThrew' &&
     subwrite.replays.length === 0;
   return due ? subwrite : null;

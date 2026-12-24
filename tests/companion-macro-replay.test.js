@@ -43,6 +43,7 @@ function macroWorld(recipients = ['hero']) {
   const macro = {
     runs: [],
     answers: [],
+    resolutions: [],
     document: SCRIPT,
     increment: 'Macro.inc',
     units: [gold(100), COPPER],
@@ -54,7 +55,11 @@ function macroWorld(recipients = ['hero']) {
       units: macro.units,
       macros: { canAfford: 'Macro.afford', decrement: 'Macro.dec', increment: macro.increment },
     }),
-    resolveMacro: async () => macro.document,
+    resolveMacro: async () => {
+      const resolved = macro.resolutions.length > 0 ? macro.resolutions.shift() : macro.document;
+      if (resolved instanceof Error) throw resolved;
+      return resolved;
+    },
     runMacro: async (_uuid, context) => {
       macro.runs.push(context.actor.id);
       const answer = macro.answers.length > 0 ? macro.answers.shift() : true;
@@ -110,12 +115,16 @@ describe('a thrown macro credit', () => {
   it('replays once on an equal resubmission, recording the replay, and never again', async () => {
     const { world, macro, submit, subwrites } = await thrown();
     const [threw] = subwrites();
+    let storedAt = null;
+    world.hooks.afterUpdate = (_update, record) => {
+      const [first] = record.effectStates[0].evidence.subwrites;
+      if (first.phase === 'applying' && first.replays.length === 1) storedAt = record.updatedAt;
+    };
     await submit();
     assert.equal(world.record().state, 'completed');
     assert.equal(subwrites()[0].phase, 'applied');
-    assert.deepEqual(subwrites()[0].replays, [
-      { failure: threw.failure, at: subwrites()[0].replays[0].at },
-    ]);
+    assert.equal(typeof storedAt, 'number');
+    assert.deepEqual(subwrites()[0].replays, [{ failure: threw.failure, at: storedAt }]);
     assert.equal(macro.runs.length, 2);
     const { revision } = world.record();
     await submit();
@@ -148,6 +157,8 @@ describe('a thrown macro credit', () => {
       failing.subwrites().map(({ phase }) => phase),
       ['applied', 'knownFailure']
     );
+    const [, ally] = failing.subwrites();
+    assert.deepEqual([ally.failure.reason, ally.intent], ['writeRefused', null]);
     assert.equal(failing.world.record().state, 'failed');
     assert.deepEqual(failing.macro.runs, ['hero', 'hero']);
   });
@@ -291,5 +302,54 @@ describe('a macro that paid without saying so', () => {
     assert.equal((await runDirect(fixture)).reason, 'effectNotApplied', 'nor does the executor');
     assert.equal(world.record().revision, revision);
     assert.equal(macro.runs.length, 1);
+  });
+});
+
+describe('a record the replay leaves as it is', () => {
+  it('never replays a thrown credit whose effect also holds a known failure', async () => {
+    const fixture = macroWorld(['hero', 'ally', 'bard']);
+    fixture.macro.resolutions.push(null);
+    fixture.macro.answers.push(new Error('macro failed'));
+    await fixture.submit();
+    assert.deepEqual(
+      fixture.subwrites().map(({ phase }) => phase),
+      ['knownFailure', 'uncertain', 'pending']
+    );
+    const before = structuredClone(fixture.world.record());
+    const { length: calls } = fixture.summaries;
+    await fixture.submit();
+    assert.equal(fixture.summaries.length, calls, 'the authority does not admit it');
+    assert.equal((await runDirect(fixture)).reason, 'effectNotApplied', 'nor does the executor');
+    assert.deepEqual(fixture.world.record(), before);
+    assert.deepEqual(fixture.macro.runs, ['ally']);
+  });
+
+  it('keeps a stored subwrite without replays as invalid, unrun and unchanged', async () => {
+    const fixture = await thrown();
+    const page = fixture.world.pages.get(OPERATION_ID);
+    const { subwrites } = page.flags.fabricate.companionOperationRecord.effectStates[0].evidence;
+    for (const subwrite of subwrites) delete subwrite.replays;
+    const before = structuredClone(page);
+    const { length: calls } = fixture.summaries;
+    assert.equal((await fixture.world.store().read(OPERATION_ID)).status, 'invalidStored');
+    const answer = await fixture.submit();
+    assert.equal(answer.status, 'invalidStored');
+    assert.equal(fixture.summaries.length, calls);
+    assert.equal(fixture.world.pages.has(CLAIM), false, 'the claim is released');
+    assert.deepEqual(fixture.world.pages.get(OPERATION_ID), before);
+    assert.equal(fixture.macro.runs.length, 1);
+  });
+
+  it('fails a credit whose macro check rejects before its intent, running nothing', async () => {
+    const { world, macro, submit, subwrites } = macroWorld();
+    macro.resolutions.push(new Error('resolver down'));
+    await submit();
+    const [refused] = subwrites();
+    assert.deepEqual(
+      [refused.phase, refused.failure.reason, refused.intent],
+      ['knownFailure', 'writeRefused', null]
+    );
+    assert.equal(world.record().state, 'failed');
+    assert.equal(macro.runs.length, 0);
   });
 });

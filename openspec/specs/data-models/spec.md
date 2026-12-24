@@ -5825,6 +5825,7 @@ A mutation is in flight when a subwrite is `applying` or an `applying` effect ha
 A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.
 Validation receives each effect's plan kind.
 A non-empty `replays` requires kind `currencyCredit`, replay class `opaqueMacro`, phase `applying`, `applied` or `uncertain`, a non-null intent, at most one entry, and that entry's failure reason `macroThrew`; any other fails closed as an invalid record.
+A stored subwrite without `replays` therefore reads as invalid, so its record is kept as stored and never run.
 
 One effect change is one transition, applied to one subwrite named by effect and subwrite id, and it advances the revision by one and sets `updatedAt`:
 
@@ -5836,7 +5837,7 @@ One effect change is one transition, applied to one subwrite named by effect and
 - `replay { intent }` from an uncertain subwrite, as below.
 
 `replay` is the one change a `reviewRequired` effect accepts.
-The effect is a `currencyCredit` under `opaqueMacro`, the subwrite is its only uncertain one, with failure reason `macroThrew` and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
+The effect is a `currencyCredit` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
 The subwrite becomes `applying` with `failure: null`, and `{ failure, at }` is appended to its `replays`.
 A replayed `applying` subwrite may settle `applied` or `uncertain`, and `knownFailure` is refused, because the replayed macro may already have paid.
 
