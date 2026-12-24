@@ -5852,16 +5852,18 @@ Every object below carries all its keys, with `null` where a key does not apply,
   A document a later tag cost reduces again carries each batch's own value.
 - A subwrite failure is `{ reason, detail: { message, rolledBack, rows, unconfirmed } }`.
   `rows` lists `{ index, outcome, takes }` for each row that still has takes, or whose outcome names its own cause, and each take is a receipt take without `remaining`.
+  Every outcome but `consumed`, `consumeFailed` and `notAttempted` names its row's own cause.
   A failed component bucket lists its full allocation, so it may name documents that were in fact restored.
   `unconfirmed` lists `{ actorUuid, documentUuid, unitId, quantity }` for each write whose effect is unknown.
   `message` is a thrown error's message, or `null`.
-  `rolledBack` holds when the answer read whole and nothing is outstanding: every row's `takes` and `unconfirmed` are empty.
+  `rolledBack` holds when the answer read whole, the take did not throw, and nothing is outstanding: every row's `takes` and `unconfirmed` are empty.
+  Every settlement made before the intent was saved has `rolledBack: true`, since nothing is written before it.
 
 A take settles by the first of these that matches:
 
-1. Answered before its intent was saved: `knownFailure` with a null intent, its reason the call outcome, `takeTooLarge` for the line cap, or `claimCheckUnavailable` when the write context has no claim check.
+1. Answered before its intent was saved: `knownFailure` with a null intent, its reason the call outcome, `consumeFailed` for a runner that threw, `takeTooLarge` for the line cap, or `claimCheckUnavailable` when the write context has no claim check.
 2. Its intent hook did not answer `true`: nothing settles, and a hook that threw is reported as such.
-3. `uncertain`, by precedence: `compensationIncomplete` when a refused take still has takes, `claimLostDuringTake` when a claim check did not answer `true`, `writeUnconfirmed` when a write is unconfirmed, `ledgerMismatch` when a row is missing or misplaced or a saved quantity differs from its planned remainder, and `takeThrew` when the runner threw after the intent was saved.
+3. `uncertain`, by precedence: `compensationIncomplete` when a refused take still has takes, `claimLostDuringTake` when a claim check did not answer `true`, `takeThrew` when the take threw after its intent was saved, `writeUnconfirmed` when a write is unconfirmed, and `ledgerMismatch` when a row is missing, misplaced or of another type, or any saved quantity differs from its planned remainder, even on a take that was refused and given back.
 4. `knownFailure`: `holdingsChanged` for a drift, or the call outcome for any other refusal.
 5. `applied`, with the receipt.
 

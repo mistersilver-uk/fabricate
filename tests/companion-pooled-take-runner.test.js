@@ -15,9 +15,18 @@ import {
   resetItemStackQuantityPath,
 } from '../src/systems/itemStackQuantity.js';
 
-import { POOLED_MACROS, PooledActorFake, pooledSeams } from './helpers/pooled-currency-fixtures.js';
-
-const QUANTITY_PATH = 'system.count.value';
+import { POOLED_MACROS } from './helpers/pooled-currency-fixtures.js';
+import {
+  QUANTITY_PATH,
+  TAKE_SYSTEM,
+  TakeActor,
+  addStack,
+  coin,
+  component,
+  pelt,
+  savedQuantity,
+  takeSeams,
+} from './helpers/pooled-take-fixtures.js';
 
 before(() => {
   configureItemStackQuantityPath(QUANTITY_PATH);
@@ -30,97 +39,6 @@ after(() => {
 });
 
 // Fixtures
-
-/** An owned stack whose saved data is its `_source`, as a Foundry document's is. */
-function addStack(actor, id, quantity, componentId = 'hide') {
-  const item = {
-    id,
-    uuid: `${actor.uuid}.Item.${id}`,
-    parent: actor,
-    componentId,
-    _source: { _id: id, componentId, system: { count: { value: quantity } } },
-    get system() {
-      return this._source.system;
-    },
-    toObject: () => structuredClone(item._source),
-  };
-  actor.items.push(item);
-  return item;
-}
-
-const savedQuantity = (item) => item._source.system.count.value;
-
-/**
- * An actor whose embedded writes keep Foundry's order: `preUpdate` may change a change, the batch
- * is saved, then answered. `faults[method]` holds one entry per call: `refused` rejects before the
- * save and `saved` after it. `dropIds` are left out, unsaved, as a vetoed document is.
- */
-class TakeActor extends PooledActorFake {
-  constructor(name, log, currency = {}) {
-    super(name, currency);
-    this.log = log;
-    this.faults = { update: [], delete: [], create: [] };
-    this.dropIds = new Set();
-    this.preUpdate = (value) => value;
-  }
-
-  async update(payload) {
-    this.log.push(`coin:${this.name}`);
-    return super.update(payload);
-  }
-
-  async write(method, entries, apply) {
-    this.log.push(`${method}:${this.name}`);
-    const fault = this.faults[method].shift() ?? null;
-    if (fault === 'refused') throw new Error('refused before saving');
-    const kept = entries.filter((entry) => !this.dropIds.has(entry?._id ?? entry));
-    const answer = kept.map((entry) => apply(entry));
-    if (fault === 'saved') throw new Error('saved, then a server handler threw');
-    return answer;
-  }
-
-  updateEmbeddedDocuments(type, updates) {
-    return this.write('update', updates, (update) => {
-      const item = this.items.find((candidate) => candidate.id === update._id);
-      item._source.system.count.value = this.preUpdate(update[QUANTITY_PATH]);
-      return item;
-    });
-  }
-
-  deleteEmbeddedDocuments(type, ids) {
-    const remove = (id) =>
-      this.items.splice(
-        this.items.findIndex((item) => item.id === id),
-        1
-      )[0];
-    return this.write('delete', ids, remove);
-  }
-
-  createEmbeddedDocuments(type, payloads) {
-    const restore = (data) => addStack(this, data._id, data.system.count.value, data.componentId);
-    return this.write('create', payloads, restore);
-  }
-}
-
-const SYSTEM = {
-  id: 'sys',
-  tags: ['pelt'],
-  components: [{ id: 'hide', tags: ['pelt'] }, { id: 'ore' }],
-};
-
-function takeSeams({ world, ...overrides } = {}) {
-  return {
-    isElectedExecutor: () => true,
-    resolveSystem: (systemId) => (systemId === SYSTEM.id ? SYSTEM : null),
-    resolveComponent: (system, componentId) =>
-      system.components.find((entry) => entry.id === componentId) ?? null,
-    findComponentItems: (actor, wanted) =>
-      actor.items.filter((item) => item.componentId === wanted.id),
-    actorPropertyCoinSpender: new ActorPropertyCoinSpender(),
-    ...pooledSeams(world),
-    ...overrides,
-  };
-}
 
 /** Hooks that log each call; `claim(n)` answers the n-th claim check. */
 function makeHooks(log, { intent = () => true, claim = () => true } = {}) {
@@ -137,15 +55,6 @@ function makeHooks(log, { intent = () => true, claim = () => true } = {}) {
   };
   return hooks;
 }
-
-const component = (quantity, componentId = 'hide') => ({
-  type: 'component',
-  systemId: SYSTEM.id,
-  componentId,
-  quantity,
-});
-const coin = (amount) => ({ type: 'currency', unitId: 'gp', amount });
-const pelt = (quantity) => ({ type: 'tag', systemId: SYSTEM.id, tag: 'pelt', quantity });
 
 const takeWith = (actors, costs, hooks, seams = takeSeams()) =>
   runPooledHoldingsTake(actors, { callSite: 'gmAction', costs }, seams, hooks);
@@ -188,7 +97,7 @@ describe('the intent and claim hooks', () => {
             ...echo,
             index: 0,
             type: 'component',
-            systemId: SYSTEM.id,
+            systemId: TAKE_SYSTEM.id,
             componentId: 'hide',
             requested: 3,
             planned: [planned(spent, 2, 2, true), planned(kept, 5, 1, false)],
@@ -212,7 +121,12 @@ describe('the intent and claim hooks', () => {
   });
 
   it('writes nothing when beforeWrite answers false or throws, and marks the throw', async () => {
-    const answers = { false: () => false, throw: () => assert.fail('the intent was not saved') };
+    const answers = {
+      false: () => false,
+      throw: () => {
+        throw new Error('the intent was not saved');
+      },
+    };
     for (const [label, intent] of Object.entries(answers)) {
       const log = [];
       const { idrin } = reduceAndDelete(log, { gp: 2 });
@@ -234,7 +148,10 @@ describe('the intent and claim hooks', () => {
   it('stops at a claim check answering false or throwing, and gives back unchecked', async () => {
     const claims = {
       false: (check) => check < 2,
-      throw: (check) => check < 2 || assert.fail('the claim could not be read'),
+      throw: (check) => {
+        if (check < 2) return true;
+        throw new Error('the claim could not be read');
+      },
     };
     for (const [label, claim] of Object.entries(claims)) {
       const log = [];

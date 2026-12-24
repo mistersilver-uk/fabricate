@@ -745,6 +745,8 @@ async function consumeResult(actors, { callSite = null, costs = null } = {}, sea
     // A `stable` member's floor: only `callActorWrite`, the hooks and `unwind` catch, so any seam
     // can throw (the shipped `findComponentItems` spreads `actor.items`). Unwind before publishing.
     console.error('Fabricate | Could not take pooled holdings from a set of actors', error);
+    run.markers.threw = true;
+    run.markers.thrownMessage = error?.message ?? String(error);
     await unwind(undo);
     return publish(COMPANION_OUTCOMES.consumeFailed, pool, rows);
   }
@@ -753,8 +755,9 @@ async function consumeResult(actors, { callSite = null, costs = null } = {}, sea
 /**
  * The internal pooled take. `hooks` is `{ beforeWrite(intent), continueTaking() }`, each answering
  * `true` to go on; without it no cap, hook or drift check runs. Answers `{ result, notAttempted,
- * hookThrew, aborted, drifted, tooLarge, unconfirmed, saved }`: `result` is the public answer, the
- * rest is never published. A give-back is never claim-checked, and runs to the end.
+ * hookThrew, aborted, drifted, tooLarge, threw, thrownMessage, unconfirmed, saved }`: `result` is
+ * the public answer, the rest is never published; `threw` marks a throw the run caught, after
+ * which what it wrote is unknown. A give-back is never claim-checked, and runs to the end.
  */
 export async function runPooledHoldingsTake(actors, request, seams = {}, hooks = null) {
   const run = {
@@ -765,6 +768,8 @@ export async function runPooledHoldingsTake(actors, request, seams = {}, hooks =
       aborted: false,
       drifted: false,
       tooLarge: false,
+      threw: false,
+      thrownMessage: null,
       unconfirmed: [],
       saved: [],
     },
