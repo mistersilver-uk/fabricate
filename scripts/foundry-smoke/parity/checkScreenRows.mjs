@@ -1,14 +1,21 @@
 /**
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
- * mode cards use, and d100's The roll and On failure. A row in a mode other than d100 stores it
- * first, and d100 again once recorded.
+ * mode cards use, d100's The roll and On failure, and a Simple task's Results tab. A row in a mode
+ * other than d100 stores it first, with its check off where the row says so, and d100, check on,
+ * again once recorded.
  */
-import { M, gatheringChecks, restoring, seeded, shown } from './gatheringNav.mjs';
-import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
+import { M, gatheringChecks, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
+import { GATHERING_SYSTEM, restoreGatheringMode, storeCheckEnabled } from './gatheringSeed.mjs';
 import { expectState } from './rowState.mjs';
 
+/** Store `mode` for `systemId`, its check `enabled`. */
+async function storeMode(c, systemId, mode, enabled) {
+  if (mode !== 'd100') await restoreGatheringMode(c.gm, { systemId, mode });
+  if (!enabled) await c.gm.evaluate(storeCheckEnabled, { systemId, enabled: false });
+}
+
 /** `tab` of Checks › Gathering under `mode`: `expect`, with the mode's callout, is the state. */
-const checkTabRow = (id, { mode, tab, expect, what }) => ({
+const checkTabRow = (id, { mode, tab, expect, what, enabled = true }) => ({
   id,
   app: 'gm',
   setup: seeded,
@@ -16,7 +23,7 @@ const checkTabRow = (id, { mode, tab, expect, what }) => ({
     const { systemId } = await seeded(c);
     const after = () => restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
     return restoring(c, after, async () => {
-      if (mode !== 'd100') await restoreGatheringMode(c.gm, { systemId, mode });
+      await storeMode(c, systemId, mode, enabled);
       await gatheringChecks(c, { id: systemId, name: GATHERING_SYSTEM });
       await c.gm.locator(`${M} [data-checks-section-button="${tab}"]`).first().click();
       await expectState(
@@ -25,6 +32,25 @@ const checkTabRow = (id, { mode, tab, expect, what }) => ({
         `${mode} named`
       );
       await expectState(c.gm, `${M} ${expect}`, what);
+      return shown(c, null);
+    });
+  },
+});
+
+/** Scrape Ridge Moss's Results under Simple, its check on: its award is `award`. */
+const simpleResultsRow = (id, { award, what }) => ({
+  id,
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    const { systemId } = await seeded(c);
+    const after = () => restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    return restoring(c, after, async () => {
+      await storeMode(c, systemId, 'simple', true);
+      await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, 'parity-gather-moss');
+      await c.gm.locator(`${M} [data-gathering-task-tab="results"]`).first().click();
+      const results = `[data-gathering-simple-award="${award}"] [data-recipe-set-role="success"]`;
+      await expectState(c.gm, `${M} ${results}`, what);
       return shown(c, null);
     });
   },
@@ -66,5 +92,26 @@ export const D100_ROLL_ROWS = Object.freeze([
     expect:
       '[data-gathering-percentile-callout="on-failure"] [data-gathering-percentile-open="roll"]',
     what: 'the d100 On failure callout, which opens The roll',
+  }),
+]);
+
+/** Simple's check and a Simple task's Results, walked after the Rules tab rows. */
+export const SIMPLE_CHECK_ROWS = Object.freeze([
+  checkTabRow('GA50', {
+    mode: 'simple',
+    tab: 'roll',
+    enabled: false,
+    expect: '[data-checks-off] [data-checks-turn-on]',
+    what: "Simple's off pane, with its check off",
+  }),
+  checkTabRow('GA51', {
+    mode: 'simple',
+    tab: 'outcomes',
+    expect: '[data-simple-check-editor] [data-simple-outcome="failure"]',
+    what: "Simple's two outcomes, with its check on",
+  }),
+  simpleResultsRow('GA52', {
+    award: 'failure',
+    what: "a Simple task's Success and Failure sets",
   }),
 ]);

@@ -9,7 +9,7 @@
  */
 
 import { AWAITING_ROWS } from './awaitingRows.mjs';
-import { CHECK_SCREEN_ROWS, D100_ROLL_ROWS } from './checkScreenRows.mjs';
+import { CHECK_SCREEN_ROWS, D100_ROLL_ROWS, SIMPLE_CHECK_ROWS } from './checkScreenRows.mjs';
 import {
   NARROW_SIZE,
   M,
@@ -188,10 +188,11 @@ const MODE_CARD_ROWS = [
   tabRow('GA47', {
     tab: 'rules',
     mode: 'simple',
-    expect: '#manager-gathering-rule-simple-failure[aria-disabled="true"]',
-    what: "the Rules tab with Simple's results on failure unavailable",
+    expect: '#manager-gathering-rule-simple-failure:not([aria-disabled="true"])',
+    what: "the Rules tab with Simple's results on failure, live while its check is on",
   }),
   ...D100_ROLL_ROWS,
+  ...SIMPLE_CHECK_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.

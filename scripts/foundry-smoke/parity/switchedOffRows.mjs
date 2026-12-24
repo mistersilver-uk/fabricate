@@ -357,9 +357,9 @@ export const SWITCHED_OFF_ROWS = Object.freeze([
   row('GA15', {
     reach: (c, all) => gatheringChecks(c, all.simple),
     expect:
-      `${M}:has([data-gathering-readonly="simple"]):has([data-checks-active-locked="off"])` +
+      `${M}:has([data-checks-off] [data-checks-turn-on]):has([data-checks-active-toggle])` +
       ' [data-checks-mode-callout="gathering:simple"] [data-checks-mode-open]',
-    what: 'the Simple page, its switch locked off and the mode link',
+    what: "Simple's off pane, its live switch and the mode link",
   }),
   checkOffRow('GA16', 'routedOff'),
   checkOffRow('GA17', 'd100Off', { digest: false }),

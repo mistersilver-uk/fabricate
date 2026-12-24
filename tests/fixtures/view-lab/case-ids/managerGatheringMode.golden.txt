@@ -19,6 +19,7 @@ manager-environment-edit-events-rarest
 manager-gathering-settings-rules-limited-rarest
 manager-gathering-settings-rules-routed
 manager-gathering-settings-rules-simple
+manager-gathering-settings-rules-simple-check-on
 manager-gathering-settings-rules-progressive-complications
 manager-component-complications-gathering-off
 manager-gathering-settings-economy

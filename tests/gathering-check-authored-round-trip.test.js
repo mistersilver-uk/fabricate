@@ -344,6 +344,8 @@ describe('a d100 failure rule authored in the Checks Studio', () => {
     const at = await attemptAt(system, 12);
     assert.equal(at.record.status, 'succeeded');
     assert.equal(at.actor.items.length, 1);
+  });
+});
 
 const SIMPLE_ID = 'sys-gathering-simple';
 const simpleHarness = createMountedComponentHarness({
