@@ -63,6 +63,7 @@ describe('checksRouteModel', () => {
     components = () => [],
     gatheringTasks = () => [],
     fromSystem = false,
+    modifiers = [],
   } = {}) {
     const live = new SvelteMap([
       ['system', system],
@@ -87,7 +88,7 @@ describe('checksRouteModel', () => {
       salvageResolutionMode: () => live.get('system')?.salvageResolutionMode || 'simple',
       gatheringResolutionMode: () => live.get('gatheringMode'),
       gatheringModeFromSystem: () => fromSystem,
-      selectedSystemModifiers: () => [],
+      selectedSystemModifiers: () => modifiers,
       currentView: () => live.get('view'),
       components,
       gatheringTasks,
@@ -438,6 +439,34 @@ describe('checksRouteModel', () => {
     const gatheringRow = () => gathering.checksNavItems.find((item) => item.id === 'gathering');
     assert.ok(gatheringRow().issueCount > 0, 'the invalid kept task override is reported');
     assert.equal(gathering.checksGatheringTasks.length, 1);
+  });
+
+  it('badges no gathering selection kept under d100, where a live one is still read', () => {
+    const modifiers = [
+      { id: 'nat', label: 'Nature', expression: '@skills.nat.mod', min: 5, max: 1 },
+    ];
+    const check = { ...SYSTEM.gatheringCraftingCheck, defaultModifierIds: ['nat'] };
+    const badge = (gatheringMode) =>
+      openModel({
+        system: { ...SYSTEM, gatheringCraftingCheck: check },
+        gatheringMode,
+        modifiers,
+      }).model.checksNavItems.find((item) => item.id === 'gathering').issueCount;
+    assert.ok(badge('routed') > 0, 'Routed reads the selection, inverted bounds and all');
+    assert.equal(badge('d100'), 0, 'a selection kept under d100 is harmless, so nothing is badged');
+  });
+
+  it('hands out one gathering writer per slot, whose identity holds across draft edits', () => {
+    const { model } = openModel();
+    const before = model.gatheringCheckProps;
+    assert.equal(before.onUpdateGatheringCheckRouted, model.onUpdateGatheringCheckRouted);
+    assert.equal(before.onUpdateGatheringCheckProgressive, model.onUpdateGatheringCheckProgressive);
+    before.onUpdateGatheringCheckRouted(withFormula(model.gatheringRoutedDraft, '3d6'));
+    flushSync();
+    const after = model.gatheringCheckProps;
+    assert.equal(after.gatheringCheckRouted.rollFormula, '3d6', 'the writer reached the draft');
+    assert.equal(after.onUpdateGatheringCheckRouted, before.onUpdateGatheringCheckRouted);
+    assert.equal(after.onUpdateGatheringCheckProgressive, before.onUpdateGatheringCheckProgressive);
   });
 
   it('memoizes the always-visible nav badge, so an unchanged re-read walks components/gatheringTasks once', () => {

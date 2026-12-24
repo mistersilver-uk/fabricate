@@ -54,7 +54,9 @@ describe('CheckModeCallout mode button', () => {
     const root = await harness.mount({
       activity: 'gathering',
       mode: 'routed',
-      onOpenMode: () => opened.push('mode'),
+      onOpenMode: () => {
+        opened.push('mode');
+      },
     });
     const button = root.querySelector('[data-checks-mode-open]');
     assert.equal(button.getAttribute('aria-label'), rendered(`${MODE}.OpenResolutionModeLabel`));

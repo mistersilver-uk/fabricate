@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
+
 import { flushSync, tick } from 'svelte';
 
 import { gatheringActivation } from '../../src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js';
@@ -80,8 +81,12 @@ async function mountMode(mode) {
     gatheringCheckRouted: routed,
     gatheringCheckProgressive: progressive,
     activation: { gathering: gatheringActivation({ mode, active: true, fromSystem: true }) },
-    onOpenGatheringSettings: () => opened.push('settings'),
-    onOpenGatheringTasks: () => opened.push('tasks'),
+    onOpenGatheringSettings: () => {
+      opened.push('settings');
+    },
+    onOpenGatheringTasks: () => {
+      opened.push('tasks');
+    },
   });
   const open = async (section) => {
     root.querySelector(`[data-checks-section-button="${section}"]`).click();
@@ -121,15 +126,21 @@ describe('Checks › Gathering tabs', () => {
     const { root, opened, open } = await mountMode('d100');
     const expected = {
       outcomes: ['tasks', `${CHECKS}.Gathering.D100.OpenTasksLabel`],
-      triggers: ['settings', `${CHECKS}.Mode.OpenResolutionModeLabel`],
+      triggers: null,
       modifiers: ['settings', `${CHECKS}.Gathering.D100.OpenSettingsLabel`],
       'on-failure': ['settings', `${CHECKS}.Gathering.D100.OpenSettingsLabel`],
     };
-    for (const [section, [target, name]] of Object.entries(expected)) {
+    for (const [section, action] of Object.entries(expected)) {
       await open(section);
       const callout = root.querySelector(`[data-gathering-percentile-callout="${section}"]`);
       assert.ok(Boolean(callout), `${section}: the d100 callout`);
       const button = callout.querySelector('[data-gathering-percentile-open]');
+      // Triggers' callout has none: the mode callout above it already opens the resolution mode.
+      if (!action) {
+        assert.ok(!button, `${section}: no button`);
+        continue;
+      }
+      const [target, name] = action;
       assert.equal(button.getAttribute('aria-label'), localized(name), section);
       opened.length = 0;
       button.click();
@@ -157,6 +168,107 @@ describe('Checks › Gathering tabs', () => {
       }
     });
   }
+
+  it('draws no preview panels on a Simple rail, which rolls nothing, and keeps its digest', async () => {
+    const { root } = await mountMode('simple');
+    for (const hook of ['preview-as', 'simulator', 'odds']) {
+      assert.ok(!root.querySelector(`[data-checks-${hook}]`), hook);
+    }
+    assert.ok(Boolean(root.querySelector('[data-checks-digest]')), 'the digest');
+  });
+
+  for (const [mode, hooks] of [
+    [
+      'routed',
+      {
+        roll: '[data-check-roll-formula]',
+        outcomes: '[data-check-type-card]',
+        triggers: '[data-check-triggers]',
+        modifiers: '[data-crafting-modifier-catalogue]',
+        'on-failure': '[data-failure-result-policy]',
+      },
+    ],
+    [
+      'progressive',
+      {
+        roll: '[data-check-roll-formula]',
+        outcomes: '[data-award-mode]',
+        triggers: '[data-check-triggers]',
+        modifiers: '[data-crafting-modifier-catalogue]',
+        'on-failure': '[data-failure-result-policy]',
+      },
+    ],
+  ]) {
+    it(`gives each ${mode} tab its own editor and keeps its pane lead`, async () => {
+      const { root, open } = await mountMode(mode);
+      for (const section of SECTIONS) {
+        await open(section);
+        const panel = root.querySelector('[role="tabpanel"]');
+        assert.ok(Boolean(panel.querySelector(hooks[section])), `${mode} ${section}: its editor`);
+        for (const [other, hook] of Object.entries(hooks)) {
+          if (hook === hooks[section]) continue;
+          assert.ok(!panel.querySelector(hook), `${mode} ${section}: not ${other}'s editor`);
+        }
+        const lead = root.querySelector('.manager-checks-pane-lead');
+        assert.ok(Boolean(lead?.textContent.trim()), `${mode} ${section}: the pane lead`);
+      }
+    });
+  }
+
+  it('blanks the pane lead on d100 alone, where each lead would describe a formula', async () => {
+    const { root, open } = await mountMode('d100');
+    for (const section of SECTIONS) {
+      await open(section);
+      assert.ok(!root.querySelector('.manager-checks-pane-lead'), `d100 ${section}: no lead`);
+    }
+  });
+
+  for (const mode of ['simple', 'progressive']) {
+    it(`notes that the failure policy is kept for Routed by check in ${mode}`, async () => {
+      const { root, open } = await mountMode(mode);
+      await open('on-failure');
+      const note = root.querySelector('[data-failure-result-policy-inert]');
+      assert.ok(note?.textContent.includes(localized(`${CHECKS}.FailureResults.InertGathering`)));
+    });
+  }
+
+  it('draws no inert failure note in Routed by check, where a failure result is awarded', async () => {
+    const { root, open } = await mountMode('routed');
+    await open('on-failure');
+    assert.ok(!root.querySelector('[data-failure-result-policy-inert]'));
+  });
+
+  it('shows the previewed task in the gathering failure feedback', async () => {
+    const root = await harness.mount({
+      activity: 'gathering',
+      features: { salvage: true, gathering: true },
+      gatheringResolutionMode: 'routed',
+      gatheringCheckRouted: routed,
+      activation: { gathering: gatheringActivation({ mode: 'routed', active: true }) },
+      previewedGatheringTask: { id: 't1', name: 'Prospect', failureOutcome: { mode: 'text' } },
+    });
+    root.querySelector('[data-checks-section-button="on-failure"]').click();
+    await settle();
+    const value = root.querySelector('[data-gathering-failure-outcome-value]');
+    assert.ok(value?.textContent.includes('Prospect'), 'the previewed task is named');
+    assert.ok(value.textContent.includes(localized(`${CHECKS}.FailureResults.FailureOutcomeText`)));
+  });
+
+  it('draws the mode callout on a crafting tab only on The roll', async () => {
+    const root = await harness.mount({
+      activity: 'crafting',
+      features: { salvage: true, gathering: true },
+      resolutionMode: 'simple',
+      craftingCheckSimple: { rollFormula: '1d20', dc: 15, thresholdMode: 'meet', dcMode: 'static' },
+      activation: {},
+    });
+    for (const section of SECTIONS) {
+      root.querySelector(`[data-checks-section-button="${section}"]`).click();
+      await settle();
+      const callout = root.querySelector('[data-checks-mode-callout]');
+      assert.equal(Boolean(callout), section === 'roll', `crafting ${section}`);
+    }
+  });
 
   it('leaves a d100 rail with the switch and the documentation alone', async () => {
     const { root } = await mountMode('d100');
