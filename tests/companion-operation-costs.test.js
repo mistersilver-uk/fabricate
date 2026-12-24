@@ -597,7 +597,7 @@ describe('a resumed take', () => {
     // Forged: the product stores a take's evidence only with the take already applying.
     const record = world.record();
     const subwrite = { subwriteId: 'take', target: { actorUuids } };
-    const empty = { phase: 'pending', intent: null, receipt: null, failure: null };
+    const empty = { phase: 'pending', intent: null, receipt: null, failure: null, replays: [] };
     const evidence = { evidenceVersion: 1, replayClass: 'structuredObserved', failure: null };
     record.effectStates[0] = {
       ...record.effectStates[0],

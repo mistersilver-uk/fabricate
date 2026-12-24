@@ -1,5 +1,6 @@
 import {
   hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   observeCompanionOperationId,
 } from './companionOperationRecord.js';
 import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunAuthority.js';
@@ -31,10 +32,11 @@ function validText(value) {
  * Whether a stored record may reach the executor. Only an accepted or pending record with no
  * mutation in flight: an applying subwrite, or an applying effect without evidence, is uncertain
  * evidence a later step must reconcile, while an applying effect whose subwrites are all settled
- * or pending may resume. A failed, review-required or awaiting-decision record waits for its own
- * explicit ingress.
+ * or pending may resume. A review-required record continues only for a due macro replay; a
+ * failed, other review-required or awaiting-decision record waits for its own explicit ingress.
  */
 function executable(record) {
+  if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
   if (!EXECUTABLE_STATES.has(record?.state)) return false;
   return !hasInFlightCompanionEffect(record);
 }

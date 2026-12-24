@@ -435,7 +435,6 @@ describe('scenario 6: currency', () => {
     const world = rewardWorld();
     await accept(world, [credit('e0', [['hero', 3]])]);
     const { summary } = await run(world, seamsFor([hero]));
-
     assert.equal(summary.status, 'completed');
     const [subwrite] = evidence(world).subwrites;
     assert.equal(evidence(world).replayClass, 'structuredMarker');
@@ -444,6 +443,7 @@ describe('scenario 6: currency', () => {
       amount: 3,
       baseValue: 100,
       creditedBase: 300,
+      macroUuid: null,
       postValues: [{ path: 'system.currency.gp', value: 4 }],
       strategy: 'actorProperty',
       unitId: 'gp',

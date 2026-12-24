@@ -7,6 +7,7 @@ import {
 } from '../src/systems/companionOperationAuthority.js';
 import {
   createCompanionOperationRecord,
+  deriveCompanionEffectPhase,
   observeCompanionOperationRecord,
 } from '../src/systems/companionOperationRecord.js';
 import { createCompanionOperationStore } from '../src/systems/companionOperationStore.js';
@@ -14,7 +15,12 @@ import {
   JOURNAL_RUN_CLAIM_PAGE_ID,
   createJournalRunAuthority,
 } from '../src/systems/journalRunAuthority.js';
-import { effectEvidence, evidenceOf } from './helpers/companionEffectEvidence.js';
+import {
+  THREW,
+  effectEvidence,
+  evidenceOf,
+  replayDueEvidence,
+} from './helpers/companionEffectEvidence.js';
 
 const CLAIM = JOURNAL_RUN_CLAIM_PAGE_ID;
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
@@ -460,6 +466,108 @@ describe('companion operation authority', () => {
       assert.equal(result.continued, false);
       assert.equal(result.record.state, record.state);
       assert.deepEqual(calls, []);
+    });
+  }
+
+  /** A review-required record whose effects, of `kinds`, hold `evidences`; valid once stored. */
+  function reviewRecord(kinds, evidences) {
+    const effects = kinds.map((kind, index) => ({
+      ...plan().effects[0],
+      effectId: `e${index}`,
+      kind,
+    }));
+    const initial = createCompanionOperationRecord(
+      { operationId: OPERATION_ID, plan: { ...plan(), effects } },
+      400
+    );
+    const effectStates = evidences.map((evidence, index) => ({
+      effectId: `e${index}`,
+      phase: deriveCompanionEffectPhase(evidence),
+      evidence,
+      waiver: null,
+    }));
+    return observeCompanionOperationRecord({
+      ...initial,
+      state: 'reviewRequired',
+      revision: 1,
+      updatedAt: 450,
+      effectStates,
+    });
+  }
+  const variant = (change) => {
+    const evidence = replayDueEvidence();
+    change(evidence, evidence.subwrites[0]);
+    return evidence;
+  };
+
+  for (const [label, record, admitted] of [
+    [
+      'a thrown macro credit due a replay',
+      reviewRecord(['currencyCredit'], [replayDueEvidence(['pending'])]),
+      true,
+    ],
+    ['a pooled take under macro', reviewRecord(['pooledHoldingsConsume'], [replayDueEvidence()])],
+    [
+      'an actorProperty credit settled receiptMismatch',
+      reviewRecord(
+        ['currencyCredit'],
+        [
+          variant((evidence, uncertain) => {
+            evidence.replayClass = 'structuredMarker';
+            uncertain.failure.reason = 'receiptMismatch';
+          }),
+        ]
+      ),
+    ],
+    [
+      'an actorInventory credit',
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((evidence) => (evidence.replayClass = 'structuredObserved'))]
+      ),
+    ],
+    [
+      'a macroIndeterminate credit',
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((_e, uncertain) => (uncertain.failure.reason = 'macroIndeterminate'))]
+      ),
+    ],
+    [
+      'a credit left applying',
+      reviewRecord(
+        ['currencyCredit', 'currencyCredit'],
+        [replayDueEvidence(), evidenceOf(['applying'], 'opaqueMacro')]
+      ),
+    ],
+    [
+      'a known failure',
+      reviewRecord(
+        ['currencyCredit', 'currencyCredit'],
+        [replayDueEvidence(), evidenceOf(['knownFailure'], 'opaqueMacro')]
+      ),
+    ],
+    [
+      'a replayed subwrite that settled uncertain',
+      reviewRecord(
+        ['currencyCredit'],
+        [variant((_e, uncertain) => (uncertain.replays = [{ failure: THREW, at: 440 }]))]
+      ),
+    ],
+  ]) {
+    it(`${admitted ? 'continues' : 'does not continue'} a review-required record holding ${label}`, async () => {
+      const world = sharedWorld();
+      world.storeRecord(record);
+      const calls = [];
+      const executor = async () => {
+        calls.push('ran');
+      };
+      const { companion } = world.realm('gm', { executor });
+      const result = await companion.submit({ operationId: OPERATION_ID, plan: record.plan });
+      assert.equal(result.status, 'duplicate');
+      assert.equal(result.continued, admitted === true);
+      assert.deepEqual(calls, admitted ? ['ran'] : []);
+      assert.deepEqual(world.record(), record);
     });
   }
 

@@ -354,6 +354,34 @@ export class MacroCoinSpender {
     return null;
   }
 
+  /** The trimmed uuid configured for macro `key`, or `null` when it is unlinked. */
+  macroUuid(key) {
+    return this._macros[key] || null;
+  }
+
+  /**
+   * Why macro `key` cannot run now, as the `{ valid: false, wroteNothing: true }` refusal a run
+   * would answer without invoking it, or `null` when it can run.
+   */
+  async describeUnrunnable(key) {
+    const macroUuid = this._macros[key];
+    if (!macroUuid) {
+      // `wroteNothing`, not `thrown`: a world with no `canAfford` keeps its shipped
+      // `checkAffordability` answer.
+      return {
+        valid: false,
+        wroteNothing: true,
+        message: `No "${key}" currency macro is configured.`,
+      };
+    }
+    const refusal = MacroCoinSpender._macroRefusal(await this._resolveMacro(macroUuid));
+    if (!refusal) return null;
+    const message = `The configured "${key}" currency macro ${refusal.reason}, so it did not run.`;
+    return refusal.thrown
+      ? { valid: false, thrown: true, wroteNothing: true, message }
+      : { valid: false, wroteNothing: true, message };
+  }
+
   /**
    * Run an acting macro key. A throw is marked `thrown: true`, so the world-scoped
    * answer never reports a broken macro as a poor actor; the craft paths read only `valid`.
@@ -371,25 +399,9 @@ export class MacroCoinSpender {
    * `{ valid: false }`, never a value, so a balance read that never ran is "cannot see".
    */
   async _invokeMacro(key, ctx, { fallbackMessage, interpret }) {
+    const refusal = await this.describeUnrunnable(key);
+    if (refusal) return refusal;
     const macroUuid = this._macros[key];
-    if (!macroUuid) {
-      // `wroteNothing`, not `thrown`: a world with no `canAfford` keeps its shipped
-      // `checkAffordability` answer.
-      return {
-        valid: false,
-        wroteNothing: true,
-        message: `No "${key}" currency macro is configured.`,
-      };
-    }
-
-    const refusal = MacroCoinSpender._macroRefusal(await this._resolveMacro(macroUuid));
-    if (refusal) {
-      const message = `The configured "${key}" currency macro ${refusal.reason}, so it did not run.`;
-      return refusal.thrown
-        ? { valid: false, thrown: true, wroteNothing: true, message }
-        : { valid: false, wroteNothing: true, message };
-    }
-
     const context = ctx?.macroContext || {};
     try {
       return interpret(await this._runMacro(macroUuid, context));

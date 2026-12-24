@@ -3,6 +3,7 @@
  * transitions. Records reach this module already normalized to strict JSON by the record module,
  * which re-observes every record these transitions return.
  */
+import { canonicalJson } from '../utils/canonicalJson.js';
 import { isPlainObject } from '../utils/scalars.js';
 
 /** The closed replay-class set a v1 evidence object names. */
@@ -16,7 +17,8 @@ export const COMPANION_REPLAY_CLASSES = Object.freeze([
 const REPLAY_CLASSES = new Set(COMPANION_REPLAY_CLASSES);
 const SUBWRITE_PHASES = new Set(['pending', 'applying', 'applied', 'knownFailure', 'uncertain']);
 const EVIDENCE_KEYS = ['evidenceVersion', 'failure', 'replayClass', 'subwrites'];
-const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'subwriteId', 'target'];
+const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'replays', 'subwriteId', 'target'];
+const REPLAYED_PHASES = new Set(['applying', 'applied', 'uncertain']);
 const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
 const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
 const STALE = 'COMPANION_OPERATION_STALE_REVISION';
@@ -26,6 +28,7 @@ const CHANGE_FIELDS = Object.freeze({
   knownFailure: 'failure',
   uncertain: 'failure',
   effectFailure: 'failure',
+  replay: 'intent',
 });
 const SKELETAL_CHANGES = new Set(['applying', 'applied', 'knownFailure']);
 
@@ -39,14 +42,15 @@ export class CompanionOperationRecordError extends Error {
 }
 
 /**
- * Validate every effect's non-null evidence against v1 and its phase, and that at most one
- * subwrite in the record is applying. A waived effect's evidence is checked for shape only.
+ * Validate every effect's non-null evidence against v1, its phase and its plan kind (`kinds`, in
+ * slot order), and that at most one subwrite in the record is applying. A waived effect's
+ * evidence is checked for shape only.
  */
-export function assertCompanionEffectEvidence(effectStates, code) {
+export function assertCompanionEffectEvidence(effectStates, kinds, code) {
   let applying = 0;
-  for (const effect of effectStates) {
+  for (const [index, effect] of effectStates.entries()) {
     if (effect.evidence === null) continue;
-    assertEvidenceShape(effect.evidence, code);
+    assertEvidenceShape(effect.evidence, kinds[index], code);
     if (effect.phase !== 'waived' && deriveCompanionEffectPhase(effect.evidence) !== effect.phase) {
       fail('Effect phase contradicts its evidence', code);
     }
@@ -89,6 +93,32 @@ export function hasInFlightCompanionEffect(record) {
 }
 
 /**
+ * Whether a run may resume a record held only by macro replays: nothing in flight, no known
+ * failure, and every review-required effect due a replay (`replay` checks all but the intent).
+ */
+export function hasReplayableCompanionMacro(record) {
+  if (hasInFlightCompanionEffect(record)) return false;
+  return record.effectStates.every(({ phase, evidence }, index) => {
+    if (phase === 'knownFailure') return false;
+    return phase !== 'reviewRequired' || replayDueSubwrite(record, index, evidence) !== null;
+  });
+}
+
+/** The one uncertain subwrite of a thrown macro credit not yet replayed and with no failed sibling. */
+function replayDueSubwrite(record, index, evidence) {
+  const kind = record.plan.effects[index].kind;
+  if (kind !== 'currencyCredit' || evidence?.replayClass !== 'opaqueMacro') return null;
+  const uncertain = evidence.subwrites.filter(({ phase }) => phase === 'uncertain');
+  const [subwrite] = uncertain;
+  const due =
+    uncertain.length === 1 &&
+    evidence.subwrites.every(({ phase }) => phase !== 'knownFailure') &&
+    subwrite.failure.reason === 'macroThrew' &&
+    subwrite.replays.length === 0;
+  return due ? subwrite : null;
+}
+
+/**
  * The next record for one effect change on an observed record, before re-observation. `change`
  * carries `skeleton: { replayClass, subwrites: [{ subwriteId, target }] }` exactly when the
  * effect is still pending.
@@ -101,7 +131,7 @@ export function nextEffectTransition(current, input) {
   const evidence =
     change.type === 'effectFailure'
       ? effectFailureEvidence(slot, subwriteId, change)
-      : subwriteEvidence(current, slot, subwriteId, change);
+      : subwriteEvidence(current, index, subwriteId, change, at);
   const effectStates = current.effectStates.map((state, position) =>
     position === index ? { ...state, phase: deriveCompanionEffectPhase(evidence), evidence } : state
   );
@@ -132,7 +162,7 @@ export function nextCompletedRecord(current, input) {
   };
 }
 
-function assertEvidenceShape(evidence, code) {
+function assertEvidenceShape(evidence, kind, code) {
   exactKeys(evidence, EVIDENCE_KEYS, 'effect evidence', code);
   if (evidence.evidenceVersion !== 1) fail('Unknown companion effect evidence version', code);
   if (!Array.isArray(evidence.subwrites)) fail('Effect subwrites must be an array', code);
@@ -159,10 +189,30 @@ function assertEvidenceShape(evidence, code) {
     if (!pairingHolds(subwrite, evidence.replayClass)) {
       fail('Subwrite fields contradict its phase', code);
     }
-    for (const field of ['target', 'intent', 'receipt', 'failure']) {
+    assertReplays(subwrite, evidence.replayClass, kind, code);
+    for (const field of ['target', 'intent', 'receipt', 'failure', 'replays']) {
       assertUndottedKeys(subwrite[field], code);
     }
   }
+}
+
+/** `replays` is `[{ failure, at }]`, non-empty only for a thrown macro credit replayed once. */
+function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
+  if (!Array.isArray(replays)) fail('Subwrite replays must be an array', code);
+  for (const entry of replays) {
+    exactKeys(entry, ['at', 'failure'], 'replay', code);
+    if (typeof entry.at !== 'number') fail('A replay timestamp must be a number', code);
+    objectValue(entry.failure, 'replay failure', code);
+  }
+  if (replays.length === 0) return;
+  const valid =
+    kind === 'currencyCredit' &&
+    replayClass === 'opaqueMacro' &&
+    REPLAYED_PHASES.has(phase) &&
+    isPlainObject(intent) &&
+    replays.length === 1 &&
+    replays[0].failure.reason === 'macroThrew';
+  if (!valid) fail('Only a thrown macro credit may be replayed, once', code);
 }
 
 /**
@@ -227,16 +277,23 @@ function effectFailureEvidence(slot, subwriteId, change) {
   return { evidenceVersion: 1, replayClass: null, failure: change.failure, subwrites: [] };
 }
 
-function subwriteEvidence(current, slot, subwriteId, change) {
+function subwriteEvidence(current, index, subwriteId, change, at) {
+  const slot = current.effectStates[index];
+  const resumed = slot.evidence !== null && !Object.hasOwn(change, 'skeleton');
   const validFrom =
-    (slot.phase === 'pending' && SKELETAL_CHANGES.has(change.type)) ||
-    (slot.phase === 'applying' && slot.evidence !== null && !Object.hasOwn(change, 'skeleton'));
+    change.type === 'replay'
+      ? slot.phase === 'reviewRequired' && resumed
+      : (slot.phase === 'pending' && SKELETAL_CHANGES.has(change.type)) ||
+        (slot.phase === 'applying' && resumed);
   if (!validFrom) fail('This effect cannot take a subwrite change', TRANSITION);
   const evidence = slot.phase === 'pending' ? skeletonEvidence(change.skeleton) : slot.evidence;
   const position = evidence.subwrites.findIndex((entry) => entry.subwriteId === subwriteId);
   if (position === -1) fail('Unknown companion subwrite', TRANSITION);
   const subwrite = evidence.subwrites[position];
-  const nextSubwrite = subwriteChange(current, evidence, subwrite, change);
+  const nextSubwrite =
+    change.type === 'replay'
+      ? replayedSubwrite(current, index, subwrite, change, at)
+      : subwriteChange(current, evidence, subwrite, change);
   const subwrites = evidence.subwrites.map((entry, index) =>
     index === position ? nextSubwrite : entry
   );
@@ -258,7 +315,8 @@ function subwriteChange(current, evidence, subwrite, change) {
       break;
     }
     case 'knownFailure': {
-      if (phase !== 'pending' && phase !== 'applying') break;
+      // A replayed subwrite may already have paid, so it never settles as a known failure.
+      if ((phase !== 'pending' && phase !== 'applying') || subwrite.replays.length > 0) break;
       return { ...subwrite, phase: 'knownFailure', failure: change.failure };
     }
     default: {
@@ -267,6 +325,18 @@ function subwriteChange(current, evidence, subwrite, change) {
     }
   }
   return fail(`A ${phase} subwrite cannot become ${change.type}`, TRANSITION);
+}
+
+/** `replay` runs the due subwrite again under its unchanged intent, recording the failure. */
+function replayedSubwrite(current, index, subwrite, change, at) {
+  const due = replayDueSubwrite(current, index, current.effectStates[index].evidence);
+  const replayable =
+    due?.subwriteId === subwrite.subwriteId &&
+    !hasInFlightCompanionEffect(current) &&
+    canonicalJson(change.intent) === canonicalJson(subwrite.intent);
+  if (!replayable) fail('This subwrite is not due a macro replay', TRANSITION);
+  const replays = [...subwrite.replays, { failure: subwrite.failure, at }];
+  return { ...subwrite, phase: 'applying', failure: null, replays };
 }
 
 function alreadyKnown(evidence, receipt) {
@@ -278,7 +348,7 @@ function skeletonEvidence(skeleton) {
   if (!Array.isArray(skeleton.subwrites)) fail('Skeleton subwrites must be an array', TRANSITION);
   const subwrites = skeleton.subwrites.map((entry) => {
     exactKeys(entry, ['subwriteId', 'target'], 'skeleton subwrite', TRANSITION);
-    const empty = { phase: 'pending', intent: null, receipt: null, failure: null };
+    const empty = { phase: 'pending', intent: null, receipt: null, failure: null, replays: [] };
     return { subwriteId: entry.subwriteId, target: entry.target, ...empty };
   });
   return { evidenceVersion: 1, replayClass: skeleton.replayClass, failure: null, subwrites };

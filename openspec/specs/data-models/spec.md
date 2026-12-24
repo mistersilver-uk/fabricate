@@ -5785,19 +5785,20 @@ The adapter claims neither a V13 compare-and-swap nor a transaction across docum
 
 ### Companion Effect Evidence
 
-An effect's evidence, when non-null, is exactly `{ evidenceVersion: 1, replayClass, failure, subwrites }`, and each subwrite is exactly `{ subwriteId, target, phase, intent, receipt, failure }`.
+An effect's evidence, when non-null, is exactly `{ evidenceVersion: 1, replayClass, failure, subwrites }`, and each subwrite is exactly `{ subwriteId, target, phase, intent, receipt, failure, replays }`.
 Every key is always present: an empty value is `null`, never an absent key.
 A subwrite id is a nonblank string unique within its effect, its `target` is always a JSON object, and a non-null `intent`, `receipt` or `failure` is a JSON object.
 Unknown versions, missing or extra keys and any pairing below that does not hold fail closed as an invalid record.
 No object key at any depth under a subwrite's `target`, `intent`, `receipt` or `failure`, or under the effect-level `failure`, may contain a `.`: Foundry expands a dotted key on every document write, so such a record could never read back equal to the one sent, and it fails closed as an invalid record.
-A document path therefore travels as a value, never as a key: an `actorProperty` currency credit's intent is `{ unitId, amount, baseValue, creditedBase, strategy, postValues }`, where `postValues` is the list `[{ path, value }]` of the balances its one update intends, and every other credit's intent carries `postValues: null`.
+A document path therefore travels as a value, never as a key: an `actorProperty` currency credit's intent is `{ unitId, amount, baseValue, creditedBase, strategy, postValues, macroUuid }`, where `postValues` is the list `[{ path, value }]` of the balances its one update intends, and every other credit's intent carries `postValues: null`.
+A credit intent's `macroUuid` is the trimmed `increment` macro uuid under the `macro` strategy, and `null` otherwise; a `macro` credit's intent holds no balance-derived value.
 
 `replayClass` names how a subwrite's effect can be proven, from a closed set:
 
 - `structuredMarker`: the write carries the effect marker, so the target document itself proves it;
 - `structuredObserved`: the write cannot carry the marker, and only what was observed during the write proves it: a measured delta or, for a pooled consume, the write's own answers;
 - `idempotentKey`: the target's own key (a learned-recipe entry) proves it, and no marker is written;
-- `opaqueMacro`: nothing proves it, so an interrupted run always needs review.
+- `opaqueMacro`: nothing proves it, so an interrupted run needs review, except a `currencyCredit` subwrite whose macro threw, which is replayed once (companion-api § Companion Macro Replay).
 
 Two `failure` fields mean different things.
 The effect-level `failure` is set only by an `effectFailure` change, which refuses a pending effect as a whole before any subwrite exists: it forces `replayClass: null` and `subwrites: []`, and it is the only evidence with no subwrites.
@@ -5819,7 +5820,12 @@ The effect phase is derived from its evidence and a stored phase that disagrees 
 Highest precedence first: an effect-level failure gives `knownFailure`; any `uncertain` subwrite gives `reviewRequired`; any `pending` or `applying` subwrite gives `applying`; any `knownFailure` subwrite gives `knownFailure`; otherwise every subwrite is applied and the effect is `applied`.
 A subwrite failing while siblings are still pending therefore leaves the record `pending`, and an uncertain subwrite rolls up to a review-required effect and record.
 At most one subwrite in the whole record is `applying`.
-A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise only pending subwrites may be resumed.
+A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise pending subwrites may be resumed, and an uncertain subwrite only by `replay`.
+
+A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.
+Validation receives each effect's plan kind.
+A non-empty `replays` requires kind `currencyCredit`, replay class `opaqueMacro`, phase `applying`, `applied` or `uncertain`, a non-null intent, at most one entry, and that entry's failure reason `macroThrew`; any other fails closed as an invalid record.
+A stored subwrite without `replays` therefore reads as invalid, so its record is kept as stored and never run.
 
 One effect change is one transition, applied to one subwrite named by effect and subwrite id, and it advances the revision by one and sets `updatedAt`:
 
@@ -5827,11 +5833,17 @@ One effect change is one transition, applied to one subwrite named by effect and
 - `applied { receipt }` from an applying subwrite, or directly from a pending subwrite of an `idempotentKey` effect whose receipt is `{ result: 'alreadyKnown' }`, with intent left null;
 - `knownFailure { failure }` from a pending or applying subwrite;
 - `uncertain { failure }` from an applying subwrite;
-- `effectFailure { failure }` from a pending effect, naming no subwrite.
+- `effectFailure { failure }` from a pending effect, naming no subwrite;
+- `replay { intent }` from an uncertain subwrite, as below.
+
+`replay` is the one change a `reviewRequired` effect accepts.
+The effect is a `currencyCredit` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
+The subwrite becomes `applying` with `failure: null`, and `{ failure, at }` is appended to its `replays`.
+A replayed `applying` subwrite may settle `applied` or `uncertain`, and `knownFailure` is refused, because the replayed macro may already have paid.
 
 The first change a pending effect takes carries a `skeleton` of its `replayClass` and every subwrite's id and target, which it fills in as pending subwrites; an effect that already has evidence refuses one.
-A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here: waiver and retry belong to a later increment.
-A change on a terminal record, on an effect whose phase is neither pending nor applying, or on an effect with an unresolved decision is refused as `INVALID_COMPANION_EFFECT_TRANSITION`, and an expected revision that is not the stored one as `COMPANION_OPERATION_STALE_REVISION`.
+A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here except an uncertain one by `replay`; waiver and explicit retry belong to a later increment.
+A change on a terminal record, on an effect whose phase is neither pending nor applying, a change other than `replay` on a review-required effect, `knownFailure` on a replayed subwrite, or a change on an effect with an unresolved decision is refused as `INVALID_COMPANION_EFFECT_TRANSITION`, and an expected revision that is not the stored one as `COMPANION_OPERATION_STALE_REVISION`.
 A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied.
 
 A transition write reads the page authoritatively, answers `stale` with the stored record when the revision moved, and otherwise replaces the record flag wholesale by forced replacement, so a key the next record omits cannot survive a merge.

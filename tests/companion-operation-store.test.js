@@ -9,7 +9,14 @@ import {
   COMPANION_OPERATION_RECORD_FLAG,
   createCompanionOperationStore,
 } from '../src/systems/companionOperationStore.js';
-import { INTENT, RECEIPT, TARGET, effectEvidence } from './helpers/companionEffectEvidence.js';
+import {
+  INTENT,
+  RECEIPT,
+  TARGET,
+  THREW,
+  effectEvidence,
+  replayDueEvidence,
+} from './helpers/companionEffectEvidence.js';
 import { expandObject } from './helpers/foundryExpandObject.js';
 import {
   forEachReplacementForm,
@@ -20,7 +27,7 @@ import {
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
-function submission(componentId = 'iron') {
+function submission(componentId = 'iron', kind = 'awardComponents') {
   return {
     operationId: OPERATION_ID,
     plan: {
@@ -30,7 +37,7 @@ function submission(componentId = 'iron') {
       effects: [
         {
           effectId: 'reward',
-          kind: 'awardComponents',
+          kind,
           payload: { componentId },
           requiresDecisionIds: [],
         },
@@ -588,4 +595,49 @@ test('an ambiguous transition write answers only from authoritative readback', a
   assert.deepEqual(await unreadable.store.transitionEffect(OPERATION_ID, applying()), {
     status: 'invalidStored',
   });
+});
+
+test('a replay persists through the store only for a due macro credit, and a refusal writes nothing', async () => {
+  const stored = (kind) => {
+    const record = createCompanionOperationRecord(submission('iron', kind), 100);
+    const evidence = replayDueEvidence(['pending']);
+    record.effectStates[0] = {
+      effectId: 'reward',
+      phase: 'reviewRequired',
+      evidence,
+      waiver: null,
+    };
+    return observeCompanionOperationRecord({ ...record, state: 'reviewRequired', revision: 1 });
+  };
+  const replay = (intent = INTENT) => ({
+    effectId: 'reward',
+    subwriteId: 'r0.a0',
+    expectedRevision: 1,
+    change: { type: 'replay', intent },
+  });
+  for (const [kind, input] of [
+    ['awardComponents', replay()],
+    ['currencyCredit', replay({ ...INTENT, stackBefore: 9 })],
+    ['currencyCredit', { ...replay(), subwriteId: 'r0.a1' }],
+    ['currencyCredit', { ...replay(), change: { type: 'applying', intent: INTENT } }],
+  ]) {
+    const refused = harness();
+    refused.stored.set(OPERATION_ID, page(stored(kind)));
+    const answer = await refused.store.transitionEffect(OPERATION_ID, input);
+    assert.equal(answer.status, 'invalidTransition');
+    assert.deepEqual(answer.record, stored(kind));
+    assert.deepEqual(refused.calls.updates, []);
+  }
+
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(stored('currencyCredit')));
+  const answer = await fixture.store.transitionEffect(OPERATION_ID, replay());
+  assert.equal(answer.status, 'updated');
+  const [replayed] = answer.record.effectStates[0].evidence.subwrites;
+  assert.deepEqual([replayed.phase, replayed.failure], ['applying', null]);
+  assert.deepEqual(replayed.replays, [{ failure: THREW, at: 150 }]);
+  assert.deepEqual(
+    fixture.stored.get(OPERATION_ID).flags.fabricate.companionOperationRecord,
+    answer.record
+  );
 });

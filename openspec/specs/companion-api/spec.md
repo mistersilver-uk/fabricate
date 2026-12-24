@@ -672,8 +672,8 @@ The claim id names the attempt; no timestamp establishes ownership, and no compa
 
 Acceptance itself is first-wins by the operation id, so it can finish while a claim is lost.
 After the awaited acceptance Core verifies the exact claim, rereads the stored record from the server copy and verifies the claim again before it invokes the injected executor, passing that stored record and the held-claim context rather than anything derived from the request.
-Only an accepted or pending stored record with no mutation in flight may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence.
-Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes only its pending subwrites.
+Only an accepted or pending stored record with no mutation in flight, or a review-required one for which `hasReplayableCompanionMacro` holds, may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, other review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence.
+Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes its pending subwrites, and a due macro replay.
 An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
 An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
@@ -682,7 +682,7 @@ An executor whose claim is lost after it recorded an intent writes nothing furth
 The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence.
 The store's revision check only narrows that race: safety rests on the `applying` record, which no new holder runs.
 An intent hook that threw reports recovery required, since whether `applying` was stored is unknown.
-An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite still pending.
+An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite unchanged from before the attempt: still pending, or still uncertain with the same `replays`.
 A settlement that the store did not answer `updated` after `applying` was stored leaves the subwrite `applying` and reports recovery required.
 A refusal settled before the intent was stored may run again, so an unrecorded one does not.
 A retained claim keeps the companion pipeline recovery-pending until recovery lands.
@@ -709,7 +709,7 @@ It stops at the first effect whose declared decision is still pending, leaving t
 It validates an effect only when the walk reaches it: an unknown kind, an invalid payload, an empty recipient list, a recipient with an empty award or recipe list, or an actor that does not resolve to a world actor fails that effect whole before any write, and the walk stops.
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
 A world seam that throws while an effect is planned never throws out of the executor: a pending effect fails whole as `planThrew`, and a resumed effect stops with nothing written, leaving its pending subwrites pending.
-A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them.
+A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them, while an effect due a replay that no longer plans, or has drifted, writes nothing.
 Targets compare whole as canonical JSON: object key order is ignored and array order is kept.
 A pooled consume's one take is never resumed, because its evidence is first stored with the take `applying`.
 
@@ -723,15 +723,15 @@ Each reward kind names its subwrites by plan position:
 A reward subwrite target records the resolved world actor's uuid, and a pooled consume's target is `{ actorUuids }`.
 For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
-Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite, on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
+Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite (resuming past one only by § Companion Macro Replay), on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
 When every effect is applied it completes the record.
-A resumed run skips settled subwrites, runs only pending ones, and stacks a later award onto the item an applied receipt names.
+A resumed run skips settled subwrites, runs pending ones and a due replay, and stacks a later award onto the item an applied receipt names.
 
 A component or `actorProperty` subwrite is applied only when the returned document's `_source` carries the marker and the intended post-value; a create answering no document or an update answering nothing is a known failure, and a throw or a mismatch is uncertain.
 A created item whose source item carries no stack-quantity field holds one unit, so it proves a quantity of 1; a stacked item must carry its count.
 An `actorProperty` credit whose value path is missing from the actor's `_source` is a known failure before any write.
 An `actorInventory` credit is applied only when the balance measured around the write moved by exactly the credited base amount; a spender that provably wrote nothing is a known failure, and any other delta, zero included, is uncertain.
-A `macro` credit runs once under intent then receipt, and a throw or anything but a clean success is uncertain.
+A `macro` credit whose Increment macro cannot run is a known failure before its intent; otherwise it runs under intent then receipt, a throw after invocation is uncertain `macroThrew`, and any other answer but a clean success is uncertain `macroIndeterminate`.
 A knowledge grant is applied only when the learned entry is in the returned `_source`, and a learned-map read that throws before the write is a known failure.
 Each kind also exposes a probe for later recovery, answering `applied` or `uncertain` and never unapplied; nothing calls it in this increment, and an `actorInventory` or `macro` probe is always `uncertain`.
 
@@ -744,6 +744,26 @@ These proofs have stated limits:
 - an `actorInventory` delta that coincidentally equals the credited amount reads as applied;
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
+
+## Companion Macro Replay
+
+A `currencyCredit` subwrite under the `macro` strategy (`opaqueMacro`) that settled uncertain with reason `macroThrew` SHALL be run once more automatically when a later run of the same record reaches it, and never more than once.
+Its evidence and the `replay` transition are data-models § Companion Effect Evidence, and the store guards are stated there.
+
+- A subwrite settled `macroIndeterminate` SHALL NOT replay: its macro finished, and it has probably paid.
+- A credit effect that also holds a `knownFailure` subwrite SHALL NOT replay, and SHALL wait for GM review.
+- A pooled take, an effect of any structured replay class, a subwrite left `applying`, a replayed subwrite and a known failure SHALL NOT replay, and SHALL wait for GM review.
+- The trigger SHALL be an equal resubmission of the operation, including one sent after a relay timeout or queued behind the attempt that threw.
+- `hasReplayableCompanionMacro(record)` SHALL hold only when nothing is in flight, no effect is a known failure, and every review-required effect is due a replay.
+- The effect SHALL be planned afresh, and one that no longer plans or has drifted SHALL stop the run with nothing written.
+- The fresh intent SHALL equal the stored one, and a mismatch SHALL stop the run as `replayIntentChanged` with nothing written and no recovery.
+- An Increment macro that cannot run SHALL be refused before `replay` is stored, as `replayRefused` with nothing written.
+- The claim SHALL be checked before and after `replay` is stored.
+- A known failure answered after `replay` was stored SHALL settle `uncertain` carrying that failure, and the run SHALL stop without running a sibling.
+- After a replay, the effect's pending subwrites SHALL run in plan order.
+
+The replay does not detect an edited command under the same uuid, a replaced compendium entry, live labels or a different elected GM, and its configuration read is only as current as the last setting broadcast.
+No surface SHALL claim to call a macro that changes coins exactly once.
 
 ## Companion Pooled Consume Effect
 
