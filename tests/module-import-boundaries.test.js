@@ -36,6 +36,7 @@ const NORMALIZE_PRIVATE = Object.freeze([
   'components',
   'craftingCheck',
   'essences',
+  'gatheringCheckSlots',
   'recipeItems',
   'salvage',
   'system',
