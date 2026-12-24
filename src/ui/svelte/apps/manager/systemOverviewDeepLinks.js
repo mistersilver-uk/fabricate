@@ -29,7 +29,7 @@ export function overviewIssueGroup(issue) {
 }
 
 /** Entity kinds that open their own editor in place of their group's link. */
-const ENTITY_LINKS = new Set(['gatheringTask']);
+const ENTITY_LINKS = new Set(['gatheringTask', 'gatheringCheck']);
 
 /** The `links` key an issue opens through: its entity's own, else its group's. */
 export function issueLinkKey(issue) {
@@ -45,6 +45,7 @@ export function createOverviewDeepLinks({
   editEnvironment,
   editComponent,
   editGatheringTask,
+  openChecks,
   openCounter,
   openAction,
   openSessions,
@@ -78,6 +79,7 @@ export function createOverviewDeepLinks({
       targetId: (issue) => issue.entityId,
       open: editGatheringTask,
     },
+    gatheringCheck: { view: 'checks-gathering', targetId: () => 'gathering', open: openChecks },
   };
 
   function selectIssue(issue) {

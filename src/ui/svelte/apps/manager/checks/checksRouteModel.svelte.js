@@ -26,6 +26,7 @@ import {
   checksNavIssueTotal,
 } from './checksNav.js';
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
+import { gatheringActivation } from './gatheringCheckActivation.js';
 import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
@@ -269,7 +270,7 @@ function craftingActivation(system, drafts, store) {
 }
 
 /** The per-activity state the rail's Active card renders. */
-function activationFor(system, drafts, gatheringResolutionMode, store) {
+function activationFor(system, drafts, gathering, store) {
   return {
     crafting: craftingActivation(system, drafts, store),
     salvage: {
@@ -277,13 +278,13 @@ function activationFor(system, drafts, gatheringResolutionMode, store) {
       optional: (system?.salvageResolutionMode || 'simple') === 'simple',
       enabled: drafts.salvageCheckActive.draft,
     },
-    // The gathering check's shape is the system's resolved gathering mode; Simple is check-off
-    // only, so its switch reads off whatever the stored flag says.
-    gathering: {
-      mode: gatheringResolutionMode,
-      optional: gatheringResolutionMode === 'd100',
-      enabled: gatheringResolutionMode !== 'simple' && drafts.gatheringCheckActive.draft,
-    },
+    // Simple is check-off only, so its switch reads off whatever the stored flag says; the d100
+    // lock reads the stored flag, so a staged change stays undoable before Save.
+    gathering: gatheringActivation({
+      ...gathering,
+      active: drafts.gatheringCheckActive.draft,
+      stored: readCheckActive(system?.gatheringCraftingCheck),
+    }),
   };
 }
 
@@ -304,7 +305,7 @@ function draftForSlot(slot, drafts) {
 function checksActivityIsOff(activation, activity) {
   const state = activation?.[activity];
   if (!state || state.enabled === true) return false;
-  if (activity === 'gathering') return state.mode !== 'd100';
+  if (activity === 'gathering') return !state.locked;
   return state.optional === true;
 }
 
@@ -415,7 +416,7 @@ function draftAccessors(drafts) {
     get alchemyCheckModeDraft() {
       return drafts.alchemyCheckMode.draft;
     },
-    set alchemyCheckModeDraft(mode) {
+    onSetAlchemyCheckMode(mode) {
       drafts.alchemyCheckMode.draft = mode;
     },
     get checkRoutedDraft() {
@@ -554,7 +555,15 @@ export function createChecksRouteModel(inputs = {}) {
   let checksSectionRequestNonce = $state(0);
 
   const checkActivation = $derived(
-    activationFor(selectedSystem?.(), drafts, inputs.gatheringResolutionMode?.(), inputs.store)
+    activationFor(
+      selectedSystem?.(),
+      drafts,
+      {
+        mode: inputs.gatheringResolutionMode?.(),
+        fromSystem: inputs.gatheringModeFromSystem?.() === true,
+      },
+      inputs.store
+    )
   );
   const craftingCheckMode = $derived(
     craftingSlotFor(selectedSystem?.(), drafts.alchemyCheckMode.draft)

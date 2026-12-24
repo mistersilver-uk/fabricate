@@ -14,7 +14,7 @@ const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-check-mode-callout-',
   rawModules: CHECK_EDITOR_RAW_MODULES,
-  compiledModules: [CALLOUT_PATH],
+  compiledModules: ['src/ui/svelte/components/Button.svelte', CALLOUT_PATH],
   componentPath: CALLOUT_PATH,
 });
 

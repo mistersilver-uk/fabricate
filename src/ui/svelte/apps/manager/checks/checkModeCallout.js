@@ -169,6 +169,16 @@ const BASE_MODES = {
 /** Gathering's Check modes keep a salvage mode's shape and state their own body. */
 const MODES = Object.freeze({
   ...BASE_MODES,
+  // Simple runs with the check off until its check can be authored.
+  'gathering:simple': {
+    icon: 'fas fa-dice',
+    title: ['GatheringSimple', 'Simple'],
+    body: [
+      'GatheringSimpleBody',
+      'There is no roll: an attempt that meets its requirements awards the task’s Success set.',
+    ],
+    facts: ['check:off', 'outcomes:noRoll', 'results:successSet'],
+  },
   'gathering:routed': {
     ...BASE_MODES['salvage:routed'],
     body: [
@@ -190,17 +200,20 @@ const FACT_VALUES = Object.freeze({
   'check:required': REQUIRED,
   'check:optional': OPTIONAL,
   'check:fixedD100': FIXED_D100,
+  'check:off': ['StateOff', 'Off'],
   'outcomes:tier': ['OutcomesTier', '{count} tier'],
   'outcomes:tiers': ['OutcomesTiers', '{count} tiers'],
   'outcomes:passFail': ['OutcomesPassFail', 'Pass or fail'],
   'outcomes:ordered': ['OutcomesOrdered', 'An ordered list'],
   'outcomes:perDrop': ['OutcomesPerDrop', 'One per drop'],
+  'outcomes:noRoll': ['OutcomesNoRoll', 'No roll'],
   'results:tiers': ['ResultsTiers', 'Bound to tiers'],
   'results:ingredients': ['ResultsIngredients', 'Chosen by ingredients'],
   'results:single': ['ResultsSingle', 'One result set'],
   'results:spent': ['ResultsSpent', 'Spent down the list'],
   'results:successFailure': ['ResultsSuccessFailure', 'Success or failure set'],
   'results:perDrop': ['ResultsPerDrop', 'Rolled per drop'],
+  'results:successSet': ['ResultsSuccessSet', 'Success set'],
   'difficulty:perAction': PER_ACTION,
 });
 

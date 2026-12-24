@@ -62,6 +62,7 @@ describe('checksRouteModel', () => {
     results = {},
     components = () => [],
     gatheringTasks = () => [],
+    fromSystem = false,
   } = {}) {
     const live = new SvelteMap([
       ['system', system],
@@ -85,6 +86,7 @@ describe('checksRouteModel', () => {
       selectedSystemId: () => live.get('system')?.id || '',
       salvageResolutionMode: () => live.get('system')?.salvageResolutionMode || 'simple',
       gatheringResolutionMode: () => live.get('gatheringMode'),
+      gatheringModeFromSystem: () => fromSystem,
       selectedSystemModifiers: () => [],
       currentView: () => live.get('view'),
       components,
@@ -220,6 +222,33 @@ describe('checksRouteModel', () => {
     assert.equal(model.checkActivation.salvage.enabled, true);
   });
 
+  it('keeps a stored-off d100 switch live while its staged flag goes on and off again', () => {
+    const { model } = openModel({
+      system: {
+        ...SYSTEM,
+        gatheringCraftingCheck: { ...SYSTEM.gatheringCraftingCheck, enabled: false },
+      },
+      gatheringMode: 'd100',
+      fromSystem: true,
+    });
+    const read = () => {
+      const { locked, enabled, blocker } = model.checkActivation.gathering;
+      return { locked, enabled, blocked: Boolean(blocker) };
+    };
+    assert.deepEqual(read(), { locked: null, enabled: false, blocked: true });
+    model.onToggleCheckActive('gathering', true);
+    flushSync();
+    assert.deepEqual(
+      read(),
+      { locked: null, enabled: true, blocked: false },
+      'staged on, not locked'
+    );
+    model.onToggleCheckActive('gathering', false);
+    flushSync();
+    assert.deepEqual(read(), { locked: null, enabled: false, blocked: true }, 'staged off again');
+    assert.deepEqual(model.checksDirtyActivities, []);
+  });
+
   // Convert is a draft write like any other: nothing is saved on the click.
   it('stages a free-text Convert as a dirty draft, and Discard restores the summing check', () => {
     const summing = {
@@ -245,6 +274,17 @@ describe('checksRouteModel', () => {
     );
     assert.equal(model.checkSimpleDraft.rollFormula, summing.rollFormula);
     assert.equal(model.checksDirty, false);
+  });
+
+  it('stages the alchemy check mode the page picks, detached from the model', () => {
+    const alchemy = { ...SYSTEM, resolutionMode: 'alchemy', alchemy: { checkMode: 'none' } };
+    const { model } = openModel({ system: alchemy });
+    const { onSetAlchemyCheckMode } = model;
+
+    onSetAlchemyCheckMode('simple');
+    flushSync();
+    assert.equal(model.alchemyCheckModeDraft, 'simple');
+    assert.equal(model.checksDirty, true);
   });
 
   it('stages the alchemy Active switch as a check mode of simple or none', async () => {

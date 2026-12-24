@@ -1,7 +1,8 @@
 /**
- * Tasks a mode conversion switched off: `gatheringSystemMode` seeds Herbalism's stored mode and
- * switches Cut Icecap Fronds off with a Success group, which Simple can read and, under
- * `d100-waiting`, d100 cannot. `d100-waiting-long` draws the longest names and callout.
+ * Tasks a mode conversion switched off, and Checks › Gathering under a stored system mode:
+ * `gatheringSystemMode` seeds Herbalism's stored mode and switches Cut Icecap Fronds off with a
+ * Success group, which Simple can read and, under `d100-waiting`, d100 cannot.
+ * `d100-waiting-long` draws the longest names and callout.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -13,8 +14,13 @@ const SOURCES = Object.freeze([
 ]);
 // Every file under `gathering-task/` selects the editor's frames, so these do too.
 const EDITOR_SOURCES = Object.freeze([SOURCES[0], GATHERING_TASK_EDITOR_PATTERN]);
+const CHECK_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:GatheringReadOnlyCheck\.svelte|gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js)$/,
+]);
 
 const TASKS = ['Gathering', { selector: '#manager-gathering-nav-tasks' }];
+const CHECKS = ['Checks', { selector: '#manager-checks-nav-gathering' }];
+const BLOCKED = '[data-checks-off] [data-notice-tone="danger"]';
 const ICECAP = '[data-gathering-task-id="hb-task-icecap"]';
 const EDIT_ICECAP = [
   ...TASKS,
@@ -34,7 +40,7 @@ function switchedOffCase({ id, seed, label, view = 'environments', sources = SOU
     smokeLabels: [],
     query: { system: 'lab-herbalism', gatheringSystemMode: seed },
     expectView: view,
-    kinds: ['manager', 'environments'],
+    kinds: ['manager', view === 'checks-gathering' ? 'checks' : 'environments'],
     sourceMatches: sources,
     ...rest,
   });
@@ -99,5 +105,57 @@ export const CASES = Object.freeze([
     sources: EDITOR_SOURCES,
     position: NARROW,
     expectSelector: `.fabricate-manager ${LONG_CALLOUT}`,
+  }),
+  switchedOffCase({
+    id: 'manager-checks-gathering-simple-off',
+    seed: 'simple',
+    label: 'Checks gathering for a Simple system: no roll, the switch locked off, the mode link',
+    steps: CHECKS,
+    view: 'checks-gathering',
+    sources: CHECK_SOURCES,
+    expectSelector:
+      '.fabricate-manager:has([data-gathering-readonly="simple"])' +
+      ':has([data-checks-active-locked="off"])' +
+      ' [data-checks-mode-callout="gathering:simple"] [data-checks-mode-open]',
+  }),
+  switchedOffCase({
+    id: 'manager-checks-gathering-off-blocking',
+    seed: 'routed-check-off',
+    label: 'Checks gathering for a Routed by check system with the check off: no task can start',
+    steps: CHECKS,
+    view: 'checks-gathering',
+    sources: CHECK_SOURCES,
+    expectSelector: `.fabricate-manager ${BLOCKED}`,
+  }),
+  switchedOffCase({
+    id: 'manager-checks-gathering-d100-off-blocking',
+    seed: 'd100-check-off',
+    label: 'Checks gathering for a d100 system whose stored check is off: the live switch, Turn on',
+    steps: CHECKS,
+    view: 'checks-gathering',
+    sources: CHECK_SOURCES,
+    expectSelector: `.fabricate-manager:has(${BLOCKED}) [data-checks-active-toggle]`,
+  }),
+  switchedOffCase({
+    id: 'manager-checks-gathering-d100-off-staged-on',
+    seed: 'd100-check-off',
+    label: 'Checks gathering for a stored-off d100 staged on before Save: the switch stays live',
+    steps: [...CHECKS, { selector: '[data-checks-active-toggle]' }],
+    view: 'checks-gathering',
+    sources: CHECK_SOURCES,
+    expectSelector:
+      '.fabricate-manager:has([data-gathering-readonly="d100"])' +
+      ':not(:has([data-checks-active-locked])) [data-checks-active-toggle]',
+  }),
+  switchedOffCase({
+    id: 'manager-checks-gathering-routed-on-needed',
+    seed: 'routed-check-on',
+    label:
+      'Checks gathering for a stored Routed by check system with the check on: the switch hint',
+    steps: CHECKS,
+    view: 'checks-gathering',
+    sources: CHECK_SOURCES,
+    expectSelector:
+      '.fabricate-manager:not(:has([data-checks-off])) [data-checks-active="gathering"] [data-checks-active-toggle]',
   }),
 ]);

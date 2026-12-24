@@ -216,6 +216,12 @@
   min-width: 0;
 }
 
+/* The way to where the mode is chosen, held at the callout's far edge. */
+.fabricate-manager .manager-checks-mode-callout-action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .fabricate-manager .manager-checks-mode-callout-title {
   margin: 0;
   color: var(--fab-text);

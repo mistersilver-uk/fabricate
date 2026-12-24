@@ -3557,7 +3557,9 @@
           "IssueIterativeActionCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "GroupSessions": "Sessions",
           "GroupStatusesAndAdjustments": "Statuses and adjustments",
-          "IssueTaskSwitchedOff": "Switched off when the system moved to one gathering mode. Open it to see why and switch it back on."
+          "IssueTaskSwitchedOff": "Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.",
+          "IssueGatheringCheckOff": "The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.",
+          "LinkGatheringCheck": "Open gathering check"
         },
         "Nav": {
           "ComponentRules": "Component Rules",
@@ -8491,10 +8493,21 @@
             "D100Title": "Fixed d100 roll",
             "D100Lead": "In d100 mode the gathering check is a fixed d100 roll against each drop's chance. There is nothing to configure here.",
             "D100Hint": "Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.",
+            "D100StoredHint": "To get an editable check, choose Routed by check or Progressive in Gathering settings. Per-task tuning adjusts difficulty, not the roll.",
             "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
             "ModifierDormantHeading": "Applies to Check gathering",
             "ModifierDormantBody": "Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.",
-            "ModifierInertNoModifierSupport": "The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it."
+            "ModifierInertNoModifierSupport": "The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.",
+            "SimpleTitle": "No roll",
+            "SimpleLead": "Nothing to configure here. Attempts award the Success set without rolling.",
+            "OffBlockedTitle": "While this check is off, no gathering task can be attempted.",
+            "OffBlockedDetail": "{mode} needs this check. Turn it on so players can gather.",
+            "OffBlockedPaneTitle": "The gathering check is off",
+            "OffBlockedPaneHint": "Turn it on to let players attempt this system’s gathering tasks again.",
+            "SimpleHint": "To make attempts roll, choose Routed by check or Progressive in Gathering settings.",
+            "SimpleLocked": "Locked off by Simple mode.",
+            "SimpleDigest": "There is no roll in Simple mode.",
+            "OnNeededHint": "{mode} needs this check. Turning it off stops players gathering."
           },
           "Validation": {
             "EmptyTitle": "Nothing to validate yet",
@@ -9264,7 +9277,13 @@
             "GatheringProgressiveBody": "Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
             "GatheringD100Body": "Each drop is rolled against its own percentage chance. There is no formula and no difficulty to author here — per-task tuning adjusts the chance, not the roll.",
             "Iterative": "Iterative",
-            "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply."
+            "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply.",
+            "GatheringSimple": "Simple",
+            "GatheringSimpleBody": "There is no roll: an attempt that meets its requirements awards the task’s Success set.",
+            "StateOff": "Off",
+            "OutcomesNoRoll": "No roll",
+            "ResultsSuccessSet": "Success set",
+            "OpenResolutionMode": "Resolution mode"
           },
           "RecordNoun": {
             "Crafting": "recipe",
