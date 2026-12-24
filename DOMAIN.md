@@ -8,7 +8,7 @@
 | `chatOutput` as `CraftingSystem.features.chatOutput` | `Module Setting` registered via `game.settings.register` | Module-wide concerns do not belong inside a crafting-system aggregate |
 | `teaser` / `TeaserFragment` | `Discovery Mode` / `Recipe Fragment` | Keeps list visibility separate from discovery progress and matches recent domain decisions |
 | `managed item` / `system item` / `item` | `Component` | Avoids collision with Foundry Items and UI components |
-| `resolution mode` for gathering | `environment selection mode` and `task resolution mode` | Avoids collision with `CraftingSystem.resolutionMode` |
+| `resolution mode` for gathering | `environment selection mode` and `Gathering Resolution Mode` | Avoids collision with `CraftingSystem.resolutionMode` |
 | Tool `kind` | no domain concept | Tool behavior is defined by source identity, gates, breakage, and on-break policy; no Kind field or taxonomy is persisted |
 | `breakage.mode: "immune"` | `checkBreakable: false` plus retained tool-specific breakage configuration | Check-driven immunity is independent of the three tool-specific breakage modes |
 | "recipe item" for both the authored entry and the item a character holds | **Recipe Item** for the definition and **Owned Copy** for the per-character instance | The GM Knowledge surface mutates owned copies and never definitions, so one noun for both hides the boundary the whole surface rests on |
@@ -891,17 +891,29 @@ Gathering-only choice between `targeted` and `blind` environment behavior.
 
 [Notes](docs/domain/terms.md#environment-selection-mode)
 
-#### Task Resolution Mode
+#### Task Resolution Mode (legacy)
 
-A gathering task's own mode (`d100`, `straight`, `routed` or `progressive`), read only in a world below the `1.38.0` gathering mode election and by a run started before it; the election removes it, and every task then resolves in its system's Gathering Resolution Mode.
+A gathering task's own mode, read only below the `1.38.0` election, which deletes it.
 
-[Notes](docs/domain/terms.md#task-resolution-mode)
+[Notes](docs/domain/terms.md#task-resolution-mode-legacy)
 
 #### Gathering Resolution Mode (system-level economy)
 
-The one mode every gathering task of a crafting system resolves in, stored on its gathering slice as `resolutionMode` (`simple`, `d100`, `routed` or `progressive`) and chosen on the Gathering settings mode cards; a slice with none reads as `d100` once the world has run the `1.38.0` election, which elects each system the mode most of its tasks used. `simple` awards without a roll and runs with the gathering check off; the old `economy.resolutionMode` is read only below the election, which deletes it.
+The one mode every gathering task of a crafting system resolves in (`simple`, `d100`, `routed` or `progressive`), stored on its slice; a slice with none reads as `d100` once the world has run the `1.38.0` election.
 
 [Notes](docs/domain/terms.md#gathering-resolution-mode-system-level-economy)
+
+#### Simple (gathering)
+
+The Gathering Resolution Mode whose tasks award one result set without a roll, its check off; the retired per-task `straight` is Direct.
+
+[Notes](docs/domain/terms.md#simple-gathering)
+
+#### Switched-off Task
+
+A task the mode election switched off, keeping all it authored, as made for another mode.
+
+[Notes](docs/domain/terms.md#switched-off-task)
 
 #### Result Selection Provider
 
@@ -2132,10 +2144,9 @@ The announcement is local to that client, redacts failed or undiscovered alchemy
 
 ### Gathering Lifecycle
 
-The diagram below describes legacy timing and predates task-owned Direct/d100/Check authoring.
-Current tasks select `straight` (Direct), `d100`, or `routed` (Check); progressive remains a separate legacy budget mode rather than another name for routed outcomes.
-Task mode owns result-source selection; the old economy-level mode is inert compatibility data.
-Direct awards one authored result set without a yield roll, d100 tests its rows against one shared roll, and Check matches an outcome tier to a same-named result set with the failure-result policy retained.
+The diagram below describes legacy timing and predates the Gathering Resolution Mode.
+Every task resolves in its system's mode; progressive remains a separate budget mode rather than another name for routed outcomes.
+Simple awards one result set without a roll, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
 Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
 
 ```mermaid

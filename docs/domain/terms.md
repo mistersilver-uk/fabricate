@@ -671,7 +671,7 @@ The crafting check is the SAME **optional** pass/fail check as `simple`/`alchemy
 It runs only when `craftingCheck.simple.rollFormula` is authored and never changes which group is produced; a missing simple formula simply means no check runs, so this mode **never** raises `routedCheckNoFormula`.
 With one result group, explicit `resultGroupId` mapping may be omitted; with multiple, every satisfiable ingredient set must resolve to exactly one group.
 The GM authors `simple | routedByIngredients | routedByCheck | progressive | alchemy` and nothing else.
-**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (`economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
+**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (the system's Gathering Resolution Mode, and the legacy `economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
 
 Canonical mapping: `resolutionMode: "routedByIngredients"`
 
@@ -1375,9 +1375,11 @@ Canonical mapping: `GatheringEnvironment.selectionMode`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
-## Task Resolution Mode
+## Task Resolution Mode (legacy)
 
-Canonical mapping: `GatheringTask.resolutionMode`
+Retired by the `1.38.0` gathering mode election, which deletes it; a write keeps it only on a slice that stores no system mode, which a world below the election reads the legacy way.
+
+Canonical mapping: `GatheringTask.resolutionMode`, `legacyTaskMode` in `src/systems/gatheringTaskModes.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
@@ -1389,6 +1391,24 @@ The GM changes it on the Gathering settings mode cards; the old `economy.resolut
 It is GM configuration and is not part of the player gathering listing payload.
 
 Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode`, `resolveGatheringResolution` in `src/systems/gatheringResolutionMode.js`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Simple (gathering)
+
+The mode card's label is Simple and a Simple run's Journal label is No roll; the retired per-task `straight` is named Direct.
+A task-level `simple` was never a no-roll mode: older builds ran it as `d100`, and the election counts it as `d100`.
+
+Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode: "simple"`, `resolvesWithoutRoll` in `src/systems/gatheringTaskModes.js`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md
+
+## Switched-off Task
+
+The task editor's callout, the task library's chip and notice, Validation, the import report and the election notice all read the marker's reason from the same keys.
+Switching it on is one store action that refuses a task that does not yet validate under the system's mode.
+
+Canonical mapping: `GatheringTask.modeSwitchOff`, `src/systems/gatheringSwitchOffMarker.js`, `src/ui/svelte/stores/adminGatheringSwitchOnActions.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
@@ -2732,7 +2752,7 @@ Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-
 
 ## System Check Reference
 
-The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's gathering economy mode.
+The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's Gathering Resolution Mode.
 `describeSystemCheck` answers what the slot is, whether it rolls by reference, and which library entries it offers, without writing anything.
 A slot rolls by reference when it is a pass/fail or routed slot with a usable check, and on an iterative system only while its check is switched on.
 

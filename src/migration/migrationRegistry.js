@@ -454,13 +454,13 @@ const CURRENT_MIGRATIONS = [
       'its gathering check switch: off for Simple, on for every other mode. A no-roll task in a ' +
       'd100 system that awards the same items as 100% drop rows is moved onto them; every other ' +
       'task authored for another mode is switched off and keeps everything authored on it. You ' +
-      'are told which tasks moved and which were switched off. DOWNGRADING IS NOT LOSSLESS: 1.37.0 ' +
-      "reads each task's own mode, which this release removes, so every task in a Routed, " +
-      'Progressive or Simple system resolves as d100 and is misconfigured until it is rebuilt. ' +
-      'Converted tasks keep working as d100, switched-off tasks stay off, and the first save ' +
-      "under 1.37.0 drops each system's stored mode and each task's switch-off mark",
+      'are told which tasks moved and which were switched off. DOWNGRADING IS NOT LOSSLESS: the ' +
+      "released 1.37.0 keeps each system's mode and its switched-off tasks, and a system it makes " +
+      'stores no mode until the next upgraded startup elects one. Early-access 1.37.0 builds made ' +
+      "before the gathering mode resolver read each task's own mode, which this release removes, " +
+      'so there every task in a Routed, Progressive or Simple system resolves as d100',
     downgradeTo: '1.37.0',
-    // 1.37.0 drops the stored mode and the switch-off mark, and reads every task as d100.
+    // The per-task modes are gone, which an early-access 1.37.0 without the resolver still reads.
     downgradeLosesData: true,
     migrate: (data) => migrateGatheringSystemModes(data),
   },
