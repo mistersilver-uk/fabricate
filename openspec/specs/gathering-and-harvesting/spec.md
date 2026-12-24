@@ -1929,7 +1929,7 @@ threshold/outcome-tier configuration) drives resolution:
    A count refusal — an unresolved pool, an invalid die, explode, cancel, or the settled pool
    itself — answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID`, exactly as a sum
    target refusal does, before any roll.
-   Gathering's legacy progressive mode supports `product: 'count'` the same way, through the
+   Gathering's progressive mode supports `product: 'count'` the same way, through the
    shared progressive runner; the d100 drop roll is unaffected either way.
 
 ### Failure-Result Path

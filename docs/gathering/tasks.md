@@ -8,7 +8,8 @@ nav_order: 2
 # Gathering Tasks
 
 A gathering task is one thing a character can gather, such as mining iron ore.
-It says what an attempt can award, how the attempt is resolved, and what the character needs to try it.
+It says what an attempt can award and what the character needs to try it.
+The crafting system's gathering mode decides how every task resolves.
 Tasks live in the crafting system's library, and [environments]({% link gathering/environments.md %}) pick them up from there.
 Players attempt them from the [Gathering window]({% link player-app/gathering.md %}).
 
@@ -22,8 +23,9 @@ Players attempt them from the [Gathering window]({% link player-app/gathering.md
 2. Select **Create gathering task**.
 The task is added to the library at once, named **New Gathering Task**, and selected in the list.
 3. Select **Edit** on its row to open the editor.
-4. On **Overview**, name the task and choose how it resolves under **Gathering resolution**.
+4. On **Overview**, name the task.
 5. On **Results**, say what the task awards.
+What you author here depends on the system's gathering mode.
 6. On **Requirements**, set when it can be attempted and what it needs.
 7. Open **Validation** to see anything that blocks saving, then select **Save task**.
 You stay in the editor after saving.
@@ -40,28 +42,34 @@ From the task list you can also search, filter by status, biome or availability,
 The **Default environment (canvas drop)** field on **Overview** only matters when you place gathering nodes on the canvas.
 See [Canvas Interactables]({% link canvas-interactables.md %}).
 
-## Choose how a task resolves
+## How a task resolves
 
-**Gathering resolution** on **Overview** decides how an attempt turns into results.
-Each task chooses for itself, and switching keeps what you authored for the other modes.
+A crafting system has one gathering mode, and every task in it resolves that way.
+A task cannot pick its own.
+GMs choose the mode under **Gathering** > **Settings**, on the **Resolution mode** card.
+See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution).
 
-- **Direct** awards every item in one result set, with no roll for yields.
-- **d100** rolls once against the task's drop rules.
-- **Check** rolls the system's gathering check, and the outcome picks the result set with the same name.
+- **Simple** awards the task's one success result set with no roll.
+- **d100 roll** rolls once against the task's drop rules.
+- **Routed by check** rolls the system's gathering check, and the outcome picks the result set with the same name.
+- **Progressive** rolls the gathering check and spends its value down the task's steps in order.
 
-Direct and Check tasks author **result sets** on the **Results** tab.
-A d100 task authors **drop rules** there instead.
+Simple and Routed by check tasks author **result sets** on the **Results** tab.
+A d100 roll task authors **drop rules** there instead.
+A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
+Switching the mode deletes nothing.
+A task keeps what it has for the other modes, and it comes back if you switch back.
 
 ## Set what a d100 task drops
 
-On **Results**, a d100 task lists its drop rules.
+In a **d100 roll** system, the **Results** tab lists a task's drop rules.
 Add a rule with **Add drop rule**.
 Set a rule's component by dragging a component from the **Components** browser onto its row.
 Each rule has a drop chance from 0 to 100 and a **Count**.
 Select a rule to edit its chance, count and modifiers in the inspector beside the list.
 Assigning the first component to a drop rule on a task that still has its default name renames the task "Gather" followed by the component name, so check the name before you save.
 
-A task needs at least one drop rule to save.
+A d100 roll task needs at least one drop rule to save.
 Fabricate also refuses a rule that points at a component or item that no longer exists.
 
 The system's **Rewards** rule decides how many of the successful rules are awarded.
@@ -88,18 +96,18 @@ The player sees each rule's current chance, and what makes it up, in the [Gather
 
 ## Set a task's result sets
 
-A Direct task has one result set, which is already there on **Results**, and it needs at least one result.
+In a **Simple** system, a task has one result set, which is already there on **Results**, and it needs at least one result.
 Choose **Add item** and pick a component to add a result.
-A Check task needs one result set for each success outcome of the gathering check.
+In a **Routed by check** system, a task needs one result set for each success outcome of the gathering check.
 Choose **Add result set**, name the set after an outcome, then choose **Add item** in it for each result.
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
 
 ## Routed Result Selection
 
-A task uses these rules when you choose **Check** on its **Gathering resolution** card.
+A task uses these rules when its system's gathering mode is **Routed by check**.
 
-Check tasks do not carry their own roll.
+Tasks do not carry their own roll.
 They are resolved by the system's gathering check, which sits on **Checks** > **Gathering**.
 See [Gathering Checks]({% link checks/gathering.md %}).
 The check rolls and produces a named outcome, and the task awards the result set with the same name.
@@ -113,9 +121,10 @@ It is awarded only when the gathering check's **Produce a result on a failed che
 
 If the system's gathering check defines no outcomes, the task saves with a warning and **Results by check** has nothing to match.
 
-On a system left at its default, **Checks** > **Gathering** shows a read-only **Fixed d100 roll**, and the gathering check's roll cannot be authored there.
+In a **d100 roll** system, **Checks** > **Gathering** shows a read-only **Fixed d100 roll**, and the gathering check's roll cannot be authored there.
+In a **Routed by check** system you author the check there.
 
-A Check task can replace the check's own difficulty for that task alone.
+A task can replace the check's own difficulty for that task alone.
 The **Requirements** tab shows one card for this, with a field you leave empty to use the check's own setting, and the card's title depends on how the check is graded.
 
 - **DC override** when the roll is measured against a fixed difficulty.
@@ -183,8 +192,8 @@ See [Tool breakage source]({% link tools.md %}#tool-breakage-source).
 
 - With **Tool-specific**, each tool's own breakage rule decides.
 - With **Check-driven**, the gathering check decides for every required tool that is not **Immune**.
-This applies to **Check** tasks and legacy Progressive tasks.
-A **Direct** or **d100** task rolls no check, so its tools are never force-broken under this source.
+This applies in **Routed by check** and **Progressive** systems.
+A **Simple** or **d100 roll** system rolls no check, so its tools are never force-broken under this source.
 
 The gathering setting **Tool breakage outcome** then decides what a broken tool does to the attempt.
 By default the attempt fails and nothing is awarded.
@@ -210,18 +219,32 @@ A task that came in with an imported crafting system can carry a failure outcome
 It replaces the default failure message with custom text, or runs a macro, when an attempt fails.
 Saving the task in the editor keeps it.
 
-## Legacy Progressive Tasks
+## Progressive tasks
 
-{: .note }
-> **Progressive is not offered for new tasks.**
-> The **Gathering resolution** card offers only **Direct**, **d100** and **Check**.
-> A task that was already Progressive keeps its Progressive behavior, and shows a warning on its **Overview** tab, until you choose another mode.
-> Once you choose another mode, Progressive is no longer a choice for that task.
+In a **Progressive** system, an attempt rolls the system's gathering check, and the task contributes only its steps.
+The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops.
+On **Results**, the steps are numbered, and you can reorder them or add an item with **Add item**.
+Each step costs its component's DC, which is read only there, so select **Edit** on a step to change the DC on the component.
+A step also lists the gathering complications its component can fire.
+See [Gathering Checks]({% link checks/gathering.md %}) and [Complications]({% link components/complications.md %}).
 
-A legacy Progressive task spends a value from the system's gathering check, not from the task, and a task contributes only its results.
-Its **Results** tab reads "Results are not authored here", because the task keeps the results it already has.
-Choose another mode on **Overview** to author results again.
-See [Gathering Checks]({% link checks/gathering.md %}).
+## Tasks switched off by the upgrade
+
+When a world is upgraded to one mode for each system, a task that does not fit its system's mode is switched off.
+It keeps everything authored on it, and nothing is deleted.
+[Gathering Settings]({% link gathering/settings.md %}#what-happens-to-an-existing-world) says which tasks convert and which are switched off.
+
+To switch one back on:
+
+1. Open the system's gathering tasks.
+A notice counts the switched-off tasks, and **Show it** or **Show them** filters the list to them.
+2. Open a task.
+Its **Overview** tab opens with a warning that says why it was switched off and what to add.
+3. Add what the system's mode needs on **Results**, then save.
+4. Switch the task on in **Task Identity**, or with the switch on its row in the list.
+
+The switch stays unavailable until the task's saved results fit the system's mode.
+A switched-off task never reaches players, and a run already in progress on it still finishes.
 
 ## The Validation tab
 
@@ -234,12 +257,12 @@ The **Results** tab also shows a notice with **Review in Validation** while rows
 These rows block saving.
 
 - A task with no name.
-- A d100 task with no drop rule, or a drop rule that is incomplete.
-- A Direct task without exactly one result set, or a result set that is empty or incomplete.
-- A Check task whose success outcome does not have exactly one matching result set.
-- A Check task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
+- In a d100 roll system, a task with no drop rule, or a drop rule that is incomplete.
+- In a Simple system, a task without exactly one result set, or a result set that is empty or incomplete.
+- In a Routed by check system, a task whose success outcome does not have exactly one matching result set.
+- In a Routed by check system, a task whose failure outcome has more than one matching result set, when the gathering check lets failures produce results.
 
 These rows warn.
 
-- A **Check** task whose gathering check defines no outcomes.
-- A d100 task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.
+- A Routed by check task whose gathering check defines no outcomes.
+- A d100 roll task that uses the same component on more than one drop rule, when the system's Rewards rule may award only one of them.

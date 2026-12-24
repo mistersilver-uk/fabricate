@@ -15,36 +15,45 @@ Individual gathering tasks do not carry their own check.
 
 ## What the check decides
 
-A task set to **Check** on its **Gathering resolution** card is resolved by this check.
+In a system whose gathering mode is **Routed by check**, this check resolves every task.
 The check rolls and produces a named outcome, and the task awards the result set with the same name.
 See [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
 
-A **Check** task in a system with no gathering check reports a setup problem for the GM to fix and does not resolve.
-See [Choose how a task resolves]({% link gathering/tasks.md %}#choose-how-a-task-resolves) for the other ways a task can resolve.
+A **Routed by check** system with no gathering check roll formula reports a setup problem for the GM to fix and does not resolve.
+The system's mode, set under **Gathering** > **Settings**, decides whether this check rolls at all.
+See [How a task resolves]({% link gathering/tasks.md %}#how-a-task-resolves).
 
-A legacy **Progressive** task also rolls this check.
-See [Legacy Progressive Tasks]({% link gathering/tasks.md %}#legacy-progressive-tasks).
+A **Progressive** system also rolls this check.
+See [Progressive tasks]({% link gathering/tasks.md %}#progressive-tasks).
+
+## If the check is off
+
+Every mode except **Simple** needs the gathering check.
+While it is off, no gathering task in the system can be attempted, and the system's validation reports a blocking issue.
+A **d100 roll** system's check is locked on once it is saved on.
+If it was saved off, the check's page offers to turn it on.
+Turn it on here to let players gather again.
+A system that became **Simple** in the upgrade has its check off on purpose, and the page reads **No roll**.
 
 ## What you can author today
 
-On a system left at its default, **Checks › Gathering** shows a read-only **Fixed d100 roll**.
-You cannot author the roll there, and no screen switches the page to an editable check.
-A **Check** task on such a system has no gathering check to resolve with, so it cannot resolve until the system has one.
-Use **Direct** or **d100** for tasks you need to work now.
+In a **d100 roll** system, **Checks › Gathering** shows a read-only **Fixed d100 roll**, and you cannot author the roll there.
+To write your own check, choose **Routed by check** or **Progressive** under **Gathering** > **Settings**.
+In a **Simple** system the page reads **No roll**.
 The **Modifiers** and **On failure** sections still appear on this page.
 
-{% include screenshot.html case="manager-checks-gathering" %}
+{% include screenshot.html case="manager-checks-gathering" caption="The Gathering page in a d100 roll system, showing the fixed d100 roll." %}
 
 ## Author the check
 
-Where a system already has an editable gathering check, the page has the same five sections as the Crafting page, which are **The roll**, **Outcomes**, **Triggers**, **Modifiers** and **On failure**.
+Where a system's mode lets you edit the gathering check, the page has the same five sections as the Crafting page, which are **The roll**, **Outcomes**, **Triggers**, **Modifiers** and **On failure**.
 They behave the same way.
 See [The Checks screen]({% link checks/index.md %}#the-checks-screen) for the editor, and [Check modifiers]({% link checks/index.md %}#check-modifiers) for the named-modifier library that all three activities choose from.
 
 - Set **Which way is better** to **Lower is better**, or **What the roll is measured against** to **Character value**, to grade a roll under a target or against the gathering character's own value instead of a fixed DC.
-A **Check** task can override the **Target** or **Adjustment** for itself.
+A task can override the **Target** or **Adjustment** for itself.
 See [Roll-under and character-value checks]({% link checks/crafting.md %}#roll-under-and-character-value-checks).
 - Set the check to **Count successes** to roll a dice pool and count the qualifying dice instead of adding them up.
-A **Check** task can override the **Successes needed** for itself.
+A task can override the **Successes needed** for itself.
 A counting check can also let a player buy additional dice.
 See [Success-counting checks]({% link checks/crafting.md %}#success-counting-checks) and [Additional dice]({% link checks/crafting.md %}#additional-dice).

@@ -15,13 +15,53 @@ Each change applies at once, except edits in the **Actor stamina pools** table, 
 The tab has the **Limitation mode** card, panels for the system's times of day, weather and biomes, and a **Rules** panel in the inspector beside it.
 The times of day, weather and biomes are covered in [Current weather and time of day]({% link gathering/environments.md %}#current-weather-and-time-of-day).
 
-{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings tab, with the Limitation mode card, the times of day panel and the rules in the inspector beside them." %}
+{% include screenshot.html case="manager-gathering-settings-normal" caption="The gathering Settings tab, with the Resolution mode cards, the Limitation mode card and the rules in the inspector beside them." %}
 
 ## Gathering Resolution
 
-Gathering **Settings** has no resolution control.
-Each task chooses how its attempts resolve on the **Gathering resolution** card of its **Overview** tab, from **Direct**, **d100** or **Check**.
-See [Choose how a task resolves]({% link gathering/tasks.md %}#choose-how-a-task-resolves).
+Each crafting system has one gathering mode, and every task in it resolves that way.
+Choose it on the **Resolution mode** card at the top of **Gathering** > **Settings**.
+Select a card, read the confirmation under it, and select its **Switch to** button to save, for example **Switch to d100 roll**.
+Nothing changes until you do.
+The confirmation counts the tasks that are ready, the tasks that need results, and the runs in progress, which finish in the mode they started in.
+Switching deletes nothing: a task keeps its results for the other modes, and they return if you switch back.
+
+| Mode | What it does |
+|:-----|:-------------|
+| **Simple** | One result set, awarded with no roll, because for now Simple runs with the gathering check off. |
+| **d100 roll** | Each attempt rolls a d100 against the task's drop rules. |
+| **Routed by check** | The gathering check's outcome picks which result set a task awards. |
+| **Progressive** | The gathering check's value is spent down the task's ordered steps, each costing its component's DC. |
+
+To roll a formula you author yourself, choose **Routed by check** or **Progressive**, then write the check under **Checks** > **Gathering**.
+See [How a task resolves]({% link gathering/tasks.md %}#how-a-task-resolves) for what each mode asks of a task.
+
+{: .warning }
+> Every mode except **Simple** needs the gathering check.
+> While it is off, nobody can gather in that system.
+> The system's validation shows this as a blocking issue.
+> Turn the check on under **Checks** > **Gathering**.
+
+### What happens to an existing world
+
+Before this change each task chose its own mode.
+The old Direct mode is retired, and a system that mostly used it becomes **Simple**.
+The first time a GM loads an upgraded world, Fabricate gives each system one mode.
+
+- The mode most of the system's tasks used wins, counting tasks that are switched off.
+A tie goes to **d100 roll**, then **Routed by check**, then **Progressive**, then Direct.
+A system that mostly used Direct becomes **Simple**, with its gathering check off.
+A system with no tasks becomes **d100 roll**.
+- In a **d100 roll** system, a Direct task that awards the same items converts to d100.
+Each of its results becomes a drop rule with a 100% chance.
+Players now roll a d100 for it, and a bonus typed into that roll can lower the chance of a drop or raise the chance of events.
+- Every other task that does not fit is switched off, and keeps everything authored on it.
+Its **Overview** tab says why.
+To switch one back on, see [Tasks switched off by the upgrade]({% link gathering/tasks.md %}#tasks-switched-off-by-the-upgrade).
+
+The GM sees one message that counts the tasks switched off, or the tasks converted when none were switched off, and the browser console lists each system's mode and each task.
+A world where no active task changed shows nothing.
+If you go back to an older version and upgrade again, a system made in between is given a mode the same way at the next start.
 
 ## Gathering Limitations
 
@@ -78,8 +118,8 @@ See [Adjust a record for one environment]({% link gathering/environments.md %}#a
 ## Gathering Rules
 
 The **Rules** panel beside the Settings tab decides how attempts turn out for every environment in the system.
-**Rewards** and **Reward limit** apply to **d100** tasks, which are the tasks with drop rules.
-**Events**, **Event limit** and **Event outcome** apply to **Direct**, **d100** and **Check** tasks.
+**Rewards** and **Reward limit** apply in a **d100 roll** system, where tasks have drop rules.
+**Events**, **Event limit** and **Event outcome** apply in **Simple**, **d100 roll** and **Routed by check** systems.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 

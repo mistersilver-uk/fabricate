@@ -104,10 +104,10 @@ How the attempt resolves depends on the task.
 
 - **No waiting time.**
   The attempt resolves as soon as you choose **Attempt**, unless you dismiss its prompt or dialog.
-  A d100 task first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
+  A task in a d100 roll system first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
   The bonus also applies to every event roll, so a positive bonus makes hazards likelier as well as finds.
-  A task that needs a check opens the check dialog.
-  A direct task needs neither.
+  A task in a Routed by check or Progressive system opens the check dialog.
+  A task in a Simple system needs neither.
 - **Waiting time.**
   The run starts and appears in the [Journal]({% link player-app/journal.md %}) with a countdown in world time.
   When the time has passed, use its ready action there, **Collect** or **Roll check**.
