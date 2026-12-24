@@ -164,7 +164,7 @@ Checks › Gathering keeps all five sections in every gathering mode, and every 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
 d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:
 
-- Failure rule: a `RadioCardGroup` of None, Natural 1 and Below a number, in that order.
+- Failure rule: a `RadioCardGroup` of None, Natural 1 and Below a number, in that order, in its stacked layout.
   Below a number alone draws a `Stepper` from 2 to 99, which holds a typed value outside that range at its nearest end.
   The card's caption says how many of the 100 faces fail the attempt outright, in none, singular and plural forms.
 - Modifier mode: the same `rules.dropModifierMode` the Rules tab sets, as a `RadioCardGroup` whose cards each say what a +10 modifier does under them.
@@ -179,7 +179,7 @@ Each d100 callout is the shared `Callout`; where the subject is set elsewhere it
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
   With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
-- On failure: a d100 attempt fails on a face its failure rule fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
+- On failure: a d100 attempt fails when its roll lands on a face the failure rule fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
 
 A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
 A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.

@@ -51,6 +51,7 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
 - **Failure rule** says which faces fail the attempt outright, before any drop rule is read.
   **None** fails no face, **Natural 1** fails a rolled 1, and **Below a number** fails every face below the number you set, from 2 to 99.
   The rule reads the face the d100 shows, so no bonus or modifier rescues a failing face.
+  A task with no drop rules rolls no d100, so no face can fail it.
   A failed attempt awards nothing, and its events still roll.
   A drop rule's listed chance counts the failing faces, so a 100% drop under **Natural 1** lists 99%.
   A system made in the manager starts with **Natural 1**; any other system starts with **None**.
@@ -60,11 +61,11 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
 Each of the other four sections says what it means for a d100 roll:
 
 - **Outcomes** opens the gathering tasks, where each drop rule's chance is set.
-- **Triggers** read a formula's dice, so no trigger applies to a d100 roll.
+- **Triggers** read a formula's dice, so no trigger applies to a d100 roll; the failure rule is set on **The roll**.
 - **Modifiers** do not apply to a d100 roll, which has no formula.
-  A drop rule's character modifier, set on its task, shifts that rule's chance, in the units **Modifier mode** sets.
+  A drop rule's character modifier, set on its task, shifts that rule's chance, in the units **Modifier mode** sets on **The roll**.
   Check modifiers you selected are kept, and apply again in **Routed by check** or **Progressive**.
-- **On failure**: a d100 attempt fails on a face its failure rule fails, or when an event is set to fail it.
+- **On failure**: a d100 attempt fails when its roll lands on a face the failure rule fails, or when an event is set to fail it.
 
 A run's history names the face that failed it and the rule it failed under.
 A timed run keeps the failure rule it started under.

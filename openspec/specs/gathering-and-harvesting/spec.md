@@ -985,7 +985,7 @@ Versioned Journal history MUST prefer the applied createGatheredResults receipt 
 Recorded d100 roll, threshold and cleared/missed evidence remains usable when individual awarded quantities cannot be attributed; the Journal retains unknown per-row amounts and shows the unattributed actual receipt once.
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
-The d100 resolver's status is independent of item hits: it returns failed when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
+The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
 Recovery MUST retain blind-task redaction and expose only permitted receipt evidence, never the private task snapshot or arbitrary journal payloads.
@@ -1166,7 +1166,8 @@ An additive system mode yields `multiplicativeFactor === 1` and is byte-identica
 `failureRule` is `none`, `natural1` or `threshold`; an absent or unknown rule reads as `none`.
 `failureBelow` is a whole number from 2 to 99, and any other value reads as `5`.
 `none` fails no face, `natural1` fails a face of 1 exactly as `threshold` with `failureBelow` 2 does, and `threshold` fails every face below `failureBelow`.
-The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face, and an attempt with no item-row roll never fails by it.
+The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face.
+A task with no enabled drop rule rolls no d100 for its rows, so no face can fail it.
 A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
 The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
 A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
@@ -1815,7 +1816,7 @@ A presence-only match is spared from usage/breakage and recorded as skipped, and
 - Under `CraftingSystem.toolBreakage.authority === "checkDriven"`, the active gathering check's `checkBreakage` triggers decide whether **all required Tools with `checkBreakable !== false`** break for the attempt via the single shared evaluator (`evaluateCheckBreakage`), reaching parity with crafting and salvage; each Tool's own `breakage.mode` is ignored.
 This is orthogonal to the realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`), which still governs whether a broken tool fails the gather outcome and is applied independently.
 Crafting and gathering route the same trigger + roll through the same evaluator, so the break decision cannot drift between surfaces.
-- **Acknowledged limit:** `d100` gathering resolution has no check sub-object, so `checkDriven` `checkBreakage` triggers cannot fire for `d100` gathering attempts; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
+- **Acknowledged limit:** `d100` has no Check shape (its `d100` block holds only the failure rule), so `checkDriven` triggers cannot fire for it; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
 A `d100` task's required tools therefore never force-break under `checkDriven`, and because each tool's own mode is also bypassed under that authority, no per-attempt force-break occurs.
 
 ## Gathering Task Tools
@@ -2004,9 +2005,8 @@ and the chat card all report as zero — a state an item-count-only assertion ca
    There is no tier, so there is no authored failure output to select.
 3. A `ROUTED_TIER_UNROUTED` misconfigured outcome (item 6 above).
 4. Every `d100` outcome.
-   The d100 resolver's `failureWithEvent` policy returns a failed outcome that still
-   carries its matched drop rows, so only the routed failure seam's own opt-in marker —
-   never the presence of groups — admits an outcome to this path.
+   A d100 failure, whether from the failure rule (requirement 2a) or from a `failureWithEvent` policy, awards nothing and carries no failure result group, so only the routed failure seam's own opt-in marker, never the presence of groups or a failed status, admits an outcome to this path.
+   Task failure feedback still runs on a failed d100 outcome.
 
 Gathering has no consumption block and gains none; `task.failureOutcome` dispatches
 through `_applyFailureFeedback` exactly as before and **is emitted by ALL THREE
@@ -2014,7 +2014,7 @@ gathering-task rebuilds** — both library whitelist rebuilds AND the engine-fac
 task builder — where it was emitted by none, so the field was unpersisted AND unread at
 roll time.
 The Checks Studio's gathering On-failure section cross-references it read-only.
-The `d100` branch is untouched.
+The `d100` branch awards no failure result.
 
 Task normalization and composition preserve routed mode and authored result groups, so this path executes for routed tasks.
 A policy-permitted failure result requires exactly one normalized-name match.

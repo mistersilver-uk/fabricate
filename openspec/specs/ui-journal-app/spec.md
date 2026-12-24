@@ -318,6 +318,8 @@ Each field and row MUST retain its known evidence independently: raw roll, effec
 Unknown outcomes MUST remain neutral rather than missed; missing quantities MUST NOT hide known quantities on neighboring rows.
 Actual receipts not uniquely attributed to a selected row MUST appear once below the scale, excluding receipts already represented by row quantities.
 Unknown per-row award attribution MUST NOT erase known check evidence: retain those outcomes with Not recorded amounts and show the unattributed actual award once with an explanation.
+A d100 run failed by its failure rule MUST say so in its failure detail: a natural 1 as "The d100 showed a natural 1, which fails the attempt.", and a threshold as "The d100 showed {face}, below {below}, which fails the attempt.", each from the recorded `failedBy`.
+A run withheld from the viewer, an opaque blind run included, shows neither sentence, because its record keeps no `failedBy`.
 An active d100 gathering preview MUST state each row's effective-roll threshold as the gathering engine states it, through the engine's own threshold function or the engine breakdown's `threshold`, and MUST NOT do arithmetic of its own on the row's chance.
 Routed gathering success shows Final check, Brought back and How the check landed; routed failure shows its verdict and actual outcome log without repeating the log's roll in the verdict.
 The full OutcomeLadder remains an active preview; its native selection bands and highest-matching/lowest-relative-fallback rule MUST be stated truthfully rather than adopting prototype low-roll semantics.

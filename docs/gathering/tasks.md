@@ -121,7 +121,7 @@ It is awarded only when the gathering check's **Produce a result on a failed che
 
 If the system's gathering check defines no outcomes, the task saves with a warning and **Results by check** has nothing to match.
 
-In a **d100 roll** system, **Checks** > **Gathering** shows a read-only **Fixed d100 roll**, and the gathering check's roll cannot be authored there.
+In a **d100 roll** system there is no formula to author: **Checks** > **Gathering** > **The roll** sets the failure rule and **Modifier mode**.
 In a **Routed by check** system you author the check there.
 
 A task can replace the check's own difficulty for that task alone.

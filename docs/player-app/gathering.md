@@ -98,6 +98,8 @@ A find with a 30% chance needs an effective roll of 71 or higher.
 All the finds on a task are tested against the same d100 roll, so a low roll brings only the commonest finds and a high roll brings the rarer ones too.
 Events roll separately, each with its own roll.
 A d100 task can succeed with nothing found, so read the result and the run's status rather than counting items.
+A d100 roll system's failure rule can fail an attempt outright, and a failed attempt awards nothing.
+The run's history then names the face that failed it.
 
 ## What happens after you attempt
 
