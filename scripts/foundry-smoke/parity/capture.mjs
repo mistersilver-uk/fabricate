@@ -114,6 +114,18 @@ async function boot(page) {
   });
 }
 
+/**
+ * Unpause the world for every client, then wait until the player's client reads it unpaused. The
+ * pause is broadcast: an unpause on the GM's client alone leaves each player's still paused, and a
+ * paused player's gathering listing blocks every task on the pause.
+ */
+async function unpauseEveryClient(page, playerPage) {
+  await page.evaluate(() => game.togglePause(false, { broadcast: true }));
+  await playerPage.waitForFunction(() => globalThis.game?.paused === false, null, {
+    timeout: 30_000,
+  });
+}
+
 /** Akra's workpieces at the states the Journal rows read, their run ids pinned. */
 async function seedRuns(page, ids, extra) {
   await page.evaluate(PIN_RUN_IDS);
@@ -333,6 +345,13 @@ async function main() {
   await context.addInitScript(disableCanvasBeforeLoad);
   await suppressFoundryTours(context);
   const page = await context.newPage();
+  // Fabricate's console lines on the GM client, kept across reloads: the upgrade rows read the
+  // migration notices' detail here.
+  const gmConsole = [];
+  page.on('console', (message) => {
+    const text = message.text();
+    if (text.startsWith('Fabricate |')) gmConsole.push(text);
+  });
   const entries = [];
   /** Asset paths already written under `assets/`, shared by every row's bundle. */
   const savedAssets = new Set();
@@ -369,6 +388,7 @@ async function main() {
       prepareContext: (playerContext) => suppressFoundryTours(playerContext),
     });
     await installNotificationHidingCss(player.clientPage);
+    await unpauseEveryClient(page, player.clientPage);
     await seedDice(player.clientPage, 'seed');
     await openManager(page);
     const c = {
@@ -395,6 +415,19 @@ async function main() {
         await page.bringToFront();
         await awaitPageResponsive(page);
       },
+      // Reload the GM client as a GM restarting Foundry would, so the module boots and runs any
+      // pending migration; Foundry's toasts stay visible until `hideNotifications`.
+      reloadGm: async () => {
+        await page.reload({ waitUntil: 'load', timeout: 60_000 });
+        await joinWorldSession(page, { userLabel: 'Gamemaster' });
+        await page.waitForFunction(() => globalThis.game?.fabricate?.ready === true, null, {
+          timeout: 120_000,
+        });
+        await awaitPageResponsive(page);
+        await unpauseEveryClient(page, player.clientPage);
+      },
+      hideNotifications: () => installNotificationHidingCss(page),
+      gmConsole: () => [...gmConsole],
     };
     for (const row of ROWS) {
       if (Date.now() - startedAt > WALK_BUDGET_MS) {

@@ -3,9 +3,11 @@
  * stores a mode. They walk last, so no earlier row sees the systems their seed adds; the seed runs
  * once, before the first of them. A staged card writes nothing, and the one row that saves a mode
  * restores the stored one after it is recorded. The switched-off rows (`switchedOffRows.mjs`)
- * follow them, on systems of their own.
+ * follow them, on systems of their own, then the upgrade rows (`upgradeRows.mjs`), led by the rows
+ * that show a system awaiting its upgrade (`awaitingRows.mjs`).
  */
 
+import { AWAITING_ROWS } from './awaitingRows.mjs';
 import {
   NARROW_SIZE,
   M,
@@ -22,6 +24,7 @@ import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
 import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
 import { expectState } from './rowState.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
+import { upgradeRows } from './upgradeRows.mjs';
 
 export { NARROW_SIZE } from './gatheringNav.mjs';
 
@@ -133,6 +136,11 @@ const MODE_CARD_ROWS = [
   }),
 ];
 
-export const GATHERING_ROWS = Object.freeze([...MODE_CARD_ROWS, ...SWITCHED_OFF_ROWS]);
+export const GATHERING_ROWS = Object.freeze([
+  ...MODE_CARD_ROWS,
+  ...SWITCHED_OFF_ROWS,
+  // The rows that show a system awaiting its upgrade lead the upgrade rows, before the reload.
+  ...upgradeRows(AWAITING_ROWS),
+]);
 
 export const GATHERING_ROW_IDS = Object.freeze(GATHERING_ROWS.map((row) => row.id));
