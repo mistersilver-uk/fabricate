@@ -14,6 +14,7 @@ import { describe, it } from 'node:test';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
 import {
   ALLOWED_ITEM_MEMBERS,
+  dataAttributesOf,
   onlyMembers,
   onlyMembersAt,
   withoutMember,
@@ -2378,6 +2379,103 @@ describe('a per-item member the seam strips', () => {
       const [name, key] = row.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', `${row} names a published data key`);
+    }
+  });
+});
+
+// `DataTable` spreads each row's `data` on its `<tr>`, and `LogList` each entry's `props` on its
+// open control and its outcome's `props` on its chip, so the seam keeps only their hooks.
+const ATTRIBUTE_TABLE = Object.freeze([
+  {
+    name: 'DataTable',
+    path: 'src/ui/svelte/components/DataTable.svelte',
+    version: 1,
+    props: { rows: { kind: 'data' } },
+    rest: false,
+    root: 'any',
+    component: Object.freeze({ role: 'DataTable' }),
+  },
+  {
+    name: 'LogList',
+    path: 'src/ui/svelte/components/LogList.svelte',
+    version: 1,
+    props: { entries: { kind: 'data' } },
+    rest: false,
+    root: 'any',
+    component: Object.freeze({ role: 'LogList' }),
+  },
+]);
+const HOOKS = Object.freeze({ 'data-id': 'x', 'data-rank': 3, 'data-open': false });
+const UNSAFE = Object.freeze({
+  onclick: 'y',
+  class: 'x',
+  'aria-label': 'Hidden',
+  'data-action': 'close',
+  'data-tooltip-text': 'Tip',
+  'data-keyboard-focus': 'false',
+  'data-list': ['a'],
+  'data-shape': { a: 1 },
+  'data-Upper': 'x',
+});
+
+describe('a per-item member the seam reduces to data attributes', () => {
+  const reducing = () => seamWith({ table: ATTRIBUTE_TABLE });
+  const target = () => new FakeTarget();
+  const row = (id) => ({ id, data: { ...HOOKS, ...UNSAFE } });
+
+  it('keeps a row’s scalar data names a control may carry, on mount and on update', () => {
+    const { ui, mounts } = reducing();
+    const handle = ui.mount('DataTable', { target: target(), props: { rows: [row('a')] } });
+    assert.deepEqual(mounts[0].props.initial.rows, [{ id: 'a', data: { ...HOOKS } }]);
+    assert.equal(handle.update({ rows: [row('b')] }), true);
+    assert.deepEqual(mounts[0].instance.updates[0].rows, [{ id: 'b', data: { ...HOOKS } }]);
+  });
+
+  it('drops a data member that is not a plain object, and never changes the caller’s rows', () => {
+    const { ui, mounts } = reducing();
+    const rows = [row('a'), { id: 'b', data: 'data-id' }, { id: 'c', data: ['x'] }, { id: 'd' }];
+    ui.mount('DataTable', { target: target(), props: { rows } });
+    assert.deepEqual(
+      mounts[0].props.initial.rows.map((each) => Object.keys(each)),
+      [['id', 'data'], ['id'], ['id'], ['id']]
+    );
+    assert.deepEqual(rows[0], row('a'), 'the caller keeps every member it passed');
+  });
+
+  it('reduces a log entry’s props and its outcome’s props alike', () => {
+    const { ui, mounts } = reducing();
+    const entry = {
+      key: 'run-1',
+      props: { ...HOOKS, ...UNSAFE },
+      outcome: { icon: 'fa-check', label: 'Done', props: { ...UNSAFE, 'data-o': 'b' } },
+    };
+    ui.mount('LogList', { target: target(), props: { entries: [entry] } });
+    assert.deepEqual(mounts[0].props.initial.entries, [
+      {
+        key: 'run-1',
+        props: { ...HOOKS },
+        outcome: { icon: 'fa-check', label: 'Done', props: { 'data-o': 'b' } },
+      },
+    ]);
+  });
+
+  it('still refuses a function in the member with M10', () => {
+    const { ui } = reducing();
+    assert.throws(
+      () =>
+        ui.mount('DataTable', {
+          target: target(),
+          props: { rows: [{ id: 'a', data: { 'data-id': () => {} } }] },
+        }),
+      refusal('"rows" must not hold a function')
+    );
+  });
+
+  it('reads a null-prototype member as a plain one, and drops anything else', () => {
+    const member = Object.assign(Object.create(null), { 'data-own': 'y', onclick: 'z' });
+    assert.deepEqual(dataAttributesOf(member), { 'data-own': 'y' });
+    for (const value of [null, 'data-own', 3, new Date(0)]) {
+      assert.equal(dataAttributesOf(value), undefined, String(value));
     }
   });
 });

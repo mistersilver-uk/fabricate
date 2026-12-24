@@ -245,6 +245,9 @@ const ALLOWLIST = Object.freeze({
     ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-info-border)': 1,
     ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-danger-border)': 1,
   },
+  'src/ui/svelte/components/DataTableChips.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/components/EditorTabs.svelte': {
     '.manager-editor-tab-button.is-active, .manager-environment-tab-button.is-active, .manager-editor-tab-button.is-danger.is-active, .manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
   },

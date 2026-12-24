@@ -13,6 +13,10 @@
       "reason": "domain-coupled: its options are crafting candidate records, and held, claimed and candidateReading are read while Fabricate renders."
     },
     {
+      "path": "src/ui/svelte/components/DataTableChips.svelte",
+      "reason": "part-of:src/ui/svelte/components/DataTable.svelte: the chip run DataTable and TreeTable draw in a cell, which takes the cell's chips as a prop."
+    },
+    {
       "path": "src/ui/svelte/components/DetailsButton.svelte",
       "reason": "no-consumer: it opens a modal only Fabricate's crafting detail holds, and a companion's own row opens through its own button."
     },

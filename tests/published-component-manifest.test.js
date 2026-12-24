@@ -68,6 +68,7 @@ import DESIGN_SYSTEM from '../scripts/lib/designSystemPrimitives.json' with { ty
 import { stylesheetSources } from '../scripts/lib/stylesheetSource.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
 import {
+  DATA_ATTRIBUTE_ITEM_MEMBERS,
   RESERVED_ON_A_CONTROL,
   RESERVED_ON_A_TOOLTIP,
   STRIPPED_ITEM_MEMBERS,
@@ -887,7 +888,7 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs, DataTable rows data and LogList entries props and outcome props, each a published data key member', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps and the validation surface dataAttrs, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
@@ -896,12 +897,20 @@ describe('the per-item members the seam strips', () => {
         'PickerRow.amount.inputProps',
         'EditorValidationSurface.groups.dataAttrs',
         'EditorValidationSurface.groups.rows.dataAttrs',
-        'DataTable.rows.data',
-        'LogList.entries.props',
-        'LogList.entries.outcome.props',
       ]
     );
-    for (const spec of STRIPPED_ITEM_MEMBERS) {
+  });
+
+  it('reduce DataTable rows data and LogList entries props and outcome props to data attributes', () => {
+    assert.ok(Object.isFrozen(DATA_ATTRIBUTE_ITEM_MEMBERS));
+    assert.deepEqual(
+      [...DATA_ATTRIBUTE_ITEM_MEMBERS],
+      ['DataTable.rows.data', 'LogList.entries.props', 'LogList.entries.outcome.props']
+    );
+  });
+
+  it('each name a published data key member', () => {
+    for (const spec of [...STRIPPED_ITEM_MEMBERS, ...DATA_ATTRIBUTE_ITEM_MEMBERS]) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', spec);
@@ -913,10 +922,13 @@ describe('the per-item members the seam strips', () => {
       resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
       'utf8'
     ).split('\n');
-    const sentence = spec.find((line) => line.startsWith('The stripped members are '));
-    assert.ok(sentence, 'the spec names the stripped members');
-    const named = [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
-    assert.deepEqual(named, [...STRIPPED_ITEM_MEMBERS]);
+    const namedBy = (lead) => {
+      const sentence = spec.find((line) => line.startsWith(lead));
+      assert.ok(sentence, lead);
+      return [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
+    };
+    assert.deepEqual(namedBy('The stripped members are '), [...STRIPPED_ITEM_MEMBERS]);
+    assert.deepEqual(namedBy('The data-attribute members are '), [...DATA_ATTRIBUTE_ITEM_MEMBERS]);
   });
 });
 
@@ -1304,6 +1316,7 @@ describe('each entry matches its component declaration', () => {
         'DataTable.onEmptyAction: 0',
         'DataTable.onSelectRow: 1',
         'DataTable.onCellAction: 2',
+        'DataTable.onRowsDrawn: 1',
         'SetPicker.onChange: 1',
         'ArmedDangerButton.onArm: 0',
         'ArmedDangerButton.onDisarm: 0',

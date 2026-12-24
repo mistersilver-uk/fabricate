@@ -3,7 +3,7 @@
  * with the adapter's own table, with no localizer: the names its sort buttons, actions, arrows and
  * page sizes take, the arguments each of its five callbacks hands over, a row selected by a press
  * and by focus but never from an actions cell, a page turn and a size choice, its two slots, the
- * row `data` and the members the seam drops, the private props a mount refuses and the Fabricate
+ * row `data` the seam reduces to its hooks, the drawn callback, the private props a mount refuses and the Fabricate
  * window root it requires. Asserted by hook and prop, never by English the table supplies.
  * Limit: happy-dom lays out nothing, so the table's look and its 28px action rung are the View
  * Lab's and the rendered Chromium suite's.
@@ -450,17 +450,74 @@ describe('a page turn in the published DataTable', () => {
 });
 
 describe('the published DataTable rows and states', () => {
-  it('drops each row’s data, so no attribute reaches the row, and leaves the caller’s rows unchanged', () => {
-    const rows = [claim('r1', { data: { 'data-claim': 'r1', class: 'x' } })];
-    const { target } = mountTable({ rows });
+  it('writes only a row’s data hooks on its row, and leaves the caller’s rows unchanged', () => {
+    const data = { 'data-claim': 'r1', 'data-action': 'close', class: 'x', onclick: 'y' };
+    const rows = [claim('r1', { data: { ...data, 'data-shape': { a: 1 } } }), claim('r2')];
+    const { target, calls } = mountTable({ rows });
     const [row] = rowsIn(target);
-    assert.equal(row.getAttribute('data-claim'), null);
+    assert.equal(row.getAttribute('data-claim'), data['data-claim']);
+    for (const name of ['data-action', 'data-shape', 'onclick']) {
+      assert.ok(!row.hasAttribute(name), name);
+    }
     assert.ok(!row.classList.contains('x'));
     assert.deepEqual(
       rows[0].data,
-      { 'data-claim': 'r1', class: 'x' },
+      { ...data, 'data-shape': { a: 1 } },
       'the caller’s row is untouched'
     );
+    row.querySelector('td').click();
+    assert.deepEqual(calls.select[0][0].data, { 'data-claim': data['data-claim'] });
+  });
+
+  it('reports a throw from onRowsDrawn as a callback failure, and still reports later rows', async () => {
+    const drawn = [];
+    const onRowsDrawn = (keys) => {
+      drawn.push(keys);
+      throw new Error('companion bug');
+    };
+    const { handle, props } = mountTable({ onRowsDrawn });
+    await settle();
+    assert.deepEqual(
+      reports.map(([, name, key]) => [name, key]),
+      [['DataTable', 'onRowsDrawn']]
+    );
+    handle.update({ ...props, rows: [claim('r3')] });
+    await settle();
+    assert.deepEqual(drawn, [['r1', 'r2'], ['r3']]);
+    assert.equal(reports.length, 2);
+    reports.length = 0;
+  });
+
+  it('reports the rows then drawn when an update first passes onRowsDrawn', async () => {
+    const drawn = [];
+    const { handle, props } = mountTable();
+    await settle();
+    handle.update({
+      ...props,
+      onRowsDrawn: (keys) => {
+        drawn.push(keys);
+      },
+    });
+    await settle();
+    assert.deepEqual(drawn, [['r1', 'r2']]);
+  });
+
+  it('reports the drawn rows after the mount and after an update that changes them', async () => {
+    const drawn = [];
+    const onRowsDrawn = (keys) => {
+      drawn.push({ keys, rows: rowsIn(target).length });
+    };
+    const { target, handle, props } = mountTable({ onRowsDrawn });
+    assert.deepEqual(drawn, [], 'not while the mount draws');
+    await settle();
+    assert.deepEqual(drawn, [{ keys: ['r1', 'r2'], rows: 2 }]);
+    handle.update({ ...props, selectedKey: 'r1' });
+    await settle();
+    assert.equal(drawn.length, 1, 'an update that keeps the rows reports nothing');
+    handle.update({ ...props, rows: [claim('r3')] });
+    assert.equal(drawn.length, 1, 'not while the update draws');
+    await settle();
+    assert.deepEqual(drawn.at(-1), { keys: ['r3'], rows: 1 });
   });
 
   it('writes a row’s tone, info or danger', () => {

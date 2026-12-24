@@ -1696,6 +1696,48 @@
   },
   {
     "spec": "<DataTable>",
+    "cap": "chip run — a cell holding several chips, wrapping in a narrow column",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each Ingredients value is an array, drawn as one run of row chips that wraps in the 420px unit; each Yield is a text cell whose chip is an array, the words then the run. Kiln brick's one-chip array draws the bare chip in a 38px row.",
+    "props": {
+      "heading": "Runs",
+      "rowKey": "id",
+      "columns": [
+        { "key": "run", "label": "Run" },
+        { "key": "ingredients", "label": "Ingredients", "cell": "chip" },
+        { "key": "yield", "label": "Yield" }
+      ],
+      "rows": [
+        {
+          "id": "draught",
+          "run": "Ingotwort Draught",
+          "ingredients": ["Ingotwort", "Riverclay", { "text": "Ember salt", "tone": "accent" }],
+          "yield": {
+            "text": "2",
+            "chip": [
+              { "text": "Critical", "tone": "positive" },
+              { "text": "Group", "tone": "info" }
+            ]
+          }
+        },
+        {
+          "id": "warblade",
+          "run": "Karrun Warblade",
+          "ingredients": [
+            "Steel ingot",
+            "Ash haft",
+            "Whetstone",
+            { "text": "Raven ink", "tone": "accent" }
+          ],
+          "yield": { "text": "1", "chip": [{ "text": "Failed", "tone": "danger" }] }
+        },
+        { "id": "brick", "run": "Kiln brick", "ingredients": ["Riverclay"], "yield": "4" }
+      ]
+    }
+  },
+  {
+    "spec": "<DataTable>",
     "cap": "fill — the box’s height, the header and the pager held while the rows scroll; a chip beside a count",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/DataTable.svelte",

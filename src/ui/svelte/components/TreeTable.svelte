@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. |
-  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
+  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` (one chip or a run, as `DataTable`'s) or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
@@ -47,12 +47,13 @@
 
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import DataTableChips from './DataTableChips.svelte';
   import EmptyState from './EmptyState.svelte';
   import IconButton from './IconButton.svelte';
   import Medallion from './Medallion.svelte';
   import SelectionCheckbox from './SelectionCheckbox.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
-  import { cellKind, chipCell, figureCell } from '../util/dataTableCells.js';
+  import { cellKind, chipsCell, figureCell } from '../util/dataTableCells.js';
   import { formatOrWith } from '../util/localizeOrWith.js';
   import {
     filteredNodesOf,
@@ -362,9 +363,7 @@
 {#snippet cellContent(node, column)}
   {@const kind = kindOf(column)}
   {@const value = node.row[column.key]}
-  {#if kind === 'chip'}
-    {@const chip = chipCell(value)}
-    {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
+  {#if kind === 'chip'}<DataTableChips chips={chipsCell(value)} />
   {:else if kind === 'figure'}
     {@const words = figureWords(column.cellLabel, value)}
     {#if words.before}<span class="visually-hidden">{words.before}</span>{/if}{figureCell(

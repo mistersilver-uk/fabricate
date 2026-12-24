@@ -17,6 +17,7 @@
   | `options` | `{ value, label, description?, example?, badge?, icon? }[]` | `[]` | One card per entry, keyed by a unique `value`; `label`, `description`, `example` and `badge.label` are final display text (`localizeOptions` resolves a keyed list). A label is required by contract, the rest are optional, and an option carries no disabled flag or reason: `disabledOptions` owns those. `example` is a third text line under the description. `badge` is `{ label, tone? }`, a chip beside the title whose `tone` is one of `BADGE_TONES` (any other draws `secondary`), and an empty or non-string `label` draws none. |
   | `disabled` | boolean | `false` | Disables the whole group, which dims every card and fires no `onChange`. |
   | `disabledOptions` | `{ value, reason }[]` | `[]` | Each entry disables the option it names and draws its already-localized `reason` beneath the description; `reason` is required by contract and an empty one draws nothing. An entry naming no option is ignored. One entry per value: the first non-empty reason wins, and a later empty one does not erase an earlier one. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the card input a Validation row focuses: the roving tab stop, which is the chosen enabled card, else the first enabled one (under `multiple`, the first enabled); none when every card is off or the string is blank. It is a prop of its own, never the rest spread, which lands on the unfocusable fieldset. |
   | `layout` | `'row'` \| `'stacked'` | `'row'` | Chip beside the text, or chip over it. The caller states it (`stacked` on three or more tracks); it is never derived from `columns`, and a reflowed card keeps it. |
   | `columns` | positive integer | `2` | Tracks per row; any other value draws `2`, so no string reaches the `style` attribute. The group reflows to one track when its `fabricate-option-host` (a card or panel that names itself, else the manager) is 620px wide or narrower. |
   | `activation` | `'automatic'` \| `'manual'` | `'automatic'` | `'automatic'` leaves every key to the platform, whose arrow keys check the radio they reach. `'manual'` holds the arrow keys, Home and End from the platform and moves focus among the enabled radios alone (left and right swapped under `direction: rtl`), and Enter clicks the focused radio once per press, never on a held key's repeat, so only Space, Enter or a press chooses. Any other value draws `'automatic'`. |
@@ -82,6 +83,7 @@
     countTemplate = '',
     optionDataAttr = '',
     optionBody = null,
+    validationTarget = '',
     onChange = () => {},
     class: extraClass = '',
     // A caller's own description ids, joined after the group's note rather than replacing it.
@@ -137,6 +139,13 @@
           tone: BADGE_TONES.has(option.badge.tone) ? option.badge.tone : 'secondary',
         }
       : null;
+  // The card's input a Validation row focuses: the roving tab stop, which is the chosen enabled
+  // card, else the first enabled one; a multiple group has no single stop, so the first enabled.
+  const targetIndex = $derived.by(() => {
+    const live = (option) => !isOff(option);
+    const chosenAt = many ? -1 : options.findIndex((option) => isChosen(option) && live(option));
+    return chosenAt >= 0 ? chosenAt : options.findIndex(live);
+  });
   const describedBy = (index, parts) =>
     parts
       .filter(([, renders]) => renders)
@@ -286,6 +295,9 @@
                 disabled={isOff(option)}
                 {name}
                 value={option.value}
+                data-validation-target={validationTarget && index === targetIndex
+                  ? validationTarget
+                  : undefined}
                 aria-labelledby={`${uid}-${index}-title`}
                 aria-describedby={capped && !chosen && notes
                   ? [description, `${uid}-count`].filter(Boolean).join(' ')
@@ -298,6 +310,9 @@
               type="radio"
               {name}
               value={option.value}
+              data-validation-target={validationTarget && index === targetIndex
+                ? validationTarget
+                : undefined}
               checked={chosen}
               disabled={isOff(option)}
               aria-labelledby={`${uid}-${index}-title`}

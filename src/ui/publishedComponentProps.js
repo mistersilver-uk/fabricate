@@ -126,44 +126,76 @@ function copyValue(value, key) {
  * `<Entry>.<key>.<member>`: the entry's `data` key, then any members that hold the items below it
  * (an array is read item by item, an object as one item), then the member dropped. A component
  * that spreads such a member as attributes would otherwise let a caller write them.
- * `tests/published-component-ratchet.test.js` holds this list against the spreads the published
- * closures draw.
+ * `tests/published-component-ratchet.test.js` holds it and `DATA_ATTRIBUTE_ITEM_MEMBERS` together
+ * against the spreads the published closures draw.
  */
 export const STRIPPED_ITEM_MEMBERS = Object.freeze([
   'InfoStrip.facts.props',
   'PickerRow.amount.inputProps',
   'EditorValidationSurface.groups.dataAttrs',
   'EditorValidationSurface.groups.rows.dataAttrs',
+]);
+
+/**
+ * `value` with the member that `path` ends at replaced in each item it holds by `change(member)`,
+ * and dropped where that answers `undefined`, as a new tree. An array is read item by item and an
+ * object as one item; a value that is not an array or a plain object (a primitive, `null`) is
+ * returned as it is.
+ */
+function changeMember(value, path, change) {
+  if (Array.isArray(value)) return value.map((item) => changeMember(item, path, change));
+  if (!hasPlainPrototype(value)) return value;
+  const [head, ...below] = path;
+  const copy = {};
+  for (const [name, field] of Object.entries(value)) {
+    const leaf = name === head && below.length === 0;
+    const kept = name === head && !leaf ? changeMember(field, below, change) : field;
+    const next = leaf ? change(field) : kept;
+    if (leaf && next === undefined) continue;
+    Object.defineProperty(copy, name, { value: next, enumerable: true, writable: true });
+  }
+  return copy;
+}
+
+/** `value` with the member that `path` ends at dropped from each item it holds, as `changeMember` reads it. */
+export const withoutMember = (value, path) => changeMember(value, path, () => {});
+
+/**
+ * The per-item members, named as `STRIPPED_ITEM_MEMBERS` names its rows, that the seam passes as
+ * attributes holding only the scalar `data-*` names a control may carry: each is spread on an
+ * element, so a name outside `RESERVED_ON_A_CONTROL` is all a companion can hook.
+ */
+export const DATA_ATTRIBUTE_ITEM_MEMBERS = Object.freeze([
   'DataTable.rows.data',
   'LogList.entries.props',
   'LogList.entries.outcome.props',
 ]);
 
-const STRIPPED_PATHS = Map.groupBy(
-  STRIPPED_ITEM_MEMBERS.map((spec) => {
-    const [entry, key, ...path] = spec.split('.');
-    return { id: `${entry}.${key}`, path };
-  }),
-  ({ id }) => id
-);
+const isDataAttribute = ([name, value]) =>
+  DATA_ATTRIBUTE.test(name) &&
+  ATTRIBUTE_TYPES.has(typeof value) &&
+  !RESERVED_ON_A_CONTROL.test(name);
 
 /**
- * `value` with the member that `path` ends at dropped from each item it holds, as a new tree. An
- * array is read item by item and an object as one item; a value that is not an array or a plain
- * object (a primitive, `null`) is returned as it is.
+ * A spread member's attributes: its own scalar `data-*` names a control may carry, as a new
+ * object, or `undefined`, dropping the member, when it is not a plain object.
  */
-export function withoutMember(value, path) {
-  if (Array.isArray(value)) return value.map((item) => withoutMember(item, path));
-  if (!hasPlainPrototype(value)) return value;
-  const [head, ...below] = path;
-  const copy = {};
-  for (const [name, field] of Object.entries(value)) {
-    if (name === head && below.length === 0) continue;
-    const kept = name === head ? withoutMember(field, below) : field;
-    Object.defineProperty(copy, name, { value: kept, enumerable: true, writable: true });
-  }
-  return copy;
+export function dataAttributesOf(member) {
+  if (!hasPlainPrototype(member)) return;
+  return Object.fromEntries(Object.entries(member).filter(isDataAttribute));
 }
+
+const pathsOf = (specs) =>
+  Map.groupBy(
+    specs.map((spec) => {
+      const [entry, key, ...path] = spec.split('.');
+      return { id: `${entry}.${key}`, path };
+    }),
+    ({ id }) => id
+  );
+
+const STRIPPED_PATHS = pathsOf(STRIPPED_ITEM_MEMBERS);
+const ATTRIBUTE_PATHS = pathsOf(DATA_ATTRIBUTE_ITEM_MEMBERS);
 
 /**
  * The only per-item members the seam passes from a published `data` value, each as `<Entry>.<key>`,
@@ -256,15 +288,20 @@ export const WITHHELD_VALUES = Object.freeze([
 const WITHHELD = new Set(WITHHELD_VALUES);
 
 /**
- * The validated copy of one `data` value, less the per-item members `STRIPPED_ITEM_MEMBERS` names
- * and holding only those `ALLOWED_ITEM_MEMBERS` names, or `undefined` for a withheld value.
+ * The validated copy of one `data` value, less the per-item members `STRIPPED_ITEM_MEMBERS` names,
+ * with those `DATA_ATTRIBUTE_ITEM_MEMBERS` names reduced to their data attributes, and holding only
+ * those `ALLOWED_ITEM_MEMBERS` names, or `undefined` for a withheld value.
  */
 function strippedCopy(entry, key, value) {
   const id = `${entry.name}.${key}`;
   if (typeof value === 'string' && WITHHELD.has(`${id}.${value}`)) return;
-  const kept = (STRIPPED_PATHS.get(id) ?? []).reduce(
+  const stripped = (STRIPPED_PATHS.get(id) ?? []).reduce(
     (copy, { path }) => withoutMember(copy, path),
     value
+  );
+  const kept = (ATTRIBUTE_PATHS.get(id) ?? []).reduce(
+    (copy, { path }) => changeMember(copy, path, dataAttributesOf),
+    stripped
   );
   return (ALLOWED_PATHS.get(id) ?? []).reduce(
     (copy, { path, allowed }) => onlyMembersAt(copy, path, allowed),

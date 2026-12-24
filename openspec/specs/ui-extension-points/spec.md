@@ -491,6 +491,8 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `EditorTabs`' `badges`, `annotated`, `danger` and `fill` were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `RadioCardGroup`'s `groupName` and `cardId` are not published at version 1, and `optionBody` is never published, being a snippet called with arguments; publishing one of the first two later is additive.
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `Select`, `Stepper`, `DurationField`, `RadioCardGroup` and `SetPicker` each gained `validationTarget` at `version` 1 as a `data` key: an added optional key is additive, so no entry's `version` changed, and a Fabricate that predates it refuses it with `"validationTarget" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+A non-blank string is written as `data-validation-target` on the one control a Validation row focuses, and a blank one writes nothing.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
 - `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
@@ -568,6 +570,8 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
   A Fabricate that predates them refuses neither and draws the words in the usual ink and without the second line.
 - `DataTable`'s `fill`, `pagerPersistent` and `headingHidden`, a `'text'` cell's `{ text, chip }` value and the `icon` member of `empty.action` were added at `version` 1: an added optional key, value or member is additive, so the entry's `version` did not change.
   A Fabricate that predates them refuses `fill` with `"fill" is not a data attribute`, and likewise `pagerPersistent` and `headingHidden`, draws a `{ text, chip }` cell as "[object Object]" and drops the action's `icon`, which `describe` cannot show, so a companion takes `fill` in `describe('DataTable').props` as the sign of all of them.
+- `DataTable`'s `onRowsDrawn`, a chip value that is an array, an action's `description`, a row's `data` and `LogList`'s entry and outcome `props`, each passed as its data attributes, were added at `version` 1: an added optional key, value or member is additive, so neither entry's `version` changed.
+  A Fabricate that predates them refuses `onRowsDrawn` with `"onRowsDrawn" is not a data attribute`, draws no chip for an array, and draws no description and no row or entry attribute, none of which `describe` can show, so a companion takes `onRowsDrawn` in `describe('DataTable').props` as the sign of all of them, `LogList`'s included, since they ship in that one release.
 - `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
 - `TierTrack`'s `progress` and the `bar` value of its `layout` were added at `version` 1: an added optional key or accepted value is additive, so the entry's `version` did not change.
   A Fabricate that predates `progress` refuses it with `"progress" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `bar` reads the unknown `layout` as `row`.
@@ -575,6 +579,7 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 A state the component shows (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-disabled`), `aria-hidden`, a live-region attribute (`aria-live`, `aria-atomic`, `aria-relevant`) and a reference that re-parents content (`aria-owns`, `aria-activedescendant`, `aria-flowto`) are never published as one.
 A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `aria-controls`, `aria-haspopup` and `aria-busy` among them, are not published at version 1 unless an entry's group names the key (`StatusToggle`'s group names `aria-labelledby`); publishing one later is additive.
 - Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` is not an attribute channel, and the publishable subset states which members are stripped.
+- Fabricate passes a data-attribute member of every item of a published `data` value holding only its scalar `data-*` names that no entry reserves on a control, and writes those as attributes: a `DataTable` row whose `data` is `{ 'data-id': 'x', onclick: 'y' }` draws a `<tr>` carrying `data-id` and no `onclick`, and the publishable subset states which members these are.
 - Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger` and `tone`, so its `hook` and `title` are never written.
 - `TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` are eager for the life of `schemaVersion: 1`.
   `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState`, `Caption`, `SortableList` and `LinkField` were published with `load`.
@@ -655,7 +660,9 @@ Each is a copy made with Fabricate's `$state.snapshot`: plain objects and arrays
 At version 1 every stated argument is one of those or a primitive, so no event, DOM node or Fabricate object is passed.
 An argument the group does not state is not passed.
 - The call is synchronous, inside the user's event, after the component has finished its own state change, and under Fabricate's `untrack`, which covers Fabricate's runtime only.
-Every published callback is called from an event handler, never while Fabricate renders or runs an effect.
+Every published callback is called from an event handler, never while Fabricate renders or runs an effect, except a _drawn_ callback, which its group names as one.
+- A drawn callback, `DataTable`'s `onRowsDrawn`, is called in a microtask queued after the flush that drew what it reports, outside any effect and outside the seam's own flush, so the drawn elements are in the document when it runs.
+It is called once per `mount` and once per `update` that changes what it reports, with the arguments its group states; where a second change is drawn before the queued call runs, only the newest one is reported, and after `destroy` it is not called.
 A companion that is called back inside an effect of its own untracks its own reads.
 - The function's return value is ignored.
 A throw, or the rejection of a Promise it returns, is reported as `console.error('Fabricate | Published component callback failed:', name, key, error)` and goes no further: the mount stays live, it is not a fault, and `onFault` is not called.
@@ -2979,7 +2986,7 @@ Each group states the accepted values of every key that entry publishes.
   - Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ChoiceGroup" is not published` (M3).
-- **Private:** `ChoiceGroup`'s figures, colours and classes beyond what its group states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class`, which a mount refuses (M8).
+- **Private:** `ChoiceGroup`'s figures, colours and classes beyond what its group states, its `data-recipe-*` and `data-validation-target` hooks (the `validationTarget` of the five controls listed in the manifest section is a prop of their own and does not publish this one), its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class`, which a mount refuses (M8).
 
 ### DurationField
 
@@ -3083,10 +3090,12 @@ Each group states the accepted values of every key that entry publishes.
     A table with a `hideBelow` column takes the width of the box it is placed in, not of its content, so the companion places it in a box that has a width, a block or a flex row.
   - `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
     A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
-    A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
+    A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text, or a run of chips from an array of those, in order, dropping an item that draws no chip.
+    A run's chips sit 4px apart on the cell's line and wrap onto further lines where the column is too narrow, so a 38px row grows to hold them and no chip is cut or overlaps another.
+    Fabricate draws every chip it is passed, so a companion bounds a run itself, as a few chips and one that counts the rest.
     Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
     Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
-    A `'text'` cell also takes `{ text, chip, sub }`: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, a blank or malformed `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
+    A `'text'` cell also takes `{ text, chip, sub }`: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, one chip or an array of them, drawn after the words on their line; a `text` of any other kind draws no words, a blank or malformed `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
     `sub` is final display text drawn as a second line under the words, in the muted ink, and in the secondary ink on a selected, hovered or toned row; a blank or non-text `sub` draws no line.
     A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so the companion formats the figure itself; any other value draws nothing.
     A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and `more` is a whole number of further bars the companion does not list.
@@ -3109,15 +3118,16 @@ Each group states the accepted values of every key that entry publishes.
     A video path, or an image that fails to load, draws the initials or the glyph in its place.
     The tile is decoration, so `label` and `sub` are the cell's words and the initials are never read; on a `rowHeader` column of a table passed `onSelectRow`, the identity is the selection button's content, named by them.
     Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of `label`.
-    An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+    An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason, description }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
   - An action with an `icon` draws as a 28px `IconButton` whose `label` is its name and its tooltip, and one without draws as a 28px `Button` showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
     `ariaLabel` is optional final display text naming an action: on an action without an `icon` the button still draws `label` and is named by `ariaLabel`, which MUST contain the visible `label` so a voice-control user can say what they see (WCAG 2.5.3, label in name), and on an action with an `icon` it names the button with `label` the fallback.
     Absent, blank or non-text draws and names the action exactly as before, and an unavailable icon action's tooltip reads the same resolved name.
     Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
     `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
-    `disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
+    `disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why.
+    `description` is final display text, an available action's accessible description, as "Opens the run in the Journal", and an unavailable action's where it has no `disabledReason`; a blank or non-text one describes nothing, and it is never a tooltip.
     An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
-    Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
+    Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of its `disabledReason` or `description`, so a user tabbing through the actions hears whose row they act on.
   - An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
     Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions in the table share an id and `#<id>` is a CSS selector as written.
     `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
@@ -3125,7 +3135,8 @@ Each group states the accepted values of every key that entry publishes.
     A press in an actions cell, and focus entering one, never call `onSelectRow`.
   - `rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
     A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
-    A row's `data` member is dropped by the seam and never drawn.
+    A row's `data` member is a plain object of attributes for its `<tr>`, and the seam passes only its `data-*` names holding a string, number or boolean that no entry reserves on a control, so `{ 'data-id': 'x', 'data-action': 'y', onclick: 'z' }` draws `data-id` alone, and a `data` that is not a plain object draws none.
+    The table's own attributes win over one of the same name, and `onSelectRow` receives the row with that reduced `data`.
   - `rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows by its text form, `String(value)`.
     A function is refused (M10).
   - `heading` is required final display text, the caption's heading.
@@ -3168,6 +3179,10 @@ Each group states the accepted values of every key that entry publishes.
     A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
     The table draws the row `selectedKey` names until an `update` passes another.
   - `actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
+  - `onRowsDrawn` is a drawn callback, called with one argument, the keys of every row now drawn, in order, each as its `rowKey` member holds it, and `[]` while `loading`, `error` or no row replaces them.
+    It is called once after `mount` and once after each `update` that changes those keys or their order, once those rows are in the document, so a companion reaches a row's `<tr>` through its `data` hook there; an `update` that leaves them as they were, a row's other members changed included, does not call it, because each such row keeps its `<tr>`.
+    It is not called while a flush is drawing them, nor after `destroy`.
+    While `onRowsDrawn` is absent the table does no work for it, and where an `update` first passes it, it is called once with the rows then drawn.
   - `search` is a slot drawn in the caption beside the heading, in a `<span>`, for a query field of the companion's own.
     `footer` is a slot drawn inside the table's frame after the rows and the pager.
   - A published mount has no localizer, so the words Fabricate draws itself, the loading line, an actions header's name and the pager's copy a `paginationLabels` member does not pass, are Fabricate's English, even in a world whose language is not English.
@@ -3261,7 +3276,7 @@ Each group states the accepted values of every key that entry publishes.
     `outcome` is `{ icon, label, tone? }`, a chip drawn beside the name saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
     `icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
     A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
-    An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
+    An entry's `props` lands on its open control and its outcome's `props` on the outcome chip, each passed holding only its `data-*` names that hold a string, number or boolean and that no entry reserves on a control, as a `DataTable` row's `data` is, so a companion hooks an entry with a `data-*` name; its other members are private.
     `sub` is secondary text drawn before `when` on the entry's second line, ellipsized with its whole text as its `title`.
     `chips` is an array of `{ label, icon?, tone?, struck?, struckLabel? }`, a run of chips drawn under the entry's line, each saying `label` after the glyph `icon` in the ink of its `tone`, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, the untoned chip for any other, and struck through where `struck` is `true`, as a declined reward; a chip whose `label` is blank is not drawn, and the entry grows to hold the run.
     `struckLabel` is final screen-reader text a struck chip says after its `label`, drawn inside the chip as visually hidden text after a comma, so a chip reads "Raven ink, declined", because the strike is drawn only; it is not drawn on a chip whose `struck` is not `true`, and a detail line's chips take it too.
@@ -3272,7 +3287,7 @@ Each group states the accepted values of every key that entry publishes.
     A chip's, an entry's and an action's `icon` is a Font Awesome glyph named without its `fas` prefix, as `fa-eye`, or its full classes, as `fas fa-eye`.
     `actions` is the entry's own row actions, in the shape of `rowActions`, drawn in place of them, and `[]` draws none.
   - `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
-  - `onOpen` is a callback, called with one argument, the entry as the companion passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
+  - `onOpen` is a callback, called with one argument, the entry as the seam passed it, its `props` reduced to their data attributes, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
     While it is passed each entry is one `role="button"` control carrying `data-keyboard-focus`, its own Tab stop, and absent, the entries are inert and take no focus.
     It is not called by `mount`, `update` or `destroy`.
   - `rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, the last of which a worded action draws `neutral`.
@@ -3431,6 +3446,7 @@ Each group states the accepted values of every key that entry publishes.
   - A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
   - `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
     The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
+    A `'chip'` cell takes one chip or an array of them, drawn as a `DataTable` chip cell draws them, a run wrapping in its track and the row growing to hold it.
     An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
     A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
     The tree column and the first column never hide.
@@ -3516,6 +3532,7 @@ A _candidate_ is a `designSystemPrimitives` row with scope `shared`, or a `notAP
 The _publishable subset_ is the candidates that pass the static rules below.
 The _exclusion list_ is `scripts/lib/publishedComponentExclusions.json`, which holds a reasoned row for each publishable candidate that is not yet published.
 A _stripped member_ is a per-item member of a published `data` key that `STRIPPED_ITEM_MEMBERS` in `src/ui/publishedComponentProps.js` names.
+A _data-attribute member_ is a per-item member of a published `data` key that `DATA_ATTRIBUTE_ITEM_MEMBERS` in the same file names, and the seam passes it holding only its scalar `data-*` names outside `RESERVED_ON_A_CONTROL`.
 An _allowed member_ is a per-item member of a published `data` key that `ALLOWED_ITEM_MEMBERS` in the same file names, and the seam passes only those.
 A _withheld value_ is a value of a published `data` key that `WITHHELD_VALUES` in the same file names, as `<Entry>.<key>.<value>`: its component draws it for Fabricate's own callers alone, and the seam passes `undefined` in its place, so the key draws its default, as `Chip`'s tones beyond its group's six are and `Typeahead`'s `'compact'` density is.
 
@@ -3540,7 +3557,7 @@ A row whose reason is not `<code>: <text>` with a code from that set, or whose `
 The list commits human decisions only, so no total or baseline is committed and no assertion pins the number of rows.
 - **Limit.**
 A change that makes a listed component fail a static rule, or stops it being a candidate (its design-system row's scope or library specimen changes, or the row is removed), drops it from the list without a review of that drop, and a renamed component's new path may be listed as if it were new.
-- **A per-item spread is stripped or the check fails, and the check fails closed.**
+- **A per-item spread is stripped or reduced to its data attributes, or the check fails, and the check fails closed.**
 Every spread attribute in a published closure is traced to the published `data` it comes from.
 A spread that comes from no published `data` passes: the file's `$props()` rest, a script-level `const` or `$derived` local that reads no published `data` and is not an object literal, a published key that is not `data`, and a literal.
 A script-level `const` or `$derived` local that is not an object literal is traced by the names it reads, less the parameters and declarations inside its own expression that the file does not also bind at its top level.
@@ -3549,12 +3566,13 @@ It holds no data when every name it reads is clean, and it is unnameable, so a s
 A name is clean when it is an import of the file, a function declared in the file (a limit below), one of the runes `$derived`, `$state`, `$effect`, `$inspect` and `$host`, or one of `Array`, `Boolean`, `Date`, `JSON`, `Map`, `Math`, `Number`, `Object`, `Set`, `String`, `Symbol`, `Infinity`, `NaN`, `undefined`, `globalThis`, `window`, `document` and `console`.
 Every other name no rule resolves is unnameable: a top-level `let`, a class, the whole `$props()` object and any name not listed.
 A script-level `const` or `$derived` object literal, under a condition or mapped from an array, is traced by its spreads and computed keys, a branch or call inside it counting as its values, and the first two parameters of a mapped array's callback standing for an element of that array and its index as an `{#each}` context does, and any further parameter being unnameable.
-A spread of a member of published `data` passes only when it is a stripped member.
+A spread of a member of published `data` passes only when it is a stripped member or a data-attribute member.
 Every other spread fails: a whole item, an item of a collection the entry does not publish, and an expression no rule traces (a call, a `let`, an imported name, an `{#await}` value).
 A row names `<Entry>.<key>`, then each member that holds the items below it, then the member the seam drops.
 An `{#each}` item (destructured or not), an `{@const}` alias, a snippet parameter of the entry's own file and a child component's `$props()` key are traced to the data they hold.
 A failing spread of a whole item, of an expression no rule traces or of an unpublished collection is reported with a message that no row can name it.
-The stripped members are `InfoStrip.facts.props`, `PickerRow.amount.inputProps`, `EditorValidationSurface.groups.dataAttrs`, `EditorValidationSurface.groups.rows.dataAttrs`, `DataTable.rows.data`, `LogList.entries.props` and `LogList.entries.outcome.props`.
+The stripped members are `InfoStrip.facts.props`, `PickerRow.amount.inputProps`, `EditorValidationSurface.groups.dataAttrs` and `EditorValidationSurface.groups.rows.dataAttrs`.
+The data-attribute members are `DataTable.rows.data`, `LogList.entries.props` and `LogList.entries.outcome.props`.
 A row fails when no published closure spreads that member, whether its key is not `data`, its entry is not published or the component stopped spreading it.
 A spread inside a snippet declared in a child component's file is not traced.
 A snippet the entry declares is traced through the `{@render}` tags of the entry's own file, and through those of a child component it is passed to by name or inside the tag.
@@ -3569,6 +3587,7 @@ A child component that a script module in the closure also draws, which no compo
 A value built up by a mutation after its declaration, such as `const box = {}; Object.assign(box, items[0])` or an array pushed to in an `$effect`.
 - **The seam drops a stripped member from a copy of every item on `mount` and on `update`.**
 It does so silently, never from the caller's object, and it tolerates a value that is not an array and an item that is `null` or a primitive.
+It reduces a data-attribute member the same way to its own names that match `data-[a-z0-9-]+`, hold a string, number or boolean and are not reserved on a control (`data-action`, `data-keyboard-focus`, `data-tooltip` and the rest `RESERVED_ON_A_CONTROL` names), and drops the member where it is not a plain object.
 It also keeps only the members `ALLOWED_ITEM_MEMBERS` names for a key whose component draws a member the published form does not state: a `FillBar` share keeps `weight` and `tone`, so a `color`, `background` or any other member it carries is dropped and never drawn, and so does each share of a `StageBars` stage, a row naming the member below the key that holds those items.
 A `Select` option keeps `value`, `label`, `hint`, `icon`, `level` and `group`, so a `badge`, `disabled` or any other member it carries is dropped and never drawn.
 An `EditorTabs` tab keeps `id`, `icon`, `label`, `count`, `ariaLabel` and `tooltip`, so its `tierGated` padlock is dropped and never drawn.
@@ -3889,6 +3908,15 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** the trigger is as wide as `target` before and after the choice, at every `size`
 - **AND** the chosen label ends in an ellipsis with the chevron at the trailing edge, and the list opens against the filled trigger
 - **AND** a mount with `fill: 'true'` draws the trigger hugging its label
+
+#### Scenario: A published control carries a validation address
+
+- **WHEN** a companion mounts `Select` with `validationTarget: 'row-address'` inside a Fabricate window and focuses the element it finds by `[data-validation-target="row-address"]`, as `focusValidationTarget` does
+- **THEN** that element is the trigger button, and focus is on it
+- **AND** `Stepper` writes the attribute on its `<input>` and never on a `−`/`+` button, and `SetPicker` writes it on its Add button
+- **AND** `DurationField` writes it on the trigger under `layout: 'popover'`, else on the first drawn unit's input, and never on both
+- **AND** `RadioCardGroup` writes it on one input only, the checked enabled one, else the first enabled one (under `multiple`, the first enabled), so the attribute follows the group's roving tab stop; with every card off, or a blank address, it writes none
+- **AND** the attribute is never written on a fieldset or other root, which takes no focus
 
 #### Scenario: A published stage group
 

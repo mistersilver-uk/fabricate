@@ -570,6 +570,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DataTableChips.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The tables' chip run: a chip cell's chips, or a text cell's after its words, each a `row`-density `Chip`, wrapping 4px apart, with callers `DataTable` and `TreeTable`, so it clears the two-caller bar.",
+        "`library.html`'s `<DataTable>` entry specifies the chip run as a cell of its table, not an entry of its own, so it stays `target`, and both tables are shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/ChanceSlider.svelte",
       "library": null,
       "status": "target",

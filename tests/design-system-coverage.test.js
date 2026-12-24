@@ -869,6 +869,7 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
   'src/ui/svelte/components/DataTableActions.svelte',
+  'src/ui/svelte/components/DataTableChips.svelte',
   'src/ui/svelte/components/DataTableIdentity.svelte',
   'src/ui/svelte/components/DataTableProgress.svelte',
   'src/ui/svelte/components/DataTableStatus.svelte',

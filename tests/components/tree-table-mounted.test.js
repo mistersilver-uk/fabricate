@@ -310,6 +310,18 @@ describe('TreeTable', () => {
       assert.equal(bare.querySelectorAll('.fabricate-tree-table-guide').length, 0);
     });
 
+    it('draws a chip cell given an array as one run, in order', async () => {
+      const state = [{ text: 'Hidden', tone: 'warning' }, ' ', 'Group'];
+      const rows = ROWS.map((row) => (row.id === 'travel' ? { ...row, state } : row));
+      const target = await mount({ rows });
+      const [cell] = rowOf(target, 'travel').querySelectorAll('[role="gridcell"]');
+      const run = cell.querySelector(':scope .fabricate-data-table-chips');
+      assert.deepEqual([...run.querySelectorAll(':scope > .manager-chip')].map(textOf), [
+        state[0].text,
+        state[2],
+      ]);
+    });
+
     it('draws chip and figure cells from the row by the column key', async () => {
       const target = await mount();
       const cells = rowOf(target, 'travel').querySelectorAll('[role="gridcell"]');

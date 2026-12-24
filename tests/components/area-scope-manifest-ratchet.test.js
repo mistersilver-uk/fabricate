@@ -73,6 +73,9 @@ const UNCOVERED_SHARED = Object.freeze([
   // Registered once Gathering settings' mode cards became its second caller; its own scoped rules
   // are all that paint `fabricate-caption`, so it has no area paint to measure either.
   'src/ui/svelte/components/Caption.svelte',
+  // Registered once `TreeTable` became its second caller; it draws `Chip`s and only its own scoped
+  // rules lay them out, so it has no area paint to measure.
+  'src/ui/svelte/components/DataTableChips.svelte',
 ]);
 
 /** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */

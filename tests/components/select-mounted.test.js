@@ -1060,7 +1060,7 @@ describe('Select — the select every screen renders', () => {
 
     it('forwards triggerProps, id, name, invalid and mono onto the control itself', async () => {
       await mountSelect({
-        triggerProps: { 'data-example-hook': '' },
+        triggerProps: { 'data-validation-target': 'own' },
         id: 'page-size',
         name: 'pageSize',
         invalid: true,
@@ -1071,8 +1071,8 @@ describe('Select — the select every screen renders', () => {
       const button = trigger();
 
       assert.equal(
-        button.getAttribute('data-example-hook'),
-        '',
+        button.getAttribute('data-validation-target'),
+        'own',
         'a call site`s own hook goes on the CONTROL, not on a wrapper around it'
       );
       assert.equal(button.getAttribute('id'), 'page-size');

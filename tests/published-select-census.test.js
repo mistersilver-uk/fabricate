@@ -392,6 +392,7 @@ describe('the module sheet and every component style against the published Selec
           'matchHint',
           'createTemplate',
           'onCreate',
+          'validationTarget',
         ],
         'fabricate',
         false,

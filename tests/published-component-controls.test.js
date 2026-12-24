@@ -144,10 +144,14 @@ const OPTIONAL_NAME_PINS = Object.freeze([
 const OUTSIDE_AN_EVENT = 'is a callback key referenced outside an event handler';
 const NOTHING_CALLS = 'is a callback key nothing calls';
 
-/** The only keys referenced outside an event handler: the probe's, which exist to prove why. */
+/**
+ * The only keys referenced outside an event handler: the probe's, which exist to prove why, and
+ * each drawn callback the spec names, which an effect hands to a reporter that calls it later.
+ */
 const CALLED_OUTSIDE_AN_EVENT = Object.freeze({
   // An effect reads `$derived(onPing)`, and another calls `$derived(onPick)`.
   PublishedProbe: [`onPing ${OUTSIDE_AN_EVENT}`, `onPick ${OUTSIDE_AN_EVENT}`],
+  DataTable: [`onRowsDrawn ${OUTSIDE_AN_EVENT}`, `onRowsDrawn ${NOTHING_CALLS}`],
 });
 
 /**
