@@ -120,6 +120,7 @@ import { taskResultSetErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
 import { buildSystemValidationReport } from './systemValidationReport.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {

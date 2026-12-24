@@ -17,6 +17,14 @@ const SEEDS = Object.freeze({
   'routed-check-on': { mode: 'routed', check: true },
   'd100-check-off': { mode: 'd100', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
+  // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.
+  'd100-idle': { mode: 'd100', check: true, idle: true },
+  // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
+  'd100-economy': { mode: 'd100', check: true, economy: true },
+  // Herbalism takes part in realms and travel, so the snapshot shows the party realm.
+  'd100-realms': { mode: 'd100', check: true, realms: true },
+  // No gathering task authored yet, and every environment off, which an empty one would block.
+  'd100-empty': { mode: 'd100', check: true, empty: true, idle: true },
   // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
   'd100-waiting': { mode: 'd100', check: true, waiting: true },
   // The longest callout: a long task and system name, and the reason with the longest copy.
@@ -63,6 +71,45 @@ export function holdGatheringModeUpgrade(settings, keyOf) {
   settings.set(keyOf('gatheringConfig'), config);
 }
 
+const FORAGE = 'hb-task-forage';
+
+/** Stamina and nodes on, Forage a never-regenerating pool, emptied in the grove and the thicket,
+ * which each still offer another task, so nothing is blocked. */
+function exhaustForage(content, slice) {
+  slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };
+  const nodes = { enabled: true, max: 3, depletionTiming: 'onSuccess' };
+  const respawn = { policy: 'nonRegenerating' };
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === FORAGE ? { ...task, nodes: { ...nodes, respawn } } : task
+  );
+  for (const environment of content.environments) {
+    if (!['hb-env-grove', 'hb-env-thicket'].includes(environment.id)) continue;
+    environment.nodeRuntime = { ...environment.nodeRuntime, [FORAGE]: { current: 0 } };
+  }
+}
+
+/**
+ * The `d100-economy` seed's never-regenerating pool, set again after the boot's migrations: the
+ * lab runs every migration on its seed, and the respawn-mode migration predates
+ * `nonRegenerating`, so it reads the policy as `manual`.
+ *
+ * @param {{ get: Function, set: Function }} settings The shim's settings map.
+ * @param {(key: string) => string} keyOf The namespaced key of a Fabricate setting.
+ * @param {string|null} flag The `gatheringSystemMode` lab flag.
+ */
+export function restoreNonRegeneratingPoolAfterBoot(settings, keyOf, flag) {
+  if (!SEEDS[flag]?.economy) return;
+  const config = structuredClone(settings.get(keyOf('gatheringConfig')));
+  const slice = config?.systems?.[LAB_SYSTEM_IDS.HERBALISM];
+  if (!slice) return;
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === FORAGE
+      ? { ...task, nodes: { ...task.nodes, respawn: { policy: 'nonRegenerating' } } }
+      : task
+  );
+  settings.set(keyOf('gatheringConfig'), config);
+}
+
 export function seedGatheringSystemMode(content, flag) {
   const seed = SEEDS[flag];
   if (!seed) return;
@@ -76,4 +123,12 @@ export function seedGatheringSystemMode(content, flag) {
     routed: { rollFormula: '1d20 + @skills.nat.total' },
   };
   if (seed.name) system.name = seed.name;
+  if (seed.economy) exhaustForage(content, slice);
+  if (seed.realms) system.gatheringRealmSettings = { enabled: true };
+  if (seed.empty) slice.tasks = [];
+  if (seed.idle) {
+    for (const environment of content.environments) {
+      if (environment.craftingSystemId === LAB_SYSTEM_IDS.HERBALISM) environment.enabled = false;
+    }
+  }
 }

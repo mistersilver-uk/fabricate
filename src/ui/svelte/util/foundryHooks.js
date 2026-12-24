@@ -20,6 +20,25 @@ export function subscribeWorldTime(handler) {
   };
 }
 
+// A gathering stamina pool written (a GM edit, a roll, a spend or regeneration, which all land on
+// the actor's `gatheringState.stamina` flag), or a world actor that could hold one created or
+// deleted. `updateActor` is noisy, so it is filtered on the diff. Returns an unsubscribe.
+export function subscribeGatheringStaminaChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const worldActor = (actor) => !actor?.pack && actor?.isToken !== true;
+  const listeners = {
+    createActor: (actor) => worldActor(actor) && handler(),
+    deleteActor: (actor) => worldActor(actor) && handler(),
+    updateActor: (actor, changed) =>
+      worldActor(actor) && changed?.flags?.fabricate?.gatheringState?.stamina && handler(),
+  };
+  const ids = Object.entries(listeners).map(([name, listener]) => [name, hooks.on(name, listener)]);
+  return () => {
+    for (const [name, id] of ids) hooks.off?.(name, id);
+  };
+}
+
 // What a player-character roster row shows besides its counts: an actor's name, art or ownership
 // (who plays it), and a user's name. `updateActor` is noisy, so it is key-filtered on the diff, and
 // a compendium or synthetic token actor is never on a world roster.

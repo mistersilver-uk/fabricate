@@ -376,6 +376,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16 9.6"/></symbol>
 <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+<!-- Filled circles with the mark knocked out, as Font Awesome's solid circle-check and circle-minus draw them. -->
+<symbol id="i-check-circle-fill" viewBox="0 0 24 24"><mask id="m-check-circle-fill"><rect width="24" height="24" fill="#fff"/><path d="M7.6 12.3l3 3 5.8-5.9" fill="none" stroke="black" stroke-width="2.4"/></mask><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" mask="url(#m-check-circle-fill)"/></symbol>
+<symbol id="i-minus-circle-fill" viewBox="0 0 24 24"><mask id="m-minus-circle-fill"><rect width="24" height="24" fill="#fff"/><path d="M7.5 12h9" fill="none" stroke="black" stroke-width="2.4"/></mask><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" mask="url(#m-minus-circle-fill)"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
@@ -5344,6 +5347,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Reach for the info tint only when the note is about live state.</div>
         </div>
         </div>
+      <div class="unit" style="width:280px">
+        <span class="cap">callout &mdash; items that carry their own glyphs, with no leading glyph</span>
+        <div class="k-callout">
+          <div style="display:grid;gap:var(--fab-space-2)">
+            <div style="display:flex;gap:var(--fab-space-2)"><svg class="i"><use href="#i-check-circle-fill"/></svg><span>Stamina is on &mdash; 3 characters have pools.</span></div>
+            <div style="display:flex;gap:var(--fab-space-2)"><svg class="i"><use href="#i-minus-circle-fill"/></svg><span>Resource nodes are off. Places never run dry.</span></div>
+          </div>
+        </div>
+      </div>
       <div class="unit">
         <span class="cap">notice &mdash; reports something that just happened, or is wrong right now</span>
         <div style="display:grid;gap:8px">
@@ -5562,7 +5574,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             With a title present the body takes the notice detail&rsquo;s own <code>margin-top: 2px</code>.</li>
           <li><b>text</b> &mdash; the sentence, which may be omitted when <code>items</code> carry the body; without it no body line renders.
             This component takes NO <code>children</code> snippet: every other shipped call site passes one localized string, and a snippet nothing renders is the unreachable configuration this reference exists to prevent.</li>
-          <li><b>icon</b> &mdash; overrides the per-tone default glyph &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.</li>
+          <li><b>icon</b> &mdash; overrides the per-tone default glyph, and <code>null</code> draws none, for a list of <code>items</code> that each carry their own glyph; items with no title or text above them then open the body with no gap &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.</li>
           <li><b>actionsPlacement</b> <code>inline</code> | <code>below</code>, default <code>inline</code> &mdash; <b>recorded deviation</b>, for the published seam alone: <code>below</code> wraps the actions onto their own row, a column as wide as the strip&rsquo;s content box beneath the glyph and body, which stretches each control to it, for a call to action with a full-width button; they stay after the body in reading and tab order.</li>
           <li><b>items</b> <code>[{icon, lead, text}]</code> &mdash; glyph-led points listed <code>--fab-space-2</code> under the body, which draws the explainer card.
             Each is a 13px glyph box inked like the leading glyph at every tone, a <code>lead</code> in <code>--fab-text</code> at 600, and its muted <code>text</code>.
@@ -5665,11 +5677,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>&lt;Empty&gt; is in the primitive directory.</b> <code>EmptyState.svelte</code> lives in <code>components/</code>.</div>
   </div>
 
-  <div class="spec" data-status="shipped" data-status-FactRow="shipped">
+  <div class="spec" data-status="shipped" data-status-FactRow="shipped" data-status-FactList="shipped">
     <div class="spec-head">
-      <h4>&lt;FactRow&gt;</h4>
+      <h4>&lt;FactRow&gt; &lt;FactList&gt;</h4>
       <span class="st st-shipped">FactRow &middot; shipped</span>
-      <p class="why">One read-only fact as a list row: a muted glyph, a muted label and its value.
+      <span class="st st-shipped">FactList &middot; shipped</span>
+      <p class="why">One read-only fact as a list row: a muted glyph, a muted label and its value, and the column that stacks them.
         Facts that sit above the cards they describe, in a well, stay an <code>&lt;InfoStrip&gt;</code>.</p>
     </div>
     <div class="stage col">
@@ -5681,16 +5694,25 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <span style="font-family:var(--fab-font-mono);font-weight:500;color:var(--fab-text);text-align:right">Day 3 &middot; 09:00</span>
         </div>
       </div>
+      <div class="unit" style="width:280px">
+        <span class="cap">a fact list</span>
+        <div class="k-fact-list" style="display:flex;flex-direction:column;gap:var(--fab-space-2xs)">
+          <div style="padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)">Weather &middot; Clear</div>
+          <div style="padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)">Time of day &middot; Day</div>
+        </div>
+      </div>
       <div class="unit">
         <span class="cap">props</span>
         <ul class="props">
+          <li><b>FactList</b> <code>children</code>, the rows, at <code>--fab-space-2xs</code> apart · a rest spread on the column, and no <code>class</code></li>
           <li><b>icon</b> a Font Awesome glyph class, muted; <code>null</code> draws none · <b>label</b> · <b>value</b> a string, or segments with a break between them · <code>children</code> drawn in the value&rsquo;s place</li>
           <li><b>danger</b> the value in danger ink · <b>inline</b> label and value side by side · <b>keyed</b> the label as a key column at <code>--fact-row-key-width</code> · <b>prose</b> a keyed sentence in the body face · a rest spread on the row, and no <code>class</code></li>
         </ul>
       </div>
     </div>
     <div class="delta ok"><b>One row, in both applications.</b>
-      The row is the <code>.k-fact</code> atom set as a list row: 10.5px, the glyph and label in <code>--fab-text-muted</code>, the value in 500 mono, right-aligned and wrapping anywhere.<span class="cite"><b>FactRow.svelte</b> &middot; <b>StepDetails.svelte</b> &middot; <b>RunSummary.svelte</b> &middot; <b>CheckEvidenceRows.svelte</b></span></div>
+      The row is the <code>.k-fact</code> atom set as a list row: 10.5px, the glyph and label in <code>--fab-text-muted</code>, the value in 500 mono, right-aligned and wrapping anywhere.
+      The list owns the gap between rows and nothing else, so a column of facts reads the same in the Journal and the manager.<span class="cite"><b>FactRow.svelte</b> &middot; <b>FactList.svelte</b> &middot; <b>StepDetails.svelte</b> &middot; <b>AboutThisRun.svelte</b> &middot; <b>GatheringSystemSnapshot.svelte</b></span></div>
   </div>
   <div class="spec" data-status="shipped" data-status-Card="shipped" data-status-Well="shipped" data-status-RowDisclosure="shipped">
     <div class="spec-head">

@@ -4,9 +4,11 @@
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
+
 /** `{ slice, tasks, world }` for `systemId`, read from the `gatheringConfig` setting now. */
 export function gatheringValidationInput(services, systemId) {
   const slice = services.getSetting?.('gatheringConfig')?.systems?.[systemId] ?? null;
-  const world = { getSetting: (key) => services.getSetting?.(key) };
+  const world = gatheringWorldSeam(services);
   return { slice, tasks: arrayOrEmpty(slice?.tasks), world };
 }

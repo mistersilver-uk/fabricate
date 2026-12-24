@@ -15,7 +15,11 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
-import { holdGatheringModeUpgrade, seedGatheringSystemMode } from './labGatheringSystemMode.js';
+import {
+  holdGatheringModeUpgrade,
+  restoreNonRegeneratingPoolAfterBoot,
+  seedGatheringSystemMode,
+} from './labGatheringSystemMode.js';
 import { seedLabInteractables } from './labInteractables.js';
 import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
 import { seedWorkpieceJourney } from './labIterativeRuns.js';
@@ -1234,6 +1238,11 @@ export async function buildLabWorld({
   if (gatheringNotUpgraded) {
     holdGatheringModeUpgrade(world.settings, (key) => settingsKey(FABRICATE_NAMESPACE, key));
   }
+  restoreNonRegeneratingPoolAfterBoot(
+    world.settings,
+    (key) => settingsKey(FABRICATE_NAMESPACE, key),
+    gatheringSystemMode
+  );
 
   // Journal runs. Written after the crafting data exists, because each run resolves to a real
   // recipe - a run pointing at a recipe that is not there renders as a redacted stub and proves

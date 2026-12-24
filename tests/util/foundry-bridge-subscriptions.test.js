@@ -14,6 +14,7 @@ import {
   subscribeSelectedActorRunFlagChanges,
   subscribePlayerRosterChange,
   subscribeSelectableActorsChange,
+  subscribeGatheringStaminaChange,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
   RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
@@ -210,6 +211,47 @@ describe('subscribeSelectableActorsChange', () => {
     hooks.fire('updateActor', { id: 'a1' }, { name: 'Brenna' });
     hooks.fire('createActor', { id: 'a1', pack: 'world.heroes' });
     hooks.fire('deleteActor', { id: 'a1', isToken: true });
+    assert.equal(calls, 0);
+  });
+});
+
+describe('subscribeGatheringStaminaChange', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+  });
+  afterEach(() => env.restore());
+
+  const staminaWrite = { flags: { fabricate: { gatheringState: { stamina: { sys: {} } } } } };
+
+  it('fires on a stamina pool write and a world actor created or deleted, and unsubscribes', () => {
+    let calls = 0;
+    const unsubscribe = subscribeGatheringStaminaChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, staminaWrite);
+    hooks.fire('createActor', { id: 'a2' });
+    hooks.fire('deleteActor', { id: 'a1' });
+    assert.equal(calls, 3);
+    unsubscribe();
+    const names = ['createActor', 'deleteActor', 'updateActor'];
+    assert.equal(
+      names.reduce((total, name) => total + hooks.count(name), 0),
+      0
+    );
+  });
+
+  it('ignores an update that leaves stamina alone, and a pack or token actor', () => {
+    let calls = 0;
+    subscribeGatheringStaminaChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, { system: { hp: 3 } });
+    hooks.fire('updateActor', { id: 'a1' }, { flags: { fabricate: { gatheringState: {} } } });
+    hooks.fire('updateActor', { id: 'a1', isToken: true }, staminaWrite);
+    hooks.fire('createActor', { id: 'a1', pack: 'world.heroes' });
     assert.equal(calls, 0);
   });
 });

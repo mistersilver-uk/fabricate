@@ -25,6 +25,10 @@
       "reason": "domain-coupled: its thresholds, allocation and sources are Fabricate essence records, and its readings run while Fabricate renders."
     },
     {
+      "path": "src/ui/svelte/components/FactList.svelte",
+      "reason": "no-consumer: a column of a companion's own rows at one gap is a flex column, and publishing it later is additive."
+    },
+    {
       "path": "src/ui/svelte/components/FactRow.svelte",
       "reason": "no-consumer: a published InfoStrip already carries a companion's read-only facts, and publishing the row later is additive."
     },

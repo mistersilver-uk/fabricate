@@ -28,8 +28,8 @@ export function overviewIssueGroup(issue) {
   return libraryEntity ? ENTITY_VALIDATION_GROUPS[entityKind] : issue?.kind;
 }
 
-/** Entity kinds that open their own editor in place of their group's link. */
-const ENTITY_LINKS = new Set(['gatheringTask', 'gatheringCheck']);
+/** Entity kinds that open their own editor, or the Tasks library, in place of their group's link. */
+const ENTITY_LINKS = new Set(['gatheringTask', 'gatheringCheck', 'gatheringLibrary']);
 
 /** The `links` key an issue opens through: its entity's own, else its group's. */
 export function issueLinkKey(issue) {
@@ -37,7 +37,8 @@ export function issueLinkKey(issue) {
 }
 
 /**
- * @param {object} open The root's open helpers, each taking the record id.
+ * @param {object} open The root's open helpers, each taking the record id;
+ *   `openGatheringSection` takes the gathering tab to open.
  * @returns {{ links: object, selectIssue: (issue: object) => void }}
  */
 export function createOverviewDeepLinks({
@@ -45,6 +46,7 @@ export function createOverviewDeepLinks({
   editEnvironment,
   editComponent,
   editGatheringTask,
+  openGatheringSection,
   openChecks,
   openCounter,
   openAction,
@@ -80,6 +82,7 @@ export function createOverviewDeepLinks({
       open: editGatheringTask,
     },
     gatheringCheck: { view: 'checks-gathering', targetId: () => 'gathering', open: openChecks },
+    gatheringLibrary: { view: 'environments', targetId: () => 'tasks', open: openGatheringSection },
   };
 
   function selectIssue(issue) {
