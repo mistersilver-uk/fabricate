@@ -43,6 +43,7 @@ import {
   THEMED_ROWS,
   restoreSeed,
 } from './rows.mjs';
+import { WORLD_BUDGET_MS } from './rowState.mjs';
 import { buildForgecraft, forgecraftIds } from './seed.mjs';
 import { walkRow } from './walk.mjs';
 import {
@@ -173,16 +174,52 @@ async function driveSeedRuns(page, ids, extra) {
 
 /** How long one row's drive, or its restore, may take before the walk moves on without it. */
 const ROW_BUDGET_MS = 120_000;
+/**
+ * A world several rows share, made once before the first of them drives (`row.setup`): each world
+ * has `WORLD_BUDGET_MS` of its own from when its make starts (`once`), and a row's setup a little
+ * more, so the world's own timeout, which fails it for good and names it, comes first.
+ */
+const SETUP_BUDGET_MS = WORLD_BUDGET_MS + 30_000;
+/** How long the walk waits for work a budget gave up on, before the next row starts anyway. */
+const STRAGGLER_MS = 120_000;
 
-function withinRowBudget(promise, what) {
+/**
+ * `promise`, or a rejection once `ms` has passed. A promise cannot be stopped, so the rejection
+ * carries it as `straggler`: the walk waits for it to settle before the next row, so a timed-out
+ * row's writes never interleave with the next row's.
+ */
+function withinRowBudget(promise, what, ms = ROW_BUDGET_MS) {
   let timer;
   const expiry = new Promise((_resolve, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`${what} took over ${ROW_BUDGET_MS}ms`)),
-      ROW_BUDGET_MS
+      () =>
+        reject(
+          Object.assign(new Error(`${what} took over ${ms}ms`), {
+            straggler: Promise.resolve(promise).catch(() => {}),
+          })
+        ),
+      ms
     );
   });
   return Promise.race([promise, expiry]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Wait, up to `STRAGGLER_MS`, for the work a budget gave up on; answers `{ settled, value }`, the
+ * value what the work answered when it landed.
+ */
+async function settleStraggler(error) {
+  if (!error?.straggler) return { settled: true, value: undefined };
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ settled: false }), STRAGGLER_MS);
+  });
+  const settled = await Promise.race([
+    error.straggler.then((value) => ({ settled: true, value })),
+    late,
+  ]);
+  clearTimeout(timer);
+  return settled;
 }
 
 /**
@@ -378,12 +415,17 @@ async function main() {
         await walkRow(row, {
           entries,
           reseed: () => restoreAfter(page, { id: `${row.id} seed` }, () => restoreSeed(c)),
+          setup: () => withinRowBudget(row.setup(c), `${row.id} setup`, SETUP_BUDGET_MS),
           drive: () => withinRowBudget(row.drive(c), `${row.id} drive`),
+          settle: settleStraggler,
           record: (shown) => recordShown(row, shown, { entries, saved: savedAssets }),
           restore: (after) => restoreAfter(page, row, after),
         });
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
+        if (!(await settleStraggler(error)).settled) {
+          log(`  ${row.id}: its timed-out work still runs after ${STRAGGLER_MS}ms; walking on`);
+        }
         recordRowFailure(entries, row.id, error.message, themedIdsOf(row.id));
         await failureEvidence(page, join(OUT, `${row.id}.failure-gm.png`));
         await failureEvidence(player.clientPage, join(OUT, `${row.id}.failure-player.png`));
