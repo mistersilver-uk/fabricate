@@ -518,7 +518,12 @@ function seedGatheringTaskMode(content, mode) {
   };
   // Three Results strips: a Progressive task's ordered steps, a Check task under a check with no
   // tiers, and a d100 task whose two drop rows share a component under a one-drop reward rule.
-  const keepsDrops = { progressive: 'progressive', 'reward-rule': 'd100' };
+  // `progressive-empty` holds no step at all, so the start gate refuses it as misconfigured.
+  const keepsDrops = {
+    progressive: 'progressive',
+    'progressive-empty': 'progressive',
+    'reward-rule': 'd100',
+  };
   const modes = [
     'straight',
     'routed',
@@ -551,6 +556,7 @@ function seedGatheringTaskMode(content, mode) {
       const results = steps.map((id) => ({ id: `lab-step-${id}`, componentId: id, quantity: 1 }));
       task.resultGroups = [{ id: 'lab-gathering-steps', name: '', results }];
     }
+    if (mode === 'progressive-empty') task.resultGroups = [];
     slice.tasks = slice.tasks.map(replaceTask);
     content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(replaceTask);
     return;

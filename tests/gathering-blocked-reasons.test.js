@@ -8,6 +8,7 @@ import {
   localizeBlockedReasons,
   describeBlockedReasons,
   misconfigurationDetail,
+  misconfigurationRules,
   logMisconfiguration,
   calloutFor
 } from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
@@ -216,6 +217,14 @@ describe('gatheringBlockedReasons', () => {
         ['ROUTED_TIER_UNROUTED']
       );
       assert.deepEqual(misconfigurationDetail([misconfigured({ code: 'TASK_MISCONFIGURED' })], localize), []);
+    });
+
+    it('keeps an unrecognised rule whole for the inspector, where a notification caps each', () => {
+      const long = `${'x'.repeat(120)}.`;
+      const reasons = [misconfigured({ errors: ['Group <Herbs>.', long, 'Group Herbs.'] })];
+      assert.deepEqual(misconfigurationRules(reasons, localize), ['Group Herbs.', long]);
+      assert.equal(misconfigurationDetail(reasons, localize)[1].length, 90);
+      assert.deepEqual(misconfigurationRules([{ code: 'TOOL_BLOCKED', data: { errors: ['x'] } }], localize), []);
     });
 
     it('dedupes a repeated string and a code shared across reasons', () => {

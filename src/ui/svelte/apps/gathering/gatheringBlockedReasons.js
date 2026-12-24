@@ -25,7 +25,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   STAMINA_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.StaminaBlocked',
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
   NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
-  GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded'
+  GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -36,12 +36,16 @@ const MISCONFIGURED_CODE = 'TASK_MISCONFIGURED';
 
 /** Resolution-path diagnostic codes the engine emits, each with its plain-language label key. */
 const DIAGNOSTIC_LABEL_KEYS = Object.freeze({
-  MISSING_CHARACTER_MODIFIER: 'FABRICATE.App.Gathering.Detail.Diagnostic.MISSING_CHARACTER_MODIFIER',
-  INVALID_CHARACTER_MODIFIER_BOUNDS: 'FABRICATE.App.Gathering.Detail.Diagnostic.INVALID_CHARACTER_MODIFIER_BOUNDS',
-  CHARACTER_MODIFIER_NON_FINITE: 'FABRICATE.App.Gathering.Detail.Diagnostic.CHARACTER_MODIFIER_NON_FINITE',
+  MISSING_CHARACTER_MODIFIER:
+    'FABRICATE.App.Gathering.Detail.Diagnostic.MISSING_CHARACTER_MODIFIER',
+  INVALID_CHARACTER_MODIFIER_BOUNDS:
+    'FABRICATE.App.Gathering.Detail.Diagnostic.INVALID_CHARACTER_MODIFIER_BOUNDS',
+  CHARACTER_MODIFIER_NON_FINITE:
+    'FABRICATE.App.Gathering.Detail.Diagnostic.CHARACTER_MODIFIER_NON_FINITE',
   MISSING_ROUTED_CHECK: 'FABRICATE.App.Gathering.Detail.Diagnostic.MISSING_ROUTED_CHECK',
   MISSING_GATHERING_CHECK: 'FABRICATE.App.Gathering.Detail.Diagnostic.MISSING_GATHERING_CHECK',
-  INVALID_PROGRESSIVE_DIFFICULTY: 'FABRICATE.App.Gathering.Detail.Diagnostic.INVALID_PROGRESSIVE_DIFFICULTY',
+  INVALID_PROGRESSIVE_DIFFICULTY:
+    'FABRICATE.App.Gathering.Detail.Diagnostic.INVALID_PROGRESSIVE_DIFFICULTY',
   MALFORMED_CHECK_RESULT: 'FABRICATE.App.Gathering.Detail.Diagnostic.MALFORMED_CHECK_RESULT',
   CHECK_MODE_MISMATCH: 'FABRICATE.App.Gathering.Detail.Diagnostic.CHECK_MODE_MISMATCH',
 });
@@ -161,7 +165,7 @@ export function localizeBlockedReasons(reasons, localize) {
     if (!code || seen.has(code)) continue;
     seen.add(code);
     const key = BLOCK_LABEL_KEYS[code];
-    labels.push(key ? localize(key) : (reason?.message || localize(GENERIC_BLOCKED_KEY)));
+    labels.push(key ? localize(key) : reason?.message || localize(GENERIC_BLOCKED_KEY));
   }
   return labels;
 }
@@ -192,25 +196,130 @@ function entriesOf(data, localize, raw = false) {
 const misconfiguredReasons = (reasons) =>
   (Array.isArray(reasons) ? reasons : []).filter((reason) => reason?.code === MISCONFIGURED_CODE);
 
-// A group name inside a rule string is GM-authored, so angle brackets never reach a notification.
-function toastSafe(text) {
-  const plain = text.replaceAll(/[<>]/g, '');
-  return plain.length > DETAIL_MAX_LENGTH ? `${plain.slice(0, DETAIL_MAX_LENGTH - 1)}…` : plain;
+// A group name inside a rule string is GM-authored, so angle brackets never reach the screen.
+const plainRule = (text) => text.replaceAll(/[<>]/g, '');
+const capped = (text) =>
+  text.length > DETAIL_MAX_LENGTH ? `${text.slice(0, DETAIL_MAX_LENGTH - 1)}…` : text;
+
+// The failing rules as the engine words them: distinct, angle-bracket free and uncapped.
+function engineRules(reasons, localize) {
+  const entries = misconfiguredReasons(reasons).flatMap((reason) =>
+    entriesOf(reason.data, localize)
+  );
+  return [...new Set(entries.map(plainRule).filter((entry) => entry !== ''))];
+}
+
+// The engine's start-path rules carry no code, so each is read off its wording into a rule of its
+// own, in order, the first match winning; one matching none is shown as the engine words it.
+const RESULT_SET_COUNT = 'FABRICATE.App.Gathering.Detail.Rule.ResultSetCount';
+const RESULT_SET_NONE = 'FABRICATE.App.Gathering.Detail.Rule.ResultSetNone';
+const ENGINE_RULES = Object.freeze([
+  [
+    /requires a straight, d100, progressive, or routed resolution mode$/,
+    'FABRICATE.App.Gathering.Detail.Rule.Mode',
+  ],
+  [/requires exactly one result\sgroup$/, RESULT_SET_COUNT],
+  [/requires at least one result\sgroup$/, RESULT_SET_NONE],
+  [/^Gathering result\sgroups require names$/, 'FABRICATE.App.Gathering.Detail.Rule.ResultSetNames'],
+  [
+    /^Gathering result\sgroup "(.*)" collides with reserved failure keyword$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultSetReserved',
+  ],
+  [
+    /^Gathering result\sgroup "(.*)" duplicates "(.*)"$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultSetDuplicate',
+  ],
+  [/requires at least one result$/, 'FABRICATE.App.Gathering.Detail.Rule.ResultNone'],
+  [
+    /^Gathering results require finite positive numeric quantities$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultQuantity',
+  ],
+  [
+    /^Gathering result cannot be a choice group$/,
+    'FABRICATE.App.Gathering.Detail.Rule.ResultChoice',
+  ],
+  [/^Gathering result /, 'FABRICATE.App.Gathering.Detail.Rule.ResultAmount'],
+  [/requires at least one item drop row$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowNone'],
+  [/drop rows require dropRate from 0 to 100$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowRate'],
+  [
+    /drop rows require componentId or itemUuid$/,
+    'FABRICATE.App.Gathering.Detail.Rule.DropRowComponent',
+  ],
+  [/drop rows require positive quantity$/, 'FABRICATE.App.Gathering.Detail.Rule.DropRowQuantity'],
+  [
+    /requires a system-level gathering check roll formula$/,
+    'FABRICATE.App.Gathering.Detail.Rule.CheckFormula',
+  ],
+  [
+    /^Gathering time requirement fields must be non-negative numbers/,
+    'FABRICATE.App.Gathering.Detail.Rule.TimeRequirement',
+  ],
+  [
+    /failureOutcome\.mode must be text or macro$/,
+    'FABRICATE.App.Gathering.Detail.Rule.FailureMode',
+  ],
+  [/failureOutcome text mode requires text$/, 'FABRICATE.App.Gathering.Detail.Rule.FailureText'],
+  [
+    /failureOutcome macro mode requires macroUuid$/,
+    'FABRICATE.App.Gathering.Detail.Rule.FailureMacro',
+  ],
+]);
+
+function ruleOf(text) {
+  for (const [pattern, rule] of ENGINE_RULES) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const [, name, other] = match;
+    return { rule, data: name === undefined ? undefined : { name, ...(other && { other }) } };
+  }
+  return { rule: null, data: undefined };
 }
 
 /**
- * The misconfiguration details of the `TASK_MISCONFIGURED` reasons: distinct, angle-bracket
- * free, each capped at 90 characters. Other reason codes never contribute.
+ * Every failing rule the `TASK_MISCONFIGURED` reasons carry, as one localized sentence each, for
+ * the GM's own view of the task inspector: distinct, and a task needing "at least one" and
+ * "exactly one" result set is told the second alone. Other reason codes never contribute.
+ *
+ * @param {Array<{code?: string, data?: object|null}>} reasons
+ * @param {(key: string, data?: object) => string} localize
+ * @returns {string[]}
+ */
+export function misconfigurationRules(reasons, localize) {
+  const rules = engineRules(reasons, localize).map((text) => ({ text, ...ruleOf(text) }));
+  const counted = rules.some(({ rule }) => rule === RESULT_SET_COUNT);
+  const sentences = rules
+    .filter(({ rule }) => !(counted && rule === RESULT_SET_NONE))
+    .map(({ text, rule, data }) => (rule ? localize(rule, data) : text));
+  return [...new Set(sentences)];
+}
+
+/**
+ * The misconfiguration details of the `TASK_MISCONFIGURED` reasons, as a notification shows
+ * them: the engine's own words, each capped at 90 characters.
  *
  * @param {Array<{code?: string, data?: object|null}>} reasons
  * @param {(key: string, data?: object) => string} localize
  * @returns {string[]}
  */
 export function misconfigurationDetail(reasons, localize) {
-  const entries = misconfiguredReasons(reasons).flatMap((reason) =>
-    entriesOf(reason.data, localize)
-  );
-  return [...new Set(entries.map(toastSafe).filter((entry) => entry !== ''))];
+  return [...new Set(engineRules(reasons, localize).map(capped))];
+}
+
+/**
+ * Report a refused attempt: its reason as a notification, a GM's with the misconfiguration detail
+ * and every failing rule written to the console too. Returns the reasons a GM's task inspector
+ * keeps, those of a misconfigured task, or null.
+ *
+ * @param {Array<{code?: string, data?: object|null}>} reasons
+ * @param {(key: string, data?: object) => string} localize
+ * @param {(message: string) => void} notify
+ * @param {boolean} gm Whether the viewer is a GM.
+ * @returns {Array<object>|null}
+ */
+export function reportRefusal(reasons, localize, notify, gm) {
+  if (gm) logMisconfiguration(reasons);
+  notify(describeBlockedReasons(reasons, localize, { includeDetail: gm }));
+  return gm && misconfiguredReasons(reasons).length > 0 ? reasons : null;
 }
 
 /**

@@ -3345,6 +3345,7 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-under-fail',
       'player-crafting-chat-card-under-fail',
       'player-crafting-chat-card-gm-complication-fault',
+      'player-gathering-misconfigured-gm',
       'player-crafting-roll-result-count-fail',
       'player-crafting-roll-result-count-botch',
       'player-crafting-roll-result-count-botch-light',

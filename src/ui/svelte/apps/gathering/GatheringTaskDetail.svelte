@@ -18,7 +18,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import { formatRespawnDuration } from '../../util/formatDuration.js';
-  import { describeBlockedReasons } from './gatheringBlockedReasons.js';
+  import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
   import Notice from '../../components/Notice.svelte';
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
@@ -33,6 +33,8 @@
     busy = false,
     services = null,
     rememberedActorId = null,
+    // A GM's refusal of this task as misconfigured, kept by the view for this selection, or null.
+    refusedReasons = null,
   } = $props();
 
   const id = $derived(String(task?.id ?? ''));
@@ -98,7 +100,12 @@
       ? localize('FABRICATE.App.Gathering.Detail.NodeRespawnEta', { duration: respawnDuration })
       : ''
   );
-  const blockReason = $derived(blocked ? describeBlockedReasons(blockedReasons, localize) : '');
+  // A misconfigured task is refused only on Attempt, so a GM's kept refusal of this task lists its
+  // failing rules under the reason; a player keeps the notification's short reason.
+  const shownReasons = $derived(blocked ? blockedReasons : (refusedReasons ?? []));
+  const rules = $derived(blocked ? [] : misconfigurationRules(refusedReasons, localize));
+  const showReason = $derived(blocked || rules.length > 0);
+  const blockReason = $derived(showReason ? describeBlockedReasons(shownReasons, localize) : '');
   // A disabled Attempt keeps its visible label as its name; the reason is visible text it is described by.
   const uid = $props.id();
   const reasonId = `${uid}-attempt-reason`;
@@ -107,7 +114,7 @@
     'data-gathering-attempt': '',
     'data-gathering-attempt-blocked': blocked ? 'true' : 'false',
     title: blocked ? blockReason : undefined,
-    'aria-describedby': blocked ? reasonId : undefined,
+    'aria-describedby': showReason ? reasonId : undefined,
   });
 
   // Lazily resolve the per-drop "What you might find" breakdown for the selected
@@ -208,9 +215,18 @@
       primaryProps={attemptProps}
       onclick={handleAttempt}
     />
-    {#if blocked}
-      <div id={reasonId} data-gathering-attempt-reason>
-        <Notice tone="warning" icon="fa-solid fa-ban" title={blockReason} />
+    {#if showReason}
+      <div
+        id={reasonId}
+        data-gathering-attempt-reason
+        data-gathering-misconfiguration={rules.length > 0 ? '' : undefined}
+      >
+        <Notice
+          tone="warning"
+          icon="fa-solid fa-ban"
+          title={blockReason}
+          detail={rules.join(' ')}
+        />
       </div>
     {/if}
 
