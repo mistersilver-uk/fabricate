@@ -33,6 +33,7 @@ While it is off, no gathering task in the system can be attempted, and the syste
 A **Simple** system rolls its own check only when the check is on and has a roll formula.
 A pass awards the task's result set, and a failure awards its **Failure** set if the task has one and **On failure** allows it.
 With the check on but no formula, an attempt awards with no roll, and the system's validation shows a warning.
+Simple's check cannot be edited on this page yet: only the API or an import can set it.
 A **d100 roll** system's check is locked on once it is saved on.
 If it was saved off, the check's page offers to turn it on.
 Turn it on here to let players gather again.

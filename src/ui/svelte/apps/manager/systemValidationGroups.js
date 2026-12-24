@@ -250,7 +250,7 @@ const ISSUE_LABELS = {
   ],
   simpleCheckNoFormula: [
     'IssueSimpleCheckNoFormula',
-    'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
+    'The Simple check is on but has no formula, so attempts still award the Success set with no roll.',
   ],
   gatheringCheckOff: [
     'IssueGatheringCheckOff',
