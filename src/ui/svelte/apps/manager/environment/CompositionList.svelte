@@ -15,6 +15,7 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { ENVIRONMENT_INCLUDED_COMPOSITION_STATES } from '../../../../../systems/gatheringComposition.js';
+  import { isRankedSelection } from '../../../../../systems/gatheringRules.js';
   import IconButton from '../../../components/IconButton.svelte';
   import RowDisclosure from '../../../components/RowDisclosure.svelte';
   import SortableList from '../../../components/SortableList.svelte';
@@ -46,9 +47,7 @@
   let nonMatchingPageSize = $state(10);
 
   const showBlindWeights = $derived(kind === 'task' && selectionMode === 'blind');
-  const showEventRankControls = $derived(
-    kind === 'event' && eventSelectionMode === 'highestRankedDrop'
-  );
+  const showEventRankControls = $derived(kind === 'event' && isRankedSelection(eventSelectionMode));
   function weightFor(id) {
     const raw = Number(weights?.[id]);
     return Number.isFinite(raw) && raw >= 0 ? raw : 1;

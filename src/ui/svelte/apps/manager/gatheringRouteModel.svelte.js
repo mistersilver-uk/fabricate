@@ -641,7 +641,7 @@ function staminaPools(world, systemId, enabled) {
 /**
  * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
  * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
- * moves, plus the `rules` the rail's rules inspector still edits and the open settings tab.
+ * moves, plus the `rules` the Rules tab edits and the open settings tab.
  */
 function createSnapshotSource({ store, viewState, selectedSystemId }, library, resolution) {
   const settings = createGatheringSettingsTab(selectedSystemId);

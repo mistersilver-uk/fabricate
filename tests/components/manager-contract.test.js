@@ -213,12 +213,11 @@ const ENVIRONMENT_EDIT = 'src/ui/svelte/apps/manager/EnvironmentEditView.svelte'
 // The reward and event limit counts are one shared component.
 const GATHERING_INSPECTOR_RAIL =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
-const GATHERING_RULES_INSPECTOR =
-  'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte';
+const GATHERING_RULE_CARD = 'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte';
 const GATHERING_TASK_INSPECTOR =
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte';
 const GATHERING_RULE_STEPPER =
-  'src/ui/svelte/apps/manager/environment/GatheringRuleLimitStepper.svelte';
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleLimitStepper.svelte';
 const ENVIRONMENTS_BROWSER = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte';
 const CONDITION_PANEL = 'src/ui/svelte/apps/manager/environment/GatheringConditionPanel.svelte';
 const GATHERING_ECONOMY = 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte';
@@ -1702,8 +1701,8 @@ describe('CraftingSystemManager source contract', () => {
   // Global conditions and vocabularies are authored from the gathering workspace browser (settings
   // tab); library task/event authoring and rules live on their own routes, so those store actions
   // are invoked by root-owned functions rather than passed into the composition editor.
-  // The rules card is in `environment/GatheringRulesInspector.svelte` and the rail that selects
-  // it is in `environment/GatheringInspectorRail.svelte`, so the root renders the rail.
+  // The rail that draws the system snapshot is `environment/GatheringInspectorRail.svelte`, so the
+  // root renders the rail.
   defineStructureContract('wires the Manager gathering libraries and global conditions', MANAGER_ROOT, {
     renders: ['GatheringInspectorRail'],
     passesProps: [
@@ -1727,10 +1726,6 @@ describe('CraftingSystemManager source contract', () => {
       'store.deleteGatheringVocabularyValue',
     ],
   });
-  defineStructureContract('updates the selected system’s gathering rules', GATHERING_DRAFT_HANDLERS, {
-    names: ['updateSelectedGatheringRules'],
-  });
-
   // The per-system condition shortcut card belongs to the systems inspector chain.
   defineStructureContract('draws the global condition shortcuts', SYSTEM_BROWSER_INSPECTOR, {
     names: ['selectedGatheringConditionShortcuts'],
@@ -1747,19 +1742,10 @@ describe('CraftingSystemManager source contract', () => {
     spells: ['fabricate-card'],
   });
 
-  // The rules card is `environment/GatheringRulesInspector.svelte`:
-  // its copy, its event-specific drop label and its two limit steppers are that leaf's own.
-  defineStructureContract('draws the gathering rules inspector', GATHERING_RULES_INSPECTOR, {
-    writes: ['data-gathering-inspector-rules'],
-    // The two limits are one shared component, which the rule table names by field
-    // because its selects render through `Select`.
-    spellsExactly: [
-      'manager-rule-copy',
-      'FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop',
-      'rewardLimit',
-      'eventLimit',
-    ],
-    renders: ['GatheringRuleLimitStepper', 'Select'],
+  // One Rules tab card: its select, the limit stepper its limited modes reveal and its caption.
+  defineStructureContract('draws a gathering rule card', GATHERING_RULE_CARD, {
+    writes: ['data-gathering-rule'],
+    renders: ['InspectorCard', 'Select', 'GatheringRuleLimitStepper', 'Caption'],
   });
 
   // The rail's own states are in this file: the empty-library setup card's title key is its own.

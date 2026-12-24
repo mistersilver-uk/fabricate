@@ -2,7 +2,7 @@
  * Gathering settings' tabs and its resolution mode cards, hosted for a system whose gathering slice
  * stores a mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. The Readiness
  * cases frame each mode Current with its findings, the blocked findings with their Open buttons and
- * the narrow window's headline; Economy and Conditions frame their tabs. `gatheringNotUpgraded`
+ * the narrow window's headline; Rules, Economy and Conditions frame their tabs. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  * The last two frame a Progressive task's steps: emptied, which blocks Save, and a component
  * complication whose one-line sentence names a check trigger.
@@ -82,6 +82,14 @@ function tabCase({ id, seed, tab = 'readiness', label, end = [], ...rest }) {
     ...rest,
   });
 }
+
+// The Rules tab, its cards and its rule definitions.
+const RULES_SOURCES = Object.freeze([
+  ...TAB_SOURCES,
+  TAB_STATE,
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringRulesTab\.svelte|GatheringRuleCard\.svelte|GatheringRuleLimitStepper\.svelte|gatheringRuleDefs\.js)$/,
+]);
+const RULES = '.fabricate-manager [data-gathering-settings-panel="rules"]';
 
 export const CASES = Object.freeze([
   modeCase({
@@ -185,6 +193,31 @@ export const CASES = Object.freeze([
     position: Object.freeze({ width: 1000, height: 720 }),
     expectSelector:
       '.fabricate-manager [data-gathering-settings-panel="economy"] [data-gathering-snapshot-headline-placement="page"] [data-gathering-snapshot-show-findings]',
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-rules-d100',
+    seed: 'd100',
+    tab: 'rules',
+    label: 'the rules every mode shares, then d100 roll’s Rewards under its heading',
+    expectSelector: `${RULES} [data-gathering-mode-rules="d100"] #manager-gathering-rule-rewards`,
+    sourceMatches: RULES_SOURCES,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-rules-progressive',
+    seed: 'progressive',
+    tab: 'rules',
+    label: 'the three event rules read-only, each caption saying Progressive rolls no events',
+    expectSelector: `${RULES} #manager-gathering-rule-events[aria-disabled="true"]`,
+    sourceMatches: RULES_SOURCES,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-rules-limited-rarest',
+    seed: 'd100-limited-rarest',
+    tab: 'rules',
+    label: 'Rewards and Events keep the two rarest hits, each with its limit stepper',
+    end: [{ selector: `${RULES} [data-gathering-mode-rules="d100"]`, scroll: true }],
+    expectSelector: `${RULES} [data-gathering-mode-rules="d100"] [data-gathering-rule-stepper="rewardLimit"]`,
+    sourceMatches: RULES_SOURCES,
   }),
   tabCase({
     id: 'manager-gathering-settings-economy',

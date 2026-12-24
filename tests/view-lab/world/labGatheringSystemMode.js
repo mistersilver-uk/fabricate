@@ -24,6 +24,8 @@ const SEEDS = Object.freeze({
   'd100-idle': { mode: 'd100', check: true, idle: true },
   // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
   'd100-economy': { mode: 'd100', check: true, economy: true },
+  // Rewards and Events both keep the two rarest hits, so both limit steppers show.
+  'd100-limited-rarest': { mode: 'd100', check: true, rules: 'limitedRarestDrops' },
   // Herbalism takes part in realms and travel, so the snapshot shows the party realm.
   'd100-realms': { mode: 'd100', check: true, realms: true },
   // No gathering task authored yet, and every environment off, which an empty one would block.
@@ -194,6 +196,10 @@ export function seedGatheringSystemMode(content, flag) {
   if (seed.name) system.name = seed.name;
   if (seed.economy) exhaustForage(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
+  if (seed.rules) {
+    const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
+    slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };
+  }
   if (seed.empty) slice.tasks = [];
   if (seed.idle) {
     for (const environment of content.environments) {

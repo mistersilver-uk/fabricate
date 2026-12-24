@@ -55,6 +55,8 @@ const SHARED_PRIMITIVES = [
   // The app's one select, which pulls `SearchablePopover` in behind it. The guard
   // names it for a suite whose roster it reads: inline, by name or shorthand, and one spread deep.
   'src/ui/svelte/components/Select.svelte',
+  // The labelled heading: the Gathering settings Rules tab heads its mode section with it.
+  'src/ui/svelte/components/KickerHeading.svelte',
   // The product's one horizontal fill bar, one row disclosure and one ordered list.
   // The list reaches five manager surfaces at once, and it renders the disclosure and the icon
   // button behind it, so a tree holding any converted list pulls three primitives in.

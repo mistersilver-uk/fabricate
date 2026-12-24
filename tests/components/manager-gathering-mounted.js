@@ -2070,7 +2070,14 @@ export function registerGatheringCases() {
     );
   });
 
-  it('hides the drop rank column when the reward selection mode is not highestRankedDrop', async () => {
+  // A limit walks the rank order, so it ranks; the rarest modes and all drops do not.
+  for (const [mode, ranked] of [
+    ['allDrops', false],
+    ['rarestDrop', false],
+    ['limitedRarestDrops', false],
+    ['limitedDrops', true],
+  ])
+  it(`${ranked ? 'shows' : 'hides'} the drop rank column under ${mode}`, async () => {
     const dropRows = [
       { id: 'drop-unranked-1', componentId: 'c1', quantity: 1, dropRate: 70, enabled: true },
       { id: 'drop-unranked-2', componentId: 'c1', quantity: 1, dropRate: 40, enabled: true },
@@ -2080,7 +2087,7 @@ export function registerGatheringCases() {
     mounted = mount(Component, {
       target,
       props: {
-        store: createStore([], { taskDropRows: dropRows, rewardSelectionMode: 'allDrops' }),
+        store: createStore([], { taskDropRows: dropRows, rewardSelectionMode: mode }),
         services: { openCurrentAdmin: () => {} },
       },
     });
@@ -2100,16 +2107,9 @@ export function registerGatheringCases() {
     await openTaskTab('results');
 
     const table = target.querySelector('[data-gathering-task-drops-table]');
-    assert.equal(
-      table.classList.contains('is-ranked-mode'),
-      false,
-      'allDrops mode should not opt into ranked layout'
-    );
-    assert.equal(
-      table.querySelectorAll('[data-gathering-task-drop-rank-cell]').length,
-      0,
-      'allDrops mode should not render rank cells'
-    );
+    assert.equal(table.classList.contains('is-ranked-mode'), ranked, mode);
+    const cells = table.querySelectorAll('[data-gathering-task-drop-rank-cell]').length;
+    assert.equal(cells, ranked ? dropRows.length : 0, mode);
   });
 
   it('renders the Required Tools picker in the gathering task editor and adds/removes references', async () => {

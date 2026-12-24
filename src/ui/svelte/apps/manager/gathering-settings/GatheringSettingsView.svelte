@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Gathering settings' tabs: Readiness (the resolution mode cards and the Readiness findings),
-  Economy (`GatheringEconomyView`) and Conditions (a neutral note above the caller's condition
+  Rules (`GatheringRulesTab`, written through the store at once), Economy (`GatheringEconomyView`) and Conditions (a neutral note above the caller's condition
   panels, its `children`, in the conditions grid). At the stacking width the snapshot headline
   leads every tab, its copy and Show findings following the open tab. This view owns the mode
   route, so a staged mode survives a tab switch, marked on the Readiness tab while another is open,
@@ -13,7 +13,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `services` / `store` / `systemId` | the manager's | `null` / `null` / `''` | The economy's endpoints; the mode route's store, which also gates the mode cards; the selected system. |
-  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, and its `settings` is the open tab. |
+  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, its `rules` are the Rules tab's, and its `settings` is the open tab. |
   | `onOpenIssue` | `(issue) => void` or `null` | `null` | A finding's Open: the System Overview deep link for its issue; without it no finding draws an Open. |
   | `children` | snippet | `undefined` | The Conditions tab's panels. |
 -->
@@ -26,6 +26,7 @@
   import GatheringEconomyView from '../GatheringEconomyView.svelte';
   import GatheringReadinessFindings from './GatheringReadinessFindings.svelte';
   import GatheringResolutionModeSection from './GatheringResolutionModeSection.svelte';
+  import GatheringRulesTab from './GatheringRulesTab.svelte';
   import GatheringSnapshotHeadline from './GatheringSnapshotHeadline.svelte';
   import { createGatheringModeRoute } from './gatheringModeRoute.svelte.js';
   import { createGatheringSettingsTab } from './gatheringSettingsTab.svelte.js';
@@ -46,6 +47,12 @@
       icon: 'fas fa-clipboard-check',
       labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Readiness',
       label: 'Readiness',
+    },
+    {
+      id: 'rules',
+      icon: 'fas fa-scale-balanced',
+      labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Rules',
+      label: 'Rules',
     },
     {
       id: 'economy',
@@ -167,6 +174,13 @@
         validation={snapshot?.validation ?? null}
         environments={snapshot?.environments ?? []}
         {onOpenIssue}
+      />
+    {:else if activeTab === 'rules'}
+      <GatheringRulesTab
+        rules={snapshot?.rules ?? null}
+        mode={mode.saved}
+        onUpdate={(patch) =>
+          Promise.resolve(store?.updateGatheringRules?.(systemId, patch)).catch(() => false)}
       />
     {:else if activeTab === 'economy'}
       <GatheringEconomyView {services} {systemId} />

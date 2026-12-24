@@ -1512,8 +1512,8 @@ Current GM editor behavior:
   When the toggle is on but the world has no realms yet, the control shows a muted empty line pointing the GM to create realms under World > Realms & travel first, and says they are shared by every crafting system.
 - The selected draft can edit risk display/evidence and risk-to-danger matching evidence where supported.
 - The selected system's Gathering Settings tab configures d100 reward selection, event selection, limits, and event outcome through `gatheringConfig.systems[systemId].rules`.
-- Gathering Settings is a tab view, `gathering-settings/GatheringSettingsView.svelte`, drawn with the shared `EditorTabs` primitive beside the inspector rail: `Readiness`, `Economy` and `Conditions`, in that order, opening on `Readiness`.
-  The rules inspector stays in the rail, and no tab is drawn for a section that does not exist yet.
+- Gathering Settings is a tab view, `gathering-settings/GatheringSettingsView.svelte`, drawn with the shared `EditorTabs` primitive beside the inspector rail: `Readiness`, `Rules`, `Economy` and `Conditions`, in that order, opening on `Readiness`.
+  No tab is drawn for a section that does not exist yet.
   The view owns the mode route, so a staged mode survives a switch to another tab and back; only the confirmation's Save writes it, and Keep, a tab switch, a system switch or leaving the screen writes nothing.
   A system switch shows `Readiness` again and discards the staged mode.
   While a staged mode waits and another tab is open, the `Readiness` tab carries `EditorTabs`' named dot mark, which says a mode change is waiting on it.
@@ -1524,10 +1524,17 @@ Current GM editor behavior:
   Only a finding whose link has no record to open offers no button.
   The button's visible text is short, and its accessible name contains it and adds the record's name where it opens one.
   With no gathering findings it draws a success callout saying nothing needs a look.
+  `Rules`, `gathering-settings/GatheringRulesTab.svelte`, holds the system's Gathering Rules, below a note that they apply in every environment.
+  Under an `Applies in every mode` heading, a grid of rule cards draws Events, Event outcome, Event visibility, Biome modifiers, Blind candidate gate, Blind reveal, Reveal scope, Tool breakage outcome and Modifier mode, in that order.
+  Each card, `gathering-settings/GatheringRuleCard.svelte`, is an `InspectorCard` with the rule's glyph and title, a help line, a full-width `Select`, and a `Caption` saying what the chosen value does.
+  Rewards and Events offer All, Highest ranked, Rarest, Limit, and Limit to the rarest; the two limited values reveal the limit `Stepper` inside the card, and Event outcome offers no per-event value.
+  A `d100 roll` system draws Rewards below, under a `d100 roll rules` heading; a system that stores no mode draws Rewards first in the shared grid and no mode heading; the other modes draw no Rewards.
+  In a `Progressive` system the three event rules are read-only `Select`s, and their caption says Progressive rolls no events.
+  Each change writes its one field for the selected system, and opening the tab writes nothing.
   `Economy` holds the limitation economy and no mode section.
   `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system, above the condition and biome panels.
 - On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`, under the nav's Gathering sprout, and names no mode, so a world waiting for its gathering upgrade is never claimed to have one; on every other screen it keeps the resolution mode, recipe count and system name under the information glyph.
-- The Gathering Settings tab's inspector rail leads with the system snapshot, `gathering-settings/GatheringSystemSnapshot.svelte`, above the rules leaf: a headline, four counts, the current world state and an attention list, read from the system validation report, the gathering slice, the system's environments, its resolved mode and the world.
+- The Gathering Settings tab's inspector rail holds the system snapshot, `gathering-settings/GatheringSystemSnapshot.svelte`: a headline, four counts, the current world state and an attention list, read from the system validation report, the gathering slice, the system's environments, its resolved mode and the world.
   The headline is `Blocked` when the system has any gathering `critical` issue, and its body counts those issues and points to them: below on the Readiness tab, and to the Readiness tab on the others.
   Else it is `Needs attention` when nothing can be attempted, and its body names the one cause: no gathering task yet, no task or environment switched on, every task switched off by a mode change, no task switched on, no environment switched on, or no active environment offering an available task.
   Else it is `Ready to run`, noting how many gathering warning and info findings are worth a look, below on the Readiness tab and on the Readiness tab elsewhere.

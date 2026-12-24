@@ -385,6 +385,11 @@ describe('CompositionList mounted layout', () => {
       // dependency validator, so omitting it does not fail an assertion — the whole file is
       // reported as `# cancelled` behind one ERR_MODULE_NOT_FOUND in the hook.
       'src/utils/scalars.js',
+      'src/systems/gatheringRules.js', // `isRankedSelection`, the rank controls' gate, and its imports
+      'src/systems/gatheringEventVisibility.js',
+      'src/systems/gatheringResolutionMode.js',
+      'src/systems/gatheringTaskModes.js',
+      'src/utils/exportVersion.js',
       'src/ui/svelte/apps/manager/environment/compositionStateMeta.js',
       ...FOUNDRY_BRIDGE_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
@@ -753,49 +758,44 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['reorder', 'event', 0, 1]);
   });
 
-  it('event all-drops mode hides rank controls and move actions', async () => {
-    await renderComposition({
-      kind: 'event',
-      eventSelectionMode: 'allDrops',
-      records: [
-        record('included', 'Included', 'explicitlyIncluded', { runtimeState: 'available' }),
-        record('forced', 'Forced', 'forceIncluded', { runtimeState: 'unavailable' }),
-      ],
+  // The rarest modes order by chance, rank only breaking ties, so like all drops they don't rank.
+  for (const mode of ['allDrops', 'rarestDrop', 'limitedRarestDrops']) {
+    it(`event ${mode} mode hides rank controls and move actions`, async () => {
+      await renderComposition({
+        kind: 'event',
+        eventSelectionMode: mode,
+        records: [
+          record('included', 'Included', 'explicitlyIncluded', { runtimeState: 'available' }),
+          record('forced', 'Forced', 'forceIncluded', { runtimeState: 'unavailable' }),
+        ],
+      });
+
+      assert.ok(!target.querySelector('.manager-environment-comp-head.has-rank-controls'));
+      assert.ok(
+        !target.querySelector('[data-sortable-grip]'),
+        'no grip where the list does not order'
+      );
+      assert.ok(!target.querySelector('[data-sortable-move]'), 'and no rocker either');
+      assert.ok(!target.querySelector('[draggable="true"]'));
+
+      const menu = await openRowMenu('included');
+      assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')]);
     });
+  }
 
-    assert.ok(!target.querySelector('.manager-environment-comp-head.has-rank-controls'));
-    assert.ok(
-      !target.querySelector('[data-sortable-grip]'),
-      'no grip where the list does not order'
-    );
-    assert.ok(!target.querySelector('[data-sortable-move]'), 'and no rocker either');
-    assert.ok(!target.querySelector('[draggable="true"]'));
-
-    const menu = await openRowMenu('included');
-    assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')]);
-  });
-
-  it('event limited-drops mode hides rank controls for force-included rows', async () => {
+  it('event limited-drops mode walks the rank order, so it ranks every included row', async () => {
+    const blocked = { runtimeState: 'unavailable', conditionsMet: false };
     await renderComposition({
       kind: 'event',
       eventSelectionMode: 'limitedDrops',
       records: [
         record('included', 'Included', 'explicitlyIncluded', { runtimeState: 'available' }),
-        record('blocked', 'Blocked', 'explicitlyIncluded', {
-          runtimeState: 'unavailable',
-          conditionsMet: false,
-        }),
+        record('blocked', 'Blocked', 'explicitlyIncluded', blocked),
         record('forced', 'Forced', 'forceIncluded', { runtimeState: 'unavailable' }),
       ],
     });
-
-    assert.deepEqual(rowIds('included'), ['included', 'blocked', 'forced']);
-    assert.ok(!target.querySelector('[data-sortable-grip]'));
-    assert.equal(target.querySelector('[data-record-id="forced"]').getAttribute('draggable'), null);
-    assert.equal(
-      target.querySelector('[data-record-id="blocked"]').getAttribute('draggable'),
-      null
-    );
+    const rows = [...target.querySelectorAll(':scope [data-section="included"] [data-record-id]')];
+    assert.ok(rows.length === 3 && rows.every((row) => row.querySelector('[data-sortable-grip]')));
   });
 
   it('event automatic mode retains Excluded and standalone Non-matching sections, and renders the labelled Force add', async () => {

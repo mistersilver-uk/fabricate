@@ -1022,8 +1022,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('rules'),
       ...chooseSelectOption('#manager-gathering-rule-events', 'highestRankedDrop'),
       { selector: '#manager-gathering-nav-environments' },
       {

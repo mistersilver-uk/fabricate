@@ -456,7 +456,7 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
 }
 
 function createSectionHandlers(inputs) {
-  const { gathering, store, selectedSystemId, canShowEnvironments, navRail } = inputs;
+  const { gathering, canShowEnvironments, navRail } = inputs;
   const openSection = sectionOpener(inputs);
   const offeredTab = (tabId) =>
     gathering.visibleGatheringNavItems.some((tab) => tab.id === tabId) ? tabId : 'environments';
@@ -471,10 +471,6 @@ function createSectionHandlers(inputs) {
 
   return {
     openGatheringSection,
-    updateSelectedGatheringRules(updates) {
-      if (!selectedSystemId()) return;
-      store().updateGatheringRules?.(selectedSystemId(), updates);
-    },
     selectGatheringTab(tabId) {
       gathering.activeGatheringTab = offeredTab(tabId);
       navRail().expandGroup('gathering');
