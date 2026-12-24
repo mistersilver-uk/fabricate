@@ -3091,6 +3091,17 @@
         "GMOnly": "Only a GM can give a crafting run time.",
         "NoActor": "The character whose run should be given time could not be found.",
         "NotReady": "Fabricate is still starting up, so a crafting run cannot be given time yet."
+      },
+      "StageAdvance": {
+        "AwaitingPlayer": "This stage needs its player before it can be finished.",
+        "AwaitingChoice": "A reward is waiting for its player to choose it before the run can go on.",
+        "NotDue": "This stage's time has not passed yet.",
+        "RunPaused": "This run is paused. Resume it before finishing a stage.",
+        "IterativeStep": "This stage is worked through actions, so it cannot be finished in one step.",
+        "LegacyRun": "This run was started by an older version of Fabricate, so it cannot be advanced by revision.",
+        "StaleRevision": "This run changed since it was read. Read it again before advancing it.",
+        "NoActor": "The character whose run should be advanced could not be found.",
+        "NotReady": "Fabricate is still starting up, so a crafting run cannot be advanced yet."
       }
     },
     "Holdings": {
