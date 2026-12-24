@@ -210,6 +210,31 @@ describe('ManagerTitleBar', () => {
     await harness.setProps({ selectedSystem: null, gathering: gathering(1, 0, 1) });
     assert.ok(!statusOf(root), 'no system, no status line, even on a gathering screen');
   });
+
+  it("leads a gathering screen's status with the nav's Gathering sprout", async () => {
+    const root = await harness.mount({
+      selectedSystem: system('simple', 'Ash'),
+      gathering: gathering(1, 0, 1),
+    });
+    const icon = () => statusOf(root).querySelector('i.manager-titlebar-status-icon');
+    assert.ok(icon().classList.contains('fa-seedling'));
+    await harness.setProps({ gathering: null });
+    assert.ok(icon().classList.contains('fa-circle-info'), 'elsewhere the information glyph');
+  });
+
+  it('claims no mode on a gathering screen of a world waiting for its upgrade', async () => {
+    const waiting = { ...gathering(2, 0, 3), resolution: { mode: 'd100', source: 'none' } };
+    const root = await harness.mount({
+      selectedSystem: system('routedByCheck', 'Ash'),
+      recipeCount: 4,
+      gathering: waiting,
+    });
+    const shown = statusOf(root).querySelector('.manager-titlebar-status-text').textContent;
+    assert.equal(shown, gatheringCaption(2, 3), 'the counts alone');
+    for (const mode of ['routedByCheck', 'd100']) {
+      assert.ok(!shown.includes(resolutionModeLabel(mode, text)), `no ${mode} word`);
+    }
+  });
 });
 
 /** The band's markup per state, comments removed, so a re-derivation draws no visible change; each
@@ -223,10 +248,10 @@ const PREMIUM_MARK =
   `<span aria-hidden="true">${escapeText(titlebar('Premium'))}</span>` +
   `<span class="visually-hidden">${escapeText(titlebar('PremiumStatus'))}</span>` +
   '<span class="visually-hidden">.</span></span>';
-const statusLine = (shown) =>
+const statusLine = (shown, icon = 'fas fa-circle-info') =>
   `<span class="manager-titlebar-status" data-manager-titlebar-status="" title="${escapeAttr(shown)}">` +
   `<span class="visually-hidden">${escapeText(titlebar('Status'))}</span> ` +
-  '<i class="fas fa-circle-info manager-titlebar-status-icon" aria-hidden="true"></i> ' +
+  `<i aria-hidden="true" class="${icon} manager-titlebar-status-icon"></i> ` +
   `<span class="manager-titlebar-status-text">${escapeText(shown)}</span></span>`;
 
 const LONG_NAME = 'The Grand Unified Alchemical Brotherhood of the Western Isle';
@@ -256,7 +281,7 @@ const MARKUP_PINS = [
   [
     'a gathering screen',
     { selectedSystem: system('simple', 'Ash'), recipeCount: 3, gathering: gathering(8, 1, 5) },
-    () => `${BAR_OPEN} ${statusLine(gatheringCaption(8, 5))}</div>`,
+    () => `${BAR_OPEN} ${statusLine(gatheringCaption(8, 5), 'fas fa-seedling')}</div>`,
   ],
 ];
 

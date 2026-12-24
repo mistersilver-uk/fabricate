@@ -1,20 +1,25 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Gathering settings' tabs: Readiness (the narrow-window headline, the resolution mode cards and
-  the Readiness findings), Economy (`GatheringEconomyView`) and Conditions (a neutral note above
-  the caller's condition panels, its `children`, in the conditions grid). This view owns the mode
-  route, so a staged mode survives a tab switch and only the confirmation's Save writes it; a
-  system switch shows Readiness again and the route discards the staged mode.
+  Gathering settings' tabs: Readiness (the resolution mode cards and the Readiness findings),
+  Economy (`GatheringEconomyView`) and Conditions (a neutral note above the caller's condition
+  panels, its `children`, in the conditions grid). At the stacking width the snapshot headline
+  leads every tab, its copy and Show findings following the open tab. This view owns the mode
+  route, so a staged mode survives a tab switch, marked on the Readiness tab while another is open,
+  and only the confirmation's Save writes it; a system switch shows Readiness again and the route
+  discards the staged mode. The open tab is the snapshot's `settings`, shared with the rail, else
+  the view's own; Show findings opens Readiness and focuses its first finding.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `services` / `store` / `systemId` | the manager's | `null` / `null` / `''` | The economy's endpoints; the mode route's store, which also gates the mode cards; the selected system. |
-  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report. |
-  | `openers` | `{ environment(id), task(id) }` | `{}` | A finding's Open, by the kind of record it opens; a kind with no opener draws no Open. |
+  | `snapshot` | the route model's `systemSnapshot` | `null` | The headline's input; its `validation` is the findings' report, its `environments` name what they open, and its `settings` is the open tab. |
+  | `onOpenIssue` | `(issue) => void` or `null` | `null` | A finding's Open: the System Overview deep link for its issue; without it no finding draws an Open. |
   | `children` | snippet | `undefined` | The Conditions tab's panels. |
 -->
 <script>
+  import { tick, untrack } from 'svelte';
+
   import Callout from '../../../components/Callout.svelte';
   import EditorTabs from '../../../components/EditorTabs.svelte';
   import { localizeOr, localizeTabs } from '../../../util/localizeOr.js';
@@ -23,6 +28,7 @@
   import GatheringResolutionModeSection from './GatheringResolutionModeSection.svelte';
   import GatheringSnapshotHeadline from './GatheringSnapshotHeadline.svelte';
   import { createGatheringModeRoute } from './gatheringModeRoute.svelte.js';
+  import { createGatheringSettingsTab } from './gatheringSettingsTab.svelte.js';
   import { gatheringSnapshotHeadline } from './gatheringSystemSnapshot.js';
 
   let {
@@ -30,7 +36,7 @@
     store = null,
     systemId = '',
     snapshot = null,
-    openers = {},
+    onOpenIssue = null,
     children = undefined,
   } = $props();
 
@@ -57,14 +63,48 @@
   const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
 
   // A system switch shows Readiness at once, and forgets the old system's tab.
-  let chosen = $state({ systemId: null, tab: 'readiness' });
-  const activeTab = $derived(chosen.systemId === systemId ? chosen.tab : 'readiness');
-  $effect(() => {
-    if (chosen.systemId !== systemId) chosen = { systemId, tab: 'readiness' };
-  });
+  const ownTab = createGatheringSettingsTab(() => systemId);
+  const settings = $derived(snapshot?.settings ?? ownTab);
+  const activeTab = $derived(settings.tab);
+  $effect(() => settings.sync());
   const headline = $derived(
-    snapshot ? gatheringSnapshotHeadline({ ...snapshot, text: localizeOr }) : null
+    snapshot
+      ? gatheringSnapshotHeadline({
+          ...snapshot,
+          onReadiness: activeTab === 'readiness',
+          text: localizeOr,
+        })
+      : null
   );
+  const marks = $derived(
+    mode.staged && activeTab !== 'readiness'
+      ? {
+          readiness: {
+            vehicle: 'dot',
+            name: localizeOr(
+              'FABRICATE.Admin.Manager.GatheringSettings.Tabs.StagedMode',
+              'A mode change is waiting on this tab'
+            ),
+          },
+        }
+      : {}
+  );
+
+  // Show findings: once Readiness is drawn, focus its first finding, else the findings section.
+  let panel = $state(null);
+  let handled = untrack(() => settings.focusRequest);
+  $effect(() => {
+    const request = settings.focusRequest;
+    if (request === handled) return;
+    handled = request;
+    tick().then(() => {
+      const target =
+        panel?.querySelector('[data-gathering-readiness-item]') ??
+        panel?.querySelector('[data-gathering-readiness-findings]');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'nearest' });
+    });
+  });
 </script>
 
 <div
@@ -77,7 +117,8 @@
   <EditorTabs
     {tabs}
     {activeTab}
-    onSelect={(tab) => (chosen = { systemId, tab })}
+    badges={marks}
+    onSelect={(tab) => settings.select(tab)}
     ariaLabel={localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Label',
       'Gathering settings sections'
@@ -86,6 +127,7 @@
     panelIdStem="manager-gathering-settings-panel"
     activePanelOnly
     tabDataAttr="data-gathering-settings-tab"
+    dotDataAttr="data-gathering-settings-tab-dot"
     data-gathering-settings-tabs=""
   />
   <div
@@ -97,9 +139,16 @@
     tabindex="-1"
     data-keyboard-focus="true"
     data-gathering-settings-panel={activeTab}
+    bind:this={panel}
   >
+    {#if headline}
+      <GatheringSnapshotHeadline
+        {headline}
+        placement="page"
+        onShowFindings={() => settings.showFindings()}
+      />
+    {/if}
     {#if activeTab === 'readiness'}
-      {#if headline}<GatheringSnapshotHeadline {headline} placement="page" />{/if}
       {#if store}
         <GatheringResolutionModeSection
           systemName={mode.systemName}
@@ -115,8 +164,8 @@
       {/if}
       <GatheringReadinessFindings
         validation={snapshot?.validation ?? null}
-        opens={Object.keys(openers)}
-        onOpen={({ kind, id }) => openers[kind]?.(id)}
+        environments={snapshot?.environments ?? []}
+        {onOpenIssue}
       />
     {:else if activeTab === 'economy'}
       <GatheringEconomyView {services} {systemId} />
@@ -124,7 +173,7 @@
       <Callout
         text={localizeOr(
           'FABRICATE.Admin.Manager.GatheringSettings.ConditionsNote',
-          'Times of day, weather and biomes are set per crafting system for now. They will move to world settings.'
+          'Times of day, weather and biomes are set per crafting system.'
         )}
         data-gathering-conditions-note=""
       />
@@ -157,7 +206,8 @@
     padding: 0;
   }
 
-  .gathering-settings-panel.is-conditions > :global(.manager-callout) {
+  .gathering-settings-panel.is-conditions > :global(.manager-callout),
+  .gathering-settings-panel.is-conditions > :global(.gathering-snapshot-headline) {
     margin: 0 var(--fab-space-3);
   }
 </style>

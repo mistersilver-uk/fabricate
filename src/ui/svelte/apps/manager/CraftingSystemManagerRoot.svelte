@@ -4199,7 +4199,7 @@
         managedItemOptions={selectedSystem?.managedItemOptions || []}
         {services}
         {store}
-        gatheringSnapshot={gathering.systemSnapshot}
+        gatheringSettings={{ snapshot: gathering.systemSnapshot, open: overviewLinks.selectIssue }}
         onSelectGatheringTab={drafts.selectGatheringTab}
         onSelectGatheringTask={drafts.selectGatheringTask}
         onCreateGatheringTask={drafts.createGatheringTask}

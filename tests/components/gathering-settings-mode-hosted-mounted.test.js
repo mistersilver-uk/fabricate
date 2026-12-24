@@ -157,6 +157,8 @@ describe('Gathering settings resolution mode, saved through the real admin store
         listeners.get('fabricate.gatheringModeChanged')?.({ systemIds: ['sys-1'] })
       );
       assert.equal(badged(root)?.dataset.gatheringModeOption, 'simple');
+      harness.remount();
+      assert.ok(!listeners.has('fabricate.gatheringModeChanged'), 'unmount lets the hook go');
     } finally {
       delete globalThis.Hooks;
     }

@@ -141,16 +141,24 @@ const MODULE_FRAMES = Object.freeze({
       ...TOOL_STUDIO_VIEW_IDS,
     ],
   },
-  // The Readiness findings draw on every settings tab frame, as Readiness opens first.
+  // The Readiness findings draw on the Readiness frames alone.
   'src/ui/svelte/apps/manager/gathering-settings/gatheringReadinessFindings.js': {
     cases: [
-      'manager-gathering-mode-staged-across-tabs',
-      'manager-gathering-settings-conditions',
-      'manager-gathering-settings-economy',
       'manager-gathering-settings-readiness-blocked',
       'manager-gathering-settings-readiness-narrow',
       'manager-gathering-settings-readiness-progressive',
       'manager-gathering-settings-readiness-routed',
+    ],
+    views: ['theme-or-global-ui'],
+  },
+  // The open settings tab, which the frames off Readiness and the narrow headline show.
+  'src/ui/svelte/apps/manager/gathering-settings/gatheringSettingsTab.svelte.js': {
+    cases: [
+      'manager-gathering-mode-staged-across-tabs',
+      'manager-gathering-mode-staged-seen-from-economy',
+      'manager-gathering-settings-conditions',
+      'manager-gathering-settings-economy-narrow',
+      'manager-gathering-settings-readiness-narrow',
     ],
     views: ['theme-or-global-ui'],
   },

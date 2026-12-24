@@ -1331,8 +1331,8 @@ export function registerGatheringCases() {
     flushSync(() => gatheringSubitem('Settings').click());
     target.querySelector('#manager-gathering-settings-tab-economy').click();
     await tick();
-    assert.ok(!target.querySelector('[data-gathering-resolution-mode]'));
-    assert.ok(target.querySelector('[data-economy-mode-card]'));
+    assert.ok(!target.querySelector('[data-gathering-mode-section]'), 'no mode section');
+    assert.ok(target.querySelector(':scope [data-gathering-settings-panel="economy"] [data-economy-mode-card]'));
   });
 
   it('picks a task default environment through the converted picker and saves it', async () => {

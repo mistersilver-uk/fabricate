@@ -80,6 +80,7 @@ const GATHERING_SETTINGS_MODULES = Object.freeze([
     'gatheringReadinessFindings.js',
     'gatheringSystemSnapshot.js',
     'gatheringSystemCounts.js',
+    'gatheringSettingsTab.svelte.js',
   ].map((name) => `${GATHERING_SETTINGS_DIR}/${name}`),
   `${COMPONENTS}/EditorTabs.svelte`,
   `${COMPONENTS}/Kicker.svelte`,
@@ -399,7 +400,11 @@ export const IMPLIED_MODULES = Object.freeze(
     // The headline the snapshot rail shares with the Readiness tab.
     [
       'src/ui/svelte/apps/manager/gathering-settings/GatheringSystemSnapshot.svelte',
-      [`${GATHERING_SETTINGS_DIR}/GatheringSnapshotHeadline.svelte`],
+      [
+        `${GATHERING_SETTINGS_DIR}/GatheringSnapshotHeadline.svelte`,
+        `${COMPONENTS}/Button.svelte`,
+        FOCUS_TOOLTIP_MODULE,
+      ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],

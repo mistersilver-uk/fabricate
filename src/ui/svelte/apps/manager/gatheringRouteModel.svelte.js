@@ -11,6 +11,7 @@ import {
 } from '../../../../systems/gatheringResolutionMode.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
+import { createGatheringSettingsTab } from './gathering-settings/gatheringSettingsTab.svelte.js';
 import {
   activeEnvironmentCount,
   environmentDirtyFor,
@@ -640,9 +641,10 @@ function staminaPools(world, systemId, enabled) {
 /**
  * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
  * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
- * moves, plus the `rules` the rail's rules inspector still edits.
+ * moves, plus the `rules` the rail's rules inspector still edits and the open settings tab.
  */
 function createSnapshotSource({ store, viewState, selectedSystemId }, library, resolution) {
+  const settings = createGatheringSettingsTab(selectedSystemId);
   const systemSnapshot = $derived.by(() => {
     const state = viewState();
     const world = store?.()?.gatheringWorld?.() ?? null;
@@ -664,6 +666,7 @@ function createSnapshotSource({ store, viewState, selectedSystemId }, library, r
       },
       readClock: () => world?.worldClock?.() ?? null,
       rules: library.selectedGatheringRules,
+      settings,
     };
   });
   return {

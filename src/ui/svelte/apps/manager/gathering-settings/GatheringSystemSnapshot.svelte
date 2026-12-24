@@ -10,7 +10,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `source` | the route model's `systemSnapshot` | `null` | The model's input, with `readClock()` and `readStaminaPools()` for the world. |
+  | `source` | the route model's `systemSnapshot` | `null` | The model's input, with `readClock()` and `readStaminaPools()` for the world, and `settings`, the open settings tab, which the headline's copy and Show findings follow. |
 -->
 <script>
   import Callout from '../../../components/Callout.svelte';
@@ -57,13 +57,22 @@
   });
 
   const snapshot = $derived(
-    gatheringSystemSnapshot({ ...source, clock, staminaPools, text: localizeOr })
+    gatheringSystemSnapshot({
+      ...source,
+      clock,
+      staminaPools,
+      onReadiness: source?.settings?.tab === 'readiness',
+      text: localizeOr,
+    })
   );
 </script>
 
 <div class="manager-gathering-snapshot" data-gathering-snapshot>
   <Rail label={localizeOr('FABRICATE.Admin.Manager.GatheringSnapshot.Label', 'System snapshot')}>
-    <GatheringSnapshotHeadline headline={snapshot.headline} />
+    <GatheringSnapshotHeadline
+      headline={snapshot.headline}
+      onShowFindings={source?.settings?.showFindings ?? null}
+    />
     <div class="manager-gathering-snapshot-counts">
       {#each snapshot.counts as count (count.id)}
         <StatBox value={count.value} label={count.label} data-gathering-snapshot-count={count.id} />

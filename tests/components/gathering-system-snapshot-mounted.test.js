@@ -166,6 +166,25 @@ describe('GatheringSystemSnapshot', () => {
     assertHeadline(target, 'danger', copy('Blocked'), copy('BlockedOne', { count: 1 }));
   });
 
+  it('follows the open settings tab: its copy points below on Readiness, and Show findings asks for them', async () => {
+    const issues = [{ kind: 'system', entityKind: 'gatheringCheck', severity: 'critical' }];
+    let shown = 0;
+    const settings = {
+      tab: 'economy',
+      showFindings: () => {
+        shown += 1;
+      },
+    };
+    const target = await harness.mount({ source: source({ validation: { issues }, settings }) });
+    assertHeadline(target, 'danger', copy('Blocked'), copy('BlockedOne', { count: 1 }));
+    target.querySelector('[data-gathering-snapshot-show-findings]').click();
+    assert.equal(shown, 1);
+    await harness.setProps({
+      source: source({ validation: { issues }, settings: { ...settings, tab: 'readiness' } }),
+    });
+    assertHeadline(target, 'danger', copy('Blocked'), copy('BlockedBelowOne', { count: 1 }));
+  });
+
   it('names the pending upgrade, with no mode, in a world not yet upgraded', async () => {
     const resolution = { mode: null, source: 'none' };
     const target = await harness.mount({ source: source({ resolution }) });

@@ -18,10 +18,17 @@ const SOURCES = Object.freeze([
   /^src\/systems\/manager\/gatheringModeChange\.js$/,
 ]);
 
-// The tab shell and the Readiness findings, which every settings tab case frames.
+// The tab shell and the headline above every tab, which every settings tab case frames.
 const TAB_SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringSettingsView|GatheringReadinessFindings|GatheringSnapshotHeadline)\.svelte$/,
-  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/gatheringReadinessFindings\.js$/,
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringSettingsView|GatheringSnapshotHeadline)\.svelte$/,
+]);
+// The open tab's state, which the frames off Readiness, or headed by its headline, show.
+const TAB_STATE =
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/gatheringSettingsTab\.svelte\.js$/;
+// The Readiness findings, which the Readiness cases frame.
+const FINDINGS_SOURCES = Object.freeze([
+  ...TAB_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringReadinessFindings\.svelte|gatheringReadinessFindings\.js)$/,
 ]);
 const SETTINGS = ['Gathering', { selector: '#manager-gathering-nav-settings' }];
 const READINESS = '.fabricate-manager [data-gathering-settings-panel="readiness"]';
@@ -71,7 +78,7 @@ function tabCase({ id, seed, tab = 'readiness', label, end = [], ...rest }) {
     steps: [...gatheringTab(tab), ...end],
     expectView: 'environments',
     kinds: ['manager', 'environments'],
-    sourceMatches: TAB_SOURCES,
+    sourceMatches: tab === 'readiness' ? FINDINGS_SOURCES : [...TAB_SOURCES, TAB_STATE],
     ...rest,
   });
 }
@@ -158,9 +165,9 @@ export const CASES = Object.freeze([
   tabCase({
     id: 'manager-gathering-settings-readiness-blocked',
     seed: 'routed-check-off',
-    label: 'the check off and a task switched off: a critical and a warning finding, one to open',
+    label: 'the check off and a task switched off: a critical and warning findings, each to open',
     end: [{ selector: `${READINESS} [data-gathering-readiness-findings]`, scroll: true }],
-    expectSelector: `${READINESS} [data-gathering-readiness-severity="warning"] [data-gathering-readiness-open="task"]`,
+    expectSelector: `${READINESS}:has([data-gathering-readiness-severity="warning"] [data-gathering-readiness-open="task"]) [data-gathering-readiness-severity="critical"] [data-gathering-readiness-open="check"]`,
   }),
   tabCase({
     id: 'manager-gathering-settings-readiness-narrow',
@@ -168,6 +175,16 @@ export const CASES = Object.freeze([
     label: 'the 1000x720 window: the headline leads the tab, the rail draws none',
     position: Object.freeze({ width: 1000, height: 720 }),
     expectSelector: `${READINESS} [data-gathering-snapshot-headline-placement="page"] [data-gathering-snapshot-headline="danger"]`,
+    sourceMatches: [...FINDINGS_SOURCES, TAB_STATE],
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-economy-narrow',
+    seed: 'routed-check-off',
+    tab: 'economy',
+    label: 'the 1000x720 window: the Blocked headline and Show findings lead Economy too',
+    position: Object.freeze({ width: 1000, height: 720 }),
+    expectSelector:
+      '.fabricate-manager [data-gathering-settings-panel="economy"] [data-gathering-snapshot-headline-placement="page"] [data-gathering-snapshot-show-findings]',
   }),
   tabCase({
     id: 'manager-gathering-settings-economy',
@@ -200,7 +217,17 @@ export const CASES = Object.freeze([
     ],
     label: 'Routed by check staged, Economy opened and Readiness again: still staged',
     expectSelector: `${PANEL('routed')} [data-mode-change-row="runs"]`,
-    sourceMatches: [...SOURCES, ...TAB_SOURCES],
+    sourceMatches: [...SOURCES, ...TAB_SOURCES, TAB_STATE],
+  }),
+  modeCase({
+    id: 'manager-gathering-mode-staged-seen-from-economy',
+    seed: 'd100',
+    press: 'routed',
+    end: [{ selector: '#manager-gathering-settings-tab-economy' }],
+    label: 'Routed by check staged, seen from Economy: the Readiness tab carries its mark',
+    expectSelector:
+      '.fabricate-manager [role="tab"][aria-selected="false"] [data-gathering-settings-tab-dot="readiness"]',
+    sourceMatches: [...SOURCES, ...TAB_SOURCES, TAB_STATE],
   }),
   managerCase({
     id: 'manager-gathering-mode-task-editor',

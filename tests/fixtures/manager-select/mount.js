@@ -1,7 +1,7 @@
 /**
  * Mount the real converted manager settings/tab controls, and the three caption shapes.
  */
-import { mount } from 'svelte';
+import { flushSync, mount } from 'svelte';
 
 import en from '../../../lang/en.json';
 
@@ -214,9 +214,9 @@ const TIME_OF_DAY = [
   { id: 'dawn', label: 'First light of dawn' },
 ];
 
-/** The settings tab, its time-of-day card seeded on `startValue`. */
+/** The settings tab's Conditions, its time-of-day card seeded on `startValue`. */
 function environmentsSettings() {
-  return mount(EnvironmentsBrowserView, {
+  const view = mount(EnvironmentsBrowserView, {
     target: mountPoint,
     props: {
       activeGatheringTab: 'settings',
@@ -234,6 +234,10 @@ function environmentsSettings() {
       },
     },
   });
+  // Gathering settings opens on Readiness: the time-of-day card is on its Conditions tab.
+  mountPoint.querySelector('#manager-gathering-settings-tab-conditions')?.click();
+  flushSync();
+  return view;
 }
 
 // The gathering task and event libraries: one system whose authored biome vocabulary

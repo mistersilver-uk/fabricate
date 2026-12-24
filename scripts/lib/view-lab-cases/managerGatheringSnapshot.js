@@ -80,10 +80,13 @@ export const CASES = Object.freeze([
   }),
   snapshotCase({
     id: 'manager-gathering-settings-snapshot-narrow',
-    label: 'the stacked 1000x720 window, scrolled to the rail, its headline on Readiness instead',
+    label: 'the stacked 1000x720 window, scrolled to the rail, its headline above the tabs instead',
     query: { gatheringSystemMode: 'routed-check-off' },
     tone: 'danger',
     end: [{ selector: '.fabricate-manager [data-gathering-snapshot]', scroll: true }],
     position: Object.freeze({ width: 1000, height: 720 }),
+    // The rail's own headline is hidden at this width, so the shown counts mark the rail.
+    expectSelector:
+      '.fabricate-manager [data-gathering-snapshot] [data-gathering-snapshot-count="mode"]',
   }),
 ]);

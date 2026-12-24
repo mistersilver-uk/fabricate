@@ -72,4 +72,9 @@
   });
 </script>
 
-<AppTitleBar {premiumInstalled} {statusLabel} />
+<!-- A gathering screen's caption takes the nav's Gathering sprout. -->
+<AppTitleBar
+  {premiumInstalled}
+  {statusLabel}
+  statusIcon={gathering ? 'fas fa-seedling' : 'fas fa-circle-info'}
+/>

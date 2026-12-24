@@ -2,17 +2,18 @@
 <!--
   Gathering settings' Readiness findings: a `Readiness` kicker with a count chip per severity, then
   one toned `Callout` per gathering finding of the system validation report, drawn from
-  `gatheringReadinessFindings`: its sentence, where it lives and, when this screen can open its
-  record, an Open button.
+  `gatheringReadinessFindings`: its record's name over its sentence (the sentence alone where it
+  names no record), the kind of place it lives in, and an Open button, the same deep link System
+  Overview › Validation follows, unless that link has no record to open. A count chip is neutral at
+  zero and takes its severity's tone above it. Each finding is a focus target (`tabindex="-1"`), so
+  the headline's Show findings can move focus to the first.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `validation` | the system validation report | `null` | The same report System Overview › Validation draws. |
-  | `opens` | record kinds | `[]` | The kinds the host can open; another finding draws no Open. |
-
-  Callbacks:
-  - `onOpen({ kind, id })` — a finding's Open: `kind` is `environment` or `task`.
+  | `environments` | the system's environments | `[]` | Names the environment a task or event finding opens. |
+  | `onOpenIssue` | `(issue) => void` or `null` | `null` | Follows an issue's deep link; without it no finding draws an Open. |
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -22,7 +23,7 @@
   import { localizeOr } from '../../../util/localizeOr.js';
   import { gatheringReadinessFindings } from './gatheringReadinessFindings.js';
 
-  let { validation = null, opens = [], onOpen = () => {} } = $props();
+  let { validation = null, environments = [], onOpenIssue = null } = $props();
 
   const CHIPS = [
     [
@@ -49,17 +50,24 @@
   ];
 
   const title = localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Findings.Title', 'Readiness');
-  const model = $derived(gatheringReadinessFindings(validation, localizeOr));
+  const model = $derived(gatheringReadinessFindings(validation, localizeOr, environments));
   const chips = $derived(
     CHIPS.map(([severity, tone, icon, one, other]) => {
       const count = model.counts[severity];
       const [key, fallback] = count === 1 ? one : other;
-      return { severity, tone, icon, label: localizeOr(key, `{count} ${fallback}`, { count }) };
+      const label = localizeOr(key, `{count} ${fallback}`, { count });
+      return { severity, tone: count > 0 ? tone : 'neutral', icon, label };
     })
   );
 </script>
 
-<section class="gathering-readiness-findings" aria-label={title} data-gathering-readiness-findings>
+<section
+  class="gathering-readiness-findings"
+  aria-label={title}
+  tabindex="-1"
+  data-keyboard-focus="true"
+  data-gathering-readiness-findings
+>
   <div class="gathering-readiness-findings-head">
     <div class="gathering-readiness-findings-title"><Kicker as="h3">{title}</Kicker></div>
     <span class="gathering-readiness-findings-counts">
@@ -85,17 +93,19 @@
         {#snippet action()}
           <Button
             size="28"
-            onclick={() => onOpen({ kind: finding.open.kind, id: finding.open.id })}
+            ariaLabel={finding.open.ariaLabel}
+            onclick={() => onOpenIssue(finding.issue)}
             data-gathering-readiness-open={finding.open.kind}
             >{finding.open.label}<i class="fas fa-arrow-right" aria-hidden="true"></i></Button
           >
         {/snippet}
-        <div role="listitem">
+        <div role="listitem" tabindex="-1" data-keyboard-focus="true" data-gathering-readiness-item>
           <Callout
             tone={finding.tone}
             title={finding.title}
-            items={[finding.where]}
-            actions={opens.includes(finding.open?.kind) ? action : undefined}
+            text={finding.text}
+            items={finding.where ? [finding.where] : []}
+            actions={onOpenIssue && finding.open ? action : undefined}
             data-gathering-readiness-finding={finding.code}
             data-gathering-readiness-severity={finding.severity}
           />
@@ -119,6 +129,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  .gathering-readiness-findings:focus-visible,
+  [data-gathering-readiness-item]:focus-visible {
+    border-radius: 9px;
+    outline: 2px solid var(--fab-accent);
+    outline-offset: 2px;
   }
 
   .gathering-readiness-findings-title {

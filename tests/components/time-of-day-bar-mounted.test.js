@@ -113,7 +113,14 @@ function mountView({ services = null, systems = ['alchemy'] } = {}) {
     },
   });
   flushSync();
+  openConditions(target);
   return mounted;
+}
+
+/** Gathering settings opens on Readiness: the condition panels are on its Conditions tab. */
+function openConditions(root) {
+  root.querySelector('#manager-gathering-settings-tab-conditions')?.click();
+  flushSync();
 }
 
 const q = (selector) => target.querySelector(selector);
@@ -637,6 +644,7 @@ describe('the time-of-day bar in Gathering Settings', () => {
     mounted.$set({ selectedSystemId: 'tidewrack' });
     flushSync();
     await tick();
+    openConditions(target);
     assert.equal(addStepper().getAttribute('aria-valuenow'), '12');
   });
 

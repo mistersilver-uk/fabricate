@@ -92,8 +92,61 @@ function nothingToAttempt({ slice, environments, environmentTaskCounts }) {
       ];
 }
 
+/** `[one, other]` copy pointing to the findings: `below` on Readiness, else to the Readiness tab. */
+const POINTERS = {
+  blocked: {
+    tab: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOne',
+        '1 critical finding stops players attempting. Fix it from the Readiness tab.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOther',
+        '{count} critical findings stop players attempting. Fix them from the Readiness tab.',
+      ],
+    ],
+    below: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedBelowOne',
+        '1 critical finding stops players attempting. Fix it below.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedBelowOther',
+        '{count} critical findings stop players attempting. Fix them below.',
+      ],
+    ],
+  },
+  worth: {
+    tab: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOne',
+        '1 finding is worth a look on the Readiness tab.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOther',
+        '{count} findings are worth a look on the Readiness tab.',
+      ],
+    ],
+    below: [
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthBelowOne',
+        '1 finding is worth a look below.',
+      ],
+      [
+        'FABRICATE.Admin.Manager.GatheringSnapshot.WorthBelowOther',
+        '{count} findings are worth a look below.',
+      ],
+    ],
+  },
+};
+
+/**
+ * The headline; `input.onReadiness` points its copy below rather than to the Readiness tab, and
+ * `findings` marks a headline that offers Show findings.
+ */
 function headline(input, issues) {
   const { text } = input;
+  const where = input.onReadiness ? 'below' : 'tab';
   if (input.resolution?.source === 'none') {
     return {
       tone: 'warning',
@@ -103,7 +156,7 @@ function headline(input, issues) {
       ),
       text: text(
         'FABRICATE.Admin.Manager.GatheringSnapshot.NotUpgraded',
-        'Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish it.'
+        'Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish.'
       ),
     };
   }
@@ -112,18 +165,8 @@ function headline(input, issues) {
     return {
       tone: 'danger',
       title: text('FABRICATE.Admin.Manager.GatheringSnapshot.Blocked', 'Blocked'),
-      text: counted(
-        text,
-        critical,
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOne',
-          '1 critical finding stops players attempting. Fix it from the Readiness tab.',
-        ],
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.BlockedOther',
-          '{count} critical findings stop players attempting. Fix them from the Readiness tab.',
-        ]
-      ),
+      text: counted(text, critical, ...POINTERS.blocked[where]),
+      findings: true,
     };
   }
   const cause = nothingToAttempt(input);
@@ -132,6 +175,7 @@ function headline(input, issues) {
       tone: 'warning',
       title: text('FABRICATE.Admin.Manager.GatheringSnapshot.NeedsAttention', 'Needs attention'),
       text: text(...cause),
+      findings: true,
     };
   }
   const ready = text(
@@ -139,20 +183,7 @@ function headline(input, issues) {
     'Nothing prevents a player attempt.'
   );
   const findings = issues.length;
-  const worth = findings
-    ? counted(
-        text,
-        findings,
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOne',
-          '1 finding is worth a look on the Readiness tab.',
-        ],
-        [
-          'FABRICATE.Admin.Manager.GatheringSnapshot.WorthOther',
-          '{count} findings are worth a look on the Readiness tab.',
-        ]
-      )
-    : '';
+  const worth = findings ? counted(text, findings, ...POINTERS.worth[where]) : '';
   return {
     tone: 'success',
     title: text('FABRICATE.Admin.Manager.GatheringSnapshot.Ready', 'Ready to run'),

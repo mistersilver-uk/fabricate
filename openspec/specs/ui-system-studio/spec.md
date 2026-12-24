@@ -1479,24 +1479,29 @@ Current GM editor behavior:
   The rules inspector stays in the rail, and no tab is drawn for a section that does not exist yet.
   The view owns the mode route, so a staged mode survives a switch to another tab and back; only the confirmation's Save writes it, and Keep, a tab switch, a system switch or leaving the screen writes nothing.
   A system switch shows `Readiness` again and discards the staged mode.
+  While a staged mode waits and another tab is open, the `Readiness` tab carries `EditorTabs`' named dot mark, which says a mode change is waiting on it.
   `Readiness` holds the mode cards, then the Readiness findings: the system's gathering findings from the same system validation report and filter as the snapshot headline, critical first, then warnings, then info.
-  Its head counts them with one `Chip` per severity, and each finding is a `Callout` toned by its severity that names where it lives.
-  A finding about an environment, or about a task inside one, offers an Open button to that environment's editor; a gathering task's own finding opens the task editor; a finding with no record to open offers no button.
+  Its head counts them with one `Chip` per severity, toned by its severity above zero and neutral at zero, keeping its glyph and label.
+  Each finding is a `Callout` toned by its severity: a finding about a record is titled with the record's name over its Validation sentence, and one about no record, the gathering check or the Tasks library, is titled with the sentence; a line names only the kind of place it lives in, and a finding whose link the table does not know names none.
+  Every finding offers an Open button that follows the System Overview › Validation deep link for its issue: an environment, or a task or event inside one, opens that environment's editor; a gathering task's own finding opens the task editor; the gathering check opens the Gathering check; the Tasks library finding opens the Tasks library.
+  Only a finding whose link has no record to open offers no button.
+  The button's visible text is short, and its accessible name contains it and adds the record's name where it opens one.
   With no gathering findings it draws a success callout saying nothing needs a look.
   `Economy` holds the limitation economy and no mode section.
-  `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system for now and will move to world settings, above the condition and biome panels.
-- On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`; on every other screen it keeps the resolution mode, recipe count and system name.
+  `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system, above the condition and biome panels.
+- On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`, under the nav's Gathering sprout, and names no mode, so a world waiting for its gathering upgrade is never claimed to have one; on every other screen it keeps the resolution mode, recipe count and system name under the information glyph.
 - The Gathering Settings tab's inspector rail leads with the system snapshot, `gathering-settings/GatheringSystemSnapshot.svelte`, above the rules leaf: a headline, four counts, the current world state and an attention list, read from the system validation report, the gathering slice, the system's environments, its resolved mode and the world.
-  The headline is `Blocked` when the system has any gathering `critical` issue, and its body counts those issues and points to the Readiness tab.
+  The headline is `Blocked` when the system has any gathering `critical` issue, and its body counts those issues and points to them: below on the Readiness tab, and to the Readiness tab on the others.
   Else it is `Needs attention` when nothing can be attempted, and its body names the one cause: no gathering task yet, no task or environment switched on, every task switched off by a mode change, no task switched on, no environment switched on, or no active environment offering an available task.
-  Else it is `Ready to run`, noting how many gathering warning and info findings are worth a look on the Readiness tab.
+  Else it is `Ready to run`, noting how many gathering warning and info findings are worth a look, below on the Readiness tab and on the Readiness tab elsewhere.
+  A `Blocked` or `Needs attention` headline offers Show findings, which opens Readiness and moves focus to its first finding, scrolled into view; `Ready to run` offers none.
   In a world that has not finished its gathering mode upgrade the headline is `Waiting for upgrade`, its body says to reload Foundry, and the Mode count shows a dash.
   A gathering issue is one about an environment, a gathering task or event, or a gathering entity; another activity's findings never change the headline.
   The counts are the system's environments, its enabled tasks, its events and its mode; tasks a mode change switched off are counted in the attention list instead.
   The world state is a column of `FactRow`s in a `FactList`: the current weather and time of day, the world clock, and, only while the system takes part in realms and travel, the party realm.
   The attention list is a neutral `Callout` with no leading glyph, each row led by its own glyph: whether stamina and resource nodes are on, with the characters that have pools and the tasks that have node pools, how many pools that never regenerate are exhausted, what players see of events under the event visibility rule, and how many tasks a mode change switched off.
   The rail subscribes once, on mount, to world time and to stamina pool writes, re-reads the world clock and the stamina pools on each, and lets go on unmount.
-  At the manager's stacking width the rail's headline is hidden and the same headline leads the Readiness tab instead, so one copy is exposed at a time.
+  At the manager's stacking width, the width at which the inspector rail stacks beneath the main column, the rail's headline is hidden and the same headline leads every Gathering settings tab instead, so one copy is exposed at a time and `Blocked` is never out of sight.
   A system with gathering on that stores its mode and has no enabled gathering task raises a `warning` system validation issue, which links to the Tasks library.
   When an active environment is the cause, its own `critical` issue makes the headline `Blocked` instead, so the headline and the Validation count need not name the same finding.
 - The selected system's Gathering Settings `Conditions` tab configures per-system `Times of day` and `Weather conditions` matching settings with enable toggles, current value selectors, add controls, label/icon-editable value pills, and selected-system cleanup on deletion; each time-of-day pill and the time-of-day add form also carry a start-hour `Stepper`.

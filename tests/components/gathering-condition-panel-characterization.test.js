@@ -75,7 +75,14 @@ function mountSettings({ selectedSystemId = 'alchemy', timeOfDayValues = 3, enab
   document.body.appendChild(target);
   mounted = createClassComponent({ component: View, target, props });
   flushSync();
+  openConditions(target);
   return mounted;
+}
+
+/** Gathering settings opens on Readiness: the condition panels are on its Conditions tab. */
+function openConditions(root) {
+  root.querySelector('#manager-gathering-settings-tab-conditions')?.click();
+  flushSync();
 }
 
 const panel = (kind) => target.querySelector(`[data-gathering-condition-panel="${kind}"]`);
@@ -270,6 +277,7 @@ describe('the Gathering Settings condition panels, characterized', () => {
     view.$set({ selectedSystemId: 'tidewrack' });
     flushSync();
     await tick();
+    openConditions(target);
 
     for (const kind of ['timeOfDay', 'weather']) {
       assert.equal(addInput(kind).value, '', `${kind}: the half-typed name is cleared`);

@@ -46,7 +46,7 @@
     activeTravelTab = 'parties',
     services = null,
     store = null,
-    gatheringSnapshot = null,
+    gatheringSettings = null,
     selectedTaskId = '',
     selectedEventId = '',
     managedItemOptions = [],
@@ -912,8 +912,8 @@
       {services}
       {store}
       systemId={selectedSystemId}
-      snapshot={gatheringSnapshot}
-      openers={{ environment: onEditEnvironment, task: onEditGatheringTask }}
+      snapshot={gatheringSettings?.snapshot ?? null}
+      onOpenIssue={gatheringSettings?.open ?? null}
     >
       {#key selectedSystemId}
         {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}

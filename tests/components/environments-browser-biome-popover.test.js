@@ -177,12 +177,20 @@ async function settleFocus() {
 }
 
 async function mountSettingsTab() {
-  return harness.mount({
+  const target = await harness.mount({
     activeGatheringTab: 'settings',
     selectedSystemId: 'alchemy',
     selectedSystemName: 'Alchemy',
     gatheringConfig,
   });
+  openConditions(target);
+  return target;
+}
+
+/** Gathering settings opens on Readiness: the condition panels are on its Conditions tab. */
+function openConditions(root) {
+  root.querySelector('#manager-gathering-settings-tab-conditions')?.click();
+  flushSync();
 }
 
 // Stubs the trigger's rect (the popover-positioning math reads it) and marks the
@@ -323,6 +331,7 @@ describe('EnvironmentsBrowserView biome colour popover dismissal', () => {
       selectedSystemName: 'Alchemy',
       gatheringConfig: seeded([forest, marsh]),
     });
+    openConditions(target);
     await openBiomePopover(stageManagerShell(target));
     assert.ok(colorPopover(target), 'popover opens on right-click');
 
@@ -503,6 +512,7 @@ describeBrowserListState({
     selector: `[data-gathering-vocabulary-panel="biomes"] form input[aria-label="${localized(`${VOCABULARIES}.AddBiome`)}"]`,
     typed: 'Mushroom forest',
     why: 'a half-typed biome name belongs to the system it was being added to, so the switch clears it',
+    open: openConditions,
   },
 });
 

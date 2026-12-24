@@ -6987,9 +6987,11 @@
             "Label": "Gathering settings sections",
             "Readiness": "Readiness",
             "Economy": "Economy",
-            "Conditions": "Conditions"
+            "Conditions": "Conditions",
+            "StagedMode": "A mode change is waiting on this tab"
           },
-          "ConditionsNote": "Times of day, weather and biomes are set per crafting system for now. They will move to world settings.",
+          "ConditionsNote": "Times of day, weather and biomes are set per crafting system.",
+          "ShowFindings": "Show findings",
           "Findings": {
             "Title": "Readiness",
             "CriticalOne": "{count} Critical",
@@ -6999,13 +7001,16 @@
             "OptionalOne": "{count} Optional",
             "OptionalOther": "{count} Optional",
             "None": "No gathering findings: nothing here needs a look.",
-            "WhereEnvironment": "Environments · {name}",
-            "WhereTask": "Tasks · {name}",
-            "WhereEvent": "Events · {name}",
+            "WhereEnvironment": "Environments",
+            "WhereTask": "Tasks",
+            "WhereEvent": "Events",
             "WhereTasks": "Tasks",
             "WhereCheck": "Checks · Gathering",
             "OpenEnvironment": "Open environment",
-            "OpenTask": "Open task"
+            "OpenTask": "Open task",
+            "OpenCheck": "Open check",
+            "OpenTasks": "Open tasks",
+            "OpenNamed": "{action} {name}"
           }
         },
         "GatheringSnapshot": {
@@ -7016,9 +7021,13 @@
           "ReadyText": "Nothing prevents a player attempt.",
           "WorthOne": "1 finding is worth a look on the Readiness tab.",
           "WorthOther": "{count} findings are worth a look on the Readiness tab.",
+          "WorthBelowOne": "1 finding is worth a look below.",
+          "WorthBelowOther": "{count} findings are worth a look below.",
           "Blocked": "Blocked",
           "BlockedOne": "1 critical finding stops players attempting. Fix it from the Readiness tab.",
           "BlockedOther": "{count} critical findings stop players attempting. Fix them from the Readiness tab.",
+          "BlockedBelowOne": "1 critical finding stops players attempting. Fix it below.",
+          "BlockedBelowOther": "{count} critical findings stop players attempting. Fix them below.",
           "NeedsAttention": "Needs attention",
           "NoTasks": "This system has no gathering tasks yet, so players have nothing to attempt.",
           "NothingOn": "No task or environment is switched on, so players have nothing to attempt.",
@@ -7027,7 +7036,7 @@
           "NoEnvironmentOn": "No environment is switched on, so players have nowhere to gather.",
           "NoTaskOffered": "No active environment offers a task players can attempt.",
           "NotUpgradedTitle": "Waiting for upgrade",
-          "NotUpgraded": "Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish it.",
+          "NotUpgraded": "Nothing can be gathered until this world finishes upgrading. Reload Foundry to finish.",
           "Environments": "Environments",
           "Tasks": "Tasks",
           "Events": "Events",

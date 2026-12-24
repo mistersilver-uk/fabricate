@@ -122,113 +122,114 @@ describe('Gathering settings staged mode across tabs', () => {
   });
 });
 
-describe('Gathering settings Readiness findings', () => {
-  const ENV = {
-    kind: 'environment',
-    code: 'noScene',
-    severity: 'warning',
-    entityId: 'env-1',
-    environmentId: 'env-1',
-    entityName: 'Thicket',
-  };
-  const TASK = {
-    kind: 'task',
-    entityKind: 'gatheringTask',
-    code: 'taskSwitchedOff',
-    severity: 'warning',
-    entityId: 'task-9',
-    entityName: 'Fronds',
-  };
-  const CHECK = {
-    kind: 'system',
-    entityKind: 'gatheringCheck',
-    code: 'gatheringCheckOff',
-    severity: 'critical',
-    entityName: 'Wilds',
-  };
-  const RECIPE = { kind: 'recipe', code: 'noName', severity: 'critical', entityId: 'r1' };
-  const findings = (root) => [...root.querySelectorAll('[data-gathering-readiness-finding]')];
-  const count = (root, severity) =>
-    root.querySelector(`[data-gathering-readiness-count="${severity}"]`)?.textContent.trim();
+const CHECK = {
+  kind: 'system',
+  entityKind: 'gatheringCheck',
+  code: 'gatheringCheckOff',
+  severity: 'critical',
+  entityName: 'Wilds',
+};
+const ENV = {
+  kind: 'environment',
+  code: 'noScene',
+  severity: 'warning',
+  entityId: 'env-1',
+  environmentId: 'env-1',
+  entityName: 'Thicket',
+};
+const S = 'FABRICATE.Admin.Manager.GatheringSnapshot';
+const PAGE = '[data-gathering-snapshot-headline-placement="page"]';
+const pageHeadline = (root) => root.querySelector(`${PAGE} [data-gathering-snapshot-headline]`);
+const headlineText = (root) =>
+  pageHeadline(root)?.querySelector('.manager-callout-text')?.textContent.trim();
+const showFindings = (root) =>
+  root.querySelector(`${PAGE} [data-gathering-snapshot-show-findings]`);
 
-  it('counts and orders the gathering findings, leaving others out', async () => {
-    const root = await harness.mount({
-      services,
-      systemId: 'sys-1',
-      store: null,
-      snapshot: snapshotOf([ENV, RECIPE, TASK, CHECK]),
-    });
-    assert.deepEqual(
-      findings(root).map((node) => [
-        node.dataset.gatheringReadinessFinding,
-        node.dataset.gatheringReadinessSeverity,
-      ]),
-      [
-        [CHECK.code, 'critical'],
-        [ENV.code, 'warning'],
-        [TASK.code, 'warning'],
-      ]
-    );
-    const K = 'FABRICATE.Admin.Manager.GatheringSettings.Findings';
-    assert.equal(count(root, 'critical'), rendered(`${K}.CriticalOne`, { count: 1 }));
-    assert.equal(count(root, 'warning'), rendered(`${K}.WarningOther`, { count: 2 }));
-    assert.equal(count(root, 'info'), rendered(`${K}.OptionalOther`, { count: 0 }));
-    assert.ok(!root.querySelector('[data-gathering-readiness-none]'));
-  });
-
-  it('opens a finding through the host, and draws no open button the host cannot serve', async () => {
-    const opened = [];
-    const opener = (kind) => (id) => {
-      opened.push([kind, id]);
-    };
-    const openers = { environment: opener('environment'), task: opener('task') };
-    const snapshot = snapshotOf([ENV, TASK, CHECK]);
-    const root = await harness.mount({
-      services,
-      systemId: 'sys-1',
-      store: null,
-      snapshot,
-      openers,
-    });
-    const open = (node) => node.querySelector('[data-gathering-readiness-open]');
-    const [check, env, task] = findings(root);
-    assert.ok(!open(check), 'a check finding opens nothing');
-    await settled(() => open(env).click());
-    await settled(() => open(task).click());
-    assert.deepEqual(opened, [
-      ['environment', 'env-1'],
-      ['task', 'task-9'],
-    ]);
-    await settled(() =>
-      harness.setProps({ openers: { environment: openers.environment }, snapshot })
-    );
-    assert.ok(open(findings(root)[1]), 'environments still open');
-    assert.ok(!open(findings(root)[2]), 'a task does not, with no task opener');
-  });
-
-  it('says there is nothing to look at when the system has no gathering findings', async () => {
-    const root = await harness.mount({
-      services,
-      systemId: 'sys-1',
-      store: null,
-      snapshot: snapshotOf([RECIPE]),
-    });
-    assert.deepEqual(findings(root), []);
-    const none = root.querySelector('[data-gathering-readiness-none]');
-    assert.equal(none?.dataset.calloutTone, 'success');
-  });
-
-  it('shows the page copy of the headline on Readiness only', async () => {
+describe('Gathering settings headline above the tabs', () => {
+  it('leads every tab, pointing below on Readiness and to the Readiness tab elsewhere', async () => {
     const root = await harness.mount({
       services,
       systemId: 'sys-1',
       store: null,
       snapshot: snapshotOf([CHECK]),
     });
-    const page = '[data-gathering-snapshot-headline-placement="page"]';
-    const headline = shown(root).querySelector(`${page} [data-gathering-snapshot-headline]`);
-    assert.equal(headline?.dataset.gatheringSnapshotHeadline, 'danger', 'Readiness holds it');
+    assert.equal(pageHeadline(root)?.dataset.gatheringSnapshotHeadline, 'danger');
+    assert.equal(headlineText(root), rendered(`${S}.BlockedBelowOne`, { count: 1 }));
+    for (const id of ['economy', 'conditions']) {
+      await settled(() => tab(root, id).click());
+      assert.ok(shown(root).querySelector(PAGE), `${id} leads with the headline`);
+      assert.equal(headlineText(root), rendered(`${S}.BlockedOne`, { count: 1 }));
+    }
+  });
+
+  it('points a ready headline below on Readiness, and offers no Show findings', async () => {
+    const root = await harness.mount({
+      services,
+      systemId: 'sys-1',
+      store: null,
+      snapshot: snapshotOf([ENV]),
+    });
+    assert.equal(pageHeadline(root)?.dataset.gatheringSnapshotHeadline, 'success');
+    assert.ok(headlineText(root).endsWith(rendered(`${S}.WorthBelowOne`, { count: 1 })));
+    assert.ok(!showFindings(root), 'Ready offers no Show findings');
     await settled(() => tab(root, 'economy').click());
-    assert.ok(!root.querySelector(page), 'Economy does not');
+    assert.ok(headlineText(root).endsWith(rendered(`${S}.WorthOne`, { count: 1 })));
+  });
+
+  it('opens Readiness from Show findings and focuses the first finding, scrolled to', async () => {
+    const scrolled = [];
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.dataset.gatheringReadinessItem !== undefined);
+    };
+    try {
+      const root = await harness.mount({
+        services,
+        systemId: 'sys-1',
+        store: null,
+        snapshot: snapshotOf([ENV, CHECK]),
+      });
+      await settled(() => tab(root, 'economy').click());
+      await settled(() => showFindings(root).click());
+      await settled(() => {});
+      assert.equal(selected(root), 'readiness');
+      const first = root.querySelector('[data-gathering-readiness-item]');
+      assert.ok(first.querySelector(`[data-gathering-readiness-finding="${CHECK.code}"]`));
+      assert.ok(document.activeElement === first, 'focus is on the first finding');
+      assert.deepEqual(scrolled, [true]);
+    } finally {
+      Element.prototype.scrollIntoView = scrollIntoView;
+    }
+  });
+
+  it('offers Show findings on a Needs attention headline', async () => {
+    const snapshot = { ...snapshotOf([]), slice: { tasks: [] } };
+    const root = await harness.mount({ services, systemId: 'sys-1', store: null, snapshot });
+    assert.equal(pageHeadline(root)?.dataset.gatheringSnapshotHeadline, 'warning');
+    await settled(() => showFindings(root).click());
+    await settled(() => {});
+    assert.ok(document.activeElement?.matches('[data-gathering-readiness-findings]'));
+  });
+});
+
+describe('Gathering settings staged mode marker', () => {
+  const dot = (root) => root.querySelector('[data-gathering-settings-tab-dot="readiness"]');
+
+  it('marks Readiness, by name, while a staged mode waits on another tab', async () => {
+    const { store } = fakeStore({ resolutionMode: 'd100', tasks: [] });
+    const root = await harness.mount({ services, systemId: 'sys-1', store });
+    await settled(() => card(root, 'routed').click());
+    assert.ok(!dot(root), 'no mark on Readiness itself');
+    await settled(() => tab(root, 'economy').click());
+    assert.equal(dot(root)?.getAttribute('role'), 'img');
+    assert.equal(
+      dot(root).getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.GatheringSettings.Tabs.StagedMode')
+    );
+    assert.ok(tab(root, 'readiness').contains(dot(root)), 'on the Readiness tab');
+    await settled(() => tab(root, 'readiness').click());
+    await settled(() => panel(root).querySelector('[data-mode-change-keep]').click());
+    await settled(() => tab(root, 'conditions').click());
+    assert.ok(!dot(root), 'Keep clears it');
   });
 });

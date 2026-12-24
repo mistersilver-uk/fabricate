@@ -21,8 +21,9 @@
  *   effect to leave it alone.
  * @property {string} [systemProp] the prop naming the crafting system; `selectedSystemId` unless
  *   the view reads another.
- * @property {{props: Function, selector: string, typed: string, why: string}} [localDraft] a
- *   component-local draft input the switch must clear, with the props that render it.
+ * @property {{props: Function, selector: string, typed: string, why: string, open?: Function}} [localDraft] a
+ *   component-local draft input the switch must clear, with the props that render it and, where
+ *   the input sits on an inner tab, `open(root)`, which reaches it after the mount and the switch.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,9 +45,7 @@ export function describeBrowserListState(view) {
 
   /** Mount at `sys-first` with the lifted object already naming it, so no switch fires yet. */
   async function mountSettled({ rowCount = 4, browserState, props = view.props } = {}) {
-    return harness.mount(
-      props({ rowCount, selectedSystemId: 'sys-first', browserState })
-    );
+    return harness.mount(props({ rowCount, selectedSystemId: 'sys-first', browserState }));
   }
 
   const axisValues = (browserState, axes) => axes.map(([axis]) => [axis, browserState[axis]]);
@@ -118,9 +117,10 @@ export function describeBrowserListState(view) {
 
     if (view.localDraft) {
       it('clears the component-local draft the switch invalidates', async () => {
-        const { selector, typed, why } = view.localDraft;
+        const { selector, typed, why, open = () => {} } = view.localDraft;
         const browserState = liftedState('sys-first');
         const root = await mountSettled({ browserState, props: view.localDraft.props });
+        open(root);
 
         const input = root.querySelector(selector);
         assert.ok(Boolean(input), 'the control: the draft input renders');
@@ -129,6 +129,7 @@ export function describeBrowserListState(view) {
         assert.equal(root.querySelector(selector).value, typed, 'and it holds what was typed');
 
         await harness.setProps({ [systemProp]: SWITCHED_TO });
+        open(root);
 
         assert.equal(root.querySelector(selector).value, '', why);
       });
