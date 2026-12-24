@@ -68,13 +68,19 @@ export async function acceptLicenseIfPresent(page, { reporter = DEFAULT_REPORTER
   const checkboxCandidates = page.locator(
     'input[name="agree"], input[id*="agree" i], input[type="checkbox"]'
   );
+  const keyControls = page.locator(
+    'input[name="licenseKey"], input[id*="license" i], button:has-text("Submit Key")'
+  );
+  // Foundry draws the page from templates after it loads, so an absent form may only be late.
+  await checkboxCandidates
+    .or(keyControls)
+    .first()
+    .waitFor({ state: 'attached', timeout: 30_000 })
+    .catch(() => {});
   if ((await checkboxCandidates.count()) === 0) {
     // No EULA checkbox usually means Foundry booted unlicensed and is showing the License Key
     // Activation page (a license-key text field + Submit Key button) rather than the EULA.
-    const keyActivation = await page
-      .locator('input[name="licenseKey"], input[id*="license" i], button:has-text("Submit Key")')
-      .count();
-    if (keyActivation > 0) {
+    if ((await keyControls.count()) > 0) {
       throw new Error(
         'Foundry booted unlicensed (License Key Activation page shown, not the EULA). ' +
           'Ensure FOUNDRY_LICENSE_KEY is configured and forwarded to the container.'
