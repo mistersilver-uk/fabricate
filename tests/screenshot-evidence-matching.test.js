@@ -1736,6 +1736,7 @@ const MODULE_FRAMES = Object.freeze({
     cases: [
       'manager-component-complications-collapsed',
       'manager-component-complications-salvage-stage-strip',
+      'manager-component-complications-trigger-sentence',
       'manager-recipe-complications-stage-strip',
     ],
     views: ['manager-component-edit'],
