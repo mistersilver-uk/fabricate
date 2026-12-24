@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { DND5E_CURRENCY_PRESETS } from '../src/config/currencyPresets.js';
 import { COMPANION_OUTCOMES } from '../src/systems/companionContract.js';
 import {
   CURRENCY_AMOUNTS_FORMAT_MESSAGE_KEYS,
@@ -23,8 +24,8 @@ const joined = (locale, texts) =>
 const format = (amounts, locale = 'en') =>
   formatCurrencyAmounts({ amounts }, { units: POOLED_LADDER, locale });
 
-describe('formatCurrencyAmounts writes amounts in ladder order', () => {
-  it('orders the parts as the ladder lists its units, whatever order the caller gave', () => {
+describe('formatCurrencyAmounts writes the largest coin first', () => {
+  it('orders the parts by worth, whatever order the caller gave', () => {
     const amounts = [
       { unitId: 'cp', amount: 7 },
       { unitId: 'gp', amount: 3 },
@@ -56,6 +57,40 @@ describe('formatCurrencyAmounts writes amounts in ladder order', () => {
       )
     );
     assert.ok(Object.isFrozen(answer) && Object.isFrozen(answer.parts[0]));
+  });
+
+  const order = (units, ids) =>
+    formatCurrencyAmounts(
+      { amounts: ids.map((unitId) => ({ unitId, amount: 1 })) },
+      { units, locale: 'en' }
+    ).parts.map((part) => part.unitId);
+
+  it('puts the largest coin first on the shipped ladder, which is stored smallest first', () => {
+    assert.equal(DND5E_CURRENCY_PRESETS[0].id, 'cp', 'the preset is stored smallest first');
+    assert.deepEqual(order(DND5E_CURRENCY_PRESETS, ['cp', 'ep', 'pp', 'sp', 'gp']), [
+      'pp',
+      'gp',
+      'ep',
+      'sp',
+      'cp',
+    ]);
+  });
+
+  it('keeps separate ladders apart, and a coin of no known worth last', () => {
+    const units = [
+      { id: 'scrip', label: 'Scrip', contains: [{ unitId: 'gone', amount: 2 }] },
+      { id: 'token', label: 'Token', contains: [] },
+      { id: 'cp', label: 'Copper', contains: [] },
+      { id: 'gp', label: 'Gold', contains: [{ unitId: 'cp', amount: 100 }] },
+      { id: 'medal', label: 'Medal', contains: [{ unitId: 'token', amount: 5 }] },
+    ];
+    assert.deepEqual(order(units, ['scrip', 'cp', 'token', 'gp', 'medal']), [
+      'medal',
+      'token',
+      'gp',
+      'cp',
+      'scrip',
+    ]);
   });
 
   it('joins with the locale’s list formatter, and falls back for a tag Intl refuses', () => {

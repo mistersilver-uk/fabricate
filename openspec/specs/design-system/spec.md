@@ -56,11 +56,14 @@ A ListRow given none of the selectable form's props MUST draw the dense output u
 The selectable dense form's opt-in `inset="row"` MUST take the dense row's space-2/space-3 inset; the default keeps space-1/space-2, and the prop is inert at `density="default"`, at `layout="card"` and on a row that draws no selectable form.
 The opt-in `frame="none"` MUST drop a dense row's own border, corner and fill and keep its inset, anatomy, ink and selected wash, `frame="flush"` MUST do the same without the row's side inset, and any other value MUST draw the boxed row.
 The opt-in `detailAlign="end"` MUST hold a truncated row's detail at its trailing edge, at most 40% of the row, in the muted ink; the default keeps the 50% detail column.
+The opt-in `selectionMark="bar"` MUST draw the 3px accent start bar on a `selected` row of a single-select list, read-only or pressed, and the default `'none'` and any other value MUST draw none, so every existing row draws as before.
+The bar MUST sit on the row's inline-start edge, its right edge in a right-to-left list, and under forced colours MUST be drawn again as a 3px `Highlight` strip on that edge that moves nothing, because forced colours drop every shadow.
+A mark without its tile is the `leading` slot's, which draws in place of the Medallion inside a wrapper that paints nothing, so no `markFrame` key is needed: a glyph there that takes the row's ink clears 3:1 on the row's fill, the selected and hover washes and each tone wash over the four page grounds in every palette.
 The opt-in `bodyBasis="fill"` MUST give a selectable form's body `flex: 1 1 0`, so a reading set under the name wraps inside the body and the row's trailing figures stay on its first flex line; the default keeps `flex: 1 1 auto`.
 The opt-in `frame="none"` draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list inside a flush `Well` and divides itself; a selected row keeps its selected wash, and it is inert at the default and card forms.
 A `Well`'s opt-in `flush` drops its padding and keeps its border, radius and fill; both are unpublished.
 ListRow is shipped; a browse list's loading and error forms are `ListState`'s, not the row's.
-`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame`, and `current` and `busy`, as its group in `ui-extension-points` states.
+`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame`, `current` and `busy`, and `selectionMark`, as its group in `ui-extension-points` states.
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
@@ -389,6 +392,9 @@ On a `button` or `a` host it MUST be the control's `aria-label`.
 Beside a label on any other host it MUST hide the label from assistive technology and draw the name as visually hidden text, with no role and no change to the chip's layout, so the label MUST hold no control.
 The square takes no focus and offers no target, so the 24px pointer-target floor does not bind it, and its tone MUST NOT be the only carrier of the state it shows, which its glyph and name carry.
 Chip's `emphasis="dashed"` MUST dash the tone's edge, which forced colours keep, for a locked or provisional chip whose text or name also says that state.
+Chip's `emphasis="plain"` MUST draw the tone's ink alone, with no visible edge and no fill: the edge turns transparent rather than going, so a plain chip stands each density's bordered height, 18.4px for one text line at `list`, and every published tone's ink and the default ink MUST clear 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`chip-plain-contrast.test.js`).
+`plain` and `dashed` are alternatives, so a plain chip has no edge to dash; beside `struck` it keeps the label's line-through and draws neither `struck`'s dashed edge nor its fill.
+`bare` is unchanged and keeps its fill.
 IconButton's opt-in rungs `size="20"`, `size="22"`, `size="24"`, `size="26"` and `size="28"` MUST each own a square border-box of that side, both minimum dimensions, zero padding and a fixed flex-basis of that side; other callers retain their existing default or pager geometry.
 The `20` and `22` rungs sit below the 24px pointer target floor (WCAG 2.2 §2.5.8), so each MUST widen its pointer target to 24 by 24 about its centre with an absolutely positioned `::before`, which moves no layout, and the keyboard ring stays on the drawn box.
 The shared `Modal`'s close MUST be the 26px square, unfilled at radius 7 in `--fab-text-muted` ink with an 11px glyph, under a 60px header.
@@ -1474,6 +1480,8 @@ A SQUARE TILE in the picker's grid form is the second exception to the fill-and-
 A caller that marks selection inside the tile's own content (a swatch's inset ring) states its own ground as a descendant rule from its `popoverClass` (see the picker requirement), so the tile's ground does not compete with that mark.
 A leading inset bar is a single-select affordance and MUST NOT be drawn on a list that admits more than one answer, because several rows carry the selected state at once and a bar on each of them claims a singularity the list does not have.
 So a selected row takes `--fab-surface-active` behind `--fab-accent-border`.
+`ListRow` draws the bar only where its caller opts in with `selectionMark: 'bar'`, a caller that knows its list takes one answer; its default draws none, and no caller of a multi-select list passes it.
+The bar is the 3px `--fab-accent` leading inset bar the tree table's selected row draws, which clears 3:1 against the selected wash and the danger fill over the four page grounds in every palette, and a selected danger row draws it beside its accent ring (`list-row-selection-bar-contrast.test.js`).
 A radio card group draws no bar either: its one answer is the chosen card's `--fab-accent-border` edge over `--fab-surface-soft` and its radio's 4px accent ring.
 Joining a multi-select row to a radio card's selected treatment is the shape this rule exists to prevent, and it is cheap to reach because the two rows are otherwise near-identical.
 
@@ -1489,6 +1497,12 @@ An adoption that moves a panel MUST enumerate them, and a retained declaration w
 - **WHEN** a list lets more than one row be selected at once
 - **THEN** each selected row takes a tinted fill and an accent border
 - **AND** it draws no leading inset bar, whatever a single-select list beside it draws
+
+#### Scenario: A single-select list of rows marks its one answer
+
+- **WHEN** a caller draws a single-select list of `ListRow`s with `selectionMark: 'bar'` and one row `selected`
+- **THEN** that row draws the 3px accent start bar over its selected face, and every other row draws none
+- **AND** the same list drawn without `selectionMark`, or a multi-select list, draws no bar
 
 #### Scenario: A control enters a pending state
 
@@ -2439,7 +2453,10 @@ A `role="menu"` control was correctly adjudicated as NOT convertible onto the pi
 Neither a frame, a computed-style probe nor a `data-*` selector can distinguish the two, which is why the separation is stated here rather than left to review.
 
 The menu's keyboard contract is the W3C ARIA Authoring Practices Guide's MENU BUTTON pattern: Enter, Space and ArrowDown open onto the first item, ArrowUp opens onto the last, the arrows move focus with wrapping, Home and End reach the ends, and Escape closes and RETURNS FOCUS TO THE TRIGGER.
-Where the shipped primitive departs from that pattern it MUST say so at the source: a natively `disabled` item is not focusable and is therefore skipped rather than landed on, and Tab returns focus to the trigger rather than continuing the tab sequence, as Tab in a picker's query field does, a published behaviour kept so a companion's Tab handling does not change.
+Where the shipped primitive departs from that pattern it MUST say so at the source: an item disabled without a reason is natively `disabled`, not focusable and therefore skipped rather than landed on, and Tab returns focus to the trigger rather than continuing the tab sequence, as Tab in a picker's query field does, a published behaviour kept so a companion's Tab handling does not change.
+An item disabled WITH a non-blank reason is UNAVAILABLE rather than disabled, as the APG prefers: it is `aria-disabled`, the arrow keys, Home and End land on it, its reason is drawn as a muted second line beneath the label that is also its description and no part of its name, and Enter, Space or a press on it chooses nothing and leaves the menu open.
+Its glyph and label take the disabled item's dimmed face and its hover takes no fill, while its focus takes the item's ordinary mark; its reason stays at full strength in `--fab-text-muted`, which clears 4.5:1 on the menu's ground and on the focus fill over it in every palette (`action-menu-reason-contrast.test.js`).
+Under forced colours, where the dim does not show, its glyph and label MUST take `GrayText`, as a natively disabled item's do (`selection-bar-and-unavailable-item-rendered.test.js`).
 
 Its items hold focus and are buttons outside a form, so each MUST carry `data-keyboard-focus="true"` — the same obligation the Foundry contract places on any focusable non-form element, and the reason the listbox prohibition above does not reach a menu.
 The panel MUST be portaled through the shared overlay-host resolver rather than positioned inside its trigger's own container: an absolutely positioned menu is clipped by any scrolling ancestor, and a clipped panel reports its full box, so the failure is invisible to every geometric assertion and has to be proved by hit test.
@@ -2466,6 +2483,12 @@ Each focus the menu moves, to an item or to the menu itself when it holds no ite
 - **WHEN** a caller renders the action menu with its own trigger and a heading
 - **THEN** the trigger announces `aria-haspopup="menu"` and its expanded state without the caller writing either
 - **AND** the heading sits outside the `role="menu"` element and names it through `aria-labelledby`
+
+#### Scenario: A menu offers a command that is unavailable for a stated reason
+
+- **WHEN** a caller passes an item with `disabled: true` and a non-blank `disabledReason`, and the user presses ArrowDown onto it and then Enter
+- **THEN** focus lands on the item, which is `aria-disabled` and described by its reason, drawn beneath its label
+- **AND** `onSelect` is not called and the menu stays open, while an item disabled without a reason is still skipped
 
 #### Scenario: A caller asks the picker to announce a menu
 

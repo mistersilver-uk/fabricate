@@ -3378,7 +3378,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-action-menu-specimen',
     label:
-      'Specimen, mounted through the published seam — a reagent action menu at the end of a row on a 320px column of the --fab-bg-2 ground, which is also its overlay host, its trigger the overflow glyph named Reagent actions for Flask, after one step: Enter pressed on the trigger, which opened the menu below it in the ground with focus on its first item. So Duplicate reagent holds keyboard focus on the raised fill with its 1px accent ring drawn inside its edge, Archive reagent is dimmed as disabled, and Delete reagent is drawn in the danger ink',
+      'Specimen, mounted through the published seam — a reagent action menu at the end of a row on a 320px column of the --fab-bg-2 ground, which is also its overlay host, its trigger the overflow glyph named Reagent actions for Flask, after one step: Enter pressed on the trigger, which opened the menu below it in the ground with focus on its first item. So Duplicate reagent holds keyboard focus on the raised fill with its 1px accent ring drawn inside its edge, Archive reagent is dimmed as disabled, Delete reagent is drawn in the danger ink, and Transmute reagent is dimmed with its reason, Needs an alembic in the workshop, drawn beneath its label',
     // Beyond the smoke: a companion mounts it through `api.ui`; the menu is drawn in its own host.
     reaches: 'beyond',
     smokeLabels: [],
