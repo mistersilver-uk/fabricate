@@ -165,6 +165,30 @@ describe('checksRouteModel', () => {
     assert.deepEqual(model.checksDirtyActivities, [], 'against a new baseline');
   });
 
+  it('reseeds a gathering Simple draft on a system switch, and keeps it on a refresh', () => {
+    const { model, live } = openModel({
+      gatheringMode: 'simple',
+      system: {
+        ...SYSTEM,
+        gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 15 } },
+      },
+    });
+    const bag = () => model.gatheringCheckProps.gatheringCheck;
+    bag().update.simple(withFormula(bag().drafts.simple, 'staged'));
+    flushSync();
+    assert.deepEqual(model.checksDirtyActivities, ['gathering']);
+
+    switchSystem(live, model, { gatheringCraftingCheck: { simple: { rollFormula: 'refreshed' } } });
+    assert.equal(bag().drafts.simple.rollFormula, 'staged', 'a same-system refresh keeps it');
+
+    switchSystem(live, model, {
+      id: 'foraging',
+      gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d8', dc: 10 } },
+    });
+    assert.equal(bag().drafts.simple.rollFormula, '1d8', 'a switch reseeds it');
+    assert.deepEqual(model.checksDirtyActivities, [], 'against a new baseline');
+  });
+
   it('raises the saving flag for the save in flight and rebaselines when it lands', async () => {
     let land;
     const { model, store, calls } = openModel();

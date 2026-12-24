@@ -6276,6 +6276,7 @@
               "SimpleTitle": "Result sets",
               "SimpleHintFailure": "A passed check awards the Success set, and a failed check awards the Failure set.",
               "SimpleHintNoFailure": "A passed check awards the Success set. Results on failure are off for this system, so a failed check produces nothing.",
+              "SimpleHintSeveral": "Simple needs exactly one Success set, so no attempt can start until you remove the others.",
               "SimpleSuccess": "Success",
               "SimpleFailure": "Failure",
               "RoutedTitle": "Results by check",

@@ -92,6 +92,10 @@
   );
   // A Simple check that is on: the reserved Success slot, unless an older task holds several.
   const simpleSlots = $derived(simpleAward !== 'noCheck' && successGroups.length <= 1);
+  // Simple needs exactly one success set, check on or off, so several block every attempt and the
+  // intro says that rather than what a pass awards.
+  const SEVERAL_SETS_KEY = 'FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintSeveral';
+  const severalSets = $derived(successGroups.length > 1);
   const failureGroup = $derived(
     resultGroups.find(isFailureGroup) || { name: '', role: 'failure', results: [] }
   );
@@ -161,9 +165,11 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleTitle')}
-    hint={simpleAward === 'failure'
-      ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
-      : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
+    hint={severalSets
+      ? text(SEVERAL_SETS_KEY)
+      : simpleAward === 'failure'
+        ? text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintFailure')
+        : text('FABRICATE.Admin.Manager.Environment.Tasks.Results.SimpleHintNoFailure')}
     data-gathering-task-results="simple"
     data-gathering-simple-award={simpleAward}
     data-set-card-scope
@@ -200,10 +206,12 @@
   <GatheringTaskCard
     class="manager-task-results-card"
     title={text('FABRICATE.Admin.Manager.Environment.Tasks.Results.Title', 'Results')}
-    hint={text(
-      'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
-      'Direct gathering awards every item in this one result set without a yield roll.'
-    )}
+    hint={severalSets
+      ? text(SEVERAL_SETS_KEY)
+      : text(
+          'FABRICATE.Admin.Manager.Environment.Tasks.Results.StraightHint',
+          'Direct gathering awards every item in this one result set without a yield roll.'
+        )}
     data-gathering-task-results="straight"
   >
     <RecipeResultsSection

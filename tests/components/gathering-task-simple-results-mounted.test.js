@@ -192,6 +192,23 @@ describe('a Simple task’s Results tab', () => {
     );
   });
 
+  it('says several success sets block every attempt, check on or off', async () => {
+    const several = [SUCCESS, { ...SUCCESS, id: 'set-second' }, FAILURE];
+    const hint = localized(`${RESULTS}.SimpleHintSeveral`);
+    for (const [enabled, results] of [
+      [true, 'simple'],
+      [false, 'straight'],
+    ]) {
+      const { panel } = await mountSimple({ enabled, resultGroups: several });
+      const card = panel.querySelector(`[data-gathering-task-results="${results}"]`);
+      assert.ok(card.textContent.includes(hint), results);
+      harness.remount();
+      const one = await mountSimple({ enabled, resultGroups: [SUCCESS, FAILURE] });
+      assert.ok(!one.panel.textContent.includes(hint), `${results}, one set`);
+      harness.remount();
+    }
+  });
+
   it('adds a Success set before a task’s only set, its Failure set, and keeps that set', async () => {
     const { root, role, patches } = await mountSimple({ resultGroups: [FAILURE] });
     role('success').querySelector('[data-recipe-add]').click();

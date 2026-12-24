@@ -54,7 +54,10 @@ describe('an unreadable gathering check formula', () => {
     assert.ok(readiness.issues.every((entry) => entry.id !== 'noRollFormula'));
     assert.ok(!issueIds({ rollFormula: '1d20 + 2' }, 'gathering').includes('formulaUnreadable'));
     assert.ok(!issueIds({ rollFormula: '' }, 'gathering').includes('formulaUnreadable'));
-    assert.ok(!issueIds({ rollFormula: '1d20 +' }, 'crafting').includes('formulaUnreadable'));
+    for (const activity of ['crafting', 'salvage']) {
+      const ids = issueIds({ rollFormula: '1d20 +' }, activity);
+      assert.ok(!ids.includes('formulaUnreadable'), activity);
+    }
   });
 
   it('reads as one Validation row, its check crossed at the issue’s severity', () => {
@@ -87,5 +90,6 @@ describe('an unreadable gathering check formula', () => {
     assert.equal(model('1d20 +', 'gathering').unreadable, true);
     assert.equal(model('1d20', 'gathering').unreadable, false);
     assert.equal(model('1d20 +', 'crafting').unreadable, false);
+    assert.equal(model('1d20 +', 'salvage').unreadable, false);
   });
 });
