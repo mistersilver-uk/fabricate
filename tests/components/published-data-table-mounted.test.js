@@ -469,6 +469,39 @@ describe('the published DataTable rows and states', () => {
     assert.deepEqual(calls.select[0][0].data, { 'data-claim': data['data-claim'] });
   });
 
+  it('reports a throw from onRowsDrawn as a callback failure, and still reports later rows', async () => {
+    const drawn = [];
+    const onRowsDrawn = (keys) => {
+      drawn.push(keys);
+      throw new Error('companion bug');
+    };
+    const { handle, props } = mountTable({ onRowsDrawn });
+    await settle();
+    assert.deepEqual(
+      reports.map(([, name, key]) => [name, key]),
+      [['DataTable', 'onRowsDrawn']]
+    );
+    handle.update({ ...props, rows: [claim('r3')] });
+    await settle();
+    assert.deepEqual(drawn, [['r1', 'r2'], ['r3']]);
+    assert.equal(reports.length, 2);
+    reports.length = 0;
+  });
+
+  it('reports the rows then drawn when an update first passes onRowsDrawn', async () => {
+    const drawn = [];
+    const { handle, props } = mountTable();
+    await settle();
+    handle.update({
+      ...props,
+      onRowsDrawn: (keys) => {
+        drawn.push(keys);
+      },
+    });
+    await settle();
+    assert.deepEqual(drawn, [['r1', 'r2']]);
+  });
+
   it('reports the drawn rows after the mount and after an update that changes them', async () => {
     const drawn = [];
     const onRowsDrawn = (keys) => {

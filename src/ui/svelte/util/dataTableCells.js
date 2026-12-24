@@ -245,21 +245,26 @@ export function withRowData(rows, attributes) {
 const sameKeys = (a, b) => a.length === b.length && a.every((key, at) => Object.is(key, b[at]));
 
 /**
- * A table's drawn-callback reporter. Each call with the drawn rows' keys queues `callbackOf()(keys)`
- * on the microtask queue, so it runs after the flush that drew them and outside any effect, unless
- * those keys, in order, are the ones last reported; it returns the cancel an effect hands back, so a
- * redraw or a destroy before the call runs drops it.
+ * A table's drawn-callback reporter, `(callback, keysOf) => cancel`. With no function in `callback`
+ * it does no work and forgets what it reported, so a callback given later hears the rows then drawn.
+ * Otherwise it reads `keysOf()` and queues `callback(keys)` on the microtask queue, after the flush
+ * that drew them and outside any effect, unless those keys, in order, are the ones last reported; the
+ * cancel it returns, which an effect hands back, drops a call a redraw or a destroy overtakes.
  */
-export function rowsDrawnReporter(callbackOf) {
+export function rowsDrawnReporter() {
   let reported = null;
-  return (keys) => {
+  return (callback, keysOf) => {
+    if (typeof callback !== 'function') {
+      reported = null;
+      return;
+    }
+    const keys = keysOf();
     if (reported && sameKeys(reported, keys)) return;
     let pending = true;
     queueMicrotask(() => {
-      const call = pending ? callbackOf() : null;
-      if (typeof call !== 'function') return;
+      if (!pending) return;
       reported = keys;
-      call(keys);
+      callback(keys);
     });
     return () => {
       pending = false;

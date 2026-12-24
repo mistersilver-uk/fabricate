@@ -212,8 +212,8 @@
   const hidesCaption = $derived(headingHidden === true && !search && !hint);
   const hiddenClass = (base) => (headingHidden === true ? `${base} visually-hidden` : base);
 
-  const reportDrawn = rowsDrawnReporter(() => onRowsDrawn);
-  $effect(() => reportDrawn(phase === 'rows' ? rows.map(keyOf) : []));
+  const reportDrawn = rowsDrawnReporter();
+  $effect(() => reportDrawn(onRowsDrawn, () => (phase === 'rows' ? rows.map(keyOf) : [])));
 
   const turnPage = (next) => onPageChange(next);
   const changePerPage = (size) => onPerPageChange(size);

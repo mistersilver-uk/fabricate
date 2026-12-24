@@ -580,27 +580,55 @@ describe('the DataTable drawn callback', () => {
     const record = (keys) => {
       calls.push(keys);
     };
-    const report = cells.rowsDrawnReporter(() => record);
-    report(['a'])();
-    report(['b']);
+    const report = cells.rowsDrawnReporter();
+    report(record, () => ['a'])();
+    report(record, () => ['b']);
     await settle();
-    assert.equal(report(['b']), undefined, 'the keys last reported queue nothing');
-    report(['b', 'a']);
+    assert.equal(
+      report(record, () => ['b']),
+      undefined,
+      'the keys last reported queue nothing'
+    );
+    report(record, () => ['b', 'a']);
     await settle();
     assert.deepEqual(calls, [['b'], ['b', 'a']]);
   });
 
-  it('reports nothing while no callback is passed, and the keys once one is', async () => {
-    let callback = null;
+  it('counts a number key and its text form as different keys', async () => {
     const calls = [];
-    const report = cells.rowsDrawnReporter(() => callback);
-    report(['a']);
-    await settle();
-    callback = (keys) => {
+    const record = (keys) => {
       calls.push(keys);
     };
-    report(['a']);
+    const report = cells.rowsDrawnReporter();
+    report(record, () => [1]);
+    await settle();
+    report(record, () => ['1']);
+    await settle();
+    assert.deepEqual(calls, [[1], ['1']]);
+  });
+
+  it('reads no keys while no callback is passed, and reports them once one is', async () => {
+    let read = 0;
+    const keysOf = () => {
+      read += 1;
+      return ['a'];
+    };
+    const report = cells.rowsDrawnReporter();
+    for (const none of [null, undefined, true]) assert.equal(report(none, keysOf), undefined);
+    assert.equal(read, 0, 'no work without a function');
+    const calls = [];
+    report((keys) => {
+      calls.push(keys);
+    }, keysOf);
     await settle();
     assert.deepEqual(calls, [['a']]);
+  });
+
+  it('reports the rows then drawn when an update first passes the callback', async () => {
+    const { calls, record } = drawnRecorder();
+    await mountTable([claim('a'), claim('b')]);
+    await harness.setProps({ onRowsDrawn: record });
+    await settle();
+    assert.deepEqual(calls, [{ keys: ['a', 'b'], drawn: 2 }]);
   });
 });

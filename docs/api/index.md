@@ -6072,6 +6072,7 @@ A table with a `hideBelow` column takes the width of the box you place it in, no
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
 A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text, or a run of chips from an array of those, in order, such as a run's ingredients.
 A run's chips sit 4px apart and wrap onto further lines where the column is too narrow, so the row grows taller and no chip is cut; an item that draws no chip is dropped.
+Fabricate draws every chip you pass, so bound a run yourself, as a few chips and one that counts the rest.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
 A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, one chip or an array of them, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
@@ -6115,7 +6116,7 @@ Both are native `<button type="button">`s, so `Enter` and `Space` press them, an
 `disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why.
 `description` is final display text describing an available action, as "Opens the run in the Journal", and an unavailable one that has no `disabledReason`; it is read, never drawn as a tooltip, and a blank one describes nothing.
 An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
-Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
+Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of its `disabledReason` or `description`, so a user tabbing through the actions hears whose row they act on.
 An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
 Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions in the table share an id and `#<id>` is a CSS selector as written.
 `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
@@ -6178,6 +6179,7 @@ The table draws the row `selectedKey` names until your `update` passes another.
 `onRowsDrawn` is a callback, called with one argument, the keys of every row now drawn, in order, each as its `rowKey` member holds it, and `[]` while `loading`, `error` or no row replaces them.
 It runs once after `mount` and once after each `update` that changes which rows are drawn or their order, in a microtask after Fabricate has put those rows in the document, so you can reach each row's `<tr>` through its `data` hook there.
 An `update` that keeps the same keys in the same order, a row's other members changed included, does not call it, because each of those rows keeps its `<tr>`.
+While you pass no `onRowsDrawn` the table does no work for it, and where an `update` first passes it, it is called once with the rows then drawn.
 Unlike every other callback it is not called from a user's event, and never while Fabricate draws or runs an effect; after `destroy` it is not called.
 `search` is a content slot drawn in the caption beside the heading, in a `<span>`, for a query field of your own.
 `footer` is a content slot drawn inside the table's frame after the rows and the pager.
@@ -6499,6 +6501,7 @@ A row whose `parentId` names another row with no parent of its own draws after t
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
+A `'chip'` cell takes one chip or an array of them, drawn as a [`DataTable`](#datatable) chip cell draws them, a run wrapping in its track and the row growing to hold it.
 An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
 A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
 The tree column and the first column never hide, and any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.

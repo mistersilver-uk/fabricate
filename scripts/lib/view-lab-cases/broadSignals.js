@@ -141,9 +141,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/DataTableIdentity.svelte': Object.freeze([
     'manager-published-data-table-identity-specimen',
   ]),
-  // The chip cell of the same table, on the published specimen's Claims table.
+  // The chip cell of the same table, on the published specimen's Claims table, and of the tree table.
   'src/ui/svelte/components/DataTableChips.svelte': Object.freeze([
     'manager-published-data-table-specimen',
+    'manager-published-tree-table-specimen',
   ]),
   // The actions cell of the same table, on the published specimen's Claims table.
   'src/ui/svelte/components/DataTableActions.svelte': Object.freeze([

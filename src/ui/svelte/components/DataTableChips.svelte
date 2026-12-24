@@ -1,6 +1,7 @@
+<!-- ratchet-exempt(design-system): promoted at target by TreeTable becoming its second caller; the library specifies the run as a DataTable cell, not an entry -->
 <!--
-  `DataTable`'s chip run: a chip cell's chips, or a text cell's after its words, each a `row`-density
-  `Chip`. An internal part with one caller; `DataTable`'s docblock owns the cell's value shape.
+  `DataTable`'s and `TreeTable`'s chip run: a chip cell's chips, or a `DataTable` text cell's after its
+  words, each a `row`-density `Chip`. An internal part of the two tables, whose docblocks own the value shape.
 
   Props:
   | prop | values | default | contract |

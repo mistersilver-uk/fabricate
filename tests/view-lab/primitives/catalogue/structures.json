@@ -1699,7 +1699,7 @@
     "cap": "chip run — a cell holding several chips, wrapping in a narrow column",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/DataTable.svelte",
-    "note": "Each Ingredients value is an array, drawn as one run of row chips that wraps in the 420px unit; each Yield is a text cell whose chip is an array, the words then the run.",
+    "note": "Each Ingredients value is an array, drawn as one run of row chips that wraps in the 420px unit; each Yield is a text cell whose chip is an array, the words then the run. Kiln brick's one-chip array draws the bare chip in a 38px row.",
     "props": {
       "heading": "Runs",
       "rowKey": "id",
@@ -1731,7 +1731,8 @@
             { "text": "Raven ink", "tone": "accent" }
           ],
           "yield": { "text": "1", "chip": [{ "text": "Failed", "tone": "danger" }] }
-        }
+        },
+        { "id": "brick", "run": "Kiln brick", "ingredients": ["Riverclay"], "yield": "4" }
       ]
     }
   },

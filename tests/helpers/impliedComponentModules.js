@@ -298,6 +298,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/scalars.js',
         `${COMPONENTS}/Button.svelte`,
         `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/DataTableChips.svelte`,
         `${COMPONENTS}/EmptyState.svelte`,
         `${COMPONENTS}/IconButton.svelte`,
         `${COMPONENTS}/Medallion.svelte`,
