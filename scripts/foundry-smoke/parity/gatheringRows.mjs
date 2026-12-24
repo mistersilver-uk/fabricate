@@ -81,15 +81,20 @@ const settingsRow = (id, { expect, what, size = GM_SIZE, ...options }) => ({
 });
 
 /** A Gathering settings tab row: `tab` is opened from Readiness, and `expect` makes it the state. */
-const tabRow = (id, { tab, expect, what }) => ({
+const tabRow = (id, { tab, expect, what, mode = 'd100' }) => ({
   id,
   app: 'gm',
   setup: seeded,
   async drive(c) {
-    await settings(c);
-    await openTab(c, tab);
-    await expectState(c.gm, `${M} #manager-gathering-settings-panel-${tab} ${expect}`, what);
-    return shown(c, null);
+    const { systemId } = await seeded(c);
+    const after = () => restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    return restoring(c, after, async () => {
+      if (mode !== 'd100') await restoreGatheringMode(c.gm, { systemId, mode });
+      await settings(c);
+      await openTab(c, tab);
+      await expectState(c.gm, `${M} #manager-gathering-settings-panel-${tab} ${expect}`, what);
+      return shown(c, null);
+    });
   },
 });
 
@@ -163,6 +168,17 @@ const MODE_CARD_ROWS = [
     what: 'the Conditions tab with its note above the condition panels',
   }),
   ...CHECK_SCREEN_ROWS,
+  tabRow('GA44', {
+    tab: 'rules',
+    expect: '[data-gathering-mode-rules="d100"] #manager-gathering-rule-rewards',
+    what: "the Rules tab with d100's own rules",
+  }),
+  tabRow('GA45', {
+    tab: 'rules',
+    mode: 'progressive',
+    expect: '#manager-gathering-rule-events[aria-disabled="true"]',
+    what: 'the Rules tab with its event rules out of use under Progressive',
+  }),
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.
