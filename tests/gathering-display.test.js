@@ -166,15 +166,23 @@ describe('gathering copy', () => {
   it('labels a condition from the system vocabulary or its condition values', () => {
     const config = {
       vocabularies: { biomes: { values: [{ id: 'forest', label: 'Moon Forest' }] } },
-      conditions: { weather: { values: [{ id: 'rain', label: 'Storm Rain' }] } },
+      conditions: {
+        weather: { values: [{ id: 'rain', label: 'Storm Rain' }] },
+        timeOfDay: { values: [{ id: 'dawn', label: 'First Light' }, { id: 'dusk', label: 'Gloaming' }] },
+      },
     };
     assert.equal(gatheringConditionLabel('biome', 'forest', config), 'Moon Forest');
     assert.equal(gatheringConditionLabel('biome', 'cave', config), 'cave');
     assert.equal(gatheringConditionLabel('weather', 'rain', config), 'Storm Rain');
     const label = (kind, id) => gatheringConditionLabel(kind, id, config);
-    assert.equal(
+    assert.deepEqual(
       gatheringTaskAvailability({ timeOfDay: [], weather: ['rain'] }, label, text),
-      `${localized('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime')}, Storm Rain`
+      [localized('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime'), 'Storm Rain'],
+      'one chip label per condition, never one joined string'
+    );
+    assert.deepEqual(
+      gatheringTaskAvailability({ timeOfDay: ['dawn', 'dusk'], weather: ['rain'] }, label, text),
+      ['First Light', 'Gloaming', 'Storm Rain']
     );
   });
 

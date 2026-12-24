@@ -128,7 +128,9 @@
               : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
           </Chip>
           {#if Array.isArray(selectedEvent.dangerTags) && selectedEvent.dangerTags.length > 0}
-            <Chip>{sortedDangerTags(selectedEvent.dangerTags).join(', ')}</Chip>
+            {#each sortedDangerTags(selectedEvent.dangerTags) as tag, index (index)}
+              <Chip data-gathering-event-danger-chip={tag}>{tag}</Chip>
+            {/each}
           {/if}
         </div>
       </div>

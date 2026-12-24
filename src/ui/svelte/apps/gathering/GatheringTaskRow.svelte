@@ -32,6 +32,12 @@
   const attemptable = $derived(task?.attemptable === true);
   const blocked = $derived(!attemptable);
   const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
+  // Until the world upgrade no other reason can be acted on, so Pending is the row's one chip.
+  const chipReasons = $derived(
+    blockedReasons.some((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
+      ? blockedReasons.filter((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
+      : blockedReasons
+  );
   const successChance = $derived(task?.successChance ?? null);
 
   // Economy badges: a node "current/max" count and/or a stamina cost, present
@@ -55,7 +61,7 @@
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const seen = new Set();
     const out = [];
-    for (const reason of blockedReasons) {
+    for (const reason of chipReasons) {
       const code = reason?.code;
       if (!code || code === 'SCENE_TOKEN_BLOCKED' || seen.has(code)) continue;
       seen.add(code);

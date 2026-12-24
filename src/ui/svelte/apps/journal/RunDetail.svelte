@@ -285,7 +285,7 @@
     <header class="journal-detail-header">
       <PlayerDetailHeader name={run?.names?.title ?? ''} art={run?.img ?? ''} icon="fas fa-hammer">
         {#snippet meta()}
-          {#each headerFacts as fact, index (index)}<span>{fact}</span>{/each}
+          {#each headerFacts as fact, index (index)}<span data-header-fact>{fact}</span>{/each}
         {/snippet}
         {#snippet chips()}
           <Chip
@@ -488,6 +488,10 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--fab-space-3);
+  }
+  .journal-detail-header :global([data-header-fact] + [data-header-fact]::before) {
+    content: '·';
+    margin-right: var(--fab-space-2);
   }
   .journal-detail-stages {
     display: grid;

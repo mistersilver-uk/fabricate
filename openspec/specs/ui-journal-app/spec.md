@@ -76,6 +76,7 @@ Filtering and removal clamp its page independently.
 Selection is keyed by actor UUID, run type and run ID and remains selected when its row leaves the visible page or filter; fallback occurs only after actual removal or dismissal.
 - Selected detail MUST use the active-current, active-browsed, ordinary-history or recovery composition below rather than a universal section order.
 Readable permitted identity, known mode and terminal status/closed timestamp remain in the header; internal identifiers MUST NOT become an expanded Run record section.
+A dot separates each two of those header facts, so a mode such as "No roll" never reads as part of the system's name.
 Compact This run retains Started, Closed when known, and known nonzero pause duration.
 One untitled neutral bottom callout provides guidance appropriate to that composition.
 Finished is the Journal's sole history browser, including full pagination; there is no duplicate Recent Results column or separate View full history control.

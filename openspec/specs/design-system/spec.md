@@ -411,6 +411,7 @@ The `<ListRow>` heading also names `<ListState>`, which is shipped.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
 `Chip` ships under `src/ui/svelte/components/` and is the vocabulary's one chip: `StatusPill`, `RunStatusPill`, `CraftingStatusBadge` and `QuantityTag` are RETIRED into it, and `CraftingThumb` and `CraftingEssenceThumb` are retired into the icon chip.
 The two groups are disjoint — four pills into one chip, two thumbnails into one tile — and `Medallion` and `Avatar` are the shipped implementations of the library's `<IconChip>` and `<Avatar>` entries.
+A chip names one state or category in a word or a few, never an explanation, and is never truncated: a count chip ("Issues: 3", "5 modifiers") and an identity chip (one condition, one tag) are allowed, each carrying one value, and a list of several values is drawn as one chip per value, with the explanation left to the inspector.
 `Medallion` draws a numeral through its closed `text` of one to three code points, in the mono face at the rung's glyph size, in place of its art and glyph.
 The numeral inks `--fab-text` on the slate tile and the tone's `-text` on a toned one, and `tint` and `ink` recolour the glyph alone and never reach it.
 Both inks clear 4.5:1 in all seven palettes on the slate tile and over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, and under a list row's selected fill, `--fab-surface-active`, over `--fab-bg-2` the `danger` numeral reads 4.39:1 in `hearth-herb`.

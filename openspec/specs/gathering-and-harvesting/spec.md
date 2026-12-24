@@ -1035,7 +1035,7 @@ A normalized crafting system stores `enabled: true` when the flag was never set,
 3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `none` source, with no mode and the check off.
 It never falls back to `d100`, and no task's own mode stands in for it.
 The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM opens the world and finishes upgrading it to the new Fabricate version, and the start gate refuses each start with it before anything is spent.
-The listing's chip reads "Pending"; the task detail's callout reads "World upgrade pending" and its requirements give the whole reason.
+The listing's chip reads "Pending", and it is that row's only chip, because no other reason can be acted on before the upgrade; the task detail's callout reads "World upgrade pending" and its requirements give the whole reason.
 4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
 A crafting system created in the manager stores `d100` on its slice, and its check switch on.
 A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).

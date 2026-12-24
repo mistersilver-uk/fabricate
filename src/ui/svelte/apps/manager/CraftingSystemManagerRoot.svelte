@@ -23,7 +23,7 @@
   import { parseDiceGroups } from '../../../../utils/craftingCheckExpression.js';
   import { interpolate } from './checks/checksCopy.js';
   import { routedCheckFacts } from './recipe/routedCheckFacts.js';
-  import { summariseCondition } from './checks/checkTriggerSummary.js';
+  import { checkTriggerOptions } from './checks/checkTriggerSummary.js';
   import { overridePreviewActorsFor, resolvePreviewCharacter } from './checks/checkPreview.js';
   import { salvagePresetTiers } from './component/salvageDcPresets.js';
   import { buildVocabularyUsage, dedupeVocabularyEntries } from '../../../model/vocabularyUsage.js';
@@ -624,12 +624,19 @@
     gathering: gatheringProgressive,
   });
 
-  // The named triggers on the three PROGRESSIVE check blocks, as `{ id, label, activity }`.
-  const complicationTriggerOptions = $derived([
-    ...complicationTriggersFor('crafting', selectedSystem?.craftingCheck?.progressive),
-    ...complicationTriggersFor('salvage', selectedSystem?.salvageCraftingCheck?.progressive),
-    ...complicationTriggersFor('gathering', selectedSystem?.gatheringCraftingCheck?.progressive),
-  ]);
+  // The triggers on the three PROGRESSIVE check blocks, as `{ id, label, clause, activity }`.
+  const complicationTriggerOptions = $derived(
+    [
+      ['crafting', selectedSystem?.craftingCheck?.progressive],
+      ['salvage', selectedSystem?.salvageCraftingCheck?.progressive],
+      ['gathering', selectedSystem?.gatheringCraftingCheck?.progressive],
+    ].flatMap(([activity, block]) =>
+      checkTriggerOptions(activity, block, {
+        diceGroups: parseDiceGroups(block?.rollFormula || ''),
+        phrase: complicationTriggerPhrase,
+      })
+    )
+  );
 
   /** Resolve one summary FRAGMENT to a sentence. */
   function complicationTriggerPhrase(fragment) {
@@ -640,24 +647,6 @@
       ])
     );
     return interpolate(text(fragment.key, fragment.fallback), data);
-  }
-
-  /** The `{ id, label, activity }` options for ONE activity's progressive check block. */
-  function complicationTriggersFor(activity, block) {
-    const triggers = Array.isArray(block?.checkBreakage?.triggers)
-      ? block.checkBreakage.triggers
-      : [];
-    if (triggers.length === 0) return [];
-    const diceGroups = parseDiceGroups(block?.rollFormula || '');
-    return triggers
-      .filter((trigger) => trigger?.id)
-      .map((trigger) => ({
-        id: trigger.id,
-        activity,
-        label: complicationTriggerPhrase(
-          summariseCondition(trigger.condition ?? {}, { diceGroups })
-        ),
-      }));
   }
 
   $effect(() => checks.reseed());
