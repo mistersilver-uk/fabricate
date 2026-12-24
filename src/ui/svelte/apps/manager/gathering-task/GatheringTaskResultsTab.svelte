@@ -218,6 +218,7 @@
       {resultGroups}
       componentOptions={managedItemOptions}
       idPrefix="gathering-task-"
+      addsSets={successGroups.length === 0}
       onChange={updateResultGroups}
     />
   </GatheringTaskCard>

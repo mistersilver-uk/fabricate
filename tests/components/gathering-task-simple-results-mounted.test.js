@@ -202,9 +202,11 @@ describe('a Simple task’s Results tab', () => {
       const { panel } = await mountSimple({ enabled, resultGroups: several });
       const card = panel.querySelector(`[data-gathering-task-results="${results}"]`);
       assert.ok(card.textContent.includes(hint), results);
+      assert.ok(!card.querySelector('[data-recipe-add="result-set"]'), `${results}, no add`);
       harness.remount();
       const one = await mountSimple({ enabled, resultGroups: [SUCCESS, FAILURE] });
       assert.ok(!one.panel.textContent.includes(hint), `${results}, one set`);
+      assert.ok(!one.panel.querySelector('[data-recipe-add="result-set"]'), `${results}, no add`);
       harness.remount();
     }
   });
