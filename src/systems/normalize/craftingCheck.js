@@ -16,6 +16,7 @@ import {
   normalizeNullableSuccesses,
 } from './checkEvaluation.js';
 import { normalizeCheckName } from './checkName.js';
+import { normalizeGatheringSlots } from './gatheringCheckSlots.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -466,8 +467,10 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
     // The orthogonal produce/do-not-produce axis. Gathering has no consumption
     // block, so this is its only failure axis, and the path it governs ships dormant.
     failureResultPolicy: normalizeFailureResultPolicy(source.failureResultPolicy),
-    progressive: normalizeProgressiveCraftingCheck(source.progressive),
-    routed: normalizeRoutedCraftingCheck(source.routed),
+    ...normalizeGatheringSlots(source, {
+      progressive: normalizeProgressiveCraftingCheck,
+      routed: normalizeRoutedCraftingCheck,
+    }),
     // Gathering's own selection over the system catalogue, applying to the
     // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted
     // regardless of the current mode so switching never destroys it.

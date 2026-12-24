@@ -1889,7 +1889,7 @@ The system routed gathering check
 (`system.gatheringCraftingCheck.routed.rollFormula`, with the routed check's
 threshold/outcome-tier configuration) drives resolution:
 
-1. Resolve the routed target through `GatheringEngine._resolveGatheringRoutedTarget`,
+1. Resolve the routed target through `gatheringCheckTarget` (`src/systems/gatheringCheckTarget.js`),
    then roll the routed `rollFormula` against it in the check's direction (over or under).
    A fixed target is the effective DC — the task's `dcOverride` when finite, otherwise the
    routed check's own `dc` (default 15).

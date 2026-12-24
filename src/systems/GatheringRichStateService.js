@@ -13,6 +13,7 @@ import {
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
+import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
 import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import {
@@ -492,12 +493,7 @@ export class GatheringRichStateService {
       }),
       resultRowId: `${entry.row.id ?? 'drop'}:${index}`,
     }));
-    const droppedItems = itemRows.filter((result) => result.dropped);
-    return {
-      roll: attemptRoll,
-      itemRows,
-      selectedItems: selectDrops(droppedItems, rules.rewardSelectionMode, rules.rewardLimit),
-    };
+    return settleD100Attempt({ roll: attemptRoll, itemRows, rules });
   }
 
   /**
@@ -750,11 +746,8 @@ export class GatheringRichStateService {
       });
     }
     // "At least one find" from the adjusted per-drop chances, so the bar matches the rows.
-    const missAll = drops.reduce(
-      (product, drop) => product * (1 - Math.max(0, Math.min(1, Number(drop.finalChance) || 0))),
-      1
-    );
-    return { ...empty, drops, successChance: 1 - missAll };
+    const successChance = anyFindChance(drops.map((drop) => drop.finalChance));
+    return { ...empty, drops, successChance };
   }
 
   /**
@@ -774,7 +767,7 @@ export class GatheringRichStateService {
     const rules = resolveRulesForAttempt(task, environment);
     const biomeAggregation = rules.biomeModifierAggregation;
     const dropModifierMode = rules.dropModifierMode;
-    const missAll = rows.reduce((product, row) => {
+    const rates = rows.map((row) => {
       const base = clampDropRate(row.dropRate);
       // The same mixing as `resolveD100Attempt`, so multiplicative condition modifiers count.
       const { finalRate } = applyDropModifierContributions(
@@ -787,9 +780,9 @@ export class GatheringRichStateService {
           dropModifierMode
         )
       );
-      return product * (1 - finalRate / 100);
-    }, 1);
-    return 1 - missAll;
+      return finalRate / 100;
+    });
+    return anyFindChance(rates);
   }
 
   /**

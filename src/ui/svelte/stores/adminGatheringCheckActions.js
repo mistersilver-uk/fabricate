@@ -1,0 +1,28 @@
+/**
+ * The gathering check savers of `createAdminStore`. The check is system-level, not per task: each
+ * saver shallow-merges its patch into the selected system's `gatheringCraftingCheck`, and the
+ * manager normalizes the whole check on write.
+ */
+import { get } from 'svelte/store';
+
+export function createGatheringCheckActions({ services, selectedSystemId, refresh }) {
+  async function saveGatheringCheckPatch(patch) {
+    const systemManager = services.getCraftingSystemManager();
+    const sysId = get(selectedSystemId);
+    if (!sysId) return;
+    const system = systemManager.getSystem(sysId);
+    if (!system) return;
+    const existing = system.gatheringCraftingCheck || {};
+    await systemManager.updateSystem(sysId, {
+      gatheringCraftingCheck: { ...existing, ...patch },
+    });
+    await refresh();
+  }
+
+  const saveGatheringCheckActive = (enabled) =>
+    saveGatheringCheckPatch({ enabled: enabled === true });
+  const saveGatheringCheckProgressive = (progressive) => saveGatheringCheckPatch({ progressive });
+  const saveGatheringCheckRouted = (routed) => saveGatheringCheckPatch({ routed });
+
+  return { saveGatheringCheckActive, saveGatheringCheckProgressive, saveGatheringCheckRouted };
+}

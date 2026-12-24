@@ -1,13 +1,14 @@
 /**
  * The system-level mode writes of `createAdminStore`: the resolution mode (whose dry run and
  * route-exit prompt Crafting Settings reads, and which it writes on Save), the visibility mode,
- * the salvage resolution mode, and the Gathering Resolution Mode.
+ * the salvage resolution mode, the Gathering Resolution Mode and the gathering check's savers.
  */
 import { get } from 'svelte/store';
 
 import { summarizeModeChange } from '../../../systems/migrateRecipeForModeChange.js';
 import { modeChangeRefusal } from '../../../systems/resolutionModeAvailability.js';
 
+import { createGatheringCheckActions } from './adminGatheringCheckActions.js';
 import { createGatheringModeActions } from './adminGatheringModeActions.js';
 
 /** The resolution-mode change: its dry run, its write and its route-exit prompt. */
@@ -139,6 +140,7 @@ export function createCraftingSettingsActions({
   return {
     ...createResolutionModeActions({ services, selectedSystemId, refresh, confirmDiscardDirty }),
     ...createGatheringModeActions({ services, gatheringConfig, refresh }),
+    ...createGatheringCheckActions({ services, selectedSystemId, refresh }),
     setVisibilityMode,
     setSalvageResolutionMode,
   };
