@@ -193,7 +193,7 @@ function commandWorld() {
     engine,
     runManager,
     getService: () => services.gm,
-    getUser: (id) => users.get(id) ?? GM,
+    getUser: (id) => users.get(id) ?? null,
   });
   const describeCheck = operations.describeCheck;
   operations.describeCheck = (args) => {
@@ -216,7 +216,7 @@ function commandWorld() {
       operations: { gathering: operations },
       currentUser: () => user,
       activeGM: () => GM,
-      getUser: (id) => users.get(id) ?? GM,
+      getUser: (id) => users.get(id) ?? null,
       resolveUuid: async (uuid) => (uuid === actor.uuid ? actor : null),
       emit: (message) => relay(message),
       randomId: () => `${user.id}-${++requestSequence}`,
