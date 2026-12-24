@@ -53,6 +53,9 @@
     onImportDrop = () => {},
     // A step's Edit, which opens its component: its DC is the step's cost.
     onOpenComponent = () => {},
+    // The system's script macros and check triggers, which a step's complication sentence names.
+    macroOptions = [],
+    complicationTriggerOptions = [],
   } = $props();
 
   // The engine spends the check's value down the steps in order, each costing its component's
@@ -147,6 +150,8 @@
       idPrefix="gathering-task-"
       progressive
       {onOpenComponent}
+      {macroOptions}
+      {complicationTriggerOptions}
       onChange={updateResultGroups}
     />
   </GatheringTaskCard>

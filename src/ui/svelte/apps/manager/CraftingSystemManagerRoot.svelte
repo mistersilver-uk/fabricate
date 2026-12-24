@@ -24,7 +24,7 @@
   import { interpolate } from './checks/checksCopy.js';
   import { routedCheckFacts } from './recipe/routedCheckFacts.js';
   import { summariseCondition } from './checks/checkTriggerSummary.js';
-  import { listPreviewActors, resolvePreviewCharacter } from './checks/checkPreview.js';
+  import { overridePreviewActorsFor, resolvePreviewCharacter } from './checks/checkPreview.js';
   import { salvagePresetTiers } from './component/salvageDcPresets.js';
   import { buildVocabularyUsage, dedupeVocabularyEntries } from '../../../model/vocabularyUsage.js';
   import { createRecipeBrowserState } from '../../../model/recipeBrowserModel.js';
@@ -613,11 +613,7 @@
   );
   const salvageCheckDc = $derived(salvageCheckConfig?.dc ?? 0);
   // The Preview-as roster the salvage and task check overrides offer, and its roll-data lookup.
-  const overridePreviewActors = $derived(
-    currentView === 'component-edit' || currentView === 'gathering-task-edit'
-      ? listPreviewActors()
-      : []
-  );
+  const overridePreviewActors = $derived(overridePreviewActorsFor(currentView));
   // System components offered to the salvage yield picker.
   const salvageComponentOptions = $derived(selectedSystem?.managedItemOptions || []);
 
@@ -4439,6 +4435,8 @@
         onUpdateTask={drafts.updateSelectedGatheringTask}
         onSelectDrop={(rowId) => (gathering.selectedGatheringDropId = rowId)}
         onOpenComponent={(componentId) => editComponent(componentId)}
+        macroOptions={selectedSystem?.availableScriptMacros || []}
+        {complicationTriggerOptions}
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onMoveDrop={drafts.moveGatheringTaskDrop}

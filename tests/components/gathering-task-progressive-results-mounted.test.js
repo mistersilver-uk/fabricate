@@ -9,7 +9,9 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { TASK_TABS } from '../helpers/gatheringTaskOverrideCopy.js';
-import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
+
+const SUMMARY = 'FABRICATE.Admin.Manager.Component.Complications.Summary';
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-progressive-');
 
@@ -65,8 +67,12 @@ async function mountProgressive(props = {}) {
     resolutionMode: 'progressive',
     modeFromSystem: true,
     managedItemOptions: COMPONENTS,
-    onUpdateTask: (patch) => patches.push(patch),
-    onOpenComponent: (id) => opened.push(id),
+    onUpdateTask: (patch) => {
+      patches.push(patch);
+    },
+    onOpenComponent: (id) => {
+      opened.push(id);
+    },
     ...props,
   });
   const panel = root.querySelector(
@@ -117,6 +123,50 @@ describe('a Progressive task`s Results tab where the system stores Progressive',
     assert.equal(
       shard.querySelector('[data-stage-complications]')?.getAttribute('data-stage-complications'),
       'cmp-shard'
+    );
+  });
+
+  it('names a step complication`s gathering trigger and macro, never a crafting trigger', async () => {
+    const snapped = {
+      id: 'cx-snap',
+      name: 'Snapped line',
+      activities: { gathering: true },
+      when: { checkTrigger: 'trig-snap' },
+    };
+    const burst = {
+      id: 'cx-burst',
+      name: 'Burst',
+      activities: { gathering: true },
+      when: { stageMissed: true },
+      macroUuid: 'Macro.burst',
+    };
+    const triggers = [
+      { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' },
+      { id: 'trig-snap', label: 'the line snaps', activity: 'gathering' },
+    ];
+    const macro = { uuid: 'Macro.burst', name: 'Shrapnel Burst' };
+    const [hide, shard] = COMPONENTS;
+    const { rows } = await mountProgressive({
+      managedItemOptions: [hide, { ...shard, complications: [snapped, burst] }],
+      complicationTriggerOptions: triggers,
+      macroOptions: [macro],
+    });
+    const [trigger, effect] = [...rows()[1].querySelectorAll('.fab-complication-row-body')].map(
+      (body) => body.getAttribute('title')
+    );
+    assert.equal(
+      trigger,
+      rendered(`${SUMMARY}.Sentence`, {
+        clauses: rendered(`${SUMMARY}.CheckTriggerNamed`, { name: triggers[1].label }),
+      })
+    );
+    assert.ok(!trigger.includes(triggers[0].label), 'the crafting trigger does not leak in');
+    assert.equal(
+      effect,
+      rendered(`${SUMMARY}.SentenceWithEffects`, {
+        clauses: localized(`${SUMMARY}.StageMissed`),
+        effects: rendered(`${SUMMARY}.EffectMacro`, { name: macro.name }),
+      })
     );
   });
 
