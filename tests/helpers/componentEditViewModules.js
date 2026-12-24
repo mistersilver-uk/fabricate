@@ -155,6 +155,7 @@ export const COMPONENT_EDIT_VIEW_RAW_MODULES = Object.freeze([
   // The complications section.
   'src/utils/componentComplications.js',
   'src/ui/model/complicationSummary.js',
+  'src/ui/svelte/apps/manager/component/complicationActivityCopy.js',
   'src/systems/characterPrerequisites.js',
   'src/ui/model/macroReference.js',
   // `ItemDropZone`'s payload resolver — it covers BOTH shipped drag shapes, so the macro

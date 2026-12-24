@@ -21,6 +21,7 @@ export const COMPLICATIONS_SECTION_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/overlayBounds.js',
   'src/utils/componentComplications.js',
   'src/ui/model/complicationSummary.js',
+  'src/ui/svelte/apps/manager/component/complicationActivityCopy.js',
   'src/ui/model/macroReference.js',
   'src/systems/characterPrerequisites.js',
   // The one derivation of a `<Stepper>`'s three accessible names from its field label;

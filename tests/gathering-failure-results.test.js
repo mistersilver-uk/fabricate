@@ -5,6 +5,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { failurePolicyAfter } from '../src/ui/svelte/apps/manager/gathering-settings/gatheringModeToggles.js';
+
 import {
   GatheringDocumentActor,
   compendiumSourceItem,
@@ -257,6 +259,23 @@ test('a successful all-miss records the same confirmed zero, and a permitted fai
     'a permitted failure award keeps an actual receipt with its row link'
   );
   assert.equal(permitted.actor.items.length, 1);
+});
+
+test('the policy Map failure tiers writes awards a rolled failure tier, or nothing', async () => {
+  for (const stored of ['never', 'perRecord', 'always', 'junk']) {
+    for (const on of [true, false]) {
+      const policy = failurePolicyAfter(stored, on);
+      const run = await runRealGatheringAttempt({
+        ...routedFixture(policy),
+        sources,
+        versioned: true,
+        rollTotal: 3,
+        resolvedCheckResult: resolvedCheck(false, 'Ruined'),
+      });
+      assert.equal(run.record.status, 'failed', `${stored} ${on}`);
+      assert.equal(run.actor.items.length, on ? 1 : 0, `${stored} → ${policy}`);
+    }
+  }
 });
 
 test('an OPAQUE record reports an empty list without claiming zero, while the award really happened', async () => {

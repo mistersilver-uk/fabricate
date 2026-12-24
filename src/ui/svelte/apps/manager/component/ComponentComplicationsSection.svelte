@@ -43,6 +43,7 @@
     DEFAULT_COMPLICATION_VISIBILITY,
   } from '../../../../../utils/componentComplications.js';
   import { complicationSummary } from '../../../../model/complicationSummary.js';
+  import { SILENT_ACTIVITY_COPY } from './complicationActivityCopy.js';
   import {
     PREREQUISITE_OPERATORS,
     isValuelessOperator,
@@ -50,9 +51,9 @@
 
   let {
     complications = [],
-    // Whether the SYSTEM resolves each activity progressively: the section's gate, and the
-    // "· not progressive" annotation on each Applies-to chip. A complication may be authored for
-    // an activity this system does not resolve progressively — stored, and never fired.
+    // Whether the SYSTEM resolves each activity progressively, `'off'` where it does with its
+    // complications switched off: the section's gate, and each Applies-to chip's note. A
+    // complication may be authored for either — stored, and never fired.
     activityProgressive = {},
     // The named triggers on the three progressive check blocks. A trigger id lives in exactly ONE
     // activity's id space, so the option is labelled by its OWNER or two same-named ids collide.
@@ -128,7 +129,7 @@
   ]);
 
   const anyProgressive = $derived(
-    COMPLICATION_ACTIVITIES.some((activity) => activityProgressive?.[activity] === true)
+    COMPLICATION_ACTIVITIES.some((activity) => Boolean(activityProgressive?.[activity]))
   );
 
   // FULL key literals per activity: `tests/ui-lang-keys-resolve.test.js` can only prove a key it
@@ -157,6 +158,12 @@
   function isProgressive(activity) {
     return activityProgressive?.[activity] === true;
   }
+
+  /** One `SILENT_ACTIVITY_COPY` part for an activity whose complications never fire. */
+  const silent = (activity, part) =>
+    text(
+      ...SILENT_ACTIVITY_COPY[activityProgressive?.[activity] === 'off' ? 'off' : 'none'][part]
+    ).replace('{activity}', activityLabel(activity));
 
   /** How many complications are enabled for one activity. */
   function countFor(activity) {
@@ -208,18 +215,10 @@
                 .replace('{activity}', label)
                 .replace('{count}', String(count))
             : label
-          : text(
-              'FABRICATE.Admin.Manager.Component.Complications.ActivityNone',
-              '{activity} · n/a'
-            ).replace('{activity}', label),
+          : silent(activity, 'pill'),
         // The count the LABEL drops is kept in the `title`, where a number belongs once the pill
         // has stopped shouting it.
-        title: progressive
-          ? countTitle(label, count)
-          : text(
-              'FABRICATE.Admin.Manager.Component.Complications.ActivityNotProgressive',
-              '{activity} does not use progressive resolution in this system, so a complication enabled for it is stored but never fires.'
-            ).replace('{activity}', label),
+        title: progressive ? countTitle(label, count) : silent(activity, 'title'),
       };
     })
   );
@@ -638,20 +637,11 @@
                     icon={ACTIVITY_ICONS[activity]}
                     aria-pressed={on}
                     disabled={saving}
-                    title={progressive
-                      ? undefined
-                      : text(
-                          'FABRICATE.Admin.Manager.Component.Complications.ActivityNotProgressive',
-                          '{activity} does not use progressive resolution in this system, so a complication enabled for it is stored but never fires.'
-                        ).replace('{activity}', activityLabel(activity))}
+                    title={progressive ? undefined : silent(activity, 'title')}
                     data-complication-activity={activity}
                     onclick={() => toggleActivity(complication.id, activity)}
                     >{activityLabel(activity)}{#if !progressive}<span
-                        class="fab-complication-activity-note"
-                        >{text(
-                          'FABRICATE.Admin.Manager.Component.Complications.NotProgressive',
-                          '· not progressive'
-                        )}</span
+                        class="fab-complication-activity-note">{silent(activity, 'note')}</span
                       >{/if}</Chip
                   >
                 {/each}

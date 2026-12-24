@@ -1944,6 +1944,13 @@ produce a result, and gathering has the path that makes it meaningful:
 `_resolveRoutedFormulaOutcome` carries a matched FAILURE tier's result group through
 instead of returning bare.
 
+The policy applies in Routed by check today, and in Simple once a Simple check can be switched on.
+Checks › Gathering's failure result card and Gathering Settings › Rules both write it, through the
+same store method: Rules' Map failure tiers in a Routed system, and its Award gathering results on
+failure in a Simple system, unavailable until then (`ui-system-studio`).
+Turning either off writes `never`; turning it on writes `perRecord` from `never` and keeps
+`always`.
+
 **The award gate is MIRRORED, and BOTH halves are policy-gated together.**
 `_terminalSideEffectPlan` carries an `outcome.status === 'succeeded'` gate around result
 PLANNING and `_commitTerminalSideEffects` carries the identical gate around result
@@ -2079,6 +2086,7 @@ A progressive gathering attempt fires the component complications its committed 
 5. `rules.progressiveComplications` is the gathering-only switch for this contract, and crafting and salvage have no such switch.
    When it is `false` the attempt fires nothing and runs no complication macro, whatever the award earned.
    The value is read from the rules the attempt resolves against, which for a run with a start snapshot is the snapshot's, so editing it mid-run does not change that run.
+   Gathering Settings › Rules sets it as Component complications, the component complications of a progressive attempt, in a Progressive system (`ui-system-studio`).
    Task normalization and composition preserve the progressive mode; straight and routed never substitute for its accumulated-budget resolution.
    Progressive gathering's tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
 

@@ -109,7 +109,7 @@ describe('the Rules tab', () => {
   it('draws no Rewards for a system that resolves by check', async () => {
     const { root } = await rulesTab({ slice: { resolutionMode: 'routed' } });
     assert.ok(!root.querySelector(trigger(REWARDS_RULE)));
-    assert.ok(!root.querySelector('[data-gathering-mode-rules]'));
+    assert.ok(root.querySelector('[data-gathering-mode-rules="routed"]'), 'Routed’s own section');
   });
 
   it('writes each select to its own field, and nothing until one changes', async () => {

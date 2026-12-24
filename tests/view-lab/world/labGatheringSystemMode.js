@@ -17,7 +17,11 @@ const SEEDS = Object.freeze({
   // Routed with no outcome tiers yet, and with the five the prototype draws.
   'routed-check-on': { mode: 'routed', check: true },
   'routed-tiers': { mode: 'routed', check: true, tiers: true },
+  // The five tiers, and a failure result the Rules tab's Map failure tiers reads as on.
+  'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
   progressive: { mode: 'progressive', check: true },
+  // The Rules tab's Component complications switch off.
+  'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
   // Events keep the two rarest hits, so the read-only event limit stepper shows.
   'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
   'd100-check-off': { mode: 'd100', check: false },
@@ -194,6 +198,7 @@ export function seedGatheringSystemMode(content, flag) {
     ...(seed.mode === 'progressive' && {
       progressive: { rollFormula: '1d20 + @skills.nat.total' },
     }),
+    ...(seed.policy && { failureResultPolicy: seed.policy }),
   };
   if (seed.name) system.name = seed.name;
   if (seed.economy) exhaustForage(content, slice);
@@ -202,6 +207,7 @@ export function seedGatheringSystemMode(content, flag) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
     slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };
   }
+  if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
   if (seed.empty) slice.tasks = [];
   if (seed.idle) {
     for (const environment of content.environments) {

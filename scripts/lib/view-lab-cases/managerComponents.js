@@ -1167,7 +1167,7 @@ export const CASES = Object.freeze([
       '.fabricate-manager [data-complications-section] [data-complication-row="authoring"]',
     kinds: ['manager', 'components', 'complications'],
     sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/component\/ComponentComplicationsSection\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/component\/(?:ComponentComplicationsSection\.svelte|complicationActivityCopy\.js)$/,
       /^src\/ui\/svelte\/apps\/manager\/ComplicationSummaryRow\.svelte$/,
       COMPLICATION_SUMMARY_MATCH,
     ],

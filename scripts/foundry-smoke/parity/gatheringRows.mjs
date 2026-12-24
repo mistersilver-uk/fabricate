@@ -179,6 +179,18 @@ const MODE_CARD_ROWS = [
     expect: '#manager-gathering-rule-events[aria-disabled="true"]',
     what: 'the Rules tab with its event rules out of use under Progressive',
   }),
+  tabRow('GA46', {
+    tab: 'rules',
+    mode: 'routed',
+    expect: '[data-gathering-mode-rules="routed"] #manager-gathering-rule-failure-tiers',
+    what: "the Rules tab with Routed by check's Map failure tiers",
+  }),
+  tabRow('GA47', {
+    tab: 'rules',
+    mode: 'simple',
+    expect: '#manager-gathering-rule-simple-failure[aria-disabled="true"]',
+    what: "the Rules tab with Simple's results on failure unavailable",
+  }),
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.

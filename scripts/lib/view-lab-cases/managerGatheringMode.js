@@ -2,7 +2,8 @@
  * Gathering settings' tabs and its resolution mode cards, hosted for a system whose gathering slice
  * stores a mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. The Readiness
  * cases frame each mode Current with its findings, the blocked findings with their Open buttons and
- * the narrow window's headline; Rules, Economy and Conditions frame their tabs. `gatheringNotUpgraded`
+ * the narrow window's headline; Rules, Economy and Conditions frame their tabs, and Rules each mode's
+ * own rules, with Component Studio's pill once Progressive's complications are off. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  * The last two frame a Progressive task's steps: emptied, which blocks Save, and a component
  * complication whose one-line sentence names a check trigger.
@@ -89,6 +90,24 @@ const RULES_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringRulesTab\.svelte|GatheringRuleCard\.svelte|GatheringRuleLimitStepper\.svelte|gatheringRuleDefs\.js)$/,
 ]);
 const RULES = '.fabricate-manager [data-gathering-settings-panel="rules"]';
+// The saved mode's own rules, which each mode's frame scrolls to.
+const MODE_RULES_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringModeRules\.svelte|GatheringModeToggleCard\.svelte|gatheringModeToggles\.js)$/,
+]);
+const MODE_RULES = (mode) => `${RULES} [data-gathering-mode-rules="${mode}"]`;
+
+/** One frame of a mode's own rules on the Rules tab, scrolled to its section. */
+function modeRulesCase({ id, seed, mode, label, own }) {
+  return tabCase({
+    id,
+    seed,
+    tab: 'rules',
+    label,
+    end: [{ selector: MODE_RULES(mode), scroll: true }],
+    expectSelector: `${MODE_RULES(mode)} ${own}`,
+    sourceMatches: [...TAB_SOURCES, ...MODE_RULES_SOURCES],
+  });
+}
 
 export const CASES = Object.freeze([
   modeCase({
@@ -245,9 +264,51 @@ export const CASES = Object.freeze([
     seed: 'd100-limited-rarest',
     tab: 'rules',
     label: 'Rewards and Events keep the two rarest hits, each with its limit stepper',
-    end: [{ selector: `${RULES} [data-gathering-mode-rules="d100"]`, scroll: true }],
-    expectSelector: `${RULES} [data-gathering-mode-rules="d100"] [data-gathering-rule-stepper="rewardLimit"]`,
-    sourceMatches: RULES_SOURCES,
+    end: [{ selector: MODE_RULES('d100'), scroll: true }],
+    expectSelector: `${MODE_RULES('d100')} [data-gathering-rule-stepper="rewardLimit"]`,
+    sourceMatches: [...RULES_SOURCES, ...MODE_RULES_SOURCES],
+  }),
+  modeRulesCase({
+    id: 'manager-gathering-settings-rules-routed',
+    seed: 'routed-failure-tiers',
+    mode: 'routed',
+    label: 'Routed by check’s Map failure tiers, on with the check’s failure result',
+    own: '#manager-gathering-rule-failure-tiers[aria-checked="true"]',
+  }),
+  modeRulesCase({
+    id: 'manager-gathering-settings-rules-simple',
+    seed: 'simple',
+    mode: 'simple',
+    label: 'Simple’s results on failure, unavailable with its reason',
+    own: '#manager-gathering-rule-simple-failure[aria-disabled="true"]',
+  }),
+  modeRulesCase({
+    id: 'manager-gathering-settings-rules-progressive-complications',
+    seed: 'progressive',
+    mode: 'progressive',
+    label: 'Progressive’s Component complications switch, on',
+    own: '#manager-gathering-rule-complications[aria-checked="true"]',
+  }),
+  // Component Studio for the same system: its gathering pill reads off, not active.
+  managerCase({
+    id: 'manager-component-complications-gathering-off',
+    label: 'Manager — Component complications with gathering’s complications switched off',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'progressive-complications-off' },
+    steps: [
+      { selector: '#manager-nav-component-rules' },
+      {
+        selector:
+          '.manager-component-row[data-component-id="hb-mortar-dust"] [data-component-edit]',
+      },
+      { selector: '[data-complications-section]', scroll: true },
+    ],
+    expectView: 'component-edit',
+    expectSelector:
+      '.fabricate-manager [data-complications-section] [data-complications-activity-pill="gathering"].is-muted',
+    kinds: ['manager', 'components', 'complications'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/component\/complicationActivityCopy\.js$/],
   }),
   tabCase({
     id: 'manager-gathering-settings-economy',

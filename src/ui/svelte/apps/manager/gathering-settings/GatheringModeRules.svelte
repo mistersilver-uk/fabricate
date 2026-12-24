@@ -1,0 +1,176 @@
+<!-- Svelte 5 runes mode -->
+<!--
+  The Rules tab's section for the saved mode's own rules, under a "{mode} rules" heading: d100's
+  Rewards, Routed's Map failure tiers, Progressive's Component complications and Simple's results
+  on failure. Map failure tiers and Simple's switch are the gathering check's failure result,
+  which Checks › Gathering also sets; it applies in Routed today, and Simple's switch stays
+  unavailable while a Simple check cannot be switched on. `gatheringModeToggles.js` says what
+  each switch reads and writes.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `mode` | the saved gathering mode, or `null` | `null` | Picks the rules drawn; `null`, a system that stores no mode, draws nothing. |
+  | `rules` | normalized gathering rules | `{}` | Rewards' value and limit, and the complications switch. |
+  | `failurePolicy` | the stored `failureResultPolicy` | `undefined` | Read as Checks reads it. |
+  | `onUpdate` | `(patch) => void` | no-op | Persists one rules field. |
+  | `onFailurePolicy` | `(policy) => void` | no-op | Persists the gathering check's failure result. |
+-->
+<script>
+  import KickerHeading from '../../../components/KickerHeading.svelte';
+  import { localizeOr } from '../../../util/localizeOr.js';
+  import { gatheringModeLabel } from '../gatheringModeOptions.js';
+  import GatheringModeToggleCard from './GatheringModeToggleCard.svelte';
+  import GatheringRuleCard from './GatheringRuleCard.svelte';
+  import { REWARDS_RULE, localizeRule } from './gatheringRuleDefs.js';
+  import {
+    complicationsOn,
+    complicationsPatch,
+    failurePolicyAfter,
+    failureResultsOn,
+  } from './gatheringModeToggles.js';
+
+  let {
+    mode = null,
+    rules = {},
+    failurePolicy = undefined,
+    onUpdate = () => {},
+    onFailurePolicy = () => {},
+  } = $props();
+
+  const rewards = localizeRule(REWARDS_RULE, localizeOr);
+  const sameAsChecks = localizeOr(
+    'FABRICATE.Admin.Manager.GatheringSettings.Rules.SameAsChecks',
+    'It is the failure result in Checks › Gathering, used by Routed by check today and by Simple once its check can be switched on.'
+  );
+  const FAILURE_TIERS = {
+    id: 'manager-gathering-rule-failure-tiers',
+    field: 'failureResultPolicy',
+    icon: 'fas fa-circle-xmark',
+    title: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiers',
+      'Map failure tiers'
+    ),
+    help: `${localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersHelp',
+      'Whether outcome tiers marked as failure can be mapped to a result group at all.'
+    )} ${sameAsChecks}`,
+    on: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersOn',
+      'Failure tiers appear in every task’s mapping and can award a result group.'
+    ),
+    off: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersOff',
+      'Failure tiers are left out of the mapping, and a failed check produces nothing.'
+    ),
+  };
+  const SIMPLE_FAILURE = {
+    id: 'manager-gathering-rule-simple-failure',
+    field: 'failureResultPolicy',
+    icon: 'fas fa-dice',
+    title: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailure',
+      'Award gathering results on failure?'
+    ),
+    help: `${localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureHelp',
+      'Off, a failed check produces nothing. On, a failed check awards the task’s failure set.'
+    )} ${sameAsChecks}`,
+  };
+  const COMPLICATIONS = {
+    id: 'manager-gathering-rule-complications',
+    field: 'progressiveComplications',
+    icon: 'fas fa-triangle-exclamation',
+    title: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.Complications',
+      'Component complications'
+    ),
+    help: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ComplicationsHelp',
+      'Whether a step that awards a component can fire that component’s complications.'
+    ),
+    on: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ComplicationsOn',
+      'A component’s complications can fire when a step awards it.'
+    ),
+    off: localizeOr(
+      'FABRICATE.Admin.Manager.GatheringSettings.Rules.ComplicationsOff',
+      'Steps award their components as authored, and no complication fires.'
+    ),
+  };
+  const simpleReason = localizeOr(
+    'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureUnavailable',
+    'A Simple attempt can’t fail while its check is off.'
+  );
+
+  const failureOn = $derived(failureResultsOn(failurePolicy));
+  const writeFailure = (on) => onFailurePolicy(failurePolicyAfter(failurePolicy, on));
+</script>
+
+{#if ['d100', 'routed', 'progressive', 'simple'].includes(mode)}
+  <section class="gathering-mode-rules" data-gathering-mode-rules={mode}>
+    <div class="gathering-mode-rules-heading">
+      <KickerHeading
+        tone="accent"
+        label={localizeOr(
+          'FABRICATE.Admin.Manager.GatheringSettings.Rules.ModeHeading',
+          '{mode} rules',
+          { mode: gatheringModeLabel(mode, localizeOr) }
+        )}
+        hint={localizeOr(
+          'FABRICATE.Admin.Manager.GatheringSettings.Rules.ModeHint',
+          'Replaced when the mode changes; the rules above stay.'
+        )}
+      />
+    </div>
+    <div class="gathering-mode-rules-grid">
+      {#if mode === 'd100'}
+        <GatheringRuleCard rule={rewards} {rules} {onUpdate} />
+      {:else if mode === 'routed'}
+        <GatheringModeToggleCard rule={FAILURE_TIERS} on={failureOn} onToggle={writeFailure} />
+      {:else if mode === 'progressive'}
+        <GatheringModeToggleCard
+          rule={COMPLICATIONS}
+          on={complicationsOn(rules)}
+          onToggle={(on) => onUpdate(complicationsPatch(on))}
+        />
+      {:else}
+        <GatheringModeToggleCard rule={SIMPLE_FAILURE} on={failureOn} reason={simpleReason} />
+      {/if}
+    </div>
+  </section>
+{/if}
+
+<style>
+  .gathering-mode-rules {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-3);
+    min-width: 0;
+  }
+
+  /* The kicker and its hint, then a rule to the edge, as the shared heading draws. */
+  .gathering-mode-rules-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  .gathering-mode-rules-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--fab-border);
+  }
+
+  .gathering-mode-rules-grid {
+    display: grid;
+    /* The shared grid's two columns at most, one where a card would fall under 260px; a lone
+       card keeps its column rather than spanning the row. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(260px, calc((100% - var(--fab-space-3)) / 2)), 1fr)
+    );
+    gap: var(--fab-space-3);
+  }
+</style>

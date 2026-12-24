@@ -9,6 +9,7 @@ import test from 'node:test';
 import { GatheringBlindRunStore } from '../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { GatheringEnvironmentStore } from '../src/systems/GatheringEnvironmentStore.js';
+import { complicationsPatch } from '../src/ui/svelte/apps/manager/gathering-settings/gatheringModeToggles.js';
 
 import { COMPONENTS } from './fixtures/gatheringModeWorldCases.js';
 import { runWorldAttempt } from './helpers/gatheringModeWorld.js';
@@ -238,6 +239,14 @@ const SWITCH_CASES = [false, true].flatMap((versioned) =>
     [versioned, blind, true, false, true],
   ])
 );
+
+test('the Rules tab switch’s write fires the complications, or stops them', async () => {
+  for (const on of [true, false]) {
+    const { result, fired } = await complications({ rules: complicationsPatch(on) });
+    assert.deepEqual(awards(result), ['Scrap', 'Ore'], String(on));
+    assert.deepEqual(fired, [on ? 1 : null], String(on));
+  }
+});
 
 test('every progressive path reads the switch from the run start, the award unchanged', async () => {
   for (const [versioned, blind, timed, start, editedTo] of SWITCH_CASES) {
