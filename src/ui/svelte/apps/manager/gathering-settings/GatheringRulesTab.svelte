@@ -116,7 +116,11 @@
 
   .gathering-rules-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    /* Two columns at most, one where a card would fall under 260px. */
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(max(260px, calc((100% - var(--fab-space-3)) / 2)), 1fr)
+    );
     gap: var(--fab-space-3);
   }
 </style>
