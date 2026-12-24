@@ -4,6 +4,7 @@
  */
 
 import { getSetting, setSetting } from '../config/settings.js';
+import { electUnelectedGatheringSystems } from '../migration/gatheringModeStartupElection.js';
 import { buildRetiredCraftingModNotice } from '../migration/migrateRetireCraftingModToken.js';
 import {
   composeMigrationNotice,
@@ -269,6 +270,14 @@ export async function runMigrations(fabricate) {
   reportEarlyVersionNotices(summary, localize);
   reportLaterVersionNotices(summary, localize);
   reportWorldScopeNotices(summary, localize);
+  // After the pass: a system a released build made after a downgrade, which stores no mode.
+  const gatheringModeReport = await electUnelectedGatheringSystems({
+    getSetting,
+    setSetting,
+  }).catch((error) =>
+    console.error('Fabricate | the gathering mode election could not be saved', error)
+  );
+  if (gatheringModeReport) reportWorldScopeNotices({ gatheringModeReport }, localize);
 }
 
 /** GM-only and never throwing: the console guidance and abort notice have already fired. */
