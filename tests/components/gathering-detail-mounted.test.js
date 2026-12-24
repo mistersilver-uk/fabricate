@@ -1129,6 +1129,26 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
+  it('draws only the Pending chip on a row that waits for the world upgrade', async () => {
+    const pendingTask = taskModel({
+      id: 'task-pending',
+      attemptable: false,
+      successChance: null,
+      blockedReasons: [
+        { code: 'GATHERING_NOT_UPGRADED', message: 'Pending', data: {} },
+        { code: 'TOOL_BLOCKED', message: 'Missing tools', data: {} },
+      ],
+    });
+    const { services } = makeServices(listing([environment({ tasks: [pendingTask] })]));
+    await mountView(services);
+
+    const chips = target.querySelectorAll(
+      '[data-task-id="task-pending"] [data-gathering-callouts] .manager-chip'
+    );
+    assert.equal(chips.length, 1, 'one chip: nothing else matters until the upgrade');
+    assert.ok(chips[0].textContent.includes('Chip.Pending'));
+  });
+
   it("lists a selected task's required tools in the right inspector, not inline in the center row", async () => {
     const tooledTask = taskModel({
       id: 'task-tools',

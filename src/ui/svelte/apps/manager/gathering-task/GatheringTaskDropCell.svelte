@@ -332,9 +332,9 @@
     {#if hasModifierOverflow()}
       <Chip tone="neutral" class="manager-drop-modifier-overflow"
         >{text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint',
-          'See selected rule for modifiers'
-        )}</Chip
+          'FABRICATE.Admin.Manager.Environment.Tasks.DropModifierCount',
+          '{count} modifiers'
+        ).replace('{count}', String(modifierEntries().length))}</Chip
       >
     {:else if visibleModifierEntries().length > 0}
       {#each visibleModifierEntries() as modifier (modifier.id)}

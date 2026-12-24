@@ -2087,9 +2087,9 @@ describe('CraftingSystemManager source contract', () => {
       'FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle',
       'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
       'FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint',
-      'FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint',
       'FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary',
     ]);
+    assertKeyed(['FABRICATE.Admin.Manager.Environment.Tasks.DropModifierCount'], ['count']);
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskId, undefined);
   });
 
