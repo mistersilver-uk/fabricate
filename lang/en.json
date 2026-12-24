@@ -3094,7 +3094,7 @@
         "ChangedHeading": "Changed on import",
         "Gathering": {
           "Converted": "Players now roll d100 for the same items.",
-          "SwitchedOff": "{reason} Switch it back on in its editor."
+          "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on."
         },
         "Close": "Close",
         "Kind": {

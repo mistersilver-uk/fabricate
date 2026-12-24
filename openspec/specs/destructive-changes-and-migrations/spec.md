@@ -1218,12 +1218,15 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
    A drop row holds a component or item result with a whole quantity of at least one and no quantity formula, property macro, disclosure or recipe; a stray `unit` is ignored, as the award ignores it.
    The reward rule is the slice's own rules when it stores a `rules` object, otherwise the task's legacy `itemSelectionMode`.
    Each row id is `<task id>-drop-<result id>`, the result's position standing in for a missing or repeated id, suffixed until it is clear of the task's kept rows and of every stored drop-rate adjustment key, so a disabled adjustment never reaches a converted row.
-   Drop rows the task already had, including ones stored under the legacy `itemDrops` key, are kept after the new rows, turned off; the result groups are kept, unused.
+   Drop rows the task already had, including ones stored under the legacy `itemDrops` key, are kept after the new rows, turned off; an entry that is not an object is left out with a console warning naming the system, since it would read as an enabled empty row.
+   The result groups are kept, unused, and a kept or switched-off task keeps its stored rows untouched.
 5. **EVERY OTHER TASK IN ANOTHER MODE IS SWITCHED OFF.** It gets `enabled: false` and `modeSwitchOff: { mode, reason }`, keeping everything authored on it.
    The reasons are `otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` and `severalResultSets`.
    A task in the elected mode is kept as it is, whatever key its drops are stored under.
 6. **THE GM IS TOLD.** The pass reports each system's mode, check switch, counts and tie, every converted task and every switched-off task, through the transient `_gatheringModeReport`.
-   The active GM sees one toast counting the active tasks converted and switched off, permanent when one was switched off and naming no task, with the mode each system took and each task's name, system and reason in the console detail, unescaped (§ Migration Notices).
+   The active GM sees one toast that names no task.
+   When an active task was switched off it is a permanent warning holding only the one-mode lead, the count of switched-off tasks and the console pointer, since a conversion needs no action; otherwise it is an informational toast counting the active tasks converted.
+   The console detail carries the mode each system took and each task's name, system and reason, unescaped, the conversions included (§ Migration Notices).
    The detail sends the GM to Show them in the system's gathering tasks to open each switched-off task and switch it back on, and never asks for a task to be rebuilt or deleted.
    Mode names and reasons are the task editor's own: "d100 roll", "Routed by check", "Progressive", "Simple" and "Direct" for the retired `straight`, and the switch-off callout's reason sentences.
    A world where no active task changed sees nothing.
@@ -1245,7 +1248,7 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
    Snapshotless runs exist in released versions: through `v1.9.10` a targeted timed run took a snapshot only when its task was `d100` or its environment or task carried rich gathering data, as a blind one did through `v1.6.0`; every targeted run takes one from `v1.10.0`, and an opaque-blind run has kept one in its GM-only record since `v1.7.0`.
 9. **IMPORT SHARES IT.** `migrateExportPayload` applies the same per-system election to a bundle whose slice stores no mode, in both schema branches, after every other step (`import-export/spec.md` § Migration of older exports).
    `game.fabricate.importFromPack` runs the same election on the pack it is handed before it imports, so a raw old pack gets the same tasks and the same import report rows as the file import, without a change to its published contract.
-   In the import report a converted task is told under Changed on import and does not count as needing attention; a switched-off task needs attention, and its row gives its reason and says to switch it back on in its editor.
+   In the import report a converted task is told under Changed on import and does not count as needing attention; a switched-off task needs attention, and its row gives its reason and says to open it to see what it needs, then switch it back on.
 10. **THE DOWNGRADE LOSES DATA.** `downgradeLosesData: true`.
     The released `1.37.0` reads each system's stored mode and keeps its switched-off tasks switched off, so a downgraded world runs as it did; a system it makes stores no mode, and rule 7a elects one at the next upgraded startup.
     The narrower early-access `1.37.0` builds made before the gathering mode resolver read each task's own mode, which this pass removes, so there every task of a Routed, Progressive or Simple system resolves as `d100`.
@@ -1262,7 +1265,7 @@ The pass (`src/migration/migrateGatheringSystemModes.js`) gives every system tha
 
 - **WHEN** a system holds two `d100` tasks, a `straight` task whose two results fit drop rows under an all-drops rule, and a `routed` task
 - **THEN** the system stores `d100`, the `straight` task awards the same items through two 100% rows, and the `routed` task is switched off with `otherMode`
-- **AND** the GM's toast counts one converted and one switched-off task, as a permanent warning
+- **AND** the GM's toast counts the one switched-off task, as a permanent warning, and the console detail names the converted one
 
 #### Scenario: a system a downgrade made
 

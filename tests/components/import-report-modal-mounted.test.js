@@ -127,7 +127,7 @@ const GATHERING_CONTENT = {
           ownerTypeLabel: 'Task',
           ownerName: 'Thoroughly Investigate the Abandoned Dwarven Mithril Excavation',
           referenceValue:
-            'It awarded every item with no roll, and d100 awards only the drops its reward rule allows, so converting it would have changed what players get. Switch it back on in its editor.',
+            'It awarded every item with no roll, and d100 awards only the drops its reward rule allows, so converting it would have changed what players get. Open it to see what it needs, then switch it back on.',
           sentence: true,
         },
       ],

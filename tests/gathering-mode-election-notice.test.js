@@ -86,10 +86,31 @@ test('the toast counts in true singular and plural forms and names nobody', () =
     localized
   );
   assert.ok(one.message.includes(localized(`${PREFIX}.SwitchedOffOne`, { count: 1 })));
-  assert.ok(one.message.includes(localized(`${PREFIX}.ConvertedOne`, { count: 1 })));
   assert.ok(one.detail.includes(`${PREFIX}.SwitchedOffOneDetail`));
   assert.ok(one.detail.includes(`${PREFIX}.ConvertedOneDetail`));
   assert.ok(!one.message.includes(owner.systemName) && !one.message.includes('Task emptyResults'));
+  const told = buildGatheringModeElectionNotice(report({ converted: [converted(1)] }), localized);
+  assert.ok(told.message.includes(localized(`${PREFIX}.ConvertedOne`, { count: 1 })));
+});
+
+test('with a task switched off the toast is the lead, the switch-off and the pointer alone', () => {
+  const notice = buildGatheringModeElectionNotice(
+    report({ converted: [converted(1), converted(2)], switchedOff: [switchedOff('emptyResults')] }),
+    localized
+  );
+  const toast = [
+    localized(`${PREFIX}.Lead`),
+    localized(`${PREFIX}.SwitchedOffOne`, { count: 1 }),
+    localized('FABRICATE.Migration.ConsoleDetails'),
+  ].join(' ');
+  assert.deepEqual([notice.message, notice.severity], [toast, 'warn']);
+  assert.ok(notice.detail.includes(`${PREFIX}.ConvertedManyDetail`), 'the detail still tells it');
+  const asleep = buildGatheringModeElectionNotice(
+    report({ converted: [converted(1)], switchedOff: [inactive(switchedOff('x'))] }),
+    localized
+  );
+  assert.ok(asleep.message.includes(localized(`${PREFIX}.ConvertedOne`, { count: 1 })));
+  assert.equal(asleep.severity, 'info', 'an already-inactive switch-off leaves an info toast');
 });
 
 test('the lead and the switch-off sentence fit the toast ceiling together, and the detail never asks for a rebuild', () => {
@@ -119,7 +140,7 @@ test("the detail names each task plainly with the callout's reason and mode name
   const reason = (key, mode) =>
     localized(`${MODE}.SwitchedOff.Reason.${key}`, { old: localized(`${MODE}.${mode}.Label`) });
   assert.ok(notice.message.includes(localized(`${PREFIX}.SwitchedOffMany`, { count: 2 })));
-  assert.ok(notice.message.includes(localized(`${PREFIX}.ConvertedMany`, { count: 2 })));
+  assert.ok(!notice.message.includes(`${PREFIX}.ConvertedMany`), 'no action, so not in the toast');
   const off3 = input.converted[2];
   const asleep = localized(`${PREFIX}.TaskEntryInactive`, { task: off3.taskName, system });
   const [one, two] = input.converted;

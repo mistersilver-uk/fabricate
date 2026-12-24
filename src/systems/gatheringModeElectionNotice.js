@@ -1,5 +1,5 @@
-/** The GM notice for the gathering mode election: counts of active tasks in the toast, plain capped
- * names in the console detail. Silent unless an active task was converted or switched off; a
+/** The GM notice for the gathering mode election: counts of active tasks in the toast, the
+ * conversions only when nothing was switched off, and plain capped names in the console detail. Silent unless an active task was converted or switched off; a
  * permanent warning when one was switched off, informational otherwise. Mode names and switch-off
  * reasons are the task editor's own keys, so every surface words them alike. Pure. */
 import { composeFindingsNotice, localizeNoticeClause } from '../migration/migrationNoticeDetail.js';
@@ -159,7 +159,10 @@ export function buildGatheringModeElectionNotice(report, localize) {
       toastCount: active(switchedOff),
       separator: ' ',
     }),
-    finding('Converted', converted, describeTask, { toastCount: active(converted) }),
+    // A conversion needs no action, so the toast names it only when nothing was switched off.
+    finding('Converted', converted, describeTask, {
+      toastCount: active(switchedOff) > 0 ? 0 : active(converted),
+    }),
     finding(
       'LeftoverRows',
       converted.filter((entry) => Number(entry?.leftoverRows) > 0),

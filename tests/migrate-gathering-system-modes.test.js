@@ -502,3 +502,28 @@ test('an unusable authored value is replaced, with one plain warning naming its 
   const clean = warnings(() => migrate(d100System([straight('x')])));
   assert.deepEqual(clean.seen, []);
 });
+
+test('a stored drop row that is not an object never becomes a drop row of a converted task', () => {
+  const object = { id: 'old', componentId: 'ore', dropRate: 40 };
+  for (const key of ['dropRows', 'itemDrops']) {
+    const stored = ['ore', object, null, 7];
+    const keptRows = ['ore', { id: 'k', componentId: 'ore' }];
+    const offRows = ['ore'];
+    const tasks = [
+      straight('x', { [key]: stored }),
+      task('kept', 'd100', { [key]: keptRows }),
+      task('off', 'routed', { [key]: offRows, resultGroups: [{ id: 'g', name: 'Success' }] }),
+    ];
+    const { answer, seen } = warnings(() => migrate(d100System(tasks)));
+    const converted = taskOf(answer.data, 's', 'x');
+    assert.deepEqual(
+      converted.dropRows.slice(1),
+      [{ ...object, enabled: false }],
+      `${key}: only the object row is kept, turned off`
+    );
+    assert.equal(converted.dropRows[0].enabled, true, key);
+    assert.deepEqual([seen.length, seen[0]?.includes('System s')], [1, true], key);
+    assert.deepEqual(taskOf(answer.data, 's', 'kept')[key], keptRows, `${key}: a kept task`);
+    assert.deepEqual(taskOf(answer.data, 's', 'off')[key], offRows, `${key}: a switched-off task`);
+  }
+});

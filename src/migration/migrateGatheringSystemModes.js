@@ -150,14 +150,17 @@ function convertedRowIds(taskId, rawResults, taken) {
   });
 }
 
-/** The converted task: one 100% row per result, then its earlier rows kept but turned off; a
- * legacy `itemDrops` source is folded into `dropRows`. */
+/** The converted task: one 100% row per result, then its earlier object rows kept but turned off;
+ * a legacy `itemDrops` source is folded into `dropRows`. An entry that is not an object is left out,
+ * since a normalizer would read it as an enabled empty row. */
 function convertTask(task, taskId, { raw, normalized }, context) {
   const fromAlias = task.dropRows == null && Array.isArray(task.itemDrops);
   const source = fromAlias ? task.itemDrops : task.dropRows;
   if (source != null && !Array.isArray(source)) warnReplaced(context.owner, 'drop rows');
   const adjustmentKeys = context.adjustmentKeys();
-  const leftovers = Array.isArray(source) ? source : [];
+  const stored = Array.isArray(source) ? source : [];
+  const leftovers = stored.filter(isPlainObject);
+  if (leftovers.length < stored.length) warnReplaced(context.owner, 'drop rows');
   const taken = new Set(adjustmentKeys.get(taskId));
   for (const row of leftovers) if (stringOrNull(row?.id)) taken.add(stringOrNull(row.id));
   const ids = convertedRowIds(taskId, raw, taken);
@@ -172,7 +175,7 @@ function convertTask(task, taskId, { raw, normalized }, context) {
     characterModifiers: [],
     enabled: true,
   }));
-  const live = (row) => isPlainObject(row) && row.enabled !== false;
+  const live = (row) => row.enabled !== false;
   const kept = leftovers.map((row) => (live(row) ? { ...row, enabled: false } : row));
   const { itemDrops: _alias, ...rest } = task;
   return {
