@@ -250,6 +250,7 @@ export const RECIPE_RAW = [
   'src/systems/companionCheckEvaluation.js',
   'src/systems/CoinSpenders.js',
   'src/systems/companionContract.js',
+  'src/systems/companionRunTimeContract.js',
   'src/systems/currencyAffordance.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/iterativeStepStart.js',
