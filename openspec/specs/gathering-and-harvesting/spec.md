@@ -2079,6 +2079,22 @@ Progressive gathering reuses the award semantics from `resolution-modes/spec.md`
 There is no player-reorder step in gathering.
 Task-defined result order is authoritative.
 
+Gathering alone adds `gatheringCraftingCheck.progressive.awardStages`, `all` or `highest`, which decides which of the steps the value covered are granted.
+`all` grants every awarded step, as the award loop reports them, and is what an absent or unknown value reads as.
+`highest` grants only the last step of the awarded prefix; the earlier steps still spend the value, and the run's award report lists them as `metResultIds`.
+`partial` with `highest` reads as `all`, because a partial award grants every step it reaches.
+A value that covers no step grants nothing under either.
+The award report carries `metResultIds` only when a step was met and not granted, so a system that stores no `awardStages` records every run exactly as before.
+A timed or blind run reads `awardStages` from its start snapshot, as it reads the rest of the check.
+
+| Checks card | `awardMode` | `awardStages` |
+| --- | --- | --- |
+| Award every step met | `equal` or `exceed` | `all` |
+| Award the highest step only | `equal` or `exceed` | `highest` |
+| Allow a partial award | `partial` | `all` |
+
+Leaving the Partial card for another card restores `equal`, the comparison The roll shows as Meets or beats; moving between the other two keeps the comparison.
+
 ### Check Contract
 
 A formula-only progressive check resolves to a numeric result, optionally carrying a terminal status:

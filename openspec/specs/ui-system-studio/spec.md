@@ -158,7 +158,7 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 | Section | Simple (check on) | d100 | Routed | Progressive |
 | --- | --- | --- | --- | --- |
 | The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
-| Outcomes | the two-outcome statement | callout | check type, outcome tiers | award mode |
+| Outcomes | the two-outcome statement | callout | check type, outcome tiers | award mode, worked example |
 | Triggers | trigger editor | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
 | On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
@@ -166,6 +166,13 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
+Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
+The first two name the comparison The roll sets; the Partial card says a step is covered when the value reaches into it.
+Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Met, Partial or Not reached.
+Progressive's The roll draws a Comparison `InspectorCard` after the formula, a `SegmentedControl` of Meets or beats (`equal`) and Must beat (`exceed`).
+Under a partial award both choices are unavailable, and a `Caption` beneath them, tied to the group with `aria-describedby`, says why and where to change the award.
+Both stage under the route's Save with the rest of the Progressive check.
+Under highest step only, the rail's outcome preview and its chance per outcome count the one step granted, not every step the value covers.
 d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:
 
 - Failure rule: a `RadioCardGroup` of None, Natural 1 and Below a number, in that order, in its stacked layout.

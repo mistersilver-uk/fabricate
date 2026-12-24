@@ -818,6 +818,8 @@ Re-derivation is what makes the crafting and salvage classifiers disagree about 
 
 Every progressive resolution PUBLISHES those facts to its engine as one flat, id-list-shaped record — `awardedResultIds`, `remaining`, `partialResultId`, `haltedResultId`, `skippedResultIds` — and the same five keys are published by all three activities, so a consumer learns one shape rather than one per activity.
 It is published in full on every branch, including a resolution that awarded nothing: a consumer that reads five keys on one branch and two on another learns two shapes for one fact.
+Gathering's "highest step only" (`gathering-and-harvesting/spec.md` § Award Modes) adds a sixth key, `metResultIds`, the steps the value covered that were not granted; `awardedResultIds` then holds the one granted step.
+It is present only when that list is not empty, so every other resolution publishes the same five keys as before.
 
 ### Component Complications
 
@@ -825,7 +827,7 @@ A `Component` may carry GM-authored **complications** (`data-models/spec.md` § 
 Progressive mode is the only resolution mode that has stages, so it is the only mode that can fire one.
 Gathering alone may switch this off per system, through `rules.progressiveComplications`.
 
-#### The five stage buckets
+#### The six stage buckets
 
 Each stage in the ordered list lands in EXACTLY ONE bucket, and the partition is total.
 
@@ -833,6 +835,7 @@ Each stage in the ordered list lands in EXACTLY ONE bucket, and the partition is
 | --- | --- |
 | `full` | in `awarded` and NOT `partialResult` |
 | `partial` | `partialResult`, the `partial`-mode tail award, which is itself a member of `awarded` |
+| `met` | in `metResults`: a step the value covered that gathering's highest step only did not grant |
 | `halted` | `haltedResult`: the one stage that stopped the loop and was not awarded |
 | `unreached` | every stage after the stop point — the halt, or the partial tail the loop stops on — which the loop never evaluated |
 | `skipped` | a stage this classifier must not read as an outcome: an invalid cost, derived over the WHOLE ordered list rather than the visited prefix, OR a stage with no resolvable result id |
@@ -845,6 +848,7 @@ The partition must be total, so an id-less stage has to land somewhere, and `ski
 The loop can and does award a result it cannot name; it is this classifier that cannot recognise it afterwards, and a complication must fail toward silence rather than toward accusing the player of a miss.
 `_normalizeSalvageResult` mints an id for every salvage result, so no shipped path reaches this today — but this spec contemplates an id-less progressive result, so the branch is specified rather than left to fall through.
 
+`met` is tested after `full` and before `halted`; it is never `unreached`, because the value did reach it, and no stage clause reads it, so a met step fires neither a "step awarded" nor a "step missed" complication.
 `halted` and `unreached` stay DISTINCT even though the `stageMissed` clause below unions them, so a later change can offer "only the stage you nearly reached" without reopening this model, and so an output can say which of the two it was.
 
 #### The per-entry facts

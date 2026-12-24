@@ -94,3 +94,21 @@ See [Roll-under and character-value checks]({% link checks/crafting.md %}#roll-u
 A task can override the **Successes needed** for itself.
 A counting check can also let a player buy additional dice.
 See [Success-counting checks]({% link checks/crafting.md %}#success-counting-checks) and [Additional dice]({% link checks/crafting.md %}#additional-dice).
+
+## Progressive award mode
+
+In a **Progressive** system the check's value is spent down a task's steps in order, and **Outcomes** decides which of the steps it covers are granted:
+
+- **Award every step met** grants every step the value covers.
+- **Award the highest step only** grants only the last step the value covers.
+  The cheaper steps still spend the value, but they are not granted.
+- **Allow a partial award** also grants the step the value runs out on, then awarding stops.
+
+Under **Outcomes** a worked example spends one value down four steps by the card you choose, and marks each step **Granted**, **Met**, **Partial** or **Not reached**.
+
+**The roll** sets the comparison each step is measured by: **Meets or beats** covers a step whose cost the value equals, and **Must beat** does not.
+A partial award covers a step the value reaches into, so the comparison is unavailable while **Allow a partial award** is chosen.
+Choosing another card from **Allow a partial award** sets the comparison back to **Meets or beats**.
+
+Under **Award the highest step only**, a step the value covered but did not grant fires neither its component's step-awarded nor its step-missed complications.
+A timed run keeps the award mode it started with.
