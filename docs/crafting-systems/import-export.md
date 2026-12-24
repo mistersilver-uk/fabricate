@@ -151,6 +151,11 @@ For a component source item, use **Drop an item to replace the source** on the c
 | **Declined world defaults** | A catalogue default would not be valid in your world and was left out, and each imported system keeps its own values. |
 | **Dropped world tool breakage authority** | The file held a world tool breakage rule, and Fabricate kept yours. |
 | **Refused equivalent essence merge** | The file holds essences that look like duplicates of each other, and Fabricate left them as they were. |
+| **Gathering tasks switched off** | An older file's gathering task does not fit its system's one gathering mode, so it came in switched off with everything kept, and you open it to see why and switch it back on. |
+
+A file from before each system had one gathering mode is converted as it comes in, the way an upgraded world is.
+A task that now rolls a d100 for the same items is listed under **Changed on import** as **Gathering tasks now using the d100 roll**, and does not count as needing attention.
+See [What happens to an existing world]({% link gathering/settings.md %}#what-happens-to-an-existing-world).
 
 In an Iterative recipe, each [Result Macro]({% link crafting/recipes/iterative.md %}#result-macros) link is a row under **Macros**.
 

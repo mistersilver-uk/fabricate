@@ -46,8 +46,9 @@ It does not decide whether the Tool breaks.
 
 By default each Tool decides for itself when it breaks.
 To let the gathering check decide, set the **Breakage mode** at the top of **Tool Rules** to **Check-driven**, then add a Tool-breaking trigger to the gathering check under **Checks**.
-This works only for a task resolved by **Check**.
-A system left at the default shows a read-only **Fixed d100 roll** under **Checks** then **Gathering**, with no **Triggers** section, so the trigger can be added only where the gathering check is editable.
+This works only in a **Routed by check** or **Progressive** system.
+A **d100 roll** system shows a read-only **Fixed d100 roll** under **Checks** then **Gathering**, with no **Triggers** section, so the trigger can be added only where the gathering check is editable.
+Choose the mode under **Gathering** > **Settings**.
 See [Gathering Checks]({% link checks/gathering.md %}), [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-triggers) and [Tools]({% link tools.md %}#tool-breakage-source).
 Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
 
@@ -55,8 +56,8 @@ Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
 
 {% include screenshot.html case="manager-tool-stress-immune" caption="A Tool marked Immune under a Check-driven breakage mode." %}
 
-A **Direct** or **d100** task rolls no check, so a Check-driven mode never breaks its Tools.
-Keep **Tool-specific** for such a task.
+A **Simple** or **d100 roll** system rolls no check, so a Check-driven mode never breaks its Tools.
+Keep **Tool-specific** for such a system.
 
 If a Tool never wears out or breaks as you expect, see [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#tools-not-breaking-or-tracking-usage).
 

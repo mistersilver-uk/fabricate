@@ -190,7 +190,7 @@ Changing it later makes failed checks start producing results.
 1. Open **Checks** > **Crafting**, **Salvage** or **Gathering**, go to **On failure**, and read the card.
    Each activity has its own copy, so crafting on **Always** says nothing about salvage.
 2. If the section says the setting does not apply in this mode, that is the answer.
-   **Routed by ingredients** and **Progressive** have no failure outcome, and a d100 gathering task has none either.
+   **Routed by ingredients** and **Progressive** have no failure outcome, and a gathering task in a d100 roll system has none either.
 3. The setting only picks a failure result you authored.
    Open the recipe's **Results** tab, or the component's salvage panel, and make sure a failure result set exists.
    In a Simple system with its crafting check on, a recipe has none until you turn on **Award results on a failed check** on its **Results** tab.
@@ -530,7 +530,7 @@ The Foundry Graph module is a known example when a GM performs the attempt.
 Nothing is spent, no run starts, and it is refused every time.
 
 **Cause:** The task fails one of Fabricate's checks.
-Typical causes are a **Check** task whose crafting system has no gathering check roll formula, two result sets in one task with the same name, a d100 task with no item drop rows, and a character modifier the task uses that is missing from the character modifier library.
+Typical causes are a **Routed by check** system with no gathering check roll formula, two result sets in one task with the same name, a task in a d100 roll system with no item drop rows, and a character modifier the task uses that is missing from the character modifier library.
 
 **Fix:**
 
@@ -538,8 +538,8 @@ Typical causes are a **Check** task whose crafting system has no gathering check
    It names up to two problems, then "(+1 more)" or similar for the rest.
    A player's notice shows no detail, so players should ask their GM.
 2. Open the task in the Gathering Task editor and use its **Validation** tab to find the blocking rows.
-3. For a missing roll formula on a **Check** task, add the gathering check under **Checks** > **Gathering**.
-   On a system left at its default that page cannot author the roll, so change the task to **Direct** or **d100** on its **Overview** tab instead.
+3. For a missing roll formula, add the gathering check under **Checks** > **Gathering**.
+   A **d100 roll** system cannot author the roll there, so switch the system to **Routed by check** under **Gathering** > **Settings**, or give it the mode your tasks were made for.
 4. Attempt again.
 
 See [The Validation tab]({% link gathering/tasks.md %}#the-validation-tab) and [Gathering Checks]({% link checks/gathering.md %}).
