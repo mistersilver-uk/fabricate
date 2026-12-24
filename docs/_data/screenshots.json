@@ -377,7 +377,7 @@
     },
     {
       "case": "manager-gathering-settings-normal",
-      "alt": "The gathering Settings page for a crafting system, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the Limitation mode card with neither limitation turned on, and the system gathering rules in the inspector beside them.",
+      "alt": "The gathering Settings page for a crafting system, opened on the Readiness tab, showing the Resolution mode card with d100 roll as the current mode beside Simple, Routed by check and Progressive, the findings beneath it, and the system gathering rules in the inspector beside them.",
       "sha256": "d4fe307e12a8abc2d2a184a0064ae40146097b3efdc878a2f03578d7c55a49cf"
     },
     {
