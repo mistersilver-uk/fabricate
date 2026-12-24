@@ -252,8 +252,8 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
   // The MAX_PICKS_COPY, DEFAULTS_INTRO_COPY, INERT_COPY and NOT_ELIGIBLE_COPY tables.
   assertMirrored(
     copyPairs(card, (key, next) => key === 'key' && ['label', 'fallback'].includes(next)),
-    12,
-    'the playerPicks cap hint, the three inert-cause sentences, the four ON ' +
+    11,
+    'the playerPicks cap hint, the two inert-cause sentences, the four ON ' +
       'eligibility words, and the four OFF ones — one ENTRY per rule, because "Not applied" ' +
       'is the negation of `Applied` and of nothing else. Four entries, THREE distinct keys: ' +
       'the two rules that defer the selection share `Selectable`, because ' +
