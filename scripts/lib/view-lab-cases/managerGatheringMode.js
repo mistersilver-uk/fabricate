@@ -2,6 +2,8 @@
  * Gathering settings' resolution mode cards, hosted for a system whose gathering slice stores a
  * mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. `gatheringNotUpgraded`
  * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
+ * The last two frame a Progressive task's steps: emptied, which blocks Save, and a component
+ * complication whose one-line sentence names a check trigger.
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -15,6 +17,8 @@ const SOURCES = Object.freeze([
 ]);
 
 const SETTINGS = ['Gathering', { selector: '#manager-gathering-nav-settings' }];
+const REMOVE_STEP =
+  '[data-gathering-task-results="progressive"] .fabricate-sortable-list-remove:not([disabled])';
 const SECTION = '.fabricate-manager [data-gathering-mode-section]';
 const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
 // The section once no change is staged.
@@ -170,5 +174,53 @@ export const CASES = Object.freeze([
       '[role="tabpanel"]:not(:has([data-gathering-task-results])) [data-gathering-not-upgraded]',
     kinds: ['manager', 'environments'],
     sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
+  }),
+  managerCase({
+    id: 'manager-gathering-task-editor-validation-progressive-empty',
+    label:
+      'Manager — Gathering task Validation for a Progressive task whose steps were all removed',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringTaskMode: 'progressive' },
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-task-tab="results"]' },
+      ...Array.from({ length: 3 }, () => ({ selector: REMOVE_STEP })),
+      { selector: '[data-gathering-task-tab="validation"]' },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '.fabricate-manager [data-gathering-task-panel="validation"] [data-editor-validation-summary="block"]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [
+      GATHERING_TASK_EDITOR_PATTERN,
+      /^src\/ui\/svelte\/stores\/adminGatheringResultValidation\.js$/,
+    ],
+  }),
+  managerCase({
+    id: 'manager-component-complications-trigger-sentence',
+    label: 'Manager — Component complication head naming a check trigger in its sentence',
+    // Collapsed, so the head's sentence joins the partial stage and the trigger's own clause.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-runework', runeworkCheckMode: 'salvage-triggers', w: '1280', h: '820' },
+    steps: [
+      { selector: '#manager-nav-component-rules' },
+      { selector: '.manager-component-row[data-component-id="rw-bar"] [data-component-edit]' },
+      { selector: '[data-complication="rw-comp-cross-thread"]', scroll: true },
+    ],
+    expectView: 'component-edit',
+    expectSelector: '.fabricate-manager [data-complication="rw-comp-cross-thread"]',
+    kinds: ['manager', 'components', 'complications'],
+    sourceMatches: [
+      /^src\/ui\/model\/complicationSummary\.js$/,
+      /^src\/ui\/svelte\/apps\/manager\/complicationVocabularies\.js$/,
+      /^src\/ui\/svelte\/apps\/manager\/checks\/checkTriggerSummary\.js$/,
+    ],
   }),
 ]);

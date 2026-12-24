@@ -3,7 +3,8 @@
   The ordered progressive stage list the Recipe Studio and the Component Studio's salvage editor
   both draw: a numbered, always-open, removable `SortableList` whose every row is a
   quantity-less `PickerRow` ending in the stage component's read-only DC and an `Edit ↗` deep link,
-  over that component's `StageComplicationList` for the one activity this list authors.
+  over that component's `StageComplicationList` for the one activity this list authors. Its delete
+  is a trash glyph, so it never reads as the clear on the row's component chip.
 
   Props:
   | prop | values | default | contract |
@@ -110,6 +111,7 @@
   numbered
   alwaysOpen
   removable
+  removeIcon="fas fa-trash"
   reorderable={!disabled}
   {onReorder}
   {onRemove}

@@ -131,8 +131,13 @@ describe('ProgressiveStageList: each caller’s hooks', () => {
     const [first, second] = rows(target);
     assert.ok(first.matches('.manager-progressive-stage-row[data-recipe-result-row]'));
     assert.ok(first.querySelector('[data-recipe-option][data-recipe-result-item]'));
+    const remove = first.querySelector(
+      '.fabricate-sortable-list-remove[data-recipe-remove="result-item"]'
+    );
+    assert.ok(remove);
     assert.ok(
-      first.querySelector('.fabricate-sortable-list-remove[data-recipe-remove="result-item"]')
+      remove.querySelector('i.fa-trash'),
+      'the delete is a trash glyph, unlike the component chip’s clear'
     );
     const dc = first.querySelector('.manager-progressive-stage-dc');
     assert.equal(dc.getAttribute('data-recipe-result-difficulty'), '12');

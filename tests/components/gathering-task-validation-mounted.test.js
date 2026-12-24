@@ -154,6 +154,32 @@ describe('GatheringTaskValidationTab', () => {
     ]);
   });
 
+  it('draws a passing Results row for a Progressive task, and blocks on its store errors', async () => {
+    const steps = { id: 'rg', name: '', results: [{ id: 'a', componentId: 'c1', quantity: 1 }] };
+    const clean = await mountTab({
+      task: { name: 'Hunt', resultGroups: [steps] },
+      mode: 'progressive',
+      validation: { valid: true, errors: [] },
+    });
+    assert.deepEqual(clean.rows(), [
+      ['name', 'pass', PASS],
+      ['results', 'pass', PASS],
+    ]);
+    await harness.remount();
+
+    // Two result sets are a store error, as the runtime refuses the task: never a warning.
+    const several = await mountTab({
+      task: { name: 'Hunt', resultGroups: [steps, { ...steps, id: 'rg2' }] },
+      mode: 'progressive',
+      validation: { valid: false, errors: ['Task holds 2 result sets'] },
+    });
+    assert.equal(several.verdict(), 'block');
+    assert.ok(
+      several.rows().every(([, status]) => status !== 'warn'),
+      'no warning row'
+    );
+  });
+
   it('blocks on a single error, and marks the tab with it', async () => {
     const { root, verdict, marks } = await mountTab({
       task: { name: 'Ore' },

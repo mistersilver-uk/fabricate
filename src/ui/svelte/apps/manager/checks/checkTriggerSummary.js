@@ -41,6 +41,9 @@ function copy(entry, inSentence = false) {
 /** The join between the tier names an outcome-tier condition lists, resolved by the caller. */
 export const TIER_LIST_JOIN = Object.freeze(copy(['SummaryTierListJoin', ', ']));
 
+/** The same join mid-sentence, where a comma would read as the sentence's own clause join. */
+export const TIER_LIST_JOIN_IN_SENTENCE = Object.freeze(copy(['SummaryTierListJoin', ', ', ' or '], true));
+
 /**
  * The comparison word for an operator, defaulting to `exactly` rather than the raw symbol: a
  * summary reading "Roll total is >= 15" is the control restated, not a sentence.
@@ -98,7 +101,7 @@ export function summariseCondition(condition = {}, context = {}) {
       ...phrase([
         'SummaryProgressiveValue',
         'Rolled value is {comparison} {value}',
-        'rolled value is {comparison} {value}',
+        'the rolled value is {comparison} {value}',
       ]),
       data: { comparison, value },
     };
@@ -114,7 +117,7 @@ export function summariseCondition(condition = {}, context = {}) {
           data: {},
         }
       : {
-          ...phrase(['SummaryOutcomeTier', 'Outcome tier is {tiers}', 'outcome tier is {tiers}']),
+          ...phrase(['SummaryOutcomeTier', 'Outcome tier is {tiers}', 'the outcome tier is {tiers}']),
           data: { tiers: named.join(tierJoin) },
         };
   }
@@ -135,7 +138,7 @@ export function summariseCondition(condition = {}, context = {}) {
     ...phrase([
       'SummaryRollTotal',
       'Roll total is {comparison} {value}',
-      'roll total is {comparison} {value}',
+      'the roll total is {comparison} {value}',
     ]),
     data: { comparison, value },
   };
@@ -301,4 +304,30 @@ export function summariseHeadline(trigger = {}, context = {}) {
     };
   }
   return { glyph: 'fas fa-bolt', tone: 'neutral', chip: null };
+}
+
+/**
+ * One activity's progressive check triggers as the complication options both studios name a
+ * trigger by: `{ id, activity, label, clause }`, `clause` being the mid-sentence form a trigger
+ * sentence joins to its other clauses. Tiers are named from the block's active outcome list.
+ *
+ * @param {string} activity The activity whose id space the triggers belong to.
+ * @param {object} block The activity's progressive check block.
+ * @param {object} options
+ * @param {Array<{groupId: number, label: string}>} [options.diceGroups] Groups of its roll formula.
+ * @param {(fragment: {key: string, fallback: string, data?: object}) => string} options.phrase
+ *   The caller's resolver from a fragment to its translated words.
+ * @returns {Array<{id: string, activity: string, label: string, clause: string}>}
+ */
+export function checkTriggerOptions(activity, block, { diceGroups = [], phrase }) {
+  const triggers = Array.isArray(block?.checkBreakage?.triggers) ? block.checkBreakage.triggers : [];
+  const outcomes = block?.[block?.type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes'];
+  const tierNames = Object.fromEntries((Array.isArray(outcomes) ? outcomes : []).map((outcome) => [outcome?.id, outcome?.name]));
+  const words = (condition, inSentence) => {
+    const tierJoin = phrase(inSentence ? TIER_LIST_JOIN_IN_SENTENCE : TIER_LIST_JOIN);
+    return phrase(summariseCondition(condition ?? {}, { diceGroups, tierNames, tierJoin, inSentence }));
+  };
+  return triggers
+    .filter((trigger) => trigger?.id)
+    .map(({ id, condition }) => ({ id, activity, label: words(condition, false), clause: words(condition, true) }));
 }

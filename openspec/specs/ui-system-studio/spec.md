@@ -1510,12 +1510,15 @@ Current GM editor behavior:
 - Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
   Its d100 Results tab alone keeps the selected-drop rail.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.
+  A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
+  It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
   The Validation tab carries a `danger` mark counting the blocking rows and a `warning` mark counting the warnings, so an issue is visible from every tab.
   On Results, the blocking notice counts the Results rows that block Save and offers an action to Validation, and each warning notice is the Validation tab's own warning row, in the same words.
   The editor's tab bar is fixed, as the recipe and environment editors' are: the tab bar and the page notice position sit above the tab panel, and the tab panel is the scroller.
   At the manager's stacking width, a d100 task's Results tab stacks its drop rail beneath the editor without moving the nav, so a tab switch never moves the tab bar.
   Where the system stores Progressive, a Progressive task's Results tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
+  A step's remove control is a trash glyph, so it never reads as the clear on the step's component chip.
   A reorder saves as the task's result order, and each step shows its component's gathering complications.
   Until the world is upgraded, a task of a system with no mode has a Results tab that draws no result editor.
   It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.

@@ -160,9 +160,12 @@ describe('gatheringTaskReadiness', () => {
     assert.deepEqual(statuses(rows).at(-1), ['rewardRule', 'results', 'pass']);
   });
 
-  it('runs no results check on a legacy Progressive task', () => {
+  it('runs the results check on a Progressive task, whose steps the store validates', () => {
     const { rows } = gatheringTaskReadiness({ task: { name: 'Old' }, mode: 'progressive' });
-    assert.deepEqual(statuses(rows), [['name', 'overview', 'pass']]);
+    assert.deepEqual(statuses(rows), [
+      ['name', 'overview', 'pass'],
+      ['results', 'results', 'pass'],
+    ]);
   });
 });
 

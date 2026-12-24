@@ -29,13 +29,13 @@ export const COMPLICATION_SUMMARY_STRINGS = Object.freeze({
   ],
   CheckTriggerNamed: [
     'FABRICATE.Admin.Manager.Component.Complications.Summary.CheckTriggerNamed',
-    '{name} fires',
+    '{name}',
   ],
   RollCondition: [
     'FABRICATE.Admin.Manager.Component.Complications.Summary.RollCondition',
     '{expr} {operator} {value}',
   ],
-  JoinAny: ['FABRICATE.Admin.Manager.Component.Complications.Summary.JoinAny', ' or '],
+  JoinAny: ['FABRICATE.Admin.Manager.Component.Complications.Summary.JoinAny', ', or '],
   JoinAll: ['FABRICATE.Admin.Manager.Component.Complications.Summary.JoinAll', ' and '],
   Sentence: ['FABRICATE.Admin.Manager.Component.Complications.Summary.Sentence', 'When {clauses}'],
   SentenceWithEffects: [

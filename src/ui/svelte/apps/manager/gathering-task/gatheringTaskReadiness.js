@@ -27,7 +27,7 @@ export const TASK_NAME_TARGET = 'gathering-task-name';
 /** The control a switched-off task's row focuses: the Overview's enabled switch. */
 export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
 
-const RESULT_MODES = new Set(['d100', 'routed']);
+const RESULT_MODES = new Set(['d100', 'routed', 'progressive']);
 
 function hasRepeatedComponent(dropRows) {
   const ids = dropRows.map((row) => row?.componentId).filter(Boolean);
@@ -57,9 +57,8 @@ function messages(list) {
 
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` is the
- * Overview row, and every other error in `errors` is a Results row; Progressive runs no results
- * check, so it draws no passing Results row. A check that does not apply is dropped. `switchedOff`
- * adds the Overview warning for a task a mode conversion switched off.
+ * Overview row, and every other error in `errors` is a Results row. A check that does not apply is
+ * dropped. `switchedOff` adds the Overview warning for a task a mode conversion switched off.
  */
 export function gatheringTaskReadiness({
   task = null,

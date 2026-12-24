@@ -80,6 +80,6 @@ export function resolveProgressiveAward({
 }
 
 /** A cost the loop can actually spend against: finite and at least 1. */
-function isSpendableCost(cost) {
+export function isSpendableCost(cost) {
   return Number.isFinite(cost) && cost >= 1;
 }

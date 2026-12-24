@@ -123,7 +123,7 @@ const RESULT_GROUP_ALLOWED = [
   'src/ui/model/environmentValidation.js: result groups require names',
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group ',
   'src/ui/svelte/stores/adminGatheringResultValidation.js:  result group "',
-  'src/ui/svelte/stores/adminStore.js:  Direct mode requires exactly one result group',
+  'src/ui/svelte/stores/adminGatheringResultValidation.js:  Direct mode requires exactly one result group',
   'src/systems/gatheringRoutedTierErrors.js: " allows at most one matching result group',
   'src/systems/gatheringRoutedTierErrors.js: " requires exactly one matching result group',
 ];

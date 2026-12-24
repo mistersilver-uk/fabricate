@@ -290,7 +290,7 @@
     new Map(
       (triggerOptions || [])
         .filter((option) => option?.id)
-        .map((option) => [option.id, option.label || option.id])
+        .map((option) => [option.id, option.clause || option.label || option.id])
     )
   );
 
