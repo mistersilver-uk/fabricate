@@ -26,6 +26,9 @@ See [How a task resolves]({% link gathering/tasks.md %}#how-a-task-resolves).
 A **Progressive** system also rolls this check.
 See [Progressive tasks]({% link gathering/tasks.md %}#progressive-tasks).
 
+If Foundry cannot read the roll formula, for example because a bracket is missing, no attempt can start and nothing is spent.
+Correct the formula to let players gather again.
+
 ## If the check is off
 
 Every mode except **Simple** needs the gathering check.

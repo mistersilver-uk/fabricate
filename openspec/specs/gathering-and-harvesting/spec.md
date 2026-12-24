@@ -1132,9 +1132,11 @@ A failure awards the task's Failure set only when the gathering check's failure-
 An attempt that a broken tool voids awards nothing.
 A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
 Under `d100`, `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
-3. A rolling Simple task whose formula Foundry cannot parse is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a task stamped to roll whose system has no active Simple check when the attempt starts.
+3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
 An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
-A ready run whose formula can no longer be read is refused at its describe with that blocked reason, so its prompt is not skipped.
+A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
+A count check rolls its pool, so a formula it still stores is never read.
+A ready run in any of those modes whose formula can no longer be read is refused at its describe with that blocked reason, so its prompt is not skipped.
 4. A timed Simple run that rolls waits for its player and rolls at its execution, as a routed run does, and its events roll on a pass and on a failure.
 5. A stored run rolls only when its own start snapshot's task carries `checkEnabled: true`.
 A run with no start snapshot, or whose snapshot task carries no stamp, resolves with no roll, whatever the live check says.

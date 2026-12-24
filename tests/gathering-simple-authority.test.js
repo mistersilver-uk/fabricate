@@ -60,19 +60,24 @@ afterEach(() => {
   }
 });
 
-/** A Simple task stamped to roll its system's 1d20 against DC 15. */
-function simpleFixture({ selectionMode = 'targeted', rollFormula = '1d20' } = {}) {
+/** A task of `mode`, Simple's stamped to roll, whose system rolls 1d20 against DC 15. */
+function simpleFixture({ selectionMode = 'targeted', rollFormula = '1d20', mode = 'simple' } = {}) {
   const fixture = gatheringFixture({
     selectionMode,
-    mode: 'simple',
+    mode,
     components: COMPONENTS,
     resultGroups: [
-      { id: 'win', name: 'Success', results: [{ id: 'r', componentId: 'herb', quantity: 1 }] },
+      {
+        id: 'win',
+        name: mode === 'routed' ? 'Yield' : 'Success',
+        results: [{ id: 'r', componentId: 'herb', quantity: 1 }],
+      },
     ],
     failureResultPolicy: 'never',
   });
   fixture.task.checkEnabled = true;
-  fixture.system.gatheringCraftingCheck.simple = { rollFormula, dc: 15 };
+  const checks = fixture.system.gatheringCraftingCheck;
+  checks[mode] = { ...checks[mode], rollFormula, dc: 15 };
   return selectionMode === 'blind' ? { ...fixture, taskId: null } : fixture;
 }
 
@@ -329,10 +334,11 @@ class Unreadable {
 }
 
 /** A ready run started while its formula read, described once the dice engine cannot read it. */
-async function describeUnreadable(selectionMode) {
+async function describeUnreadable(selectionMode, mode = 'simple') {
   stubDice(18);
   const { system, environment, taskId } = simpleFixture({
     selectionMode,
+    mode,
     rollFormula: '1d20 + bogus(',
   });
   const actor = new GatheringDocumentActor('Gatherer', { ownerIds: [PLAYER.id] });
@@ -393,21 +399,23 @@ async function describeUnreadable(selectionMode) {
   return { described, execute, actor, runManager };
 }
 
-test('an unreadable formula is refused at describe with the blocked reason, not skipped', async () => {
-  const { described } = await describeUnreadable('targeted');
-  assert.deepEqual(described, {
-    required: false,
-    blocked: 'lifecycle-refused',
-    detail: { code: 'TASK_MISCONFIGURED' },
+for (const mode of ['simple', 'routed', 'progressive']) {
+  test(`${mode}: an unreadable formula is refused at describe, not skipped`, async () => {
+    const { described } = await describeUnreadable('targeted', mode);
+    assert.deepEqual(described, {
+      required: false,
+      blocked: 'lifecycle-refused',
+      detail: { code: 'TASK_MISCONFIGURED' },
+    });
   });
-});
 
-test('a blind run that can no longer start describes no check, and its execution clears it', async () => {
-  const { described, execute, actor, runManager } = await describeUnreadable('blind');
-  assert.deepEqual(described, { required: false }, 'the answer of every other mode, naming none');
+  test(`${mode}: a blind run that can no longer start names nothing and is cleared`, async () => {
+    const { described, execute, actor, runManager } = await describeUnreadable('blind', mode);
+    assert.deepEqual(described, { required: false }, 'the same answer in every mode');
 
-  const result = await execute();
-  assert.equal(result.success, false, JSON.stringify(result));
-  assert.deepEqual(runManager.getActiveRuns(actor), [], 'the player is free to gather again');
-  assert.equal(actor.items.length, 0, 'nothing is awarded');
-});
+    const result = await execute();
+    assert.equal(result.success, false, JSON.stringify(result));
+    assert.deepEqual(runManager.getActiveRuns(actor), [], 'the player is free to gather again');
+    assert.equal(actor.items.length, 0, 'nothing is awarded');
+  });
+}
