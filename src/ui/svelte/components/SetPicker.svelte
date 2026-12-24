@@ -17,7 +17,7 @@
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
   | `addLabel` / `addProps` | localized string / attribute object | `Common.SetPicker.Add` / `{}` | The dashed Add's visible name, and hooks stamped on that button itself. |
-  | `validationTarget` | string | `''` | Written as `data-validation-target` on the Add button, the focusable half a Validation row lands on, and stamped through `triggerProps` so a `trigger` snippet's `attributes` carry it too; blank writes nothing. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the Add button, the focusable half a Validation row lands on, and stamped through `triggerProps` so a `trigger` snippet's `attributes` carry it too, over one in `addProps`; blank writes nothing and leaves `addProps`' own. |
   | `ariaDescribedBy` | id string | `''` | The dashed Add's description, such as a caller's fault line. |
   | `loading` / `error` | boolean / localized string | `false` / `''` | Forwarded to the panel, whose one status they feed; an error disables Apply. |
   | `trigger` | snippet `{ attributes, open }` | `undefined` | Replaces the dashed Add, forwarded to `SearchablePopover`'s own `trigger`. |
@@ -105,7 +105,7 @@
   const name = $derived(label || ariaLabel);
   const addAttributes = $derived({
     ...addProps,
-    'data-validation-target': validationTarget || undefined,
+    ...(validationTarget ? { 'data-validation-target': validationTarget } : {}),
   });
   const ownMore = $derived(typeof moreTemplate === 'string' && moreTemplate.trim() !== '');
   const hasDone = $derived(!staged && typeof doneLabel === 'string' && doneLabel.trim() !== '');

@@ -225,6 +225,16 @@ describe('SetPicker (mounted)', () => {
       assert.equal(picker.trigger().getAttribute('data-tag-add'), '');
       assert.equal(picker.trigger().getAttribute('aria-haspopup'), 'dialog');
     });
+
+    it('keeps a validation address in `addProps` unless `validationTarget` names one', async () => {
+      const addProps = { 'data-validation-target': 'own' };
+      const kept = await mountPicker({ addProps });
+      assert.equal(kept.trigger().getAttribute('data-validation-target'), 'own');
+      harness.remount();
+
+      const named = await mountPicker({ addProps, validationTarget: 'named' });
+      assert.equal(named.trigger().getAttribute('data-validation-target'), 'named');
+    });
   });
 
   describe('the "+N more" opener', () => {
