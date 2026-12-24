@@ -1039,7 +1039,7 @@ It never falls back to `d100`, and no task's own mode stands in for it.
 The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM opens the world and finishes upgrading it to the new Fabricate version, and the start gate refuses each start with it before anything is spent.
 The listing's chip reads "Pending", and it is that row's only chip, because no other reason can be acted on before the upgrade; the task detail's callout reads "World upgrade pending" and its requirements give the whole reason.
 4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
-A crafting system created in the manager stores `d100` on its slice, and its check switch on.
+A crafting system created in the manager stores `d100` on its slice, its check switch on, and the `natural1` d100 failure rule (§ D100 Gathering Resolution, requirement 2a).
 A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).
 5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
 6. Composition stamps the resolved mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both; a `none`-source task is stamped with a null mode and the check off.
@@ -1162,6 +1162,16 @@ That is what makes a gathering attempt one reportable check; per-row draws could
 The roll is drawn only when the task has at least one enabled item row, except that a prompted attempt's `1d100` is drawn and posted when its answer is evaluated (requirement 21) and is the item-row roll only when an item row reads it.
 `environmentDropRateAdjustment` is zero when the selected environment disables task drop-rate adjustments for that task.
 An additive system mode yields `multiplicativeFactor === 1` and is byte-identical to the prior flat sum.
+2a. `gatheringCraftingCheck.d100 = {failureRule, failureBelow}`, the system's d100 failure rule, can fail the attempt on its shared roll before any item row is read.
+`failureRule` is `none`, `natural1` or `threshold`; an absent or unknown rule reads as `none`.
+`failureBelow` is a whole number from 2 to 99, and any other value reads as `5`.
+`none` fails no face, `natural1` fails a face of 1 exactly as `threshold` with `failureBelow` 2 does, and `threshold` fails every face below `failureBelow`.
+The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face, and an attempt with no item-row roll never fails by it.
+A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
+The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
+A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
+A Tool that breaks on its own still breaks, and the attempt hands no check breakage to Tools, as before.
+A crafting system created in the manager stores `natural1`; any other new or imported system stores none and reads `none`.
 3. For every enabled composed event in the environment whose runtime condition gates are satisfied, resolve event character modifier references and matching condition modifiers, calculate `finalEventRate = round(clamp((foldedBase + additiveTotal) * multiplicativeFactor, 0, 100))` where `foldedBase = clamp(dropRate + environmentDropRateAdjustment, 0, 100)` is folded at compose time, using the same two-clamp additive-then-multiplicative-then-round aggregation (over both character and condition modifiers) as item rows, roll `d100`, add the event modifier, and drop the event when `effectiveRoll >= 101 - finalEventRate`.
 Each event rolls its OWN `d100`, independent of every other event and of the attempt's item-row roll.
 Events are environment hazards rather than part of the gathering check, and one shared roll would fire every matched event together on a high roll and none at all on a low one.
@@ -1190,7 +1200,7 @@ Condition-blocked events are skipped before event rolling and selection in every
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
 The prompt is a versioned player check (`resolution-modes/spec.md` § Versioned Check Entitlement): it names the task, states the `1d100` it rolls, and offers the situational bonus and the roll mode.
 It shows no target and no modifier, because every item row and every event is graded against its own threshold with its own roll-side modifier.
-d100 has no authored check configuration, so its prompt always offers and permits the situational bonus.
+d100's check has no formula and no bonus setting, so its prompt always offers and permits the situational bonus.
 When the answer is evaluated the active GM rolls the attempt's `1d100` and resolves the bonus once to a number: a plain number as typed, any other entry rolled against the actor's roll data, and a malformed entry `0`.
 The stage then resolves with that face as the shared item-row roll, and adds that flat bonus to the item-row roll and to every event's own roll, so a positive bonus makes each event likelier as well as each item row.
 The evaluation grades nothing itself: requirements 2 and 3 grade every row and event, and requirement 17 records the bonus inside the roll-side modifier.

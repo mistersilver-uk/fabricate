@@ -2864,8 +2864,11 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 A per-task `dcOverride` shifts the resolved DC.
 **Routed → result-group routing differs by activity:** crafting and salvage use an explicit `outcomeRouting` map (outcome name → group id), but gathering matches the final (post-step) tier NAME against the task **result-group name** (case-insensitive) — so a routed gathering task's result groups are addressed BY NAME.
 The engine consults the system progressive/routed formula only when one is configured.
+Its `d100` block is the **d100 failure rule**: `failureRule` is `none`, `natural1` or `threshold`, and `failureBelow` is a whole number from 2 to 99, read as 5 otherwise.
+The rule fails an attempt on the raw face, before any bonus; a failed attempt awards nothing and its events still roll, and each row's listed chance is capped at the faces that do not fail.
+A system made in the manager starts with `natural1`; any other system reads `none`.
 
-Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `_resolveRoutedFormulaOutcome` in `GatheringEngine`; `gatheringBaseDc`/`gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
+Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `normalizeD100Rule` and `d100Rule` in `src/systems/gatheringD100Rule.js`; `newSystemPayload` in `src/ui/svelte/stores/adminGatheringModeActions.js`; `_resolveRoutedFormulaOutcome` in `GatheringEngine`; `gatheringBaseDc`/`gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 

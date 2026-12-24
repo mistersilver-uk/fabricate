@@ -1617,7 +1617,7 @@ The system-level salvage check (`system.salvageCraftingCheck = { enabled, …per
 
 #### System Gathering Check
 
-The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, progressive{…}, routed{…} }`), reusing the shared Check shapes (no `simple` sub-object; d100 needs no editable config).
+The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, d100{failureRule, failureBelow}, progressive{…}, routed{…} }`), reusing the shared Check shapes (no `simple` sub-object); `d100` holds only the d100 failure rule.
 
 [Notes](docs/domain/terms.md#system-gathering-check)
 

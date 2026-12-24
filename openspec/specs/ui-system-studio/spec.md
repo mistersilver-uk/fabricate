@@ -155,21 +155,31 @@ Checks › Gathering keeps all five sections in every gathering mode, and every 
 
 | Section | Simple | d100 | Routed | Progressive |
 | --- | --- | --- | --- | --- |
-| The roll | read-only, no roll | read-only: no formula and no DC | formula, difficulty, comparison | formula, comparison |
+| The roll | read-only, no roll | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
 | Outcomes | the stated inapplicable state | callout | check type, outcome tiers | award mode |
 | Triggers | the stated inapplicable state | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
 | On failure | failure policy card, inert note | callout | failure policy card | failure policy card, inert note |
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
+d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:
+
+- Failure rule: a `RadioCardGroup` of None, Natural 1 and Below a number, in that order.
+  Below a number alone draws a `Stepper` from 2 to 99, which holds a typed value outside that range at its nearest end.
+  The card's caption says how many of the 100 faces fail the attempt outright, in none, singular and plural forms.
+- Modifier mode: the same `rules.dropModifierMode` the Rules tab sets, as a `RadioCardGroup` whose cards each say what a +10 modifier does under them.
+  Its note says that Gathering settings › Rules sets the same Modifier mode.
+
+Both stage under the route's Save: the rule saves with the gathering check, and Modifier mode saves through the system's gathering rules.
+A clean Modifier mode follows a change saved on the Rules tab; a staged one is kept until it is saved or discarded.
 Each d100 callout is the shared `Callout`; where the subject is set elsewhere it carries one `Button` that opens it:
 
 - Outcomes: each drop rule is read against the attempt's one d100, and its chance is set on the task; the button opens the gathering tasks.
-- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; it has no button, because the mode callout above already opens the resolution mode.
+- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button opens The roll, where the failure rule is set.
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
-  With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens Gathering settings.
-- On failure: a d100 attempt fails only when an event is set to fail it, and a failed attempt awards nothing; the button opens Gathering settings.
+  With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
+- On failure: a d100 attempt fails on a face its failure rule fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
 
 A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
 A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.
