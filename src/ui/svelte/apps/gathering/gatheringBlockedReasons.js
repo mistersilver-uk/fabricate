@@ -100,6 +100,21 @@ const CALLOUT_PRESENTATION = Object.freeze({
     tone: 'warning',
     key: 'FABRICATE.App.Gathering.Detail.Chip.NoRealm',
   },
+  TASK_DISABLED: {
+    icon: 'fa-ban',
+    tone: 'neutral',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.Disabled',
+  },
+  TASK_MISCONFIGURED: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
+  },
+  MISSING_REFERENCE: {
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    key: 'FABRICATE.App.Gathering.Detail.Chip.NeedsSetup',
+  },
   GATHERING_NOT_UPGRADED: {
     icon: 'fa-hourglass-half',
     tone: 'neutral',

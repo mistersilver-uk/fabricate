@@ -2449,7 +2449,7 @@
             "missing": "You don't have this tool."
           },
           "Callout": {
-            "MissingTools": "Missing tool(s)",
+            "MissingTools": "Missing tools",
             "VisitScene": "Visit linked scene",
             "Conditions": "Wrong conditions",
             "Paused": "Game paused",
@@ -2472,6 +2472,8 @@
             "WrongRealm": "Wrong realm",
             "NoRealm": "No realm",
             "Pending": "Pending",
+            "Disabled": "Disabled",
+            "NeedsSetup": "Needs setup",
             "Unavailable": "Unavailable"
           },
           "NodesRemaining": "Nodes remaining",

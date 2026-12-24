@@ -89,8 +89,8 @@ describe('gatheringBlockedReasons', () => {
   });
 
   it('calloutFor gives any other code a generic chip', () => {
-    assert.deepEqual(calloutFor('TASK_MISCONFIGURED', localize), {
-      code: 'TASK_MISCONFIGURED',
+    assert.deepEqual(calloutFor('RUN_CREATION_FAILED', localize), {
+      code: 'RUN_CREATION_FAILED',
       icon: 'fa-triangle-exclamation',
       tone: 'warning',
       label: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable'
@@ -100,7 +100,13 @@ describe('gatheringBlockedReasons', () => {
   it('every chip label a blocked reason can draw is at most two words', () => {
     const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
     const words = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
-    for (const code of [...Object.keys(BLOCK_LABEL_KEYS), 'TASK_MISCONFIGURED']) {
+    for (const code of [
+      ...Object.keys(BLOCK_LABEL_KEYS),
+      'TASK_DISABLED',
+      'TASK_MISCONFIGURED',
+      'MISSING_REFERENCE',
+      'RUN_CREATION_FAILED',
+    ]) {
       const label = words(calloutFor(code, localize).label);
       assert.ok(label && label.split(' ').length <= 2, `${code}: ${label}`);
     }
