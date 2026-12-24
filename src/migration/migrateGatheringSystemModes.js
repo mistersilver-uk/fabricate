@@ -30,6 +30,13 @@ const EMPTY_CONDITION_MODIFIERS = Object.freeze({ timeOfDay: [], weather: [], bi
 
 const emptyReport = () => ({ systems: [], converted: [], switchedOff: [] });
 
+/** One plain console warning that `owner`'s stored `what` could not be read and was replaced. */
+function warnReplaced(owner, what) {
+  console.warn(
+    `Fabricate | gathering mode election: crafting system "${owner.systemName}" (${owner.systemId}) stored ${what} that could not be read; Fabricate replaced the unreadable value.`
+  );
+}
+
 /** `{ mode, counts, tie }` over every plain-object task, disabled ones included. */
 export function electGatheringMode(tasks) {
   const counts = Object.fromEntries(TIE_ORDER.map((mode) => [mode, 0]));
@@ -145,9 +152,11 @@ function convertedRowIds(taskId, rawResults, taken) {
 
 /** The converted task: one 100% row per result, then its earlier rows kept but switched off; a
  * legacy `itemDrops` source is folded into `dropRows`. */
-function convertTask(task, taskId, { raw, normalized }, adjustmentKeys) {
+function convertTask(task, taskId, { raw, normalized }, context) {
   const fromAlias = task.dropRows == null && Array.isArray(task.itemDrops);
   const source = fromAlias ? task.itemDrops : task.dropRows;
+  if (source != null && !Array.isArray(source)) warnReplaced(context.owner, 'drop rows');
+  const adjustmentKeys = context.adjustmentKeys();
   const leftovers = Array.isArray(source) ? source : [];
   const taken = new Set(adjustmentKeys.get(taskId));
   for (const row of leftovers) if (stringOrNull(row?.id)) taken.add(stringOrNull(row.id));
@@ -195,7 +204,7 @@ function electTask(task, context) {
       switchedOff: { ...named, ...modeSwitchOff },
     };
   }
-  const converted = convertTask(stripped, taskId, plan, context.adjustmentKeys());
+  const converted = convertTask(stripped, taskId, plan, context);
   return { task: converted.task, converted: { ...named, leftoverRows: converted.leftoverRows } };
 }
 
@@ -205,14 +214,16 @@ function electTask(task, context) {
  */
 export function applyGatheringModeElection({ system, slice = null, environments = [] }) {
   if (isGatheringSystemMode(slice?.resolutionMode)) return null;
+  const systemId = String(system?.id ?? '');
+  const owner = { systemId, systemName: stringOrNull(system?.name) ?? systemId };
+  if (slice != null && !isPlainObject(slice)) warnReplaced(owner, 'a gathering library');
   const base = isPlainObject(slice) ? slice : {};
   const tasks = base.tasks;
   const { mode, counts, tie } = electGatheringMode(tasks);
-  const systemId = String(system?.id ?? '');
-  const owner = { systemId, systemName: stringOrNull(system?.name) ?? systemId };
   let adjustmentKeys = null;
   const context = {
     mode,
+    owner,
     slice: base,
     adjustmentKeys: () => (adjustmentKeys ??= indexAdjustmentKeys(environments)),
   };
@@ -265,13 +276,16 @@ function withOwnKey(record, key, value) {
 export function migrateGatheringSystemModes(data) {
   const report = emptyReport();
   const systems = Array.isArray(data?.systems) ? data.systems : [];
-  const config = isPlainObject(data?.gatheringConfig) ? data.gatheringConfig : {};
+  const unreadable = data?.gatheringConfig != null && !isPlainObject(data.gatheringConfig);
+  const config = unreadable ? {} : (data?.gatheringConfig ?? {});
   const slices = isPlainObject(config.systems) ? config.systems : {};
   const nextSlices = { ...slices };
   let changed = false;
   const nextSystems = systems.map((system) => {
     const id = isPlainObject(system) && system.id ? String(system.id) : null;
     if (!id) return system;
+    if (unreadable)
+      warnReplaced({ systemId: id, systemName: system.name ?? id }, 'gathering settings');
     const slice = Object.hasOwn(slices, id) ? slices[id] : null;
     const elected = applyGatheringModeElection({ system, slice, environments: data.environments });
     if (!elected) return system;

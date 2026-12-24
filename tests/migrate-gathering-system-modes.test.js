@@ -462,3 +462,43 @@ test('a large world migrates in bounded time', () => {
   assert.ok(performance.now() - started < 15_000);
   assert.equal(report.systems.length, 200);
 });
+
+test('a system id of __proto__ is written as its own slice, never as the prototype', () => {
+  const data = { systems: [system('__proto__')], gatheringConfig: JSON.parse('{"systems":{}}') };
+  const { changes } = migrate(data);
+  const slices = changes.gatheringConfig.systems;
+  assert.equal(Object.hasOwn(slices, '__proto__'), true);
+  assert.equal(Object.getPrototypeOf(slices), Object.prototype);
+  assert.equal(JSON.parse(JSON.stringify(slices)).__proto__.resolutionMode, 'd100');
+});
+
+/** The console warnings `run` writes, and its answer. */
+function warnings(run) {
+  const { warn } = console;
+  const seen = [];
+  console.warn = (...args) => {
+    seen.push(args.join(' '));
+  };
+  try {
+    return { answer: run(), seen };
+  } finally {
+    console.warn = warn;
+  }
+}
+
+test('an unusable authored value is replaced, with one plain warning naming its system', () => {
+  for (const slice of [['tasks'], 'tasks']) {
+    const { answer, seen } = warnings(() => migrate(world([['s', slice]])));
+    assert.equal(sliceOf(answer.data, 's').resolutionMode, 'd100');
+    assert.deepEqual([seen.length, seen[0]?.includes('System s')], [1, true], String(slice));
+  }
+  const rows = straight('x', { dropRows: 'rows' });
+  const { answer, seen } = warnings(() => migrate(d100System([rows])));
+  assert.deepEqual(taskOf(answer.data, 's', 'x').dropRows.length, 1);
+  assert.deepEqual([seen.length, seen[0]?.includes('System s')], [1, true]);
+  const bare = warnings(() => migrate({ systems: [system('s')], gatheringConfig: 'config' }));
+  assert.equal(sliceOf(bare.answer.data, 's').resolutionMode, 'd100');
+  assert.deepEqual([bare.seen.length, bare.seen[0]?.includes('System s')], [1, true]);
+  const clean = warnings(() => migrate(d100System([straight('x')])));
+  assert.deepEqual(clean.seen, []);
+});
