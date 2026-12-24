@@ -154,7 +154,7 @@ export function rewardWorld() {
     id: 'ledger',
     createdTime: 1,
     state: { version: 1, requests: {}, prepareTokens: {}, reconciliations: [] },
-    pages: { get: (id) => view(pages.get(id)) },
+    pages: { get: (id) => view(pages.get(id)), values: () => [...pages.values()].map(view) },
     async createEmbeddedDocuments(_type, [source]) {
       if (pages.has(source._id)) throw new Error(`The _id [${source._id}] already exists`);
       pages.set(source._id, { id: source._id, _id: source._id, flags: structuredClone(source.flags) });
@@ -201,7 +201,10 @@ export function rewardWorld() {
     };
   }
 
-  function realm(userId, { executor = null, createStore = createCompanionOperationStore } = {}) {
+  function realm(
+    userId,
+    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger } = {}
+  ) {
     const currentUser = () => users.get(userId);
     const activeGM = () => users.get(elected) ?? null;
     const authority = createJournalRunAuthority({
@@ -256,6 +259,7 @@ export function rewardWorld() {
       randomId: () => `${userId}-${++ids}`,
       clock,
       executor,
+      readLocalLedger,
     });
     return { companion, authority };
   }

@@ -2,6 +2,8 @@ import {
   CompanionOperationRecordError,
   assertCompanionEffectEvidence,
   deriveNonterminalState,
+  hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   nextCompletedRecord,
   nextEffectTransition,
 } from './companionOperationEvidence.js';
@@ -34,6 +36,7 @@ const EFFECT_PHASES = new Set([
   'waived',
 ]);
 const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
+const EXECUTABLE_STATES = new Set(['accepted', 'pending']);
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Create the immutable accepted snapshot for one validated operation submission. */
@@ -109,6 +112,17 @@ export function observeCompanionOperationRecord(value) {
   assertSlotInvariants(record, code);
   assertRecordState(record, code);
   return record;
+}
+
+/**
+ * Whether a stored record may reach the executor: an accepted or pending record with no mutation
+ * in flight, or a review-required one due a macro replay. Every other state waits for its own
+ * explicit ingress, and an in-flight mutation is uncertain evidence a recovery pass settles first.
+ */
+export function isExecutableCompanionRecord(record) {
+  if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
+  if (!EXECUTABLE_STATES.has(record?.state)) return false;
+  return !hasInFlightCompanionEffect(record);
 }
 
 /** Whether two valid plans differ only in object key insertion order. */

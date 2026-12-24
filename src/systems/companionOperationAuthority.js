@@ -1,8 +1,8 @@
+import { observeCompanionOperationId } from './companionOperationRecord.js';
 import {
-  hasInFlightCompanionEffect,
-  hasReplayableCompanionMacro,
-  observeCompanionOperationId,
-} from './companionOperationRecord.js';
+  continueStoredRecord,
+  createCompanionOperationRecovery,
+} from './companionOperationRecovery.js';
 import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunAuthority.js';
 import { JOURNAL_RUN_COMMAND_TIMEOUT_MS } from './journalRunCommands.js';
 
@@ -18,27 +18,11 @@ export const COMPANION_OPERATION_TIMEOUT_MS = JOURNAL_RUN_COMMAND_TIMEOUT_MS;
 /** Acceptance outcomes whose stored record may go on to the executor, after rereading it. */
 const CONTINUABLE_ACCEPTANCE = new Set(['accepted', 'duplicate']);
 
-/** Stored states an ordinary submission may continue; every other state is observation-only. */
-const EXECUTABLE_STATES = new Set(['accepted', 'pending']);
-
 /** Authority refusals a losing browser of the same elected GM User answers with silence. */
 const CONTENTION_REASONS = new Set(['claim-held', 'recovery-pending']);
 
 function validText(value) {
   return typeof value === 'string' && value.trim() !== '';
-}
-
-/**
- * Whether a stored record may reach the executor. Only an accepted or pending record with no
- * mutation in flight: an applying subwrite, or an applying effect without evidence, is uncertain
- * evidence a later step must reconcile, while an applying effect whose subwrites are all settled
- * or pending may resume. A review-required record continues only for a due macro replay; a
- * failed, other review-required or awaiting-decision record waits for its own explicit ingress.
- */
-function executable(record) {
-  if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
-  if (!EXECUTABLE_STATES.has(record?.state)) return false;
-  return !hasInFlightCompanionEffect(record);
 }
 
 /** The one refusal shape; `reason` is a stable code, never prose. */
@@ -73,47 +57,6 @@ function checkedOperationId(value) {
  * acceptance proves the claim again before it may go on.
  */
 function createClaimedAcceptance({ createStore, clock, executor }) {
-  async function continueAccepted({ store, operationId, accepted, heldClaim }) {
-    const observed = { status: accepted.status, operationId, record: accepted.record };
-    if (!(await heldClaim.claimStillHeld())) {
-      return { ...observed, continued: false, reason: 'claim-lost' };
-    }
-    const stored = await store.read(operationId);
-    if (stored.status !== 'found') {
-      return { ...observed, continued: false, reason: 'record-unavailable' };
-    }
-    const current = { ...observed, record: stored.record };
-    if (!executable(stored.record)) return { ...current, continued: false };
-    if (!(await heldClaim.claimStillHeld())) {
-      return { ...current, continued: false, reason: 'claim-lost' };
-    }
-    if (typeof executor !== 'function') return { ...current, continued: false };
-    let ran;
-    try {
-      ran = await executor({ record: structuredClone(stored.record), heldClaim });
-    } catch (error) {
-      // Whatever the executor had begun is uncertain, so the claim is retained for reconciliation.
-      return {
-        ...current,
-        continued: true,
-        reason: 'executor-failed',
-        message: error?.message ?? String(error),
-        recoveryRequired: true,
-      };
-    }
-    const after = await store.read(operationId);
-    const settled = {
-      ...current,
-      record: after.status === 'found' ? after.record : current.record,
-      continued: true,
-    };
-    // A claim lost after an intent was recorded leaves a write that may still land elsewhere.
-    if (ran?.recoveryRequired === true) {
-      return { ...settled, reason: ran.reason ?? 'claim-lost', recoveryRequired: true };
-    }
-    return settled;
-  }
-
   async function acceptUnderClaim({ operationId, plan }, helpers) {
     const heldClaim = helpers?.heldClaim;
     if (!heldClaim) return unavailable(operationId, 'claim-context-unavailable');
@@ -131,7 +74,8 @@ function createClaimedAcceptance({ createStore, clock, executor }) {
     if (!CONTINUABLE_ACCEPTANCE.has(accepted.status)) {
       return { ...accepted, operationId, continued: false };
     }
-    return continueAccepted({ store, operationId, accepted, heldClaim });
+    const observed = { status: accepted.status, operationId, record: accepted.record };
+    return continueStoredRecord({ store, operationId, heldClaim, executor, observed });
   }
 
   return acceptUnderClaim;
@@ -181,6 +125,14 @@ export function createRelay({ currentUser, activeGM, getUser, emit, sessionId, t
   return { relay, acceptReply };
 }
 
+/** Whether this realm's User is the GM User Foundry elected (`activeGM`). */
+function electedCheck(currentUser, activeGM) {
+  return () => {
+    const user = currentUser?.();
+    return user?.isGM === true && validText(user.id) && user.id === activeGM?.()?.id;
+  };
+}
+
 function buildReply(payload, recipientId, response) {
   return {
     kind: COMPANION_OPERATION_SOCKET_KIND.REPLY,
@@ -203,10 +155,10 @@ function buildReply(payload, recipientId, response) {
  *
  * After acceptance the exact claim is verified, the stored record is reread from the server copy,
  * and the claim is verified again before the injected executor is invoked with that stored record
- * and the held-claim context. Bootstrap wires the effect executor, so a GM's socket request is the
- * one ingress that runs effects; recovery and public methods belong to later increments, and none
- * of this claims fencing or exactly-once callbacks. An executor summary with
- * `recoveryRequired: true` keeps the run in recovery, as a throw does.
+ * and the held-claim context. Bootstrap wires the effect executor, so effects run for a GM's
+ * socket request and for `recover()` over a stored record; none of this claims fencing or
+ * exactly-once callbacks. An executor summary with `recoveryRequired: true` keeps the run in
+ * recovery, as a throw does.
  *
  * @param {object} deps
  * @param {object} deps.authority The shared authority from `createJournalRunAuthority`.
@@ -220,7 +172,8 @@ function buildReply(payload, recipientId, response) {
  * @param {Function|null} [deps.executor] `async ({record, heldClaim}) => summary`, as
  *   `createCompanionOperationEffectExecutor` builds; without one, no accepted record continues.
  * @param {number} [deps.timeoutMs] Relay reply timeout; expiry never implies failure.
- * @returns {object} Internal `submit`, `handleSubmission` and `handleSocketMessage` methods.
+ * @param {Function} [deps.readLocalLedger] This browser's copy of the ledger, for `recover()`.
+ * @returns {object} Internal `submit`, `handleSubmission`, `handleSocketMessage` and `recover`.
  */
 export function createCompanionOperationAuthority({
   authority,
@@ -233,22 +186,24 @@ export function createCompanionOperationAuthority({
   clock,
   executor = null,
   timeoutMs = COMPANION_OPERATION_TIMEOUT_MS,
+  readLocalLedger = () => null,
 }) {
   const sessionId = randomId();
   const acceptUnderClaim = createClaimedAcceptance({ createStore, clock, executor });
-  const { relay, acceptReply } = createRelay({
-    currentUser,
-    activeGM,
-    getUser,
-    emit,
+  const relayDeps = { currentUser, activeGM, getUser, emit, sessionId, timeoutMs };
+  const { relay, acceptReply } = createRelay(relayDeps);
+  const realmIsElected = electedCheck(currentUser, activeGM);
+  const recover = createCompanionOperationRecovery({
+    authority,
+    createStore,
+    clock,
+    executor,
+    randomId,
     sessionId,
-    timeoutMs,
+    readLocalLedger,
+    isElected: realmIsElected,
+    currentUserId: () => currentUser?.()?.id ?? null,
   });
-
-  function realmIsElected() {
-    const user = currentUser?.();
-    return user?.isGM === true && validText(user.id) && user.id === activeGM?.()?.id;
-  }
 
   /**
    * Accept one submission on the elected GM's browser, under the shared claim. `senderId` is the
@@ -314,5 +269,6 @@ export function createCompanionOperationAuthority({
     return relay({ kind: COMPANION_OPERATION_SOCKET_KIND.REQUEST, ...submission }, gm.id);
   }
 
-  return Object.freeze({ submit, handleSubmission, handleSocketMessage, acceptReply, sessionId });
+  const service = { submit, handleSubmission, handleSocketMessage, acceptReply, recover };
+  return Object.freeze({ ...service, sessionId });
 }

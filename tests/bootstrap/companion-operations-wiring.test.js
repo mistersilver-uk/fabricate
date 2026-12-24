@@ -9,9 +9,16 @@ import { describe, it } from 'node:test';
 import { createCompanionOperationsForFabricate } from '../../src/bootstrap/companionOperations.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { COMPANION_OPERATION_SOCKET_KIND } from '../../src/systems/companionOperationAuthority.js';
+import {
+  createCompanionOperationRecord,
+  observeCompanionOperationRecord,
+} from '../../src/systems/companionOperationRecord.js';
+import { AUTHORITY_FLAG } from '../../src/systems/journalRunAuthority.js';
 import { RecipeVisibilityService } from '../../src/systems/RecipeVisibilityService.js';
+import { evidenceOf, subwrite as storedSubwrite } from '../helpers/companionEffectEvidence.js';
 import {
   OPERATION_ID,
+  giveItem,
   makeWorldActor,
   rewardPlan,
   rewardWorld,
@@ -178,4 +185,41 @@ describe('the companion operation executor at bootstrap', () => {
       assert.deepEqual([actor.items.length, actor.updates.length], [0, 0]);
     });
   }
+
+  it("settles a landed award from its kind's probe at the ready check, through game.journal", async () => {
+    const { actor, world, companion } = composeWorld();
+    const plan = { ...PLAN, effects: PLAN.effects.slice(0, 1) };
+    const marker = { operationId: OPERATION_ID, effectId: 'award', subwriteId: 'r0.a0' };
+    const flags = { fabricate: { companionEffect: marker } };
+    const item = giveItem(actor, { name: 'Iron', system: { quantity: AWARDED }, flags });
+    const subwrites = [
+      storedSubwrite('applying', 'r0.a0', { target: { actorUuid: actor.uuid, itemUuid: null } }),
+    ];
+    const evidence = { ...evidenceOf(['applying']), subwrites };
+    const record = observeCompanionOperationRecord({
+      ...createCompanionOperationRecord({ operationId: OPERATION_ID, plan }, 400),
+      state: 'pending',
+      revision: 1,
+      effectStates: [{ effectId: 'award', phase: 'applying', evidence, waiver: null }],
+    });
+    world.pages.set(OPERATION_ID, {
+      id: OPERATION_ID,
+      flags: { fabricate: { companionOperationRecord: record } },
+    });
+    world.ledger.getFlag = (scope, key) => scope === 'fabricate' && key === AUTHORITY_FLAG;
+    globalThis.game.journal = [world.ledger];
+
+    const report = await companion.recover();
+    assert.deepEqual(
+      report.operations.map(({ settled }) => settled),
+      ['applied']
+    );
+    assert.equal(world.record().state, 'completed');
+    assert.deepEqual(subwrite(world.record(), 0).receipt, {
+      itemUuid: item.uuid,
+      placed: AWARDED,
+      stacked: false,
+    });
+    assert.deepEqual([actor.createCalls.length, actor.items.length], [0, 1]);
+  });
 });

@@ -32,7 +32,7 @@ import {
 export { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const AUTHORITY_VERSION = 1;
-const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
+export const AUTHORITY_FLAG = 'journalRunAuthorityLedger';
 const AUTHORITY_STATE_FLAG = 'journalRunAuthorityState';
 const AUTHORITY_STATE_PATH = `flags.fabricate.${AUTHORITY_STATE_FLAG}`;
 

@@ -5784,7 +5784,7 @@ After an ambiguous create, archive or effect-transition write, only authoritativ
 
 Every input and output boundary returns a detached snapshot, including the accepted plan captured before the first awaited write.
 Changing caller input while persistence is pending or changing a returned record cannot alter stored state or later plan comparison.
-The adapter claims neither a V13 compare-and-swap nor a transaction across documents; runtime execution serialization, claims, effects and public methods belong to later delivery increments.
+The adapter claims neither a V13 compare-and-swap nor a transaction across documents; public methods belong to a later delivery increment.
 
 ### Companion Effect Evidence
 
@@ -5824,6 +5824,8 @@ Highest precedence first: an effect-level failure gives `knownFailure`; any `unc
 A subwrite failing while siblings are still pending therefore leaves the record `pending`, and an uncertain subwrite rolls up to a review-required effect and record.
 At most one subwrite in the whole record is `applying`.
 A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise pending subwrites may be resumed, and an uncertain subwrite only by `replay`.
+A recovery pass settles an applying subwrite `uncertain` with `{ reason: 'recoveryUnproven', detail: null }`, whatever the kind.
+`listCompanionOperationPages` reads one ledger document's pages, writes nothing and is advisory.
 
 A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.
 Validation receives each effect's plan kind.
@@ -5865,7 +5867,7 @@ Every object below carries all its keys, with `null` where a key does not apply,
 - A take's `remaining` is the quantity its document held in the `_source` returned by the batch that reduced it, and `null` for a delete or a currency line.
   The planned lines on one document at one `available` belong to one batch, so two costs drawing on one stack, or one stack split over rows, carry the same `remaining`.
   A document a later tag cost reduces again carries each batch's own value.
-- A subwrite failure is `{ reason, detail: { message, rolledBack, rows, unconfirmed } }`.
+- A subwrite failure is `{ reason, detail: { message, rolledBack, rows, unconfirmed } }`, except a take a recovery pass settled `recoveryUnproven`, whose `detail` is `null`.
   `rows` lists `{ index, outcome, takes }` for each row that still has takes, or whose outcome names its own cause, and each take is a receipt take without `remaining`.
   Every outcome but `consumed`, `consumeFailed` and `notAttempted` names its row's own cause.
   A failed component bucket lists its full allocation, so it may name documents that were in fact restored.
@@ -5874,7 +5876,7 @@ Every object below carries all its keys, with `null` where a key does not apply,
   `rolledBack` holds when the answer read whole, the take did not throw, and nothing is outstanding: every row's `takes` and `unconfirmed` are empty.
   Every settlement made before the intent was saved has `rolledBack: true`, since nothing is written before it.
 
-A take settles by the first of these that matches:
+In its own run, a take settles by the first of these that matches:
 
 1. Answered before its intent was saved: `knownFailure` with a null intent, its reason the call outcome, `consumeFailed` for a runner that threw, `takeTooLarge` for the line cap, or `claimCheckUnavailable` when the write context has no claim check.
 2. Its intent hook did not answer `true`: nothing settles, and a hook that threw is reported as such.
