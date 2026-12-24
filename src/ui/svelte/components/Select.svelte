@@ -20,6 +20,7 @@
   | `label` / `hint` / `error` | strings | `''` | Any renders the whole control inside `<Field as="div">`, with a caption span (only when `label` is set) before the trigger and the note span after it. |
   | `ariaLabel` / `ariaLabelledBy` | string / id list | `''` | The accessible name when there is no `label`. ONE OF THE THREE IS REQUIRED, and `ariaLabel` IS NEVER PASSED BESIDE `ariaLabelledBy`, which wins and would leave the string dead text free to drift. All three name the OPEN PANEL as well as the trigger, so a control given only a `hint` or an `error` would open an unnamed dialog wrapping an unnamed list. |
   | `ariaDescribedBy` / `id` / `name` | id list / strings | `''` | The trigger's description, overriding this component's own note span and never routed through `triggerProps`; and two attributes forwarded to the trigger button, neither required, because the labelled form names its trigger with `aria-labelledby`. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the trigger button, the focusable half a Validation row lands on; blank writes nothing. |
   | `readonly` | boolean | `false` | Takes focus and REFUSES to open. Mapped to `triggerAriaDisabled`, not to `disabled`: a disabled button does not take focus, so "takes focus and refuses" could not be built on it. |
   | `showSearch` / `searchLabel` / `searchPlaceholder` / `noMatchesHint` | boolean / strings | `false` / `''` | A truthy `showSearch` draws the query field: the trigger then announces a `dialog`, opening moves focus into the query, Escape closes and refocuses the trigger, and Tab moves on through the panel's own stops. The strings are the query's name, its placeholder and the filtered emptiness, passed through. |
   | `filteredCountTemplate` / `matchHint` | `'{matched} of {total}'` / boolean | `''` / `false` | The searchable form's polite count, drawn only when set; and a truthy `matchHint` lets a query match `hint` as well as `label`. |
@@ -91,6 +92,7 @@
     ariaDescribedBy = '',
     id = '',
     name = '',
+    validationTarget = '',
     readonly = false,
     disabled = false,
     invalid = false,
@@ -229,6 +231,7 @@
     'aria-invalid': invalid ? 'true' : undefined,
     id: id || undefined,
     name: name || undefined,
+    'data-validation-target': validationTarget || undefined,
   });
 
   const pickerClass = $derived(

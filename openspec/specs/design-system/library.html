@@ -1655,6 +1655,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Any other value draws the default.
             No in-app caller passes either.</li>
           <li><b>fill · placeholder · inputProps · disabled</b></li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the input, never an adjunct button; blank writes none</li>
           <li><b>format</b> signed | unlimited — the built-in formatters that open the formatted mode below without a function: <code>signed</code> draws a leading plus on a positive number and a true minus (U+2212) on a negative one, and still reads a typed ASCII hyphen as a minus, <code>unlimited</code> draws <code>0</code> as <code>nullLabel</code> and reports <code>0</code>, never <code>null</code>; any other value leaves the number field</li>
           <li><b>formatValue · parseValue · stops · nullLabel</b> — the opt-in formatted mode: a <code>role="spinbutton"</code> text input that commits on Enter or blur, restores its display for invalid text or on Escape, and steps to the nearest stop above or below, so an off-list value stays exact until stepped, with <code>inputmode</code> <code>text</code> for <code>signed</code> so a touch keypad offers a minus key, and <code>decimal</code> otherwise.
             <code>nullLabel</code> names an endpoint one step below the lowest stop, which carries no <code>aria-valuenow</code>; without one, <code>null</code> is unset and renders the placeholder.
@@ -2512,6 +2513,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>layout</b> <code>row</code> | <code>stacked</code>, default <code>row</code> &mdash; an explicit prop, not derived; the canonical rule above (<code>stacked</code> where <code>columns</code> is three or more, <code>row</code> otherwise) is the guidance a caller follows.
             On reflow the prop stays: a collapsed <code>stacked</code> card keeps chip-over-text and a one-track <code>row</code> stays <code>row</code> &middot; <b>columns</b> the track count, default 2</li>
           <li><b>legend</b> <span class="req">required</span> &middot; <b>legendVisible</b> &middot; <b>hint</b>, a warning-toned note with a warning glyph, drawn under the legend and above the set at the <code>.manager-resolution-mode-note</code> geometry</li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the one radio holding the roving tab stop: the checked enabled card, else the first enabled one; blank writes none</li>
           <li><b>groupName</b> &mdash; the radios&rsquo; shared name; optional, falling back to a name unique to the mount</li>
           <li><b>disabled</b> the whole group &middot; <b>disabledOptions</b> {value, reason}[], default <code>[]</code> &mdash; each entry disables the option it names and draws its <code>reason</code> beneath the description; <code>reason</code> is an already-localized string with no <code>reasonKey</code>, required by contract and drawn when non-empty; an entry naming no option is ignored; one entry per value, and where a value is named twice the first non-empty reason wins, so a later empty one does not erase it</li>
           <li><b>activation</b> <code>automatic</code> | <code>manual</code>, default <code>automatic</code> &mdash; <code>manual</code> holds the arrow keys, Home and End to moving focus over the native radios, so only Space, Enter or a press chooses; any other value draws <code>automatic</code></li>
@@ -2725,6 +2727,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>id · name</b> <span class="req">required</span> — the label and error reference them</li>
           <li><b>label · hint · error</b></li>
           <li><b>ariaLabel · ariaLabelledBy · ariaDescribedBy</b> — the trigger's name, or the id of the caption naming it, and the id of the hint DESCRIBING it; the labelled form points the last of the three at its own note span</li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the trigger button; blank writes none</li>
           <li><b>triggerProps · triggerTitle</b> — the call site's own <code>data-*</code> hook, as an object spread onto the trigger, and the native tooltip <code>triggerProps</code> cannot carry</li>
           <li><b>readonly · disabled · invalid · icon</b></li>
           <li class="k-hint"><b>&lt;Search&gt; SHIPPED</b> &mdash; read from <code>SearchField.svelte</code>&rsquo;s <code>$props()</code>.</li>
@@ -8616,7 +8619,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>DurationField.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>value</b> <code>{ years, months, weeks, days, hours, minutes }</code> | null &middot; <b>units</b> unit names, default core&rsquo;s five, which leave <code>weeks</code> out &middot; <b>layout</b> inline | popover</li>
-          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>summary</b> final display text the trigger and the compact reading show while a unit counts &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit</li>
+          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>summary</b> final display text the trigger and the compact reading show while a unit counts &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit &middot; <b>validationTarget</b> the address a Validation row focuses, on the popover trigger or the first unit&rsquo;s input</li>
           <li><b>Event contract:</b> <b>onChange</b>(value | null) on every step, with the whole next value, each count a whole number of zero or more; a key outside <b>units</b> passes through, and no count moves into another unit</li>
         </ul>
       </div>
@@ -10581,7 +10584,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once &middot; <b>removeTemplate</b> = &ldquo;Remove {name}&rdquo; &mdash; each cross&rsquo;s name over the token&rsquo;s label</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>
-        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button</li>
+        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button &middot; <b>validationTarget</b> the address a Validation row focuses, written as <code>data-validation-target</code> on Add</li>
         <li><b>ariaDescribedBy</b> = &lsquo;&rsquo; &mdash; the dashed Add&rsquo;s description, such as the caller&rsquo;s fault line</li>
         <li><b>trigger</b> snippet &mdash; replaces the dashed Add &middot; <b>class</b> &middot; rest</li>
         <li class="k-hint">Every word the caller does not pass localizes through the app&rsquo;s localizer, and a published mount, which has none, draws the English; the published picker takes no <code>source</code>, <code>trigger</code>, <code>addProps</code> or <code>ariaDescribedBy</code>, and an option keeps only <code>id</code>, <code>label</code>, <code>meta</code> and <code>img</code>.</li>

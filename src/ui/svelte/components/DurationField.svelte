@@ -14,6 +14,7 @@
   | `disabled` | boolean | `false` | Disables every stepper, and the trigger. |
   | `ariaLabel` | string | `''` | The field's name: the inline group's, and the panel's and the trigger's lead in the popover form. |
   | `unitLabels` | `{ [unit]: string }` | `{}` | The caller's word per unit, winning over the localized one where non-empty. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the one focusable control a Validation row lands on: the popover form's trigger, or the inline form's first unit input; blank writes nothing. |
 
   Callbacks:
   - `onChange(value | null)` — every accepted edit, with the whole next value, or `null` once every
@@ -61,6 +62,7 @@
     disabled = false,
     ariaLabel = '',
     unitLabels = {},
+    validationTarget = '',
     onChange = () => {},
   } = $props();
 
@@ -116,7 +118,7 @@
 
 {#snippet columns()}
   <div class="manager-recipe-duration-columns" style:--fab-duration-field-units={drawn.length}>
-    {#each drawn as unit (unit)}
+    {#each drawn as unit, index (unit)}
       {@const label = unitLabel(unit)}
       <div class="manager-recipe-duration-column" data-recipe-duration-unit={unit}>
         <span class="manager-recipe-duration-column-label">{label}</span>
@@ -126,6 +128,7 @@
           {disabled}
           orientation="vertical"
           ariaLabel={label}
+          validationTarget={!isPopover && index === 0 ? validationTarget : ''}
           decrementLabel={`${localizeOr('FABRICATE.Admin.Manager.Recipe.DurationDecrease', 'Decrease')} ${label}`}
           incrementLabel={`${localizeOr('FABRICATE.Admin.Manager.Recipe.DurationIncrease', 'Increase')} ${label}`}
           onChange={(next) => setUnit(unit, next)}
@@ -147,6 +150,7 @@
       type="button"
       id={triggerId}
       data-recipe-duration-trigger
+      data-validation-target={validationTarget || undefined}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls={open ? `${triggerId}-popover` : undefined}

@@ -18,10 +18,10 @@ const { ui, mountStepper } = installStepperSeam('fabricate-published-stepper-siz
 const authoredClasses = (node) => [...node.classList].filter((name) => !name.startsWith('svelte-'));
 
 describe('the published Stepper lists its size', () => {
-  it('describes size as optional data at version 1, last', () => {
+  it('describes size as optional data at version 1, before validationTarget', () => {
     const { version, props } = ui().describe('Stepper');
     assert.equal(version, 1);
-    assert.equal(Object.keys(props).at(-1), 'size');
+    assert.equal(Object.keys(props).at(-2), 'size');
     assert.deepEqual(props.size, { kind: 'data', required: false });
   });
 });
