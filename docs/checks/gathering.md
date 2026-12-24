@@ -38,9 +38,17 @@ A system that became **Simple** in the upgrade has its check off on purpose, and
 ## What you can author today
 
 In a **d100 roll** system, **Checks › Gathering** shows a read-only **Fixed d100 roll**, and you cannot author the roll there.
+Each attempt rolls one d100, and every drop rule on the task is read against that one roll.
+There is no formula and no DC, and each drop rule's chance is set on its task.
+Each of the other four sections says what it means for a d100 roll, with a button that opens where that is set:
+
+- **Outcomes** opens the gathering tasks, where each drop rule's chance is set.
+- **Triggers** read a formula's dice, so no trigger applies to a d100 roll.
+- **Modifiers** shift a drop rule's chance, in the units **Modifier mode** sets under **Gathering** > **Settings**.
+- **On failure**: a d100 attempt fails only when an event is set to fail it, and a failed attempt awards nothing.
+
 To write your own check, choose **Routed by check** or **Progressive** under **Gathering** > **Settings**.
-In a **Simple** system the page reads **No roll**.
-The **Modifiers** and **On failure** sections still appear on this page.
+In a **Simple** system the page reads **No roll**, and its **Modifiers** and **On failure** sections still appear.
 
 {% include screenshot.html case="manager-checks-gathering" caption="The Gathering page in a d100 roll system, showing the fixed d100 roll." %}
 

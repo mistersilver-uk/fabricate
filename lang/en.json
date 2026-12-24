@@ -8485,7 +8485,6 @@
           "Active": {
             "OptionalHint": "Turn this check on to require a roll for the activity, or off to resolve it without one.",
             "RequiredHint": "The current resolution mode requires this check, so it cannot be turned off here.",
-            "GatheringHint": "In d100 mode the gathering check is the fixed d100 roll and cannot be turned off here.",
             "LockedOn": "Check is on",
             "LockedOff": "Check is off",
             "LockedSuffix": "locked by the resolution mode"
@@ -8681,12 +8680,10 @@
           },
           "Gathering": {
             "PageTitle": "Gathering check",
-            "PageLead": "A system has a single gathering check. In d100 mode it is the fixed d100 roll and is not editable; progressive and routed modes let you define it. Per-task tuning adjusts the difficulty, not the roll.",
+            "PageLead": "A system has a single gathering check, and its shape follows the system's gathering mode.",
             "ConfigHint": "Roll, difficulty, and outcome settings for the gathering check will appear here.",
             "D100Title": "Fixed d100 roll",
-            "D100Lead": "In d100 mode the gathering check is a fixed d100 roll against each drop's chance. There is nothing to configure here.",
-            "D100Hint": "Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.",
-            "D100StoredHint": "To get an editable check, choose Routed by check or Progressive in Gathering settings. Per-task tuning adjusts difficulty, not the roll.",
+            "D100Lead": "There is no formula and no DC in this mode. Each drop rule's chance is set on its task.",
             "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check and Progressive resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
             "ModifierDormantHeading": "Applies to Check and Progressive gathering",
             "ModifierDormantBody": "Check and Progressive gathering roll a formula, so these modifiers add to that roll. A d100 task rolls no formula and takes none.",
@@ -8698,9 +8695,21 @@
             "OffBlockedPaneTitle": "The gathering check is off",
             "OffBlockedPaneHint": "Turn it on to let players attempt this system’s gathering tasks again.",
             "SimpleHint": "To make attempts roll, choose Routed by check or Progressive in Gathering settings.",
-            "SimpleLocked": "Locked off by Simple mode.",
             "SimpleDigest": "There is no roll in Simple mode.",
-            "OnNeededHint": "{mode} needs this check. Turning it off stops players gathering."
+            "SwitchOn": "Every attempt rolls this check.",
+            "SwitchOnD100": "Every attempt rolls a d100.",
+            "SwitchOffSimple": "Attempts award the Success set with no roll.",
+            "SwitchOffBlocked": "No task can be attempted until this check is on.",
+            "D100": {
+              "Outcomes": "Each drop rule is read against the attempt's one d100. Its chance is set on the task.",
+              "Triggers": "Triggers read a formula's dice. A d100 attempt has no formula, so no trigger applies.",
+              "Modifiers": "In d100 mode a modifier shifts a drop rule's chance, in the units set by Modifier mode.",
+              "OnFailure": "A d100 attempt fails only when an event is set to fail it. A failed attempt awards nothing.",
+              "OpenSettings": "Gathering settings",
+              "OpenSettingsLabel": "Open Gathering settings",
+              "OpenTasks": "Gathering tasks",
+              "OpenTasksLabel": "Open Gathering tasks"
+            }
           },
           "Validation": {
             "EmptyTitle": "Nothing to validate yet",
@@ -9450,7 +9459,7 @@
             "ResultsSingle": "One result set",
             "ResultsSpent": "Spent down the list",
             "ResultsSuccessFailure": "Success or failure set",
-            "ResultsPerDrop": "Rolled per drop",
+            "ResultsPerDrop": "Per drop rule",
             "RoutedByCheck": "Routed by check",
             "RoutedByCheckBody": "One roll is rolled once and mapped onto a band. Each band is a named tier; recipes bind their result sets to those tiers, so one recipe can produce a ruined, an ordinary or a masterwork result.",
             "RoutedByIngredients": "Routed by ingredients",
@@ -9469,7 +9478,7 @@
             "GatheringD100": "d100 roll",
             "GatheringRoutedBody": "The roll is mapped onto a named tier, and the task’s result set named after that tier is produced.",
             "GatheringProgressiveBody": "The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
-            "GatheringD100Body": "Each drop is rolled against its own percentage chance. There is no formula and no difficulty to author here — per-task tuning adjusts the chance, not the roll.",
+            "GatheringD100Body": "Each attempt rolls one d100, and every drop rule on the task is read against that one roll.",
             "Iterative": "Iterative",
             "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply.",
             "GatheringSimple": "Simple",
@@ -9477,7 +9486,8 @@
             "StateOff": "Off",
             "OutcomesNoRoll": "No roll",
             "ResultsSuccessSet": "Success set",
-            "OpenResolutionMode": "Resolution mode"
+            "OpenResolutionMode": "Resolution mode",
+            "OpenResolutionModeLabel": "Open Gathering settings, Resolution mode"
           },
           "RecordNoun": {
             "Crafting": "recipe",
@@ -9530,8 +9540,6 @@
             "AlwaysDesc": "Every failed check produces its failure result. {records} without one produce nothing.",
             "InertRoutedByIngredients": "In routed-by-ingredients mode the check has no outcome tiers to mark as failures, so nothing here can be produced on a failed check. This setting is kept, and applies again if you switch to a mode that has them.",
             "InertProgressive": "A progressive check spends its rolled value down one ordered list of results, so it has no failure outcome to produce. This setting is kept, and applies again if you switch to a mode that has one.",
-            "InertGatheringD100": "The d100 gathering roll has no failure outcome to produce, so this setting does not apply to d100 tasks. It is kept and applies to tasks resolved by Check.",
-            "GatheringDormant": "The failure result policy applies to gathering tasks resolved by Check. A d100 task has no failure outcome to produce, so nothing on this screen changes it.",
             "FailureOutcomeTitle": "Failure feedback",
             "FailureOutcomeLead": "A gathering task can say what happens when an attempt turns up nothing — a line of text, or a macro. It is authored on the task itself.",
             "FailureOutcomeNoRecord": "Choose a gathering task under Preview as to open its failure feedback.",

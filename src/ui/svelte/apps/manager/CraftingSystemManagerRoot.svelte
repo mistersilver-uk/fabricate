@@ -4345,8 +4345,7 @@
             salvageCheckRouted={checks.salvageRoutedDraft}
             salvageCheckProgressive={checks.salvageProgressiveDraft}
             gatheringResolutionMode={gathering.gatheringResolutionMode}
-            gatheringCheckProgressive={checks.gatheringProgressiveDraft}
-            gatheringCheckRouted={checks.gatheringRoutedDraft}
+            {...checks.gatheringCheckProps}
             components={checks.checksComponents}
             gatheringTasks={checks.checksGatheringTasks}
             breakageAuthority={selectedSystem?.toolBreakage?.authority || 'toolSpecific'}
@@ -4363,8 +4362,6 @@
             onUpdateSalvageCheckSimple={checks.onUpdateSalvageCheckSimple}
             onUpdateSalvageCheckRouted={checks.onUpdateSalvageCheckRouted}
             onUpdateSalvageCheckProgressive={checks.onUpdateSalvageCheckProgressive}
-            onUpdateGatheringCheckProgressive={checks.onUpdateGatheringCheckProgressive}
-            onUpdateGatheringCheckRouted={checks.onUpdateGatheringCheckRouted}
             onSetAlchemyCheckMode={checks.onSetAlchemyCheckMode}
             onUpdateCraftingConsumption={(patch) => store.saveCraftingCheckConsumption?.(patch)}
             onUpdateSalvageConsumption={(patch) => store.saveSalvageCheckConsumption?.(patch)}
@@ -4384,6 +4381,7 @@
             }}
             onOpenModifierLibrary={showSystemModifiers}
             onOpenGatheringSettings={() => drafts.openGatheringSection('settings')}
+            onOpenGatheringTasks={() => drafts.openGatheringSection('tasks')}
             onToggleCheckActive={checks.onToggleCheckActive}
           />
         </section>

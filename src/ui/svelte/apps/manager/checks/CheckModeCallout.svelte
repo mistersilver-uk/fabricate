@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  WHAT THIS MODE DOES — the roll section's opening callout: a dice glyph, the mode's name, one
-  paragraph on what it does with a roll, and a facts row. MODE-AWARE for every mode the product
+  WHAT THIS MODE DOES — the roll section's opening callout, and every gathering section's: a dice
+  glyph, the mode's name, one paragraph on what it does with a roll, and a facts row. MODE-AWARE for every mode the product
   renders, from the pure `checkModeCallout.js`, which is proven exhaustive.
 
   Not the shared `Callout`, and what still separates the two is the FACT ROW; nor the shared
@@ -9,7 +9,8 @@
   and a paragraph plus a fact list under one title is two shapes wearing one name.
 
   Props: activity / mode / alchemyCheckMode; outcomeCount, for the `{count} tiers` fact;
-  `onOpenMode`, when set, draws a "Resolution mode" button that opens where the mode is chosen.
+  `onOpenMode`, when set, draws a "Resolution mode" button that opens where the mode is chosen,
+  named for that target.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -55,7 +56,12 @@
       </ul>
     </div>
     {#if onOpenMode}
-      <Button class="manager-checks-mode-callout-action" data-checks-mode-open onclick={onOpenMode}>
+      <Button
+        class="manager-checks-mode-callout-action"
+        ariaLabel={localizeOr('FABRICATE.Admin.Manager.Checks.Mode.OpenResolutionModeLabel')}
+        data-checks-mode-open
+        onclick={onOpenMode}
+      >
         <span>{localizeOr('FABRICATE.Admin.Manager.Checks.Mode.OpenResolutionMode')}</span>
         <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </Button>

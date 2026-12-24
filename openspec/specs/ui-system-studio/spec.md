@@ -137,6 +137,8 @@ A section's notices sort blocking issues first, then warnings, as the Validation
 A notice's Review action focuses the control the issue names, and otherwise focuses the section, as a Validation row's View does.
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
 That mode callout (`CheckModeCallout`) sits in the section's heading block, after the pane heading and below the section's notices.
+On Checks › Gathering it sits on every one of the five sections, because the gathering mode decides what each section means; on crafting and salvage it sits on The roll alone.
+Its "Resolution mode" button is named "Open Gathering settings, Resolution mode", which states where it goes.
 In an `iterative` system Checks › Crafting renders the routed check over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares; "Iterative Checks › Crafting" states what differs.
 The check is required whenever a Crafting Action rolls it, and a missing roll is reported on the action as `iterativeActionCheckUnavailable` and on a recipe that allows it as `iterativeCheckUnavailable`.
 On an `iterative` system's Checks › Crafting, the Crafting check editor offers a Name field that writes `routed.name`, the Check Name, on The roll above Formula, because only iterative action copy reads it; other crafting modes draw no Name field and keep a stored name; the input is named "Check name", its hint says it is optional, up to 60 characters, and should end with a noun, and the salvage and gathering editors draw no Name field.
@@ -146,8 +148,28 @@ The section strip is a real ARIA tablist driven by Arrow, Home and End, and only
 It renders through the ONE editor tab strip primitive, which draws both of its marks and offers that selected-tab-only mode; this route owns the section-to-tab mapping, its `checks-section-*` and `data-checks-*` hooks and the issue count's localized unit, and nothing about how a mark looks.
 Outcomes renders in EVERY mode and hosts that mode's own outcome model: the two-outcome pass/fail statement on `simple`, the `awardMode` selector on `progressive`, the band strip plus the tier rows on `routed`.
 Its count badge is emitted only where there is a tier list to count, so `simple` and `progressive` render it unbadged.
-Modifiers renders in every mode too, INCLUDING the two that roll nothing — gathering `d100` and alchemy `none` — because the modifier card is the one owned path for reporting that a selection reaches no roll, and hiding the section it lives in would take that report away from the two states that need it.
-Any section that cannot apply renders the shared `EmptyState` naming the mode, preserving the shipped d100 explanation rather than blanking the route.
+Modifiers renders in every mode too, INCLUDING the two that roll nothing — gathering `d100` and alchemy `none`; the alchemy `none` modifier card is the owned path for reporting that a selection reaches no roll.
+Any section that cannot apply renders the shared `EmptyState` naming the mode rather than blanking the route.
+
+Checks › Gathering keeps all five sections in every gathering mode, and every section has a body:
+
+| Section | Simple | d100 | Routed | Progressive |
+| --- | --- | --- | --- | --- |
+| The roll | read-only, no roll | read-only: no formula and no DC | formula, difficulty, comparison | formula, comparison |
+| Outcomes | the stated inapplicable state | callout | check type, outcome tiers | award mode |
+| Triggers | the stated inapplicable state | callout | trigger editor | trigger editor |
+| Modifiers | modifier card | callout | modifier card | modifier card |
+| On failure | failure policy card | callout | failure policy card | failure policy card |
+
+Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
+Each d100 callout is the shared `Callout` with one `Button`, which opens where the subject is set:
+
+- Outcomes: each drop rule is read against the attempt's one d100, and its chance is set on the task; the button opens the gathering tasks.
+- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button is "Resolution mode", drawn only for a system that stores its gathering mode.
+- Modifiers: in d100 mode a modifier shifts a drop rule's chance, in the units Modifier mode sets; the button opens Gathering settings.
+- On failure: a d100 attempt fails only when an event is set to fail it, and a failed attempt awards nothing; the button opens Gathering settings.
+
+A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
 
 A check that is switched off — the route has a LIVE Active toggle and it is not on — collapses the strip to a single section and renders the shared `EmptyState` with a "Turn this check on" action; its right rail keeps the documentation/quickstart pair, the activation card and an `OFF` digest.
 Every activity's off state renders through one off pane (`ChecksOffPane`), which takes the title, the hint and an optional blocking `Notice` drawn above the empty state, never inside it.
@@ -160,6 +182,16 @@ The activation control is the design system's declared exception to the read-onl
 Where the resolution mode denies the GM the choice, the activation control renders a LOCKED READING of the switch — the same track and knob, a padlock and the hint — not the hint alone: removing the control removed the state with it, and "this mode requires the check" does not say which way the switch is set.
 The locked reading is ON for every mode that hides the switch and rolls its check, and OFF for a gathering `simple` system, which rolls none.
 A gathering `d100` system the resolver answers with the `system` source is locked on only while its stored check is on; with the check stored off it offers the live switch, and every rail card says what the off pane's blocker says.
+The gathering switch's sentence follows the mode:
+
+| Mode | On | Off |
+| --- | --- | --- |
+| Simple | — | "Attempts award the Success set with no roll." |
+| Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
+| d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
+
+The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
+A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no gathering rail or preview says that an attempt resolves without a roll.
 
 **Every Active switch STAGES.** Flipping one marks its activity dirty, enables the shared `Save checks`, is guarded by the route-exit prompt, and is restored by Discard; nothing is written on the click itself.
 This holds for all four activities, so one affordance does not mean two different things depending on the route in view.
@@ -1135,9 +1167,9 @@ The neutral tone additionally requires the step to DECLARE a result group: a ste
 Each activity route's fifth section renders the `failureResultPolicy` `RadioCardGroup`, whose `perRecord` card copy is **per activity** — "Decided per recipe" / "Decided per salvageable item" / "Decided per gathering task", from the same record-noun vocabulary the Difficulty card reads.
 Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy branch renders the policy beside its own behaviour flags, because alchemy `simple` is one of the two crafting modes where the reserved failure group is a live award.
 Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
-Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, renders a neutral note that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce, and cross-references `task.failureOutcome` read-only.
-Where the policy is inert — `routedByIngredients`, `progressive`, gathering `d100` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
-The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on three of the modes.
+Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, and cross-references `task.failureOutcome` read-only; a gathering `d100` On failure section is its callout instead.
+Where the policy is inert — `routedByIngredients` and `progressive` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
+The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on two of the modes.
 
 ## Routed result-group authoring is policy-conditional
 

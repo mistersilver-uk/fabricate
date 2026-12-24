@@ -14,7 +14,9 @@ const SEEDS = Object.freeze({
   d100: { mode: 'd100', check: true },
   simple: { mode: 'simple', check: false },
   'routed-check-off': { mode: 'routed', check: false },
+  // Routed with no outcome tiers yet, and with the five the prototype draws.
   'routed-check-on': { mode: 'routed', check: true },
+  'routed-tiers': { mode: 'routed', check: true, tiers: true },
   progressive: { mode: 'progressive', check: true },
   'd100-check-off': { mode: 'd100', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
@@ -38,6 +40,15 @@ const SEEDS = Object.freeze({
     taskName: 'Cut Icecap Fronds from the Frozen Shelf below the Glass-Cold Northern Falls',
   },
 });
+
+const tier = (id, name, dc, success) => ({ id: `hb-tier-${id}`, name, dc, success });
+const ROUTED_TIERS = Object.freeze([
+  tier('barren', 'Barren', -10, false),
+  tier('meagre', 'Meagre', -5, true),
+  tier('steady', 'Steady', 0, true),
+  tier('rich', 'Rich', 5, true),
+  tier('bountiful', 'Bountiful', 10, true),
+]);
 
 const successGroup = (id, componentId) => [
   { id: `${id}-success`, name: 'Success', results: [{ componentId, quantity: 1 }] },
@@ -172,7 +183,13 @@ export function seedGatheringSystemMode(content, flag) {
   system.gatheringCraftingCheck = {
     ...system.gatheringCraftingCheck,
     enabled: seed.check,
-    routed: { rollFormula: '1d20 + @skills.nat.total' },
+    routed: {
+      rollFormula: '1d20 + @skills.nat.total',
+      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+    },
+    ...(seed.mode === 'progressive' && {
+      progressive: { rollFormula: '1d20 + @skills.nat.total' },
+    }),
   };
   if (seed.name) system.name = seed.name;
   if (seed.economy) exhaustForage(content, slice);
