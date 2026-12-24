@@ -1,10 +1,11 @@
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
-import { cloneJson, isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
+import { cloneJson, normalizeTag } from '../utils/scalars.js';
 
 import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import { nonNegativeNumber } from './gatheringRichStateInternals.js';
+import { modeSwitchOffOf } from './gatheringSwitchOffMarker.js';
 import { legacyTaskMode } from './gatheringTaskModes.js';
 import {
   normalizeNullableAdjustment,
@@ -22,16 +23,6 @@ function dcOverrideOf(raw) {
   if ([null, undefined, ''].includes(raw)) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? Math.trunc(n) : null;
-}
-
-/** A stored switch-off marker as `{ mode, reason }`, or null unless both are nonempty strings;
- * while present the task is disabled. */
-function modeSwitchOffOf(raw) {
-  const nonEmpty = (value) => (typeof value === 'string' ? stringOrNull(value) : null);
-  const marker = isPlainObject(raw)
-    ? { mode: nonEmpty(raw.mode), reason: nonEmpty(raw.reason) }
-    : null;
-  return marker?.mode && marker.reason ? marker : null;
 }
 
 /** The persisted projections' `enabled` and their marker, attached only when stored. */

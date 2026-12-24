@@ -168,14 +168,21 @@ describe('GatheringTaskValidationTab', () => {
 });
 
 describeValidationAddressPairing({
-  title: 'the gathering task name address the readiness emits is carried by the name input',
+  title: 'the gathering task addresses the readiness emits are carried by the Overview tab',
   producerFile: 'gathering-task/gatheringTaskReadiness.js',
-  tableName: 'TASK_NAME_TARGET',
-  tablePattern: /export const TASK_NAME_TARGET = ('[^']+');/u,
-  addressPattern: /'([^']+)'/gu,
-  expectedAddressCount: 1,
-  expectation: 'the name input',
-  destinations: { 'gathering-task-name': 'gathering-task/GatheringTaskOverviewTab.svelte' },
+  tableName: 'TASK_NAME_TARGET and TASK_ENABLED_TARGET',
+  tablePattern:
+    /(export const TASK_NAME_TARGET = '[^']+';[^]*?export const TASK_ENABLED_TARGET = '[^']+';)/u,
+  addressPattern: /export const TASK_\w+_TARGET = '([^']+)'/gu,
+  expectedAddressCount: 2,
+  expectation: 'the name input and the enabled switch',
+  destinations: {
+    'gathering-task-name': 'gathering-task/GatheringTaskOverviewTab.svelte',
+    'gathering-task-enabled': 'gathering-task/GatheringTaskOverviewTab.svelte',
+  },
+  // `StatusToggle` takes the stamp through its attribute bag; the switched-off mounted suite proves
+  // the switch carries `TASK_ENABLED_TARGET` and takes focus.
+  focusProvenElsewhere: ['gathering-task-enabled'],
   routeNoun: 'tab',
   destinationNoun: 'tab',
 });

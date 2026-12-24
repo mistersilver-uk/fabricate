@@ -454,6 +454,11 @@ const COMPOSED_ARIA = Object.freeze({
     heldBy:
       'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput describes its field',
   },
+  'src/ui/svelte/components/StatusToggle.svelte': {
+    key: 'aria-describedby',
+    heldBy:
+      'tests/components/published-toggle-mounted.test.js: an aria key on the published StatusToggle',
+  },
 });
 
 /** `entry`'s `aria` keys less the one its component composes. */
@@ -1075,6 +1080,7 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(Object.keys(COMPOSED_ARIA), [
       'src/ui/svelte/components/Button.svelte',
       'src/ui/svelte/components/RollDataExpressionInput.svelte',
+      'src/ui/svelte/components/StatusToggle.svelte',
     ]);
     for (const [path, { key, heldBy }] of Object.entries(COMPOSED_ARIA)) {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);

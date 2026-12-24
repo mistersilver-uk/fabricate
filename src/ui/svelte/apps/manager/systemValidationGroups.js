@@ -9,7 +9,7 @@ import { plural } from '../../../presenters/iterative/iterativeRest.js';
 import { labelled } from './iterative/counterRuleSources.js';
 import { everySessionName } from './iterative/everySessionName.js';
 import { iterativeIssueSentence } from './iterative/iterativeFaultCopy.js';
-import { overviewIssueGroup } from './systemOverviewDeepLinks.js';
+import { issueLinkKey, overviewIssueGroup } from './systemOverviewDeepLinks.js';
 
 /** The Validation page's group order: system blockers, the library, then per-entity gaps. */
 export const KIND_ORDER = Object.freeze([
@@ -74,6 +74,7 @@ const KIND_LINK_LABELS = {
   task: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
   event: ['FABRICATE.Admin.Manager.SystemOverview.LinkEvent', 'Open gathering event'],
   salvage: ['FABRICATE.Admin.Manager.SystemOverview.LinkSalvage', 'Open component'],
+  gatheringTask: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -231,6 +232,10 @@ const ISSUE_LABELS = {
     'IssueAlchemyCheckNoFormula',
     'The alchemy check mode is Simple or Tiered but no crafting check roll formula is configured; no brew can resolve until one is set.',
   ],
+  taskSwitchedOff: [
+    'IssueTaskSwitchedOff',
+    'Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.',
+  ],
   alchemySignatureCollision: [
     'IssueAlchemySignatureCollision',
     'Two recipes share an ingredient signature, so alchemy attempts are ambiguous.',
@@ -263,6 +268,7 @@ function issueMessage(issue, text) {
 // own entity; Sessions-screen groups link only the entities that screen edits row by row.
 function canDeepLink(issue) {
   const group = overviewIssueGroup(issue);
+  if (issueLinkKey(issue) !== group) return true;
   if (!KIND_LINK_LABELS[group]) return false;
   if (ENVIRONMENT_KINDS.has(group)) return Boolean(issue.environmentId);
   if (SESSIONS_LINK_GROUPS.has(group) && !SESSIONS_LINK_ENTITIES.has(issue.entityKind)) {
@@ -289,7 +295,7 @@ function issueRow(issue, id, system, text) {
   if (canDeepLink(issue)) {
     row.target = group;
     row.recordId = id;
-    row.viewLabel = text(...KIND_LINK_LABELS[group]);
+    row.viewLabel = text(...KIND_LINK_LABELS[issueLinkKey(issue)]);
   }
   return row;
 }

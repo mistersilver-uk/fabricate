@@ -1075,6 +1075,22 @@ Two GMs saving on two clients at once are not serialised; the last write wins.
 19. A change to the world `gatheringConfig` setting announces `resolution-config` only for the crafting systems whose stored mode changed since that client last read the setting.
 A world with no stored mode never announces, and stamina, node, condition, rule and task writes announce nothing.
 The announcement reloads open gathering listings and the Journal, and refreshes open mode cards on every other client.
+20. A task carrying a well-formed switch-off marker (a nonempty `mode` and `reason`) in a system that stores its mode shows a "Switched off" chip beside its name in the task library and in its inspector.
+Its library and editor switches stay off and unavailable until the saved task validates under the stored mode, graded by the same post-switch grading the mode change confirmation uses.
+The library switch is described by the reason and shows it on hover; pressing it while unavailable does nothing.
+A marked task in a system with no stored mode shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
+21. The task library shows a notice counting the marked tasks, whose action ("Show it" for one, "Show them" for many) sets the Status filter to "Switched off", an option offered only while a task is marked; once none is left, the filter reads "All".
+22. The task editor's Overview tab opens with a warning callout for a marked task that names no elected mode: it says the task was switched off when gathering moved to one mode for the whole system and which mode the system uses now.
+While the task does not validate, the callout gives the reason (`otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` or `severalResultSets`) and a next step that fixes it; it calls the old results kept and unused only when the mode pair keeps separate results, as the confirmation does.
+Once the task validates, it says the saved results now fit the mode and to switch it on in Task Identity.
+The switch is described by its short hint only, and the Validation tab lists the marked task as a warning that opens the switch.
+23. Switching a marked task on, from its library row or its editor, is one store action with no dialog, run as one turn of the `gatheringConfig` write queue that reads the setting inside that turn.
+It refuses a non-GM, a missing task, an unmarked task, a system with no stored mode and a task that does not validate, each with a notice.
+Otherwise it removes the marker and enables the task, and the write reaches open listings as any enable of a task does.
+The editor runs its Save and the switch-on one after the other and drops the marker from its draft once switched on, so a Save cannot restore the marker.
+Two GMs switching on or saving on two clients at once are not serialised; the last write wins.
+24. Duplicating a marked task copies its marker.
+25. System validation lists each marked task as a warning that opens its editor; a system with no stored mode raises none.
 
 ## Straight Gathering Resolution
 

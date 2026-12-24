@@ -18,6 +18,7 @@ scripts/lib/view-lab-cases/managerSystemTools.js
 scripts/lib/view-lab-cases/managerKnowledge.js
 scripts/lib/view-lab-cases/managerSpecimens.js
 scripts/lib/view-lab-cases/managerGatheringMode.js
+scripts/lib/view-lab-cases/managerGatheringSwitchedOff.js
 scripts/lib/view-lab-cases/publishedOptionCards.js
 scripts/lib/view-lab-cases/publishedSelectTree.js
 scripts/lib/view-lab-cases/publishedTreeTable.js

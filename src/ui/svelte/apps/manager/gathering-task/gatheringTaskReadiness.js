@@ -24,6 +24,8 @@ const GROUPS = [
 
 /** The control a failing name row focuses: the Overview name input writes it as a literal. */
 export const TASK_NAME_TARGET = 'gathering-task-name';
+/** The control a switched-off task's row focuses: the Overview's enabled switch. */
+export const TASK_ENABLED_TARGET = 'gathering-task-enabled';
 
 const RESULT_MODES = new Set(['d100', 'routed']);
 
@@ -56,7 +58,8 @@ function messages(list) {
 /**
  * The rows, string-free: `{ id, group, status, message? }`. The store's `nameErrors` is the
  * Overview row, and every other error in `errors` is a Results row; Progressive runs no results
- * check, so it draws no passing Results row. A check that does not apply is dropped.
+ * check, so it draws no passing Results row. A check that does not apply is dropped. `switchedOff`
+ * adds the Overview warning for a task a mode conversion switched off.
  */
 export function gatheringTaskReadiness({
   task = null,
@@ -64,6 +67,7 @@ export function gatheringTaskReadiness({
   validation = null,
   routedOutcomeTiers = [],
   rewardRules = null,
+  switchedOff = false,
 } = {}) {
   const nameErrors = messages(validation?.nameErrors);
   const nameError = nameErrors[0] ?? null;
@@ -81,6 +85,7 @@ export function gatheringTaskReadiness({
       message,
     })),
   ];
+  if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
@@ -141,6 +146,16 @@ function copyFor(text, mode) {
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Results.NoRoutedTiers',
         'Define outcome tiers in the gathering check before routing result sets.'
+      ),
+    ],
+    switchedOff: [
+      text(
+        'FABRICATE.Admin.Manager.GatheringMode.SwitchedOff.ValidationTitle',
+        'It was switched off by a mode change'
+      ),
+      text(
+        'FABRICATE.Admin.Manager.GatheringMode.SwitchedOff.ValidationDetail',
+        'Switch it on in Task identity once its saved results fit this system’s mode.'
       ),
     ],
     rewardRule: [
@@ -219,6 +234,7 @@ function summaryFor(text, counts) {
 /** A failing row's address; a passing row has nothing to fix, so it draws no View. */
 function addressOf(row) {
   if (row.status === 'pass') return {};
+  if (row.id === 'switchedOff') return { target: 'overview', focusTarget: TASK_ENABLED_TARGET };
   return row.id === 'name'
     ? { target: 'overview', focusTarget: TASK_NAME_TARGET }
     : { target: 'results' };
@@ -267,7 +283,7 @@ export function gatheringTaskValidation(context, text) {
     blockingNotice: resultsBlocking > 0 ? blockingNoticeTitle(text, resultsBlocking) : '',
     // The Results notice reads the sentence: its title is the warning's detail.
     warnings: presented
-      .filter((row) => row.status === 'warn')
+      .filter((row) => row.status === 'warn' && row.group === 'results')
       .map((row) => ({ ...row, title: row.detail })),
   };
 }

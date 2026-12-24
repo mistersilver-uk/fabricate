@@ -13,6 +13,9 @@ export const NAMED_TASK_CAP = 8;
 /** Only d100 authors its own results; every other mode shares one set of result groups. */
 const ownResults = (mode) => mode === 'd100';
 
+/** Whether `fromMode`'s results go unused in `toMode`: only a change into or out of d100. */
+export const modeResultsSeparate = (fromMode, toMode) => ownResults(fromMode) || ownResults(toMode);
+
 const KEYS = Object.freeze({
   title: 'FABRICATE.Admin.Manager.GatheringMode.Change.Title',
   bodySeparate: 'FABRICATE.Admin.Manager.GatheringMode.Change.BodySeparate',
@@ -172,7 +175,7 @@ export function gatheringModeChangeWarning({
 }) {
   const copy = copyOf(text);
   const { say, count, named } = copy;
-  const separate = ownResults(fromMode) || ownResults(toMode);
+  const separate = modeResultsSeparate(fromMode, toMode);
   const labels = {
     from: gatheringModeLabel(fromMode, text),
     to: gatheringModeLabel(toMode, text),

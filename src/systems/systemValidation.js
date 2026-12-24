@@ -29,6 +29,7 @@ import {
 } from '../utils/routedOutcomeKeywords.js';
 import { trimString as trimmed } from '../utils/scalars.js';
 
+import { collectGatheringModeIssues } from './gatheringModeValidation.js';
 import { evaluateIterativeReadiness } from './iterative/iterativeReadiness.js';
 import {
   isIncompleteByCounts,
@@ -469,8 +470,11 @@ function collectSystemBlockers(system, recipes, components) {
   return blockers;
 }
 
-/** Every readiness issue and system blocker, as one report. */
-export function evaluateSystemValidation(system, { recipes, environments, components } = {}) {
+/** Every readiness issue and system blocker, as one report; `gathering` feeds the mode findings. */
+export function evaluateSystemValidation(
+  system,
+  { recipes, environments, components, gathering = null } = {}
+) {
   const systemComponents = projectComponentTagOptions(components);
 
   const issues = [
@@ -480,6 +484,7 @@ export function evaluateSystemValidation(system, { recipes, environments, compon
     ...collectSystemBlockers(system, recipes, components),
     // Never `blocks: 'system'` or `'visibility'`, so `computeSystemVisibility` does not read it.
     ...evaluateIterativeReadiness(system, recipes),
+    ...collectGatheringModeIssues(system, gathering),
   ];
 
   const counts = {

@@ -9,6 +9,7 @@ import { isBlindWaitingTaskId } from '../gatheringEngineInternals.js';
 import { startTaskRefusal } from '../gatheringResolutionMode.js';
 import { activeGatheringRoutedTiers, routedTierGroupErrors } from '../gatheringRoutedTierErrors.js';
 import { normalizeRunSnapshot } from '../gatheringRunSnapshot.js';
+import { switchOffMarkerOf } from '../gatheringSwitchOffMarker.js';
 import { hasActiveCheck } from '../salvageCheckUsability.js';
 
 /** The check switch a change writes: off for Simple, on for d100 or leaving Simple, else `null`. */
@@ -78,22 +79,30 @@ export function gatheringRunCounts(runManager, actors, systemId, blindSecret = (
   return counts;
 }
 
+// A task that passes validation, whether or not the check switch then lets it start.
+const VALIDATES = new Set(['ready', 'check']);
+
+/** Whether `task` validates in `toMode` once a change from `fromMode` is saved. */
+export function gatheringTaskValidatesIn({ task, fromMode, toMode, system }) {
+  return VALIDATES.has(gradeFor({ fromMode, toMode, system })(task));
+}
+
 /** The confirmation's input; live tasks are graded, a switched-off one named when it validates. */
 export function gatheringModeChangeInput({ tasks, fromMode, toMode, system, runs = {} }) {
   const list = arrayOrEmpty(tasks);
   const grade = gradeFor({ fromMode, toMode, system });
   const grades = new Map(list.map((task) => [task, grade(task)]));
-  const live = (task) => task?.enabled !== false && !task?.modeSwitchOff;
+  const live = (task) => task?.enabled !== false && !switchOffMarkerOf(task);
   const names = (keep) => list.filter((task) => keep(task)).map((task) => String(task?.name ?? ''));
   const graded = (...wanted) => names((task) => live(task) && wanted.includes(grades.get(task)));
-  const validates = (task) => ['ready', 'check'].includes(grades.get(task));
+  const validates = (task) => VALIDATES.has(grades.get(task));
   return {
     taskCount: list.length,
     unusedCount: list.filter((task) => holdsResultsFor(task, fromMode)).length,
     needsResults: graded('empty'),
     needsChanges: graded('changes'),
     ready: graded('ready'),
-    switchedOff: names((task) => Boolean(task?.modeSwitchOff) && validates(task)),
+    switchedOff: names((task) => Boolean(switchOffMarkerOf(task)) && validates(task)),
     checkEnabled: system?.gatheringCraftingCheck?.enabled !== false,
     formulaMissing: formulaMissing(system?.gatheringCraftingCheck, toMode),
     runCount: runs.kept ?? 0,

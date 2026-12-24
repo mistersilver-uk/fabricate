@@ -11,6 +11,7 @@
 <script>
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import { switchedOffChipLabel } from '../gathering-task/gatheringSwitchOffCopy.js';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Field from '../../../components/Field.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -22,6 +23,8 @@
   let {
     editing = false,
     task = null,
+    // The task's switch-on readiness, present only while a stored system mode keeps it off.
+    switchOff = null,
     editingTask = null,
     taskResolutionMode = null,
     selectedDrop = null,
@@ -102,11 +105,17 @@
             {gatheringTaskName(task)}
           </h2>
           <div class="manager-chip-row">
-            <Chip tone={task.enabled === false ? 'disabled' : 'active'}>
-              {task.enabled === false
-                ? text('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled')
-                : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
-            </Chip>
+            {#if switchOff}
+              <Chip tone="warning" icon="fas fa-flag" data-gathering-task-switched-off=""
+                >{switchedOffChipLabel()}</Chip
+              >
+            {:else}
+              <Chip tone={task.enabled === false ? 'disabled' : 'active'}>
+                {task.enabled === false
+                  ? text('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled')
+                  : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
+              </Chip>
+            {/if}
             <Chip>{gatheringTaskAvailability(task)}</Chip>
           </div>
         </div>

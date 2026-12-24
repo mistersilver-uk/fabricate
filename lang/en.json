@@ -3556,7 +3556,8 @@
           "IssueIterativeCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "IssueIterativeActionCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "GroupSessions": "Sessions",
-          "GroupStatusesAndAdjustments": "Statuses and adjustments"
+          "GroupStatusesAndAdjustments": "Statuses and adjustments",
+          "IssueTaskSwitchedOff": "Switched off when the system moved to one gathering mode. Open it to see why and switch it back on."
         },
         "Nav": {
           "ComponentRules": "Component Rules",
@@ -6945,6 +6946,50 @@
               "noStoredMode": "This system doesn’t choose its gathering mode here yet, so nothing was changed.",
               "noSystem": "That crafting system no longer exists, so nothing was changed."
             }
+          },
+          "SwitchedOff": {
+            "Chip": "Switched off",
+            "Lead": "{task} was switched off when gathering moved to one mode for the whole system.",
+            "Now": "{system} now uses {mode}.",
+            "Ready": "Its saved results now fit {mode}: switch it on in Task Identity.",
+            "Unused": "Those results are kept, unused.",
+            "Reason": {
+              "otherMode": "It was authored for {old}.",
+              "limitedRewards": "It awarded every item with no roll, and d100 awards only the drops its reward rule allows, so converting it would have changed what players get.",
+              "gatheringModifier": "Its gathering modifier lowers the d100 roll, so a converted drop could have missed.",
+              "choiceGroup": "Its results offer a choice of rewards, which a drop row can’t hold.",
+              "unsupportedResult": "One of its results is a kind a drop row can’t hold.",
+              "emptyResults": "It had no results to convert.",
+              "severalResultSets": "It has more than one result set, and one drop table can’t keep them apart."
+            },
+            "Next": {
+              "addResults": "Add {mode} results on the Results tab and save, then switch it on.",
+              "fitResults": "Change its results on the Results tab so they fit {mode}, then save and switch it on.",
+              "limitedRewards": "Add a drop row for each item on the Results tab, and make sure the reward rule it uses awards as many drops as players should get, then save and switch it on.",
+              "gatheringModifier": "Add drop rows on the Results tab with chances that allow for the modifier, or remove the modifier, then save and switch it on.",
+              "choiceGroup": "Add a drop row on the Results tab for each reward it should give, then save and switch it on.",
+              "unsupportedResult": "Add drop rows on the Results tab for plain items in place of that result, then save and switch it on.",
+              "emptyResults": "Add at least one drop row on the Results tab, then save and switch it on.",
+              "severalResultSets": "Add one set of drop rows on the Results tab for everything it should give, then save and switch it on."
+            },
+            "WaitingHint": "It stays off until its saved results fit this system’s mode.",
+            "ReadyHint": "Its saved results fit this system’s mode, so you can switch it on.",
+            "NoticeOne": "1 task was switched off when gathering moved to one mode for the whole system.",
+            "NoticeMany": "{count} tasks were switched off when gathering moved to one mode for the whole system.",
+            "NoticeDetailOne": "It kept everything it had. Open it to see why, add what this system’s mode needs, then switch it back on.",
+            "NoticeDetailMany": "They kept everything they had. Open one to see why, add what this system’s mode needs, then switch it back on.",
+            "ShowIt": "Show it",
+            "ShowThem": "Show them",
+            "Refused": {
+              "notGM": "Only a GM can switch a gathering task back on.",
+              "noTask": "That gathering task no longer exists.",
+              "notSwitchedOff": "That gathering task is no longer switched off.",
+              "noStoredMode": "This system has no gathering mode of its own, so the task stays off.",
+              "doesNotValidate": "This task stays off: its saved results don’t fit this system’s mode yet.",
+              "writeFailed": "The task was not switched on, because the change could not be saved. Try again."
+            },
+            "ValidationTitle": "It was switched off by a mode change",
+            "ValidationDetail": "Switch it on in Task identity once its saved results fit this system’s mode."
           }
         },
         "Gathering": {

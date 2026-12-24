@@ -70,7 +70,6 @@ import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js'
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
-import { evaluateSystemValidation } from '../../../systems/systemValidation.js';
 import {
   localizeRecipeActivationError,
   localizeRecipeActivationParts,
@@ -131,6 +130,7 @@ import { validateGatheringResultGroups } from './adminGatheringResultValidation.
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { buildSystemValidationReport } from './systemValidationReport.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,
@@ -2165,36 +2165,17 @@ export function createAdminStore(services) {
     return _getManagedItems(services.getCraftingSystemManager?.()?.getSystem?.(systemId) || null);
   }
 
-  /**
-   * Build the derived `evaluateSystemValidation` report for the selected system, assembling the
-   * collaborators the pure aggregator needs. Pure and synchronous.
-   */
-  function _buildSystemValidationReport(selectedSystem, environments = []) {
-    const emptyReport = {
-      issues: [],
-      counts: { critical: 0, warning: 0, info: 0, blockers: 0 },
-      blocksSystem: false,
-    };
-    if (!selectedSystem) return emptyReport;
-
-    const recipeManager = services.getRecipeManager?.();
-    const recipes = recipeManager?.getRecipes
-      ? recipeManager.getRecipes({ craftingSystemId: selectedSystem.id })
-      : [];
-    const components = _getManagedItems(selectedSystem);
-    const environmentsWithComposition = (Array.isArray(environments) ? environments : []).map(
-      (environment) => ({
-        ...environment,
-        composition: _buildEnvironmentCompositionViewModel(environment),
-      })
+  // The GM overview's report, over the system's components and each listed environment's composition.
+  const _buildSystemValidationReport = (selectedSystem, environments) =>
+    buildSystemValidationReport(
+      {
+        services,
+        managedItems: _getManagedItems,
+        compositionOf: _buildEnvironmentCompositionViewModel,
+      },
+      selectedSystem,
+      environments
     );
-
-    return evaluateSystemValidation(selectedSystem, {
-      recipes,
-      components,
-      environments: environmentsWithComposition,
-    });
-  }
 
   /**
    * The cross-recipe ingredient-signature conflicts touching one recipe — the same
@@ -2738,8 +2719,7 @@ export function createAdminStore(services) {
       };
     }
 
-    // The derived system-validation report, over the system's recipes/components and the environments
-    // just listed. Computed once per refresh for the GM overview.
+    // The system-validation report over the environments just listed, once per refresh.
     const systemValidation = _buildSystemValidationReport(
       selectedSystem,
       Array.isArray(environmentState.environments) ? environmentState.environments : []

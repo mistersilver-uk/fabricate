@@ -211,10 +211,8 @@
   const selectedGatheringSystemConfig = $derived(
     gatheringConfig?.systems?.[selectedSystemId] || {}
   );
-  // Top-level vocabularies from the admin store are normalised into
-  // { id, label, icon, colorToken } records, so the fallback path used by
-  // systems with no per-system override renders capitalised labels and
-  // per-biome colour tokens.
+  // The store's top-level vocabularies as { id, label, icon, colorToken } records, so a system
+  // with no override of its own renders capitalised labels and per-biome colour tokens.
   const weatherCondition = $derived(
     selectedGatheringSystemConfig.conditions?.weather || {
       enabled: true,
@@ -857,6 +855,7 @@
       onDuplicateTask={onDuplicateGatheringTask}
       onDeleteTask={onDeleteGatheringTask}
       onToggleTaskEnabled={onToggleGatheringTaskEnabled}
+      switchOffOf={(task) => store?.gatheringTaskSwitchOff?.(selectedSystemId, task) ?? null}
       bind:browserState={gatheringTasksBrowserState}
     />
   {:else if activeGatheringTab === 'encounters'}
