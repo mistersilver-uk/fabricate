@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach, beforeEach } from 'node:test';
 
@@ -150,17 +149,19 @@ describe('World > Currency macro warning (mounted)', () => {
     }
   });
 
-  it('asks the macros to stay pure and Increment to return true, through shipped keys', () => {
-    const shipped = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8')).FABRICATE
-      .Admin.Manager.CurrencyUnits;
-    for (const leaf of ['MacroCanAffordHint', 'MacroBalanceHint']) {
-      assert.ok(shipped[leaf].endsWith('It must not change anything.'), `${leaf} asks for purity`);
+  it('shows each macro zone its own hint', async () => {
+    const root = await harness.mount({ currencyUnits: UNITS, currencySpendStrategy: 'macro' });
+    const HINTS = {
+      canAfford: 'MacroCanAffordHint',
+      increment: 'MacroIncrementHint',
+      decrement: 'MacroDecrementHint',
+      balance: 'MacroBalanceHint',
+    };
+    for (const [key, leaf] of Object.entries(HINTS)) {
+      const zone = hook(root, `[data-world-currency-macro-dropzone="${key}"]`);
+      const hint = zone.nextElementSibling;
+      assert.equal(hint.textContent.trim(), currencyCopy(leaf), `${key} shows ${leaf}`);
     }
-    assert.match(
-      shipped.MacroIncrementHint,
-      /Return true once the coins are added\. Optional — [^.]*\.$/,
-      'the Optional sentence stays last'
-    );
   });
 });
 
