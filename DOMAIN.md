@@ -189,6 +189,8 @@ The player-facing unified view of the selected character's existing Crafting, Ga
 #### Companion Operation Record
 
 The world-lifetime durable authority for one premium-companion activity occurrence.
+A pooled take of items and coin is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, a charge that is not recorded stays `applying`, and in both cases the run keeps its claim until a GM reconciles it.
+A macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw; an equal request replay is a resubmission of the same operation.
 
 [Notes](docs/domain/records.md#companion-operation-record)
 
@@ -666,7 +668,7 @@ A named, system-scoped coin-adapter bundle selected under the `actorInventory` s
 
 #### Custom Currency Macro Strategy
 
-The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement}`, persisted as the WORLD `fabricate.currencyConfig` setting, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
+The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement, balance}`, persisted as the WORLD `fabricate.currencyConfig` setting, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
 
 [Notes](docs/domain/terms.md#custom-currency-macro-strategy)
 

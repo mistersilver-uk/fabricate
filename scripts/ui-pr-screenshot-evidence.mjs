@@ -308,6 +308,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       // The editor itself, world scope; it is not a card inside `SystemEditView`.
       /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyMacros\.svelte$/,
       /^src\/systems\/CurrencyConfigStore\.js$/,
       /^src\/systems\/currencyProfile\.js$/,
       /^src\/systems\/CoinSpenders\.js$/,
