@@ -1,8 +1,8 @@
 /**
- * A Routed and a Simple gathering check, and a d100 failure rule, authored through the mounted
- * editors, saved by the real manager into a settings store, read back by a fresh manager, and
- * rolled by the real gathering engine. The typed formula's verdict comes from the recorded Foundry
- * 14.365 dice stack, never from a modelled Roll.
+ * A Routed and a Simple gathering check, a d100 failure rule and Progressive's highest step only,
+ * authored through the mounted editors, saved by the real manager into a settings store, read back
+ * by a fresh manager, and rolled by the real gathering engine. The typed formula's verdict comes
+ * from the recorded Foundry 14.365 dice stack, never from a modelled Roll.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -49,8 +49,11 @@ const harness = createMountedComponentHarness({
 const d100Harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-gathering-d100-round-trip-',
+  runeModules: [ROUTE_MODEL],
   rawModules: [
     ...CHECK_EDITOR_RAW_MODULES,
+    `${CHECKS}checkDraftClone.js`,
+    `${CHECKS}checksNav.js`,
     'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js',
     'src/ui/svelte/components/stepperLabels.js',
   ],
@@ -60,6 +63,27 @@ const d100Harness = createMountedComponentHarness({
     `${CHECKS}gathering/GatheringD100Roll.svelte`,
   ],
   componentPath: `${CHECKS}gathering/GatheringD100Roll.svelte`,
+});
+
+const awardHarness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-gathering-award-round-trip-',
+  runeModules: [ROUTE_MODEL],
+  rawModules: [
+    ...CHECK_EDITOR_RAW_MODULES,
+    `${CHECKS}checkDraftClone.js`,
+    `${CHECKS}checksNav.js`,
+    `${CHECKS}gathering/gatheringAwardExample.js`,
+    'src/utils/progressiveStageThresholds.js',
+  ],
+  compiledModules: [
+    ...CHECK_EDITOR_COMPILED_MODULES,
+    ...['Caption', 'KickerHeading', 'ListRow'].map(
+      (name) => `src/ui/svelte/components/${name}.svelte`
+    ),
+    `${CHECKS}gathering/GatheringAwardMode.svelte`,
+  ],
+  componentPath: `${CHECKS}gathering/GatheringAwardMode.svelte`,
 });
 
 const SOURCE_UUID = 'Compendium.world.items.Item.ore';
@@ -404,15 +428,12 @@ describe('a Simple gathering check authored in the Checks Studio', () => {
 describe('a d100 failure rule authored in the Checks Studio', () => {
   let createChecksRouteModel;
 
+  // One harness per suite: two set up at once restore the DOM globals in the wrong order.
   before(async () => {
-    await harness.setup();
     await d100Harness.setup();
-    ({ createChecksRouteModel } = await harness.loadRuneModule(ROUTE_MODEL));
+    ({ createChecksRouteModel } = await d100Harness.loadRuneModule(ROUTE_MODEL));
   });
-  after(() => {
-    harness.teardown();
-    d100Harness.teardown();
-  });
+  after(() => d100Harness.teardown());
 
   /** One attempt whose shared d100 shows `face`, against the reloaded system's check. */
   function attemptAt(system, face) {
@@ -461,5 +482,70 @@ describe('a d100 failure rule authored in the Checks Studio', () => {
     const at = await attemptAt(system, 12);
     assert.equal(at.record.status, 'succeeded');
     assert.equal(at.actor.items.length, 1);
+  });
+});
+
+describe("Progressive's highest step only authored in the Checks Studio", () => {
+  let createChecksRouteModel;
+
+  before(async () => {
+    await awardHarness.setup();
+    ({ createChecksRouteModel } = await awardHarness.loadRuneModule(ROUTE_MODEL));
+  });
+  after(() => awardHarness.teardown());
+
+  const STEPS = [
+    { id: 'step-1', componentId: 'ore', quantity: 1 },
+    { id: 'step-2', componentId: 'ore', quantity: 2 },
+    { id: 'step-3', componentId: 'ore', quantity: 3 },
+  ];
+
+  it('saves the card chosen, reads it back, and grants only the highest covered step', async () => {
+    const raw = {
+      ...RAW_SYSTEM,
+      gatheringCraftingCheck: { enabled: true, progressive: { rollFormula: '1d20' } },
+    };
+    const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [raw]]] });
+    installGlobals(seam);
+    const { model } = await openWorld(seam, createChecksRouteModel, { mode: 'progressive' });
+    const props = () => model.gatheringCheckProps;
+    const root = await awardHarness.mount({
+      value: props().gatheringCheckProgressive,
+      onChange: props().onUpdateGatheringCheckProgressive,
+    });
+    const card = root.querySelector(':scope [data-gathering-award-option="highest"] input');
+    card.checked = true;
+    card.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await awardHarness.setProps({ value: props().gatheringCheckProgressive });
+    assert.equal(model.checksDirty, true, 'the card is staged, not written');
+    assert.equal(await model.saveChecks(), true);
+    awardHarness.remount();
+
+    const system = (await hydrateSystems(storedSystems(seam))).getSystem(ID);
+    assert.equal(system.gatheringCraftingCheck.progressive.awardStages, 'highest');
+    const reopened = await openWorld(seam, createChecksRouteModel, { mode: 'progressive' });
+    assert.equal(
+      reopened.model.gatheringCheckProps.gatheringCheckProgressive.awardStages,
+      'highest',
+      'a reopened page drafts the stored card'
+    );
+    const fixture = gatheringFixture({
+      mode: 'progressive',
+      components: COMPONENTS,
+      resultGroups: [{ id: 'steps', name: 'Steps', results: STEPS }],
+    });
+    const result = await runRealGatheringAttempt({
+      ...fixture,
+      system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
+      sources: SOURCES,
+      versioned: true,
+      resolvedCheckResult: { success: true, status: 'success', outcome: null, value: 2, data: {} },
+    });
+    assert.equal(result.error, null);
+    assert.deepEqual(
+      result.actor.items.map((item) => item.system.quantity),
+      [2],
+      'a value of 2 covers two steps costing 1 and grants the second alone'
+    );
   });
 });

@@ -21,6 +21,12 @@ manager-checks-gathering-simple-narrow
 manager-gathering-task-editor-simple-results
 manager-gathering-task-editor-simple-results-failure-off
 manager-gathering-task-editor-simple-results-several-sets
+manager-checks-gathering-progressive-roll
+manager-checks-gathering-progressive-outcomes-all
+manager-checks-gathering-progressive-outcomes-highest
+manager-checks-gathering-progressive-outcomes-partial
+manager-checks-gathering-progressive-roll-partial
+manager-checks-gathering-progressive-outcomes-narrow
 manager-checks-gathering-progressive-triggers
 manager-checks-gathering-progressive-modifiers
 manager-checks-gathering-progressive-on-failure

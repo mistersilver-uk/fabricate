@@ -1168,7 +1168,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('Checks Gathering tab in progressive economy mode renders the progressive editor and saves', async () => {
+  it('Checks Gathering tab in progressive economy mode renders the award cards and saves', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -1198,11 +1198,11 @@ export function registerChecksCases() {
       panel.hasAttribute('data-gathering-percentile') === false,
       'progressive mode is not the d100 page'
     );
-    const editor = panel.querySelector('[data-progressive-check-editor]');
-    assert.ok(editor, 'progressive gathering shows the progressive editor');
+    const editor = panel.querySelector('[data-gathering-award-mode]');
+    assert.ok(editor, 'progressive gathering shows its award cards');
     assert.ok(
-      editor.querySelector('[data-award-mode-option="equal"]').classList.contains('is-active'),
-      'the editor is seeded from the persisted award mode'
+      editor.querySelector('[data-gathering-award-option="all"]').classList.contains('is-active'),
+      'the cards are seeded from the persisted award mode'
     );
 
     // The Save button is present but disabled until an edit stages a change.
@@ -1211,7 +1211,7 @@ export function registerChecksCases() {
       'the Save button is disabled with no unsaved edits'
     );
 
-    editor.querySelector('[data-award-mode-option="exceed"] input').click();
+    editor.querySelector('[data-gathering-award-option="highest"] input').click();
     await tick();
     flushSync();
     const saveButton = target.querySelector('[data-checks-save]');
@@ -1229,7 +1229,7 @@ export function registerChecksCases() {
 
     const saved = calls.find((call) => call[0] === 'saveGatheringCheckProgressive');
     assert.ok(saved, 'Save persists the gathering progressive config through the store');
-    assert.equal(saved[1].awardMode, 'exceed', 'the new award mode is sent');
+    assert.equal(saved[1].awardStages, 'highest', 'the new award card is sent');
     // The system-level reorder flag is not sent.
     assert.equal(
       saved[1].allowPlayerReorder,

@@ -28,6 +28,13 @@ const SEEDS = Object.freeze({
   // An older task holding two success sets beside its Failure set.
   'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
   progressive: { mode: 'progressive', check: true },
+  // The award cards: the highest step only under Must beat, and a partial award.
+  'progressive-highest': {
+    mode: 'progressive',
+    check: true,
+    award: { awardMode: 'exceed', awardStages: 'highest' },
+  },
+  'progressive-partial': { mode: 'progressive', check: true, award: { awardMode: 'partial' } },
   // The Rules tab's Component complications switch off.
   'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
   // Events keep the two rarest hits, so the read-only event limit stepper shows.
@@ -202,7 +209,7 @@ function seededCheck(check, seed) {
       ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
     },
     ...(seed.mode === 'progressive' && {
-      progressive: { rollFormula: '1d20 + @skills.nat.total' },
+      progressive: { rollFormula: '1d20 + @skills.nat.total', ...seed.award },
     }),
     ...(seed.policy && { failureResultPolicy: seed.policy }),
     ...(seed.d100 && { d100: seed.d100 }),

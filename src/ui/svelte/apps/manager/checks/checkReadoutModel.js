@@ -9,6 +9,7 @@ import {
   spendableAmount,
 } from '../../../../../systems/additionalDiceReach.js';
 import { fixedRangeHolds } from '../../../../../systems/checkRouting.js';
+import { grantedSteps } from '../../../../../systems/gatheringProgressiveStages.js';
 import { evaluateCheckBreakage } from '../../../../../toolBreakageRuntime.js';
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
 import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
@@ -321,7 +322,7 @@ function progressiveAward(result, sandbox) {
     invalidCost: 'skip',
   });
   return {
-    awarded: spend.awarded,
+    awarded: grantedSteps(spend.awarded, sandbox.awardStages).granted,
     partial: spend.partialResult,
     of: results.length,
     remaining: forcedAll ? 0 : spend.remaining,

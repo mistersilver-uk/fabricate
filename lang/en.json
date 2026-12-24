@@ -8798,6 +8798,31 @@
               },
               "OpenTasks": "Gathering tasks",
               "OpenTasksLabel": "Open Gathering tasks"
+            },
+            "Award": {
+              "Title": "Award mode",
+              "Intro": "How the rolled value is spent down a task's ordered award steps.",
+              "All": "Award every step met",
+              "AllDesc": "The value is spent down the list and every step it covers is granted together.",
+              "Highest": "Award the highest step only",
+              "HighestDesc": "Only the last step the value covers is granted; the cheaper ones are not.",
+              "Partial": "Allow a partial award",
+              "PartialDesc": "The step the value runs out on is still granted, then awarding stops.",
+              "CoveredMeet": "A step is covered when the value meets or beats it, as The roll sets.",
+              "CoveredBeat": "A step is covered only when the value beats it, as The roll sets.",
+              "CoveredPartial": "A step is covered when the value reaches into it.",
+              "ExampleHeading": "Worked example",
+              "ExampleCaption": "A value of {value} spent down four steps costing {costs}.",
+              "ExampleStep": "Step {position}",
+              "StateGranted": "Granted",
+              "StateMet": "Met",
+              "StatePartial": "Partial",
+              "StateShort": "Not reached",
+              "ComparisonTitle": "Comparison",
+              "ComparisonIntro": "How the rolled value is measured against each award step.",
+              "ComparisonMeet": "Meets or beats",
+              "ComparisonBeat": "Must beat",
+              "ComparisonPartial": "A partial award grants the step the value runs out on, so this comparison does not apply. Choose another award mode on Outcomes to set it."
             }
           },
           "Validation": {

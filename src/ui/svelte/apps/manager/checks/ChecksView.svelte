@@ -894,13 +894,13 @@
   const enumeration = $derived(previewEnumeration(previewPlan, previewAbstaining));
   // `resolved === false` is EXACTLY the unresolved-roll-data refusal, from one signal.
   const previewResolved = $derived(enumeration.reason !== 'unresolved-roll-data');
-  // The reachable total range the two-band strip is drawn across; null when the formula is not
-  // enumerable, the editor falling back to a window around the DC.
+  // The total range the two-band strip spans; null when not enumerable, then a window on the DC.
   const previewTrackRange = $derived(previewTrack(enumeration));
 
   const previewSandbox = $derived({
     difficulties: previewDifficulties,
     awardMode: activeCheck?.awardMode || 'equal',
+    awardStages: activeCheck?.awardStages,
   });
 
   const oddsModel = $derived(

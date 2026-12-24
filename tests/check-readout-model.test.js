@@ -492,6 +492,11 @@ describe('a progressive readout', () => {
     assert.equal(model.note, null, 'a progressive check carries no margin');
   });
 
+  it("grants only the highest covered step under gathering's highest step only", () => {
+    const model = spend(20, { difficulties: [8, 5, 10, 4], awardStages: 'highest' });
+    assert.equal(model.card.title, sim('AwardedOf', { awarded: 1, of: 4 }));
+  });
+
   it('marks a partial award, a fully spent value, and nothing recovered', () => {
     const partial = spend(10, { difficulties: [8, 5], awardMode: 'partial' });
     assert.deepEqual(partial.rows.map((row) => row.meta), [sim('FactAwarded'), sim('FactPartial')]);
