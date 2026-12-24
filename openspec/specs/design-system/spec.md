@@ -3586,6 +3586,7 @@ A control that changes only a preview — the Checks Studio's Preview as and rec
 The Checks Studio's activation card is a declared exception, because its switch governs every section and its off state collapses the strip.
 The environments screen's inspector rail is a declared repurposing of that third track: its gathering task, gathering event and gathering rules leaves all edit in place, in `environment/GatheringTaskInspector.svelte`, `environment/GatheringEventInspector.svelte`, `environment/GatheringRulesInspector.svelte` and the `environment/GatheringModifierEditor.svelte` the first two share.
 This departure is a declared exception to the read-only convention rather than an open row in the library's planned-migrations table.
+The system snapshot that leads the gathering rules leaf, `gathering-settings/GatheringSystemSnapshot.svelte`, is read-only and is not part of the exception.
 The departure predates the extraction and is neither widened nor narrowed by it, and the read-only convention stands as the default for every other rail.
 The exception is the three leaves named above and no other environment pane: the environment editor's record and summary panes are read-only, a composition row's overrides open in place in that row whatever its section, and the scene link is authored on the Overview tab's Linked scene card.
 The gathering task leaf's selected-drop editor is the same declared leaf where the gathering task editor draws it: the Results tab of a d100 task, the only tab on which that editor's selected-drop leaf is drawn.

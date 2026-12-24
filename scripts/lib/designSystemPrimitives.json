@@ -1154,6 +1154,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/FactList.svelte",
+      "library": "<FactList>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The column that stacks `FactRow`s at `--fab-space-2xs`, owning the gap between rows and nothing else.",
+        "The Journal's About this run card and the gathering settings system snapshot both draw it, so it is shared across both applications."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/FactRow.svelte",
       "library": "<FactRow>",
       "status": "shipped",

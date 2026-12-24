@@ -627,6 +627,52 @@ function createResolution({ store, selectedSystemId }, library, tasks) {
   };
 }
 
+/** A system's stamina pools, read only while stamina is on; a refused read is none. */
+function staminaPools(world, systemId, enabled) {
+  if (!enabled) return [];
+  try {
+    return world?.staminaPools?.(systemId) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
+ * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
+ * moves, plus the `rules` the rail's rules inspector still edits.
+ */
+function createSnapshotSource({ store, viewState, selectedSystemId }, library, resolution) {
+  const systemSnapshot = $derived.by(() => {
+    const state = viewState();
+    const world = store?.()?.gatheringWorld?.() ?? null;
+    const systemId = selectedSystemId();
+    const staminaOn = library.selectedGatheringTaskStaminaEnabled;
+    return {
+      validation: state.systemValidation ?? null,
+      resolution: {
+        mode: resolution.gatheringResolutionMode,
+        source: resolution.gatheringModeFromSystem ? 'system' : 'none',
+      },
+      slice: library.selectedGatheringSystemConfig,
+      environments: library.environmentList,
+      environmentTaskCounts: state.environmentTaskCounts ?? {},
+      readStaminaPools: () => staminaPools(world, systemId, staminaOn),
+      realms: {
+        enabled: state.gatheringRealmSettings?.enabled === true,
+        parties: state.travelParties ?? [],
+      },
+      readClock: () => world?.worldClock?.() ?? null,
+      rules: library.selectedGatheringRules,
+    };
+  });
+  return {
+    get systemSnapshot() {
+      return systemSnapshot;
+    },
+  };
+}
+
 export function createGatheringRouteModel(inputs = {}) {
   const { store, selectedSystem, selectedSystemId, canShowEnvironments, text } = inputs;
   const library = createLibrary(inputs);
@@ -667,6 +713,7 @@ export function createGatheringRouteModel(inputs = {}) {
     environments,
     createPresenters(inputs, { library, environments }),
     resolution,
+    createSnapshotSource(inputs, library, resolution),
     {
       get gatheringTaskResultGroupMode() {
         return gatheringTaskResultGroupMode;

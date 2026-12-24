@@ -16,7 +16,8 @@
   beneath the glyph and body; any other value draws `'inline'`. `items`
   (`[{ icon, lead, text }]`) lists glyph-led points under the body, each glyph inked as the leading
   one; every field of an item is optional and renders only when non-empty, and a member that is not
-  an object is skipped.
+  an object is skipped. An `icon` of `null` draws no leading glyph, for a list whose items each
+  carry their own: the items then open the body with no gap above them.
 
   Rest spread:
   - `{...rest}` lands on the root, written after `class`, and carries a caller's `data-*` hook.
@@ -75,7 +76,7 @@
   data-callout-tone={resolvedTone}
   {...rest}
 >
-  <i class={resolvedIcon} aria-hidden="true"></i>
+  {#if icon !== null}<i class={resolvedIcon} aria-hidden="true"></i>{/if}
   <span class="manager-callout-body">
     {#if title}<span class="manager-callout-title">{title}</span>{/if}
     {#if text}<span class="manager-callout-text">{text}</span>{/if}
@@ -158,6 +159,11 @@
     display: grid;
     gap: var(--fab-space-2);
     margin-top: var(--fab-space-2);
+  }
+
+  /* Items with no title or text above them open the body. */
+  .manager-callout-items:first-child {
+    margin-top: 0;
   }
 
   .manager-callout-item {

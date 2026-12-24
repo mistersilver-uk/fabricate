@@ -3,13 +3,14 @@
   AboutThisRun is the right-column metadata card: Started (the run's start instant
   rendered as a world-time label via the services seam + pure worldTimeLabel),
   Run ID, Recipe, and the localized resolution-mode label. Card chrome comes from
-  the shared JournalCard; rows use the shared FactRow. Rows with no value
+  the shared JournalCard; rows are shared FactRows in a FactList. Rows with no value
   are omitted.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import JournalCard from './JournalCard.svelte';
+  import FactList from '../../components/FactList.svelte';
   import FactRow from '../../components/FactRow.svelte';
 
   let { run = null, services = null } = $props();
@@ -26,7 +27,7 @@
 </script>
 
 <JournalCard kind="about" title={localize('FABRICATE.App.Journal.About.Title')}>
-  <div class="journal-fact-list">
+  <FactList>
     {#if startedLabel !== ''}
       <FactRow
         icon="fa-calendar-day"
@@ -55,14 +56,5 @@
         value={mode}
       />
     {/if}
-  </div>
+  </FactList>
 </JournalCard>
-
-<style>
-  .journal-fact-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-    min-width: 0;
-  }
-</style>

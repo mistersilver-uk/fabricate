@@ -9,6 +9,8 @@ import { switchOffMarkerOf } from '../../../systems/gatheringSwitchOffMarker.js'
 import { switchOffReadiness, switchedOn } from '../../../systems/manager/gatheringSwitchOff.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
+
 const SETTING = 'gatheringConfig';
 // Each refusal's notice, by reason: a failed write is an error, any other refusal a warning.
 const NOTICES = Object.freeze({
@@ -31,7 +33,7 @@ const sameId = (task, taskId) => String(task?.id ?? '') === String(taskId ?? '')
 export function createGatheringSwitchOnActions({ services, gatheringConfig, refresh }) {
   const readRaw = () => services.getSetting?.(SETTING) || {};
   const systems = () => services.getCraftingSystemManager?.() ?? null;
-  const world = { getSetting: (key) => services.getSetting?.(key) };
+  const world = gatheringWorldSeam(services);
 
   /** The switch-on readiness of `task` as the store last published its system's slice. */
   function gatheringTaskSwitchOff(systemId, task) {

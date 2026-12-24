@@ -892,6 +892,11 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-notice-dismissed',
     'manager-published-callout-actions-specimen',
   ]),
+  // The fact list: the gathering settings snapshot's world state, wide and narrow.
+  'src/ui/svelte/components/FactList.svelte': Object.freeze([
+    'manager-gathering-settings-snapshot-ready',
+    'manager-gathering-settings-snapshot-narrow',
+  ]),
   // The fact row: a closed run's reward facts, a started stage's consumed facts, and the keyed
   // check evidence rows with their prose sentences.
   'src/ui/svelte/components/FactRow.svelte': Object.freeze([

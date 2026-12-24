@@ -79,6 +79,10 @@ const KIND_LINK_LABELS = {
     'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringCheck',
     'Open gathering check',
   ],
+  gatheringLibrary: [
+    'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringTasks',
+    'Open gathering tasks',
+  ],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -239,6 +243,10 @@ const ISSUE_LABELS = {
   taskSwitchedOff: [
     'IssueTaskSwitchedOff',
     'Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.',
+  ],
+  noEnabledGatheringTask: [
+    'IssueNoEnabledGatheringTask',
+    'No gathering task is enabled, so players have nothing to attempt.',
   ],
   gatheringCheckOff: [
     'IssueGatheringCheckOff',

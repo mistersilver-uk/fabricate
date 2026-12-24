@@ -446,4 +446,47 @@ describe('gatheringRouteModel', () => {
     assert.deepEqual(railFor(worldAt('1.37.0')), { mode: null, released: true });
     assert.deepEqual(railFor(worldAt(AT)), { mode: 'd100', released: false });
   });
+
+  it('follows conditions, mode, stamina pools and party realm in turn into the system snapshot', () => {
+    let pools = [{ max: 5 }];
+    const world = { ...worldAt(GATHERING_SYSTEM_MODE_VERSION), staminaPools: () => pools };
+    const viewState = viewStateFor();
+    Object.assign(viewState.gatheringConfig.systems.alchemy, {
+      resolutionMode: 'd100',
+      economy: { stamina: { enabled: true } },
+      conditions: { weather: { current: 'clear' } },
+    });
+    const { model, live } = openModel({ viewState, world });
+    const slice = () => live.get('viewState').gatheringConfig.systems.alchemy;
+    const withSlice = (changes) => {
+      const state = live.get('viewState');
+      const systems = { ...state.gatheringConfig.systems, alchemy: { ...slice(), ...changes } };
+      live.set('viewState', { ...state, gatheringConfig: { systems } });
+      flushSync();
+    };
+    assert.equal(model.systemSnapshot.slice.conditions.weather.current, 'clear');
+    assert.deepEqual(model.systemSnapshot.resolution, { mode: 'd100', source: 'system' });
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), [{ max: 5 }]);
+    assert.equal(model.systemSnapshot.realms.enabled, false);
+
+    withSlice({ conditions: { weather: { current: 'rain' } } });
+    assert.equal(model.systemSnapshot.slice.conditions.weather.current, 'rain', 'conditions');
+
+    withSlice({ resolutionMode: 'routed' });
+    assert.deepEqual(model.systemSnapshot.resolution, { mode: 'routed', source: 'system' }, 'mode');
+
+    pools = [{ max: 5 }, { max: 3 }];
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), pools, 'stamina pools, read live');
+    withSlice({ economy: { stamina: { enabled: false } } });
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), [], 'and none with stamina off');
+
+    const parties = [{ currentRealmEvidence: { realms: [{ id: 'r1', name: 'Stonecrown' }] } }];
+    live.set('viewState', {
+      ...live.get('viewState'),
+      gatheringRealmSettings: { enabled: true },
+      travelParties: parties,
+    });
+    flushSync();
+    assert.deepEqual(model.systemSnapshot.realms, { enabled: true, parties }, 'party realm');
+  });
 });
