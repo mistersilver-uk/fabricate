@@ -7,7 +7,7 @@
   import Kicker from '../../components/Kicker.svelte';
   import ListRow from '../../components/ListRow.svelte';
   import OutcomeLadder from '../../components/OutcomeLadder.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
+  import FactRow from '../../components/FactRow.svelte';
   import { previewName, previewTiers, quantityText } from './runDetailPresentation.js';
 
   const AWARD_MODES = Object.freeze({
@@ -38,7 +38,7 @@
       <InspectorCard>
         <h3>{localize('FABRICATE.App.Journal.Yields.ProgressiveTitle')}</h3>
         <p>{localize('FABRICATE.App.Journal.Yields.ProgressiveHint')}</p>
-        <JournalFactRow
+        <FactRow
           label={localize('FABRICATE.App.Journal.Yields.AwardMode')}
           value={localize(AWARD_MODES[craftingYield.progressive?.awardMode] ?? AWARD_MODES.equal)}
         />

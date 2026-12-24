@@ -1154,6 +1154,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/FactRow.svelte",
+      "library": "<FactRow>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "One fact as a row: a muted glyph, a muted label and its value, the `.k-fact` atom set as a list row, with a keyed, a prose, an inline and a danger form.",
+        "The Journal's run summary, stage, history and recovery facts draw it, and so do the crafting and salvage check evidence rows, so it is shared across both applications."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Meter.svelte",
       "library": "<Meter>",
       "status": "shipped",

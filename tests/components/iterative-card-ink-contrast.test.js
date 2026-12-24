@@ -11,7 +11,7 @@ import { declaredToken, shortfalls, themePalettes } from '../helpers/themePalett
 
 const CARD = 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte';
 const LEDGER = 'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte';
-const FACT_ROW = 'src/ui/svelte/apps/journal/JournalFactRow.svelte';
+const FACT_ROW = 'src/ui/svelte/components/FactRow.svelte';
 const corpus = collectStyleCorpus();
 const themes = themePalettes(rulesIn(corpus['styles/fabricate.css']));
 const GROUNDS = ['--fab-bg-0', '--fab-bg-1', '--fab-surface', '--fab-bg-2'];
@@ -35,9 +35,9 @@ test('the card’s muted note and its "No cost" ink secondary, which clears 4.5:
 
 test('the ledger’s keys ink secondary through the fact row’s key ink, muted elsewhere', () => {
   const ledger = rulesIn(corpus[LEDGER]).find((rule) => rule.selector === '.workpiece-ledger');
-  assert.match(ledger.body, /--journal-fact-key-ink:\s*var\(--fab-text-secondary\)/);
-  const label = rulesIn(corpus[FACT_ROW]).find((rule) => rule.selector === '.journal-fact-label');
-  assert.match(label.body, /color:\s*var\(--journal-fact-key-ink,\s*var\(--fab-text-muted\)\)/);
+  assert.match(ledger.body, /--fact-row-key-ink:\s*var\(--fab-text-secondary\)/);
+  const label = rulesIn(corpus[FACT_ROW]).find((rule) => rule.selector === '.fact-row-label');
+  assert.match(label.body, /color:\s*var\(--fact-row-key-ink,\s*var\(--fab-text-muted\)\)/);
 });
 
 test('the card’s warning ink clears 4.5:1 on its grounds and fills', () => {

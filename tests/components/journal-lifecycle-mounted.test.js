@@ -136,7 +136,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/OutcomeLadder.svelte',
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/journal/RunCard.svelte',
     'src/ui/svelte/apps/journal/ActiveRunsList.svelte',
     'src/ui/svelte/components/LogList.svelte',
@@ -866,7 +866,7 @@ const HISTORY_DATA_WITNESS = {
     assert.deepEqual(namesOf(produced), ['Iron Ore', 'Iron Ore']);
     assert.deepEqual(quantitiesOf(produced), [quantityLabel(1), quantityLabel(2)]);
     const fact = produced.nextElementSibling;
-    assert.equal(fact.dataset.journalFact, '');
+    assert.equal(fact.dataset.factRow, '');
     assert.ok(fact.textContent.includes(historyLabel('NotApplicable')));
     assert.ok(fact.textContent.includes(historyLabel('MaterialsUsed')));
     assert.equal(produced.querySelectorAll('[data-list-row]').length, 2);
@@ -1086,7 +1086,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const run = mounted.store.selectedRun;
     assert.equal(run.actions.atStageStart, false, 'no control is offered while the claim is held');
     assert.equal(run.stageStart.required, true, 'but the stage still has not begun');
-    const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]')];
+    const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-fact-row]')];
     const left = facts.find((row) => row.textContent.includes(jcopy('Summary.Left')));
     assert.ok(left, 'the TIME card still reports a Left row');
     assert.ok(left.textContent.includes(jcopy('Summary.NotStarted')));
@@ -1354,7 +1354,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       [
         ...mounted.target
           .querySelector('[data-journal-summary-card="time"]')
-          .querySelectorAll('[data-journal-fact]'),
+          .querySelectorAll('[data-fact-row]'),
       ].find((row) => row.textContent.includes(jcopy('Summary.Needs')))?.textContent ?? '';
     const plan = { selectedIngredientSetId: FIXED_SET.id };
     const hidden = needsOf(await mountState('ready-single', redactedFixture([FIXED_SET], plan)));
@@ -2005,7 +2005,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
       if (state === 'stage-paid') {
         const receipt = mounted.target.querySelector('[data-journal-stage-consumed]');
         assert.ok(receipt, 'a currency-only started stage renders its receipt');
-        const facts = [...receipt.querySelectorAll('[data-journal-fact]')].map(
+        const facts = [...receipt.querySelectorAll('[data-fact-row]')].map(
           (row) => row.textContent
         );
         assert.equal(facts.length, 1, `one row, the payment: ${JSON.stringify(facts)}`);
@@ -2701,7 +2701,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(expected, 25, 'a four-hour gate with three hours left is a quarter served');
 
     const left = [
-      ...paused.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
+      ...paused.target.querySelectorAll('[data-journal-summary-card="time"] [data-fact-row]'),
     ].find((row) => row.textContent.includes(jcopy('Summary.Left')));
     assert.ok(left.textContent.includes(hms(3, 0, 0)), 'the TIME card still reports three hours left');
 
@@ -2731,7 +2731,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(run.timeGate, null, 'which is to say it holds no gate at all');
     assert.ok(run.currentStep.detail.requiredSeconds > 0, 'and the stage does need time');
 
-    const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]')];
+    const facts = [...mounted.target.querySelectorAll('[data-journal-summary-card="time"] [data-fact-row]')];
     const left = facts.find((row) => row.textContent.includes(jcopy('Summary.Left')));
     assert.ok(left, 'the TIME card still reports a Left row');
     // `None` is the string a MATURED wait prints. Printing it here made an unstarted stage

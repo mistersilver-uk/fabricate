@@ -3,14 +3,14 @@
   AboutThisRun is the right-column metadata card: Started (the run's start instant
   rendered as a world-time label via the services seam + pure worldTimeLabel),
   Run ID, Recipe, and the localized resolution-mode label. Card chrome comes from
-  the shared JournalCard; rows use the shared JournalFactRow. Rows with no value
+  the shared JournalCard; rows use the shared FactRow. Rows with no value
   are omitted.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import JournalCard from './JournalCard.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
+  import FactRow from '../../components/FactRow.svelte';
 
   let { run = null, services = null } = $props();
 
@@ -28,28 +28,28 @@
 <JournalCard kind="about" title={localize('FABRICATE.App.Journal.About.Title')}>
   <div class="journal-fact-list">
     {#if startedLabel !== ''}
-      <JournalFactRow
+      <FactRow
         icon="fa-calendar-day"
         label={localize('FABRICATE.App.Journal.About.Started')}
         value={startedLabel}
       />
     {/if}
     {#if runId !== ''}
-      <JournalFactRow
+      <FactRow
         icon="fa-hashtag"
         label={localize('FABRICATE.App.Journal.About.RunId')}
         value={runId}
       />
     {/if}
     {#if recipe !== ''}
-      <JournalFactRow
+      <FactRow
         icon="fa-scroll"
         label={localize('FABRICATE.App.Journal.About.Recipe')}
         value={recipe}
       />
     {/if}
     {#if mode !== ''}
-      <JournalFactRow
+      <FactRow
         icon="fa-sliders"
         label={localize('FABRICATE.App.Journal.About.Mode')}
         value={mode}

@@ -584,7 +584,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/StageCard.svelte',
   'src/ui/svelte/components/StageNav.svelte',
   'src/ui/svelte/components/Well.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/apps/journal/CraftingYieldPreview.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
@@ -955,7 +955,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
   'src/ui/svelte/apps/crafting/detail/SimpleRecipeBody.svelte',
   // SimpleRecipeBody renders this for an explicit multi-step recipe.

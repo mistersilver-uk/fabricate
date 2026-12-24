@@ -273,7 +273,7 @@ const SITES = Object.freeze([
         component('SortableList'),
         component('DiceTiles'),
         component('RowDisclosure'),
-        'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+        'src/ui/svelte/components/FactRow.svelte',
         'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
         'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
         'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',

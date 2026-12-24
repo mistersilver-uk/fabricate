@@ -20,8 +20,6 @@ const RESULT_SOURCES = Object.freeze([
   CRAFTING_SHARED,
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/(?:RollResultBox|CheckEvidenceRows)\.svelte$/,
-  // The fact row's keyed form draws every evidence row, its sentences as prose.
-  /^src\/ui\/svelte\/apps\/journal\/JournalFactRow\.svelte$/,
   /^src\/ui\/presenters\/(?:checkDisplay|countDiceTiles|countEvidenceRows)\.js$/,
   /^src\/systems\/countDisplayEvidence\.js$/,
 ]);

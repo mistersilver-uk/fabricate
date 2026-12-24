@@ -38,6 +38,8 @@ const SHARED_PRIMITIVES = [
   // The manager's one icon fact row, a side-panel primitive the scoped-entity preview,
   // the world catalogue shell and the inspectors pull into several mounted trees.
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
+  // The fact row: the Journal's facts and the crafting and salvage check evidence draw it.
+  'src/ui/svelte/components/FactRow.svelte',
   // The manager's one chip. This is the sharpest case yet.
   'src/ui/svelte/components/Chip.svelte',
   // The world date chip: the Downtime preview's board and the player journal both draw it.

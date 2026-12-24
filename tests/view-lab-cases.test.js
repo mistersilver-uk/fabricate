@@ -2964,7 +2964,7 @@ const HISTORY_DATA_EVIDENCE = [
   [
     'salvage',
     [
-      /data-history-items="produced"\] \+ \[data-journal-fact\]/,
+      /data-history-items="produced"\] \+ \[data-fact-row\]/,
       /produced"\] \[data-list-row\] ~ \[data-list-row\]/,
       /:not\(:has\(\[data-history-items="consumed"\]\)\)/,
     ],
