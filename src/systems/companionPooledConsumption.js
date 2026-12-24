@@ -16,7 +16,8 @@
  * back everything this call took, newest first. Not idempotent, as `awardComponents`: the caller
  * owns not double-consuming, and the `callSite` election is not a lease. A restore fires
  * `createItem` hooks and leaves held `Item` references stale. A Foundry-free leaf: the facade gates
- * and resolves, everything else is a seam.
+ * and resolves, everything else is a seam. `runPooledHoldingsTake` is the body, which the
+ * internal pooled consume effect runs with hooks.
  */
 
 import {
@@ -40,10 +41,17 @@ import {
   creditWorldCurrency,
   readPooledCurrencyBalance,
 } from './currencyAffordance.js';
-import { stackQuantityUpdate } from './itemStackQuantity.js';
+import {
+  readStackQuantity,
+  readStoredStackQuantity,
+  stackQuantityUpdate,
+} from './itemStackQuantity.js';
 
 /** The axes this member settles, as symbols so a caller's `'components'` is refused. */
 const { component: COMPONENT, currency: CURRENCY, tool: TOOL, tag: TAG } = POOLED_COST_TYPES;
+
+/** The most planned document lines a hooked take holds, so its evidence record stays bounded. */
+export const POOLED_CONSUME_LINES_MAX = 256;
 
 /**
  * The currency leg's refusals mapped onto the consume's row tokens; identity rows are listed as
@@ -104,7 +112,8 @@ function costTypeRefusal(type) {
 /**
  * The internal record of one cost; `index`, `attempted` and `consumed` are derived by the
  * contract. `taken` is what a write moved and `outstanding` whether it is still moved, so a
- * rolled-back row publishes `[]`. `raw` is the caller's value, which the currency leg validates.
+ * rolled-back row publishes `[]`. `raw` is the caller's value, which the currency leg validates;
+ * `priced` is a currency row's `{ requiredBase, baseUnitId, strategy }`.
  */
 function startRow(cost) {
   const type = typeof cost.type === 'string' ? cost.type : null;
@@ -119,6 +128,7 @@ function startRow(cost) {
     raw,
     outcome: costTypeRefusal(type),
     allocation: [],
+    priced: null,
     taken: [],
     takes: [],
     outstanding: false,
@@ -220,7 +230,8 @@ async function probeCurrencyRequest(row, seams) {
   const request = { unitId: row.unitId, amount: row.raw };
   const probe = await consumePooledCurrency([], request, seams);
   const outcome = probe.outcome === COMPANION_OUTCOMES.insufficient ? null : probe.outcome;
-  return { outcome, requiredBase: probe.requiredBase, baseUnitId: probe.baseUnitId };
+  const { requiredBase, baseUnitId, strategy = null } = probe;
+  return { outcome, priced: { requiredBase, baseUnitId, strategy } };
 }
 
 /**
@@ -244,19 +255,20 @@ function refuseCurrencyRow(row, outcome) {
 async function bucketCurrencyRow(row, groups, seams) {
   const probe = await probeCurrencyRequest(row, seams);
   if (probe.outcome) return refuseCurrencyRow(row, probe.outcome);
-  if (!Number.isFinite(probe.requiredBase)) {
+  if (!Number.isFinite(probe.priced.requiredBase)) {
     row.outcome = COMPANION_OUTCOMES.insufficient;
     return COMPANION_OUTCOMES.insufficient;
   }
 
-  const key = String(probe.baseUnitId ?? '');
+  const key = String(probe.priced.baseUnitId ?? '');
   let group = groups.get(key);
   if (!group) {
     group = { unitId: row.unitId, rows: [], total: 0 };
     groups.set(key, group);
   }
   group.rows.push(row);
-  group.total += probe.requiredBase;
+  group.total += probe.priced.requiredBase;
+  row.priced = probe.priced;
   return null;
 }
 
@@ -303,15 +315,53 @@ function precheckRefusal(rows) {
 /**
  * One embedded write, with an absent method, a short answer and a rejection all answered `[]`:
  * the caller compares answered ids against requested ones and unwinds. A vanished id rejects the
- * whole batch (see `.agents/docs/foundry-and-architecture.md`), and this member never throws.
+ * whole batch, and a rejected batch may already be saved (see
+ * `.agents/docs/foundry-and-architecture.md`), so `rejected` is kept apart; this never throws.
  */
 async function callActorWrite(actor, method, payload, options = {}) {
-  if (typeof actor?.[method] !== 'function') return [];
+  if (typeof actor?.[method] !== 'function') return { answer: [], rejected: false };
   try {
-    return (await actor[method]('Item', payload, options)) ?? [];
+    return { answer: (await actor[method]('Item', payload, options)) ?? [], rejected: false };
   } catch (error) {
     console.error(`Fabricate | A pooled holdings consume could not ${method}`, error);
-    return [];
+    return { answer: [], rejected: true };
+  }
+}
+
+/** The actor and document a take line names. */
+const documentLine = (take) => ({
+  actorUuid: take.parent?.uuid ?? null,
+  documentUuid: take.item?.uuid ?? null,
+});
+
+/** One batch over `takes`, answering what the write answered; a rejection leaves them unconfirmed. */
+async function writeBatch(run, takes, actor, method, payload, options = {}) {
+  const { answer, rejected } = await callActorWrite(actor, method, payload, options);
+  if (rejected) {
+    for (const take of takes) {
+      run.markers.unconfirmed.push({
+        ...documentLine(take),
+        unitId: null,
+        quantity: take.quantity,
+      });
+    }
+  }
+  return answer;
+}
+
+/**
+ * Each reduced document's `{ actorUuid, documentUuid, planned, remaining }`: the remainder the
+ * plan expected and the quantity read from the `_source` the write answered (`null` without one).
+ */
+function recordSaved(run, takes, answer) {
+  const returned = Array.isArray(answer) ? answer : [];
+  for (const take of takes) {
+    const source = returned.find((entry) => entry?.id === take.item?.id)?._source;
+    run.markers.saved.push({
+      ...documentLine(take),
+      planned: take.remainingQuantity,
+      remaining: readStoredStackQuantity(source, { absentDefault: null }),
+    });
   }
 }
 
@@ -325,14 +375,14 @@ function writtenIds(written) {
 }
 
 /** Write back each reduced stack's pre-take `available`: exact, never an increment. */
-async function restoreStacks(actor, takes) {
+async function restoreStacks(actor, takes, run) {
   const updates = [];
   for (const take of takes) {
     const payload = stackQuantityUpdate(take.item, take.available);
     if (!payload) return false;
     updates.push({ _id: take.item?.id, ...payload });
   }
-  const written = await callActorWrite(actor, 'updateEmbeddedDocuments', updates);
+  const written = await writeBatch(run, takes, actor, 'updateEmbeddedDocuments', updates);
   return writtenIds(written).size === updates.length;
 }
 
@@ -340,7 +390,7 @@ async function restoreStacks(actor, takes) {
  * Reduce one actor's stacks in one batched update, before any delete: a reduction is cheaper to
  * undo. The ambient stack-quantity path is used, as `planFirstFitDrain` read through it.
  */
-async function reduceStacks(actor, takes) {
+async function reduceStacks(actor, takes, run) {
   if (takes.length === 0) return { ok: true, undo: null };
   const updates = [];
   for (const take of takes) {
@@ -349,11 +399,13 @@ async function reduceStacks(actor, takes) {
     if (!payload) return { ok: false, undo: null };
     updates.push({ _id: take.item?.id, ...payload });
   }
-  const applied = writtenIds(await callActorWrite(actor, 'updateEmbeddedDocuments', updates));
+  const answer = await writeBatch(run, takes, actor, 'updateEmbeddedDocuments', updates);
+  const applied = writtenIds(answer);
   const written = takes.filter((take) => applied.has(take.item?.id));
+  recordSaved(run, written, answer);
   return {
     ok: written.length === takes.length,
-    undo: written.length === 0 ? null : () => restoreStacks(actor, written),
+    undo: written.length === 0 ? null : () => restoreStacks(actor, written, run),
   };
 }
 
@@ -361,8 +413,10 @@ async function reduceStacks(actor, takes) {
  * Re-create deleted documents with `keepId`, so `_id` and UUID survive; `keepEmbeddedIds` is the
  * default, spelled because it keeps active-effect ids.
  */
-async function restoreItems(actor, payloads) {
-  const created = await callActorWrite(actor, 'createEmbeddedDocuments', payloads, {
+async function restoreItems(actor, gone, run) {
+  const payloads = gone.map((entry) => entry.data);
+  const takes = gone.map((entry) => entry.take);
+  const created = await writeBatch(run, takes, actor, 'createEmbeddedDocuments', payloads, {
     keepId: true,
     keepEmbeddedIds: true,
   });
@@ -374,31 +428,72 @@ async function restoreItems(actor, payloads) {
  * first. The restore covers only the ids the delete answered, since a `keepId` create onto a
  * still-held id is rejected.
  */
-async function deleteStacks(actor, takes) {
+async function deleteStacks(actor, takes, run) {
   if (takes.length === 0) return { ok: true, undo: null };
   const planned = [];
   for (const take of takes) {
     if (typeof take.item?.toObject !== 'function') return { ok: false, undo: null };
-    planned.push({ id: take.item.id, data: { ...take.item.toObject(), _id: take.item.id } });
+    planned.push({ take, data: { ...take.item.toObject(), _id: take.item.id } });
   }
-  const ids = planned.map((entry) => entry.id);
-  const removed = writtenIds(await callActorWrite(actor, 'deleteEmbeddedDocuments', ids));
-  const gone = planned.filter((entry) => removed.has(entry.id)).map((entry) => entry.data);
+  const ids = planned.map((entry) => entry.take.item.id);
+  const removed = writtenIds(await writeBatch(run, takes, actor, 'deleteEmbeddedDocuments', ids));
+  const gone = planned.filter((entry) => removed.has(entry.take.item.id));
   return {
     ok: gone.length === ids.length,
-    undo: gone.length === 0 ? null : () => restoreItems(actor, gone),
+    undo: gone.length === 0 ? null : () => restoreItems(actor, gone, run),
   };
 }
 
-/** Take one bucket's plan; each undo step is pushed once its write moved anything, even failing. */
-async function takeComponentBucket(bucket, undo) {
+/** The claim check before a batch that will write: anything but `true`, or a throw, aborts. */
+async function mayTake(run) {
+  if (!run.hooks) return true;
+  try {
+    if ((await run.hooks.continueTaking()) === true) return true;
+  } catch (error) {
+    console.error('Fabricate | A pooled holdings take could not check its claim', error);
+  }
+  run.markers.aborted = true;
+  return false;
+}
+
+/**
+ * Whether every take's document is still held at its planned `available`, re-read from its
+ * parent's collection; a gone or changed one marks the run `drifted`. Hooked runs only.
+ */
+function holdingsUnchanged(run, takes) {
+  if (!run.hooks) return true;
+  const unchanged = takes.every((take) => {
+    const held = [...(take.parent?.items ?? [])].find((item) => item?.id === take.item?.id);
+    return Boolean(held) && readStackQuantity(held) === take.available;
+  });
+  if (!unchanged) run.markers.drifted = true;
+  return unchanged;
+}
+
+/** One batch that will write: the claim check, then the drift check of `recheck`, then `write`. */
+async function guardedBatch(run, takes, recheck, write) {
+  if (takes.length === 0) return { ok: true, undo: null };
+  if (!(await mayTake(run)) || !holdingsUnchanged(run, recheck)) return { ok: false, undo: null };
+  return write();
+}
+
+/**
+ * Take one bucket's plan; each undo step is pushed once its write moved anything, even failing.
+ * Planned documents are re-read before each batch: all of the actor's, then those it deletes.
+ */
+async function takeComponentBucket(bucket, undo, run) {
   for (const group of bucket.plan.groups) {
     // `planFirstFitDrain` records `parent: null` for an item with no owning document.
     if (!group.parent) return false;
-    const reduced = await reduceStacks(group.parent, group.reductions);
+    const { parent, reductions, deletions } = group;
+    const reduced = await guardedBatch(run, reductions, group.takes, () =>
+      reduceStacks(parent, reductions, run)
+    );
     if (reduced.undo) undo.push({ rows: bucket.rows, run: reduced.undo });
     if (!reduced.ok) return false;
-    const deleted = await deleteStacks(group.parent, group.deletions);
+    const deleted = await guardedBatch(run, deletions, deletions, () =>
+      deleteStacks(parent, deletions, run)
+    );
     if (deleted.undo) undo.push({ rows: bucket.rows, run: deleted.undo });
     if (!deleted.ok) return false;
   }
@@ -408,8 +503,7 @@ async function takeComponentBucket(bucket, undo) {
 /** One component row's take lines; `unitId` and `share` are answered empty for one shape. */
 function allocationTakes(row) {
   return row.allocation.map(({ take, quantity }) => ({
-    actorUuid: take.parent?.uuid ?? null,
-    documentUuid: take.item?.uuid ?? null,
+    ...documentLine(take),
     quantity,
     unitId: null,
     share: [],
@@ -423,10 +517,10 @@ function componentRowOutcome(ok, moved) {
 }
 
 /** Take each bucket's plan in turn: the component buckets, then the tag buckets. */
-async function takeStackCosts(buckets, undo) {
+async function takeStackCosts(buckets, undo, run) {
   for (const bucket of buckets.values()) {
     const depth = undo.length;
-    const ok = await takeComponentBucket(bucket, undo);
+    const ok = await takeComponentBucket(bucket, undo, run);
     // `outstanding` is what a write actually moved, never what the plan intended.
     const moved = ok || undo.length > depth;
     for (const row of bucket.rows) {
@@ -488,9 +582,14 @@ async function giveBackCurrency(actors, ledger, callSite, seams) {
  * Settle one currency cost. A failure the leg already gave back for is not given back again; its
  * ledger's `restored` leaves only the coin still gone.
  */
-async function takeCurrencyRow(actors, row, callSite, seams, undo) {
+async function takeCurrencyRow(actors, row, callSite, seams, undo, run) {
   const request = { unitId: row.unitId, amount: row.raw };
   const answer = await consumePooledCurrency(actors, request, seams);
+  for (const entry of answer.ledger ?? []) {
+    if (entry.unconfirmed !== true) continue;
+    const { actorUuid, unitId, amount: quantity } = entry;
+    run.markers.unconfirmed.push({ actorUuid, documentUuid: null, unitId, quantity });
+  }
   const settled = (entry) => entry.settled === true;
   if (answer.outcome) {
     row.outcome = currencyFailureRowOutcome(answer);
@@ -509,10 +608,12 @@ async function takeCurrencyRow(actors, row, callSite, seams, undo) {
   return true;
 }
 
-async function takeCurrencyCosts(actors, rows, callSite, seams, undo) {
+/** Settle each currency cost, checking the claim before each one, never between its payers. */
+async function takeCurrencyCosts(actors, rows, callSite, seams, undo, run) {
   for (const row of rows) {
     if (row.type !== CURRENCY) continue;
-    if (!(await takeCurrencyRow(actors, row, callSite, seams, undo))) return false;
+    if (!(await mayTake(run))) return false;
+    if (!(await takeCurrencyRow(actors, row, callSite, seams, undo, run))) return false;
   }
   return true;
 }
@@ -563,17 +664,51 @@ function publish(outcome, actors, rows) {
   });
 }
 
+// The hooked path's gate, and the run.
+
+/** The plan the `beforeWrite` hook is given; a currency row's `planned` is its price. */
+function takeIntent(actors, rows) {
+  const plannedLine = ({ take, quantity }) => ({
+    ...documentLine(take),
+    available: take.available,
+    quantity,
+    deletes: take.exhausted,
+  });
+  return {
+    actorUuids: actors.map((actor) => actor.uuid),
+    rows: rows.map((row, index) => {
+      const { type, systemId, componentId, tag, unitId, requested } = row;
+      const planned =
+        type === CURRENCY ? row.priced : row.allocation.map((line) => plannedLine(line));
+      return { index, type, systemId, componentId, tag, unitId, requested, planned };
+    }),
+  };
+}
+
 /**
- * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution, readiness
- * and actor-set refusals; `actors` arrive in payment order, which is the allocation policy. Settled
- * components, tags, then coin, but reported in the caller's order; a shortfall anywhere refuses
- * everywhere before any write. `seams.findComponentItems` is the published resolver.
+ * Between the pre-check and the first write, on the hooked path: the line cap, then
+ * `beforeWrite(intent)` once. Anything but `true`, or a throw, writes nothing.
  */
-export async function consumePooledHoldings(
-  actors,
-  { callSite = null, costs = null } = {},
-  seams = {}
-) {
+async function clearedToWrite(run, actors, rows) {
+  if (!run.hooks) return true;
+  const lines = rows.reduce((total, row) => total + row.allocation.length, 0);
+  if (lines > POOLED_CONSUME_LINES_MAX) {
+    run.markers.tooLarge = true;
+    return false;
+  }
+  const intent = takeIntent(actors, rows);
+  try {
+    if ((await run.hooks.beforeWrite(intent)) === true) return true;
+  } catch (error) {
+    console.error('Fabricate | A pooled holdings take could not record its intent', error);
+    run.markers.hookThrew = true;
+  }
+  run.markers.notAttempted = true;
+  return false;
+}
+
+/** One call's public-shaped result; the run's checks and markers apply on the hooked path. */
+async function consumeResult(actors, { callSite = null, costs = null } = {}, seams, run) {
   const refusal = gateCompanionCallSite({ callSite }, seams);
   if (refusal) return pooledHoldingsConsumeResult(refusal);
 
@@ -597,18 +732,53 @@ export async function consumePooledHoldings(
     const tagBuckets = planTagCosts(pool, rows, buckets, seams);
     const precheck = precheckRefusal(rows) ?? (await priceCurrencyCosts(pool, rows, seams));
     if (precheck) return publish(precheck, pool, rows);
+    const cleared = await clearedToWrite(run, pool, rows);
+    if (!cleared) return publish(COMPANION_OUTCOMES.consumeFailed, pool, rows);
 
     const took =
-      (await takeStackCosts(buckets, undo)) &&
-      (await takeStackCosts(tagBuckets, undo)) &&
-      (await takeCurrencyCosts(pool, rows, callSite, seams, undo));
+      (await takeStackCosts(buckets, undo, run)) &&
+      (await takeStackCosts(tagBuckets, undo, run)) &&
+      (await takeCurrencyCosts(pool, rows, callSite, seams, undo, run));
     if (!took) await unwind(undo);
     return publish(callOutcome(rows), pool, rows);
   } catch (error) {
-    // A `stable` member's floor: only `callActorWrite` and `unwind` catch, so any other seam can
-    // throw (the shipped `findComponentItems` spreads `actor.items`). Unwind before publishing.
+    // A `stable` member's floor: only `callActorWrite`, the hooks and `unwind` catch, so any seam
+    // can throw (the shipped `findComponentItems` spreads `actor.items`). Unwind before publishing.
     console.error('Fabricate | Could not take pooled holdings from a set of actors', error);
     await unwind(undo);
     return publish(COMPANION_OUTCOMES.consumeFailed, pool, rows);
   }
+}
+
+/**
+ * The internal pooled take. `hooks` is `{ beforeWrite(intent), continueTaking() }`, each answering
+ * `true` to go on; without it no cap, hook or drift check runs. Answers `{ result, notAttempted,
+ * hookThrew, aborted, drifted, tooLarge, unconfirmed, saved }`: `result` is the public answer, the
+ * rest is never published. A give-back is never claim-checked, and runs to the end.
+ */
+export async function runPooledHoldingsTake(actors, request, seams = {}, hooks = null) {
+  const run = {
+    hooks,
+    markers: {
+      notAttempted: false,
+      hookThrew: false,
+      aborted: false,
+      drifted: false,
+      tooLarge: false,
+      unconfirmed: [],
+      saved: [],
+    },
+  };
+  const result = await consumeResult(actors, request, seams, run);
+  return { result, ...run.markers };
+}
+
+/**
+ * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution, readiness
+ * and actor-set refusals; `actors` arrive in payment order, which is the allocation policy. Settled
+ * components, tags, then coin, but reported in the caller's order; a shortfall anywhere refuses
+ * everywhere before any write. `seams.findComponentItems` is the published resolver.
+ */
+export async function consumePooledHoldings(actors, request, seams = {}) {
+  return (await runPooledHoldingsTake(actors, request, seams)).result;
 }

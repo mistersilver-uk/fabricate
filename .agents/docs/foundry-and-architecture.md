@@ -78,6 +78,8 @@ Getting this backwards is silent in both directions — an `isGM` broadcast gate
 An `activeGM` gate is therefore enough only where a duplicate is harmless; work that must happen once needs a durable claim as well.
 The Journal run authority's fixed claim page (`src/systems/journalRunAuthority.js`) is that claim, and the companion operation authority (`src/systems/companionOperationAuthority.js`) enters the same one rather than a second: the elected User routes, the claim selects the browser, and a browser that loses the claim stays silent.
 A claim check verifies against the server copy and cannot stop work already in flight, so no timestamp or check here is a fence.
+`game.users.activeGM` picks the active GM with the highest role, then the lowest id, identically on V13.351 and V14.365 (`Users#activeGM` in `client/documents/collections/users.mjs`), so the election moves whenever a GM who outranks the current one connects.
+Each `claimStillHeld` check (`src/systems/journalRunHeldClaim.js`) that passes its local guards costs one full server read of the ledger, every page included.
 - **Embedded documents created or destroyed WITH their parent emit no `create<Embedded>` / `delete<Embedded>` hook.** Hook dispatch is per-operation-type, and embedded collections are materialised through `EmbeddedCollection#_initialize`, a path with no lifecycle hook dispatch at all.
 So an `Actor.create` carrying `items[]` — from an import, a duplicate, or a compendium drop — fires `createActor` and **zero** `createItem`, and `deleteActor` is symmetric.
 Any projection over `actor.items` must therefore hook the PARENT's CRUD (`createActor` / `deleteActor`) as well as the child's (`createItem` / `updateItem` / `deleteItem`); the parent hooks are load-bearing, not belt-and-braces.
@@ -554,7 +556,11 @@ Only the constructor-throw case is additionally reported to the user, through `H
 `Document#update` resolves `undefined` when the whole diff is empty — which a single off-schema key is enough to produce, since `SchemaField` prunes keys that are not in the data model — and it does so **at the default `diff: true`**, which is what `operation.diff ??= true` supplies.
 BOTH builds gate that drop on `diff`: 13.351 nests the empty-diff `continue` inside an `if ( options.diff )` block in `#preUpdateDocumentArray`, and 14.365 flattens the same gate into one conjunction, which is a syntactic refactor rather than a behavioural difference.
 So `{ diff: false }` sends the full payload and resolves the document at either build, and the caveat is needed at both ends rather than at 14 alone.
-A write REJECTS only for a server-side refusal, via `SocketInterface.dispatch`, which means the write did not happen.
+A write REJECTS when `SocketInterface.dispatch` receives `response.error`, and a rejection does not prove the write did not happen.
+On V13.351 and V14.365 the server saves a batch (`b.write()`) before it runs each document's `_on*` handler and `_on*Operation`, and an error thrown after the save still comes back as `response.error` with `broadcast: false`, so the requesting client sees a rejection for a saved write while no other client is told.
+A throwing `pre<Action><Type>` hook function does not reject: `Hooks.#call` catches and logs it, and the write proceeds.
+What rejects before anything is sent is a strict `collection.get` of a vanished id, or a throwing `_preCreate`, `_preUpdate` or `_preDelete` override.
+The caller cannot tell a rejection before the send from one after the save, so a rejected batch is unconfirmed rather than unwritten.
 At V14 both returns are additionally filtered by `response.sideEffect`, which defaults `false` and is never set anywhere in the client bundle, so it is server-driven and whether a plain embedded create could ever come back marked is **unverified** from source.
 The consequence for any caller reporting an amount: derive it from what the write returned, never from the request.
 `Document#delete` also resolves `undefined` when a pre-delete veto drops the document on both V13.351 and V14.365; a successful deletion resolves the deleted document.
