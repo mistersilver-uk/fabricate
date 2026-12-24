@@ -108,7 +108,7 @@ Under **Outcomes** a worked example spends one value down four steps by the card
 A **Skipped** step was covered by the value but not granted.
 The ordered list itself lives on each task; **Outcomes** only decides how the value is spent down it.
 
-**The roll** sets the comparison each step is measured by: **Meets or beats** covers a step whose cost the value equals, and **Must beat** does not.
+**The roll** sets the comparison each step is measured by: **Meets or beats** covers a step whose cost the value equals or passes, and **Must beat** covers only a step whose cost the value passes.
 A partial award covers a step the value reaches into, so the comparison is unavailable while **Allow a partial award** is chosen.
 Choosing another card from **Allow a partial award** sets the comparison back to **Meets or beats**.
 
