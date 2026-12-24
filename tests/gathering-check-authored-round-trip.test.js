@@ -284,69 +284,6 @@ describe('a Routed gathering check authored in the Checks Studio', () => {
   });
 });
 
-describe('a d100 failure rule authored in the Checks Studio', () => {
-  let createChecksRouteModel;
-
-  before(async () => {
-    await harness.setup();
-    await d100Harness.setup();
-    ({ createChecksRouteModel } = await harness.loadRuneModule(ROUTE_MODEL));
-  });
-  after(() => {
-    harness.teardown();
-    d100Harness.teardown();
-  });
-
-  /** One attempt whose shared d100 shows `face`, against the reloaded system's check. */
-  function attemptAt(system, face) {
-    const fixture = gatheringFixture({
-      components: COMPONENTS,
-      dropRows: [{ id: 'row-ore', componentId: 'ore', quantity: 1, dropRate: 100, enabled: true }],
-    });
-    return runRealGatheringAttempt({
-      ...fixture,
-      system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
-      sources: SOURCES,
-      rolls: [face],
-    });
-  }
-
-  it('saves the rule chosen and its bar, reads them back, and fails the faces below', async () => {
-    const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [RAW_SYSTEM]]] });
-    installGlobals(seam);
-    const { model } = await openWorld(seam, createChecksRouteModel, { mode: 'd100' });
-    const bag = () => model.gatheringCheckProps.gatheringCheck;
-    const root = await d100Harness.mount({ rule: bag().drafts.d100, onRule: bag().update.d100 });
-    const sync = () => d100Harness.setProps({ rule: bag().drafts.d100 });
-    const card = root.querySelector(
-      ':scope [data-gathering-percentile-rule-option="threshold"] input'
-    );
-    card.checked = true;
-    card.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-    await sync();
-    const bar = root.querySelector('[data-gathering-percentile-bar-input]');
-    bar.value = '12';
-    bar.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    await sync();
-    assert.equal(model.checksDirty, true, 'the rule is staged, not written');
-    assert.equal(await model.saveChecks(), true);
-    d100Harness.remount();
-
-    const system = (await hydrateSystems(storedSystems(seam))).getSystem(ID);
-    assert.deepEqual(system.gatheringCraftingCheck.d100, {
-      failureRule: 'threshold',
-      failureBelow: 12,
-    });
-    const below = await attemptAt(system, 11);
-    assert.equal(below.error, null);
-    assert.equal(below.record.status, 'failed');
-    assert.equal(below.actor.items.length, 0);
-    const at = await attemptAt(system, 12);
-    assert.equal(at.record.status, 'succeeded');
-    assert.equal(at.actor.items.length, 1);
-  });
-});
-
 const SIMPLE_ID = 'sys-gathering-simple';
 const simpleHarness = createMountedComponentHarness({
   repoRoot,
@@ -460,5 +397,69 @@ describe('a Simple gathering check authored in the Checks Studio', () => {
       [['Ore', 1]],
       'a failure awards the Failure set under perRecord'
     );
+  });
+});
+
+// The d100 suite nests two DOM harnesses, so it walks last.
+describe('a d100 failure rule authored in the Checks Studio', () => {
+  let createChecksRouteModel;
+
+  before(async () => {
+    await harness.setup();
+    await d100Harness.setup();
+    ({ createChecksRouteModel } = await harness.loadRuneModule(ROUTE_MODEL));
+  });
+  after(() => {
+    harness.teardown();
+    d100Harness.teardown();
+  });
+
+  /** One attempt whose shared d100 shows `face`, against the reloaded system's check. */
+  function attemptAt(system, face) {
+    const fixture = gatheringFixture({
+      components: COMPONENTS,
+      dropRows: [{ id: 'row-ore', componentId: 'ore', quantity: 1, dropRate: 100, enabled: true }],
+    });
+    return runRealGatheringAttempt({
+      ...fixture,
+      system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
+      sources: SOURCES,
+      rolls: [face],
+    });
+  }
+
+  it('saves the rule chosen and its bar, reads them back, and fails the faces below', async () => {
+    const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [RAW_SYSTEM]]] });
+    installGlobals(seam);
+    const { model } = await openWorld(seam, createChecksRouteModel, { mode: 'd100' });
+    const bag = () => model.gatheringCheckProps.gatheringCheck;
+    const root = await d100Harness.mount({ rule: bag().drafts.d100, onRule: bag().update.d100 });
+    const sync = () => d100Harness.setProps({ rule: bag().drafts.d100 });
+    const card = root.querySelector(
+      ':scope [data-gathering-percentile-rule-option="threshold"] input'
+    );
+    card.checked = true;
+    card.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await sync();
+    const bar = root.querySelector('[data-gathering-percentile-bar-input]');
+    bar.value = '12';
+    bar.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    await sync();
+    assert.equal(model.checksDirty, true, 'the rule is staged, not written');
+    assert.equal(await model.saveChecks(), true);
+    d100Harness.remount();
+
+    const system = (await hydrateSystems(storedSystems(seam))).getSystem(ID);
+    assert.deepEqual(system.gatheringCraftingCheck.d100, {
+      failureRule: 'threshold',
+      failureBelow: 12,
+    });
+    const below = await attemptAt(system, 11);
+    assert.equal(below.error, null);
+    assert.equal(below.record.status, 'failed');
+    assert.equal(below.actor.items.length, 0);
+    const at = await attemptAt(system, 12);
+    assert.equal(at.record.status, 'succeeded');
+    assert.equal(at.actor.items.length, 1);
   });
 });

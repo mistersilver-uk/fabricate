@@ -12,7 +12,7 @@ import { managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
-  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:GatheringReadOnlyCheck\.svelte|gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js|ChecksRightMenu\.svelte)$/,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js|ChecksRightMenu\.svelte)$/,
 ]);
 // Simple's frames also draw its editor and the off pane.
 const SIMPLE_SOURCES = Object.freeze([

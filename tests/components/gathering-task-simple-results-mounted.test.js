@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
-import { chooseSetCardAction } from '../helpers/setCardActions.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { chooseSetCardAction } from '../helpers/setCardActions.js';
 
 const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-simple-results-');
 
