@@ -111,6 +111,7 @@ export function scriptedPage(answers = {}, { disabled = () => false } = {}) {
       check: async () => note({ kind: 'check', selector }),
       fill: async () => {},
       hover: async () => {},
+      scrollIntoViewIfNeeded: async () => {},
       press: async () => {},
       setInputFiles: async (file) => note({ kind: 'file', selector, file }),
       waitFor: async () => note({ kind: 'wait', selector }),

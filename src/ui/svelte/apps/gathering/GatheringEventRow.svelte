@@ -9,12 +9,13 @@
   import { DEFAULT_GATHERING_EVENT_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
   import {
-    riskClass,
     riskLabel,
+    riskTone,
     descriptionOrDefault,
     toPercent,
   } from '../../util/gatheringFormat.js';
   import ChanceBar from './ChanceBar.svelte';
+  import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import ListRow from '../../components/ListRow.svelte';
 
@@ -36,7 +37,6 @@
     String(event?.risk ?? (Array.isArray(event?.dangerTags) ? event.dangerTags[0] : '') ?? '')
   );
   const dangerLabel = $derived(riskLabel(danger, localize));
-  const dangerRiskClass = $derived(riskClass(danger));
 
   // The control's name is the visible name, then every state the row only draws.
   const accessibleName = $derived(
@@ -68,10 +68,9 @@
 {/snippet}
 
 {#snippet badges()}
-  <span class={`gathering-event-danger is-danger ${dangerRiskClass}`}>
-    <i class="fas fa-skull" aria-hidden="true"></i>
-    <span>{dangerLabel}</span>
-  </span>
+  <Chip class="gathering-event-danger" density="list" tone={riskTone(danger)} icon="fas fa-skull"
+    >{dangerLabel}</Chip
+  >
 {/snippet}
 
 {#snippet copy()}
@@ -128,41 +127,6 @@
     object-fit: contain;
     padding: var(--fab-space-2);
     box-sizing: border-box;
-  }
-
-  /* Danger pip + tier icon colour, mirroring the header danger pip in
-     GatheringDetail (success -> warning -> danger). */
-  .gathering-event-danger {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    font-size: 12px;
-    color: var(--fab-text-muted);
-  }
-
-  .gathering-event-danger.is-danger i {
-    color: var(--fab-danger, var(--fab-text-muted));
-  }
-
-  .gathering-event-danger.is-danger.risk-safe i {
-    color: var(--fab-success);
-  }
-
-  .gathering-event-danger.is-danger.risk-unsafe i {
-    color: color-mix(in srgb, var(--fab-success) 55%, var(--fab-warning) 45%);
-  }
-
-  .gathering-event-danger.is-danger.risk-hazardous i {
-    color: var(--fab-warning);
-  }
-
-  .gathering-event-danger.is-danger.risk-dangerous i {
-    color: color-mix(in srgb, var(--fab-warning) 50%, var(--fab-danger) 50%);
-  }
-
-  .gathering-event-danger.is-danger.risk-deadly i,
-  .gathering-event-danger.is-danger.risk-extreme i {
-    color: var(--fab-danger);
   }
 
   .gathering-event-chance {

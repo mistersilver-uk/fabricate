@@ -142,6 +142,54 @@ export async function createGatheringEnvironments({ environments, purpose }) {
 }
 
 /**
+ * In-page: switch realms on for `systemId` and create `environment` (`{ id, name, taskIds }`),
+ * which requires `realmName`, a realm no party is in; answers what `removeRealmLockedEnvironment`
+ * needs to put the world back.
+ */
+export async function createRealmLockedEnvironment({ systemId, realmName, environment }) {
+  const systems = game.fabricate.getCraftingSystemManager();
+  const realms = game.fabricate.getGatheringRealmStore();
+  const environments = game.fabricate.getGatheringEnvironmentStore();
+  const previous = structuredClone(systems.getSystem(systemId).gatheringRealmSettings ?? {});
+  const made = { systemId, realmId: null, environmentId: null, previous };
+  try {
+    await systems.updateSystem(systemId, {
+      gatheringRealmSettings: { ...previous, enabled: true },
+    });
+    made.realmId = (await realms.create({ name: realmName, enabled: true })).id;
+    await environments.create({
+      id: environment.id,
+      craftingSystemId: systemId,
+      name: environment.name,
+      description: `${environment.name}, for the gathering rows.`,
+      img: 'icons/magic/nature/tree-spirit-green.webp',
+      enabled: true,
+      selectionMode: 'targeted',
+      compositionMode: 'manual',
+      enabledTaskIds: environment.taskIds,
+      includedRealmIds: [made.realmId],
+    });
+    made.environmentId = environment.id;
+    return made;
+  } catch (error) {
+    // Put back what was written before the failure, then report the failure itself.
+    if (made.realmId) await realms.delete(made.realmId, { environmentStore: environments });
+    await systems.updateSystem(systemId, { gatheringRealmSettings: previous });
+    throw error;
+  }
+}
+
+/** In-page: undo `createRealmLockedEnvironment` from the `made` it answered. */
+export async function removeRealmLockedEnvironment({ systemId, realmId, environmentId, previous }) {
+  const environments = game.fabricate.getGatheringEnvironmentStore();
+  if (environmentId) await environments.delete(environmentId);
+  await game.fabricate.getGatheringRealmStore().delete(realmId, { environmentStore: environments });
+  await game.fabricate
+    .getCraftingSystemManager()
+    .updateSystem(systemId, { gatheringRealmSettings: previous });
+}
+
+/**
  * In-page: start `taskId` in `environmentId` for `actorId`, through the public attempt, and answer
  * its run id once it waits; a given `completionMode` is passed and checked as stored. Throws,
  * naming the refusal, when the start is refused or the run does not wait.
