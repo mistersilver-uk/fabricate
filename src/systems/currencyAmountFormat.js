@@ -1,6 +1,6 @@
 /**
  * `game.fabricate.formatCurrencyAmounts`: coin amounts as one display string, each part spelled by
- * `formatCurrencyRequirement`, in ladder order, joined by the locale's list formatter. Writes
+ * `formatCurrencyRequirement`, largest coin first, joined by the locale's list formatter. Writes
  * nothing and reads no actor. A Foundry-free leaf: the world ladder and the locale arrive as seams.
  */
 
@@ -10,6 +10,7 @@ import {
   currencyUnitDisplayName,
   findCurrencyUnit,
   formatCurrencyRequirement,
+  validateCurrencyProfile,
 } from './currencyProfile.js';
 
 /** One amount's closed key set. */
@@ -47,8 +48,31 @@ function listJoiner(locale) {
 }
 
 /**
- * Format `amounts` against the world ladder `units`, ordering the parts as the ladder lists its
- * units. An unknown unit answers `unitNotFound` naming it; a malformed list `invalidAmount`.
+ * How money is written: the largest coin first by the ladder's own worths, since a ladder may be
+ * stored smallest first. Coins of separate ladders keep each ladder together, in stored order, and
+ * a coin whose worth can't be told comes last.
+ */
+function byWorth(ladder) {
+  const { metadata } = validateCurrencyProfile(ladder);
+  const index = new Map(ladder.map((unit, at) => [unit, at]));
+  const bases = [...new Set(ladder.map((unit) => metadata?.get(unit?.id)?.baseUnitId))];
+  const rank = ({ unit }) => {
+    const meta = metadata?.get(unit.id);
+    return meta?.baseUnitId && meta.baseValue > 0
+      ? [bases.indexOf(meta.baseUnitId), -meta.baseValue]
+      : [bases.length, 0];
+  };
+  return (left, right) => {
+    const [leftBase, leftValue] = rank(left);
+    const [rightBase, rightValue] = rank(right);
+    return (
+      leftBase - rightBase || leftValue - rightValue || index.get(left.unit) - index.get(right.unit)
+    );
+  };
+}
+
+/**
+ * Format `amounts` against the world ladder `units`, the largest coin first. An unknown unit answers `unitNotFound` naming it; a malformed list `invalidAmount`.
  */
 export function formatCurrencyAmounts({ amounts = null } = {}, { units = [], locale = null } = {}) {
   const entries = validateAmounts(amounts);
@@ -68,14 +92,12 @@ export function formatCurrencyAmounts({ amounts = null } = {}, { units = [], loc
       unit: missing.entry.unitId,
     });
   }
-  const parts = resolved
-    .sort((left, right) => ladder.indexOf(left.unit) - ladder.indexOf(right.unit))
-    .map(({ entry: { amount }, unit }) => ({
-      unitId: unit.id,
-      amount,
-      label: currencyUnitDisplayName(unit),
-      text: formatCurrencyRequirement({ unit: unit.id, amount }, ladder),
-    }));
+  const parts = resolved.sort(byWorth(ladder)).map(({ entry: { amount }, unit }) => ({
+    unitId: unit.id,
+    amount,
+    label: currencyUnitDisplayName(unit),
+    text: formatCurrencyRequirement({ unit: unit.id, amount }, ladder),
+  }));
   const written = listJoiner(locale).format(parts.map((part) => part.text));
   return currencyAmountsFormatResult(COMPANION_OUTCOMES.read, null, { text: written, parts });
 }
