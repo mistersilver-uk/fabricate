@@ -491,6 +491,8 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `EditorTabs`' `badges`, `annotated`, `danger` and `fill` were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `RadioCardGroup`'s `groupName` and `cardId` are not published at version 1, and `optionBody` is never published, being a snippet called with arguments; publishing one of the first two later is additive.
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `Select`, `Stepper`, `DurationField`, `RadioCardGroup` and `SetPicker` each gained `validationTarget` at `version` 1 as a `data` key: an added optional key is additive, so no entry's `version` changed, and a Fabricate that predates it refuses it with `"validationTarget" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+A non-blank string is written as `data-validation-target` on the one control a Validation row focuses, and a blank one writes nothing.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
 - `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
@@ -2984,7 +2986,7 @@ Each group states the accepted values of every key that entry publishes.
   - Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ChoiceGroup" is not published` (M3).
-- **Private:** `ChoiceGroup`'s figures, colours and classes beyond what its group states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class`, which a mount refuses (M8).
+- **Private:** `ChoiceGroup`'s figures, colours and classes beyond what its group states, its `data-recipe-*` and `data-validation-target` hooks (the `validationTarget` of the five controls listed in the manifest section is a prop of their own and does not publish this one), its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class`, which a mount refuses (M8).
 
 ### DurationField
 
@@ -3903,6 +3905,15 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** the trigger is as wide as `target` before and after the choice, at every `size`
 - **AND** the chosen label ends in an ellipsis with the chevron at the trailing edge, and the list opens against the filled trigger
 - **AND** a mount with `fill: 'true'` draws the trigger hugging its label
+
+#### Scenario: A published control carries a validation address
+
+- **WHEN** a companion mounts `Select` with `validationTarget: 'row-address'` inside a Fabricate window and focuses the element it finds by `[data-validation-target="row-address"]`, as `focusValidationTarget` does
+- **THEN** that element is the trigger button, and focus is on it
+- **AND** `Stepper` writes the attribute on its `<input>` and never on a `−`/`+` button, and `SetPicker` writes it on its Add button
+- **AND** `DurationField` writes it on the trigger under `layout: 'popover'`, else on the first drawn unit's input, and never on both
+- **AND** `RadioCardGroup` writes it on one input only, the checked enabled one, else the first enabled one (under `multiple`, the first enabled), so the attribute follows the group's roving tab stop; with every card off, or a blank address, it writes none
+- **AND** the attribute is never written on a fieldset or other root, which takes no focus
 
 #### Scenario: A published stage group
 

@@ -17,6 +17,7 @@
   | `orientation` | `'horizontal'` \| `'vertical'` | `'horizontal'` | An ORDER, not a second control: the two branches render the same three snippets in a different sequence, and draw a different pair of icons. |
   | `density` | `'default'` \| `'comfortable'` | `'default'` | `comfortable` raises EVERY target — the typeable input included — to at least 24x24 for WCAG 2.2 §2.5.8. |
   | `size` | `26` \| `'26'` \| `34` \| `'34'` | `''` | A rung of a horizontal stepper, outranking `density` and setting `fill`'s height: the dense 26px one has no inner padding, so each 24px target is its own cell, and the 34px toolbar one keeps the default padding with the input filling the row, as under `fill`, at radius 9. Anything else draws the default. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the `<input>`, the focusable half a Validation row lands on; blank writes nothing. |
   | `inputProps` | plain object | `{}` | Extra ATTRIBUTES spread onto the underlying `<input>`. See the invariants. |
   | `formatValue` / `parseValue` | functions \| `null` | `null` | Both together opt into the FORMATTED mode below; without them the `type="number"` path and its commit-on-input are unchanged. `parseValue(text)` returns a finite number, `null` for the null endpoint, or anything else for invalid text. |
   | `format` | `'signed'` \| `'unlimited'` | `''` | A built-in formatter, the published way into the FORMATTED mode; `formatValue` and `parseValue` win where both are given, and any other value leaves the `type="number"` path. `signed` draws a leading `+` on positives and U+2212 on negatives, and parses either minus; `unlimited` draws `0` as `nullLabel` and reports `0` rather than `null`. Typing `nullLabel` selects the endpoint. |
@@ -66,6 +67,7 @@
     density = 'default',
     size = '',
     inputProps = {},
+    validationTarget = '',
     formatValue = null,
     parseValue = null,
     format = '',
@@ -271,6 +273,7 @@
       role="spinbutton"
       class="fab-stepper-input"
       data-stepper-input
+      data-validation-target={validationTarget || undefined}
       data-stepper-endpoint={atEndpoint ? '' : undefined}
       value={formattedDisplay}
       {disabled}
@@ -289,6 +292,7 @@
       type="number"
       class="fab-stepper-input"
       data-stepper-input
+      data-validation-target={validationTarget || undefined}
       value={displayValue}
       min={min ?? undefined}
       max={max ?? undefined}

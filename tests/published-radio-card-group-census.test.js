@@ -118,6 +118,7 @@ describe('the module sheet and every component style against the published Radio
           'countTemplate',
           'legendVisible',
           'hint',
+          'validationTarget',
         ],
         'fabricate',
       ],

@@ -74,6 +74,7 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       removeTemplate: Object.freeze({ kind: 'data' }),
       loading: Object.freeze({ kind: 'data' }),
       error: Object.freeze({ kind: 'data' }),
+      validationTarget: Object.freeze({ kind: 'data' }),
       onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
     }),
     rest: true,
