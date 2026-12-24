@@ -45,20 +45,21 @@
       id: 'readiness',
       icon: 'fas fa-clipboard-check',
       labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Readiness',
+      label: 'Readiness',
     },
     {
       id: 'economy',
       icon: 'fas fa-coins',
       labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Economy',
+      label: 'Economy',
     },
     {
       id: 'conditions',
       icon: 'fas fa-cloud-sun',
       labelKey: 'FABRICATE.Admin.Manager.GatheringSettings.Tabs.Conditions',
+      label: 'Conditions',
     },
   ]);
-  const LABELS = { readiness: 'Readiness', economy: 'Economy', conditions: 'Conditions' };
-  const tabs = localizeTabs(TABS.map((tab) => ({ ...tab, label: LABELS[tab.id] })));
 
   const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
 
@@ -115,7 +116,7 @@
   data-gathering-settings
 >
   <EditorTabs
-    {tabs}
+    tabs={localizeTabs(TABS)}
     {activeTab}
     badges={marks}
     onSelect={(tab) => settings.select(tab)}
@@ -202,12 +203,11 @@
   }
 
   .gathering-settings-panel.is-conditions {
-    gap: 0;
-    padding: 0;
+    gap: var(--fab-space-3);
+    padding-bottom: 0;
   }
 
-  .gathering-settings-panel.is-conditions > :global(.manager-callout),
-  .gathering-settings-panel.is-conditions > :global(.gathering-snapshot-headline) {
-    margin: 0 var(--fab-space-3);
+  .gathering-settings-panel.is-conditions > .manager-gathering-settings {
+    padding: 0 0 var(--fab-space-3);
   }
 </style>
