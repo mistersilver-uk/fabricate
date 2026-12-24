@@ -1034,7 +1034,7 @@ The check is on only when the crafting system's `gatheringCraftingCheck.enabled`
 A normalized crafting system stores `enabled: true` when the flag was never set, so an absent flag reads as on everywhere.
 3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `none` source, with no mode and the check off.
 It never falls back to `d100`, and no task's own mode stands in for it.
-The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM finishes upgrading the world, and the start gate refuses each start with it before anything is spent.
+The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM opens the world and finishes upgrading it to the new Fabricate version, and the start gate refuses each start with it before anything is spent.
 The listing's chip and callout read "World upgrade pending", and the task detail gives the whole reason.
 4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
 A crafting system created in the manager stores `d100` on its slice, and its check switch on.
@@ -1050,6 +1050,7 @@ The start gate refuses it before anything is spent, and the listing shows the sa
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
 11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
 For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
+In their place the mode section draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
 12. Pressing a card stages a mode and writes nothing.
 A staged mode other than the saved one shows a confirmation, and only its Save writes.
 13. The confirmation counts every task of the system, and grades each enabled task without a switch-off marker by what the start gate does after the save.
@@ -1078,7 +1079,7 @@ The startup migration writes outside the queue, since it runs before any other w
 The save reads the saved mode, and writes the check and the mode, in the same turn.
 Two GMs saving on two clients at once are not serialised; the last write wins.
 17. The task editor draws no per-task mode picker, and the Gathering settings subtitle names the system's resolution mode.
-Until the world is upgraded, a system with no mode shows no mode cards, and its tasks' Results tab draws no result editor.
+Until the world is upgraded, a system with no mode shows no mode cards, and its tasks' Results tab draws no result editor; each draws the same callout as rule 11, so a failed upgrade is never a blank page.
 18. Staging a mode scrolls the confirmation into view, without smooth motion under reduced motion, and announces its title without moving focus; Crafting settings' confirmation does the same.
 19. A change to the world `gatheringConfig` setting announces `resolution-config` only for the crafting systems whose stored mode changed since that client last read the setting.
 A world with no stored mode never announces, and stamina, node, condition, rule and task writes announce nothing.

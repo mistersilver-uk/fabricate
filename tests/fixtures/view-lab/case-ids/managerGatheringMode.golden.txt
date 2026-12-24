@@ -8,3 +8,5 @@ manager-gathering-mode-long-system-name
 manager-gathering-mode-switched
 manager-gathering-mode-kept
 manager-gathering-mode-task-editor
+manager-gathering-mode-not-upgraded
+manager-gathering-task-results-not-upgraded

@@ -9,7 +9,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `systemName` | string | `''` | Drawn raw in the intro and the confirmation title. |
-  | `savedMode` | a `GATHERING_SYSTEM_MODES` token | `'d100'` | The stored mode, badged Current. |
+  | `savedMode` | a `GATHERING_SYSTEM_MODES` token or `null` | `'d100'` | The stored mode, badged Current; `null`, in a world that has not finished its upgrade, draws the not-upgraded callout in place of the cards. |
   | `stagedMode` | a mode token or `null` | `null` | The pressed mode, badged Selected and confirmed when it differs from `savedMode`. |
   | `change` | `gatheringModeChangeWarning`'s plain input, less the modes, name and `text` | `{}` | Counts and task names for the staged mode. |
   | `saving` | boolean | `false` | Disables the cards; Save reads "Switching…". |
@@ -108,25 +108,33 @@
 <div class="gathering-mode-section" bind:this={root} {...rest}>
   <InspectorCard {title} leading={glyph} note={intro} data-gathering-mode-card="">
     <div class="gathering-mode-body">
-      <RadioCardGroup
-        legend={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.Title')}
-        {options}
-        value={staged ?? savedMode}
-        disabled={saving}
-        layout="row"
-        columns={2}
-        groupName="manager-gathering-resolution-mode"
-        data-gathering-mode-cards=""
-        optionDataAttr="data-gathering-mode-option"
-        optionBody={simpleNote}
-        onChange={onStage}
-      />
-      <Callout
-        icon="fas fa-shuffle"
-        title={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.SharedTitle')}
-        text={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.SharedText')}
-        data-gathering-mode-shared=""
-      />
+      {#if !savedMode}
+        <Callout
+          icon="fas fa-circle-exclamation"
+          text={localizeOr('FABRICATE.Admin.Manager.GatheringMode.NotUpgraded')}
+          data-gathering-not-upgraded=""
+        />
+      {:else}
+        <RadioCardGroup
+          legend={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.Title')}
+          {options}
+          value={staged ?? savedMode}
+          disabled={saving}
+          layout="row"
+          columns={2}
+          groupName="manager-gathering-resolution-mode"
+          data-gathering-mode-cards=""
+          optionDataAttr="data-gathering-mode-option"
+          optionBody={simpleNote}
+          onChange={onStage}
+        />
+        <Callout
+          icon="fas fa-shuffle"
+          title={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.SharedTitle')}
+          text={localizeOr('FABRICATE.Admin.Manager.GatheringMode.Section.SharedText')}
+          data-gathering-mode-shared=""
+        />
+      {/if}
     </div>
   </InspectorCard>
 

@@ -54,8 +54,11 @@ describe('the manager root and a stored gathering mode', () => {
       const { target, mounted } = await mountStoredMode(stored);
       try {
         await visit(target, '#manager-gathering-nav-settings');
-        const cards = target.querySelector('[data-gathering-mode-section]');
+        const section = target.querySelector('[data-gathering-mode-section]');
+        const cards = section?.querySelector('[data-gathering-mode-cards]');
         assert.equal(Boolean(cards), stored, 'Gathering settings hosts the cards');
+        const pending = section?.querySelector('[data-gathering-not-upgraded]');
+        assert.equal(Boolean(pending), !stored, 'else the not-upgraded callout');
         await visit(target, '#manager-gathering-nav-tasks');
         await visit(target, '[aria-label="Edit Gather Moon Herbs"]');
         const picker = target.querySelector('[data-gathering-task-resolution]');

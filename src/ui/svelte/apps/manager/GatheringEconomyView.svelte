@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The gathering Settings tab's first cards: the resolution mode cards, for a system that stores a
-  mode (written through `store`), then the limitation economy: two independent toggle pills
+  The gathering Settings tab's first cards: with a `store`, the resolution mode cards (written
+  through it), or, below the world's upgrade, the callout that says how to finish it, then the limitation economy: two independent toggle pills
   (Stamina / Resource nodes), both of which can be on at once and neither of which on means no
   limit; the stamina regeneration config above a paginated list of player characters with editable
   stamina pools; and, for resource nodes, a note pointing at the per-task node config.
@@ -231,7 +231,7 @@
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
-  {#if mode.available}
+  {#if store}
     <GatheringResolutionModeSection
       systemName={mode.systemName}
       savedMode={mode.saved}

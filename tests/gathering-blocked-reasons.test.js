@@ -83,7 +83,7 @@ describe('gatheringBlockedReasons', () => {
   });
 
   it('calloutFor gives an unupgraded world a short chip, not its whole message', () => {
-    const reason = { message: 'Gathering is unavailable until the GM finishes upgrading' };
+    const reason = { message: 'Gathering is unavailable until your GM opens this world' };
     assert.deepEqual(calloutFor('GATHERING_NOT_UPGRADED', reason, localize), {
       code: 'GATHERING_NOT_UPGRADED',
       icon: 'fa-hourglass-half',

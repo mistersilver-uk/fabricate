@@ -1,8 +1,10 @@
 /**
  * Gathering settings' resolution mode cards, hosted for a system whose gathering slice stores a
- * mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch.
+ * mode: `gatheringSystemMode` seeds Herbalism's stored mode and check switch. `gatheringNotUpgraded`
+ * holds the world below the upgrade, where settings and a task's Results draw the callout instead.
  */
 
+import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
@@ -134,5 +136,39 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/gathering-task\/GatheringTaskOverviewTab\.svelte$/,
     ],
+  }),
+  // Below the 1.38.0 upgrade no slice stores a mode: the GM sees why, never a blank place.
+  managerCase({
+    id: 'manager-gathering-mode-not-upgraded',
+    label: 'Manager — Gathering settings in a world not yet upgraded: the callout, no mode cards',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringNotUpgraded: '1' },
+    steps: SETTINGS,
+    expectView: 'environments',
+    expectSelector: `${SECTION}:not(:has(${OPTION('d100')})) [data-gathering-not-upgraded]`,
+    kinds: ['manager', 'environments'],
+    sourceMatches: SOURCES,
+  }),
+  managerCase({
+    id: 'manager-gathering-task-results-not-upgraded',
+    label: 'Manager — Gathering task Results in a world not yet upgraded: the callout, no editor',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism', gatheringNotUpgraded: '1' },
+    steps: [
+      'Gathering',
+      { selector: '#manager-gathering-nav-tasks' },
+      {
+        selector:
+          '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '[data-gathering-task-tab="results"]' },
+    ],
+    expectView: 'gathering-task-edit',
+    expectSelector:
+      '[role="tabpanel"]:not(:has([data-gathering-task-results])) [data-gathering-not-upgraded]',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [GATHERING_TASK_EDITOR_PATTERN],
   }),
 ]);

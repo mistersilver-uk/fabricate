@@ -1518,6 +1518,8 @@ Current GM editor behavior:
   Where the system stores Progressive, a Progressive task's Results tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
   A reorder saves as the task's result order, and each step shows its component's gathering complications.
   Until the world is upgraded, a task of a system with no mode has a Results tab that draws no result editor.
+  It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
+  Gathering settings draws the same callout where its mode cards would be.
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
 - Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rows, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.

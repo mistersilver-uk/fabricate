@@ -294,6 +294,16 @@
     {onMoveDrop}
     {onImportDrop}
   />
+{:else}
+  <!-- A world below the upgrade has no mode, so no result editor: say why, never a blank tab. -->
+  <Callout
+    icon="fas fa-circle-exclamation"
+    text={text(
+      'FABRICATE.Admin.Manager.GatheringMode.NotUpgraded',
+      'This world has not finished upgrading to the new gathering modes.'
+    )}
+    data-gathering-not-upgraded=""
+  />
 {/if}
 
 <style>

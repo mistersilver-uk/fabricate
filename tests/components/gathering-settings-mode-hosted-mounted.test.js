@@ -1,4 +1,5 @@
-/** Gathering settings hosts the mode cards for a system that stores a mode, and only for one. */
+/** Gathering settings hosts the mode cards for a system that stores a mode, else the callout that
+ * says the world has not finished its upgrade. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -104,18 +105,26 @@ describe('Gathering settings resolution mode section (hosted)', () => {
     assert.ok(card(root, 'routed').classList.contains('is-active'), 'the stored mode is chosen');
   });
 
-  it('is absent for a system with no stored mode, an invalid one, or no store', async () => {
-    for (const store of [
-      fakeStore({ tasks: [] }).store,
-      fakeStore({ resolutionMode: 'straight', tasks: [] }).store,
-      null,
-    ]) {
-      const root = await mountHost(store);
-      assert.ok(!section(root), 'no mode cards');
-      const view = root.querySelector('[data-gathering-economy-view]');
-      assert.ok(view.firstElementChild.matches('[data-economy-mode-card]'), 'economy comes first');
+  it('draws the not-upgraded callout, and no cards, for a system with no valid stored mode', async () => {
+    for (const slice of [{ tasks: [] }, { resolutionMode: 'straight', tasks: [] }]) {
+      const root = await mountHost(fakeStore(slice).store);
+      const callout = section(root)?.querySelector('[data-gathering-not-upgraded]');
+      assert.equal(callout?.dataset.calloutTone, 'neutral', 'the section says the world awaits it');
+      assert.equal(
+        callout.textContent.trim(),
+        '⟦FABRICATE.Admin.Manager.GatheringMode.NotUpgraded⟧',
+        'the shared key'
+      );
+      assert.ok(!card(root, 'd100'), 'no mode cards');
       harness.remount();
     }
+  });
+
+  it('is absent with no store, and economy comes first', async () => {
+    const root = await mountHost(null);
+    assert.ok(!section(root), 'no section');
+    const view = root.querySelector('[data-gathering-economy-view]');
+    assert.ok(view.firstElementChild.matches('[data-economy-mode-card]'), 'economy comes first');
   });
 
   it('stages without writing, previews the change and saves it to the store', async () => {

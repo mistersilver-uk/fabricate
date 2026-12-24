@@ -6896,6 +6896,7 @@
           "Switching": "Switching…"
         },
         "GatheringMode": {
+          "NotUpgraded": "This world has not finished upgrading to the new gathering modes. Reload Foundry to finish it. If this message stays, check the console (F12).",
           "NewSystemModeFailed": "The crafting system was made, but its gathering mode wasn’t saved. It uses the d100 roll, and Fabricate saves that mode the next time a GM loads the world.",
           "Simple": {
             "Label": "Simple",
@@ -11474,7 +11475,7 @@
         "SystemDisabled": "Gathering is disabled for this crafting system.",
         "TaskDisabled": "This gathering task is disabled.",
         "CheckOff": "Gathering needs this crafting system's gathering check, which is switched off.",
-        "NotUpgraded": "Gathering is unavailable until the GM finishes upgrading this world to the new Fabricate version.",
+        "NotUpgraded": "Gathering is unavailable until your GM opens this world and finishes upgrading it to the new Fabricate version.",
         "TaskHidden": "This gathering task is not visible to the selected actor.",
         "TaskMisconfigured": "This gathering task needs GM configuration before it can be used.",
         "RunCreationFailed": "Gathering could not create an active run.",

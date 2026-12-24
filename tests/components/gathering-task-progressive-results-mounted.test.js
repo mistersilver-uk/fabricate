@@ -170,10 +170,13 @@ describe('a Progressive task`s Results tab where the system stores Progressive',
     );
   });
 
-  it('draws no result editor in a world not yet upgraded, whose system has no mode', async () => {
+  it('draws the not-upgraded callout, not a result editor, while the system has no mode', async () => {
     const { root, rows } = await mountProgressive({ resolutionMode: null });
     const tab = root.querySelector(':scope [role="tabpanel"]');
     assert.ok(tab.querySelector('[data-gathering-task-results]') === null);
+    const callout = tab.querySelector('[data-gathering-not-upgraded]');
+    assert.equal(callout?.dataset.calloutTone, 'neutral', 'one neutral Callout says how to finish');
+    assert.match(callout.textContent, /FABRICATE\.Admin\.Manager\.GatheringMode\.NotUpgraded/);
     assert.doesNotMatch(tab.textContent, /Results\.Progressive(Title|Hint)\b/);
     assert.deepEqual(rows(), []);
   });

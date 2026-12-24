@@ -4655,7 +4655,7 @@ export function createAdminStore(services) {
         break;
       }
       default: {
-        // Legacy Progressive tasks keep their dormant authored sources unchanged.
+        // Progressive, and no mode before the world is upgraded, check no result source here.
         break;
       }
     }
