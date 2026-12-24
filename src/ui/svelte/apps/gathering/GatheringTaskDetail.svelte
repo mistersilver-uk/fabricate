@@ -268,7 +268,7 @@
               })}</span
             >
             {#if nodeDepleted}
-              <Chip density="list" tone="warning"
+              <Chip density="inspector" tone="warning"
                 >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</Chip
               >
             {/if}

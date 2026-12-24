@@ -19,7 +19,6 @@
   import Kicker from '../../components/Kicker.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import {
-    riskClass,
     riskLabel,
     biomeChipStyle,
     biomeTintKey,
@@ -84,12 +83,8 @@
 {#snippet tags()}
   <ul class="gathering-event-detail-tags" data-gathering-event-tags>
     {#each dangerTags as tag (tag)}
-      <Chip
-        tag="li"
-        class={`gathering-event-detail-tag is-risk ${riskClass(tag)}`}
-        density="list"
-        tone={riskTone(tag)}
-        icon="fas fa-skull">{riskLabel(tag, localize)}</Chip
+      <Chip tag="li" density="inspector" tone={riskTone(tag)} icon="fas fa-skull"
+        >{riskLabel(tag, localize)}</Chip
       >
     {/each}
   </ul>
@@ -142,7 +137,7 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each weatherChips as chip (chip.id)}
-                <Chip class="gathering-event-detail-chip" density="list" icon={chip.icon}
+                <Chip class="gathering-event-detail-chip" density="inspector" icon={chip.icon}
                   >{chip.label}</Chip
                 >
               {/each}
@@ -158,7 +153,7 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each timeOfDayChips as chip (chip.id)}
-                <Chip class="gathering-event-detail-chip" density="list" icon={chip.icon}
+                <Chip class="gathering-event-detail-chip" density="inspector" icon={chip.icon}
                   >{chip.label}</Chip
                 >
               {/each}
@@ -175,8 +170,8 @@
             <span class="gathering-event-detail-group-values">
               {#each biomeChips as tag (tag.id)}
                 <Chip
-                  class="gathering-event-detail-chip is-biome"
-                  density="list"
+                  class="gathering-event-detail-chip"
+                  density="inspector"
                   tint={biomeTintKey(tag)}
                   style={biomeChipStyle(tag)}
                   icon={tag.icon}>{tag.label}</Chip
@@ -194,7 +189,7 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each regions as region (region)}
-                <Chip class="gathering-event-detail-chip is-region" density="list">{region}</Chip>
+                <Chip class="gathering-event-detail-chip" density="inspector">{region}</Chip>
               {/each}
             </span>
           </div>

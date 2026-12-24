@@ -30,7 +30,6 @@
   import { localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import {
-    riskClass,
     riskLabel,
     riskTone,
     biomeChipStyle,
@@ -125,7 +124,6 @@
   // Tier class so the danger pip's icon can escalate in colour with the risk
   // level (success -> warning -> danger); unmapped values fall back to the
   // base danger colour.
-  const dangerRiskClass = $derived(riskClass(danger));
 
   // The GM-configured event visibility tier the engine resolved for this viewer:
   // 'dangerLevelOnly' shows only the danger pip + a risk note above the tasks,
@@ -162,7 +160,7 @@
       <Chip
         tag="li"
         class="gathering-detail-pip is-biome"
-        density="list"
+        density="inspector"
         tint={biomeTintKey(tag)}
         style={biomeChipStyle(tag)}
         icon={tag.icon}
@@ -173,8 +171,8 @@
     {#if dangerLabel !== ''}
       <Chip
         tag="li"
-        class={`gathering-detail-pip is-risk ${dangerRiskClass}`}
-        density="list"
+        class="gathering-detail-pip"
+        density="inspector"
         tone={riskTone(danger)}
         icon="fas fa-skull"
         ariaLabel={localize('FABRICATE.App.Gathering.Detail.Pips.Danger', { value: dangerLabel })}
@@ -278,7 +276,7 @@
         <GatheringEventsPanel
           {eventChance}
           {dangerLabel}
-          {dangerRiskClass}
+          dangerRisk={danger}
           {events}
           {selectedEventId}
           {onSelectEvent}

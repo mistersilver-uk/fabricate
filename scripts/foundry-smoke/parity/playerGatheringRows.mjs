@@ -14,8 +14,7 @@ const CARD = (id) => `${PLAYER_APP} .gathering-env-card.is-locked[data-environme
 const CHIP = '.gathering-env-card-realm-alert.manager-chip';
 
 /**
- * In-page: the realm chip of the locked card at `card`, as `{ text, label, tooltip, truncated,
- * clipped }`, or null when the card or its chip is absent. A chip is clipped when its text
+ * In-page: the realm chip of the locked card at `card`, as `{ text, label, tooltip, clipped }`, or null when the card or its chip is absent. A chip is clipped when its text
  * overflows it or it reaches past the card's edges.
  */
 export function realmChipFacts({ card, chip, labelKey }) {
@@ -28,7 +27,6 @@ export function realmChipFacts({ card, chip, labelKey }) {
     text: (node.textContent ?? '').trim(),
     label: game.i18n.localize(labelKey),
     tooltip: node.getAttribute('title') ?? '',
-    truncated: node.classList.contains('is-truncated'),
     clipped:
       box.width === 0 ||
       node.scrollWidth > node.clientWidth ||
@@ -52,7 +50,10 @@ const realmLockedCardRow = {
       realmName: environment.realmName,
       environment,
     });
-    const after = () => c.gm.evaluate(removeRealmLockedEnvironment, made);
+    const after = async () => {
+      await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
+      await c.gm.evaluate(removeRealmLockedEnvironment, made);
+    };
     return restoring(c, after, async () => {
       await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
       await openPlayerApp(c.player, c.ids.actorId, 'gathering');
@@ -69,8 +70,7 @@ const realmLockedCardRow = {
           'the locked card draws the realm chip': facts !== null,
           'the chip says the localized state in full':
             Boolean(facts?.label) && facts.label !== CHIP_KEY && facts.text === facts.label,
-          'the chip is whole, neither truncated nor clipped':
-            facts?.truncated === false && facts.clipped === false,
+          'the chip is whole, not clipped': facts?.clipped === false,
           'the reason is the chip tooltip': Boolean(facts?.tooltip),
         },
         'the realm-locked environment card'

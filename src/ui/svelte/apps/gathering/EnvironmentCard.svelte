@@ -10,7 +10,6 @@
   import { localize } from '../../util/foundryBridge.js';
   import { watchSceneImage } from './linkedSceneImage.js';
   import {
-    riskClass,
     riskLabel,
     riskTone,
     biomeChipStyle,
@@ -68,12 +67,10 @@
     )?.message || localize('FABRICATE.App.Gathering.Environments.RealmLockedChip')
   );
 
-  // Danger pill: always shown, icon-only, coloured by the environment's risk
-  // tier with the full danger level in a tooltip. The engine always provides a
-  // risk (defaulting to 'safe'), so this renders for every card.
+  // Danger chip: always shown, its tone the environment's risk tier and its name the full danger
+  // level. The engine always provides a risk (defaulting to 'safe'), so every card draws one.
   const risk = $derived(String(environment?.risk ?? 'safe') || 'safe');
   const dangerLabel = $derived(riskLabel(risk, localize));
-  const dangerRiskClass = $derived(riskClass(risk));
   const dangerAria = $derived(
     localize('FABRICATE.App.Gathering.Detail.Pips.Danger', { value: dangerLabel })
   );
@@ -136,7 +133,7 @@
     >
   {/if}
   <Chip
-    class={`gathering-env-card-event ${dangerRiskClass}`}
+    class="gathering-env-card-event"
     density="list"
     tone={riskTone(risk)}
     icon="fas fa-skull"

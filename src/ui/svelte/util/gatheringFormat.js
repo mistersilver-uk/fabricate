@@ -2,16 +2,12 @@
 // views that mirror its chip and percentage idioms. `localize` is INJECTED, never imported here, so
 // the module stays pure and unit-testable without the Foundry bridge, as `dropRateTier.js` does.
 
-// A value outside this set is treated as a free-form label: shown verbatim, with no risk-tier class.
+// A value outside this set is treated as a free-form label: shown verbatim, in the default chip.
 export const KNOWN_RISKS = new Set(['safe', 'unsafe', 'hazardous', 'dangerous', 'deadly', 'extreme']);
-
-export function riskClass(value) {
-  return KNOWN_RISKS.has(value) ? `risk-${value}` : '';
-}
 
 // The chip tone a risk tier reads in; an unmapped label keeps the default chip.
 const RISK_TONES = new Map(Object.entries({
-  safe: 'positive',
+  safe: 'neutral',
   unsafe: 'warning',
   hazardous: 'warning',
   dangerous: 'danger',
@@ -38,7 +34,8 @@ export function biomeChipStyle(tag) {
 
 // The palette key `Chip`'s `tint` takes, defaulting exactly as `biomeChipStyle` does.
 export function biomeTintKey(tag) {
-  return String(tag?.colorToken || 'sage').replace(/^--fab-tag-/, '');
+  const key = String(tag?.colorToken || 'sage').replace(/^--fab-tag-/, '');
+  return /^[a-z0-9-]+$/.test(key) ? key : 'sage';
 }
 
 // `Number(value) || 0` runs BEFORE the clamp so a non-numeric value lands on 0 — do not reorder.

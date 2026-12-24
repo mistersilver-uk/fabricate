@@ -353,7 +353,7 @@ describe('EnvironmentCard markup contracts', () => {
       'gathering-env-card-discovered',
       'gathering-env-card-blind"',
       'gathering-env-card-realm-alert',
-      'gathering-env-card-event ',
+      'gathering-env-card-event"',
     ].map((name) => badges.indexOf(name));
     assert.ok(order.every((index) => index >= 0), 'each is a badge');
     assert.deepEqual([...order].sort((a, b) => a - b), order, 'in reading order');

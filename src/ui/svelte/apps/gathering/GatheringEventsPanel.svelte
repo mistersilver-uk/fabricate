@@ -24,7 +24,7 @@
   let {
     eventChance = 0,
     dangerLabel = '',
-    dangerRiskClass = '',
+    dangerRisk = '',
     events = [],
     selectedEventId = null,
     onSelectEvent = null,
@@ -80,9 +80,8 @@
   <div class="gathering-detail-event-danger">
     <Kicker as="span">{localize('FABRICATE.App.Gathering.Detail.HighestDanger')}</Kicker>
     <Chip
-      class={`gathering-detail-event-level ${dangerRiskClass}`}
-      density="list"
-      tone={dangerLabel ? riskTone(dangerRiskClass.replace(/^risk-/, '')) : 'positive'}
+      density="inspector"
+      tone={dangerLabel ? riskTone(dangerRisk) : 'neutral'}
       icon="fas fa-skull"
       >{dangerLabel || localize('FABRICATE.App.Gathering.Detail.Risk.safe')}</Chip
     >

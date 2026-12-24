@@ -963,7 +963,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(target.querySelector('[data-gathering-detail-tab]') === null, 'tab strip is hidden');
     // The environment still carries its danger tag in the header pips.
     assert.ok(
-      target.querySelector('[data-gathering-pips] .is-risk'),
+      target.querySelector('[data-gathering-pips] .fa-skull'),
       'danger pip retained in the header'
     );
     // No chance bar and no events summary/list, but a risk note above the tasks.
@@ -2259,7 +2259,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(row.getAttribute('data-selected'), 'false');
     assert.deepEqual(nonPhrasingIn(control), [], 'the button holds phrasing content only');
     assert.ok(
-      control.querySelector(':scope .fabricate-list-row-badges .gathering-event-danger.risk-deadly')
+      control.querySelector(':scope .fabricate-list-row-badges .gathering-event-danger.is-danger')
     );
     assert.deepEqual(control.getAttribute('aria-label').split(', '), [
       'Rockslide',

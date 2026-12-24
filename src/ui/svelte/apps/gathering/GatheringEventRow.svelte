@@ -9,7 +9,6 @@
   import { DEFAULT_GATHERING_EVENT_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
   import {
-    riskClass,
     riskLabel,
     riskTone,
     descriptionOrDefault,
@@ -38,7 +37,6 @@
     String(event?.risk ?? (Array.isArray(event?.dangerTags) ? event.dangerTags[0] : '') ?? '')
   );
   const dangerLabel = $derived(riskLabel(danger, localize));
-  const dangerRiskClass = $derived(riskClass(danger));
 
   // The control's name is the visible name, then every state the row only draws.
   const accessibleName = $derived(
@@ -71,7 +69,7 @@
 
 {#snippet badges()}
   <Chip
-    class={`gathering-event-danger ${dangerRiskClass}`}
+    class="gathering-event-danger"
     density="list"
     tone={riskTone(danger)}
     icon="fas fa-skull">{dangerLabel}</Chip

@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
+import { createRealmLockedEnvironment } from '../scripts/foundry-smoke/parity/gatheringWrites.mjs';
+
 import { answering, context, rowsOf, scriptedPage, world } from './helpers/parityUpgrade.js';
 
 const KEY = 'FABRICATE.App.Gathering.Environments.RealmLockedChip';
@@ -12,7 +14,6 @@ const facts = (over = {}) => ({
   text: 'chip',
   label: 'chip',
   tooltip: 'reason',
-  truncated: false,
   clipped: false,
   ...over,
 });
@@ -32,7 +33,6 @@ describe('the player gathering row', () => {
   it('records the locked card once its realm chip is whole, and removes what it wrote', async () => {
     const { run, events } = await walk(facts());
     const shown = await run;
-    assert.equal(shown.page !== undefined, true);
     assert.match(shown.note, /the chip says the localized state in full/);
     const order = events.filter((e) => e.kind === 'evaluate').map((e) => e.name);
     assert.ok(order.indexOf('createRealmLockedEnvironment') < order.indexOf('realmChipFacts'));
@@ -42,13 +42,14 @@ describe('the player gathering row', () => {
     await shown.after();
     const removal = events.findLast((e) => e.name === 'removeRealmLockedEnvironment');
     assert.deepEqual(removal.arg, made);
+    const closed = events.findLast((e) => e.name === 'closeApplication');
+    assert.ok(events.indexOf(closed) < events.indexOf(removal), 'the player app is closed first');
   });
 
-  it('fails, removing what it wrote, when the chip is missing, clipped, truncated or unnamed', async () => {
+  it('fails, removing what it wrote, when the chip is missing, clipped or unnamed', async () => {
     const cases = [
       [null, 'the locked card draws the realm chip'],
-      [facts({ clipped: true }), 'the chip is whole, neither truncated nor clipped'],
-      [facts({ truncated: true }), 'the chip is whole, neither truncated nor clipped'],
+      [facts({ clipped: true }), 'the chip is whole, not clipped'],
       [facts({ text: 'chip, and its reason' }), 'the chip says the localized state in full'],
       [facts({ label: KEY, text: KEY }), 'the chip says the localized state in full'],
       [facts({ tooltip: '' }), 'the reason is the chip tooltip'],
@@ -100,7 +101,6 @@ describe('realmChipFacts', () => {
       text: 'Chip',
       label: `localized ${KEY}`,
       tooltip: 'why',
-      truncated: false,
       clipped: false,
     });
     install(chip({ scrollWidth: 60 }));
@@ -109,5 +109,68 @@ describe('realmChipFacts', () => {
     assert.equal((await read()).clipped, true, 'it reaches past the card');
     install(null);
     assert.equal(await read(), null);
+  });
+});
+
+describe('createRealmLockedEnvironment', () => {
+  const saved = { game: globalThis.game };
+  afterEach(() => Object.assign(globalThis, saved));
+
+  /** Foundry stubs that record every write, failing the call `failAt` names. */
+  function install(failAt = '') {
+    const log = [];
+    const step =
+      (name, result = null) =>
+      async (...args) => {
+        log.push([name, ...args]);
+        if (name === failAt) throw new Error(`${name} failed`);
+        return result;
+      };
+    // ratchet-exempt(lint): the in-page body reads Foundry's `game` global, which this stands in for.
+    globalThis.game = {
+      fabricate: {
+        getCraftingSystemManager: () => ({
+          getSystem: () => ({ gatheringRealmSettings: { enabled: false, reveal: 'all' } }),
+          updateSystem: step('updateSystem'),
+        }),
+        getGatheringRealmStore: () => ({
+          create: step('createRealm', { id: 'realm-1' }),
+          delete: step('deleteRealm'),
+        }),
+        getGatheringEnvironmentStore: () => ({ create: step('createEnvironment') }),
+      },
+    };
+    return log;
+  }
+  const request = {
+    systemId: 'wild',
+    realmName: 'Vale',
+    environment: { id: 'env', name: 'Hollow', taskIds: [] },
+  };
+  const names = (log) => log.map(([name]) => name);
+
+  it('answers what a removal needs once everything is written', async () => {
+    const log = install();
+    const made = await createRealmLockedEnvironment(request);
+    assert.deepEqual(names(log), ['updateSystem', 'createRealm', 'createEnvironment']);
+    assert.deepEqual(made, {
+      systemId: 'wild',
+      realmId: 'realm-1',
+      environmentId: 'env',
+      previous: { enabled: false, reveal: 'all' },
+    });
+  });
+
+  it('puts back the realm and the setting, then rethrows, when the environment is refused', async () => {
+    const log = install('createEnvironment');
+    await assert.rejects(createRealmLockedEnvironment(request), /createEnvironment failed/);
+    assert.deepEqual(names(log).slice(3), ['deleteRealm', 'updateSystem']);
+    assert.deepEqual(log.at(-1)[2], { gatheringRealmSettings: { enabled: false, reveal: 'all' } });
+  });
+
+  it('only restores the setting when the realm is refused', async () => {
+    const log = install('createRealm');
+    await assert.rejects(createRealmLockedEnvironment(request), /createRealm failed/);
+    assert.deepEqual(names(log), ['updateSystem', 'createRealm', 'updateSystem']);
   });
 });
