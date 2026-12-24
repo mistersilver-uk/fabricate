@@ -66,7 +66,7 @@ import {
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
 import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
-import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
+import { keepsLegacyModes, normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
@@ -558,8 +558,8 @@ const STORE_TASK_HELPERS = {
   clonePlain: _clonePlain,
 };
 
-function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID) {
-  return normalizeStoreTask(task, randomID, STORE_TASK_HELPERS);
+function _normalizeGatheringTask(task = {}, randomID = _fallbackRandomID, keepMode = true) {
+  return normalizeStoreTask(task, randomID, STORE_TASK_HELPERS, keepMode);
 }
 
 function _normalizeGatheringEvent(event = {}, randomID = _fallbackRandomID) {
@@ -591,9 +591,8 @@ function _normalizeGatheringEvent(event = {}, randomID = _fallbackRandomID) {
 }
 
 function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
-  // Top-level vocabularies are normalised into the per-system `{ id, label, icon, colorToken }`
-  // shape, so the fallback path renders capitalised labels rather than bare ids. The normalisers
-  // accept bare strings or records, so either persisted shape roundtrips; `danger` stays a bare list.
+  // Vocabularies take the per-system `{ id, label, icon, colorToken }` shape from bare strings or
+  // records, so either persisted shape roundtrips; `danger` stays a bare list.
   const vocabularies = {
     biomes: _seedGatheringVocabularyOptions(
       'biomes',
@@ -631,7 +630,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
       }),
       vocabularies: _normalizeGatheringSystemVocabularies(systemConfig?.vocabularies, vocabularies),
       tasks: (Array.isArray(systemConfig?.tasks) ? systemConfig.tasks : []).map((task) =>
-        _normalizeGatheringTask(task, randomID)
+        _normalizeGatheringTask(task, randomID, keepsLegacyModes(systemConfig))
       ),
       tools: (Array.isArray(systemConfig?.tools) ? systemConfig.tools : []).map((tool) =>
         _normalizeGatheringLibraryTool(tool, randomID)
@@ -643,9 +642,7 @@ function _normalizeGatheringConfig(raw = {}, randomID = _fallbackRandomID) {
           ? systemConfig.hazards
           : []
       ).map((event) => _normalizeGatheringEvent(event, randomID)),
-      // `characterModifiers` is deliberately absent: the library moved onto the crafting
-      // system and is projected as `selectedSystem.modifiers`. This projection is an allowlist, so
-      // omitting the key is what makes the old location invisible rather than merely stale.
+      // An allowlist: `characterModifiers` is left out, as the system's `modifiers` holds it.
       ...(systemConfig?.economy && { economy: _clonePlain(systemConfig.economy) }),
     });
   }
