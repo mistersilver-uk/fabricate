@@ -902,12 +902,13 @@ Its tables and answers live in `src/systems/companionPartyContract.js`, beside `
 
 ## The Currency Amount Formatter
 
-`formatCurrencyAmounts({ amounts })` SHALL write `[{ unitId, amount }]` as one string, each part as Fabricate writes a cost and its coin by `currencyUnitDisplayName`, and SHALL join the parts in ladder order with the locale's list formatter.
+`formatCurrencyAmounts({ amounts })` SHALL write `[{ unitId, amount }]` as one string, each part as Fabricate writes a cost and its coin by `currencyUnitDisplayName`, and SHALL join the parts, the largest coin first by the ladder's worths, with the locale's list formatter.
+Coins of separate ladders SHALL keep each ladder together, in stored order, and a coin whose worth cannot be told SHALL come last.
 It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }`, writes nothing and reads no actor.
 `amounts` SHALL hold between one and `FORMAT_AMOUNTS_MAX` (32) entries, each exactly `{ unitId, amount }` with a whole `amount` of zero or more and no unit named twice, or it answers `invalidAmount` with that bound as `max`.
 A unit the world ladder does not hold answers `unitNotFound` with `messageData.unit`, and a refusal answers `text: null` and no `parts`.
 
-- Scenario: `[{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]` on a `gp -> sp -> cp` ladder answers the `gp` part before the `sp` part.
+- Scenario: `[{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]` answers the `gp` part before the `sp` part, on a ladder stored `gp`, `sp`, `cp` and on one stored `cp`, `sp`, `gp`.
 
 ## The Outcome Vocabulary Added By The Party Members
 

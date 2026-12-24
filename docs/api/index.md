@@ -711,7 +711,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target and dice pool, its combination rule, and the library entries it offers or, for a GM, withholds. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
 | `readPartyHoldings` | `stable` | `game.fabricate` | `({ partyId, costs })` answers what an enabled gathering party holds between its members, in the costs `readPooledHoldings` takes. A GM or a player who owns one member may call it, and the answer is the party's total only: it never says which member carries what. |
-| `formatCurrencyAmounts` | `stable` | `game.fabricate` | `({ amounts })` writes `[{ unitId, amount }]` as one string, each coin named as Fabricate names it and listed in ladder order. Not GM-gated, reads no actor and writes nothing. |
+| `formatCurrencyAmounts` | `stable` | `game.fabricate` | `({ amounts })` writes `[{ unitId, amount }]` as one string, each coin named as Fabricate names it, largest coin first. Not GM-gated, reads no actor and writes nothing. |
 | `advanceCraftingRunTime` | `stable` | `game.fabricate` | `({ actorId, runId, seconds, expectedRevision })` gives a waiting crafting run time, shortening its current stage's wait by up to `seconds` and answering the seconds it used and the seconds left over. GM-gated, revision-guarded, and it runs no stage itself. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
@@ -1382,7 +1382,9 @@ const canPay = party.readings.every((reading) => reading.sufficient === true);
 `formatCurrencyAmounts({ amounts })` writes coin amounts the way Fabricate writes a cost, so a companion's purse and Fabricate's own cards name coins alike.
 `amounts` is a list of `{ unitId, amount }`, at most 32 entries, each `amount` a whole number of zero or more and no unit named twice.
 It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }` and `text` joins the parts with the locale's list formatter.
-The parts follow the world coin ladder's order, whatever order the caller gave.
+The largest coin comes first, whatever order the caller gave or the world stores its coins in.
+Coins that don't convert into each other stay in separate groups.
+A coin whose worth can't be worked out comes last.
 A malformed list answers `invalidAmount` with its bound as `max`, and a unit the ladder does not hold answers `unitNotFound` naming it as `unit`.
 A refusal answers `text: null` and no `parts`.
 
