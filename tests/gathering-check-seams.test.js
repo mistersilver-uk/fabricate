@@ -7,8 +7,11 @@ import {
   gatheringRequiredCount,
 } from '../src/systems/gatheringCheckTarget.js';
 import { anyFindChance, settleD100Attempt } from '../src/systems/gatheringD100Settle.js';
+import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { normalizeGatheringCraftingCheck } from '../src/systems/normalize/craftingCheck.js';
 import { normalizeGatheringSlots } from '../src/systems/normalize/gatheringCheckSlots.js';
+
+import { gatheringFixture } from './helpers/real-gathering-attempt.js';
 
 const COUNT_CHECK = {
   dc: 12,
@@ -40,6 +43,28 @@ describe('gathering check target', () => {
     assert.deepEqual([fixed.ok, fixed.target, fixed.source], [true, 18, 'fixed']);
     const count = gatheringCheckTarget(COUNT_CHECK, { successesOverride: 3, dcOverride: 99 }, null);
     assert.deepEqual([count.ok, count.target, count.source], [true, 3, 'count']);
+  });
+});
+
+describe("a versioned run's check target", () => {
+  const engine = new GatheringEngine({ localize: (key) => key });
+  const { system, environment, task } = gatheringFixture({ mode: 'routed' });
+  const policyFor = (taskFields, routed = system.gatheringCraftingCheck.routed) =>
+    engine._versionedCheckDescriptor({
+      actor: { uuid: 'Actor.g', system: {} },
+      run: { taskId: task.id },
+      system: { ...system, gatheringCraftingCheck: { ...system.gatheringCraftingCheck, routed } },
+      environment,
+      task: { ...task, resolutionMode: 'routed', ...taskFields },
+    }).privateEvaluation.decisionPolicy;
+
+  it("reads the task's DC override", () => {
+    assert.deepEqual([policyFor({ dcOverride: 18 }).dc, policyFor({}).dc], [18, 15]);
+  });
+
+  it("reads the task's required-count override", () => {
+    const count = { ...system.gatheringCraftingCheck.routed, evaluation: COUNT_CHECK.evaluation };
+    assert.equal(policyFor({ successesOverride: 3 }, count).count.required, 3);
   });
 });
 

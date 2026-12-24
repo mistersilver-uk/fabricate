@@ -31,7 +31,7 @@ export function routedOutcomeBand(outcome, routed, task, labels = {}) {
     return countBand(outcome, routed, taskCountRequired(routed, task));
   const grading = ladderGrading(routed);
   if (grading.source === 'attribute') return adjustmentBand(outcome, grading, labels);
-  // Mirrors gatheringBaseDc exactly: a finite task
+  // Mirrors gatheringBaseDc: a finite task
   // override, then the routed slot's DC, then its canonical legacy fallback.
   const baseDc = laxNumberOrNull(task?.dcOverride) ?? laxNumberOrNull(routed?.dc) ?? 15;
   const threshold = tierThreshold(baseDc, outcome, grading);
