@@ -6,20 +6,19 @@
 
 import { subscribeTravelMarkerMove } from '../canvas/travelMarkerMove.js';
 import { GATHERING_HOOKS } from '../config/hooks.js';
-import { FABRICATE_SETTINGS_NAMESPACE, SETTING_KEYS } from '../config/settings.js';
+import {
+  CRAFTING_SYSTEMS_KEY,
+  GATHERING_PARTIES_KEY,
+  TRAVEL_CONFIG_KEY,
+} from '../config/settingChangeBridge.js';
 import { changedPartyRealms, membershipChange } from '../systems/gatheringPartySignalState.js';
 import { runContainerDiffPaths } from '../systems/runFlagInvalidation.js';
 import { hasByPath } from '../utils/objectPath.js';
 
 import { resolvePooledActor } from './companionFacade.js';
 
-const settingKey = (key) => `${FABRICATE_SETTINGS_NAMESPACE}.${key}`;
-const PARTIES_KEY = settingKey(SETTING_KEYS.GATHERING_PARTIES);
 /** World settings that can move a party's resolved realms without changing its members. */
-const REALM_KEYS = new Set([
-  settingKey(SETTING_KEYS.TRAVEL_CONFIG),
-  settingKey(SETTING_KEYS.CRAFTING_SYSTEMS),
-]);
+const REALM_KEYS = new Set([TRAVEL_CONFIG_KEY, CRAFTING_SYSTEMS_KEY]);
 
 /**
  * A member's discovered-realm flag, the legacy key included, and its ownership, in every
@@ -93,8 +92,8 @@ export function createGatheringPartySignals({
   return {
     /** After the setting bridge has reloaded the stores for `key`. */
     onSettingChange(key) {
-      if (key === PARTIES_KEY) announceMembership();
-      if (key === PARTIES_KEY || REALM_KEYS.has(key)) announceRealms();
+      if (key === GATHERING_PARTIES_KEY) announceMembership();
+      if (key === GATHERING_PARTIES_KEY || REALM_KEYS.has(key)) announceRealms();
     },
     onActorUpdate(actor, changes) {
       if (isMember(actor?.uuid) && touchesPartyReading(changes)) announceRealms();
