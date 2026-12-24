@@ -837,6 +837,18 @@
   padding-inline: 0;
 }
 
+/* `selectionMark="bar"`: a single-select list's chosen row adds the 3px accent start bar, an inset shadow over its edge so the row's geometry never moves, after `frame` so a frameless row keeps it; a danger row draws it beside its accent ring. */
+.fabricate-list-row.is-selection-bar:not(.is-danger) {
+  box-shadow: inset 3px 0 0 var(--fab-accent);
+}
+
+.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar {
+  /* ratchet-exempt(design-system): two edges, the allowed start bar and the danger row's allowed selected ring, in one declaration so neither drops the other */
+  box-shadow:
+    inset 3px 0 0 var(--fab-accent),
+    inset 0 0 0 1px var(--fab-accent-border);
+}
+
 /* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */
 .fabricate-list-row.is-busy > .fabricate-list-row-open:enabled {
   cursor: progress;

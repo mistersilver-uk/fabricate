@@ -647,6 +647,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       busy: Object.freeze({ kind: 'data' }),
       frame: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data', contains: 'name' }),
+      selectionMark: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'fabricate',

@@ -2319,7 +2319,7 @@
   text-overflow: ellipsis;
 }
 
-.fabricate-action-menu-panel button.manager-action-menu-item:hover:not(:disabled) {
+.fabricate-action-menu-panel button.manager-action-menu-item:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--fab-surface-raised);
 }
 
@@ -2340,6 +2340,28 @@
 .fabricate-action-menu-panel button.manager-action-menu-item:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* An unavailable item, `aria-disabled` so the arrows reach it, takes the disabled face on its glyph and label; its reason stays at full ink so it can be read. It grows past Foundry's one-line button height to hold that second line. */
+.fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] {
+  height: auto;
+  cursor: default;
+}
+
+.fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason) {
+  opacity: 0.45;
+}
+
+/* The reason is the label's second line, under the label in the text column, wrapping inside the panel. */
+.fabricate-action-menu-panel button.manager-action-menu-item > .manager-action-menu-item-reason {
+  grid-column: 2;
+  margin-top: var(--fab-space-2xs);
+  color: var(--fab-text-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fabricate-action-menu-panel button.manager-action-menu-item.is-danger {

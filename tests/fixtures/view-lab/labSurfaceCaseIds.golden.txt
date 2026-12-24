@@ -121,6 +121,8 @@ manager-published-armed-danger-row-specimen
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple
+manager-published-action-menu-unavailable
+manager-published-action-menu-unavailable-light
 manager-published-select-tree-search
 manager-published-select-tree-inline
 manager-published-tree-table-specimen

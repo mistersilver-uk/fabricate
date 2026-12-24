@@ -911,6 +911,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           busy: optional,
           frame: optional,
           ariaLabel: optional,
+          selectionMark: optional,
         },
         rest: true,
         root: 'fabricate',
