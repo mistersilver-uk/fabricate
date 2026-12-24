@@ -962,6 +962,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onToggle: { kind: 'callback', required: true },
           level: optional,
           disabled: optional,
+          title: { kind: 'text', required: false },
+          note: { kind: 'text', required: false },
           head: slot,
           body: slot,
         },

@@ -12,8 +12,11 @@
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own. |
 
   Snippets:
-  - `head` — the button's content, and so its accessible name, before the chevron; phrasing
-    content holding nothing focusable.
+  - `title` / `note` — the head's title, in the card title's type, and the line under it, drawn
+    in the button before `head`; `note` is drawn only with a `title`.
+  - `head` — the button's content after any title and note, before the chevron; phrasing content
+    holding nothing focusable. The button is named by the title, then `head`; a drawn note is
+    hidden from the name and is the button's `aria-describedby` description.
   - `body` — the disclosed content, in the body element `aria-controls` names.
 
   Callbacks:
@@ -44,6 +47,8 @@
     level = 3,
     disabled = false,
     onToggle = null,
+    title = null,
+    note = null,
     head = null,
     body = null,
     class: extraClass = '',
@@ -52,6 +57,8 @@
 
   const uid = $props.id();
   const bodyId = `fabricate-disclosure-${uid}-body`;
+  const noteId = `fabricate-disclosure-${uid}-note`;
+  const described = $derived(Boolean(title && note));
   const expanded = $derived(Boolean(open));
   const tag = $derived(HEADINGS.get(level) ?? 'h3');
   const classes = $derived(['fabricate-disclosure', extraClass, { 'is-open': expanded }]);
@@ -78,11 +85,19 @@
       aria-controls={bodyId}
       data-keyboard-focus="true"
       aria-disabled={disabled ? 'true' : undefined}
+      aria-describedby={described ? noteId : undefined}
       onclick={toggle}
     >
       <span
         class="fabricate-disclosure-content"
-        use:watchFocusable={(found) => (refused = found.localName)}>{@render head?.()}</span
+        use:watchFocusable={(found) => (refused = found.localName)}
+        >{#if title}<span class="fabricate-disclosure-text"
+            ><span class="fabricate-disclosure-title">{@render title()}</span>{#if note}<span
+                class="fabricate-disclosure-note"
+                id={noteId}
+                aria-hidden="true">{@render note()}</span
+              >{/if}</span
+          >{/if}{@render head?.()}</span
       ><span class="fabricate-disclosure-chevron" aria-hidden="true"></span>
     </button>
   </svelte:element>

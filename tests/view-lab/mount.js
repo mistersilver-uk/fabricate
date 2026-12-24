@@ -824,6 +824,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-page-header': () => import('./fixtures/PublishedPageHeader.svelte'),
   // A companion's character summary: kicker headings with and without a hint or a kicker.
   'published-kicker-heading': () => import('./fixtures/PublishedKickerHeading.svelte'),
+  // A companion's faction cards: disclosures titled and noted, one with a chip in its head slot.
+  'published-disclosure-title': () => import('./fixtures/PublishedDisclosureTitle.svelte'),
   // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
   // A stage's shares and the thin track, beside the default track.

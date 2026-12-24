@@ -1584,6 +1584,7 @@
       "callers": ["src/ui/publishedComponents.svelte.js"],
       "why": [
         "The library's `<Disclosure>`, the card that opens in place: one heading holding one `aria-expanded` button, its head, over a body kept in the page while closed, rooted at `fabricate-disclosure` in the module sheet.",
+        "Its published `title` and `note` draw in the button before any `head` content, in the card title's type and a secondary-ink line under it.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
       ]
     },

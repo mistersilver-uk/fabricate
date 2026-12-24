@@ -53,6 +53,9 @@ const FAMILY_RULES = Object.freeze(
     `${HEAD}:focus-visible`,
     DISABLED,
     '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-content',
+    '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-text',
+    '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-title',
+    '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-note',
     '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron',
     '.fabricate-disclosure.fabricate-disclosure.is-open .fabricate-disclosure-chevron',
     '.fabricate-disclosure.fabricate-disclosure > .fabricate-disclosure-body',
@@ -68,6 +71,9 @@ const PARTS = Object.freeze([
   'fabricate-disclosure-heading',
   'fabricate-disclosure-head',
   'fabricate-disclosure-content',
+  'fabricate-disclosure-text',
+  'fabricate-disclosure-title',
+  'fabricate-disclosure-note',
   'fabricate-disclosure-chevron',
   'fabricate-disclosure-body',
 ]);
@@ -82,7 +88,7 @@ const bareIn = (sheets) =>
   );
 
 describe('the module sheet and every component style against the published Disclosure', () => {
-  it('reaches a published card through its sixteen family rules alone, and none can be kept off it', () => {
+  it('reaches a published card through its nineteen family rules alone, and none can be kept off it', () => {
     const census = shippedCensus(DISCLOSURE, 'Disclosure');
     assert.deepEqual(writtenOf(census), [...FAMILY_RULES].sort(byName));
     assert.deepEqual(
@@ -92,7 +98,7 @@ describe('the module sheet and every component style against the published Discl
     );
     assert.deepEqual(
       [Object.keys(entryNamed('Disclosure').props), entryNamed('Disclosure').root],
-      [['open', 'onToggle', 'level', 'disabled', 'head', 'body'], 'any'],
+      [['open', 'onToggle', 'level', 'disabled', 'title', 'note', 'head', 'body'], 'any'],
       'a published key that writes a class, or a wider root, reopens the census'
     );
   });
@@ -179,7 +185,7 @@ describe('the published Disclosure’s inks, as token arithmetic over the seven 
     [...themes].map(([, tokens]) => contrast(tokens.get(ink), stackGround(tokens, stack)));
   const range = (values) => [Math.min(...values), Math.max(...values)].map((v) => v.toFixed(2));
 
-  it('states the figures its group states: the chevron, the ring and the head’s ink on the card and its hover fill', () => {
+  it('states the figures its group states: the chevron, the ring, the head’s ink and the note on the card and its hover fill', () => {
     const fill = ['--fab-bg-2'];
     const hover = ['--fab-surface-raised', '--fab-bg-2'];
     assert.equal(themes.size, 7);
@@ -188,6 +194,12 @@ describe('the published Disclosure’s inks, as token arithmetic over the seven 
     assert.deepEqual(range(ratios('--fab-accent', fill)), ['5.19', '9.35'], 'ring');
     assert.deepEqual(range(ratios('--fab-accent', hover)), ['4.18', '7.89'], 'ring, hover');
     assert.deepEqual(range(ratios('--fab-text', hover)), ['8.14', '13.43'], 'ink, hover');
+    assert.deepEqual(range(ratios('--fab-text-secondary', fill)), ['6.91', '14.98'], 'note');
+    assert.deepEqual(
+      range(ratios('--fab-text-secondary', hover)),
+      ['5.81', '12.72'],
+      'note, hover'
+    );
     const edges = GROUNDS.flatMap((ground) => ratios('--fab-border', [ground]));
     assert.deepEqual(range(edges), ['1.26', '1.53'], 'the edge against each ground');
   });

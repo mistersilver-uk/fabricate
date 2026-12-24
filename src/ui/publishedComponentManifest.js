@@ -711,6 +711,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       onToggle: Object.freeze({ kind: 'callback', required: true, args: 1 }),
       level: Object.freeze({ kind: 'data' }),
       disabled: Object.freeze({ kind: 'data' }),
+      title: Object.freeze({ kind: 'text' }),
+      note: Object.freeze({ kind: 'text' }),
       head: Object.freeze({ kind: 'slot', element: 'span' }),
       body: Object.freeze({ kind: 'slot' }),
     }),

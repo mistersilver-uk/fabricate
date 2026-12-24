@@ -443,6 +443,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedTreeTable.svelte',
   'tests/view-lab/fixtures/PublishedPageHeader.svelte',
   'tests/view-lab/fixtures/PublishedKickerHeading.svelte',
+  'tests/view-lab/fixtures/PublishedDisclosureTitle.svelte',
   'tests/view-lab/fixtures/PublishedStageBars.svelte',
   'tests/view-lab/fixtures/PublishedStageBarsForms.svelte',
   'tests/view-lab/fixtures/PublishedFillBarBands.svelte',
