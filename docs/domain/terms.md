@@ -1401,6 +1401,7 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/
 The mode card's label is Simple; a Simple run that rolls nothing reads No roll in the Journal, and one that rolls reads crafting's Standard (DC) or Standard check.
 Simple rolls `gatheringCraftingCheck.simple` only while the check is switched on and that slot is active, a count check or a formula that is not blank; switched on with no formula, it warns and awards with no roll.
 A stored run rolls only when its own start snapshot stamped the check on.
+Unlike crafting `simple`, whose pass/fail check is mandatory, Simple gathering's check is optional and off unless authored.
 A **Failure set** is a result set with `role: 'failure'`: only a failed Simple roll awards it, and only where the failure-result policy permits it.
 The retired per-task `straight` is named Direct.
 A task-level `simple` was never a no-roll mode: older builds ran it as `d100`, and the election counts it as `d100`.

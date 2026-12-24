@@ -171,7 +171,7 @@ effective `revealPolicy === 'never'`.
 
 The diagram below describes legacy timing and predates the Gathering Resolution Mode.
 Every task resolves in its system's mode; progressive remains a separate budget mode rather than another name for routed outcomes.
-Simple awards one result set without a roll, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
+Simple awards one result set, and rolls its own pass/fail check only when that check is on, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
 Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
 
 ```mermaid

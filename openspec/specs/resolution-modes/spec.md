@@ -327,7 +327,7 @@ The player-facing Journal screen (see `ui-journal-app/spec.md` *Journal App*) ma
 | `progressive` (gathering) | `FABRICATE.App.Journal.Mode.progressive` | Progressive |
 
 - A gathering run's label names its mode as the gathering mode cards do, and the retired `straight` as Direct; a Simple run that rolls nothing reads "No roll".
-- A Simple gathering run that rolled its check is labelled by crafting's `simple` rule, "Standard (DC)" or "Standard check", read from `gatheringCraftingCheck.simple`.
+- A Simple gathering run that rolled its check is labelled by crafting's `simple` rule, "Standard (DC)" or "Standard check": a live run reads the run's start-snapshot `gatheringCraftingCheck.simple`, and a finished run reads how its recorded check was graded, so editing the live check never relabels a run.
 - There is no canonical "Standard" resolution mode.
 `simple` (a DC pass/fail check) renders as "Standard (DC)" for players, even though its internal token stays `simple`.
 - Only a summed roll-high check against a DC reads "Standard (DC)": a `simple` run whose check counts successes, rolls under its target or reads a character value reads "Standard check".

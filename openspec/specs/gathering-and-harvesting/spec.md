@@ -1047,7 +1047,7 @@ An absent `checkEnabled` reads as on.
 7. A task whose mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF`.
 The start gate refuses it before anything is spent, and the listing shows the same reason in place of a Start action, with the reason data a blind listing gives its other task blocks.
 8. The companion System Check reports a switched-off gathering check as `enabled: false` and refuses to roll it.
-9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
+9. Until Simple's check has an editor, the Checks studio reads a `simple` system's gathering check as off and its Active switch stages nothing, even where the engine rolls it.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
 11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
@@ -1103,7 +1103,7 @@ Two GMs switching on or saving on two clients at once are not serialised; the la
 24. Duplicating a marked task copies its marker.
 25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a system with no mode raises neither.
 A `simple` system whose check is switched on with no active check is listed as a warning, `simpleCheckNoFormula`, that opens Checks › Gathering, because its attempts award with no roll.
-26. In the Checks studio, a `simple` system renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
+26. Until Simple's check has an editor, in the Checks studio a `simple` system renders the same read-only page as `d100`, stating once that an attempt awards the Success set without rolling and how to make attempts roll, and its Active switch is a locked reading that reads off.
 For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
 27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 
@@ -1130,12 +1130,16 @@ The outcome reads the roll's `success` alone, a forced outcome included, and rec
 2. A pass awards the success set.
 A failure awards the task's Failure set only when the gathering check's failure-result policy permits it, and awards nothing otherwise or when the task has no Failure set.
 An attempt that a broken tool voids awards nothing.
+A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
 Under `d100`, `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
-3. A rolling Simple task whose formula Foundry cannot parse is refused with `TASK_MISCONFIGURED` before anything is spent, and so is one whose check is not active.
+3. A rolling Simple task whose formula Foundry cannot parse is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a task stamped to roll whose system has no active Simple check when the attempt starts.
+An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
+A ready run whose formula can no longer be read is refused at its describe with that blocked reason, so its prompt is not skipped.
 4. A timed Simple run that rolls waits for its player and rolls at its execution, as a routed run does, and its events roll on a pass and on a failure.
 5. A stored run rolls only when its own start snapshot's task carries `checkEnabled: true`.
 A run with no start snapshot, or whose snapshot task carries no stamp, resolves with no roll, whatever the live check says.
 6. A hidden task's prompt and chat flavor name no DC, formula or task, and its Journal entry shows no mode or check.
+A hidden run that cannot start answers its describe with the generic refusal, whatever its mode, naming no code.
 
 ## D100 Gathering Resolution
 

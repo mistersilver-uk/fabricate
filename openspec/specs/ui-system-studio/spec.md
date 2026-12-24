@@ -184,7 +184,8 @@ The right rail is an INDEPENDENTLY SCROLLABLE container in the SIDE-COLUMN STATE
 On an activity route it carries, in order: the documentation/quickstart pair, the activation control, a "Preview as" panel, an outcome-preview simulator, a per-outcome odds histogram, and a "This check" digest whose status chip reads `OK` / `OFF` / a count pill.
 The activation control is the design system's declared exception to the read-only rail, and the preview controls write nothing an engine reads.
 Where the resolution mode denies the GM the choice, the activation control renders a LOCKED READING of the switch — the same track and knob, a padlock and the hint — not the hint alone: removing the control removed the state with it, and "this mode requires the check" does not say which way the switch is set.
-The locked reading is ON for every mode that hides the switch and rolls its check, and OFF for a gathering `simple` system, which rolls none.
+The locked reading is ON for every mode that hides the switch and rolls its check.
+Until Simple's check has an editor, it is OFF for a gathering `simple` system, even where the engine rolls that system's check, and the studio raises no readiness issue, badge or section mark from any other slot's draft for it.
 A gathering `d100` system the resolver answers with the `system` source is locked on only while its stored check is on; with the check stored off it offers the live switch, and every rail card says what the off pane's blocker says.
 The gathering switch's sentence follows the mode:
 

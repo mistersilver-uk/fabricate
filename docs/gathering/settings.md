@@ -36,7 +36,7 @@ Switching deletes nothing: a task keeps its results for the other modes, and the
 
 | Mode | What it does |
 |:-----|:-------------|
-| **Simple** | One result set, awarded with no roll, because for now Simple runs with the gathering check off. |
+| **Simple** | One result set, awarded with no roll unless the system's gathering check is on and has a roll formula. |
 | **d100 roll** | Each attempt rolls a d100 against the task's drop rules. |
 | **Routed by check** | The gathering check's outcome picks which result set a task awards. |
 | **Progressive** | The gathering check's value is spent down the task's ordered steps, each costing its component's DC. |
