@@ -48,6 +48,21 @@ function seededTasks(tasks, { waiting = false, marker = null, taskName = null } 
   });
 }
 
+/**
+ * The `gatheringNotUpgraded` lab flag, applied after the boot's migrations: the world's migration
+ * version falls back below `1.38.0` and no slice stores a mode, as in a world whose upgrade has not
+ * finished. Every task has no mode, so the listing blocks each one on the not-upgraded reason.
+ *
+ * @param {{ get: Function, set: Function }} settings The shim's settings map.
+ * @param {(key: string) => string} keyOf The namespaced key of a Fabricate setting.
+ */
+export function holdGatheringModeUpgrade(settings, keyOf) {
+  settings.set(keyOf('migrationVersion'), '1.37.0');
+  const config = structuredClone(settings.get(keyOf('gatheringConfig')));
+  for (const slice of Object.values(config?.systems ?? {})) delete slice.resolutionMode;
+  settings.set(keyOf('gatheringConfig'), config);
+}
+
 export function seedGatheringSystemMode(content, flag) {
   const seed = SEEDS[flag];
   if (!seed) return;

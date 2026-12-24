@@ -15,7 +15,7 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
-import { seedGatheringSystemMode } from './labGatheringSystemMode.js';
+import { holdGatheringModeUpgrade, seedGatheringSystemMode } from './labGatheringSystemMode.js';
 import { seedLabInteractables } from './labInteractables.js';
 import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
 import { seedWorkpieceJourney } from './labIterativeRuns.js';
@@ -1108,6 +1108,7 @@ export function labLocalizer(shippedLocalize, longTravelLabels) {
  * @param {boolean} [options.learnableBook] Hand Brenna a book she can learn whole. See
  *   {@link seedLearnableBook}.
  * @param {boolean} [options.depletedImage] See {@link seedDepletedImage}.
+ * @param {boolean} [options.gatheringNotUpgraded] See {@link holdGatheringModeUpgrade}.
  * @param {boolean} [options.scriptMacros] List the lab's script macro in `game.macros`, so a macro
  *   picker offers an option.
  * @param {boolean} [options.missingComplicationMacro] See {@link seedComplicationMacro}.
@@ -1140,6 +1141,7 @@ export async function buildLabWorld({
   learnableBook = false,
   systemBlocked = false,
   depletedImage = false,
+  gatheringNotUpgraded = false,
   scriptMacros = false,
   missingComplicationMacro = false,
   namedComplicationMacro = false,
@@ -1223,6 +1225,9 @@ export async function buildLabWorld({
   }
 
   const fabricate = await bootLabRuntime(world, journalCaseState);
+  if (gatheringNotUpgraded) {
+    holdGatheringModeUpgrade(world.settings, (key) => settingsKey(FABRICATE_NAMESPACE, key));
+  }
 
   // Journal runs. Written after the crafting data exists, because each run resolves to a real
   // recipe - a run pointing at a recipe that is not there renders as a redacted stub and proves

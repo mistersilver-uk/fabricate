@@ -131,6 +131,8 @@ function readParams() {
     systemBlocked: params.get('systemBlocked') === '1',
     // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame.
     depletedImage: params.get('depletedImage') === '1',
+    // Hold the world below the gathering mode upgrade, for the listing's not-upgraded block.
+    gatheringNotUpgraded: params.get('gatheringNotUpgraded') === '1',
     // List the lab's script macro in `game.macros`, for a macro picker's option.
     scriptMacros: params.get('scriptMacros') === '1',
     // Point Choking dust's macro at a uuid nothing answers, for the macro zone's missing face.
@@ -1199,6 +1201,7 @@ async function boot() {
         learnableBook: params.learnableBook,
         systemBlocked: params.systemBlocked,
         depletedImage: params.depletedImage,
+        gatheringNotUpgraded: params.gatheringNotUpgraded,
         scriptMacros: params.scriptMacros,
         missingComplicationMacro: params.missingComplicationMacro,
         namedComplicationMacro: params.namedComplicationMacro,
