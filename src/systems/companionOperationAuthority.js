@@ -136,7 +136,7 @@ function createClaimedAcceptance({ createStore, clock, executor }) {
 }
 
 /** The relaying side: pending requests, their timeouts, and the only replies that settle them. */
-function createRelay({ currentUser, activeGM, getUser, emit, sessionId, timeoutMs }) {
+export function createRelay({ currentUser, activeGM, getUser, emit, sessionId, timeoutMs }) {
   const pending = new Map();
 
   /** Settle only the exact pending request this reply names, from the elected GM alone. */

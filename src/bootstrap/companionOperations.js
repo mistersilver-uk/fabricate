@@ -6,6 +6,7 @@
 
 import { createCompanionOperationAuthority } from '../systems/companionOperationAuthority.js';
 import { createCompanionOperationStore } from '../systems/companionOperationStore.js';
+import { createPartyCurrencyRelay } from '../systems/companionPartySocket.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 
 /**
@@ -23,5 +24,17 @@ export function createCompanionOperationsForFabricate({ authority }) {
     emit: (message, options) => game.socket?.emit(EVENT_SCENE_SOCKET, message, options ?? {}),
     randomId: () => foundry.utils.randomID(),
     clock: () => Date.now(),
+  });
+}
+
+/** The relayed party currency read, on the same socket; the GM side answers through `fabricate`. */
+export function createPartyCurrencyRelayForFabricate(fabricate) {
+  return createPartyCurrencyRelay({
+    currentUser: () => game.user ?? null,
+    activeGM: () => game.users?.activeGM ?? null,
+    getUser: (userId) => game.users?.get(userId) ?? null,
+    emit: (message, options) => game.socket?.emit(EVENT_SCENE_SOCKET, message, options ?? {}),
+    randomId: () => foundry.utils.randomID(),
+    answer: (request, sender) => fabricate._answerPartyCurrency(request, sender),
   });
 }

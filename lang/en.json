@@ -3014,6 +3014,12 @@
         "LadderInvalid": "This world's currency configuration is invalid, so no cost can be priced: {detail}",
         "CheckUnavailable": "The affordability check could not be completed: {detail}"
       },
+      "Format": {
+        "Read": "The amounts, written as this world names its coins.",
+        "InvalidAmount": "The amounts to write must be a list of between one and {max} entries, each naming exactly a unit id and a whole amount of zero or more, with no unit named twice.",
+        "UnitNotFound": "No currency unit named {unit} is configured for this world.",
+        "NotReady": "Fabricate is still starting up, so currency amounts cannot be written yet."
+      },
       "Credit": {
         "Credited": "{actor} was credited {amount} {unit}.",
         "CreditFailed": "The currency credit was not applied: {detail}",
@@ -3064,6 +3070,15 @@
         "GMOnly": "Only a GM, or a player who owns every one of the characters, can read their pooled holdings.",
         "NoActor": "None of the characters asked about could be found.",
         "NotReady": "Fabricate is still starting up, so pooled holdings cannot be read yet."
+      },
+      "Party": {
+        "Read": "Read from what the party's members hold between them.",
+        "Failed": "What the party holds could not be read.",
+        "PartyNotFound": "No enabled party of that id that you belong to.",
+        "InvalidCosts": "The costs to read must be a list of between one and {max} entries, each naming exactly an axis, a name and a quantity, or for a tag an axis, a tag, a system and a quantity.",
+        "InvalidActorUuids": "This party has more than {max} members, so what it holds cannot be read in one request.",
+        "NoActor": "None of the party's members could be found.",
+        "NotReady": "Fabricate is still starting up, so what a party holds cannot be read yet."
       },
       "Consume": {
         "Consumed": "Taken from the combined holdings of the characters.",

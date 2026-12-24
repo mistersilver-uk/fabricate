@@ -710,6 +710,8 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 | `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target and dice pool, its combination rule, and the library entries it offers or, for a GM, withholds. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
+| `readPartyHoldings` | `stable` | `game.fabricate` | `({ partyId, costs })` answers what an enabled gathering party holds between its members, in the costs `readPooledHoldings` takes. A GM or a player who owns one member may call it, and the answer is the party's total only: it never says which member carries what. |
+| `formatCurrencyAmounts` | `stable` | `game.fabricate` | `({ amounts })` writes `[{ unitId, amount }]` as one string, each coin named as Fabricate names it and listed in ladder order. Not GM-gated, reads no actor and writes nothing. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -734,14 +736,16 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated** but four, and every one refuses rather than throws before the module is ready.
-`validateChoiceGroup` answers about your own request, and `describeSystemCheck` about a crafting system's own check, so neither is gated.
+Every `stable` behavioural member is **GM-gated** but six, and every one refuses rather than throws before the module is ready.
+`validateChoiceGroup` answers about your own request, `describeSystemCheck` about a crafting system's own check, and `formatCurrencyAmounts` about your own amounts, so none of the three is gated.
 `rollSystemCheck` also admits the owner of the actor it rolls for, and answers a player who does not own that actor `gmOnly`, whether or not the actor exists.
 `readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
 A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
 An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
 A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
+`readPartyHoldings` is the party exception: a GM may call it, and a non-GM must own at least one member of the enabled party its `partyId` names.
+An unknown party, a disabled one and one the caller has no member in all answer `partyNotFound`, so the answer probes no party's existence.
 `consumePooledHoldings` stays GM-only.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
 A member's own request validation — including the `callSite` and election gates the three check-roll members add — runs **after** the readiness refusal.
@@ -1231,7 +1235,7 @@ In a world not yet upgraded to `1.38.0`, a system that stores no gathering mode 
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcomeTiers, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
@@ -1260,6 +1264,9 @@ A non-GM answer carries `null`, never an empty list, because a player is not sho
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
 An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
+`outcomeTiers` lists a routed slot's tiers as `{ id, name }`, worst first, in the order the roll ranks them, so a companion can show what `rollSystemCheck`'s `outcomeId` may name before it rolls.
+It is `null` for a slot that is not routed and `[]` on a refusal.
+An answer with no `outcomeTiers` field comes from a Fabricate release older than the one that added it.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
 Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
@@ -1334,6 +1341,56 @@ if (result.outcome === outcomes.cancelled) return;
 if (!result.success) return ui.notifications.warn(game.i18n.format(result.message, result.messageData ?? {}));
 saveStageRoll(result.evaluation); // the formula, target, applied modifiers, tier and margin
 ```
+
+### Reading What A Party Holds
+
+`readPartyHoldings({ partyId, costs })` answers what an enabled gathering party holds between its members, and writes nothing.
+It answers `{ success, partyId, readings, outcome, message }`, where `costs` and each reading are exactly those of `readPooledHoldings` above.
+Fabricate resolves the members from the party itself, so a caller cannot add a character who is not in it.
+A member that does not resolve, or sits in a compendium, is left out without being named.
+
+A GM may read any enabled party.
+A player may read a party when they own at least one of its members, and the answer is the party's combined total only.
+No answer names a member, carries an actor id or UUID, or gives one member's figure, so a player learns what the party could pay, never who carries what.
+An unknown party, a disabled party, and a party the player has no member in all answer `partyNotFound`.
+A GM's party with no member that resolves answers `noActor`, and a party of more than 32 members answers `invalidActorUuids` with its bound as `max`.
+
+In a world that spends coin through a macro, a player's client cannot run the GM's `balance` macro.
+There, a player's read sends its currency costs, and nothing else, to the elected GM, whose client resolves the party again, checks that the sender owns a member and answers each total.
+The GM answers only the user the server says sent the request, never a user named inside it, and refuses a sender who asks again before its last read is answered or more than 20 times a minute.
+With no GM connected, a GM that does not answer within ten seconds, or more than eight currency costs in one read, each currency reading stays `balanceNotConfigured` with `available: null`.
+
+```javascript
+const party = await game.fabricate.readPartyHoldings({
+  partyId,
+  costs: [
+    { type: 'component', name: 'Iron Ingot', quantity: 4 },
+    { type: 'currency',  name: 'gp',         quantity: 2 }
+  ]
+});
+if (!party.success) return ui.notifications.warn(game.i18n.format(party.message, party.messageData ?? {}));
+const canPay = party.readings.every((reading) => reading.sufficient === true);
+```
+
+### Writing Currency Amounts
+
+`formatCurrencyAmounts({ amounts })` writes coin amounts the way Fabricate writes a cost, so a companion's purse and Fabricate's own cards name coins alike.
+`amounts` is a list of `{ unitId, amount }`, at most 32 entries, each `amount` a whole number of zero or more and no unit named twice.
+It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }` and `text` joins the parts with the locale's list formatter.
+The parts follow the world coin ladder's order, whatever order the caller gave.
+A malformed list answers `invalidAmount` with its bound as `max`, and a unit the ladder does not hold answers `unitNotFound` naming it as `unit`.
+A refusal answers `text: null` and no `parts`.
+
+```javascript
+const purse = await game.fabricate.formatCurrencyAmounts({
+  amounts: [{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]
+});
+if (purse.success) element.textContent = purse.text; // "3 gp, 5 sp" in English
+```
+
+`readPartyHoldings` adds the outcome `partyNotFound`, which does not answer `success: true`.
+It also reuses `read`, `readFailed`, `invalidCosts`, `invalidActorUuids`, `noActor` and `notReady`, and `formatCurrencyAmounts` reuses `read`, `invalidAmount`, `unitNotFound` and `notReady`.
+Only `read` answers `success: true`.
 
 ### The Outcome Vocabulary
 

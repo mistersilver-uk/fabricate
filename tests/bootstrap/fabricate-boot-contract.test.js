@@ -650,14 +650,14 @@ test('the boot contract golden is not vacuous', () => {
   assert.equal(golden.hookEventsAtYield.length, 15);
   assert.equal(golden.hookEventsAfterReady.length, 34);
   assert.equal(golden.socketListenerCount, 1);
-  assert.equal(golden.instanceProperties.length, 49);
-  assert.equal(golden.prototypeProperties.length, 149);
+  assert.equal(golden.instanceProperties.length, 50);
+  assert.equal(golden.prototypeProperties.length, 154);
   assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
-    49,
+    50,
     'every own property is a plain assignment'
   );
   assert.equal(
