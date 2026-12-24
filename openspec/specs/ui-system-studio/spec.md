@@ -133,6 +133,7 @@ Each activity route renders FIVE sections — The roll / Outcomes / Triggers / M
 The warning dot carries a text accessible name, and a section carrying both a count and an issue renders both; a count of zero renders unbadged, because five sections each wearing a `0` is chrome rather than information.
 The dot is EXPLAINED IN THE PANEL: the open section opens, first in the pane and above its heading, with the shared amber `Notice` for each of its own issues, carrying the issue's short title over the same sentence the Validation route renders as that row's detail, both from one exported copy map.
 Every readiness issue has a title, and the title map is proven exhaustive against `CHECK_READINESS_ISSUE_IDS` in both directions.
+A gathering check whose formula Foundry cannot read raises the critical readiness issue `formulaUnreadable` on The roll, because no attempt can start; Crafting and Salvage do not raise it.
 A section's notices sort blocking issues first, then warnings, as the Validation route orders its rows; with every notice amber, the order is the pane's only priority cue.
 A notice's Review action focuses the control the issue names, and otherwise focuses the section, as a Validation row's View does.
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
