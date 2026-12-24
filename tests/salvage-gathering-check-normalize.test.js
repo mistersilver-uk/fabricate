@@ -76,7 +76,7 @@ test('_normalizeSalvageCraftingCheck normalizes provided salvage simple/progress
 
 // ── System-level gathering check ────────────────────────────────────────────
 
-test('_normalizeGatheringCraftingCheck defaults to enabled with progressive/routed shapes', () => {
+test('_normalizeGatheringCraftingCheck defaults to enabled with simple/progressive/routed shapes', () => {
   const mgr = makeManager();
   const check = mgr._normalizeGatheringCraftingCheck({});
   // An absent switch reads as on; only a stored `false` turns the check off.
@@ -92,8 +92,13 @@ test('_normalizeGatheringCraftingCheck defaults to enabled with progressive/rout
     checkBreakage: { triggers: [] },
   });
   assert.equal(check.routed.type, 'relative');
-  // d100 needs no editable config — there is no `simple` sub-object.
-  assert.equal(check.simple, undefined);
+  // Simple's own slot defaults to no formula, so a system saved before it existed never rolls.
+  assert.equal(check.simple.rollFormula, '');
+  assert.equal(check.simple.dc, 15);
+  const kept = mgr._normalizeGatheringCraftingCheck({ simple: { rollFormula: '1d20', dc: 9 } });
+  assert.deepEqual([kept.simple.rollFormula, kept.simple.dc], ['1d20', 9]);
+  // d100 needs no editable config — there is no `d100` sub-object.
+  assert.equal(check.d100, undefined);
 });
 
 test('_normalizeSystem includes a normalized gatheringCraftingCheck', () => {
@@ -134,6 +139,36 @@ test('salvage + gathering check normalization is idempotent', () => {
     progressive: { awardMode: 'exceed', rollFormula: '2d6' },
   });
   assert.deepEqual(mgr._normalizeSalvageCraftingCheck(salvageOnce), salvageOnce);
-  const gatherOnce = mgr._normalizeGatheringCraftingCheck({ enabled: true, routed: { type: 'fixed' } });
+  const gatherOnce = mgr._normalizeGatheringCraftingCheck({
+    enabled: true,
+    routed: { type: 'fixed' },
+  });
   assert.deepEqual(mgr._normalizeGatheringCraftingCheck(gatherOnce), gatherOnce);
+});
+
+test('an older bundle with no Simple slot resolves every mode as it did before', async () => {
+  const { resolveGatheringResolution } = await import('../src/systems/gatheringResolutionMode.js');
+  const mgr = makeManager();
+  const older = (enabled) =>
+    mgr._normalizeSystem({ id: 'old', name: 'Old', gatheringCraftingCheck: { enabled } });
+  const resolve = (system, resolutionMode) =>
+    resolveGatheringResolution({ slice: { resolutionMode }, system }).checkEnabled;
+  for (const enabled of [true, false]) {
+    assert.equal(resolve(older(enabled), 'simple'), false, `Simple, switch ${enabled}`);
+    for (const mode of ['d100', 'routed', 'progressive']) {
+      assert.equal(resolve(older(enabled), mode), enabled, `${mode}, switch ${enabled}`);
+    }
+  }
+  // An exported Simple slot survives a reload, and a build that drops it reads no roll again.
+  const authored = mgr._normalizeSystem({
+    id: 'new',
+    name: 'New',
+    gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20 + 2', dc: 11 } },
+  });
+  const reloaded = mgr._normalizeSystem(JSON.parse(JSON.stringify(authored)));
+  assert.deepEqual(reloaded.gatheringCraftingCheck.simple, authored.gatheringCraftingCheck.simple);
+  assert.equal(resolve(reloaded, 'simple'), true);
+  const { simple: _dropped, ...downgraded } = reloaded.gatheringCraftingCheck;
+  const upgraded = mgr._normalizeSystem({ ...reloaded, gatheringCraftingCheck: downgraded });
+  assert.equal(resolve(upgraded, 'simple'), false);
 });

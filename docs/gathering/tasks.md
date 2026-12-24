@@ -49,7 +49,7 @@ A task cannot pick its own.
 GMs choose the mode under **Gathering** > **Settings**, on the **Resolution mode** card.
 See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution).
 
-- **Simple** awards the task's one success result set with no roll.
+- **Simple** awards the task's one success result set with no roll, unless the system's [gathering check]({% link checks/gathering.md %}) is on and has a roll formula.
 - **d100 roll** rolls once against the task's drop rules.
 - **Routed by check** rolls the system's gathering check, and the outcome picks the result set with the same name.
 - **Progressive** rolls the gathering check and spends its value down the task's steps in order.
@@ -192,8 +192,8 @@ See [Tool breakage source]({% link tools.md %}#tool-breakage-source).
 
 - With **Tool-specific**, each tool's own breakage rule decides.
 - With **Check-driven**, the gathering check decides for every required tool that is not **Immune**.
-This applies in **Routed by check** and **Progressive** systems.
-A **Simple** or **d100 roll** system rolls no check, so its tools are never force-broken under this source.
+This applies in **Routed by check** and **Progressive** systems, and in a **Simple** system whose check rolls.
+A **d100 roll** system, or a **Simple** system that rolls no check, never force-breaks its tools under this source.
 
 The gathering rule **Tool breakage** then decides what a broken tool does to the attempt.
 By default the attempt fails and nothing is awarded.

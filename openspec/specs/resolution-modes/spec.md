@@ -348,7 +348,7 @@ Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, n
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
 An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
 It is `none` at start and becomes `check` at its first checked Iterative Attempt, and finalization keeps the step's own snapshot, never retaining `product` or `direction`, because the step carries no `lastCheckResult`.
-Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a run's recorded start mode: Direct and Simple record `none`, and every rolled mode — d100, routed and progressive — records `check`.
+Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a run's recorded start mode: Direct, and Simple with its check off, record `none`, and every rolled mode — Simple with its check on, d100, routed and progressive — records `check`.
 Reading gathering history back therefore uses `mode`, not `kind`, to choose the terminal composition.
 A recorded `d100` check-result provider overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
 A recorded outcome tier reads as `routed` only for a run that captured no mode; a captured mode is never replaced by it.
@@ -526,7 +526,8 @@ The public prompt and semantic `resolutionSnapshot` remain separate from that pr
 
 1. A gathering task resolves in its system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode); a task's own mode and the economy block's mode decide nothing.
    Below the `1.38.0` election a system that stores no mode has none, and its tasks are unavailable rather than `d100`.
-2. A `simple` system, and a run recorded as the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll.
+2. A `simple` system with its check off, and a run recorded as the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll.
+   A `simple` system with its check on rolls `gatheringCraftingCheck.simple` as a pass/fail check, awarding that group on a pass and its Failure set, where the failure-result policy permits it, on a failure (`gathering-and-harvesting/spec.md` § Simple Gathering Check).
 3. `d100` resolves only drop rows using the shared item-drop roll; hazard rolls remain independent.
 4. `routed` uses `gatheringCraftingCheck.routed` and the existing `failureResultPolicy`.
 A succeeding tier requires exactly one group whose trim-normalized, case-insensitive name matches the resolved tier name; missing or duplicate matches are misconfiguration.

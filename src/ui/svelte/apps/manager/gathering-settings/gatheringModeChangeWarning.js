@@ -130,16 +130,17 @@ function taskRows(tasks, labels, { say, count, named }) {
 }
 
 /**
- * Choosing Simple turns a check that is on off; leaving Simple, or choosing d100 (whose Checks page
+ * Choosing Simple turns a check that is on off, unless Simple's own check is active
+ * (`checkKept`); leaving Simple, or choosing d100 (whose Checks page
  * has no switch), turns it on. Otherwise the stored switch is kept, so a Routed or Progressive
  * result with it off, from any mode, is the blocking warning.
  */
-function checkRow(fromMode, toMode, checkEnabled, { say }) {
+function checkRow(fromMode, toMode, { checkEnabled, checkKept }, { say }) {
   const turnedOn = () =>
     row('check', 'info', 'fa-toggle-on', say('checkOnHead'), say('checkOnText'));
   if (fromMode === toMode) return null;
   if (toMode === 'simple') {
-    return checkEnabled
+    return checkEnabled && !checkKept
       ? row('check', 'info', 'fa-toggle-off', say('checkOffHead'), say('checkOffText'))
       : null;
   }
@@ -155,7 +156,8 @@ function checkRow(fromMode, toMode, checkEnabled, { say }) {
  * holding `fromMode` results. `needsResults` (no results), `needsChanges` and `ready` name graded
  * live tasks; `switchedOff` the marked tasks that validate in `toMode`. `legacyRunCount` counts the
  * runs with no start snapshot.
- * `checkEnabled` is on unless exactly `false`; `text(key)` is the host's localizer.
+ * `checkEnabled` is on unless exactly `false`, and `checkKept` says a change to Simple keeps it;
+ * `text(key)` is the host's localizer.
  */
 export function gatheringModeChangeWarning({
   fromMode,
@@ -167,6 +169,7 @@ export function gatheringModeChangeWarning({
   needsChanges = [],
   ready = [],
   checkEnabled = true,
+  checkKept = false,
   formulaMissing = false,
   runCount = 0,
   legacyRunCount = 0,
@@ -194,7 +197,7 @@ export function gatheringModeChangeWarning({
   // Runs can have started in different modes, so the row names none.
   const rows = [
     ...taskRows(tasks, labels, copy),
-    checkRow(fromMode, toMode, checkEnabled !== false, copy),
+    checkRow(fromMode, toMode, { checkEnabled: checkEnabled !== false, checkKept }, copy),
     runCount > 0 &&
       row(
         'runs',

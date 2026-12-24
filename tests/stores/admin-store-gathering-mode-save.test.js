@@ -88,6 +88,17 @@ describe('setGatheringSystemMode', () => {
     }
   });
 
+  it('keeps the switch on a change to Simple whose own check is active', async () => {
+    const simple = { rollFormula: '1d20', dc: 12 };
+    const { store, log, system } = openStore({
+      slice: sliceOf('routed'),
+      check: { enabled: true, simple },
+    });
+    assert.equal(await save(store, 'simple'), true);
+    assert.deepEqual(log, ['mode simple']);
+    assert.equal(system.gatheringCraftingCheck.enabled, true);
+  });
+
   it('changes only the slice mode, and A to B to A restores the whole setting', async () => {
     const original = sliceOf('d100', { economy: { stamina: { enabled: true } }, extra: [1] });
     const { store, settings, slice1 } = openStore({ slice: structuredClone(original) });
@@ -227,6 +238,7 @@ describe('previewGatheringModeChange', () => {
       ready: [TASKS[1].name],
       switchedOff: [TASKS[3].name],
       checkEnabled: true,
+      checkKept: false,
       formulaMissing: false,
       runCount: 2,
       legacyRunCount: 1,

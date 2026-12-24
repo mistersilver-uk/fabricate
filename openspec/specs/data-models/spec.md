@@ -134,11 +134,12 @@ CraftingSystem = {
   },
 
   // Present only when features.gathering is true. System-level gathering check
-  // (gathering resolution modes d100/progressive/routed). d100 is the fixed d100
-  // roll and needs no editable config, so only progressive and routed are authored.
+  // (gathering resolution modes simple/d100/progressive/routed). d100 is the fixed d100
+  // roll and needs no editable config, so only simple, progressive and routed are authored.
   // A per-task DC override lives on the gathering task (task.dcOverride).
   gatheringCraftingCheck: {
     enabled: boolean,                  // default false
+    simple: SimpleCheck,               // default rollFormula ""; Simple rolls only once it is active
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
       thresholdMode: "meet" | "exceed", // default "meet"; read only as a count evaluation's per-die test
@@ -571,6 +572,8 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
    The per-task `resolutionMode` and the economy block's `economy.resolutionMode` are retired keys: the `1.38.0` election reads the task key and deletes both, a write keeps the task key only on a slice that stores no valid system mode, as the election's input, and drops the economy key.
    Neither is part of the player gathering listing payload.
    Gathering task library normalization and composition preserve canonical `resultGroups` across save, reload, export and import; a `simple` system and `routed` read authored result groups, `d100` reads drop rows, and `progressive` keeps its separate budget contract.
+   A result set with `role: 'failure'` is a Failure set: a Simple task keeps at most one beside its one success set, and every other mode keeps it and reads only the success sets.
+   An absent `gatheringCraftingCheck.simple` normalizes to a check with no formula, so a system saved before it existed resolves with no roll and needs no migration.
 10. `recipeItemDefinitions` are distinct from `components`; a recipe item definition must not be treated as a crafting ingredient/result component unless it is also intentionally imported as a component.
 11. `RecipeItemDefinition.id` values must be unique within a crafting system.
 12. `RecipeItemDefinition.originItemUuid` values should be unique within a crafting system so one system recipe item can be reused across multiple recipes.

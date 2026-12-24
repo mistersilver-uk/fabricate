@@ -4,6 +4,7 @@
  * not within a recipe scope, because the editor and the award path address a result by its id.
  */
 import { Result } from '../../../models/Result.js';
+import { failureSets, successSets } from '../../../systems/gatheringEngineInternals.js';
 import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { isSpendableCost } from '../../../utils/progressiveAward.js';
@@ -71,12 +72,15 @@ function validateProgressiveSteps(groups, system, label) {
   });
 }
 
-/** The Save-blocking result-set errors of a task validated under `branch`; d100 has none here. */
+/** The Save-blocking result-set errors of a task validated under `branch`; d100 has none here.
+ * Only Simple keeps a Failure set beside its one success set; every branch checks its success sets. */
 export function taskResultSetErrors(branch, resultGroups, system, label) {
-  const groups = Array.isArray(resultGroups) ? resultGroups : [];
-  if (branch === 'straight') {
+  const groups = successSets({ resultGroups });
+  if (branch === 'straight' || branch === 'simple') {
+    const extraFailureSets = failureSets({ resultGroups }).length > 1;
     return [
       ...(groups.length === 1 ? [] : [`${label} Direct mode requires exactly one result group`]),
+      ...(extraFailureSets ? [`${label} allows at most one Failure set`] : []),
       ...validateGatheringResultGroups(groups, label, { requireResult: true }),
     ];
   }

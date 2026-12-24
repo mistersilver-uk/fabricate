@@ -231,6 +231,8 @@ describe('a staged gathering mode change', () => {
       [checkOf('d100', 'routed', true), checkOf('d100', 'progressive', true)],
       [null, null]
     );
+    // A change to Simple keeps a switch Simple's own active check rolls under.
+    assert.equal(rowOf(warn('routed', 'simple', { checkKept: true }), 'check'), undefined);
     // Only an explicit false is off.
     assert.deepEqual(
       [checkOf('routed', 'progressive', null), checkOf('routed', 'progressive', 0)],

@@ -906,7 +906,8 @@ A slice with none reads as `d100` after the `1.38.0` election; before it, its ta
 
 #### Simple (gathering)
 
-The Gathering Resolution Mode whose tasks award one result set without a roll, its check off; the retired per-task `straight` is Direct.
+The Gathering Resolution Mode whose tasks award one result set, with no roll unless its own check is on and active; a failed roll may award its Failure set.
+The retired per-task `straight` is Direct.
 
 [Notes](docs/domain/terms.md#simple-gathering)
 
@@ -2145,32 +2146,7 @@ The announcement is local to that client, redacts failed or undiscovered alchemy
 
 ### Gathering Lifecycle
 
-The diagram below describes legacy timing and predates the Gathering Resolution Mode.
-Every task resolves in its system's mode; progressive remains a separate budget mode rather than another name for routed outcomes.
-Simple awards one result set without a roll, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
-Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
-
-```mermaid
-stateDiagram-v2
-    [*] --> SelectEnvironment
-    SelectEnvironment --> GuardCheck
-    GuardCheck --> SelectTask: targeted environment
-    GuardCheck --> StartAttempt: blind environment
-    GuardCheck --> Rejected: paused, hidden, wrong scene, no ownership, duplicate active task, location-blocked, no current realm
-    SelectTask --> StartAttempt
-    StartAttempt --> WaitingTime: task has time requirement
-    StartAttempt --> CheckExecution: immediate attempt
-    WaitingTime --> CheckExecution: world time reached
-    CheckExecution --> ResolveResults
-    CheckExecution --> Failed: explicit task failure
-    ResolveResults --> CreateResults: valid routed or progressive outcome
-    ResolveResults --> Failed: zero-award or failure keyword
-    ResolveResults --> MisconfigError: invalid provider or unresolved result group
-    CreateResults --> [*]: gathering succeeded
-    Failed --> [*]
-    Rejected --> [*]
-    MisconfigError --> [*]
-```
+The legacy gathering lifecycle diagram, which predates the Gathering Resolution Mode, is kept in [the domain history](docs/domain/history.md#gathering-lifecycle-legacy).
 
 Harvesting note: when the user-facing activity is "harvest a corpse" or "harvest bark", the lifecycle is still either
 the salvage lifecycle or the crafting lifecycle.

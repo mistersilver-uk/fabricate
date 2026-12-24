@@ -194,8 +194,13 @@ export function runStartCommit(run) {
   return start ? { stamina: plainObjectOrNull(start.receipt)?.stamina ?? null } : {};
 }
 
-/** A task's success sets: every result set but its Failure set (`role: 'failure'`), which no
- *  preview offers as a possible yield. */
+/** A task's success sets: every result set but its Failure set (`role: 'failure'`), which every
+ *  reader outside a failed Simple check drops first. */
 export function successSets(task) {
   return iterableToArray(task?.resultGroups).filter((group) => group?.role !== 'failure');
+}
+
+/** A task's Failure set, as a list: awarded only when a rolled Simple check fails. */
+export function failureSets(task) {
+  return iterableToArray(task?.resultGroups).filter((group) => group?.role === 'failure');
 }

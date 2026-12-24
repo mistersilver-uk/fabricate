@@ -52,12 +52,20 @@ test('a stored mode is the mode, in any world, and the check flag is honoured', 
   }
 });
 
-test('Simple is check-off only, whatever the stored flag says', () => {
+test("Simple's check is on only while switched on with an active check of its own", () => {
   const slice = { resolutionMode: 'simple' };
-  for (const enabled of [true, false, undefined]) {
-    const system = { gatheringCraftingCheck: { enabled } };
-    assert.equal(resolveGatheringResolution({ slice, system }).checkEnabled, false);
+  const checkOf = (enabled, simple) => ({ gatheringCraftingCheck: { enabled, simple } });
+  const count = { evaluation: { product: 'count' } };
+  const read = (system) => resolveGatheringResolution({ slice, system }).checkEnabled;
+  for (const enabled of [true, undefined]) {
+    assert.equal(read(checkOf(enabled, { rollFormula: '1d20' })), true);
+    assert.equal(read(checkOf(enabled, count)), true, 'a count needs no formula');
+    for (const rollFormula of ['', '  ', '@craftingmod', ' + @craftingmod']) {
+      assert.equal(read(checkOf(enabled, { rollFormula })), false, rollFormula);
+    }
+    assert.equal(read(checkOf(enabled, undefined)), false, 'no simple slot, no roll');
   }
+  assert.equal(read(checkOf(false, { rollFormula: '1d20' })), false, 'switched off');
 });
 
 test('below the mode version, an absent or invalid stored mode is no mode, never d100', () => {
@@ -142,6 +150,7 @@ test('runtime accessors: an absent check stamp reads as on, and the no-roll mode
   assert.equal(runtimeTaskCheckEnabled({}), true);
   assert.equal(runtimeTaskCheckEnabled({ checkEnabled: false }), false);
   assert.equal(runtimeResolutionBranch({ resolutionMode: 'simple' }), 'straight');
+  assert.equal(runtimeResolutionBranch({ resolutionMode: 'simple', checkEnabled: true }), 'simple');
   assert.equal(runtimeResolutionBranch({ resolutionMode: 'straight' }), 'straight');
   assert.equal(runtimeResolutionBranch({ resolutionMode: 'routed' }), 'routed');
 });
@@ -160,10 +169,10 @@ test('the start refusal: disabled, then no mode, then a mode that needs the chec
   }
 });
 
-test('check slot mapping: routed and progressive roll their own slot, the rest none', () => {
-  assert.equal(checkSlotForMode('routed'), 'routed');
-  assert.equal(checkSlotForMode('progressive'), 'progressive');
-  for (const mode of ['d100', 'simple', 'straight']) assert.equal(checkSlotForMode(mode), null);
+test('check slot mapping: Simple, routed and progressive roll their own slot, the rest none', () => {
+  for (const mode of ['simple', 'routed', 'progressive'])
+    assert.equal(checkSlotForMode(mode), mode);
+  for (const mode of ['d100', 'straight']) assert.equal(checkSlotForMode(mode), null);
 });
 
 test('the mode writer touches only the mode, so A to B to A restores the slice exactly', () => {

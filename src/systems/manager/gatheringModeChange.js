@@ -6,15 +6,16 @@
 import { arrayOrEmpty, stringOrNull } from '../../utils/scalars.js';
 import { difficultyForResult, validateTaskConfiguration } from '../GatheringEngine.js';
 import { isBlindWaitingTaskId } from '../gatheringEngineInternals.js';
-import { startTaskRefusal } from '../gatheringResolutionMode.js';
+import { simpleCheckActive, startTaskRefusal } from '../gatheringResolutionMode.js';
 import { activeGatheringRoutedTiers, routedTierGroupErrors } from '../gatheringRoutedTierErrors.js';
 import { normalizeRunSnapshot } from '../gatheringRunSnapshot.js';
 import { switchOffMarkerOf } from '../gatheringSwitchOffMarker.js';
 import { hasActiveCheck } from '../salvageCheckUsability.js';
 
-/** The check switch a change writes: off for Simple, on for d100 or leaving Simple, else `null`. */
-export function gatheringCheckWrite(fromMode, toMode) {
-  if (toMode === 'simple') return false;
+/** The check switch a change writes: off for a Simple whose `check` has no active check of its
+ * own, on for d100 or leaving Simple, else `null`, which keeps the switch. */
+export function gatheringCheckWrite(fromMode, toMode, check = null) {
+  if (toMode === 'simple') return simpleCheckActive(check) ? null : false;
   if (toMode === 'd100' || fromMode === 'simple') return true;
   return null;
 }
@@ -50,13 +51,13 @@ function awardFindings(task, mode, system) {
  */
 function gradeFor({ fromMode, toMode, system }) {
   const check = system?.gatheringCraftingCheck;
-  const checkAfter = gatheringCheckWrite(fromMode, toMode) ?? check?.enabled !== false;
+  const checkAfter = gatheringCheckWrite(fromMode, toMode, check) ?? check?.enabled !== false;
   const noFormula = formulaMissing(check, toMode);
   return (task) => {
     if (!holdsResultsFor(task, toMode)) return 'empty';
     if (noFormula) return 'formula';
-    const checkEnabled = toMode !== 'simple' && checkAfter;
-    const runtime = { ...task, enabled: true, resolutionMode: toMode, checkEnabled };
+    // Simple's switch is written off unless its own check is active, so it rolls as switched.
+    const runtime = { ...task, enabled: true, resolutionMode: toMode, checkEnabled: checkAfter };
     const errors = validateTaskConfiguration(runtime, system);
     if (errors.length + awardFindings(task, toMode, system).length > 0) return 'changes';
     return startTaskRefusal(runtime) ? 'check' : 'ready';
@@ -104,6 +105,7 @@ export function gatheringModeChangeInput({ tasks, fromMode, toMode, system, runs
     ready: graded('ready'),
     switchedOff: names((task) => Boolean(switchOffMarkerOf(task)) && validates(task)),
     checkEnabled: system?.gatheringCraftingCheck?.enabled !== false,
+    checkKept: toMode === 'simple' && simpleCheckActive(system?.gatheringCraftingCheck),
     formulaMissing: formulaMissing(system?.gatheringCraftingCheck, toMode),
     runCount: runs.kept ?? 0,
     legacyRunCount: runs.legacy ?? 0,

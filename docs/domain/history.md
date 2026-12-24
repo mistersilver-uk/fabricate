@@ -167,6 +167,35 @@ smaller than `discoveredTaskCount` when a revealed task is currently invisible o
 empty for targeted environments, locked entries, GM viewers (who already get the full transparent `tasks`), and when the
 effective `revealPolicy === 'never'`.
 
+## Gathering Lifecycle (legacy)
+
+The diagram below describes legacy timing and predates the Gathering Resolution Mode.
+Every task resolves in its system's mode; progressive remains a separate budget mode rather than another name for routed outcomes.
+Simple awards one result set without a roll, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
+Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SelectEnvironment
+    SelectEnvironment --> GuardCheck
+    GuardCheck --> SelectTask: targeted environment
+    GuardCheck --> StartAttempt: blind environment
+    GuardCheck --> Rejected: paused, hidden, wrong scene, no ownership, duplicate active task, location-blocked, no current realm
+    SelectTask --> StartAttempt
+    StartAttempt --> WaitingTime: task has time requirement
+    StartAttempt --> CheckExecution: immediate attempt
+    WaitingTime --> CheckExecution: world time reached
+    CheckExecution --> ResolveResults
+    CheckExecution --> Failed: explicit task failure
+    ResolveResults --> CreateResults: valid routed or progressive outcome
+    ResolveResults --> Failed: zero-award or failure keyword
+    ResolveResults --> MisconfigError: invalid provider or unresolved result group
+    CreateResults --> [*]: gathering succeeded
+    Failed --> [*]
+    Rejected --> [*]
+    MisconfigError --> [*]
+```
+
 ## Remaining Drift to Track
 
 - Issue `#2`: the gathering domain is spec-complete and backend listing/attemptability, immediate terminal resolution, timed waiting-run creation, timed world-time completion/resume, bootstrap/ready/updateWorldTime hook wiring, narrow global accessors, a gated GM `Environments` editor, save-blocking validation/accessibility presentation, dedicated player gathering app registration, player gathering store foundation with active/history/terminal feedback state, the feature-gated Items Directory `Gathering` action, container-query responsive polish for GM/player gathering surfaces, scene-linked runtime integration coverage, hook-driven timed completion coverage, and harvesting boundary regression coverage exist.

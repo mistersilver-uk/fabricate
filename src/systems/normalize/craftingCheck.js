@@ -455,9 +455,9 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
   };
 }
 
-// System-level gathering check (gathering resolution modes d100/progressive/
-// routed). d100 needs no editable config (the fixed d100 roll), so only the
-// progressive and routed sub-objects are authored, reusing the crafting shapes.
+// System-level gathering check. d100 needs no editable config (the fixed d100 roll), so only the
+// progressive, routed and simple sub-objects are authored, reusing the crafting shapes; Simple's
+// is its optional pass/fail check.
 // A per-task DC override lives on the gathering task (`task.dcOverride`). An absent switch reads
 // as on, as the mode resolver reads it; only a stored `false` turns the check off.
 export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = null) {
@@ -470,6 +470,7 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
     ...normalizeGatheringSlots(source, {
       progressive: normalizeProgressiveCraftingCheck,
       routed: normalizeRoutedCraftingCheck,
+      simple: normalizeSimpleCraftingCheck,
     }),
     // Gathering's own selection over the system catalogue, applying to the
     // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted

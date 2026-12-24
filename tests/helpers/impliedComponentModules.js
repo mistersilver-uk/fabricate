@@ -59,6 +59,9 @@ const GATHERING_SETTINGS_MODULES = Object.freeze([
   ),
   'src/systems/gatheringModeChoice.js',
   'src/systems/gatheringResolutionMode.js',
+  // Simple's check flag reads whether its own check is active.
+  'src/systems/salvageCheckUsability.js',
+  'src/utils/craftingCheckExpression.js',
   'src/systems/gatheringTaskModes.js',
   ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(
     (name) => `src/ui/svelte/apps/manager/${name}`
