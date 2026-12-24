@@ -81,16 +81,20 @@ function indexAdjustmentKeys(environments) {
   const index = new Map();
   for (const environment of Array.isArray(environments) ? environments : []) {
     const maps = environment?.taskDropRateAdjustments;
-    if (!isPlainObject(maps)) continue;
-    for (const [taskKey, rows] of Object.entries(maps)) {
-      if (!isPlainObject(rows)) continue;
-      const taskId = taskKey.trim();
-      const keys = index.get(taskId) ?? new Set();
-      index.set(taskId, keys);
-      for (const rowKey of Object.keys(rows)) if (rowKey.trim()) keys.add(rowKey.trim());
-    }
+    if (isPlainObject(maps)) addAdjustmentKeys(index, maps);
   }
   return index;
+}
+
+/** One environment's adjustment maps, added to `index` under each trimmed task id. */
+function addAdjustmentKeys(index, maps) {
+  for (const [taskKey, rows] of Object.entries(maps)) {
+    if (!isPlainObject(rows)) continue;
+    const taskId = taskKey.trim();
+    const keys = index.get(taskId) ?? new Set();
+    index.set(taskId, keys);
+    for (const rowKey of Object.keys(rows)) if (rowKey.trim()) keys.add(rowKey.trim());
+  }
 }
 
 /** Whether a normalized result awards through a drop row exactly as through a result: a component
@@ -144,7 +148,11 @@ function convertedRowIds(taskId, rawResults, taken) {
     if (own) seen.add(own);
     const base = `${taskId}-drop-${part}`;
     let id = base;
-    for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${suffix}`;
+    let suffix = 2;
+    while (taken.has(id)) {
+      id = `${base}-${suffix}`;
+      suffix += 1;
+    }
     taken.add(id);
     return id;
   });
