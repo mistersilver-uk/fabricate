@@ -16,7 +16,8 @@ import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
 /** Temporary directories the file-system cases make, removed when the suite ends. */
 /**
  * The gathering rows in walk order: the mode cards, the switched-off rows, then the upgrade rows,
- * led by the rows that show a system awaiting its upgrade, recorded before the world is upgraded.
+ * led by the rows that show a system awaiting its upgrade, recorded before the world is upgraded,
+ * and last the progressive results row.
  */
 const ga = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `GA${String(from + i).padStart(2, '0')}`);
@@ -31,6 +32,7 @@ const GATHERING_WALK = [
   'GA22',
   'GA37',
   ...ga(23, 34),
+  'GA35',
 ];
 
 const made = [];

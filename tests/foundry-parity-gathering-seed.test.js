@@ -230,6 +230,8 @@ async function seededImagePaths() {
   const { switchedOffSeedSpec } =
     await import('../scripts/foundry-smoke/parity/switchedOffSeed.mjs');
   const { upgradeSeedSpec } = await import('../scripts/foundry-smoke/parity/upgradeSeed.mjs');
+  const { progressiveSeedSpec } =
+    await import('../scripts/foundry-smoke/parity/progressiveSeed.mjs');
   const paths = new Set();
   const walk = (value) => {
     if (Array.isArray(value)) {
@@ -244,11 +246,13 @@ async function seededImagePaths() {
   walk(gatheringSeedSpec());
   walk(switchedOffSeedSpec());
   walk(upgradeSeedSpec());
+  walk(progressiveSeedSpec());
   for (const file of [
     'gatheringSeed.mjs',
     'gatheringWrites.mjs',
     'switchedOffSeed.mjs',
     'upgradeSeed.mjs',
+    'progressiveSeed.mjs',
   ]) {
     const source = readFileSync(
       new URL(`../scripts/foundry-smoke/parity/${file}`, import.meta.url),
