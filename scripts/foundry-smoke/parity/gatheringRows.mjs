@@ -42,12 +42,18 @@ async function wildwood(c) {
   return { id: systemId, name: GATHERING_SYSTEM };
 }
 
+/** Open one Gathering settings tab. */
+const openTab = (c, tab) =>
+  c.gm.locator(`${M} #manager-gathering-settings-tab-${tab}`).first().click();
+
 /**
  * Gathering settings, with any `press`ed card staged and its confirmation open. The window is sized
  * before the press, so the record shows where the confirmation's own scroll leaves the page.
  */
 async function settings(c, { press = null, size = GM_SIZE } = {}) {
   await section(c, await wildwood(c), 'settings');
+  // The screen reopens on the tab an earlier row left, so every row starts from Readiness.
+  await openTab(c, 'readiness');
   await expectState(c.gm, SETTINGS_PANEL, 'Gathering settings');
   if (press) {
     await sizeApp(c.gm, MANAGER, size);
@@ -80,7 +86,7 @@ const tabRow = (id, { tab, expect, what }) => ({
   setup: seeded,
   async drive(c) {
     await settings(c);
-    await c.gm.locator(`${M} #manager-gathering-settings-tab-${tab}`).first().click();
+    await openTab(c, tab);
     await expectState(c.gm, `${M} #manager-gathering-settings-panel-${tab} ${expect}`, what);
     return shown(c, null);
   },

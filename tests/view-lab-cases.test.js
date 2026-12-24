@@ -6349,10 +6349,10 @@ test('a registry change with no usable patch selects surface coverage', () => {
 });
 
 test('a registry change confined to case literals selects only those cases', () => {
-  const inline = caseIds.filter((id) => isInlineCase(id));
+  const inline = caseIds.filter((x) => isInlineCase(x) && !caseIds.includes(`${x}-hearth-herb`));
   assert.ok(inline.length > 100, 'expected most cases to be declared inline in the array');
 
-  // One case, sampled across the registry so this is not an assertion about its first entry.
+  // One case with no theme variant, sampled across the registry and not only its first entry.
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const idLine = caseIdLine(id);
     assert.deepEqual(selectedForCase(id, [idLine]), [id]);
@@ -6604,7 +6604,7 @@ function recurringWindows(source, owner, size) {
 test('a patch whose hunk headers do not land still selects exactly what its content names', () => {
   // A patch whose headers moved down three lines still selects only the frames its content names,
   // not the whole corpus.
-  const inline = caseIds.filter((id) => isInlineCase(id));
+  const inline = caseIds.filter((x) => isInlineCase(x) && !caseIds.includes(`${x}-hearth-herb`));
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const file = caseFile(id);
     const patch = patchAdding(file.source, [caseIdLine(id)]);

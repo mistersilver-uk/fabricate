@@ -915,22 +915,20 @@
       snapshot={gatheringSettings?.snapshot ?? null}
       onOpenIssue={gatheringSettings?.open ?? null}
     >
-      {#key selectedSystemId}
-        {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
-          <GatheringConditionPanel
-            kind={condition.kind}
-            icon={condition.icon}
-            setting={condition.setting}
-            {selectedSystemId}
-            {services}
-            {onUpdateGatheringConditions}
-            {onToggleGatheringConditionEnabled}
-            {onAddGatheringConditionValue}
-            {onUpdateGatheringConditionValue}
-            {onDeleteGatheringConditionValue}
-          />
-        {/each}
-      {/key}
+      {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
+        <GatheringConditionPanel
+          kind={condition.kind}
+          icon={condition.icon}
+          setting={condition.setting}
+          {selectedSystemId}
+          {services}
+          {onUpdateGatheringConditions}
+          {onToggleGatheringConditionEnabled}
+          {onAddGatheringConditionValue}
+          {onUpdateGatheringConditionValue}
+          {onDeleteGatheringConditionValue}
+        />
+      {/each}
       {#each [{ kind: 'biomes', icon: 'fas fa-tree', vocabulary: biomeVocabulary }] as vocabulary (vocabulary.kind)}
         <section
           class="manager-condition-panel manager-vocabulary-settings-panel is-biomes"

@@ -550,6 +550,10 @@
     color: var(--fab-accent);
   }
 
+  .manager-economy-title-icon {
+    margin-inline-end: var(--fab-space-2);
+  }
+
   .manager-economy-card-hint {
     margin: calc(-1 * var(--fab-space-2xs)) 0 0;
     color: var(--fab-text-muted);
