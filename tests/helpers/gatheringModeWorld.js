@@ -102,10 +102,21 @@ function observed(worldCase, { record, actor, response }) {
   return fields;
 }
 
-/** The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. */
-export async function runWorldAttempt(worldCase, attempt, index) {
+/**
+ * The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. The
+ * world reads as `1.37.0` until `upgrade(world)` changes it in place, before the start or, with
+ * `upgradeAt: 'mature'`, between the start and the maturity of a timed attempt.
+ */
+export async function runWorldAttempt(worldCase, attempt, index, upgrading = {}) {
+  const { upgrade = null, upgradeAt = 'start' } = upgrading;
   const systemId = `system-${index}`;
-  const { config, system, environment } = worldFor(worldCase, systemId, attempt);
+  const world = { ...worldFor(worldCase, systemId, attempt), migrationVersion: '1.37.0' };
+  const { config, system, environment } = world;
+  if (upgrade && upgradeAt === 'start') upgrade(world);
+  const beforeMature = async (context) => {
+    if (upgrade && upgradeAt === 'mature') upgrade(world);
+    await attempt.beforeMature?.(context);
+  };
   const hooks = [];
   const result = await runRealGatheringAttempt({
     system,
@@ -116,14 +127,14 @@ export async function runWorldAttempt(worldCase, attempt, index) {
     rollTotal: attempt.rollTotal ?? 18,
     toolBreakage: worldCase.toolBreakage ?? null,
     beforeStart: attempt.beforeStart ?? null,
-    beforeMature: attempt.beforeMature ?? null,
+    beforeMature,
     versioned: attempt.versioned ?? false,
     resolvedCheckResult: attempt.resolvedCheckResult ?? null,
     worldTime: START_WORLD_TIME,
     matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
     richStateOptions: {
       environmentStore: nodeWritingStore(environment),
-      getSetting: () => config,
+      getSetting: (key) => (key === 'migrationVersion' ? world.migrationVersion : config),
       hooks: {
         callAll: (name, payload) => {
           hooks.push({ name, payload: plain(payload) });

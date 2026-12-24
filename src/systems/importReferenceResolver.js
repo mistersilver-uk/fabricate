@@ -46,6 +46,9 @@ export const REFERENCE_KINDS = Object.freeze({
   WORLD_TOOL_BREAKAGE_DROPPED: 'worldToolBreakageDropped',
   // A `1.34.0` essence-merge refusal changes no slice, so only this kind reports it.
   WORLD_ESSENCE_MERGE_REFUSED: 'worldEssenceMergeRefused',
+  // A `1.38.0` gathering mode election's converted and switched-off tasks.
+  GATHERING_TASK_CONVERTED: 'gatheringTaskConverted',
+  GATHERING_TASK_SWITCHED_OFF: 'gatheringTaskSwitchedOff',
 });
 
 /** The world-scope entity types; the maps below give each one's slice key and system array. */

@@ -457,11 +457,12 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
 // System-level gathering check (gathering resolution modes d100/progressive/
 // routed). d100 needs no editable config (the fixed d100 roll), so only the
 // progressive and routed sub-objects are authored, reusing the crafting shapes.
-// A per-task DC override lives on the gathering task (`task.dcOverride`).
+// A per-task DC override lives on the gathering task (`task.dcOverride`). An absent switch reads
+// as on, as the mode resolver reads it; only a stored `false` turns the check off.
 export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = null) {
   const source = !check || typeof check !== 'object' ? {} : check;
   return {
-    enabled: source.enabled === true,
+    enabled: source.enabled !== false,
     // The orthogonal produce/do-not-produce axis. Gathering has no consumption
     // block, so this is its only failure axis, and the path it governs ships dormant.
     failureResultPolicy: normalizeFailureResultPolicy(source.failureResultPolicy),

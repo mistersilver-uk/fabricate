@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutionMode.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
@@ -386,17 +387,16 @@ describe('gatheringRouteModel', () => {
 
   // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
   // world version with none stored, decides what every gathering reader sees.
-  const AT = '2.0.0';
+  const AT = GATHERING_SYSTEM_MODE_VERSION;
   const worldAt = (version) => ({
-    gatheringModeVersion: AT,
     getSetting: (key) => (key === 'migrationVersion' ? version : null),
   });
   const MODE_CASES = [
     { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
     { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
-    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: false },
+    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: true },
     { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
-    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.9.0'), system: 'progressive', task: 'straight', groups: true },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: 'progressive', task: 'straight', groups: true },
     { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
     { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
   ];

@@ -656,10 +656,12 @@ export function createGatheringRouteModel(inputs = {}) {
   const taskTab = createTaskTab(inputs.view, () => tasks.editing);
   const environments = createEnvironments(inputs, library);
   const resolution = createResolution(inputs, library, tasks);
-  // Direct and Check own all their result authoring, so the drop inspector has nothing to show.
+  // Direct, Check and a stored Progressive own all their result authoring: no drop inspector.
   const gatheringTaskResultGroupMode = $derived(
     resolvesWithoutRoll(resolution.gatheringTaskResolutionMode) ||
-      resolution.gatheringTaskResolutionMode === 'routed'
+      resolution.gatheringTaskResolutionMode === 'routed' ||
+      (resolution.gatheringTaskResolutionMode === 'progressive' &&
+        resolution.gatheringModeFromSystem)
   );
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(

@@ -115,6 +115,7 @@ const OBJECT_REPORTS = Object.freeze([
   ['_worldScopeEntityReport', 'worldScopeEntityReport'],
   ['_worldEssenceMergeReport', 'worldEssenceMergeReport'],
   ['_scopedIdentityReconcileReport', 'scopedIdentityReconcileReport'],
+  ['_gatheringModeReport', 'gatheringModeReport'],
 ]);
 
 /** Capture and strip each object report, `null` when absent or not an object. */
@@ -179,6 +180,11 @@ export class MigrationRunner {
         await this._setSetting(SETTING_KEYS.CRAFTING_SYSTEMS, systems);
       },
     };
+  }
+
+  /** The crafting-system corpus seam, which the startup gathering mode election reads and writes. */
+  get craftingSystemCorpus() {
+    return this._craftingSystemCorpus;
   }
 
   /** Persist only what changed and advance `migrationVersion`; the summary drives the notices. */

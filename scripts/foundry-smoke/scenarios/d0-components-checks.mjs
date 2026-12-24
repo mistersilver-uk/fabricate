@@ -478,16 +478,21 @@ export default {
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
 
-    // Checks → Gathering check editor.
-    const prevGatheringMode = await page.evaluate(async (sysId) => {
-      const economy = game.fabricate.getGatheringEconomy?.({ systemId: sysId }) || {};
-      const prev = economy.resolutionMode || 'd100';
-      await game.fabricate.setGatheringEconomy?.({
-        systemId: sysId,
-        economy: { ...economy, resolutionMode: 'routed' },
-      });
+    // Checks → Gathering check editor, with the system's stored gathering mode set to Routed.
+    const setGatheringMode = async (args) => {
+      const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
+      config.systems ??= {};
+      const slice = (config.systems[args.sysId] ??= {});
+      const prev = slice.resolutionMode ?? null;
+      if (args.mode) slice.resolutionMode = args.mode;
+      else delete slice.resolutionMode;
+      await game.settings.set('fabricate', 'gatheringConfig', config);
       return prev;
-    }, craftingSetup.systemId);
+    };
+    const prevGatheringMode = await page.evaluate(setGatheringMode, {
+      sysId: craftingSetup.systemId,
+      mode: 'routed',
+    });
     await page.evaluate(async () => {
       await globalThis.__fabricateSmokeManagerApp?._adminStore?.refresh?.();
     });
@@ -503,16 +508,10 @@ export default {
     await assertNoScreenshotOverlays(page);
     await screenshot(page, 'manager-checks-gathering');
     process.stdout.write('  D0: checks gathering editor screenshotted\n');
-    await page.evaluate(
-      async (args) => {
-        const economy = game.fabricate.getGatheringEconomy?.({ systemId: args.sysId }) || {};
-        await game.fabricate.setGatheringEconomy?.({
-          systemId: args.sysId,
-          economy: { ...economy, resolutionMode: args.prev },
-        });
-      },
-      { sysId: craftingSetup.systemId, prev: prevGatheringMode }
-    );
+    await page.evaluate(setGatheringMode, {
+      sysId: craftingSetup.systemId,
+      mode: prevGatheringMode,
+    });
     await page.evaluate(async () => {
       await globalThis.__fabricateSmokeManagerApp?._adminStore?.refresh?.();
     });

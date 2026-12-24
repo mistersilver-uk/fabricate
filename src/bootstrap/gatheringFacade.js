@@ -311,7 +311,7 @@ export const gatheringFacade = {
     return this.gatheringRichStateService?.adjustActorStamina(actor, options);
   },
 
-  /** Player-safe: mode and regen cadence. */
+  /** Player-safe: the limitation flags and regen cadence; it carries no gathering mode. */
   getGatheringEconomy(options = {}) {
     this._requireReady();
     return this.gatheringRichStateService?.systemEconomy(options.systemId) ?? null;

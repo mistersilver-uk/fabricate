@@ -108,6 +108,52 @@ const RESOLVED_CONTENT = {
   groups: [],
 };
 
+// A gathering switch-off that needs attention and a conversion that only tells: each reference is a
+// sentence, the longest reason the editor gives, under a long task name.
+const GATHERING_CONTENT = {
+  ...RESOLVED_CONTENT,
+  headline: 'Import succeeded — 1 reference(s) need attention.',
+  hasReported: true,
+  reportedCount: 1,
+  groups: [
+    {
+      kind: 'gatheringTaskSwitchedOff',
+      kindLabel: 'Gathering tasks switched off',
+      issueLabel: 'Gathering task switched off',
+      count: 1,
+      rows: [
+        {
+          ownerType: 'task',
+          ownerTypeLabel: 'Task',
+          ownerName: 'Thoroughly Investigate the Abandoned Dwarven Mithril Excavation',
+          referenceValue:
+            'It awarded every item with no roll, and d100 awards only the drops its reward rule allows, so converting it would have changed what players get. Open it to see what it needs, then switch it back on.',
+          sentence: true,
+        },
+      ],
+    },
+  ],
+  changedCount: 1,
+  changedHeading: 'Changed on import',
+  changedGroups: [
+    {
+      kind: 'gatheringTaskConverted',
+      kindLabel: 'Gathering tasks now using the d100 roll',
+      issueLabel: 'Gathering task now uses the d100 roll',
+      count: 1,
+      rows: [
+        {
+          ownerType: 'task',
+          ownerTypeLabel: 'Task',
+          ownerName: 'Pick',
+          referenceValue: 'Players now roll d100 for the same items.',
+          sentence: true,
+        },
+      ],
+    },
+  ],
+};
+
 function modal() {
   return document.querySelector('[data-import-report]');
 }
@@ -231,6 +277,41 @@ describe('ImportReportModal (mounted)', () => {
       rendered('FABRICATE.Admin.ImportReport.EmptyStateTitle')
     );
     assert.equal(empty.querySelector('p').textContent.trim(), RESOLVED_CONTENT.emptyStateLabel);
+  });
+
+  it('draws a gathering sentence as wrapping text with no copy action, and lists a conversion apart', async () => {
+    await harness.mount({ open: true, content: GATHERING_CONTENT, copy: () => {} });
+    const attention = document.querySelector('[data-import-report-references]');
+    const changed = document.querySelector('[data-import-report-changed]');
+    assert.ok(attention && changed, 'a table for each');
+    assert.equal(attention.querySelectorAll('[data-reference-row]').length, 1);
+    assert.equal(changed.querySelectorAll('[data-reference-row]').length, 1);
+    assert.ok(!document.querySelector('[data-import-report-empty]'));
+    assert.ok(!document.querySelector('[data-reference-copy]'), 'a sentence has nothing to copy');
+    const refs = [...document.querySelectorAll('[data-reference-ref]')];
+    assert.ok(refs.every((ref) => ref.classList.contains('is-sentence')));
+    const moduleSheet = document.createElement('style');
+    moduleSheet.textContent = readStylesheet();
+    document.head.append(moduleSheet);
+    for (const ref of refs) {
+      const paint = getComputedStyle(ref);
+      assert.notEqual(paint.wordBreak, 'break-all', 'a word is never split');
+      assert.notEqual(paint.overflowWrap, 'anywhere');
+    }
+    moduleSheet.remove();
+  });
+
+  it('keeps the copy action on an id reference', async () => {
+    await harness.mount({ open: true, content: REPORTED_CONTENT, copy: () => {} });
+    const refs = [...document.querySelectorAll('[data-reference-ref]')];
+    assert.ok(refs.every((ref) => !ref.classList.contains('is-sentence')));
+    assert.equal(document.querySelectorAll('[data-reference-copy]').length, refs.length);
+    const moduleSheet = document.createElement('style');
+    moduleSheet.textContent = readStylesheet();
+    document.head.append(moduleSheet);
+    // The measure has teeth: an id still breaks anywhere in the mono face.
+    assert.equal(getComputedStyle(refs[0]).wordBreak, 'break-all');
+    moduleSheet.remove();
   });
 
   it('calls onClose from both the header control and the footer button', async () => {

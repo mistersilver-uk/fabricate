@@ -36,7 +36,9 @@ export async function dispatchMigrationSummary(summary, user = ACTIVE_GM) {
   const { run } = MigrationRunner.prototype;
   const { game, ui } = globalThis;
   MigrationRunner.prototype.run = async () => summary;
-  globalThis.game = { user, users: { activeGM: ACTIVE_GM }, i18n: {} };
+  // An empty settings store: the world is below every version, so no startup election writes.
+  const settings = { get: () => undefined, set: async () => {} };
+  globalThis.game = { user, users: { activeGM: ACTIVE_GM }, i18n: {}, settings };
   globalThis.ui = { notifications: {} };
   try {
     const { posted, logged } = await recordNoticeOutput(() =>

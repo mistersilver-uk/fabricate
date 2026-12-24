@@ -63,7 +63,7 @@ import {
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
 import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
-import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
+import { keepsLegacyModes, normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';

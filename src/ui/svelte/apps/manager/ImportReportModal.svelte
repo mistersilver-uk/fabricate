@@ -12,7 +12,8 @@
 
   Every reported reference is one row of the shared `ReferenceTable`: its kind as the Issue, its
   owner over the owner's type as the Item, and the raw reference value, with `copy` as its copy
-  action. Each row keeps its kind as `data-import-report-group`.
+  action. Each row keeps its kind as `data-import-report-group`. A change the import made that
+  needs no attention, a converted gathering task, is listed in a second table under it.
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
@@ -37,24 +38,29 @@
   }
 
   const groups = $derived(Array.isArray(content?.groups) ? content.groups : []);
+  const changedGroups = $derived(
+    Array.isArray(content?.changedGroups) ? content.changedGroups : []
+  );
   const hasReported = $derived(content?.hasReported === true);
   const handledCount = $derived(Number(content?.handledCount) || 0);
 
   // The owner's name over its type; an unnamed owner, a drop row or an anonymous definition, is
   // named by its type alone.
-  const rows = $derived(
-    groups.flatMap((group) =>
+  const tableRows = (list, kindTone) =>
+    list.flatMap((group) =>
       (group.rows ?? []).map((row, index) => ({
         key: `${group.kind}-${index}`,
         kindLabel: group.issueLabel ?? group.kindLabel,
-        kindTone: 'warning',
+        kindTone,
         owner: row.ownerName || row.ownerTypeLabel || '',
         context: row.ownerName ? row.ownerTypeLabel || '' : '',
         reference: row.referenceValue,
+        sentence: row.sentence === true,
         data: { 'data-import-report-group': group.kind },
       }))
-    )
-  );
+    );
+  const rows = $derived(tableRows(groups, 'warning'));
+  const changedRows = $derived(tableRows(changedGroups, 'info'));
 </script>
 
 <Modal
@@ -68,15 +74,26 @@
   {onClose}
 >
   {#snippet body()}
-    {#if hasReported}
+    {#if hasReported || changedRows.length > 0}
       <div class="manager-import-report-list">
-        <ReferenceTable
-          {rows}
-          heading={text('FABRICATE.Admin.ImportReport.TableHeading', 'References')}
-          count={rows.length}
-          {copy}
-          data-import-report-references
-        />
+        {#if hasReported}
+          <ReferenceTable
+            {rows}
+            heading={text('FABRICATE.Admin.ImportReport.TableHeading', 'References')}
+            count={rows.length}
+            {copy}
+            data-import-report-references
+          />
+        {/if}
+        {#if changedRows.length > 0}
+          <ReferenceTable
+            rows={changedRows}
+            heading={content?.changedHeading || ''}
+            count={changedRows.length}
+            {copy}
+            data-import-report-changed
+          />
+        {/if}
       </div>
     {:else}
       <EmptyState

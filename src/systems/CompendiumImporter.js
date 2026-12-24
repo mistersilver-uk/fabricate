@@ -3,6 +3,7 @@
  * Imports a crafting system and its recipes from pack JSON, remapping component source UUIDs by
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
  */
+import { electPackGatheringMode } from './CraftingSystemExporter.js';
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
 import { updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { assertGatheringConfigDropReferences } from './GatheringDropReferenceValidator.js';
@@ -224,22 +225,19 @@ export class CompendiumImporter {
    * inserted are reported in `summary.worldScope.inserted`; `reportProgress` replaces this run's
    * reporter. A phase failing after the `pct: 0` emit dismisses the toast and re-throws unchanged.
    */
-  async importFromPackData(packData, options = {}) {
+  async importFromPackData(pack, options = {}) {
+    // A raw pack whose slice stores no mode elects as a file import does; a prepared one is kept.
+    const packData = electPackGatheringMode(pack);
     if (!packData || typeof packData !== 'object' || !packData.system) {
       throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
         code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT,
       });
     }
 
-    // GM gate first, before ANY world-scope write: the server rejects a non-GM world-setting
-    // write, which would leave a partial system.
+    // GM gate before ANY world-scope write, as a refused one would leave a partial system.
     if (!this._isGM()) {
-      throw Object.assign(
-        new Error('Only a GM can import a crafting system (world-scope write).'),
-        {
-          code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
-        }
-      );
+      const error = new Error('Only a GM can import a crafting system (world-scope write).');
+      throw Object.assign(error, { code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED });
     }
     const modeRefusal = importModeRefusal(packData.system);
     if (modeRefusal) throw modeRefusal;

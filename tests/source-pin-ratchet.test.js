@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules and choice group harnesses are new entries
+// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules, choice group and gathering task editor harnesses are new entries
 /**
  * Bounds the source-text pin sites per test file against the base commit, following text across
  * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
@@ -93,6 +93,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/domCensus.js': 'fixture',
   'tests/helpers/extension-composition-harness.js': 'fixture',
   'tests/helpers/forward-port-provenance-fixtures.js': 'fixture',
+  'tests/helpers/gatheringTaskEditorHarness.js': 'fixture',
   'tests/helpers/harvestedFoundryChrome.js': 'fixture',
   'tests/helpers/inspectorDockGeometry.js': 'fixture',
   'tests/helpers/interactablesSmokeLocators.js': 'legacy-scan',

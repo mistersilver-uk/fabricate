@@ -7,11 +7,11 @@ import test from 'node:test';
 
 import { get } from 'svelte/store';
 
+import { GATHERING_SYSTEM_MODE_VERSION as AT } from '../../src/systems/gatheringResolutionMode.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { makeEssenceStoreHarness } from '../helpers/essenceFixtures.js';
 import { makeWorldScopeStoreFake } from '../helpers/worldScopeStoreFixture.js';
 
-const AT = '2.0.0';
 const COMPONENTS = [
   { id: 'ingot', name: 'Iron Ingot', originItemUuid: 'Item.ingot' },
   { id: 'coal', name: 'Coal', originItemUuid: 'Item.coal' },
@@ -36,7 +36,6 @@ async function openStore({ slice = {}, version = null } = {}) {
     if (key === 'migrationVersion') return version;
     return shipped(key);
   };
-  if (version) harness.services.gatheringModeVersion = AT;
   harness.services.getComponentScopeStore = () => makeWorldScopeStoreFake(COMPONENTS).store;
   const store = createAdminStore(harness.services);
   await store.selectSystem('sys1');
@@ -51,7 +50,7 @@ const CASES = [
   ['a legacy system', {}, 'straight'],
   ['a stored d100 system', { slice: { resolutionMode: 'd100' } }, 'd100'],
   ['a stored routed system', { slice: { resolutionMode: 'routed' } }, 'routed'],
-  ['no stored mode, world below the version', { version: '1.9.0' }, 'straight'],
+  ['no stored mode, world below the version', { version: '1.37.0' }, 'straight'],
   ['no stored mode, world at the version', { version: AT }, 'd100'],
   [
     'an invalid stored mode, world above the version',

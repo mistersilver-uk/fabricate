@@ -516,7 +516,7 @@ function seedGatheringTaskMode(content, mode) {
       },
     },
   };
-  // Three Results strips: a legacy Progressive task, a Check task under a check with no
+  // Three Results strips: a Progressive task's ordered steps, a Check task under a check with no
   // tiers, and a d100 task whose two drop rows share a component under a one-drop reward rule.
   const keepsDrops = { progressive: 'progressive', 'reward-rule': 'd100' };
   const modes = [
@@ -533,10 +533,23 @@ function seedGatheringTaskMode(content, mode) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   const task = structuredClone(slice.tasks.find((entry) => entry.id === 'hb-task-slowbloom'));
   const replaceTask = (entry) => (entry.id === task.id ? task : entry);
+  // The system stores the case's mode, so the startup election keeps the task as authored.
+  const storedMode = keepsDrops[mode] ?? (mode.startsWith('straight') ? 'simple' : 'routed');
+  slice.resolutionMode = storedMode;
+  system.gatheringCraftingCheck = {
+    ...system.gatheringCraftingCheck,
+    enabled: storedMode !== 'simple',
+  };
   if (keepsDrops[mode]) {
     task.resolutionMode = keepsDrops[mode];
     if (mode === 'reward-rule') {
       task.dropRows.push({ ...task.dropRows[0], id: 'hb-slowbloom-drop-again', dropRate: 20 });
+    }
+    // Ground Reagent's step shows its gathering complication; Frostcap's crafting one is not shown.
+    if (mode === 'progressive') {
+      const steps = ['hb-moonleaf', 'hb-mortar-dust', 'hb-frostcap'];
+      const results = steps.map((id) => ({ id: `lab-step-${id}`, componentId: id, quantity: 1 }));
+      task.resultGroups = [{ id: 'lab-gathering-steps', name: '', results }];
     }
     slice.tasks = slice.tasks.map(replaceTask);
     content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(replaceTask);
@@ -853,6 +866,7 @@ function seedCheckOverride(content, state) {
       ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task) }
       : entry;
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
+  slice.resolutionMode = 'routed';
   slice.tasks = slice.tasks.map(retask);
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(retask);
 }

@@ -2579,7 +2579,7 @@
         "defaultModifierIds": []
       },
       "gatheringCraftingCheck": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -3285,7 +3285,7 @@
         "defaultModifierIds": []
       },
       "gatheringCraftingCheck": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -4198,7 +4198,7 @@
         "defaultModifierIds": []
       },
       "gatheringCraftingCheck": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -4830,7 +4830,7 @@
         "defaultModifierIds": []
       },
       "gatheringCraftingCheck": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",
@@ -5498,7 +5498,7 @@
         "defaultModifierIds": []
       },
       "gatheringCraftingCheck": {
-        "enabled": false,
+        "enabled": true,
         "failureResultPolicy": "perRecord",
         "progressive": {
           "awardMode": "equal",

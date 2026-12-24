@@ -1,6 +1,7 @@
 /**
  * Both gathering config allowlists carry a system slice's stored `resolutionMode` when it is valid,
- * drop it otherwise and never default one; an admin store save keeps it.
+ * drop it otherwise and never default one; an admin store save keeps it. A task keeps its own
+ * legacy mode only in a slice that stores none.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -17,7 +18,9 @@ for (const resolutionMode of GATHERING_SYSTEM_MODES) {
     for (const key of ['library', 'store', 'saved']) {
       assert.equal(projected[key].resolutionMode, resolutionMode, key);
     }
-    assert.equal(projected.saved.tasks[0].resolutionMode, TASK.resolutionMode, 'tasks keep theirs');
+    for (const key of ['library', 'store', 'saved']) {
+      assert.equal(Object.hasOwn(projected[key].tasks[0], 'resolutionMode'), false, `${key} task`);
+    }
   });
 }
 
@@ -26,6 +29,7 @@ for (const resolutionMode of [undefined, 'straight', 'bogus', 7]) {
     const projected = await projectGatheringSlice({ resolutionMode, tasks: [TASK] });
     for (const key of ['library', 'store', 'saved']) {
       assert.equal(Object.hasOwn(projected[key], 'resolutionMode'), false, key);
+      assert.equal(projected[key].tasks[0].resolutionMode, TASK.resolutionMode, `${key} task`);
     }
   });
 }

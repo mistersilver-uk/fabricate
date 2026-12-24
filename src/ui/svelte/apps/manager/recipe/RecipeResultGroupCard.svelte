@@ -98,7 +98,11 @@
   } = $props();
 
   const macroNames = $derived(complicationMacroNames(macroOptions));
-  const triggerLabels = $derived(complicationTriggerLabels(complicationTriggerOptions, 'crafting'));
+  // A gathering task's steps show and name the complications its gathering award fires.
+  const stageActivity = $derived(surface === 'recipe' ? 'crafting' : 'gathering');
+  const triggerLabels = $derived(
+    complicationTriggerLabels(complicationTriggerOptions, stageActivity)
+  );
 
   // THE CONTROL HALF of the validation row action. An unrouted-result-set warning is about THIS
   // set's routing, so the card is the destination and `recipeReadiness.js` addresses it as
@@ -324,7 +328,7 @@
       items={results}
       itemKey={(_item, index) => rowKeys[index]}
       {componentOptions}
-      activity="crafting"
+      activity={stageActivity}
       {kinds}
       catalogue={offer.catalogue}
       recipeItemHook
