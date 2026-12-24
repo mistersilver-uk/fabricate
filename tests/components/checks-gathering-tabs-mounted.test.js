@@ -270,6 +270,47 @@ describe('Checks › Gathering tabs', () => {
     }
   });
 
+  // Until Simple's check has an editor, no other slot's draft is judged by Simple's rules.
+  for (const active of [true, false]) {
+    it(`marks no issue on a Simple screen, check ${active ? 'on' : 'off'}, whatever the routed draft`, async () => {
+      for (const draft of [
+        {},
+        { ...routed, rollFormula: '' },
+        { ...routed, rollFormula: '1d20 +' },
+      ]) {
+        const root = await harness.mount({
+          activity: 'gathering',
+          features: { salvage: true, gathering: true },
+          gatheringResolutionMode: 'simple',
+          gatheringCheckRouted: draft,
+          gatheringCheckProgressive: progressive,
+          gatheringTasks: [{ id: 't1', name: 'Forage', resolutionMode: 'simple' }],
+          activation: {
+            gathering: gatheringActivation({ mode: 'simple', active, fromSystem: true }),
+          },
+        });
+        await settle();
+        const label = `${active} ${JSON.stringify(draft)}`;
+        assert.equal(
+          root.querySelectorAll('[data-checks-section-dot]').length,
+          0,
+          `${label}: no tab mark`
+        );
+        assert.equal(
+          root.querySelector('[data-checks-issue-announcement]').textContent.trim(),
+          '',
+          `${label}: no issue announced`
+        );
+        assert.equal(
+          root.querySelectorAll(':scope .manager-checks-rail-head .manager-chip.is-warning').length,
+          0,
+          `${label}: no issue badge`
+        );
+        harness.remount();
+      }
+    });
+  }
+
   it('leaves a d100 rail with the switch and the documentation alone', async () => {
     const { root } = await mountMode('d100');
     for (const hook of ['preview-as', 'simulator', 'odds', 'digest']) {

@@ -9,6 +9,7 @@
 
   Invariants:
   - Explicit null outcomes remain neutral; row-only evidence never creates a cut.
+  - An entry whose `chance` is null claims no chance: it draws no chance chip and no cut.
   - Outside `perRow` each row sets its reading as a sentence under its name, beside a borderless
     26px mark, on one flex line with its quantity and chance (`bodyBasis="fill"`); a `perRow`
     evidence row keeps its dense inline reading.
@@ -48,7 +49,7 @@
   function cleared(entry) {
     if (Object.hasOwn(entry, 'cleared'))
       return typeof entry.cleared === 'boolean' ? entry.cleared : null;
-    return hasRoll ? Number(roll) <= Number(entry.chance) : null;
+    return hasRoll && entry.chance != null ? Number(roll) <= Number(entry.chance) : null;
   }
 
   function reading(entry) {
@@ -137,7 +138,7 @@
             quantity={labels.quantity?.(entry) ?? entry.qty}
             tone={outcome === true ? 'positive' : 'neutral'}
             muted={outcome === false}
-            trailing={chance}
+            trailing={entry.chance == null ? null : chance}
           />
         {:else}
           <ListRow
@@ -148,7 +149,7 @@
             bodyBasis="fill"
             leading={mark}
             meta={sentence ? line : null}
-            trailing={chance}
+            trailing={entry.chance == null ? null : chance}
           />
         {/if}
       </div>

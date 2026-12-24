@@ -5,7 +5,7 @@
  */
 import { arrayOrEmpty, stringOrNull } from '../../utils/scalars.js';
 import { difficultyForResult, validateTaskConfiguration } from '../GatheringEngine.js';
-import { isBlindWaitingTaskId } from '../gatheringEngineInternals.js';
+import { isBlindWaitingTaskId, successSets } from '../gatheringEngineInternals.js';
 import { simpleCheckActive, startTaskRefusal } from '../gatheringResolutionMode.js';
 import { activeGatheringRoutedTiers, routedTierGroupErrors } from '../gatheringRoutedTierErrors.js';
 import { normalizeRunSnapshot } from '../gatheringRunSnapshot.js';
@@ -20,9 +20,10 @@ export function gatheringCheckWrite(fromMode, toMode, check = null) {
   return null;
 }
 
-/** Whether `task` holds results that `mode` reads: d100 its drop rows, every other mode its groups. */
+/** Whether `task` holds results that `mode` reads: d100 its drop rows, every other mode its
+ * success sets, so a task holding only a Failure set is empty. */
 function holdsResultsFor(task, mode) {
-  return arrayOrEmpty(mode === 'd100' ? task?.dropRows : task?.resultGroups).length > 0;
+  return (mode === 'd100' ? arrayOrEmpty(task?.dropRows) : successSets(task)).length > 0;
 }
 
 /** Whether `mode` rolls a system formula that `check` lacks. */
@@ -33,7 +34,7 @@ function formulaMissing(check, mode) {
 
 /** The award path's known failures: an unrouted tier, a Progressive result with no difficulty. */
 function awardFindings(task, mode, system) {
-  const groups = arrayOrEmpty(task?.resultGroups);
+  const groups = successSets(task);
   if (mode === 'routed') {
     const untiered = activeGatheringRoutedTiers(system).length === 0;
     return untiered ? ['untiered'] : routedTierGroupErrors(groups, system, '');

@@ -7,7 +7,6 @@
 import {
   buildCheckModifierContext,
   resolveActiveCraftingCheckFormula,
-  resolveActiveGatheringCheckFormula,
   resolveActiveSalvageCheckFormula,
 } from '../../../../../systems/checkModifierResolver.js';
 import { normalizeIterativeCheck } from '../../../../../systems/normalize/iterativeCheck.js';
@@ -25,7 +24,11 @@ import {
   buildChecksNavItems,
   checksNavIssueTotal,
 } from './checksNav.js';
-import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
+import {
+  evaluateCheckReadiness,
+  readinessModeForSlot,
+  studioGatheringCheck,
+} from './checksReadiness.js';
 import {
   GATHERING_DRAFT_SLOTS,
   gatheringCheckProps,
@@ -337,10 +340,8 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
     }).slot
   );
   const gatheringCheckSlot = $derived(
-    resolveActiveGatheringCheckFormula(
-      { gatheringCraftingCheck: gatheringDrafts },
-      gatheringResolutionMode?.()
-    ).slot
+    studioGatheringCheck({ gatheringCraftingCheck: gatheringDrafts }, gatheringResolutionMode?.())
+      .slot
   );
   const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) =>
     checksIssueCount({

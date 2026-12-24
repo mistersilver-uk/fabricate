@@ -61,9 +61,11 @@ export async function rollSimpleCheck({
   });
 }
 
-/** The terminal outcome of a rolled Simple check, from its `success` alone. */
+/** The terminal outcome of a rolled Simple check, from its `success` alone. A failure with no roll
+ * evidence (the roll threw) carries nothing under any policy, as Routed's null outcome does. */
 export function simpleCheckOutcome(task, rolled) {
   const success = rolled?.success === true;
+  const unrolled = !success && (rolled?.value ?? null) === null;
   const checkResult = {
     value: rolled?.value ?? null,
     success,
@@ -73,5 +75,5 @@ export function simpleCheckOutcome(task, rolled) {
   };
   return success
     ? { status: 'succeeded', resultGroups: successSets(task), checkResult }
-    : { status: 'failed', resultGroups: failureSets(task), checkResult };
+    : { status: 'failed', resultGroups: unrolled ? [] : failureSets(task), checkResult };
 }

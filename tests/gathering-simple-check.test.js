@@ -7,13 +7,26 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { GatheringEngine, validateTaskConfiguration } from '../src/systems/GatheringEngine.js';
-import { runtimeResolutionBranch } from '../src/systems/gatheringResolutionMode.js';
+import {
+  resolveGatheringResolution,
+  runtimeResolutionBranch,
+} from '../src/systems/gatheringResolutionMode.js';
 import { resolveRunSnapshotContext, withStartCheck } from '../src/systems/gatheringRunSnapshot.js';
 
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
-import { gatheringFixture, runRealGatheringAttempt } from './helpers/real-gathering-attempt.js';
+import { upgradedSettings } from './helpers/gathering.js';
+import {
+  GatheringDocumentActor,
+  gatheringFixture,
+  runRealGatheringAttempt,
+} from './helpers/real-gathering-attempt.js';
+import {
+  RECORDED_FRAGMENT_VALIDITY,
+  recordedModifierRoll,
+} from './helpers/recordedModifierRollShapes.js';
 
 const SCRAP = { id: 'scrap', name: 'Scrap', difficulty: 1 };
 const ASH = { id: 'ash', name: 'Ash', difficulty: 1 };
@@ -116,6 +129,134 @@ describe('a rolled Simple check', () => {
   });
 });
 
+describe('a rolled Simple check and its environment', () => {
+  it('still runs the environment events after a pass and after a failure', async () => {
+    for (const rollTotal of [18, 3]) {
+      const fixture = simpleFixture({ failureResultPolicy: 'never' });
+      fixture.environment.events = [{ id: 'wolves', name: 'Wolves', enabled: true, dropRate: 100 }];
+      const result = await attempt(fixture, rollTotal, { rolls: [100, 100] });
+      assert.equal(result.record.status, rollTotal === 18 ? 'succeeded' : 'failed');
+      assert.deepEqual(
+        (result.record.checkResult?.events ?? []).map((event) => event.id),
+        ['wolves'],
+        `roll ${rollTotal}: the event is rolled`
+      );
+    }
+  });
+});
+
+describe("a Simple check's own breakage", () => {
+  /** One passing attempt whose Tool breaks exactly when the engine hands it a breaking trigger. */
+  async function toolAttempt(stamp) {
+    const fixture = simpleFixture({
+      stamp,
+      simple: { checkBreakage: { triggers: [{ id: 'snap', breakTools: true }] } },
+    });
+    fixture.task.toolIds = ['tool-pick'];
+    Object.defineProperty(fixture.environment, '__libraryTools', {
+      value: new Map([['tool-pick', { id: 'tool-pick', componentId: 'pick', enabled: true }]]),
+      enumerable: false,
+    });
+    const handed = [];
+    const toolBreakage = {
+      plan: async ({ tools, checkBreakage }) => {
+        handed.push(checkBreakage);
+        const breaks = (checkBreakage?.triggers ?? []).some((trigger) => trigger.breakTools);
+        return tools.map((tool) => ({ toolId: tool.id, broken: breaks }));
+      },
+      apply: async () => [],
+    };
+    return { result: await attempt(fixture, 18, { toolBreakage }), handed };
+  }
+
+  it("breaks a Tool by the rolling task's own triggers, voiding the attempt", async () => {
+    const { result, handed } = await toolAttempt(true);
+    assert.deepEqual(
+      handed.map((breakage) => breakage?.triggers?.[0]?.id ?? null),
+      ['snap']
+    );
+    assert.equal(result.record.status, 'failed', 'a broken Tool voids the pass');
+    assert.deepEqual(awardedIds(result), [], 'and nothing is awarded, not even the Failure set');
+  });
+
+  it('hands no breakage to a Simple attempt that rolls nothing', async () => {
+    const { result, handed } = await toolAttempt(false);
+    assert.deepEqual(handed, [null]);
+    assert.equal(result.record.status, 'succeeded');
+    assert.deepEqual(awardedIds(result), ['scrap']);
+  });
+});
+
+describe('a Simple check switched on without a formula it can roll', () => {
+  // Each composes as off, so a roll of 3, which would fail DC 15, never decides anything.
+  const CHECKS = {
+    'a blank formula': { enabled: true, simple: { rollFormula: '', dc: 15 } },
+    'the retired placeholder alone': {
+      enabled: true,
+      simple: { rollFormula: '@craftingmod', dc: 15 },
+    },
+    'no simple slot at all': { enabled: true },
+  };
+  for (const [label, check] of Object.entries(CHECKS)) {
+    it(`runs ${label} as off: no roll, the success set, never the Failure set`, async () => {
+      const fixture = simpleFixture({ failureResultPolicy: 'always' });
+      fixture.system.gatheringCraftingCheck = {
+        ...fixture.system.gatheringCraftingCheck,
+        ...check,
+      };
+      if (!check.simple) delete fixture.system.gatheringCraftingCheck.simple;
+      const resolution = resolveGatheringResolution({
+        slice: { resolutionMode: 'simple' },
+        system: fixture.system,
+      });
+      assert.equal(resolution.checkEnabled, false, `${label} composes as off`);
+      fixture.task.checkEnabled = resolution.checkEnabled;
+      const result = await attempt(fixture, 3);
+      assert.equal(result.record.status, 'succeeded', label);
+      assert.deepEqual(result.record.resolutionSnapshot, { kind: 'none', mode: 'simple' });
+      assert.deepEqual(awardedIds(result), ['scrap'], label);
+    });
+  }
+});
+
+describe('a Simple check across builds', () => {
+  const manager = new CraftingSystemManager({ getRecipes: () => [] });
+  /** One attempt rolling 3 against DC 15, with the stamp composition gives the loaded system. */
+  async function loadedAttempt(gatheringCraftingCheck) {
+    const fixture = simpleFixture({ failureResultPolicy: 'always' });
+    const loaded = manager._normalizeSystem({ ...fixture.system, gatheringCraftingCheck });
+    fixture.system.gatheringCraftingCheck = loaded.gatheringCraftingCheck;
+    fixture.task.checkEnabled = resolveGatheringResolution({
+      slice: { resolutionMode: 'simple' },
+      system: fixture.system,
+    }).checkEnabled;
+    const result = await attempt(fixture, 3);
+    return { kind: result.record.resolutionSnapshot.kind, awarded: awardedIds(result) };
+  }
+  const OLDER_BUNDLES = {
+    simple: { enabled: false },
+    d100: { enabled: true },
+    routed: { enabled: true, routed: { rollFormula: '1d20', dc: 12 } },
+    progressive: { enabled: true, progressive: { rollFormula: '1d20' } },
+  };
+
+  for (const [mode, check] of Object.entries(OLDER_BUNDLES)) {
+    it(`runs an older build's ${mode} bundle, which has no Simple slot, with no roll`, async () => {
+      assert.deepEqual(await loadedAttempt(check), { kind: 'none', awarded: ['scrap'] }, mode);
+    });
+  }
+
+  it('rolls an authored slot, and rolls nothing once a downgrade drops it and the world upgrades', async () => {
+    const authored = { enabled: true, simple: { rollFormula: '1d20', dc: 15 } };
+    assert.deepEqual(await loadedAttempt(authored), { kind: 'check', awarded: ['ash'] });
+    const { simple: _dropped, ...downgraded } = manager._normalizeSystem({
+      id: 'sys',
+      gatheringCraftingCheck: authored,
+    }).gatheringCraftingCheck;
+    assert.deepEqual(await loadedAttempt(downgraded), { kind: 'none', awarded: ['scrap'] });
+  });
+});
+
 describe('a Simple check that does not roll', () => {
   it('awards the success set with no roll when the stamp is off, never the Failure set', async () => {
     const fixture = simpleFixture({ stamp: false, failureResultPolicy: 'always' });
@@ -152,6 +293,13 @@ describe('a Simple check that cannot start', () => {
 
   it('refuses an unreadable formula before anything is spent', async () => {
     const fixture = simpleFixture({ simple: { rollFormula: '1d20 + bogus(' } });
+    // The switch reads only whether a formula is authored, so an unreadable one still composes
+    // as on: the task is stamped to roll, and its start refuses it before any spend.
+    const composed = resolveGatheringResolution({
+      slice: { resolutionMode: 'simple' },
+      system: fixture.system,
+    });
+    assert.equal(composed.checkEnabled, true, 'an unreadable formula still reads as on');
     const result = await runRealGatheringAttempt({ ...fixture, ...refuses(Unreadable) });
     assert.equal(result.response.started, false);
     assert.deepEqual(
@@ -160,6 +308,141 @@ describe('a Simple check that cannot start', () => {
     );
     assert.equal(result.history.length, 0, 'no run is recorded');
     assert.equal(result.runManagerCalls.createTerminalRun.length, 0);
+  });
+
+  it("starts exactly the formulas Foundry's recorded dice stack can roll", async () => {
+    const recorded = new Map(
+      RECORDED_FRAGMENT_VALIDITY.map(([formula, , rolls]) => [formula, rolls])
+    );
+    for (const formula of [
+      '1d20',
+      '1d20 + 2',
+      '1d20 + bogus(',
+      '1d20 + @abilities.wis.mod',
+      '1d20zz',
+    ]) {
+      assert.ok(recorded.has(formula), `${formula} is recorded on 14.365 and 13.351`);
+      const fixture = simpleFixture({ simple: { rollFormula: formula } });
+      const result = await runRealGatheringAttempt({
+        ...fixture,
+        ...refuses(recordedModifierRoll()),
+      });
+      const codes = (result.response.blockedReasons ?? []).map((reason) => reason.code);
+      const rolls = recorded.get(formula) === 'rolls';
+      assert.deepEqual(codes, rolls ? [] : ['TASK_MISCONFIGURED'], formula);
+      assert.equal(result.response.started, rolls, formula);
+    }
+  });
+
+  /** One attempt with the stamina and node economies on and a Tool on the task. */
+  async function economyAttempt(simple, Roll) {
+    const fixture = simpleFixture({ simple });
+    Object.assign(fixture.task, {
+      staminaCost: 2,
+      toolIds: ['tool-pick'],
+      nodes: { enabled: true, max: 2, current: 2, depletionTiming: 'onStart' },
+    });
+    Object.defineProperty(fixture.environment, '__libraryTools', {
+      value: new Map([['tool-pick', { id: 'tool-pick', componentId: 'pick', enabled: true }]]),
+      enumerable: false,
+    });
+    const config = {
+      systems: {
+        [fixture.system.id]: {
+          economy: { stamina: { enabled: true }, nodes: { enabled: true } },
+        },
+      },
+    };
+    const actor = new GatheringDocumentActor('Gatherer', { ownerIds: ['user-gathering'] });
+    actor._flags = {
+      fabricate: {
+        gatheringState: { stamina: { [fixture.system.id]: { current: 8, max: 8 } } },
+      },
+    };
+    const writes = [];
+    const toolCalls = [];
+    const result = await runRealGatheringAttempt({
+      ...fixture,
+      actor,
+      richStateOptions: {
+        getSetting: upgradedSettings(() => config),
+        hooks: { callAll: () => {} },
+        evaluateExpression: async () => 1,
+      },
+      richStateMethods: ['evaluateStart'],
+      toolBreakage: {
+        plan: async (payload) => {
+          toolCalls.push(['plan', payload]);
+          return [];
+        },
+        apply: async (payload) => {
+          toolCalls.push(['apply', payload]);
+          return [];
+        },
+      },
+      beforeStart: ({ engine }) => {
+        engine.environmentStore.update = async (id, patch) => {
+          writes.push(structuredClone(patch));
+          Object.assign(fixture.environment, patch);
+          return fixture.environment;
+        };
+        if (Roll) Object.assign(globalThis, { Roll });
+      },
+    });
+    const stamina = result.actor.getFlag('fabricate', 'gatheringState').stamina;
+    return { result, stamina: stamina[fixture.system.id].current, writes, toolCalls };
+  }
+
+  it('leaves stamina, the node pool and the Tool untouched when it refuses', async () => {
+    const control = await economyAttempt({}, null);
+    assert.equal(control.result.response.started, true, 'positive control: a readable start');
+    assert.equal(control.stamina, 6, 'positive control: the start spends stamina');
+    assert.ok(control.writes.length > 0, 'positive control: the start draws on the node pool');
+
+    const refused = await economyAttempt({ rollFormula: '1d20 + bogus(' }, Unreadable);
+    assert.equal(refused.result.response.started, false);
+    assert.equal(refused.stamina, 8, 'no stamina spent');
+    assert.deepEqual(refused.writes, [], 'the node pool is not drawn on');
+    assert.deepEqual(refused.toolCalls, [], 'no Tool is planned or broken');
+  });
+
+  // A roll the probe accepts but that throws when rolled leaves no evidence of the check.
+  class ThrowsWhenRolled {
+    total = null;
+
+    evaluateSync() {
+      this.total = 20;
+      return this;
+    }
+
+    async evaluate() {
+      throw new Error('the dice engine failed');
+    }
+  }
+
+  it('awards nothing when the roll throws, under every failure policy, as Routed does', async () => {
+    for (const failureResultPolicy of ['never', 'perRecord', 'always']) {
+      const fixture = simpleFixture({ failureResultPolicy });
+      const result = await runRealGatheringAttempt({ ...fixture, ...refuses(ThrowsWhenRolled) });
+      assert.equal(result.error, null, failureResultPolicy);
+      assert.equal(result.record?.status, 'failed', failureResultPolicy);
+      assert.deepEqual(awardedIds(result), [], `${failureResultPolicy}: nothing awarded`);
+    }
+    const routed = gatheringFixture({
+      mode: 'routed',
+      components: [SCRAP],
+      resultGroups: [{ id: 'y', name: 'Yield', results: SUCCESS_SET.results }],
+    });
+    const routedRun = await runRealGatheringAttempt({ ...routed, ...refuses(ThrowsWhenRolled) });
+    const simpleRun = await runRealGatheringAttempt({
+      ...simpleFixture(),
+      ...refuses(ThrowsWhenRolled),
+    });
+    assert.deepEqual(
+      [simpleRun.record?.status, simpleRun.response.started],
+      [routedRun.record?.status, routedRun.response.started],
+      'the same status and start as a Routed run whose roll throws'
+    );
   });
 
   it('names the two Simple rules as task configuration errors', () => {

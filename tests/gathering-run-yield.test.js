@@ -198,23 +198,28 @@ describe('gatheringLiveYield', () => {
     );
   });
 
-  it('never offers a Failure set as a possible yield', () => {
-    const seen = [];
+  it('claims a certain chance for a set that awards without a roll, and none once it rolls', () => {
+    const asked = [];
     const readers = {
       ...liveReaders(),
-      setEntries: (task) => {
-        seen.push(task.resultGroups);
+      setEntries: (task, systemId, chance) => {
+        asked.push(chance);
         return [];
       },
     };
-    const resultGroups = [{ id: 'win' }, { id: 'lose', role: 'failure' }];
-    gatheringLiveYield({
-      run: liveRun(),
-      system: {},
-      context: context('simple', { resultGroups, checkEnabled: true }),
-      readers,
-    });
-    assert.deepEqual(seen, [[{ id: 'win' }]]);
+    for (const [mode, checkEnabled] of [
+      ['straight', true],
+      ['simple', false],
+      ['simple', true],
+    ]) {
+      gatheringLiveYield({
+        run: liveRun(),
+        system: {},
+        context: context(mode, { checkEnabled }),
+        readers,
+      });
+    }
+    assert.deepEqual(asked, [100, 100, null]);
   });
 
   it('previews each enabled d100 row with its chance and threshold, d100 by default', () => {

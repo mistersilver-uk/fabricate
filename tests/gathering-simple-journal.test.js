@@ -168,37 +168,107 @@ test("a versioned rolled Simple run's authority grade reads the same to its play
   assert.deepEqual(seen[0].gatheringYield.check, seen[1].gatheringYield.check);
 });
 
+const FAILURE_SET = {
+  id: 'f',
+  name: 'Failure',
+  role: 'failure',
+  results: [{ id: 'rf', componentId: 'scrap', quantity: 9 }],
+};
+
+/** The yield preview of one waiting timed run of `mode`; a Simple task's check is `checkEnabled`. */
+async function waitingYield(mode, resultGroups, checkEnabled = true) {
+  const fixture = gatheringFixture({
+    mode,
+    components: [SCRAP],
+    resultGroups,
+    timeRequirement: { minutes: 1 },
+  });
+  if (mode === 'simple') fixture.task.checkEnabled = checkEnabled;
+  fixture.system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15 };
+  const result = await runRealGatheringAttempt(fixture);
+  assert.equal(result.error, null);
+  const builder = new RunJournalBuilder({
+    gatheringRunSource: new GatheringRunManager(),
+    getSystem: () => fixture.system,
+    getGatheringTask: () => fixture.task,
+    getResultItem: () => null,
+    getComponent: () => null,
+    localize: (key) => key,
+    nowWorldTime: () => 100,
+  });
+  const listing = builder.buildListing({ actor: result.actor, viewer: { id: 'user-gathering' } });
+  return listing.activeRuns[0].gatheringYield;
+}
+
 test('a waiting Simple run never previews its Failure set as a possible yield', async () => {
-  const failure = {
-    id: 'f',
-    name: 'Failure',
-    role: 'failure',
-    results: [{ id: 'rf', componentId: 'scrap', quantity: 9 }],
-  };
-  const listing = async (resultGroups) => {
-    const fixture = gatheringFixture({
-      mode: 'simple',
-      components: [SCRAP],
-      resultGroups,
-      timeRequirement: { minutes: 1 },
-    });
-    fixture.task.checkEnabled = true;
-    fixture.system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15 };
-    const result = await runRealGatheringAttempt(fixture);
-    assert.equal(result.error, null);
-    const builder = new RunJournalBuilder({
-      gatheringRunSource: new GatheringRunManager(),
-      getSystem: () => fixture.system,
-      getGatheringTask: () => fixture.task,
-      getResultItem: () => null,
-      getComponent: () => null,
-      localize: (key) => key,
-      nowWorldTime: () => 100,
-    });
-    return builder.buildListing({ actor: result.actor, viewer: { id: 'user-gathering' } })
-      .activeRuns[0].gatheringYield;
-  };
-  const withFailure = await listing([...RESULTS, failure]);
+  const withFailure = await waitingYield('simple', [...RESULTS, FAILURE_SET]);
   assert.equal(withFailure.rolled, true, 'the waiting run will roll');
-  assert.deepEqual(withFailure.entries, (await listing(RESULTS)).entries);
+  assert.deepEqual(withFailure.entries, (await waitingYield('simple', RESULTS)).entries);
+});
+
+test('a waiting Simple run claims no chance once its check rolls, and a certain one before', async () => {
+  const rolled = await waitingYield('simple', RESULTS);
+  assert.ok(rolled.entries.length > 0);
+  assert.deepEqual(
+    rolled.entries.map((entry) => entry.chance ?? null),
+    rolled.entries.map(() => null),
+    'a set its check can lose claims no chance'
+  );
+  const unrolled = await waitingYield('simple', RESULTS, false);
+  assert.deepEqual(
+    unrolled.entries.map((entry) => entry.chance),
+    unrolled.entries.map(() => 100)
+  );
+});
+
+test('a routed tier never previews a Failure set named like it', async () => {
+  const tier = {
+    id: 'y',
+    name: 'Yield',
+    results: [{ id: 'ry', componentId: 'scrap', quantity: 1 }],
+  };
+  const lookalike = { ...FAILURE_SET, name: 'Yield' };
+  const preview = await waitingYield('routed', [tier, lookalike]);
+  const yieldTier = preview.tiers.find((entry) => entry.name === 'Yield');
+  assert.deepEqual(
+    yieldTier.yields.map((entry) => entry.id),
+    ['ry'],
+    'only the success set is offered under the tier'
+  );
+});
+
+test("a rolled Simple run keeps its start snapshot's label after the live check is edited", async () => {
+  const under = { evaluation: { product: 'sum', direction: 'under' } };
+  const STANDARD = 'FABRICATE.App.Journal.Mode.Standard';
+  // A waiting run, listed after a GM turns the live check into a roll-under check.
+  const fixture = gatheringFixture({
+    mode: 'simple',
+    components: [SCRAP],
+    resultGroups: RESULTS,
+    timeRequirement: { minutes: 1 },
+  });
+  fixture.task.checkEnabled = true;
+  fixture.system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15 };
+  const waiting = await runRealGatheringAttempt(fixture);
+  assert.equal(waiting.error, null);
+  Object.assign(fixture.system.gatheringCraftingCheck.simple, under);
+  const builder = new RunJournalBuilder({
+    gatheringRunSource: new GatheringRunManager(),
+    getSystem: () => fixture.system,
+    getGatheringTask: () => fixture.task,
+    getResultItem: () => null,
+    getComponent: () => null,
+    localize: (key) => key,
+    nowWorldTime: () => 100,
+  });
+  const live = builder.buildListing({ actor: waiting.actor, viewer: { id: 'user-gathering' } });
+  assert.equal(live.activeRuns[0].gatheringYield.labelKey, STANDARD, 'the waiting run');
+  // A finished run, projected after the same edit.
+  const done = gatheringFixture({ mode: 'simple', components: [SCRAP], resultGroups: RESULTS });
+  done.task.checkEnabled = true;
+  done.system.gatheringCraftingCheck.simple = { rollFormula: '1d20', dc: 15 };
+  const finished = await runRealGatheringAttempt({ ...done, rollTotal: 18 });
+  assert.equal(finished.error, null);
+  Object.assign(done.system.gatheringCraftingCheck.simple, under);
+  assert.equal(finished.project().gatheringYield.labelKey, STANDARD, 'the finished run');
 });

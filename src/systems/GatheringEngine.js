@@ -549,7 +549,7 @@ export class GatheringEngine {
     const resolved = this._resolveWaitingRunContext({ actor, run: resolvedRun });
     if (resolved.missingReference) return { required: false };
     if (this._validateStartTask(resolved.task, resolved.system).valid !== true) {
-      return misconfiguredCheckDescription(resolved.task);
+      return misconfiguredCheckDescription(resolved.task, isBlindWaitingTaskId(run?.taskId));
     }
     if (offersD100Prompt({ task: resolved.task, run })) {
       return describeD100Check({ actor, run, ...resolved, localize: this.localize });
@@ -5153,10 +5153,12 @@ export function difficultyForResult(system, result) {
 }
 
 /** The describe answer for a task that cannot start: a rolling Simple task names the refusal, so
- * its player is told before anything runs; any other describes no check, as before. */
-function misconfiguredCheckDescription(task) {
-  if (runtimeResolutionBranch(task) !== 'simple') return { required: false };
+ * its player is told before anything runs; any other describes no check, as before. A blind run
+ * answers the start path's generic refusal whatever its mode, so the answer names no mode. */
+function misconfiguredCheckDescription(task, secret) {
   const blocked = JOURNAL_RUN_REFUSALS.lifecycleRefused;
+  if (secret) return { required: false, blocked };
+  if (runtimeResolutionBranch(task) !== 'simple') return { required: false };
   return { required: false, blocked, detail: { code: 'TASK_MISCONFIGURED' } };
 }
 

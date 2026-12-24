@@ -102,13 +102,16 @@
     roll={gatheringYield.roll}
     label={localize('FABRICATE.App.Journal.Yields.PreviewTitle')}
     labels={{
+      // A rolled Simple run's set can still be lost to its check, so it claims no chance.
       threshold: (entry) =>
-        localize(
-          gatheringYield.mode === 'd100' && Number.isFinite(entry.threshold)
-            ? 'FABRICATE.App.Journal.Yields.HighRollThreshold'
-            : 'FABRICATE.App.Journal.Yields.Chance',
-          { chance: entry.chance, threshold: entry.threshold }
-        ),
+        entry.chance == null
+          ? ''
+          : localize(
+              gatheringYield.mode === 'd100' && Number.isFinite(entry.threshold)
+                ? 'FABRICATE.App.Journal.Yields.HighRollThreshold'
+                : 'FABRICATE.App.Journal.Yields.Chance',
+              { chance: entry.chance, threshold: entry.threshold }
+            ),
       cleared: (entry) =>
         localize('FABRICATE.App.Journal.Yields.Awarded', { chance: entry.chance }),
       missed: (entry) => localize('FABRICATE.App.Journal.Yields.Missed', { chance: entry.chance }),

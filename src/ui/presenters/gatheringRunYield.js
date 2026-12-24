@@ -3,11 +3,7 @@
  * run's preview, one small builder per mode. The caller passes the readers that map results and
  * check models; a blind result yields nothing.
  */
-import {
-  plainObjectOrNull,
-  stringOrNull,
-  successSets,
-} from '../../systems/gatheringEngineInternals.js';
+import { plainObjectOrNull, stringOrNull } from '../../systems/gatheringEngineInternals.js';
 import { gatheringHistoryEvidence } from '../../systems/gatheringHistoryEvidence.js';
 import { runResolutionMode } from '../../systems/gatheringRunSnapshot.js';
 import { isGatheringRunMode, resolvesWithoutRoll } from '../../systems/gatheringTaskModes.js';
@@ -33,11 +29,20 @@ const recordedCheck = ({ result, system, task, readers }, slot = 'routed') => ({
   check: readers.checkModel(result, taskCountNeed(system?.gatheringCraftingCheck?.[slot], task)),
 });
 
-/** A rolled Simple run's fields: its label by crafting's rule, "Standard (DC)" for a DC check. */
-const rolledSimple = (system) => ({
+/** A rolled Simple run's fields: its label by crafting's rule, "Standard (DC)" for a DC check,
+ * read from `config`: the check the run recorded, else its start snapshot's slot. */
+const rolledSimple = (system, config = system?.gatheringCraftingCheck?.simple) => ({
   rolled: true,
-  labelKey: activeModeLabelKey({ mode: 'simple', config: system?.gatheringCraftingCheck?.simple }),
+  labelKey: activeModeLabelKey({ mode: 'simple', config }),
 });
+
+/** How a finished check was graded, from its recorded evidence, which outlives a later edit of
+ * the live check; null for a record that states none. */
+function recordedGrading(data) {
+  if (!data?.product && !data?.direction) return null;
+  const target = { source: data.targetSource ?? 'fixed' };
+  return { evaluation: { product: data.product, direction: data.direction, target } };
+}
 
 const RECORDED_MODE_FIELDS = new Map([
   [
@@ -52,7 +57,14 @@ const RECORDED_MODE_FIELDS = new Map([
     'simple',
     (context) =>
       context.run?.resolutionSnapshot?.kind === 'check'
-        ? { ...rolledSimple(context.system), ...recordedCheck(context, 'simple') }
+        ? {
+            ...rolledSimple(
+              context.system,
+              recordedGrading(context.result?.data) ??
+                context.system?.gatheringCraftingCheck?.simple
+            ),
+            ...recordedCheck(context, 'simple'),
+          }
         : {},
   ],
 ]);
@@ -107,14 +119,18 @@ const LIVE_MODE_FIELDS = new Map([
   ],
 ]);
 
-/** A Simple or legacy straight run lists its success set; Simple rolls only on a stamp of true. */
-const setFields = ({ mode, system, task, systemId, readers }) => ({
-  entries: readers.setEntries(task, systemId),
-  ...(mode === 'simple' && task.checkEnabled === true && rolledSimple(system)),
-});
+/** A Simple or legacy straight run lists its success set, certain unless a stamp of true rolls
+ * its check: a rolled set can be lost, so its entries claim no chance. */
+const setFields = ({ mode, system, task, systemId, readers }) => {
+  const rolled = mode === 'simple' && task.checkEnabled === true;
+  return {
+    entries: readers.setEntries(task, systemId, rolled ? null : 100),
+    ...(rolled && rolledSimple(system)),
+  };
+};
 
 /** A live run's yield preview in the mode its snapshot or task names (`d100` when neither does);
- * `null` for a mode with no preview. A Failure set is never previewed as a possible yield. */
+ * `null` for a mode with no preview. */
 export function gatheringLiveYield({ run, system, context, readers }) {
   if (isBlindResult(run) || !context?.task) return null;
   const mode = runResolutionMode(context.snapshot, context.task) || 'd100';
@@ -126,11 +142,6 @@ export function gatheringLiveYield({ run, system, context, readers }) {
     entries: [],
     roll: readers.actualRoll(run),
     tiers: [],
-    ...fields({ mode, run, system, task: previewTask(context.task), systemId, readers }),
+    ...fields({ mode, run, system, task: context.task, systemId, readers }),
   };
-}
-
-/** `task` with only its success sets: what a preview may offer. */
-function previewTask(task) {
-  return Array.isArray(task.resultGroups) ? { ...task, resultGroups: successSets(task) } : task;
 }

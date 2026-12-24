@@ -6,6 +6,8 @@
 import { permitsFailureResults } from '../utils/failureResultPolicy.js';
 import { normalizeRoutedName } from '../utils/routedOutcomeKeywords.js';
 
+import { successSets } from './gatheringEngineInternals.js';
+
 /** The tiers of the system's routed gathering check that carry an id. */
 export function activeGatheringRoutedTiers(system) {
   const routed = system?.gatheringCraftingCheck?.routed;
@@ -13,9 +15,10 @@ export function activeGatheringRoutedTiers(system) {
   return Array.isArray(tiers) ? tiers.filter((tier) => tier?.id) : [];
 }
 
-/** The error strings for `groups` against `system`'s routed tiers, each led by `label`. */
+/** The error strings for `groups` against `system`'s routed tiers, each led by `label`. A Failure
+ * set (`role: 'failure'`) is no tier's group, whatever its name. */
 export function routedTierGroupErrors(groups, system, label) {
-  const list = Array.isArray(groups) ? groups : [];
+  const list = successSets({ resultGroups: groups });
   const failureResultsAllowed = permitsFailureResults(
     system?.gatheringCraftingCheck?.failureResultPolicy
   );

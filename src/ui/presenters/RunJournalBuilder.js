@@ -13,6 +13,7 @@ import {
   plainObjectOrNull,
   stringOrEmpty,
   stringOrNull,
+  successSets,
 } from '../../systems/gatheringEngineInternals.js';
 import { runResolutionMode, runStartSystem } from '../../systems/gatheringRunSnapshot.js';
 import {
@@ -2237,7 +2238,7 @@ export class RunJournalBuilder {
   _liveYieldReaders() {
     return {
       rowEntry: (row, systemId, index, chance) => this._yieldEntry(row, systemId, index, chance),
-      setEntries: (task, systemId) => this._straightYieldEntries(task, systemId),
+      setEntries: (task, systemId, chance) => this._straightYieldEntries(task, systemId, chance),
       routedTiers: (task, system, systemId) => this._routedYieldTiers(task, system, systemId),
       ladderRule: (routed) => this._ladderRuleField(routed),
       actualRoll: (run) => this._gatheringActualRoll(run),
@@ -2265,10 +2266,10 @@ export class RunJournalBuilder {
     });
   }
 
-  _straightYieldEntries(task, systemId) {
-    return iterableToArray(task?.resultGroups).flatMap((group) =>
+  _straightYieldEntries(task, systemId, chance) {
+    return successSets(task).flatMap((group) =>
       iterableToArray(group?.results).map((result, index) =>
-        this._yieldEntry(result, systemId, index, 100)
+        this._yieldEntry(result, systemId, index, chance)
       )
     );
   }
@@ -2289,12 +2290,11 @@ export class RunJournalBuilder {
 
   _routedYieldTiers(task, system, systemId) {
     const routed = plainObjectOrNull(system?.gatheringCraftingCheck?.routed) ?? {};
-    const outcomes =
-      routed.type === 'fixed'
-        ? iterableToArray(routed.fixedOutcomes)
-        : iterableToArray(routed.relativeOutcomes);
+    const outcomes = iterableToArray(
+      routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes
+    );
     const groupsByName = new Map();
-    for (const group of iterableToArray(task?.resultGroups)) {
+    for (const group of successSets(task)) {
       const name = normalizeName(group?.name);
       groupsByName.set(name, [...(groupsByName.get(name) ?? []), group]);
     }

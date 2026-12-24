@@ -7,11 +7,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { collectGatheringModeIssues } from '../src/systems/gatheringModeValidation.js';
+import { routedTierGroupErrors } from '../src/systems/gatheringRoutedTierErrors.js';
 import {
   gatheringCheckWrite,
   gatheringModeChangeInput,
   gatheringTaskValidatesIn,
 } from '../src/systems/manager/gatheringModeChange.js';
+import { buildEnvironmentValidationState } from '../src/ui/model/environmentValidation.js';
 import { taskResultSetErrors } from '../src/ui/svelte/stores/adminGatheringResultValidation.js';
 
 import { withRoll } from './helpers/seededRoll.js';
@@ -113,5 +115,88 @@ describe('the editor and the system validation under Simple', () => {
     assert.equal(issue.entityKind, 'gatheringCheck');
     assert.deepEqual(issues(active), []);
     assert.deepEqual(issues({ ...inactive, enabled: false }), [], 'off is no warning');
+  });
+});
+
+describe('a Failure set beside the other readers of result sets', () => {
+  const FILLED_FAILURE = { ...FAILURE, results: [{ id: 'rf', componentId: 'c', quantity: 1 }] };
+  const routedCheck = {
+    enabled: true,
+    routed: {
+      rollFormula: '1d20',
+      relativeOutcomes: [{ id: 'y', name: 'Haul', success: true, offset: 0 }],
+    },
+  };
+
+  it('counts a task holding only a Failure set as empty in every mode that reads sets', () => {
+    const task = { id: 't', name: 'Forage', enabled: true, resultGroups: [FILLED_FAILURE] };
+    for (const [fromMode, toMode, check] of [
+      ['routed', 'simple', active],
+      ['simple', 'routed', routedCheck],
+      ['d100', 'progressive', { enabled: true, progressive: { rollFormula: '1d20' } }],
+    ]) {
+      const input = gatheringModeChangeInput({
+        tasks: [task],
+        fromMode,
+        toMode,
+        system: system(check),
+      });
+      assert.deepEqual(input.needsResults, ['Forage'], `${fromMode} to ${toMode}`);
+    }
+    const unused = gatheringModeChangeInput({
+      tasks: [task],
+      fromMode: 'simple',
+      toMode: 'routed',
+      system: system(routedCheck),
+    });
+    assert.equal(unused.unusedCount, 0, 'nor does it count as used by the mode it leaves');
+  });
+
+  it('asks no Progressive difficulty of a Failure set it never awards', () => {
+    const unpriced = { ...FAILURE, results: [{ id: 'rx', componentId: 'unpriced', quantity: 1 }] };
+    const task = { id: 't', name: 'Forage', enabled: true, resultGroups: [SET, unpriced] };
+    const progressiveCheck = { enabled: true, progressive: { rollFormula: '1d20' } };
+    const input = gatheringModeChangeInput({
+      tasks: [task],
+      fromMode: 'd100',
+      toMode: 'progressive',
+      system: system(progressiveCheck),
+    });
+    assert.deepEqual(input.needsChanges, []);
+  });
+
+  it('matches no routed tier to a Failure set named like it', () => {
+    const lookalike = { ...FILLED_FAILURE, name: 'Haul' };
+    assert.deepEqual(routedTierGroupErrors([SET, lookalike], system(routedCheck), 'T'), []);
+    assert.equal(routedTierGroupErrors([lookalike], system(routedCheck), 'T').length, 1);
+  });
+
+  it('points a success-set message at a success set, never the Failure set', () => {
+    const draft = {
+      tasks: [
+        {
+          id: 't',
+          name: 'Forage',
+          resultGroups: [
+            { ...FAILURE, name: '' },
+            { ...SET, name: '' },
+          ],
+        },
+      ],
+    };
+    const progressive = buildEnvironmentValidationState(
+      { message: 'Task "Forage": progressive result group requires at least one result' },
+      { tasks: [{ id: 't', name: 'Forage', resultGroups: [FAILURE, SET] }] },
+      (key) => key,
+      1
+    );
+    assert.equal(progressive.errors[0].path, 'task.t.resultGroups.g.results');
+    const named = buildEnvironmentValidationState(
+      { message: 'Task "Forage": result groups require names' },
+      draft,
+      (key) => key,
+      1
+    );
+    assert.equal(named.errors[0].path, 'task.t.resultGroups.g.name');
   });
 });

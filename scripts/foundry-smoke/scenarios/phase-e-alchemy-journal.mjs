@@ -19,6 +19,7 @@ import { runPooledHoldingsOwner } from './phase-e-pooled-holdings.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from './phase-e-rolled-amount-cards.mjs';
 import { runRunCompletedHook } from './phase-e-run-completed-hook.mjs';
+import { runSimpleGathering } from './phase-e-simple-gathering.mjs';
 import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runUnderChatCards } from './phase-e-under-chat-cards.mjs';
 
@@ -311,6 +312,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runUnderChatCards(ctx);
   // A rolled result amount, authored in the editor, crafted, gathered and refused.
   await runRolledAmountCards(ctx);
+  // A Simple gathering check rolled by real dice: a pass, a failure, a refusal and no roll.
+  await runSimpleGathering(ctx);
   // Currency and knowledge rewards, credited and granted on both craft paths.
   await runRewardKindCards(ctx);
   // A reward the player picks, settled from a second client joined as that player.

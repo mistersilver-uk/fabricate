@@ -56,7 +56,8 @@ export function collectGatheringModeIssues(system, gathering) {
       entityName: String(system?.name ?? ''),
       severity: 'warning',
       code: 'simpleCheckNoFormula',
-      message: 'The Simple check is on but has no formula, so attempts award with no roll.',
+      message:
+        'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
     });
   }
   return issues;
