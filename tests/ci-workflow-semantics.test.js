@@ -92,11 +92,10 @@ test('CI runs every gate for source events in either draft state and none for a 
   const commitLint = parseWorkflow(readFileSync('.github/workflows/commit-lint.yml', 'utf8'));
   assert.deepEqual(commitLint.types, ['opened', 'synchronize', 'reopened', 'edited']);
   assert.deepEqual(Object.keys(commitLint.jobs), ['lint-commits']);
-  assert.notEqual(
-    renderGroup(commitLint.group, 'edited'),
-    renderGroup(workflow.group, 'synchronize'),
-    'an edit must not cancel a running code gate'
-  );
+  const editGroup = renderGroup(commitLint.group, 'edited');
+  for (const { group } of [workflow, commitLint]) {
+    assert.notEqual(editGroup, renderGroup(group, 'synchronize'), 'an edit cancels no push run');
+  }
 });
 
 // GitHub counts a skipped required check as a pass, so a job skipped on an edit replaces the
@@ -110,6 +109,11 @@ test('no workflow that listens for `edited` skips a job on it', () => {
     listeners.map(([file]) => file),
     ['commit-lint.yml', 'pr-screenshots-edit.yml']
   );
+  // The parser reads only an inline `pull_request` list, so no other spelling may name the event.
+  const mentions = readdirSync('.github/workflows').filter((file) =>
+    /^\s*(?:- |types:.*\b)edited\b/m.test(readFileSync(`.github/workflows/${file}`, 'utf8'))
+  );
+  assert.deepEqual(mentions, listeners.map(([file]) => file));
   for (const [file, { jobs }] of listeners) {
     for (const [name, job] of Object.entries(jobs)) {
       assert.ok(!job.if, `${file}: ${name} must run on every event it listens for`);

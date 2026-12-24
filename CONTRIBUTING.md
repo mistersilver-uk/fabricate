@@ -984,8 +984,9 @@ A few sharp edges recur when collecting, publishing, and reading back CI:
 Without it, zero views are planned **silently** — the command exits 0 as if there were nothing to capture, and a later `publish` then reports nothing to upload.
 Pass `--base origin/main` every time rather than trusting an empty plan.
 - Publishing patches the PR body, which fires an `edited` workflow run whose payload SHAs are frozen at that moment.
-That `edited` run's `lint-commits` can fail with "Invalid revision range", and its skipped jobs pollute the status contexts.
-Never rerun the `edited` run: let it settle, then fully rerun the original PUSH run so a fresh green result lands **last** in every context.
+That run, in `commit-lint.yml`, can fail `lint-commits` with "Invalid revision range" when the branch has moved since.
+Never rerun the `edited` run: let it settle, then rerun the `commit-lint.yml` run of the latest push, so a fresh green `lint-commits` lands **last**.
+An edit starts no `ci.yml` run, so it never re-runs or skips `unit-tests` or `lint`.
 - Judge PR state by the newest result per check on the exact head (`gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?filter=latest&per_page=100'`), not a flat listing of every run, which mixes the stale `edited`-run rows in with the fresh push-run rows.
 
 ### Screenshot source

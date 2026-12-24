@@ -8,8 +8,8 @@ on:
     types: [opened, synchronize, reopened, edited]
 
 concurrency:
-  # The newest event reads the live title and head, so it supersedes an older run.
-  group: commit-lint-${{ github.event.pull_request.number }}
+  # An edit's payload keeps the head it was raised on, so an edit must not cancel a push's run.
+  group: commit-lint-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && 'edit' || 'code' }}
   cancel-in-progress: true
 
 permissions:
