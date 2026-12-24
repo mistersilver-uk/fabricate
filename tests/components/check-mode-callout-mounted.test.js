@@ -47,3 +47,20 @@ describe('CheckModeCallout outcome-tier fact', () => {
     });
   }
 });
+
+describe('CheckModeCallout mode button', () => {
+  it('is named for where it goes, and opens it', async () => {
+    const opened = [];
+    const root = await harness.mount({
+      activity: 'gathering',
+      mode: 'routed',
+      onOpenMode: () => {
+        opened.push('mode');
+      },
+    });
+    const button = root.querySelector('[data-checks-mode-open]');
+    assert.equal(button.getAttribute('aria-label'), rendered(`${MODE}.OpenResolutionModeLabel`));
+    button.click();
+    assert.deepEqual(opened, ['mode']);
+  });
+});

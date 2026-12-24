@@ -56,8 +56,8 @@ test('an authored mode reads its picker words, and an unmapped one reads as itse
 test('the failure policy states why it has no reach, and nothing where it applies', () => {
   const note = (input) => failurePolicyInertNote(input, text);
   const inert = (name) => rendered(`${CHECKS}.FailureResults.${name}`);
-  assert.equal(note({ activity: 'gathering', gatheringD100: true }), inert('InertGatheringD100'));
-  assert.equal(note({ activity: 'gathering', gatheringD100: false }), '');
+  // A d100 On failure tab is its own callout, so the policy card carries no gathering note.
+  assert.equal(note({ activity: 'gathering', resolutionMode: 'routedByIngredients' }), '');
   assert.equal(
     note({ activity: 'crafting', resolutionMode: 'routedByIngredients' }),
     inert('InertRoutedByIngredients')

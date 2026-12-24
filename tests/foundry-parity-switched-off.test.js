@@ -102,8 +102,19 @@ const SEEDED = {
   storedTask: { enabled: false, marker: { mode: 'routed', reason: 'otherMode' } },
   awaitSwitchedOn: { enabled: true, marker: null },
   awaitCheck: true,
-  railFacts: { rail: true, simulator: 0, odds: 0, previewAs: 0, liveSwitch: 1, digestShown: true },
+  railFacts: {
+    rail: true,
+    simulator: 0,
+    odds: 0,
+    previewAs: 0,
+    liveSwitch: 1,
+    digests: 1,
+    digestShown: true,
+  },
 };
+
+/** d100 rolls no formula, so its rail has no digest to scroll to and no Preview as. */
+const D100_RAIL = { ...SEEDED.railFacts, digests: 0, digestShown: false };
 
 const context = (page) => ({
   gm: page,
@@ -180,6 +191,7 @@ describe('the switched-off parity rows', () => {
         ...SEEDED,
         switchFacts: switchFor,
         libraryFacts: libraryOk,
+        ...(row.id === 'GA17' && { railFacts: D100_RAIL }),
       });
       await row.drive(context(page));
       const doubled = events
@@ -273,15 +285,19 @@ describe('the switched-off parity rows', () => {
   });
 
   it('fail the check-off rows when the rail still offers a preview', async () => {
-    for (const id of ['GA16', 'GA17']) {
-      const { page, events } = scriptedPage(SEEDED);
+    for (const [id, rail, refused] of [
+      ['GA16', SEEDED.railFacts, [{ digestShown: false }]],
+      ['GA17', D100_RAIL, [{ digests: 1 }, { previewAs: 1 }]],
+    ]) {
+      const { page, events } = scriptedPage({ ...SEEDED, railFacts: rail });
       await (await rowOf(id)).drive(context(page));
-      assert.ok(
+      assert.equal(
         events.some((event) => event.kind === 'scroll'),
-        `${id} scrolls the rail`
+        id === 'GA16',
+        `${id} scrolls only a rail with a digest`
       );
-      for (const drawn of [{ simulator: 1 }, { odds: 1 }]) {
-        const facts = { ...SEEDED.railFacts, ...drawn };
+      for (const drawn of [{ simulator: 1 }, { odds: 1 }, ...refused]) {
+        const facts = { ...rail, ...drawn };
         const offered = scriptedPage({ ...SEEDED, railFacts: facts });
         await assert.rejects((await rowOf(id)).drive(context(offered.page)), (error) => {
           assert.equal(error.failed.length, 1, `${id} refuses ${JSON.stringify(drawn)} alone`);

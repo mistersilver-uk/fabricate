@@ -159,8 +159,7 @@ const BASE_MODES = {
     title: ['GatheringD100', 'd100 roll'],
     body: [
       'GatheringD100Body',
-      'Each drop is rolled against its own percentage chance. There is no formula and no ' +
-        'difficulty to author here — per-task tuning adjusts the chance, not the roll.',
+      'Each attempt rolls one d100, and every drop rule on the task is read against that one roll.',
     ],
     facts: ['check:fixedD100', 'outcomes:perDrop', 'results:perDrop'],
   },
@@ -212,7 +211,7 @@ const FACT_VALUES = Object.freeze({
   'results:single': ['ResultsSingle', 'One result set'],
   'results:spent': ['ResultsSpent', 'Spent down the list'],
   'results:successFailure': ['ResultsSuccessFailure', 'Success or failure set'],
-  'results:perDrop': ['ResultsPerDrop', 'Rolled per drop'],
+  'results:perDrop': ['ResultsPerDrop', 'Per drop rule'],
   'results:successSet': ['ResultsSuccessSet', 'Success set'],
   'difficulty:perAction': PER_ACTION,
 });

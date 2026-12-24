@@ -1332,22 +1332,18 @@ describe('check-modifier readiness', () => {
     assert.equal(issues.find((entry) => entry.id === 'modifierBoundsInverted'), undefined);
   });
 
-  it('reports noModifierSupport under gathering d100 — the ONE owned path for that state', () => {
-    const { issues } = evaluateCheckReadiness(
+  it('reports no-check for gathering Simple, and nothing for d100, which passes no context', () => {
+    const simple = evaluateCheckReadiness(
       {},
       { mode: 'none', modifierContext: context(['ok']), activity: 'gathering' }
     );
-    assert.ok(
-      issues.find((entry) => entry.id === 'modifiersInertNoModifierSupport'),
-      'the d100 against each drop chance IS the check; it just takes no modifiers yet'
+    assert.ok(simple.issues.find((entry) => entry.id === 'modifiersInertNoCheck'));
+    // A d100 attempt rolls no formula, so a kept selection is harmless and the route passes none.
+    const d100 = evaluateCheckReadiness(
+      {},
+      { mode: 'none', modifierContext: null, activity: 'gathering' }
     );
-    assert.equal(
-      issues.find((entry) => entry.id === 'modifiersInertNoCheck'),
-      undefined,
-      'd100 DOES roll a check, so the mode-rolls-nothing sentence would be false here'
-    );
-    // …and the d100 branch still validates nothing else: there is nothing authored.
-    assert.equal(issues.find((entry) => entry.id === 'noRollFormula'), undefined);
+    assert.deepEqual(d100.issues, []);
   });
 
   it('keeps the mode-rolls-nothing reading for alchemy none, which really rolls nothing', () => {
@@ -1356,10 +1352,6 @@ describe('check-modifier readiness', () => {
       { mode: 'none', modifierContext: context(['ok']), activity: 'crafting' }
     );
     assert.ok(issues.find((entry) => entry.id === 'modifiersInertNoCheck'));
-    assert.equal(
-      issues.find((entry) => entry.id === 'modifiersInertNoModifierSupport'),
-      undefined
-    );
   });
 
   it('reports noFormula when a check slot exists but is empty', () => {

@@ -79,14 +79,15 @@ export function activityWordFor(activity, text) {
  * a control that silently does nothing. Blank where the policy applies.
  */
 export function failurePolicyInertNote(
-  { activity, gatheringD100, resolutionMode, craftingProgressive, salvageProgressive },
+  { activity, resolutionMode, craftingProgressive, salvageProgressive, gatheringMode },
   text
 ) {
+  // Only a Routed gathering attempt awards a failure result; Progressive and Simple have none.
   if (activity === 'gathering') {
-    return gatheringD100
+    return gatheringMode === 'progressive' || gatheringMode === 'simple'
       ? text(
-          'FABRICATE.Admin.Manager.Checks.FailureResults.InertGatheringD100',
-          'The d100 gathering roll has no failure outcome to produce, so this setting does not apply to d100 tasks. It is kept and applies to tasks resolved by Check.'
+          'FABRICATE.Admin.Manager.Checks.FailureResults.InertGathering',
+          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check.'
         )
       : '';
   }

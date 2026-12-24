@@ -12,7 +12,7 @@ import {
   CHECKS_TREE_COMPILED_MODULES,
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
-import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -94,7 +94,7 @@ describe('Checks › Gathering under a stored system mode', () => {
     }
     assert.ok(find('[data-checks-mode-callout="gathering:simple"]'));
     assert.equal(find('[data-checks-active-locked]')?.dataset.checksActiveLocked, 'off');
-    assert.equal(textOf('[data-checks-active-required]'), localized(`${G}SimpleLocked`));
+    assert.equal(textOf('[data-checks-active-required]'), localized(`${G}SwitchOffSimple`));
     const rows = [...find('[data-checks-digest]').querySelectorAll('[data-checks-digest-row]')];
     assert.deepEqual(
       rows.map((row) => [row.dataset.checksDigestRow, row.textContent.trim()]),
@@ -124,13 +124,11 @@ describe('Checks › Gathering under a stored system mode', () => {
       const why = JSON.stringify(options);
       const section = find('[data-gathering-d100-readonly]');
       assert.equal(section?.dataset.gatheringReadonly, 'd100', why);
-      // A stored mode names the Gathering settings modes, as Simple's card does; none keeps the old.
-      const [hint, other] = options.fromSystem
-        ? [`${G}D100StoredHint`, `${G}D100Hint`]
-        : [`${G}D100Hint`, `${G}D100StoredHint`];
-      assert.ok(section.textContent.includes(localized(hint)), why);
-      assert.equal(section.textContent.includes(localized(other)), false, why);
+      assert.ok(section.textContent.includes(localized(`${G}D100Lead`)), why);
       assert.equal(find('[data-checks-active-locked]')?.dataset.checksActiveLocked, 'on', why);
+      const required = find('[data-checks-active-required]')?.textContent.trim();
+      assert.equal(required, localized(`${G}SwitchOnD100`), why);
+      assert.ok(!find('[data-checks-preview-as]') && !find('[data-checks-digest]'), why);
       assert.ok(find('[data-checks-off]') === null, why);
       harness.remount();
     }
@@ -141,11 +139,8 @@ describe('Checks › Gathering under a stored system mode', () => {
     const pane = stored.find('[data-checks-off]');
     assert.ok(pane.querySelector('[data-notice-tone="danger"]'), 'the blocker');
     assert.ok(pane.textContent.includes(localized(`${G}OffBlockedPaneTitle`)));
-    const detail = rendered(`${G}OffBlockedDetail`, {
-      mode: localized('FABRICATE.Admin.Manager.GatheringMode.Routed.Label'),
-    });
     const rail = stored.find('[data-checks-active="gathering"]');
-    assert.ok(rail.textContent.includes(detail), 'the switch hint');
+    assert.ok(rail.textContent.includes(localized(`${G}SwitchOffBlocked`)), 'the switch hint');
     const digest = stored.textOf('[data-checks-digest]');
     assert.ok(digest.includes(localized(`${G}OffBlockedTitle`)), 'the digest');
     assert.ok(stored.find('[data-checks-simulator]') === null, 'no outcome preview');
@@ -199,24 +194,20 @@ describe('Checks › Gathering under a stored system mode', () => {
     );
   });
 
-  it('hints that turning off a needed check stops gathering, and keeps the old hint otherwise', async () => {
+  it('says what an attempt rolls while a live switch is on, stored mode or not', async () => {
     const optional = localized('FABRICATE.Admin.Manager.Checks.Active.OptionalHint');
     const cases = [
-      [{ mode: 'routed', fromSystem: true }, 'Routed'],
-      [{ mode: 'progressive', fromSystem: true }, 'Progressive'],
-      [{ mode: 'd100', active: true, stored: false, fromSystem: true }, 'D100'],
+      [{ mode: 'routed', fromSystem: true }, 'SwitchOn'],
+      [{ mode: 'progressive', fromSystem: true }, 'SwitchOn'],
+      [{ mode: 'd100', active: true, stored: false, fromSystem: true }, 'SwitchOnD100'],
+      [{ mode: 'routed', fromSystem: false }, 'SwitchOn'],
     ];
-    for (const [options, name] of cases) {
+    for (const [options, key] of cases) {
       const { textOf } = await mountGathering(options);
-      const hint = rendered(`${G}OnNeededHint`, {
-        mode: localized(`FABRICATE.Admin.Manager.GatheringMode.${name}.Label`),
-      });
       const card = textOf('[data-checks-active="gathering"]');
-      assert.ok(card.includes(hint), options.mode);
+      assert.ok(card.includes(localized(`${G}${key}`)), options.mode);
       assert.equal(card.includes(optional), false, options.mode);
       harness.remount();
     }
-    const legacy = await mountGathering({ mode: 'routed', fromSystem: false });
-    assert.ok(legacy.textOf('[data-checks-active="gathering"]').includes(optional), 'unchanged');
   });
 });

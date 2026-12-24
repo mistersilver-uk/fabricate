@@ -2571,12 +2571,13 @@ export function registerChecksCases() {
     );
   });
 
-  // Gathering d100 is the one activity+mode where "this resolution mode rolls no check" is
-  // FALSE: the d100 rolled against each drop's chance IS the check. What it lacks is a seam
-  // to add modifiers to. It reported `noCheck` — telling the GM the mode rolls nothing and
-  // to switch to one that rolls, when the two gathering modes that take modifiers are the
-  // ones rendered disabled. Both halves below fail against that component.
-  it('checks view: gathering d100 names the missing MODIFIER SUPPORT, not a missing check', () => {
+  // A d100 attempt has no formula, so a named check modifier reaches no d100 roll: its drop
+  // rules take their own modifiers in the units Modifier mode sets. The Modifiers tab says
+  // that in a callout that opens Gathering settings, and draws no catalogue whose selection
+  // would read as though it applied. The selection itself is kept for the modes that roll
+  // a formula, and the catalogue returns when the system switches to one.
+  it('checks view: gathering d100 explains its modifiers instead of drawing the catalogue', () => {
+    const opened = [];
     mountChecksView(
       {
         activity: 'gathering',
@@ -2584,20 +2585,20 @@ export function registerChecksCases() {
         gatheringResolutionMode: 'd100',
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
         gatheringDefaultModifierIds: ['med'],
+        onOpenGatheringSettings: () => {
+          opened.push('settings');
+        },
       },
       'modifiers'
     );
-    const notice = target.querySelector('[data-crafting-modifier-inert]');
-    assert.ok(Boolean(notice), 'a selection that reaches no roll is still reported');
-    assert.equal(
-      notice.getAttribute('data-crafting-modifier-inert'),
-      'noModifierSupport',
-      'the cause is the absent modifier seam, not an absent check'
-    );
+    const callout = target.querySelector('[data-gathering-percentile-callout="modifiers"]');
+    assert.ok(Boolean(callout), 'the d100 Modifiers tab is its callout');
     assert.ok(
-      !/rolls no check/i.test(notice.textContent),
-      'the d100 IS this mode’s check, so the sentence must not deny that it rolls one'
+      !target.querySelector('[data-crafting-modifier-catalogue]'),
+      'no catalogue, because no named check modifier reaches a d100 roll'
     );
+    callout.querySelector('[data-gathering-percentile-open]').click();
+    assert.deepEqual(opened, ['settings'], 'its button opens Gathering settings');
   });
 
   it('checks view: an unstamped system shows the rule the ENGINE would apply, not a blank group', () => {

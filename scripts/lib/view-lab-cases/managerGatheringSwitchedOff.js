@@ -16,6 +16,7 @@ const SOURCES = Object.freeze([
 const EDITOR_SOURCES = Object.freeze([SOURCES[0], GATHERING_TASK_EDITOR_PATTERN]);
 const CHECK_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/(?:GatheringReadOnlyCheck\.svelte|gatheringCheckActivation\.js|CheckModeCallout\.svelte|checkModeCallout\.js)$/,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
 ]);
 
 const TASKS = ['Gathering', { selector: '#manager-gathering-nav-tasks' }];

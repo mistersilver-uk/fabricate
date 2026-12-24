@@ -26,6 +26,7 @@ import { CANVAS_APPS, DEFAULT_POSITION, MANAGER, PLAYER } from './view-lab-cases
 import { withThemeVariants } from './view-lab-cases/caseFactories.js';
 import { CASES as coverageMatrixCases } from './view-lab-cases/coverageMatrix.js';
 import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
+import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerChecksGathering.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
@@ -158,6 +159,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipeEditor', managerRecipeEditorCases),
   caseFile('managerComponents', managerComponentsCases),
   caseFile('managerChecks', managerChecksCases),
+  caseFile('managerChecksGathering', managerChecksGatheringCases),
   caseFile('managerEssences', managerEssencesCases),
   caseFile('managerGathering', managerGatheringCases),
   caseFile('managerIterative', managerIterativeCases),

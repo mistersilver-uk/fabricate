@@ -406,6 +406,18 @@ export const IMPLIED_MODULES = Object.freeze(
         FOCUS_TOOLTIP_MODULE,
       ],
     ],
+    // The gathering check's editor and its two cards, drawn by every tree that draws the route.
+    [
+      'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
+      ['GatheringCheckEditor', 'GatheringD100Callout', 'GatheringFailureFeedback'].map(
+        (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
+      ),
+    ],
+    // The gathering slots and props the route model stages.
+    [
+      'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js',
+      ['src/ui/svelte/apps/manager/checks/gathering/gatheringDraftSlots.js'],
+    ],
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])

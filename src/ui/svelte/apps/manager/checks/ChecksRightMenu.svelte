@@ -101,22 +101,16 @@
   const lockedLabel = $derived(
     `${lockedOn ? onLabel : offLabel} — ${text('FABRICATE.Admin.Manager.Checks.Active.LockedSuffix', 'locked by the resolution mode')}`
   );
+  // Gathering's activation states its own sentence for every mode, locked or live.
   const requiredHint = $derived(
-    activeTab === 'gathering'
-      ? lockedOn
-        ? text(
-            'FABRICATE.Admin.Manager.Checks.Active.GatheringHint',
-            'In d100 mode the gathering check is the fixed d100 roll and cannot be turned off here.'
-          )
-        : text(
-            'FABRICATE.Admin.Manager.Checks.Gathering.SimpleLocked',
-            'Locked off by Simple mode.'
-          )
-      : text(
-          'FABRICATE.Admin.Manager.Checks.Active.RequiredHint',
-          'The current resolution mode requires this check, so it cannot be turned off here.'
-        )
+    activation?.hint ??
+      text(
+        'FABRICATE.Admin.Manager.Checks.Active.RequiredHint',
+        'The current resolution mode requires this check, so it cannot be turned off here.'
+      )
   );
+  // d100 has nothing to preview, so its rail holds the switch and the documentation alone.
+  const previews = $derived(activation?.previews !== false);
 
   const previewRecordOptions = $derived(previewRecordSelectOptions(previewRecords));
 
@@ -393,7 +387,7 @@
       </InspectorCard>
     {/if}
 
-    {#if !checkOff}
+    {#if !checkOff && previews}
       <!-- THE ACTOR LIST IS FILTERED to player characters and SEARCHABLE: the question is who a
            check is previewed AGAINST. The control is `PreviewAsPicker`, shared with the salvage and
            task overrides; "No actor" is explicit, so every `@` key resolves to 0 and warns. -->
@@ -490,20 +484,22 @@
       </InspectorCard>
     {/if}
 
-    <div class="manager-checks-rail-head">
-      {@render railHead(
-        'fas fa-clipboard-check',
-        text('FABRICATE.Admin.Manager.Checks.Digest.Title', 'This check')
-      )}
-      <Chip tone={digestStatus.tone}>{digestStatus.label}</Chip>
-    </div>
-    <InspectorCard flush data-checks-digest="">
-      <div class="manager-checks-rail-list">
-        {#each digestRows as row (row.id)}
-          {@render railRow(row, 'data-checks-digest-row')}
-        {/each}
+    {#if activation?.digest !== false}
+      <div class="manager-checks-rail-head">
+        {@render railHead(
+          'fas fa-clipboard-check',
+          text('FABRICATE.Admin.Manager.Checks.Digest.Title', 'This check')
+        )}
+        <Chip tone={digestStatus.tone}>{digestStatus.label}</Chip>
       </div>
-    </InspectorCard>
+      <InspectorCard flush data-checks-digest="">
+        <div class="manager-checks-rail-list">
+          {#each digestRows as row (row.id)}
+            {@render railRow(row, 'data-checks-digest-row')}
+          {/each}
+        </div>
+      </InspectorCard>
+    {/if}
   {/if}
 </aside>
 

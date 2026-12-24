@@ -234,14 +234,11 @@ export async function enrichRecipeItemLibrary(
  * `resolveActive*CheckFormula` siblings owns the activity — all three return the same shape for
  * exactly this reason.
  *
- * A THIRD cause exists that this function cannot return, and the boundary is deliberate:
- * gathering `d100` is `noModifierSupport`, not `noCheck`. The d100 rolled against each
- * drop's chance IS that mode's check, so the mode does roll and only the seam to add a
- * modifier to that roll is missing. Deciding that needs the gathering resolution mode,
- * which is not derivable from this argument, so `ChecksView.svelte` applies the override
- * where the mode is in scope. This function answers the two questions a `{slot,
- * checkUsable}` pair can answer, and nothing here may be read as a claim that d100 rolls
- * no check.
+ * Gathering `d100` is not a cause this function returns: the d100 rolled against each drop's
+ * chance IS that mode's check, and it rolls no formula, so a kept selection is harmless and the
+ * Checks route reports nothing for it. Deciding that needs the gathering resolution mode, which
+ * is not derivable from this argument, so `ChecksView.svelte` applies it where the mode is in
+ * scope. Nothing here may be read as a claim that d100 rolls no check.
  * @param {{ slot: string|null, checkUsable: boolean }} formula
  * @returns {'noCheck'|'noFormula'|null}
  */
@@ -279,9 +276,9 @@ function _checkModifierInertCause(formula) {
  * are rendered `disabled` — so `d100` is the only mode a GM can select.
  *
  * ITS `modifierFormulaInertCause` IS THEREFORE `noCheck`, AND THAT IS NOT THE GM-FACING
- * ANSWER. Gathering `d100` is `noModifierSupport`: the d100 rolled against each drop's
- * chance IS that mode's check, and only the seam to add a modifier to it is missing.
- * `ChecksView.svelte` overrides the cause where the mode is in scope, and no surface reads
+ * ANSWER. Gathering `d100` reports nothing: the d100 rolled against each drop's chance IS that
+ * mode's check, and a kept selection is harmless. `ChecksView.svelte` applies the mode where it
+ * is in scope, and no surface reads
  * this projection's gathering cause today — the one consumer
  * (`CraftingSystemManagerRoot.svelte`, for the recipe Overview banner) reads the CRAFTING
  * projection only. Any future consumer must apply the same override rather than render
@@ -629,12 +626,9 @@ export function buildSelectedSystemViewData(
       // is the only gathering mode a GM can select and no sub-config is
       // authored for it.
       //
-      // THE SECTION DOES NOT SAY `noCheck`; it OVERRIDES it. `ChecksView` answers gathering
-      // `d100` with `noModifierSupport` and renders `ModifierInertNoModifierSupport`,
-      // because the d100 rolled against each drop's chance IS that mode's check — only the
-      // seam to add a modifier to it is missing. `noCheck`'s copy would deny the mode rolls
-      // at all and send the GM to the two modes nobody can select yet. The dormancy notice
-      // renders alongside it, not instead of it.
+      // THE SECTION DOES NOT SAY `noCheck` for `d100`: `ChecksView` draws its d100 callout
+      // instead, because the d100 rolled against each drop's chance IS that mode's check and a
+      // kept selection is harmless. `noCheck`'s copy would deny the mode rolls at all.
       ..._buildCheckModifierSelectionView(
         selectedSystem.gatheringCraftingCheck,
         selectedSystem,
