@@ -256,7 +256,7 @@ const PRESENT = Object.freeze({
   'ingredientsOff:roll': OFF_REGIONS,
   'alchemyOff:roll': ['sections', 'panel', 'off', 'help'],
   'salvageOff:roll': OFF_REGIONS,
-  'gatheringOff:roll': OFF_REGIONS,
+  'gatheringOff:roll': ['callout', ...OFF_REGIONS],
 });
 
 const ROLL_ROLES = { tablist: 1, tab: 5, radiogroup: 4, group: 2, spinbutton: 1 };
