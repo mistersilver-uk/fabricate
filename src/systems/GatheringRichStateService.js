@@ -1320,7 +1320,7 @@ export class GatheringRichStateService {
     return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
   }
 
-  _libraryTaskToRuntimeTask(task, environment = null, stamp) {
+  _libraryTaskToRuntimeTask(task, environment, stamp) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
     const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
