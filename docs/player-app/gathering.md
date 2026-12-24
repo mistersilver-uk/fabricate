@@ -87,6 +87,7 @@ A GM who is refused also sees what to fix.
 
 A d100 task shows a **Success chance** bar.
 It is the chance that at least one find drops, not the chance the whole attempt succeeds, because an event set to fail the attempt can still make it fail.
+One roll decides every find, so it equals the chance of the likeliest find.
 Other task types and blind attempts show no bar.
 
 The task's **What you might find** section lists each find with its chance and the **Effective roll** it needs.

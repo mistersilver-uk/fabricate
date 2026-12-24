@@ -1737,7 +1737,7 @@ It is built only from the already-computed visible-task set intersected with the
 Because the intersection excludes revealed-but-currently-invisible tasks, `discoveredTasks.length` may legitimately be less than `discoveredTaskCount` (which counts all reveals at the effective scope).
 For a non-GM viewer of a `blind` environment the `tasks` array collapses to a single opaque `blindGather` action entry; the individually-attemptable revealed rows live only in `discoveredTasks`.
 7. Each transparent task model carries `successChance`: a `0`–`1` fraction OR `null`.
-It is a STATIC drop-rate approximation, `1 − ∏(1 − dropRate_i/100)` over the task's enabled drop rows, and is meaningful only for `resolutionMode === 'd100'`.
+It is a STATIC drop-rate approximation, the highest chance among the task's enabled drop rows, because every row reads the attempt's one shared d100 roll and a roll that drops any row drops the likeliest one, and is meaningful only for `resolutionMode === 'd100'`.
 It is `null` for progressive/routed resolution modes and when there are no enabled drop rows (so the UI hides the success-chance bar).
 It represents "chance at least one drop row rolls" — the chance the attempt finds something — and is NOT whole-attempt success: it ignores the d100 success threshold, condition/character modifiers, attempt/node/stamina/tool gates, and event policy.
 It is absent from the opaque `blindGather` entry, which must not leak any aggregate drop information.

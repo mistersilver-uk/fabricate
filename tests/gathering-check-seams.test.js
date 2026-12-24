@@ -91,10 +91,10 @@ describe('d100 settling', () => {
     assert.deepEqual(ids({ rewardSelectionMode: 'limitedDrops', rewardLimit: 5 }), ['a', 'c']);
   });
 
-  it('answers the at-least-one-find chance from independent row chances', () => {
+  it('answers the at-least-one-find chance of one shared roll: the chance of its likeliest row', () => {
     assert.equal(anyFindChance([]), 0);
     assert.equal(anyFindChance([0.25]), 0.25);
-    assert.ok(Math.abs(anyFindChance([0.5, 0.5, 0.2]) - 0.8) < 1e-12);
+    assert.equal(anyFindChance([0.2, 0.5, 0.5]), 0.5);
     assert.equal(anyFindChance([1.5, NaN]), 1);
     assert.equal(anyFindChance([-0.5]), 0);
   });

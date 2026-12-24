@@ -144,9 +144,10 @@ for future runtime-specific or screenshot-required work.
 Player gathering detail-column checkpoint: the player app's center column now renders the selected environment's detail
 panel, and the player listing carries two additional per-task/per-environment concepts. **`successChance`** is a per-task
 `0`–`1` fraction (or `null`) used to render the success-chance bar.
-It is a deliberate drop-only static approximation —
-`1 − ∏(1 − dropRate_i/100)` over the task's enabled drop rows, defined only for `resolutionMode === 'd100'` (and `null`
-for progressive/routed modes or when no drop rows are enabled).
+It is a deliberate drop-only static approximation: the highest chance among the task's enabled drop rows, because
+those rows share one roll.
+It is defined only for `resolutionMode === 'd100'`, and is `null` for progressive/routed modes or when no drop rows
+are enabled.
 It means "chance at least one drop row rolls" (the chance
 the attempt finds something), NOT whole-attempt success: it ignores the d100 threshold, condition/character modifiers, the
 attempt/node/stamina/tool gates, and event policy, so the bar can read high while the attempt is still blocked or

@@ -1,6 +1,6 @@
 /**
  * How a rolled d100 attempt settles and what its odds read as: the reward selection over the
- * dropped rows, and the "at least one find" chance from independent per-row chances.
+ * dropped rows, and the "at least one find" chance under that shared roll.
  */
 import { selectDrops } from './gatheringRules.js';
 
@@ -15,11 +15,10 @@ export function settleD100Attempt({ roll, itemRows, rules }) {
   };
 }
 
-/** The 0–1 chance that at least one of `rates` (0–1 fractions, each clamped) drops. */
+/**
+ * The 0–1 chance that at least one of `rates` (0–1 fractions, each clamped) drops. Every row reads
+ * the attempt's one roll, so a roll that finds anything finds the likeliest row.
+ */
 export function anyFindChance(rates) {
-  const missAll = rates.reduce(
-    (product, rate) => product * (1 - Math.max(0, Math.min(1, Number(rate) || 0))),
-    1
-  );
-  return 1 - missAll;
+  return Math.max(0, ...rates.map((rate) => Math.min(1, Number(rate) || 0)));
 }

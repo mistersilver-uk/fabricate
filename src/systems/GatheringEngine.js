@@ -59,6 +59,7 @@ import {
   gatheringTaskRequiresPlayerCheck,
   offersD100Prompt,
 } from './gatheringD100Check.js';
+import { anyFindChance } from './gatheringD100Settle.js';
 import { createGatheringEffectRunner } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
@@ -1547,9 +1548,8 @@ export class GatheringEngine {
   }
 
   /**
-   * A drop-rate-only approximation of a d100 task yielding at least one item,
-   * `1 − ∏(1 − dropRate_i/100)` over enabled rows, ignoring modifiers, limits, nodes, stamina,
-   * tools and the success threshold.
+   * A drop-rate-only approximation of a d100 task yielding at least one item, the likeliest
+   * enabled row's rate, ignoring modifiers, limits, nodes, stamina, tools and events.
    *
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
@@ -1557,11 +1557,7 @@ export class GatheringEngine {
     if (runtimeTaskMode(task) !== 'd100') return null;
     const rows = iterableToArray(task.dropRows).filter((row) => row?.enabled !== false);
     if (rows.length === 0) return null;
-    const missAll = rows.reduce((product, row) => {
-      const rate = Math.min(100, Math.max(0, Number(row?.dropRate) || 0));
-      return product * (1 - rate / 100);
-    }, 1);
-    return 1 - missAll;
+    return anyFindChance(rows.map((row) => Number(row?.dropRate) / 100));
   }
 
   async _visibleTaskListings({ environment, system, viewer, actor }) {
