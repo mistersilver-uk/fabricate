@@ -80,7 +80,7 @@ const progressiveTab = (section, expect) =>
     expect,
   });
 
-/** Progressive's Outcomes under `seed`: the chosen award card and its worked example. */
+/** Progressive's Outcomes under `seed`: the chosen award card, its worked example and footer. */
 const progressiveAward = (card, seed, label, rest = {}) =>
   gatheringCheckCase({
     id: `manager-checks-gathering-progressive-outcomes-${card}`,
@@ -88,7 +88,7 @@ const progressiveAward = (card, seed, label, rest = {}) =>
     section: 'outcomes',
     label: `Progressive outcomes: ${label}`,
     ...rest,
-    expect: `[data-gathering-award-mode="${card}"]:has([data-gathering-award-example])`,
+    expect: `[data-gathering-award-mode="${card}"]:has([data-gathering-award-example] ~ [data-gathering-award-footer])`,
   });
 
 export const CASES = Object.freeze([
@@ -245,9 +245,9 @@ export const CASES = Object.freeze([
     expect: '[data-progressive-check-editor] ~ [data-gathering-award-comparison="equal"]',
   }),
   progressiveAward('all', 'progressive', 'every step met, Meets or beats'),
-  // Scrolled to the worked example, whose steps the highest step only marks Met.
+  // Scrolled to the footer, under the worked example whose cheaper steps read Skipped.
   progressiveAward('highest', 'progressive-highest', 'the highest step only, Must beat', {
-    scrollTo: '[data-gathering-award-example]',
+    scrollTo: '[data-gathering-award-footer]',
   }),
   progressiveAward('partial', 'progressive-partial', 'a partial award'),
   gatheringCheckCase({

@@ -167,8 +167,10 @@ While a mode's check is off, its route keeps The roll alone, whose body is the o
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
 Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
-The first two name the comparison The roll sets; the Partial card says a step is covered when the value reaches into it.
-Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Met, Partial or Not reached.
+One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
+Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Skipped, Partial or Not reached.
+A Skipped step was covered by the value but not granted.
+The card's last line says the ordered list itself lives on each task, and that this card only decides how the rolled value is spent down it.
 Progressive's The roll draws a Comparison `InspectorCard` after the formula, a `SegmentedControl` of Meets or beats (`equal`) and Must beat (`exceed`).
 Under a partial award both choices are unavailable, and a `Caption` beneath them, tied to the group with `aria-describedby`, says why and where to change the award.
 Both stage under the route's Save with the rest of the Progressive check.
@@ -402,7 +404,7 @@ A check is usable iff its mode carries an authored `rollFormula` or its evaluati
   Whether materials are spent at stage start and whether a failed check keeps them are separate rules, and the second one is this control's.
   Salvage failure consumption is a separate, independently-defaulted policy read from `salvageCraftingCheck.consumption` (`consumeComponentOnFail`, default `true`; `breakToolsOnFail`, default `false`) that this crafting control does not change.
 - Optional routed outcomes reference list (for GM guidance only; not a routing map)
-- Progressive settings (`awardMode`) (progressive only)
+- Progressive settings (`awardMode`, and Gathering's `awardStages`) (progressive only)
 
 For a `routedByCheck` system whose routed check `type` is `fixed`, the tier `CraftingCheckEditor` hides the DC field and the meet/exceed comparison, because fixed tiers match by explicit value range rather than against a DC.
 The DC-hiding note applies to `routedByCheck + fixed` in the `CraftingCheckEditor` only; the DC and comparison stay shown for relative-type `routedByCheck` and for the salvage/gathering check editors.
@@ -1680,7 +1682,7 @@ Current GM editor behavior:
 - The selected routed task can edit `resultSelection.provider` as `macroOutcome` or `rollTableOutcome`.
 - Routed `macroOutcome` authoring uses available script macro options for `macroUuid`.
 - Routed `rollTableOutcome` authoring uses a UUID text input for `rollTableUuid`.
-- The selected progressive task can edit `progressive.awardMode` as `equal`, `partial`, or `exceed`.
+- Checks › Gathering's Progressive Outcomes edits the award rule as one of three cards that write `progressive.awardMode` and `progressive.awardStages`: Award every step met (`equal` or `exceed`, `all`), Award the highest step only (`equal` or `exceed`, `highest`), and Allow a partial award (`partial`, `all`).
 - Progressive check authoring is formula-only: it uses a `formula` and an optional `threshold` field, with no provider select and no macro UUID field.
 - Progressive difficulty is displayed from the selected managed component difficulty; result-level inline difficulty is not persisted.
 - Managed item options are prepared by the admin store/root and passed into the environments tab; the tab does not perform Foundry lookups.

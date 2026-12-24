@@ -102,9 +102,11 @@ In a **Progressive** system the check's value is spent down a task's steps in or
 - **Award every step met** grants every step the value covers.
 - **Award the highest step only** grants only the last step the value covers.
   The cheaper steps still spend the value, but they are not granted.
-- **Allow a partial award** also grants the step the value runs out on, then awarding stops.
+- **Allow a partial award** also grants the step the value runs out on, even the first, then awarding stops.
 
-Under **Outcomes** a worked example spends one value down four steps by the card you choose, and marks each step **Granted**, **Met**, **Partial** or **Not reached**.
+Under **Outcomes** a worked example spends one value down four steps by the card you choose, and marks each step **Granted**, **Skipped**, **Partial** or **Not reached**.
+A **Skipped** step was covered by the value but not granted.
+The ordered list itself lives on each task; **Outcomes** only decides how the value is spent down it.
 
 **The roll** sets the comparison each step is measured by: **Meets or beats** covers a step whose cost the value equals, and **Must beat** does not.
 A partial award covers a step the value reaches into, so the comparison is unavailable while **Allow a partial award** is chosen.

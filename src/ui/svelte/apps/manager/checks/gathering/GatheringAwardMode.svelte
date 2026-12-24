@@ -2,8 +2,9 @@
 <!--
   Checks › Gathering's Outcomes for Progressive: three award cards (every step met, the highest
   step only, a partial award) and a worked example that spends one value down four steps under
-  the chosen card. Every step and the highest step say the comparison The roll sets; leaving
-  Partial restores Meets or beats.
+  the chosen card. One caption under the cards says how the chosen card covers a step, by the
+  comparison The roll sets for every step and the highest step; leaving Partial restores Meets or
+  beats. The last line says the ordered list itself lives on each task.
 
   Props: `value` (the progressive draft), `onChange(next)` (the whole next draft).
 -->
@@ -26,32 +27,32 @@
   let { value = null, onChange = () => {} } = $props();
 
   const card = $derived(awardCard(value));
-  const covered = $derived(
-    value?.awardMode === 'exceed'
+  const covered = $derived.by(() => {
+    if (card === 'partial') {
+      return localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.CoveredPartial');
+    }
+    return value?.awardMode === 'exceed'
       ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.CoveredBeat')
-      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.CoveredMeet')
-  );
+      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.CoveredMeet');
+  });
   const options = $derived([
     {
       value: 'all',
       icon: 'fas fa-list-check',
       label: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.All'),
       description: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.AllDesc'),
-      example: covered,
     },
     {
       value: 'highest',
       icon: 'fas fa-arrow-up-right-dots',
       label: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.Highest'),
       description: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.HighestDesc'),
-      example: covered,
     },
     {
       value: 'partial',
       icon: 'fas fa-circle-half-stroke',
       label: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.Partial'),
       description: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.PartialDesc'),
-      example: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.CoveredPartial'),
     },
   ]);
   const heading = localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.Title');
@@ -84,6 +85,7 @@
     optionDataAttr="data-gathering-award-option"
     onChange={(next) => onChange(chooseAwardCard(value, next))}
   />
+  <Caption text={covered} data-gathering-award-covered={card} />
   <div class="manager-checks-award-example" data-gathering-award-example>
     <KickerHeading
       label={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.ExampleHeading')}
@@ -121,6 +123,10 @@
       })}
     />
   </div>
+  <Caption
+    text={localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.Award.Footer')}
+    data-gathering-award-footer=""
+  />
 </InspectorCard>
 
 <style>

@@ -6289,7 +6289,7 @@
               "AddSet": "Add result set",
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
-              "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops."
+              "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops and which covered steps are granted."
             },
             "Tabs": {
               "Label": "Gathering task sections",
@@ -8807,19 +8807,20 @@
               "Highest": "Award the highest step only",
               "HighestDesc": "Only the last step the value covers is granted; the cheaper ones are not.",
               "Partial": "Allow a partial award",
-              "PartialDesc": "The step the value runs out on is still granted, then awarding stops.",
+              "PartialDesc": "The step the value runs out on is still granted, even the first, then awarding stops.",
               "CoveredMeet": "A step is covered when the value meets or beats it, as The roll sets.",
               "CoveredBeat": "A step is covered only when the value beats it, as The roll sets.",
               "CoveredPartial": "A step is covered when the value reaches into it.",
               "ExampleHeading": "Worked example",
               "ExampleCaption": "A value of {value} spent down four steps costing {costs}.",
               "ExampleStep": "Step {position}",
+              "Footer": "The ordered list itself lives on each task. This only decides how the rolled value is spent down it.",
               "StateGranted": "Granted",
-              "StateMet": "Met",
+              "StateMet": "Skipped",
               "StatePartial": "Partial",
               "StateShort": "Not reached",
               "ComparisonTitle": "Comparison",
-              "ComparisonIntro": "How the rolled value is measured against each award step.",
+              "ComparisonIntro": "Meets or beats covers a step whose cost the value equals or passes; Must beat covers only a step whose cost the value passes.",
               "ComparisonMeet": "Meets or beats",
               "ComparisonBeat": "Must beat",
               "ComparisonPartial": "A partial award grants the step the value runs out on, so this comparison does not apply. Choose another award mode on Outcomes to set it."

@@ -127,7 +127,8 @@ export const PROGRESSIVE_AWARD_ROWS = Object.freeze([
   checkTabRow('GA54', {
     mode: 'progressive',
     tab: 'outcomes',
-    expect: '[data-gathering-award-mode="all"] [data-gathering-award-example]',
-    what: "Progressive's award cards and worked example",
+    expect:
+      '[data-gathering-award-mode="all"] [data-gathering-award-example] ~ [data-gathering-award-footer]',
+    what: "Progressive's award cards, worked example and footer",
   }),
 ]);

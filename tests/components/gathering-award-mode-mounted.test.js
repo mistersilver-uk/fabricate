@@ -107,9 +107,26 @@ describe('Progressive Outcomes', () => {
     );
     assert.equal(cardOf(root), 'highest');
     assert.match(options[1].textContent, new RegExp(localized(`${KEY}Highest`)));
-    // The comparison The roll sets is named on the two cards it governs.
-    assert.match(options[0].textContent, new RegExp(localized(`${KEY}CoveredBeat`)));
+    // How a step is covered is said once, under the cards, by the comparison The roll sets.
+    const covered = root.querySelectorAll('[data-gathering-award-covered]');
+    assert.equal(covered.length, 1);
+    assert.match(covered[0].textContent, new RegExp(localized(`${KEY}CoveredBeat`)));
+    assert.ok(
+      options.every((option) => !option.textContent.includes(localized(`${KEY}CoveredBeat`))),
+      'no card repeats how a step is covered'
+    );
+    assert.ok(
+      root.querySelector('[data-gathering-award-footer]'),
+      'the footer names the task list'
+    );
     assert.ok(!root.querySelector('[data-progressive-check-editor]'), 'no shared award editor');
+  });
+
+  it('says how the partial card covers a step', async () => {
+    const { root } = await mountProgressive('outcomes', { awardMode: 'partial' });
+    const covered = root.querySelector('[data-gathering-award-covered]');
+    assert.equal(covered.dataset.gatheringAwardCovered, 'partial');
+    assert.match(covered.textContent, new RegExp(localized(`${KEY}CoveredPartial`)));
   });
 
   it('works the example by the chosen card', async () => {
