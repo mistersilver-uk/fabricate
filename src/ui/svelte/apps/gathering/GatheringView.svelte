@@ -307,10 +307,10 @@
   // A party's current Fabricate realm is derived live from its travel-marker
   // token position. When a travel marker moves, re-fetch (quietly) so the current
   // realm and any realm-gated availability update without reopening the app.
-  // Filtered to actual travel markers so ordinary token moves don't re-fetch.
+  // Filtered to travel markers BEFORE the move settles: other tokens never wait on animation.
   $effect(() =>
-    subscribeTravelMarkerMove((actorUuid) => {
-      if (services?.isTravelMarkerActor?.(actorUuid)) load(true);
+    subscribeTravelMarkerMove(() => load(true), {
+      isMarker: (actorUuid) => Boolean(services?.isTravelMarkerActor?.(actorUuid)),
     })
   );
 

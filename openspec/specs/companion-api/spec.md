@@ -916,6 +916,40 @@ The party members add exactly one outcome, `partyNotFound`, which does not answe
 Only `read` answers `success: true`.
 Neither member answers `gmOnly`.
 
+## The Crafting Run Time Advance
+
+`advanceCraftingRunTime({ actorId, runId, seconds, expectedRevision })` SHALL give one versioned crafting run time without moving the world clock, and SHALL answer `{ success, runId, runRevision, usedSeconds, unusedSeconds, outcome, message }`.
+It is GM-gated through the shared actor preamble, so a non-GM answers `gmOnly`, an `actorId` that resolves no actor answers `noActor`, and a call before ready answers `notReady`, in that order.
+`seconds` SHALL be a positive safe integer, or the call answers `invalidSeconds`; a blank `runId` answers `runNotFound`, and an `expectedRevision` that is not a non-negative integer answers `staleRevision`, each before anything is sent.
+
+The write SHALL run on the active GM's client, through the Journal run command authority under its execution claim, as the `advanceTime` command, so a call from any other GM's client is relayed there and answered back.
+The authority SHALL refuse the command unless its attested sender is a GM, whatever the command's own fields say, so a player who sends it straight to the authority is refused `gm-required` and nothing is written.
+The run SHALL be a current, unpaused crafting run whose current stage waits on time, and its `runRevision` SHALL equal `expectedRevision`.
+Each call carries a fresh request id, so a second call is never taken for a duplicate of the first, and each call that uses time advances `runRevision`, so replaying a call with the revision it already used answers `staleRevision` and is not applied twice.
+Two GMs advancing one run at once are kept apart by the revision alone, and the second answers `staleRevision`.
+
+The advance SHALL move the current stage's `availableAt` and `initiatedAt` earlier by the seconds it uses, which are the requested seconds or the stage's remaining wait rounded up to a whole second, whichever is smaller, so `availableAt` never passes the present world time and the stage's required seconds never change.
+`usedSeconds` and `unusedSeconds` are always whole, and a remaining wait under a second after the advance is given with it, so the stage is due rather than left a fraction of a second short.
+Seconds beyond the remaining wait SHALL NOT carry into a later stage, and are answered in `unusedSeconds`.
+A stage already due SHALL answer `alreadyDue` with every second unused, and SHALL write nothing, its revision included.
+The advance SHALL run no stage.
+Once it has used time it SHALL ask the world-time due scan to run, unawaited, so a `worldTime` run's matured stage is executed by the same scan and authority that world time passing uses, and a `manual` run's stage becomes ready for its player to finish.
+
+A paused run SHALL answer `runPaused`, its frozen remainder unchanged.
+A current iterative stage answers `iterativeStep`, a run not waiting on time answers `runNotWaiting`, a legacy or unsupported run answers `legacyRun`, a run that is not active answers `runNotFound`, and any other refusal, such as no active GM, answers `advanceFailed` with the reason in `messageData.detail`.
+
+- Scenario: a run with two days left given three days answers `usedSeconds` of two days, `unusedSeconds` of one day and the next revision, and the world-time due scan then takes its stage.
+- Scenario: a gate from `0.5` to `100.5` at world time `10` given `500` seconds answers `usedSeconds` of `91` and `unusedSeconds` of `409`, and the stage is due at `10`.
+- Scenario: the same call repeated with its original `expectedRevision` answers `staleRevision`, and the stage's wait shrinks once.
+- Scenario: a player's call answers `gmOnly`, and a player's `advanceTime` command sent to the authority is refused `gm-required`.
+
+Its tables and answers live in `src/systems/companionRunTimeContract.js`, and the facade member in `src/bootstrap/craftingTimeFacade.js`.
+
+## The Outcome Vocabulary Added By The Run Time Advance
+
+The advance adds `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
+Only `advanced` and `alreadyDue` answer `success: true`.
+
 ## The Publication Registration Surface
 
 `game.fabricate.api.publications`, holding `register` and `settled`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.

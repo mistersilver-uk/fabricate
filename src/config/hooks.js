@@ -19,6 +19,8 @@ export const CRAFTING_HOOKS = Object.freeze({
 export const GATHERING_HOOKS = Object.freeze({
   ATTEMPT_COMPLETED: 'fabricate.gathering.attemptCompleted',
   EVENT_TRIGGERED: 'fabricate.gathering.eventTriggered',
+  PARTY_MEMBERSHIP_CHANGED: 'fabricate.gathering.partyMembershipChanged',
+  PARTY_REALMS_CHANGED: 'fabricate.gathering.partyRealmsChanged',
 });
 
 /** GM Manager extension-surface hooks. */

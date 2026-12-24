@@ -121,6 +121,11 @@ const MANAGER_SERVICES = 'src/ui/managerServices.js';
 const KNOWLEDGE_SNAPSHOT = 'src/systems/knowledgeSnapshot.js';
 const KNOWLEDGE_TARGETS = 'src/ui/svelte/apps/manager/knowledge/knowledgeTargets.js';
 const MAIN = 'src/main.js';
+
+const MANAGER_APP_IMPORTS = [
+  '../ui/SvelteRecipeManagerApp.svelte.js',
+  '../ui/SvelteCraftingSystemManagerApp.svelte.js',
+];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
 const MANAGER_EXTENSIONS = 'src/ui/managerExtensions.js';
 const DOWNTIME_HOST = 'src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte';
@@ -386,16 +391,8 @@ describe('CraftingSystemManager source contract', () => {
 
   // One row per `src/bootstrap/` module: a static `../ui/…` manager import defeats the chunk split.
   for (const module of BOOTSTRAP_MODULES) {
-    defineStructureContract(
-      `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`,
-      module,
-      {
-        importsNo: [
-          '../ui/SvelteRecipeManagerApp.svelte.js',
-          '../ui/SvelteCraftingSystemManagerApp.svelte.js',
-        ],
-      }
-    );
+    const name = `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`;
+    defineStructureContract(name, module, { importsNo: MANAGER_APP_IMPORTS });
   }
 
   it('lists every src/bootstrap module, so a new one cannot escape the chunk-split row', () => {

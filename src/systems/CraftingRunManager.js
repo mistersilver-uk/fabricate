@@ -26,6 +26,7 @@ import {
   persistCompletionMode,
   persistPausedRun,
   persistResumedRun,
+  persistTimeAdvance,
   RunLifecycleError,
 } from './runLifecycleState.js';
 import { maturedWaitingStep, worldTimeDueStep } from './worldTimeDueStep.js';
@@ -165,14 +166,6 @@ export class CraftingRunManager extends RunContainerManagerBase {
     const worldTime = this._nowWorldTime();
     const step = run.steps?.[stepIndex];
     if (!step) return run;
-    if (step.timeGate?.availableAt && worldTime < step.timeGate.availableAt) {
-      run.status = 'waitingTime';
-      step.status = 'waitingTime';
-      step.updatedAt = worldTime;
-      await this.updateRun(actor, run);
-      return run;
-    }
-
     if (!step.timeGate) {
       step.timeGate = {
         requiredSeconds: seconds,
@@ -556,6 +549,12 @@ export class CraftingRunManager extends RunContainerManagerBase {
 
   async resumeRun(actor, runId, { expectedRevision } = {}) {
     return persistResumedRun(this._locateRunPersistence(actor, runId), { expectedRevision });
+  }
+
+  async advanceRunTime(actor, runId, seconds, { expectedRevision } = {}) {
+    return persistTimeAdvance(this._locateRunPersistence(actor, runId), seconds, {
+      expectedRevision,
+    });
   }
 
   async setStepSelectionPlan(actor, runId, stepIndex, selection = {}, { expectedRevision } = {}) {

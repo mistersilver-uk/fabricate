@@ -41,6 +41,15 @@
     "fabricate.craftingSystemsChanged",
     "renderItemDirectory",
     "updateItem",
+    "updateActor",
+    "createActor",
+    "deleteActor",
+    "createRegion",
+    "updateRegion",
+    "deleteRegion",
+    "updateToken",
+    "createToken",
+    "deleteToken",
     "updateSetting",
     "createSetting",
     "createJournalEntry",
@@ -59,11 +68,11 @@
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 34
+      "registrationsBefore": 43
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 34
+      "registrationsBefore": 43
     }
   ],
   "socketListenerCount": 1,
@@ -626,6 +635,14 @@
       "length": 1
     },
     {
+      "name": "_requestDueCraftingScan",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
       "name": "_requireGM",
       "enumerable": false,
       "writable": true,
@@ -779,6 +796,14 @@
     },
     {
       "name": "advanceCraftingRun",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "advanceCraftingRunTime",
       "enumerable": false,
       "writable": true,
       "configurable": true,
@@ -2066,6 +2091,8 @@
     "fabricate.crafting.runCompleted",
     "fabricate.gathering.attemptCompleted",
     "fabricate.gathering.eventTriggered",
+    "fabricate.gathering.partyMembershipChanged",
+    "fabricate.gathering.partyRealmsChanged",
     "fabricate.manager.navProviderRegistered",
     "fabricate.manager.navProviderUnregistered",
     "fabricate.manager.surfaceMounted",

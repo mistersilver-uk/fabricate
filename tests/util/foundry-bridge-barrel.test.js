@@ -7,7 +7,10 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  FOUNDRY_BRIDGE_TRANSITIVE_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { repoRoot } from '../helpers/sourceScan.js';
 
 const BARREL_PATH = 'src/ui/svelte/util/foundryBridge.js';
@@ -15,7 +18,10 @@ const BARREL_PATH = 'src/ui/svelte/util/foundryBridge.js';
 const load = (modulePath) => import(pathToFileURL(resolve(repoRoot, modulePath)).href);
 
 const barrel = await load(BARREL_PATH);
-const concerns = FOUNDRY_BRIDGE_RAW_MODULES.filter((modulePath) => modulePath !== BARREL_PATH);
+const concerns = FOUNDRY_BRIDGE_RAW_MODULES.filter(
+  (modulePath) =>
+    modulePath !== BARREL_PATH && !FOUNDRY_BRIDGE_TRANSITIVE_MODULES.includes(modulePath)
+);
 const namespaces = await Promise.all(
   concerns.map(async (modulePath) => [modulePath, await load(modulePath)])
 );

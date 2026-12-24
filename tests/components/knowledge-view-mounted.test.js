@@ -47,8 +47,8 @@ const harness = createMountedComponentHarness({
     // It is an import-free leaf, so this one entry suffices — but omitting
     // it HANGS this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/util/craftingImageDefaults.js',
-    // The companion contract.
     'src/systems/companionContract.js',
+    'src/systems/companionRunTimeContract.js',
     'src/systems/companionCheckEvaluation.js',
     'src/systems/normalize/checkEvaluation.js',
   ],

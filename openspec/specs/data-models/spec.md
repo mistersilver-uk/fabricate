@@ -3700,6 +3700,12 @@ A fresh settle is refused before its plan exists when a pick is unclaimable or f
 A resumed settle runs the plan it persisted and is not judged again.
 The two journals exclude each other: neither a settle nor a stage plans while the other's plan is unfinished, each refusing `EXECUTION_IN_PROGRESS`, and the world-time sweep skips a run whose settle is planned.
 Reload reconstruction reads `awardChoiceJournal` as it reads `executionJournal`, so an award choice interrupted mid-effect is recovery-required.
+11. A GM MAY give a waiting versioned crafting run time without moving the world clock, through the authority's `advanceTime` command, whose attested sender MUST be a GM.
+It applies only to a current, unpaused run whose current, non-iterative stage waits on a time gate, and is refused `RUN_PAUSED`, `ITERATIVE_STEP`, `RUN_NOT_WAITING` or `STALE_RUN_REVISION` otherwise.
+It moves the gate's `availableAt` and `initiatedAt` earlier by the seconds used, at most the remaining wait rounded up to a whole second, so `availableAt` never passes the present and `requiredSeconds` is unchanged, and it advances `runRevision`.
+The seconds used are whole, and a remainder under a second is given with them, so the gate is never left a fraction of a second short of due.
+A gate already due is left unwritten, its revision included, and every second is reported unused; seconds never carry to a later stage.
+The advance runs no stage: the matured stage is taken by world-time processing or a manual finish as any other.
 
 ### Authority Ledger and Recovery Boundary
 

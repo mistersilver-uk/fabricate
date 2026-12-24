@@ -45,6 +45,7 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
+import { installGatheringPartySignals } from './gatheringPartySignals.js';
 import { registerInteractableBehaviorHooks } from './interactableBehaviorHooks.js';
 import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
 import { installSocketRouter } from './socketRouter.js';
@@ -368,8 +369,10 @@ function registerSettingChangeBridge(io) {
   const gatheringModes = createGatheringModeTracker(() =>
     getSetting(SETTING_KEYS.GATHERING_CONFIG)
   );
+  const announcePartyChanges = installGatheringPartySignals(fabricate);
   const fabricateSettingChangeTargets = () => ({
     gatheringModes,
+    gatheringPartyStore: fabricate.gatheringPartyStore,
     craftingSystemManager: fabricate.craftingSystemManager,
     recipeManager: fabricate.recipeManager,
     gatheringEnvironmentStore: fabricate.gatheringEnvironmentStore,
@@ -407,6 +410,8 @@ function registerSettingChangeBridge(io) {
       // The change hooks fire only on the writing GM's client; the setting hooks fire everywhere,
       // so each client reloads its stale manager here and re-emits the local hook.
       handleFabricateSettingChange(key, fabricateSettingChangeTargets());
+      // After the reloads above, so the party signals compare the replicated state.
+      announcePartyChanges(key);
     } catch (error) {
       console.error('Fabricate | Failed to handle a Fabricate setting change', error);
     }

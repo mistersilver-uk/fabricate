@@ -2263,6 +2263,40 @@ Under `checkDriven` authority a tool-breakage entry may carry a human-readable `
 9. Publication occurs on the client that resolved the attempt: immediate attempts publish on the acting client, while matured timed runs publish exactly once, on the primary GM client, to avoid multi-client duplication.
 Matured runs are themselves resolved only on the primary GM (see "Completion Flow"), so this is defence in depth rather than the sole guard.
 
+## Party Change Signals
+
+### Purpose
+
+Fabricate publishes two Foundry hooks that tell a companion when to read a gathering party again, so it need not poll the party store or the realm resolution.
+They carry identifiers only, never anything the reader could not already read.
+
+### Properties
+
+- `fabricate.gathering.partyMembershipChanged` carries `{ partyIds: string[], actorUuids: string[] }`.
+- `fabricate.gathering.partyRealmsChanged` carries `{ partyId: string }`.
+- Both names are exposed on `game.fabricate.api.HOOKS.gathering` as `PARTY_MEMBERSHIP_CHANGED` and `PARTY_REALMS_CHANGED`, and both payloads are frozen.
+
+### Requirements
+
+1. Both hooks SHALL fire with `Hooks.callAll` on every connected client after ready, each client computing its own payload for what its user may read; no socket message carries them.
+2. A GM's client SHALL hear about every party, and a player's client only about a party with a member that player owns.
+A player SHALL NOT be told that a party they have no character in changed, moved or exists, and a party they left is named only in the change that removed their character.
+3. `partyMembershipChanged` SHALL fire once per replicated change to the `gatheringParties` setting that moves any actor between enabled parties, after that client's party store has reloaded.
+Membership counts enabled parties only, so disabling or enabling a party with members moves them, and a party's travel actor is not a member.
+`partyIds` names the touched parties the user may read before or after the change, in party order, and `actorUuids` names the actors who joined or left those parties.
+A change that moves no actor, such as a rename, fires nothing.
+4. `partyRealmsChanged` SHALL fire once per party whose realms, as this user reads them through `getGatheringPartyCurrentRealms`, or whose members' discoveries readable by this user, have changed.
+It is compared after a party change, a change to `travelConfig` or `craftingSystems`, a settled move of the party's travel actor, a member actor's creation or deletion, and an update to a member's discovery flag or ownership in any update form (set, replace `==` or delete `-=`), or a replace or delete of `flags`, `flags.fabricate` or `flags.fabricate.fabricate`.
+A Scene Region created, edited or deleted in a world with a travel marker is compared once, `REGION_SETTLE_MS` (250 ms) after the last edit of a burst, because a region edit cannot cheaply be traced to the markers under it.
+A token that is no party's travel marker is tested before its move is awaited, and is never compared.
+The comparison alone decides whether the hook fires: a change that leaves the user's reading the same, such as a marker moving within one realm, fires nothing.
+5. `partyRealmsChanged` SHALL NOT carry realm ids or names, so a payload never reveals a secret realm; a reader reads the realms again and is answered what it may see.
+6. Every client SHALL reload its party store from the replicated `gatheringParties` setting, so the realms and party reads on a player's client follow the GM's edits.
+7. A signal SHALL never throw into Foundry's hook dispatch or the setting bridge; a failure is caught and logged.
+
+- Scenario: a GM moves a character from party A to party B, and every GM client fires `partyMembershipChanged` with `{ partyIds: ['A', 'B'], actorUuids: [<the character>] }`; a player owning a character in B alone hears `{ partyIds: ['B'], ... }`, and a player in neither hears nothing.
+- Scenario: a party's travel marker settles in a secret realm, and its member's player hears `partyRealmsChanged` with only the party id.
+
 ## Gathering Chat Messages
 
 ### Requirements

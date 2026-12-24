@@ -1,9 +1,13 @@
+/** What the bridge's concern modules import in turn: `foundryHooks.js` re-exports the marker move. */
+export const FOUNDRY_BRIDGE_TRANSITIVE_MODULES = Object.freeze(['src/canvas/travelMarkerMove.js']);
+
 /**
  * The bridge closure a mounted manifest declares: `foundryBridge.js` re-exports nine siblings, so
  * naming the barrel alone under-declares and hangs the suite. Pinned against the real
  * barrel by `tests/util/foundry-bridge-barrel.test.js`.
  */
 export const FOUNDRY_BRIDGE_RAW_MODULES = Object.freeze([
+  ...FOUNDRY_BRIDGE_TRANSITIVE_MODULES,
   'src/ui/svelte/util/foundryBridge.js',
   'src/ui/svelte/util/foundryDialogs.js',
   'src/ui/svelte/util/foundryDocuments.js',

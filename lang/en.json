@@ -3076,6 +3076,23 @@
         "NotReady": "Fabricate is still starting up, so components cannot be awarded yet."
       }
     },
+    "CraftingRun": {
+      "TimeAdvance": {
+        "Advanced": "The stage's wait was shortened.",
+        "AlreadyDue": "The stage was already ready to finish, so no time was used.",
+        "RunNotFound": "No crafting run of that id is in progress for this character.",
+        "RunNotWaiting": "This run is not waiting out a stage's time, so there is no wait to shorten.",
+        "RunPaused": "This run is paused. Resume it before giving it time.",
+        "IterativeStep": "This stage is worked through actions, not waited out, so time cannot be given to it.",
+        "LegacyRun": "This run was started by an older version of Fabricate, so time cannot be given to it.",
+        "StaleRevision": "This run changed since it was read. Read it again before giving it time.",
+        "InvalidSeconds": "The time to give must be a positive whole number of seconds.",
+        "Failed": "The time could not be given to the run: {detail}",
+        "GMOnly": "Only a GM can give a crafting run time.",
+        "NoActor": "The character whose run should be given time could not be found.",
+        "NotReady": "Fabricate is still starting up, so a crafting run cannot be given time yet."
+      }
+    },
     "Holdings": {
       "Read": {
         "Read": "Read from the combined holdings of the characters asked about.",

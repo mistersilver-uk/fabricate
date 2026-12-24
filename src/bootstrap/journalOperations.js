@@ -528,6 +528,21 @@ function buildRunMutationOperations(fabricate, managerMutation) {
           expectedRevision: args.expectedRevision,
         })
       ),
+    advanceTime: async (args) => {
+      let advance = null;
+      const result = await managerMutation(args, 'advanceTime', async () => {
+        advance = await fabricate.craftingRunManager?.advanceRunTime?.(
+          args.actor,
+          args.runId,
+          args.payload.seconds,
+          { expectedRevision: args.expectedRevision }
+        );
+        return advance?.run ?? null;
+      });
+      if (result.success !== true || !advance) return result;
+      const { usedSeconds, unusedSeconds } = advance;
+      return { ...result, detail: { usedSeconds, unusedSeconds } };
+    },
     setCompletionMode: (args) =>
       managerMutation(args, 'setCompletionMode', () =>
         fabricate.craftingRunManager?.setCompletionMode?.(

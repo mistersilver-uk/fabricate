@@ -472,6 +472,7 @@ describe('the world scope legs', () => {
 const RELOADED_BY_KEY = Object.freeze({
   'fabricate.craftingSystems': ['craftingSystemManager.reload'],
   'fabricate.recipes': ['recipeManager.reload'],
+  'fabricate.gatheringParties': ['gatheringPartyStore.load'],
   'fabricate.gatheringEnvironments': ['gatheringEnvironmentStore.load'],
   'fabricate.currencyConfig': ['currencyConfigStore.load'],
   'fabricate.travelConfig': ['gatheringRealmStore.load'],
