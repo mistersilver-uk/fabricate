@@ -813,7 +813,7 @@ describe('RunDetail mounted behavior', () => {
     const target = await harness.mount({ run, journal: { commandResult: { runKey: run.key } } });
     const band = target.querySelector(':scope [data-journal-verdict] .fab-notice-evidence');
     assert.ok(Boolean(band), 'the banner keeps its evidence band');
-    const facts = [...band.querySelectorAll('[data-journal-fact]')].map((row) =>
+    const facts = [...band.querySelectorAll('[data-fact-row]')].map((row) =>
       row.textContent.replaceAll(/\s+/g, ' ').trim()
     );
     assert.ok(
@@ -824,7 +824,7 @@ describe('RunDetail mounted behavior', () => {
       facts.some((fact) => /Forge Longsword/.test(fact)),
       facts.join(' | ')
     );
-    assert.ok(Boolean(band.querySelector(':scope [data-journal-fact] i.fa-coins')));
+    assert.ok(Boolean(band.querySelector(':scope [data-fact-row] i.fa-coins')));
   });
 
   // `Notice` renders its evidence band whenever the prop is supplied.
@@ -1617,12 +1617,10 @@ describe('RunDetail mounted behavior', () => {
       currentStep: step,
     });
     const target = await harness.mount({ run, now: 1800, services: services() });
-    const rows = [
-      ...target.querySelectorAll('[data-journal-summary-card="time"] [data-journal-fact]'),
-    ];
+    const rows = [...target.querySelectorAll('[data-journal-summary-card="time"] [data-fact-row]')];
     assert.ok(rows.length >= 2, 'the TIME card renders a Needs row and a Left row');
-    const labelOf = (row) => text(row.querySelector('.journal-fact-label'));
-    const valueOf = (row) => text(row.querySelector('.journal-fact-value'));
+    const labelOf = (row) => text(row.querySelector('.fact-row-label'));
+    const valueOf = (row) => text(row.querySelector('.fact-row-value'));
     assert.equal(
       labelOf(rows[0]),
       localized(`${KEY}Summary.Needs`),

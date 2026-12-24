@@ -12,7 +12,7 @@
   import StageCard from '../../components/StageCard.svelte';
   import EssencePool from '../../components/EssencePool.svelte';
   import YieldScale from '../../components/YieldScale.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
+  import FactRow from '../../components/FactRow.svelte';
   import RecoveryEvidence from './RecoveryEvidence.svelte';
   import ThisRun from './ThisRun.svelte';
   import WorkpieceRecord from './iterative/WorkpieceRecord.svelte';
@@ -155,7 +155,7 @@
 <!-- Each credit and grant as its own fact row, in the history and in the just-finished banner. -->
 {#snippet rewardFacts()}
   {#each account.rewards as reward (reward.id)}
-    <JournalFactRow icon={reward.icon} label={reward.label} value={reward.value} />
+    <FactRow icon={reward.icon} label={reward.label} value={reward.value} />
   {/each}
 {/snippet}
 
@@ -207,7 +207,7 @@
           />
           <Kicker>{text(account.summary.kind === 'check' ? 'FinalCheck' : 'Resolution')}</Kicker>
         </div>
-        <JournalFactRow
+        <FactRow
           label={text(account.summary.kind === 'check' ? 'Rolled' : 'DecidedBy')}
           value={account.summary.value}
         />
@@ -234,15 +234,15 @@
         single?.consumed ?? account.consumed,
         'consumed'
       )}
-      {#if single?.route}<JournalFactRow label={text('ChosenRoute')} value={single.route} />{/if}
+      {#if single?.route}<FactRow label={text('ChosenRoute')} value={single.route} />{/if}
       {#each presentCurrencySpends(single?.currencySpends, localize) as spend (spend.id)}
-        <JournalFactRow label={spend.label} value={spend.value} />
+        <FactRow label={spend.label} value={spend.value} />
       {/each}
       {@render essenceRecaps()}
       {#if !bannerOwnsYields}{@render items(resultHeading, account.results, 'produced')}{/if}
       {@render rewardFacts()}
       {#if (single?.historySettlement ?? run.historySettlement)?.consumption === 'notApplicable'}
-        <JournalFactRow label={text('MaterialsUsed')} value={text('NotApplicable')} />
+        <FactRow label={text('MaterialsUsed')} value={text('NotApplicable')} />
       {/if}
     {/if}
     {#if showTransient && !account.multi}{@render essenceRecaps()}{/if}
@@ -279,17 +279,17 @@
         )}
       {/if}
     {:else if account.mode === 'd100'}
-      <JournalFactRow label={text('Scale')} value={text('NotRecorded')} />
+      <FactRow label={text('Scale')} value={text('NotRecorded')} />
       {@render items(text('BroughtBack'), account.results, 'produced')}
     {/if}
     {#if account.mode === 'routed'}
       <InspectorCard data-history-outcome-log="">
         <Kicker>{text('OutcomeLog')}</Kicker>
-        {#if account.failed}<JournalFactRow
+        {#if account.failed}<FactRow
             label={text('Rolled')}
             value={account.gatheringCheck || text('NotRecorded')}
           />{/if}
-        <JournalFactRow label={text('Outcome')} value={account.gatheringOutcome} />
+        <FactRow label={text('Outcome')} value={account.gatheringOutcome} />
       </InspectorCard>
     {/if}
     {@render items(text('ToolsUsed'), account.tools, 'tools')}

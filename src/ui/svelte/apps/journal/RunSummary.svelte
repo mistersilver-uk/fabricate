@@ -6,7 +6,7 @@
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Medallion from '../../components/Medallion.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
+  import FactRow from '../../components/FactRow.svelte';
   import { formatRoll, numberOrNaN } from './runDetailPresentation.js';
 
   let {
@@ -56,7 +56,7 @@
       <Medallion size={26} icon="fas fa-clock" />
       <h3><Kicker as="span" size="9">{localize('FABRICATE.App.Journal.Summary.Time')}</Kicker></h3>
     </div>
-    <JournalFactRow
+    <FactRow
       icon="fa-clock"
       label={localize('FABRICATE.App.Journal.Summary.Needs')}
       value={requiredSeconds > 0
@@ -65,12 +65,12 @@
           ? localize('FABRICATE.App.Journal.Summary.Hidden')
           : localize('FABRICATE.App.Journal.Summary.None')}
     />
-    <JournalFactRow
+    <FactRow
       icon="fa-hourglass-half"
       label={localize('FABRICATE.App.Journal.Summary.Left')}
       value={remainingTime}
     />
-    {#if readyAtLabel}<JournalFactRow
+    {#if readyAtLabel}<FactRow
         icon="fa-calendar"
         label={localize('FABRICATE.App.Journal.Summary.ReadyAt')}
         value={readyAtLabel}
@@ -89,7 +89,7 @@
         >
       </h3>
     </div>
-    <JournalFactRow
+    <FactRow
       icon={checkLabel ? 'fa-dice-d20' : 'fa-circle-check'}
       label={localize(
         confirmedNoCheck
@@ -103,7 +103,7 @@
             : 'FABRICATE.App.Journal.Summary.CheckUnavailable'
         )}
     />
-    {#if checkOutcome}<JournalFactRow
+    {#if checkOutcome}<FactRow
         icon="fa-check"
         label={localize('FABRICATE.App.Journal.Summary.Outcome')}
         value={checkOutcome}

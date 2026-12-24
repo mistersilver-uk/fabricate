@@ -112,7 +112,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/journal/RunCard.svelte',
     'src/ui/svelte/apps/journal/ActiveRunsList.svelte',
     'src/ui/svelte/components/LogList.svelte',

@@ -30,7 +30,7 @@ const harness = createMountedComponentHarness({
     ...['EssencePool', 'SlotRow', 'ChoiceOptionList', 'RadioCardGroup', 'ListRow', 'Chip'].map(
       (name) => `${COMPONENTS}/${name}.svelte`
     ),
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/components/FillBar.svelte',
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/components/Meter.svelte',

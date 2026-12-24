@@ -269,6 +269,17 @@
     }
   },
   {
+    "spec": "<FactRow>",
+    "cap": "a fact row",
+    "draws": ".k-fact-row",
+    "path": "src/ui/svelte/components/FactRow.svelte",
+    "props": {
+      "icon": "fa-clock",
+      "label": "Started",
+      "value": "Day 3 · 09:00"
+    }
+  },
+  {
     "spec": "<Card> <Well> <RowDisclosure>",
     "cap": "card — radius 11, padding 16, bg-2",
     "draws": ":scope > div",

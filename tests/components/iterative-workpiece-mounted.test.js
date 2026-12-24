@@ -693,7 +693,7 @@ describe('The Workpiece view', () => {
     const root = await mount(run, journalFor(run, { notice }));
     const ledger = query(root, '[data-iterative-notice="result"] [data-iterative-ledger]');
     assert.ok(Boolean(ledger), 'the ledger is the notice evidence');
-    const rows = all(ledger, '[data-journal-fact]');
+    const rows = all(ledger, '[data-fact-row]');
     assert.equal(rows.length, 3);
     assert.ok(
       rows[1].textContent.includes(L('Chip.Subtract', { amount: 2, counter: 'Integrity' }))
@@ -705,7 +705,7 @@ describe('The Workpiece view', () => {
     harness.remount();
     const quiet = { ...notice, ledger: { ...row, changed: [] } };
     const still = await mount(run, journalFor(run, { notice: quiet }));
-    const changed = all(still, '[data-iterative-ledger] [data-journal-fact]')[2];
+    const changed = all(still, '[data-iterative-ledger] [data-fact-row]')[2];
     const nothing = query(changed, '.manager-chip.is-info.is-mono');
     assert.equal(nothing?.textContent.trim(), L('Ledger.Nothing'), 'nothing is an info chip');
 
@@ -1071,7 +1071,7 @@ describe('The Workpiece materials', () => {
       localize: workpieceKeyedLocalize,
     });
     const root = await mount(run, journalFor(run, { notice }));
-    const rows = all(root, '[data-iterative-ledger] [data-journal-fact]');
+    const rows = all(root, '[data-iterative-ledger] [data-fact-row]');
     assert.equal(rows.length, 4);
     assert.ok(mentions(rows[3].textContent, K('Ledger.Used')));
     const used = query(rows[3], '[data-iterative-ledger-used]');
@@ -1677,7 +1677,7 @@ describe('The Workpiece statuses and every-session effects', () => {
     const shown = query(root, '[data-iterative-notice="result"][data-iterative-status-sentences]');
     assert.ok(Boolean(shown), 'the notice carries the sentences hook');
     assert.ok(shown.textContent.includes(L('Statuses.AppliedFor', { n: 2, status: 'Roaring' })));
-    const facts = all(shown, '[data-iterative-ledger] [data-journal-fact]');
+    const facts = all(shown, '[data-iterative-ledger] [data-fact-row]');
     assert.equal(facts.length, 4, 'check, paid, changed and then');
     assert.ok(mentions(facts[3].textContent, K('Ledger.Then')));
     const chips = all(facts[3], '[data-iterative-ledger-then] .manager-chip');

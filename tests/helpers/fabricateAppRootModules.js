@@ -268,7 +268,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/journal/HistoryList.svelte',
     'src/ui/svelte/components/LogList.svelte',
     'src/ui/svelte/apps/journal/JournalCard.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
     'src/ui/svelte/apps/journal/JournalTopBarChips.svelte',
     'src/ui/svelte/apps/journal/JournalTips.svelte',

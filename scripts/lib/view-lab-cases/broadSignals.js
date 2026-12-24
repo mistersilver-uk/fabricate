@@ -889,6 +889,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-notice-dismissed',
     'manager-published-callout-actions-specimen',
   ]),
+  // The fact row: a closed run's reward facts, a started stage's consumed facts, and the keyed
+  // check evidence rows with their prose sentences.
+  'src/ui/svelte/components/FactRow.svelte': Object.freeze([
+    'player-journal-reward-awards',
+    'fabricate-journal-lifecycle-stage-consumed',
+    'player-crafting-roll-result-count-pass',
+  ]),
   // The strip of current values: the check card's badge, target and source facts, its
   // formula fact over the danger notice, and the gathering stamina pool under its kicker.
   'src/ui/svelte/components/InfoStrip.svelte': Object.freeze([
