@@ -65,7 +65,6 @@ async function mountProgressive(props = {}) {
     task: task(),
     activeTab: 'results',
     resolutionMode: 'progressive',
-    modeFromSystem: true,
     managedItemOptions: COMPONENTS,
     onUpdateTask: (patch) => {
       patches.push(patch);
@@ -86,7 +85,8 @@ describe('a Progressive task`s Results tab where the system stores Progressive',
   it('draws the one result set as ordered steps, each costing its component`s DC', async () => {
     const { panel, rows } = await mountProgressive();
     assert.ok(Boolean(panel), 'the Results panel renders');
-    assert.ok(!mentions(panel.textContent, `${TASK_TABS}.Results.ProgressiveTitle`));
+    // The retired "not authored here" state's keys are gone from the language file.
+    assert.doesNotMatch(panel.textContent, /Results\.Progressive(Title|Hint)\b/);
     assert.ok(mentions(panel.textContent, `${TASK_TABS}.Results.ProgressiveOrderHint`));
     assert.ok(panel.querySelector('ul.fabricate-sortable-list'), 'one ordered list');
     assert.deepEqual(
@@ -170,9 +170,11 @@ describe('a Progressive task`s Results tab where the system stores Progressive',
     );
   });
 
-  it('keeps the pointer to Overview in a world whose tasks still choose their mode', async () => {
-    const { panel, rows } = await mountProgressive({ modeFromSystem: false });
-    assert.ok(mentions(panel.textContent, `${TASK_TABS}.Results.ProgressiveHint`));
+  it('draws no result editor in a world not yet upgraded, whose system has no mode', async () => {
+    const { root, rows } = await mountProgressive({ resolutionMode: null });
+    const tab = root.querySelector(':scope [role="tabpanel"]');
+    assert.ok(tab.querySelector('[data-gathering-task-results]') === null);
+    assert.doesNotMatch(tab.textContent, /Results\.Progressive(Title|Hint)\b/);
     assert.deepEqual(rows(), []);
   });
 });

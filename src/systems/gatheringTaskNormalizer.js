@@ -6,7 +6,7 @@ import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import { nonNegativeNumber } from './gatheringRichStateInternals.js';
 import { modeSwitchOffOf } from './gatheringSwitchOffMarker.js';
-import { isGatheringSystemMode, legacyTaskMode } from './gatheringTaskModes.js';
+import { authoredTaskMode, isGatheringSystemMode } from './gatheringTaskModes.js';
 import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
@@ -14,9 +14,12 @@ import {
 
 export const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
 
-/** Whether `slice` keeps the legacy per-task and economy modes the `1.38.0` election deletes: only
- * one that stores no system mode yet, as every slice of a world below the version does. Every
- * write of a slice that stores one leaves them out. */
+/** A runtime task's stamp when its caller gives none: no mode, so it cannot be gathered. */
+const NO_MODE_STAMP = Object.freeze({ resolutionMode: null, checkEnabled: false });
+
+/** Whether `slice` keeps each task's authored mode, the input of the `1.38.0` election that deletes
+ * it: only one that stores no system mode yet, so a write before a failed or pending election
+ * loses nothing. Every write of a slice that stores one leaves them out. */
 export function keepsLegacyModes(slice) {
   return !isGatheringSystemMode(slice?.resolutionMode);
 }
@@ -61,7 +64,7 @@ function overrideFields(task) {
  * The admin store's task projection: random fallback ids, store-side helpers from `helpers`
  * (`img`, `tagList`, `conditionIdList`, `dropRow`, `modifierReferences`, `clonePlain`), the
  * modifier and time requirement as plain clones, `defaultEnvironmentId`, and `nodes` only when set.
- * `keepMode` false leaves out the task's own `resolutionMode`, as a slice storing a mode does.
+ * `keepMode` false leaves out the task's authored `resolutionMode`, as a slice storing a mode does.
  */
 export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
   const id = String(task.id || randomID());
@@ -79,7 +82,7 @@ export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
     itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
-    ...(keepMode && { resolutionMode: legacyTaskMode(task) }),
+    ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
       createId: () => randomID(),
       fallbackPrefix: id,
@@ -122,7 +125,7 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
     itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
       ? task.itemSelectionMode
       : 'highestRankedDrop',
-    ...(keepMode && { resolutionMode: legacyTaskMode(task) }),
+    ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
     dropRows: helpers.arrayOrEmpty(task.dropRows ?? task.itemDrops).map(helpers.itemDrop),
     staminaCost: nonNegativeNumber(task.staminaCost, 0),
@@ -138,18 +141,19 @@ export function normalizeLibraryTask(task, helpers, keepMode = true) {
 
 /**
  * The engine-facing projection of a normalized library task, without `nodes` (the caller merges
- * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and a
- * `stamp` from `runtimeResolutionStamp` replaces the task's mode and adds its check switch.
+ * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and
+ * `stamp`, from `runtimeResolutionStamp`, is the task's mode and check switch, never its own:
+ * absent, the task has no mode and cannot be gathered.
  */
-export function projectRuntimeTask(normalized, mapDropRow, stamp = null) {
+export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP) {
   const runtimeTask = {
     id: normalized.id,
     name: normalized.name,
     description: normalized.description,
     img: normalized.img,
     enabled: normalized.enabled,
-    resolutionMode: stamp?.resolutionMode ?? normalized.resolutionMode,
-    ...(stamp && { checkEnabled: stamp.checkEnabled }),
+    resolutionMode: stamp.resolutionMode,
+    checkEnabled: stamp.checkEnabled,
     itemSelectionMode: normalized.itemSelectionMode,
     dropRows: normalized.dropRows.map(mapDropRow),
     staminaCost: normalized.staminaCost,

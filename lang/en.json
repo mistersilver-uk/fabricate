@@ -2909,7 +2909,7 @@
         "Spent": "{count} bought · spent {count}",
         "SpentResource": "{count} bought · spent {count} {resource}",
         "TileLabel": "{label}, bought",
-        "Legend": "dashed\u00a0=\u00a0bought"
+        "Legend": "dashed = bought"
       },
       "AdditionalDiceRefusal": {
         "SourceMissing": "Additional dice are unavailable: this check has no source to pay for them.",
@@ -6174,15 +6174,7 @@
             "TaskIdentityHint": "Name the task, give it a description, choose an image, and toggle whether it is enabled.",
             "TaskAvailability": "Task Availability",
             "Resolution": {
-              "Title": "Gathering resolution",
-              "Hint": "Choose how this task turns an attempt into gathered results.",
-              "Straight": "Direct",
-              "StraightDesc": "Awards every item in one result set without rolling for yields.",
-              "D100": "d100",
-              "D100Desc": "Rolls once against this task’s drop rows.",
-              "Routed": "Check",
-              "RoutedDesc": "A gathering-check tier selects the same-named result set.",
-              "ProgressiveLegacy": "This legacy task keeps its Progressive runtime behavior. Choose Direct, d100, or Check to replace it; Progressive is not available for new task authoring."
+              "Straight": "Direct"
             },
             "Results": {
               "Title": "Results",
@@ -6197,8 +6189,6 @@
               "AddSet": "Add result set",
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
-              "ProgressiveTitle": "Results are not authored here",
-              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here.",
               "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops."
             },
             "Tabs": {
@@ -11483,6 +11473,7 @@
         "SystemDisabled": "Gathering is disabled for this crafting system.",
         "TaskDisabled": "This gathering task is disabled.",
         "CheckOff": "Gathering needs this crafting system's gathering check, which is switched off.",
+        "NotUpgraded": "Gathering is unavailable until the GM finishes upgrading this world to the new Fabricate version.",
         "TaskHidden": "This gathering task is not visible to the selected actor.",
         "TaskMisconfigured": "This gathering task needs GM configuration before it can be used.",
         "RunCreationFailed": "Gathering could not create an active run.",

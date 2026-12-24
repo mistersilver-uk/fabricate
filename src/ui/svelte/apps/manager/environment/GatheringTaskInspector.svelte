@@ -25,7 +25,7 @@
     task = null,
     // The task's switch-on readiness, present only while a stored system mode keeps it off.
     switchOff = null,
-    editingTask = null,
+    // The system's mode from the route model, every task's; null until the world is upgraded.
     taskResolutionMode = null,
     selectedDrop = null,
     /* The task and drop cards' shared readers. */
@@ -83,8 +83,7 @@
     onSetDropCharacterModifierOverride = () => {},
   } = $props();
 
-  // The resolved mode from the route model; a direct mount without one reads the task's own.
-  const dropMode = $derived(taskResolutionMode ?? (editingTask?.resolutionMode || 'd100'));
+  const dropMode = $derived(taskResolutionMode);
 
   function text(key, fallback) {
     const translated = localize(key);

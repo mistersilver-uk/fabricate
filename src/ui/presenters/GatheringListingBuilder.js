@@ -407,12 +407,11 @@ export class GatheringListingBuilder {
       .filter(Boolean);
   }
 
-  /** The run's composed task, else its switched-off library task, as the engine reads it. */
+  /** The run's task as the engine reads it: its library task with no snapshot, else composed. */
   _runTask(environment, system, run) {
-    const composed = iterableToArray(environment?.tasks).find((task) => task?.id === run.taskId);
     const library =
-      environment && this.richState?.switchedOffRunTask?.(environment, system, run.taskId);
-    return composed ?? library ?? null;
+      environment && this.richState?.snapshotlessRunTask?.(environment, system, run.taskId);
+    return library || iterableToArray(environment?.tasks).find((task) => task?.id === run.taskId);
   }
 
   _runModel({ run, viewer, terminal }) {

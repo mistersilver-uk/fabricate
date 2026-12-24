@@ -1,12 +1,14 @@
 /**
  * Each engine reader of a composed task's mode sees its system's stored mode, not the mode the
  * task authors: the listing's check-off block and d100 drop gate, the versioned check descriptor's
- * slot, and the progressive complications gate. A legacy system keeps the task's own mode.
+ * slot, and the progressive complications gate. A system with no stored mode is d100 in an
+ * upgraded world and, below the upgrade, has no mode, so the listing blocks every task.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 
 import { COMPONENTS, systemCheck } from './fixtures/gatheringModeWorldCases.js';
@@ -32,12 +34,17 @@ const TASK = {
   ],
 };
 
-/** An engine over one automatic environment composed from `slice` by the real rich state. */
-function world({ slice = {}, check = {}, selectionMode = 'targeted' } = {}) {
+/** An engine over one automatic environment composed from `slice` by the real rich state, in a
+ * world at `migrationVersion`. */
+function world({
+  slice = {},
+  check = {},
+  selectionMode = 'targeted',
+  migrationVersion = GATHERING_SYSTEM_MODE_VERSION,
+} = {}) {
   const config = { systems: { sys: { tasks: [structuredClone(TASK)], ...slice } } };
-  const rich = new GatheringRichStateService({
-    getSetting: (key) => (key === 'gatheringConfig' ? config : null),
-  });
+  const settings = { gatheringConfig: config, migrationVersion };
+  const rich = new GatheringRichStateService({ getSetting: (key) => settings[key] ?? null });
   const gatheringCraftingCheck = { ...systemCheck(), ...check };
   gatheringCraftingCheck.progressive = {
     ...gatheringCraftingCheck.progressive,
@@ -104,8 +111,23 @@ for (const [selectionMode, data] of CHECK_OFF) {
   });
 }
 
+for (const selectionMode of ['targeted', 'blind']) {
+  test(`below the upgrade, a ${selectionMode} listing blocks a system with no stored mode`, async () => {
+    const pending = world({ selectionMode, migrationVersion: '1.37.0' });
+    const listing = await pending.engine.listForActor({ viewer, actor });
+    const [entry] = listing.environments[0].tasks;
+    assert.deepEqual(
+      entry.blockedReasons.map((reason) => reason.code),
+      ['GATHERING_NOT_UPGRADED']
+    );
+    assert.equal(listing.attemptable, false);
+    const upgraded = await world({ selectionMode }).engine.listForActor({ viewer, actor });
+    assert.deepEqual(upgraded.environments[0].tasks[0].blockedReasons, [], 'negative control');
+  });
+}
+
 for (const [label, slice, mode, rows] of [
-  ['a legacy d100 task', {}, 'd100', 1],
+  ['an upgraded system with no stored mode', {}, 'd100', 1],
   ['a d100 task in a routed system', { resolutionMode: 'routed' }, 'routed', 0],
 ]) {
   test(`the drop breakdown previews d100 rows only in d100: ${label}`, async () => {
@@ -121,7 +143,7 @@ for (const [label, slice, mode, rows] of [
 }
 
 for (const [label, slice, mode, formula] of [
-  ['legacy d100', {}, 'd100', ''],
+  ['no stored mode, upgraded', {}, 'd100', ''],
   ['stored routed', { resolutionMode: 'routed' }, 'routedByCheck', '1d20'],
   ['stored progressive', { resolutionMode: 'progressive' }, 'progressive', '2d6'],
 ]) {
@@ -140,7 +162,7 @@ for (const [label, slice, mode, formula] of [
 }
 
 for (const [label, slice, fires] of [
-  ['legacy d100', {}, false],
+  ['no stored mode, upgraded', {}, false],
   ['stored routed', { resolutionMode: 'routed' }, false],
   ['stored progressive', { resolutionMode: 'progressive' }, true],
 ]) {

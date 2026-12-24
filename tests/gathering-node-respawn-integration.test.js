@@ -6,6 +6,8 @@ import { GatheringRichStateService } from '../src/systems/GatheringRichStateServ
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
 
+import { UPGRADED_WORLD } from './helpers/gathering.js';
+
 const HOUR = 3600;
 const SYS = 'sys-int';
 
@@ -53,7 +55,8 @@ function environmentRecord(nodeRespawn, { seedRuntime = true, runtime = {} } = {
 function harness(nodeRespawn, { seedRuntime = true, libraryRespawn = nodeRespawn, runtime = {} } = {}) {
   const settings = new Map([
     [SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYS]: { economy: { mode: 'nodes' }, tasks: [libraryTask(libraryRespawn)] } } }],
-    [SETTING_KEYS.GATHERING_ENVIRONMENTS, [environmentRecord(nodeRespawn, { seedRuntime, runtime })]]
+    [SETTING_KEYS.GATHERING_ENVIRONMENTS, [environmentRecord(nodeRespawn, { seedRuntime, runtime })]],
+    UPGRADED_WORLD
   ]);
   const getSetting = (key) => settings.get(key);
   const setSetting = async (key, value) => { settings.set(key, value); return value; };

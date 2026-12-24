@@ -8,6 +8,7 @@ import test from 'node:test';
 import { GatheringBlindRunStore } from '../src/systems/GatheringBlindRunStore.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 
+import { upgradedSettings } from './helpers/gathering.js';
 import {
   GatheringDocumentActor,
   gatheringFixture,
@@ -57,7 +58,7 @@ async function attempt(
     rolls: [1, 1, 1, 1],
     worldTime: 100,
     richStateOptions: {
-      getSetting: () => config,
+      getSetting: upgradedSettings(() => config),
       hooks: {
         callAll: (name, payload) => {
           hooks.push({ name, payload: structuredClone(payload) });

@@ -6,10 +6,7 @@
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
 <script>
-  import {
-    isGatheringRunMode,
-    isGatheringTaskMode,
-  } from '../../../../systems/gatheringTaskModes.js';
+  import { isGatheringRunMode } from '../../../../systems/gatheringTaskModes.js';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -30,9 +27,8 @@
     activeTab = 'overview',
     staminaEnabled = false,
     nodesEnabled = false,
+    // The system's gathering mode, every task's; null until the world is upgraded.
     resolutionMode = null,
-    // True when the system stores its own mode: the Overview then draws no per-task mode picker.
-    modeFromSystem = false,
     // The saved task's switch-on readiness after a mode conversion switched it off, or null.
     switchOff = null,
     routedOutcomeTiers = [],
@@ -80,13 +76,7 @@
     onRemoveToolReference = () => {},
   } = $props();
 
-  const taskResolutionMode = $derived(
-    isGatheringRunMode(resolutionMode)
-      ? resolutionMode
-      : isGatheringTaskMode(task?.resolutionMode)
-        ? task.resolutionMode
-        : 'd100'
-  );
+  const taskResolutionMode = $derived(isGatheringRunMode(resolutionMode) ? resolutionMode : null);
 
   // The route change that switches the task unmounts this view, so it is these lists' reset.
   let searchTerm = $state('');
@@ -228,7 +218,6 @@
           {text}
           {task}
           {taskResolutionMode}
-          {modeFromSystem}
           {routedOutcomeTiers}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
@@ -261,8 +250,6 @@
         <GatheringTaskOverviewTab
           {text}
           {task}
-          {taskResolutionMode}
-          {modeFromSystem}
           {switchOff}
           {nodesEnabled}
           {environmentOptions}

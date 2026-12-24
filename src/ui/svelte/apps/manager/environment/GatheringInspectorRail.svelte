@@ -23,7 +23,6 @@
     isWorldTravelRoute,
     selectedGatheringTask,
     selectedTaskSwitchOff = null,
-    editingGatheringTask,
     gatheringTaskResolutionMode = null,
     selectedGatheringDrop,
     activeGatheringTaskEnvironmentCount,
@@ -124,7 +123,6 @@
     editing={currentView === 'gathering-task-edit'}
     task={selectedGatheringTask}
     switchOff={selectedTaskSwitchOff}
-    editingTask={editingGatheringTask}
     taskResolutionMode={gatheringTaskResolutionMode}
     selectedDrop={selectedGatheringDrop}
     {activeGatheringTaskEnvironmentCount}

@@ -4408,7 +4408,6 @@
         staminaEnabled={gathering.selectedGatheringTaskStaminaEnabled}
         nodesEnabled={gathering.selectedGatheringTaskNodesEnabled}
         resolutionMode={gathering.gatheringTaskResolutionMode}
-        modeFromSystem={gathering.gatheringModeFromSystem}
         switchOff={gathering.gatheringTaskSwitchOff}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
         checkConfig={selectedSystem?.gatheringCraftingCheck?.routed ?? null}
@@ -4860,7 +4859,6 @@
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
             selectedTaskSwitchOff={gathering.gatheringTaskSwitchOff}
-            editingGatheringTask={gathering.editingGatheringTask}
             gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
             selectedGatheringDrop={gathering.selectedGatheringDrop}
             activeGatheringTaskEnvironmentCount={gathering.activeGatheringTaskEnvironmentCount}

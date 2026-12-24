@@ -1,8 +1,9 @@
 /**
- * A timed gathering run started before the `1.38.0` election, targeted or blind, with or without
- * its start snapshot, matures through the real engine and awards what it would have awarded in the
- * mode it started in: a switched-off task's run reads its marker's authored mode from the library,
- * which composition no longer offers, and a converted task's run resolves as d100.
+ * A timed gathering run the released build started before the `1.38.0` election, targeted or
+ * blind, with or without its start snapshot, matures through the real engine and awards what it
+ * would have awarded in the mode it started in: a switched-off task's run reads its marker's
+ * authored mode from the library, which composition no longer offers, a converted task's run
+ * resolves as d100, and before the upgrade a run with no snapshot reads its task's authored mode.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -16,6 +17,7 @@ import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutio
 import { BLIND_PLAYER, BLIND_SYSTEM_ID, makeBlindWorld } from './helpers/gathering-blind-runs.js';
 import { routedRoll } from './helpers/gathering.js';
 import { startCheck } from './helpers/gatheringRunSnapshotWorld.js';
+import { composeAsReleasedBuild } from './helpers/releasedBuildComposition.js';
 
 const CONFIG = SETTING_KEYS.GATHERING_CONFIG;
 
@@ -59,6 +61,7 @@ function world(target, selectionMode) {
     tasks: [filler('d100-a'), filler('d100-b'), structuredClone(target)],
     nodesEnabled: false,
     systemOverrides: { gatheringCraftingCheck: startCheck() },
+    migrationVersion: '1.37.0',
   });
   built.environments[0].selectionMode = selectionMode;
   return built;
@@ -93,7 +96,9 @@ async function dropSnapshot(built, selectionMode) {
 /** Start the target's timed run, optionally upgrade and drop its snapshot, then mature it. */
 async function runTarget(kind, selectionMode, { upgraded = false, snapshot = true } = {}) {
   const built = world(TARGETS[kind], selectionMode);
+  const restore = composeAsReleasedBuild(built.richState, () => built.settings.get(CONFIG));
   const started = await built.start(selectionMode === 'blind' ? {} : { taskId: 'task-target' });
+  restore();
   assert.equal(started.started, true, `${kind} ${selectionMode}: the run starts`);
   if (upgraded) upgrade(built);
   if (!snapshot) await dropSnapshot(built, selectionMode);
@@ -178,7 +183,9 @@ test("the Journal reads a switched-off task's run in its authored mode, and no o
 
 test("the player listing names a switched-off task's run by the task, not the environment", async () => {
   const built = world(TARGETS.switchedOff, 'targeted');
+  const restore = composeAsReleasedBuild(built.richState, () => built.settings.get(CONFIG));
   await built.start({ taskId: 'task-target' });
+  restore();
   upgrade(built);
   const listing = await built.engine.listForActor({ viewer: BLIND_PLAYER, actor: built.actor });
   const [run] = listing.activeRuns;

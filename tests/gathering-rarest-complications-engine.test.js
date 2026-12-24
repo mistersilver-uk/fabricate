@@ -42,7 +42,9 @@ const stages = (id) =>
 
 let caseIndex = 100;
 async function attempt({ rules, tasks, environment, system, observe, ...run }) {
-  const worldCase = { label: `case ${caseIndex}`, slice: { rules }, tasks, environment, system };
+  // The system stores its first task's mode, as each case's tasks share one.
+  const slice = { rules, resolutionMode: tasks[0].resolutionMode };
+  const worldCase = { label: `case ${caseIndex}`, slice, tasks, environment, system };
   if (observe) worldCase.observe = observe;
   return runWorldAttempt(worldCase, { taskId: tasks[0].id, ...run }, caseIndex++);
 }
@@ -115,7 +117,11 @@ const EVENTS = [
 async function eventAttempt(rules, rolls) {
   const worldCase = {
     label: `case ${caseIndex}`,
-    slice: { rules: { rewardSelectionMode: 'allDrops', ...rules }, events: EVENTS },
+    slice: {
+      rules: { rewardSelectionMode: 'allDrops', ...rules },
+      events: EVENTS,
+      resolutionMode: 'd100',
+    },
     tasks: [threeRows('events')],
     observe: ['events'],
   };

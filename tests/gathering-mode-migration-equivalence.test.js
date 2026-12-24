@@ -83,6 +83,7 @@ test('a timed run started before the upgrade finishes in its start mode', async 
       const after = await runWorldAttempt(worldCase, attempt, index, {
         upgrade,
         upgradeAt: 'mature',
+        released: true,
       });
       assert.deepEqual(after, before, `${worldCase.label}: ${attempt.taskId}`);
     }
@@ -114,7 +115,7 @@ test('drops stored under the legacy key are counted, kept and converted, never e
     report = world.report;
   };
   for (const attempt of attempts) {
-    const before = await runWorldAttempt(legacyCase, attempt, 90);
+    const before = await runWorldAttempt(legacyCase, attempt, 90, { released: true });
     const after = await runWorldAttempt(legacyCase, attempt, 90, { upgrade: recordingUpgrade });
     assert.ok(before.awards.length > 0, `${attempt.taskId} awards before the upgrade`);
     if (attempt.taskId === straight.id) {

@@ -1,8 +1,8 @@
 /**
  * The per-task `resolutionMode` and the economy's `resolutionMode`, which the `1.38.0` election
  * deletes, are never written back to a slice that stores a system mode, by the admin store's
- * writes, the rich state's condition write or the economy write. A slice that stores none, as every
- * slice does in a world below the version, keeps both, so legacy reads still find them.
+ * writes, the rich state's condition write or the economy write. A slice that stores none keeps
+ * each task's authored mode, which only the election reads, and no economy mode, which nothing does.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -48,16 +48,16 @@ function richWorld() {
   return { service, slice: (id) => settings.get('gatheringConfig').systems[id], hooks };
 }
 
-test('a condition write keeps no deleted key on an elected slice and both on a legacy one', async () => {
+test('a condition write keeps no deleted key on an elected slice and the task mode on another', async () => {
   const { service, slice } = richWorld();
   await service.setWeather('rain');
   assert.equal(Object.hasOwn(slice('elected').tasks[0], 'resolutionMode'), false);
   assert.equal(Object.hasOwn(slice('elected').economy, 'resolutionMode'), false);
-  assert.equal(slice('legacy').tasks[0].resolutionMode, 'routed');
-  assert.equal(slice('legacy').economy.resolutionMode, 'routed');
+  assert.equal(slice('legacy').tasks[0].resolutionMode, 'routed', 'the election reads it');
+  assert.equal(Object.hasOwn(slice('legacy').economy, 'resolutionMode'), false);
 });
 
-test('the economy write and its read report no mode, and keep a legacy slice its own', async () => {
+test('the economy write and its read report no mode, and drop an unelected slice its own', async () => {
   const { service, slice, hooks } = richWorld();
   const economy = { stamina: { enabled: false }, resolutionMode: 'progressive' };
   const answered = await service.setSystemEconomy({ systemId: 'elected', economy });
@@ -67,7 +67,7 @@ test('the economy write and its read report no mode, and keep a legacy slice its
   assert.equal(Object.hasOwn(payload.economy, 'resolutionMode'), false);
   assert.equal(Object.hasOwn(service.systemEconomy('elected'), 'resolutionMode'), false);
   await service.setSystemEconomy({ systemId: 'legacy', economy });
-  assert.equal(slice('legacy').economy.resolutionMode, 'routed', 'the stored legacy mode is kept');
+  assert.equal(Object.hasOwn(slice('legacy').economy, 'resolutionMode'), false);
   assert.equal(Object.hasOwn(service.systemEconomy('legacy'), 'resolutionMode'), false);
 });
 

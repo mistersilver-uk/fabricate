@@ -7,7 +7,6 @@
  */
 import {
   resolveGatheringResolution,
-  resolveTaskResolution,
   withResolvedTaskModes,
 } from '../../../../systems/gatheringResolutionMode.js';
 import { resolvesWithoutRoll } from '../../../../systems/gatheringTaskModes.js';
@@ -590,25 +589,17 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
 }
 
 /**
- * The selected system's gathering mode, and its tasks and editing task read under it. The mode
- * never reads the crafting system, so an edit to the system rebuilds none of these.
+ * The selected system's gathering mode, null until the world is upgraded, and its tasks read
+ * under it. The mode never reads the crafting system, so an edit to the system rebuilds none.
  */
 function createResolution({ store, selectedSystemId }, library, tasks) {
   const context = $derived({
     slice: library.selectedGatheringSystemConfig,
     world: store?.()?.gatheringWorld?.() ?? null,
   });
-  const systemResolution = $derived(
-    resolveGatheringResolution({
-      ...context,
-      legacyMode: context.slice.economy?.resolutionMode || 'd100',
-    })
-  );
-  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
+  const systemResolution = $derived(resolveGatheringResolution(context));
+  // Selects the gathering check editor and every task editor tab: each task has its system's mode.
   const gatheringResolutionMode = $derived(systemResolution.mode);
-  const gatheringTaskResolutionMode = $derived(
-    resolveTaskResolution({ ...context, task: tasks.editing }).mode
-  );
   // Every task in its resolved mode, for the readers that grade tasks by mode.
   const resolvedGatheringTasks = $derived(
     withResolvedTaskModes(library.gatheringTaskDefinitions, context)
@@ -629,7 +620,7 @@ function createResolution({ store, selectedSystemId }, library, tasks) {
       return systemResolution.source === 'system';
     },
     get gatheringTaskResolutionMode() {
-      return gatheringTaskResolutionMode;
+      return gatheringResolutionMode;
     },
     get resolvedGatheringTasks() {
       return resolvedGatheringTasks;
@@ -656,12 +647,10 @@ export function createGatheringRouteModel(inputs = {}) {
   const taskTab = createTaskTab(inputs.view, () => tasks.editing);
   const environments = createEnvironments(inputs, library);
   const resolution = createResolution(inputs, library, tasks);
-  // Direct, Check and a stored Progressive own all their result authoring: no drop inspector.
+  // Simple, Routed and Progressive own all their result authoring: no drop inspector.
   const gatheringTaskResultGroupMode = $derived(
-    resolvesWithoutRoll(resolution.gatheringTaskResolutionMode) ||
-      resolution.gatheringTaskResolutionMode === 'routed' ||
-      (resolution.gatheringTaskResolutionMode === 'progressive' &&
-        resolution.gatheringModeFromSystem)
+    resolvesWithoutRoll(resolution.gatheringResolutionMode) ||
+      ['routed', 'progressive'].includes(resolution.gatheringResolutionMode)
   );
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(

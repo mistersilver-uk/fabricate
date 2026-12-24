@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { makeRichState, makeFakeActor, environment, DEFAULT_TEST_SYSTEM } from './helpers/gathering.js';
+import { makeRichState, makeFakeActor, environment, DEFAULT_TEST_SYSTEM, UPGRADED_WORLD } from './helpers/gathering.js';
 
 const SYSTEM = 'system-test';
 const HOUR = 3600;
@@ -94,13 +94,13 @@ describe('gathering economy — config normalization', () => {
     }
   });
 
-  it('keeps a legacy slice its stored economy mode through setSystemEconomy, and takes none from input', async () => {
-    const legacy = { systems: { [SYSTEM]: { economy: { resolutionMode: 'routed' } } } };
-    const { service, settings } = makeRichState({ config: legacy });
+  it('drops an economy mode through setSystemEconomy, takes none from input, and never reads one', async () => {
+    const old = { systems: { [SYSTEM]: { economy: { resolutionMode: 'routed' } } } };
+    const { service, settings } = makeRichState({ config: old });
     await service.setSystemEconomy({ systemId: SYSTEM, economy: { resolutionMode: 'progressive', nodes: { enabled: true } } });
     const stored = settings.get(SETTING_KEYS.GATHERING_CONFIG).systems[SYSTEM].economy;
-    assert.deepEqual([stored.resolutionMode, stored.nodes.enabled], ['routed', true]);
-    assert.equal(service.gatheringResolution({ id: SYSTEM }).mode, 'routed', 'a legacy world still reads it');
+    assert.deepEqual([stored.resolutionMode, stored.nodes.enabled], [undefined, true]);
+    assert.equal(service.gatheringResolution({ id: SYSTEM }).mode, 'd100', 'the upgraded world reads no economy mode');
   });
 
   it('weatherEnabled/timeOfDayEnabled default to true and reflect the per-system toggles', () => {
@@ -257,7 +257,7 @@ describe('gathering economy — node respawn over world time', () => {
         'task-node': { enabled: true, max, current, depletionTiming: 'onStart', respawn }
       }
     });
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode) } } }]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode) } } }], UPGRADED_WORLD]);
     const queue = [...rolls];
     // Expression seam: when `amounts` is provided, evaluate the dice expression
     // to the next queued amount (deterministic stand-in for Foundry's Roll).
@@ -416,7 +416,7 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
   function libService({ mode = 'nodes', task = LIB_TASK(), nodeRuntime = {}, envs = null, rolls = [] } = {}) {
     const environments = envs || [environment({ id: 'env-1', tasks: [], nodeRuntime })];
     const byId = new Map(environments.map(e => [e.id, e]));
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode), tasks: [task] } } }]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode), tasks: [task] } } }], UPGRADED_WORLD]);
     const queue = [...rolls];
     const hookCalls = [];
     const service = new GatheringRichStateService({
@@ -699,7 +699,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
   // commitAcceptedAttempt's node-depletion path can be asserted against `env`.
   function wiredService(config) {
     const env = environment();
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config], UPGRADED_WORLD]);
     const service = new GatheringRichStateService({
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },

@@ -30,6 +30,26 @@ const { gatheringTaskReadiness } = await import(
   '../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js'
 );
 
+const { GATHERING_SYSTEM_MODE_VERSION } = await import('../src/systems/gatheringResolutionMode.js');
+
+/** A store over `system` as `sys1` in an upgraded world, and a validation of a task whose system
+ * stores the task's own mode, a no-roll one as Simple, as the election would. */
+async function modeStore(system) {
+  const settings = {
+    lastManagedCraftingSystem: 'sys1',
+    migrationVersion: GATHERING_SYSTEM_MODE_VERSION,
+    gatheringConfig: { systems: { sys1: {} } }
+  };
+  const store = createAdminStore(createServices(system, [], [], { settings }));
+  await store.selectSystem('sys1');
+  const validate = task => {
+    const mode = task.resolutionMode === 'straight' ? 'simple' : task.resolutionMode;
+    settings.gatheringConfig.systems.sys1.resolutionMode = mode;
+    return store.validateGatheringLibraryTask(task);
+  };
+  return { store, validate };
+}
+
 function makeManager() {
   return new CraftingSystemManager({ getRecipes: () => [] });
 }
@@ -205,8 +225,7 @@ test('admin gathering task validation reads only the selected result source', as
       }
     }
   });
-  const store = createAdminStore(createServices(system));
-  await store.selectSystem('sys1');
+  const { validate } = await modeStore(system);
 
   const invalidInactiveDrops = [{ id: 'inactive', enabled: false, quantity: 1 }];
   const richResult = { id: 'ore', componentId: 'ore', quantity: 2 };
@@ -217,7 +236,7 @@ test('admin gathering task validation reads only the selected result source', as
     dropRows: invalidInactiveDrops,
     resultGroups: [{ id: 'results', name: 'Ore', results: [richResult] }]
   };
-  assert.deepEqual(store.validateGatheringLibraryTask(straight), {
+  assert.deepEqual(validate(straight), {
     valid: true,
     errors: [],
     nameErrors: [],
@@ -230,7 +249,7 @@ test('admin gathering task validation reads only the selected result source', as
     dropRows: [{ id: 'drop', itemUuid: 'Item.ore', quantity: 1, dropRate: 100 }],
     resultGroups: [{ id: 'ignored', name: '', results: [{ quantity: 0 }] }]
   };
-  assert.deepEqual(store.validateGatheringLibraryTask(invalidD100Results), {
+  assert.deepEqual(validate(invalidD100Results), {
     valid: true,
     errors: [],
     nameErrors: [],
@@ -243,11 +262,11 @@ test('admin gathering task validation reads only the selected result source', as
     resultGroups: [{ id: 'rich', name: '  rich vein  ', results: [richResult] }]
   };
   assert.equal(
-    store.validateGatheringLibraryTask(routed).valid,
+    validate(routed).valid,
     true,
     'a failure tier may have no result group'
   );
-  const duplicate = store.validateGatheringLibraryTask({
+  const duplicate = validate({
     ...routed,
     resultGroups: [...routed.resultGroups, { ...routed.resultGroups[0], id: 'rich-copy' }]
   });
@@ -255,7 +274,7 @@ test('admin gathering task validation reads only the selected result source', as
   assert.ok(duplicate.resultErrors.some(error => error.includes('Rich Vein')));
 
   for (const quantity of [-1, '2', Number.POSITIVE_INFINITY]) {
-    const invalidQuantity = store.validateGatheringLibraryTask({
+    const invalidQuantity = validate({
       ...routed,
       resultGroups: [
         {
@@ -267,7 +286,7 @@ test('admin gathering task validation reads only the selected result source', as
     assert.equal(invalidQuantity.valid, false, `quantity ${String(quantity)} is invalid`);
   }
   assert.equal(
-    store.validateGatheringLibraryTask({
+    validate({
       ...straight,
       resultGroups: [{ id: 'empty', name: 'Empty', results: [] }]
     }).valid,
@@ -275,7 +294,7 @@ test('admin gathering task validation reads only the selected result source', as
     'Direct requires its one result group to contain a result'
   );
   assert.equal(
-    store.validateGatheringLibraryTask({
+    validate({
       ...straight,
       resultGroups: [straight.resultGroups[0], { ...straight.resultGroups[0], id: 'second' }]
     }).valid,
@@ -291,8 +310,8 @@ test('admin gathering task validation reads only the selected result source', as
       { id: 'miss', name: 'Miss', results: [{ id: 'dust', componentId: 'dust', quantity: 1 }] }
     ]
   };
-  assert.equal(store.validateGatheringLibraryTask(withFailure).valid, true);
-  const duplicateFailure = store.validateGatheringLibraryTask({
+  assert.equal(validate(withFailure).valid, true);
+  const duplicateFailure = validate({
     ...withFailure,
     resultGroups: [
       ...withFailure.resultGroups,
@@ -316,14 +335,13 @@ test('the store files a blank name apart from the result errors, and the editor 
       }
     }
   });
-  const store = createAdminStore(createServices(system));
-  await store.selectSystem('sys1');
+  const { validate } = await modeStore(system);
   const cases = {
     d100: { id: 'd', name: ' ', resolutionMode: 'd100', dropRows: [{ id: 'drop', quantity: 1, dropRate: 100 }] },
     routed: { id: 'r', name: '', resolutionMode: 'routed', dropRows: [], resultGroups: [] }
   };
   for (const [mode, task] of Object.entries(cases)) {
-    const validation = store.validateGatheringLibraryTask(task);
+    const validation = validate(task);
     assert.equal(validation.nameErrors.length, 1, `${mode}: the name error has its own field`);
     const [NAME] = validation.nameErrors;
     const others = validation.errors.filter(error => error !== NAME);
@@ -345,7 +363,7 @@ test('the store files a blank name apart from the result errors, and the editor 
     );
     assert.equal(counts.blocking, validation.errors.length);
   }
-  const routedError = store.validateGatheringLibraryTask(cases.routed).errors[1];
+  const routedError = validate(cases.routed).errors[1];
   assert.ok(routedError.includes('"Rich Vein"'), 'the unrouted check tier is named');
 });
 
@@ -372,6 +390,7 @@ test('admin gathering task validation rejects invalid active results before pers
   let gatheringConfig = {
     systems: {
       sys1: {
+        resolutionMode: 'simple',
         tasks: [
           {
             id: 'task-straight',
@@ -392,7 +411,7 @@ test('admin gathering task validation rejects invalid active results before pers
   };
   let writeCount = 0;
   const services = createServices(makeSystem({ features: { gathering: true } }), [], [], {
-    getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : ''),
+    getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : GATHERING_SYSTEM_MODE_VERSION),
     setSetting: async (key, value) => {
       if (key !== 'gatheringConfig') return;
       writeCount += 1;
@@ -422,8 +441,7 @@ test('an imported rolled gathering amount is validated against the same rollabil
   const previous = globalThis.Roll;
   globalThis.Roll = Roll;
   try {
-    const store = createAdminStore(createServices(makeSystem({ features: { gathering: true } })));
-    await store.selectSystem('sys1');
+    const { validate } = await modeStore(makeSystem({ features: { gathering: true } }));
     const task = quantityFormula => ({
       id: 'rolled',
       name: 'Mine ore',
@@ -434,71 +452,62 @@ test('an imported rolled gathering amount is validated against the same rollabil
       ]
     });
 
-    assert.equal(store.validateGatheringLibraryTask(task('1d4+1')).valid, true, 'a rollable amount');
-    const never = store.validateGatheringLibraryTask(task('1d4 - 10'));
+    assert.equal(validate(task('1d4+1')).valid, true, 'a rollable amount');
+    const never = validate(task('1d4 - 10'));
     assert.equal(never.valid, false, 'an amount that can never award anything');
     assert.equal(never.resultErrors.length, 1, 'the formula is the one result error');
-    assert.equal(store.validateGatheringLibraryTask(task('1d4]')).valid, false, 'an unrollable one');
+    assert.equal(validate(task('1d4]')).valid, false, 'an unrollable one');
   } finally {
     if (previous === undefined) delete globalThis.Roll;
     else globalThis.Roll = previous;
   }
 });
 
-test('admin production reporting reads only the active gathering result source', async () => {
-  const gatheringConfig = {
-    systems: {
-      sys1: {
-        tasks: [
-          {
-            id: 'task-straight',
-            name: 'Straight Herbs',
-            resolutionMode: 'straight',
-            dropRows: [{ id: 'inactive', componentId: 'inactive-drop', quantity: 1 }],
-            resultGroups: [
-              {
-                id: 'group-active',
-                name: 'Herbs',
-                results: [{ id: 'active', componentId: 'active-result', quantity: 1 }]
-              }
-            ]
-          },
-          {
-            id: 'task-legacy',
-            name: 'Legacy Drops',
-            dropRows: [{ id: 'legacy', componentId: 'legacy-drop', quantity: 1 }],
-            resultGroups: [
-              {
-                id: 'inactive-group',
-                name: 'Inactive',
-                results: [{ id: 'ignored', componentId: 'inactive-result', quantity: 1 }]
-              }
-            ]
-          }
-        ]
-      }
+test('admin production reporting reads only the result source of the system mode', async () => {
+  const tasks = [
+    {
+      id: 'task-straight',
+      name: 'Straight Herbs',
+      resolutionMode: 'straight',
+      dropRows: [{ id: 'inactive', componentId: 'inactive-drop', quantity: 1 }],
+      resultGroups: [
+        { id: 'group-active', name: 'Herbs', results: [{ id: 'active', componentId: 'active-result', quantity: 1 }] }
+      ]
+    },
+    {
+      id: 'task-legacy',
+      name: 'Legacy Drops',
+      dropRows: [{ id: 'legacy', componentId: 'legacy-drop', quantity: 1 }],
+      resultGroups: [
+        { id: 'inactive-group', name: 'Inactive', results: [{ id: 'ignored', componentId: 'inactive-result', quantity: 1 }] }
+      ]
     }
-  };
-  const scope = makeWorldScopeStoreFake(
-    ['active-result', 'inactive-drop', 'legacy-drop', 'inactive-result'].map(id => ({
-      id,
-      name: id
-    }))
-  );
-  const services = createServices(makeSystem({ features: { gathering: true } }), [], [], {
-    getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : ''),
-    getComponentScopeStore: () => scope.store
-  });
-  const store = createAdminStore(services);
+  ];
+  // Every task reads its system's mode: Simple reads result sets, d100 drop rows.
+  for (const [mode, fromGroups, fromDrops] of [
+    ['simple', true, false],
+    ['d100', false, true]
+  ]) {
+    const gatheringConfig = { systems: { sys1: { resolutionMode: mode, tasks } } };
+    const scope = makeWorldScopeStoreFake(
+      ['active-result', 'inactive-drop', 'legacy-drop', 'inactive-result'].map(id => ({ id, name: id }))
+    );
+    const services = createServices(makeSystem({ features: { gathering: true } }), [], [], {
+      getSetting: key => (key === 'gatheringConfig' ? gatheringConfig : GATHERING_SYSTEM_MODE_VERSION),
+      getComponentScopeStore: () => scope.store
+    });
+    const store = createAdminStore(services);
 
-  await store.selectSystem('sys1');
-  const entries = get(store.viewState).worldScope.component.entries;
-  const producers = id => entries.find(entry => entry.id === id)?.producedBy ?? [];
+    await store.selectSystem('sys1');
+    const entries = get(store.viewState).worldScope.component.entries;
+    const producers = id => (entries.find(entry => entry.id === id)?.producedBy ?? []).map(entry => entry.id);
+    const when = (yes, id) => (yes ? [id] : []);
 
-  assert.deepEqual(producers('active-result').map(entry => entry.id), ['task-straight']);
-  assert.deepEqual(producers('legacy-drop').map(entry => entry.id), ['task-legacy']);
-  assert.deepEqual(producers('inactive-drop'), []);
-  assert.deepEqual(producers('inactive-result'), []);
+    assert.deepEqual(producers('active-result'), when(fromGroups, 'task-straight'), mode);
+    assert.deepEqual(producers('inactive-result'), when(fromGroups, 'task-legacy'), mode);
+    assert.deepEqual(producers('inactive-drop'), when(fromDrops, 'task-straight'), mode);
+    assert.deepEqual(producers('legacy-drop'), when(fromDrops, 'task-legacy'), mode);
+  }
 });
 
 test('admin production reporting counts a component a recipe offers only as an alternative', async () => {

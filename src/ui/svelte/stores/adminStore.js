@@ -65,7 +65,7 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
+import { systemTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
 import { keepsLegacyModes, normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
@@ -3042,13 +3042,13 @@ export function createAdminStore(services) {
     return usage;
   }
 
-  function _gatheringProductionResults(task, slice) {
-    if (storedTaskBranch(task, slice, services) === 'd100') {
+  function _gatheringProductionResults(task, slice, branch = systemTaskBranch(slice, services)) {
+    if (branch === 'd100') {
       const rows = task?.dropRows ?? task?.itemDrops;
       return Array.isArray(rows) ? rows : [];
     }
-    return (Array.isArray(task?.resultGroups) ? task.resultGroups : []).flatMap((group) =>
-      Array.isArray(group?.results) ? group.results : []
+    return (branch && Array.isArray(task?.resultGroups) ? task.resultGroups : []).flatMap(
+      (group) => (Array.isArray(group?.results) ? group.results : [])
     );
   }
 
@@ -4618,7 +4618,7 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    switch (storedTaskBranch(task, _currentGatheringConfig()?.systems?.[systemId], services)) {
+    switch (systemTaskBranch(_currentGatheringConfig()?.systems?.[systemId], services)) {
       case 'd100': {
         errors.push(
           ...validateDropRows(task.dropRows, label, {
@@ -4735,7 +4735,7 @@ export function createAdminStore(services) {
     const renamesAuthoredTask =
       Object.hasOwn(updates, 'name') &&
       (nextTask?.dropRows.length > 0 || nextTask?.resultGroups.length > 0);
-    const validatesTaskContent = ['resolutionMode', 'dropRows', 'resultGroups'].some((key) =>
+    const validatesTaskContent = ['dropRows', 'resultGroups'].some((key) =>
       Object.hasOwn(updates, key)
     );
     if (validatesTaskContent || renamesAuthoredTask) {

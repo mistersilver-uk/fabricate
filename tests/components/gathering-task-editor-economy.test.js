@@ -201,9 +201,9 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     assert.ok(typeof canvas.EnvironmentDialogConfirm === 'string');
   });
 
-  it('shows the per-task DC override only for the selected task routed mode', () => {
-    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'an absent override lets the task own its mode');
-    assert.match(editorSource, /isGatheringTaskMode\(task\?\.resolutionMode\)/, 'the editor resolves the task mode');
+  it("shows the per-task DC override only under the system's routed mode", () => {
+    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'the system mode is a prop, null before the upgrade');
+    assert.match(editorSource, /isGatheringRunMode\(resolutionMode\)/, 'the editor reads only the system mode');
     assert.match(requirementsSource, /\{#if taskResolutionMode === 'routed'\}\s*<GatheringTaskCheckOverrideCard/, 'the DC card renders only for routed resolution');
     const guardIdx = requirementsSource.indexOf("{#if taskResolutionMode === 'routed'}");
     const dcCardIdx = overrideSource.indexOf('data-gathering-task-dc');

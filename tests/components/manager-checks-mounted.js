@@ -3959,10 +3959,10 @@ export function registerChecksCases() {
   });
 
   it('keeps the gathering d100 route on its own explanation, not the check-OFF empty state', async () => {
-    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering.
+    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering, its check switch on.
     await mountChecks([], {
       gatheringResolutionMode: 'd100',
-      gatheringCraftingCheck: { enabled: false },
+      gatheringCraftingCheck: { enabled: true },
     });
     await openChecksActivity('gathering');
     assert.ok(

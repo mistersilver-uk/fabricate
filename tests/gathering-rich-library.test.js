@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): every world here is now an upgraded one, so each slice states the gathering mode its tasks read
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -7,6 +8,8 @@ import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
 import { MANAGER_COLOR_TOKEN_KEYS } from '../src/ui/svelte/util/managerColorTokens.js';
+
+import { UPGRADED_WORLD } from './helpers/gathering.js';
 
 const actor = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Gatherer', items: [] };
 const viewer = { id: 'user-1', isGM: false };
@@ -19,7 +22,7 @@ const system = {
 };
 
 function makeRichState({ config = {}, rolls = [100] } = {}) {
-  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
+  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config], UPGRADED_WORLD]);
   const writes = [];
   const rollQueue = [...rolls];
   const rollCalls = [];
@@ -554,7 +557,7 @@ test('task and event libraries match environments by tags and global conditions'
   );
 });
 
-test('library task composition preserves task-owned resolution mode and result groups', () => {
+test('library task composition stamps the system mode over a leftover task mode, keeping result groups', () => {
   const resultGroups = [
     {
       id: 'group-herbs',
@@ -573,12 +576,12 @@ test('library task composition preserves task-owned resolution mode and result g
     config: {
       systems: {
         'system-a': {
-          economy: { resolutionMode: 'd100' },
+          economy: { resolutionMode: 'straight' },
           tasks: [
             {
               id: 'task-straight',
               name: 'Pick Herbs',
-              resolutionMode: 'straight',
+              resolutionMode: 'routed',
               resultGroups,
               dropRows: [
                 { id: 'inactive-drop', componentId: 'sand', quantity: 9, dropRate: 100 }
@@ -592,7 +595,7 @@ test('library task composition preserves task-owned resolution mode and result g
 
   const [task] = service.composeEnvironment(environment(), system).tasks;
 
-  assert.equal(task.resolutionMode, 'straight');
+  assert.equal(task.resolutionMode, 'd100', 'neither the task nor the economy decides');
   assert.deepEqual(task.resultGroups, [
     {
       ...resultGroups[0],

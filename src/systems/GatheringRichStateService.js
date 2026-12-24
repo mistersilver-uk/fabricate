@@ -44,7 +44,7 @@ import {
   selectDrops,
 } from './gatheringRules.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
-import { switchedOffRunTask } from './gatheringSwitchOffMarker.js';
+import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
 import {
   LEGACY_DROP_SELECTION_MODES,
   keepsLegacyModes,
@@ -106,8 +106,6 @@ function resolveDropModifierMode(systemMode) {
 // Legacy limitation-mode values, kept only for `normalizeGatheringEconomy`'s read-time mapping
 // onto the two canonical booleans.
 const ECONOMY_MODES = new Set(['none', 'stamina', 'nodes']);
-// Legacy system-level economy setting. Task resolution is selected independently.
-const GATHERING_RESOLUTION_MODES = new Set(['d100', 'progressive', 'routed']);
 // Stamina regeneration over world time.
 const STAMINA_REGEN_POLICIES = new Set(['none', 'overTime']);
 // Legacy stamina-regen policy mapped to `overTime`. The 1.2.0 migration rewrites stored data, but
@@ -1313,14 +1311,16 @@ export class GatheringRichStateService {
     }).matches;
   }
 
-  /** A switched-off library task as its snapshotless run resolves it, in its marker's mode, else null. */
-  switchedOffRunTask(environment, system, taskId) {
+  /** A library task as its run with no start snapshot resolves it: switched off, in its marker's
+   * mode, or, while the world awaits its upgrade, in its authored mode; else null. */
+  snapshotlessRunTask(environment, system, taskId) {
     const systemId = String(system?.id || environment?.craftingSystemId);
-    const found = switchedOffRunTask(this._config().systems?.[systemId], taskId);
+    const awaitsUpgrade = this.gatheringResolution({ id: systemId }).source === 'none';
+    const found = snapshotlessRunTask(this._config().systems?.[systemId], taskId, awaitsUpgrade);
     return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
   }
 
-  _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
+  _libraryTaskToRuntimeTask(task, environment = null, stamp) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
     const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
@@ -1373,7 +1373,7 @@ export class GatheringRichStateService {
     await this._updateConfig((stored) => {
       const raw = stored || {};
       const current = raw.systems?.[target];
-      const slice = { ...current, economy: cloneJson(withLegacyMode(normalized, current)) };
+      const slice = { ...current, economy: cloneJson(normalized) };
       return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
     this._callHook('fabricate.gathering.economyUpdated', {
@@ -1427,11 +1427,10 @@ export class GatheringRichStateService {
     return cloneJson(this._systemEconomy(systemId));
   }
 
-  /** The system's gathering resolution, a legacy system reading its economy's mode. */
+  /** The system's gathering resolution. */
   gatheringResolution(system) {
     const slice = this._config().systems?.[String(system?.id ?? '')];
-    const legacyMode = legacyEconomyMode(slice?.economy);
-    return resolveGatheringResolution({ slice, system, world: this, legacyMode });
+    return resolveGatheringResolution({ slice, system, world: this });
   }
 
   /**
@@ -1526,13 +1525,6 @@ export class GatheringRichStateService {
   }
 }
 
-/** A legacy economy's own mode, `d100` when absent or unknown; a legacy system reads it. */
-const legacyEconomyMode = (economy) =>
-  GATHERING_RESOLUTION_MODES.has(economy?.resolutionMode) ? economy.resolutionMode : 'd100';
-/** `economy` with `slice`'s legacy economy mode, which only a slice keeping legacy modes holds. */
-const withLegacyMode = (block, slice) =>
-  keepsLegacyModes(slice) ? { ...block, resolutionMode: legacyEconomyMode(slice?.economy) } : block;
-
 /**
  * Normalize a system's gathering economy. `stamina.enabled` (actor pools) and `nodes.enabled`
  * (finite nodes) are independent and may both be on. Stamina regen applies the `amount`
@@ -1610,7 +1602,7 @@ function normalizeGatheringConfig(raw = {}) {
       tools: arrayOrEmpty(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
       // `characterModifiers` is not emitted: this allowlist rebuild retires it.
-      economy: withLegacyMode(normalizeGatheringEconomy(config?.economy), config),
+      economy: normalizeGatheringEconomy(config?.economy),
     });
   }
   return {

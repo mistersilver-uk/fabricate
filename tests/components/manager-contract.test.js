@@ -1109,35 +1109,20 @@ describe('CraftingSystemManager source contract', () => {
     callsNo: ['getCraftingSystemManager', 'updateSystem'],
   });
 
-  // The task owns its resolution mode; the inert gathering economy offers no authoring selector
-  // for one. `resolutionMode={gatheringTaskResolutionMode}` is stated by the task-library contract
-  // below, which owns every prop the root threads into this editor.
+  // The system owns the gathering mode; neither the inert gathering economy nor a task offers an
+  // authoring selector for one. `resolutionMode={gatheringTaskResolutionMode}` is stated by the
+  // task-library contract below, which owns every prop the root threads into this editor.
   defineStructureContract(
     'offers no resolution mode on the inert gathering economy',
     GATHERING_ECONOMY,
     { writesNo: ['data-gathering-resolution-mode'], spellsNo: ['data-gathering-resolution-mode'] }
   );
 
-  defineStructureContract(
-    'authors straight, d100 and routed on each task, all three selectable',
-    { file: taskPart('OverviewTab'), constant: 'resolutionModeOptions' },
-    {
-      property: [
-        ['value', 'straight'],
-        ['value', 'd100'],
-        ['value', 'routed'],
-      ],
-      // Dormant progressive is not offered, and none of the three authored modes is disabled.
-      propertyNo: [['value', 'progressive']],
-      keysNo: ['disabled'],
-    }
-  );
-
-  defineStructureContract(
-    'reuses the shared radio cards for the task mode, and patches the task, not the event',
-    { file: taskPart('OverviewTab'), fn: 'setTaskResolutionMode' },
-    { callsWith: [['onUpdateTask', 'mode']], keys: ['resolutionMode'] }
-  );
+  defineStructureContract('offers no resolution mode on a task', taskPart('OverviewTab'), {
+    rendersNo: ['RadioCardGroup'],
+    namesNo: ['resolutionModeOptions', 'setTaskResolutionMode', 'modeFromSystem'],
+    writesNo: ['data-gathering-task-resolution', 'data-gathering-progressive-legacy'],
+  });
 
   it('renames the standalone overview page and retires the keys it replaced', () => {
     assert.equal(
@@ -1981,7 +1966,7 @@ describe('CraftingSystemManager source contract', () => {
     writes: ['data-gathering-task-editor', 'data-gathering-task-panel'],
   });
   defineStructureContract('draws the task identity on Overview', taskPart('OverviewTab'), {
-    renders: ['RadioCardGroup', 'GatheringTaskNodesCard'],
+    renders: ['GatheringTaskNodesCard'],
     calls: ['onPickImagePath'],
     writes: ['data-gathering-task-core-editor'],
     spellsExactly: ['manager-task-media-column'],
