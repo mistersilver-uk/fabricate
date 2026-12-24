@@ -367,6 +367,7 @@ describe('the walk restores before a writing row and after every recorded one', 
     const outcome = walkRow(row, {
       entries,
       reseed: () => note('reseed'),
+      setup: () => note('setup'),
       drive: async () => {
         await note('drive');
         return {
@@ -393,6 +394,90 @@ describe('the walk restores before a writing row and after every recorded one', 
     const plain = await walk({ id: 'P03' });
     await plain.outcome;
     assert.deepEqual(plain.log, ['drive', `record ${PLAYER_APP}`, 'after']);
+  });
+
+  it('makes a shared world before the drive, outside it, only for a row that declares one', async () => {
+    const shared = await walk({ id: 'GA23', setup: async () => {} });
+    await shared.outcome;
+    assert.deepEqual(shared.log, ['setup', 'drive', `record ${PLAYER_APP}`, 'after']);
+    const reseeded = await walk({ id: 'P05a', startsFromSeed: true, setup: async () => {} });
+    await reseeded.outcome;
+    assert.deepEqual(reseeded.log.slice(0, 3), ['reseed', 'setup', 'drive']);
+  });
+
+  it('runs a timed-out drive’s after once, when it lands later, before the row fails', async () => {
+    const { walkRow } = await load();
+    const log = [];
+    let landed;
+    const late = new Promise((resolve) => {
+      landed = resolve;
+    });
+    const timedOut = Object.assign(new Error('GA29 drive took over 120000ms'), { straggler: late });
+    const walk = (settle) =>
+      walkRow(
+        { id: 'GA29' },
+        {
+          entries: [],
+          drive: async () => {
+            throw timedOut;
+          },
+          settle,
+          record: async () => {
+            log.push('record');
+          },
+          restore: async (after) => {
+            log.push('restore');
+            await after();
+          },
+        }
+      );
+    const settle = async (error) => ({ settled: true, value: await error.straggler });
+    const outcome = walk(settle);
+    landed({
+      root: PLAYER_APP,
+      after: async () => {
+        log.push('after');
+      },
+    });
+    await assert.rejects(outcome, { message: 'GA29 drive took over 120000ms', lateRestored: true });
+    assert.deepEqual(log, ['restore', 'after'], 'restored once, and never recorded');
+    // Its work never lands in time, or lands with nothing to restore: the row fails as it was.
+    log.length = 0;
+    await assert.rejects(
+      walk(async () => ({ settled: false })),
+      { message: timedOut.message }
+    );
+    await assert.rejects(
+      walk(async () => ({ settled: true, value: undefined })),
+      {
+        message: timedOut.message,
+      }
+    );
+    assert.deepEqual(log, []);
+    // A late restore that fails joins the drive's failure.
+    const broken = walkRow(
+      { id: 'GA29' },
+      {
+        entries: [],
+        drive: async () => {
+          throw Object.assign(new Error('GA29 drive took over 120000ms'), {
+            straggler: Promise.resolve({ after: async () => {} }),
+          });
+        },
+        settle,
+        record: async () => {},
+        restore: async () => {
+          throw new Error('the run was gone');
+        },
+      }
+    );
+    await assert.rejects(broken, (error) => {
+      assert.deepEqual(
+        error.causes.map((cause) => cause.message),
+        ['GA29 drive took over 120000ms', 'the run was gone']
+      );
+      return true;
+    });
   });
 
   it('runs the row’s after when its record throws or times out, then fails the row', async () => {

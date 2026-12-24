@@ -1,12 +1,14 @@
 /**
  * The parity matrix rows, in the one order the capture walks them. Player rows come
  * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
- * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
+ * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed;
+ * last the gathering rows (`gatheringRows.mjs`), whose seed adds systems no earlier row may see.
  * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`. A row
  * whose drive must start from the seeded terms is `startsFromSeed`, so the walk runs `restoreSeed`
  * before it; every writing row restores its own writes, and the faulty-actions row leaves its library for the check-strip row by design.
  */
 
+import { GATHERING_ROW_IDS, GATHERING_ROWS } from './gatheringRows.mjs';
 import {
   GM_SIZE,
   MANAGER,
@@ -20,6 +22,7 @@ import {
   selectWorkpiece,
   showEveryRun,
 } from './nav.mjs';
+import { PARITY_ROW_CODES, expectState } from './rowState.mjs';
 import { relativeCheck, takeSteps } from './world.mjs';
 
 const M = '.fabricate-manager';
@@ -44,6 +47,7 @@ export const MATRIX_IDS = Object.freeze([
   'P05c',
   ...range('P', 6, 14),
   ...range('C', 1, 9),
+  ...GATHERING_ROW_IDS,
   ...THEMED_ROWS.flatMap((id) => ALTERNATIVE_THEMES.map((theme) => `${id}@${theme}`)),
 ]);
 
@@ -60,16 +64,7 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
 /** The fewest reached rows a green run may have. */
 export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHABLE).length;
 
-/** Stable conditions a row's drive throws, so a caller can tell them apart without the wording. */
-export const PARITY_ROW_CODES = Object.freeze({
-  STATE_MISSING: 'PARITY_ROW_STATE_MISSING',
-  PICK_NOT_LANDED: 'PARITY_ROW_PICK_NOT_LANDED',
-  VALIDATION_BLOCKED: 'PARITY_ROW_VALIDATION_BLOCKED',
-  RESULT_NOT_FAILURE: 'PARITY_ROW_RESULT_NOT_FAILURE',
-  DELETE_USES_UNUSED: 'PARITY_ROW_DELETE_USES_UNUSED',
-  DELETE_USES_EMPTY: 'PARITY_ROW_DELETE_USES_EMPTY',
-  DELETE_USES_MISMATCH: 'PARITY_ROW_DELETE_USES_MISMATCH',
-});
+export { PARITY_ROW_CODES } from './rowState.mjs';
 
 const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
 const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
@@ -141,20 +136,6 @@ async function setRoutedCheck(page, systemId, routed, library = null) {
     },
     { systemId, routed, library }
   );
-}
-
-/** Wait for the selector that makes a row the state it is named for, or throw. */
-async function expectState(page, selector, what) {
-  await page
-    .locator(selector)
-    .first()
-    .waitFor({ state: 'attached', timeout: 10_000 })
-    .catch(() => {
-      throw Object.assign(new Error(`the row never showed ${what} (${selector})`), {
-        code: PARITY_ROW_CODES.STATE_MISSING,
-        selector,
-      });
-    });
 }
 
 /** Expect `selector`; when it never shows, run `restore` before the row throws. */
@@ -1236,6 +1217,8 @@ export const ROWS = Object.freeze([
     },
   },
   ...Object.keys(CHECK_VARIANTS).map((id) => checkRow(id)),
+  // Last, so no earlier row sees the gathering systems their seed adds.
+  ...GATHERING_ROWS,
 ]);
 
 const VALIDATION_ROUTE = `${M}[data-manager-view="iterative-validation"]`;

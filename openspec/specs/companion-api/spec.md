@@ -106,6 +106,7 @@ The ungated exceptions answer a question that discloses no actor's data and chan
 
 - `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
 - `describeSystemCheck`, which answers about a crafting system's own check, and reads an actor only when the caller is a GM or that actor's owner.
+- `formatCurrencyAmounts`, which answers about the caller's own amounts against the world coin ladder and reads no actor.
 
 `rollSystemCheck` is an owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
 
@@ -114,6 +115,8 @@ A non-GM whose set resolves no actor, holds an address that does not resolve or 
 An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
 A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
+`readPartyHoldings` is the party exception: a GM may call it, and a non-GM must hold `OWNER` of at least one member of the enabled party its `partyId` names.
+An unknown party, a disabled party and a party in which the caller owns no member all answer `partyNotFound`, so the answer probes no party's existence.
 `consumePooledHoldings` stays GM-only.
 
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
@@ -772,7 +775,7 @@ It names the slot the system's resolution mode rolls, with no recipe, component 
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcomeTiers, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
@@ -801,6 +804,8 @@ A non-GM answer carries `null`, never an empty list, because a player is not sho
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
 An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
+`outcomeTiers` lists a routed slot's tiers as `{ id, name }`, worst first, by the ranking `rollSystemCheck` grades with, so every `outcomeId` a roll may answer is one of its ids.
+It is `null` for a slot that is not routed and `[]` on a refusal, and its absence means a Fabricate release older than the field.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
 Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
@@ -859,6 +864,57 @@ The System Check members add exactly these outcomes: `checkModeUnsupported` and 
 Neither answers `success: true`.
 `describeSystemCheck` also reuses `read`, which answers `success: true`, and `systemNotFound` and `notReady`.
 `rollSystemCheck` also reuses `checkPassed`, `checkFailed` and `rolled`, which answer `success: true`, and the refusals `cancelled`, `rollFailed`, `systemNotFound`, `engineUnavailable`, `invalidRollDecision`, `evaluationInvalid`, `targetUnresolved`, `poolUnresolved`, `invalidCallSite`, `notElected`, `gmOnly`, `noActor` and `notReady`.
+
+## The Party Holdings Read
+
+`readPartyHoldings({ partyId, costs })` SHALL answer a GM, or a non-GM owning at least one member of an enabled gathering party, with `{ success, partyId, readings, outcome, message }` over that party's members, and SHALL write nothing.
+Its `costs` and each reading are exactly `readPooledHoldings`', and each reading keeps that member's reading-level key.
+The members SHALL be resolved from the party store by `partyId`, never from the caller, so a caller cannot add a character who is not a member.
+A member that does not resolve, or that sits in a compendium, SHALL be skipped without being named, and a member listed twice SHALL count once.
+Members are distinct as the pooled reader's documents are, by identity, so an unlinked token's synthetic actor and its base actor SHALL count as two members with their own holdings.
+
+The answer SHALL be the party's combined total only.
+It SHALL carry no per-actor figure, no actor id, no actor UUID and no actor name, on any client, so a player learns what the party could pay and never who carries what.
+Party members see what the party holds between them, and no setting withholds the total from a member.
+The rule is a promise about the shape of the answer rather than secrecy, because every client already holds every actor.
+
+An unknown party, a disabled party and a party in which a non-GM owns no member SHALL all answer `partyNotFound`, on the precedent of `getGatheringPartyCurrentRealms`.
+A GM's party with no member that resolves answers `noActor`, and a party of more than `POOLED_ACTORS_MAX` resolved members answers `invalidActorUuids` with that bound as `max`.
+
+Under the `macro` strategy a non-GM's client SHALL NOT run the `balance` macro.
+It SHALL instead send only its currency costs, and the party id, to the elected GM over the companion-operation module socket, with no user id in the message.
+The GM's client SHALL take the sender from the server-attested socket sender, resolve the party again from `partyId`, check that the sender owns a member, run the pooled read for those costs, and return each reading's `outcome` and `available` alone.
+It SHALL answer one request at a time per sender and at most `PARTY_CURRENCY_RATE_LIMIT` (20) a minute, refusing the rest, and SHALL drop a malformed request, a request from a sender the server does not attest, and one with more than `PARTY_RELAYED_COSTS_MAX` (8) costs, without spending budget.
+A relayed cost is malformed unless it is exactly `{ type: 'currency', name, quantity }` with `name` a non-blank string of at most 128 characters and `quantity` a safe positive integer, the range the pooled reader accepts; the requester sends each quantity as the pooled reader normalised it.
+The GM's own read SHALL be raced against `PARTY_CURRENCY_ANSWER_DEADLINE_MS` (eight seconds, inside the requester's wait): past it, or when the read throws, the GM answers `readFailed` and frees the sender's slot, and a late result SHALL NOT be sent.
+A read still unsettled past its deadline counts against its sender until it settles, and a sender holding `PARTY_CURRENCY_HUNG_MAX` (2) such reads SHALL be refused, so asking again after each deadline cannot stack hung macros on the GM's client.
+The requester SHALL send its relayed reads one at a time in the order asked, holding at most `PARTY_CURRENCY_QUEUE_MAX` (4) including the one in flight, so an honest client's concurrent reads are never refused as rate-limited; a read past that bound keeps its currency unseen, and each read's wait starts when it is sent.
+The requester SHALL accept a reply only from the elected GM, addressed to itself, for the exact request it sent.
+With no other GM connected, with no answer within `PARTY_CURRENCY_TIMEOUT_MS` (ten seconds), or with a refusal, each currency reading SHALL stay `balanceNotConfigured` with `available: null`, and every other reading is unaffected.
+
+- Scenario: a player owning one of three members of an enabled party reads one component cost, and the answer's reading holds the three members' combined count, with no actor named anywhere in the answer.
+- Scenario: a player owning no member of the party, and a player naming a party id that does not exist, both answer `partyNotFound`.
+- Scenario: in a `macro` world a player's currency reading is the elected GM's total, and a request whose sender owns no member is refused by the GM even when the message names another user.
+- Scenario: a GM's `balance` macro that never settles is answered `readFailed` at the deadline, and the same sender's next request is answered.
+- Scenario: a player's client asks three reads at once, and each is sent after the one before it is answered, and all three are answered.
+
+Its tables and answers live in `src/systems/companionPartyContract.js`, beside `companionContract.js`, which declares its row and the `partyNotFound` token.
+
+## The Currency Amount Formatter
+
+`formatCurrencyAmounts({ amounts })` SHALL write `[{ unitId, amount }]` as one string, each part as Fabricate writes a cost and its coin by `currencyUnitDisplayName`, and SHALL join the parts in ladder order with the locale's list formatter.
+It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }`, writes nothing and reads no actor.
+`amounts` SHALL hold between one and `FORMAT_AMOUNTS_MAX` (32) entries, each exactly `{ unitId, amount }` with a whole `amount` of zero or more and no unit named twice, or it answers `invalidAmount` with that bound as `max`.
+A unit the world ladder does not hold answers `unitNotFound` with `messageData.unit`, and a refusal answers `text: null` and no `parts`.
+
+- Scenario: `[{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]` on a `gp -> sp -> cp` ladder answers the `gp` part before the `sp` part.
+
+## The Outcome Vocabulary Added By The Party Members
+
+The party members add exactly one outcome, `partyNotFound`, which does not answer `success: true`.
+`readPartyHoldings` also reuses `read`, `readFailed`, `invalidCosts`, `invalidActorUuids`, `noActor` and `notReady`, and `formatCurrencyAmounts` reuses `read`, `invalidAmount`, `unitNotFound` and `notReady`.
+Only `read` answers `success: true`.
+Neither member answers `gmOnly`.
 
 ## The Publication Registration Surface
 

@@ -21,6 +21,7 @@ import {
   resolveModifierPolicy,
   resolveSelectedCheckModifiers,
 } from './checkModifierResolver.js';
+import { routedOutcomeOrder } from './checkRouting.js';
 import { activeCheckEvaluation, actorRollData, selectTargetAdjustment } from './checkTarget.js';
 import {
   CHECK_ROLL_DEFAULT_LABEL,
@@ -214,6 +215,18 @@ function withheldModifierIds(context, isGm) {
   return [...knownModifierIds(context.catalogue)].filter((id) => !offered.has(id));
 }
 
+/** A routed slot's tiers as `{ id, name }`, worst first by the roll's own ranking; else `null`. */
+function slotOutcomeTiers(slot) {
+  const { config } = slot;
+  if (slot.slot !== 'routed' || !config) return null;
+  const type = config.type === 'fixed' ? 'fixed' : 'relative';
+  const tiers = (type === 'fixed' ? config.fixedOutcomes : config.relativeOutcomes) ?? [];
+  const byId = new Map(tiers.filter(Boolean).map((tier) => [tier.id, tier]));
+  return routedOutcomeOrder({ ...config, type, evaluation: activeCheckEvaluation(config) }).map(
+    (id) => ({ id, name: typeof byId.get(id)?.name === 'string' ? byId.get(id).name : '' })
+  );
+}
+
 /** Describe the referenced slot; ungated, it writes nothing, and `seams.actor` only ranks. */
 export function describeSystemCheck(request, seams) {
   try {
@@ -237,6 +250,7 @@ export function describeSystemCheck(request, seams) {
         modifierRow(id, byId.get(id), seams.isGm)
       ),
       withheldModifierIds: withheldModifierIds(context, seams.isGm),
+      outcomeTiers: slotOutcomeTiers(slot),
     });
   } catch (error) {
     console.error('Fabricate | Could not describe the system check', error);

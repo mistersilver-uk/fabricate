@@ -1,7 +1,7 @@
 /**
  * A facade method that delegates must not NARROW what it forwards. Why it survived a
  * fix is the part worth keeping, because it is the shape of the trap. Read through the AST of the
- * five slices, never their text.
+ * six slices, never their text.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -15,6 +15,7 @@ const SLICES = [
   'craftingFacade',
   'gatheringFacade',
   'companionFacade',
+  'companionPartyFacade',
   'bulkFacade',
   'journalFacade',
 ];
@@ -59,7 +60,7 @@ test('every slice member really is installed on the prototype', () => {
   // list, or a name declared twice across two slices, is visible here and nowhere else.
   assert.ok(
     INSTALLED_FACADE_MEMBERS.length > 60,
-    `expected the five slices, got ${INSTALLED_FACADE_MEMBERS.length}`
+    `expected the six slices, got ${INSTALLED_FACADE_MEMBERS.length}`
   );
   assert.equal(
     new Set(INSTALLED_FACADE_MEMBERS).size,

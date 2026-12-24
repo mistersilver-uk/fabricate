@@ -69,7 +69,10 @@ import { applyCurrentFabricateTheme } from '../ui/theme.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 import { STARTUP_PHASES, createStartupMarks } from '../utils/startupMarks.js';
 
-import { createCompanionOperationsForFabricate } from './companionOperations.js';
+import {
+  createCompanionOperationsForFabricate,
+  createPartyCurrencyRelayForFabricate,
+} from './companionOperations.js';
 import {
   createGatheringFailureFeedback,
   createGatheringToolBreakage,
@@ -271,6 +274,7 @@ function buildCoreManagers(fabricate) {
   fabricate.companionOperations = createCompanionOperationsForFabricate({
     authority: journalAuthority,
   });
+  fabricate.companionPartyRelay = createPartyCurrencyRelayForFabricate(fabricate);
   fabricate.sessionAdjustments = createSessionAdjustmentsForFabricate({
     fabricate,
     authority: journalAuthority,

@@ -18,14 +18,22 @@ function resolveQuietly(resolveActor, uuid) {
   }
 }
 
-/** The party's member actors that `viewer` owns; a member that fails to resolve is skipped. */
-function ownedMemberActors(party, viewer, resolveActor) {
-  const owned = [];
+/** The party's member actors, each once; a member that fails to resolve is skipped unnamed. */
+export function partyMemberActors(party, resolveActor) {
+  const members = new Set();
   for (const uuid of Array.isArray(party?.memberActorUuids) ? party.memberActorUuids : []) {
     const actor = resolveQuietly(resolveActor, uuid);
-    if (actor?.testUserPermission?.(viewer, 'OWNER') === true) owned.push(actor);
+    if (actor) members.add(actor);
   }
-  return owned;
+  return [...members];
+}
+
+/** Whether `viewer` holds `OWNER` of `actor`, read `=== true`. */
+export const viewerOwns = (actor, viewer) => actor?.testUserPermission?.(viewer, 'OWNER') === true;
+
+/** The party's member actors that `viewer` owns. */
+function ownedMemberActors(party, viewer, resolveActor) {
+  return partyMemberActors(party, resolveActor).filter((actor) => viewerOwns(actor, viewer));
 }
 
 function unionDiscoveredRealmIds(actors) {
