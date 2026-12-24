@@ -100,7 +100,7 @@ test('the import report names each converted and switched-off task', () => {
     const index = { components: [], essences: [], tools: [] };
     const prepared = prepareForImport(bundle(5), mode, { worldEntityIndex: index });
     const tasks = prepared.worldScopeReferences
-      .filter((reference) => reference.ownerType === 'task')
+      .filter((reference) => reference.kind.startsWith('gatheringTask'))
       .map(({ kind, ownerId, ownerName, referenceValue, disposition }) => [
         kind,
         ownerId,
@@ -136,4 +136,31 @@ test('the import report names each converted and switched-off task', () => {
       mode
     );
   }
+});
+
+test('importFromPack gives a raw pack with no stored mode the same election and report', async () => {
+  const { makeHarness, exportCurrent } = await import('./helpers/authoringExportHarness.js');
+  const { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID } =
+    await import('./helpers/fullAuthoringFixture.js');
+  const { CompendiumImporter } = await import('../src/systems/CompendiumImporter.js');
+  const world = makeHarness(buildFullAuthoringFixture());
+  const pack = prepareForImport(exportCurrent(world, FIXTURE_SYSTEM_ID), 'keep');
+  const { resolutionMode: _stored, ...slice } = pack.gatheringConfig.system;
+  pack.gatheringConfig.system = { ...slice, tasks: structuredClone(TASKS) };
+  const importer = new CompendiumImporter(world.systemManager, world.recipeManager, {
+    getSetting: world.getSetting,
+    setSetting: world.setSetting,
+    isGM: () => true,
+  });
+  const summary = await importer.importFromPackData(pack, { overwriteExisting: true });
+  const stored = world.getSetting('gatheringConfig').systems[FIXTURE_SYSTEM_ID];
+  const fileImport = prepareForImport(bundle(5), 'keep');
+  assert.equal(stored.resolutionMode, fileImport.gatheringConfig.system.resolutionMode);
+  const marks = (tasks) => tasks.map((entry) => [entry.id, entry.enabled, entry.modeSwitchOff]);
+  assert.deepEqual(marks(stored.tasks), marks(fileImport.gatheringConfig.system.tasks));
+  const rows = (references) =>
+    references
+      .filter((reference) => reference.kind.startsWith('gatheringTask'))
+      .map(({ kind, ownerId, referenceValue }) => [kind, ownerId, referenceValue]);
+  assert.deepEqual(rows(summary.unresolvedReferences), rows(fileImport.worldScopeReferences));
 });

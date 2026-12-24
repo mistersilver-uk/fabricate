@@ -321,7 +321,7 @@ export const GATHERING_MODE_REPORT_KEY = '_gatheringModeReport';
  * a slice that already stores one is left alone. A bundle without a slice gets the check switch
  * only, as a slice with no mode reads as `d100` in an upgraded world.
  */
-function electGatheringMode(migrated) {
+export function electGatheringMode(migrated) {
   const system = migrated?.system;
   if (!isPlainObject(system)) return;
   const config = isPlainObject(migrated.gatheringConfig) ? migrated.gatheringConfig : null;

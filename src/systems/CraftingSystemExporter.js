@@ -4,6 +4,7 @@
  */
 
 import {
+  electGatheringMode,
   GATHERING_MODE_REPORT_KEY,
   migrateExportPayload,
   WORLD_SCOPE_UPCAST_REPORT_KEY,
@@ -319,6 +320,18 @@ export function prepareForImport(rawData, mode = 'keep', options = null) {
   worldScopeReferences.push(...reportWorldEntityCollisions(prepared, worldEntityIndex, mode));
 
   return prepared;
+}
+
+/** `packData` elected as an export is when its slice stores no mode, as a raw pack handed to
+ * `importFromPack` may, its tasks joining the report; a prepared pack stores one already. */
+export function electPackGatheringMode(packData) {
+  const pack = { ...packData };
+  electGatheringMode(pack);
+  const report = pack[GATHERING_MODE_REPORT_KEY];
+  if (!report) return packData;
+  delete pack[GATHERING_MODE_REPORT_KEY];
+  const references = [...arrayOrEmpty(packData.worldScopeReferences)];
+  return { ...pack, worldScopeReferences: [...references, ...gatheringModeReferences(report)] };
 }
 
 /**
