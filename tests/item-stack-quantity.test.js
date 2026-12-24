@@ -421,6 +421,23 @@ const SITE_MAPPING = [
       'stackQuantityUpdate(take.item, take.available)',
     ],
   },
+  {
+    // The drift check compares a live stack with the plan the same reader allocated from.
+    site: 'companionPooledConsumption drift check',
+    file: 'src/systems/companionPooledConsumption.js',
+    accessor: 'readStackQuantity',
+    sites: 1,
+    anchors: ['readStackQuantity(held) === take.available'],
+  },
+  {
+    // The quantity Foundry saved: an unreadable one stays unknown, so it can never match the plan.
+    site: 'companionPooledConsumption saved remainder',
+    file: 'src/systems/companionPooledConsumption.js',
+    accessor: 'readStoredStackQuantity',
+    sites: 1,
+    absentDefault: null,
+    anchors: ['readStoredStackQuantity(source, { absentDefault: null })'],
+  },
 ];
 
 /** The accessor module itself, which DEFINES these names and must not be counted. */
@@ -573,7 +590,11 @@ describe('the per-site accessor mapping', () => {
     const nullDefault = SITE_MAPPING.filter((entry) => entry.absentDefault === null);
     assert.deepEqual(
       nullDefault.map((entry) => entry.site),
-      ['runHistoryEvidence.sourceItemQuantity stored source read', 'companionComponentAward stack-target base read']
+      [
+        'runHistoryEvidence.sourceItemQuantity stored source read',
+        'companionComponentAward stack-target base read',
+        'companionPooledConsumption saved remainder',
+      ]
     );
     // Sorted, like its sibling below.
     assert.deepEqual(
@@ -581,6 +602,7 @@ describe('the per-site accessor mapping', () => {
       asSortedPairs(
         new Map([
           ['src/systems/companionComponentAward.js', 1],
+          ['src/systems/companionPooledConsumption.js', 1],
           ['src/systems/runHistoryEvidence.js', 3],
         ])
       ),
