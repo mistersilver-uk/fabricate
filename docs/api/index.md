@@ -3645,7 +3645,7 @@ The buttons' faces are a minus and a plus glyph alone, and no tooltip shows eith
 Draw the quantity's name as visible text beside the stepper, and make `ariaLabel` contain those words.
 A name of white space alone leaves the control with no name, so never pass one.
 To return focus to a stepper, focus its input, `target.querySelector('input')`.
-`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the input, never on a button, so a lookup of that attribute inside your target reaches the control to focus; one that is not a string, or is blank, writes none.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the input, never on a button, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `decrementTooltip` and `incrementTooltip` are optional final display text, each its button's tooltip, a hint that differs from the button's name, as "One day fewer" beside the name "Decrease days to credit"; one that is not a string, or is blank, writes none.
 While one is open Foundry sets `aria-describedby` to `tooltip` on that button, so a screen reader may read it as the button's description, and a tooltip that repeats the name is read twice; neither replaces its button's name.
@@ -3860,7 +3860,7 @@ const query = search.value('value'); // The query the field holds now.
 
 `Select` draws the design system's select: a `<button>` trigger, which carries `role="combobox"` without `showSearch`, that opens a list of options in an overlay, for one choice from a known set that commits as it is made, which may be searched, drawn as a two-level tree and offer to create the entry a query names.
 The trigger is the only focusable element inside `target`, so to return focus to the select, focus `target.querySelector('button')`.
-`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the trigger, so a lookup of that attribute inside your target reaches the control to focus; one that is not a string, or is blank, writes none.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the trigger, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `options` is required and lists the choices in drawn order, each `{ value, label }`: `value` is a string or a number, unique as a string, and `label` is required final display text, the option's whole accessible name and what the trigger shows while it is chosen.
 Two values that are the same string, such as `1` and `'1'`, are outside the contract, because the list cannot draw two rows that share one.
@@ -4455,7 +4455,7 @@ When `onChange` returns, or throws, Fabricate checks the radio of the mount's `v
 `legendVisible` is a boolean: `true` draws the legend on screen above the cards, in the muted ink, uppercase and bold, a chip gap above them, so the group's own name is its visible caption and you draw no caption beside it; any other value keeps the legend visually hidden.
 `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
 The note joins no radio's description, so state in it nothing a radio's own text must carry.
-`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on one radio, the one holding the roving tab stop: the checked enabled radio, else the first enabled one (under multiple, the first enabled checkbox), and on none when every card is disabled, so a lookup of that attribute inside your target reaches the control to focus; one that is not a string, or is blank, writes none.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on one radio, the one holding the roving tab stop: the checked enabled radio, else the first enabled one (under multiple, the first enabled checkbox), and on none when every card is disabled, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
 `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
@@ -5937,7 +5937,7 @@ If your `value` may hold a count of a unit, name that unit, because the inline f
 In the inline form it names the `role="group"` element that holds the columns.
 In the popover form it names the panel, and the trigger is named by it, a colon and the trigger's visible words, as `Deadline: 1 week, 3 days`.
 `unitLabels` is an object of final display text keyed by unit name, as `{ weeks: 'Tendays' }`, drawn as that unit's column heading and as its stepper's name; an entry that is absent, not a string or white space alone draws Fabricate's English word for the unit.
-`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the one focusable control: the trigger in the popover form, else the first drawn unit's input, never both, so a lookup of that attribute inside your target reaches the control to focus; one that is not a string, or is blank, writes none.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the one focusable control: the trigger in the popover form, else the first drawn unit's input, never both, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's right-click hint and, where `summary` is absent, the trigger's words and the compact reading are Fabricate's English even in a world whose language is not English; pass `unitLabels`, `emptyLabel` and `summary` in the world's language.
 `onChange` is a required callback, called with one argument, the whole next value, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears the drawn units.
@@ -6222,7 +6222,7 @@ Both are ignored in `'staged'`, and `'choose'` without `doneLabel` draws no foot
 `removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
 `loading` `true` feeds the panel's one status line.
 `error` is final display text, which feeds that status line and disables Apply.
-`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the Add button, which a custom trigger snippet's attributes also carry, so a lookup of that attribute inside your target reaches the control to focus; one that is not a string, or is blank, writes none.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the Add button, which a custom trigger snippet's attributes also carry, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `onChange` is a required callback, called with one argument, the whole next membership as an array of ids: once for each Apply that changes it in `'staged'`, once for each choice in `'choose'`, and once for each token's remove.
 The picker draws the `value` last passed until your `update` passes the next, so a change you decline leaves the membership drawn as it was.
