@@ -27,6 +27,7 @@ import {
 } from './checksNav.js';
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
 import { gatheringActivation } from './gatheringCheckActivation.js';
+import { GATHERING_DRAFT_SLOTS, gatheringCheckProps } from './gathering/gatheringDraftSlots.js';
 import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
@@ -116,30 +117,7 @@ const CHECK_SLOTS = Object.freeze([
     clone: cloneSimpleCheck,
     read: (system) => system?.salvageCraftingCheck?.simple,
   },
-  {
-    key: 'gatheringCheckActive',
-    activity: 'gathering',
-    save: 'saveGatheringCheckActive',
-    clone: keepValue,
-    read: (system) => readCheckActive(system?.gatheringCraftingCheck),
-  },
-  // d100 has no editable slot draft, so its Active flag is all a d100 gathering check persists.
-  {
-    key: 'gatheringRouted',
-    activity: 'gathering',
-    slot: 'routed',
-    save: 'saveGatheringCheckRouted',
-    clone: cloneRoutedCheck,
-    read: (system) => system?.gatheringCraftingCheck?.routed,
-  },
-  {
-    key: 'gatheringProgressive',
-    activity: 'gathering',
-    slot: 'progressive',
-    save: 'saveGatheringCheckProgressive',
-    clone: cloneProgressiveCheck,
-    read: (system) => system?.gatheringCraftingCheck?.progressive,
-  },
+  ...GATHERING_DRAFT_SLOTS,
 ]);
 
 /** One staged draft beside its saved baseline; `clone` detaches every copy it takes. */
@@ -442,6 +420,9 @@ function draftAccessors(drafts) {
     },
     get gatheringRoutedDraft() {
       return drafts.gatheringRouted.draft;
+    },
+    get gatheringCheckProps() {
+      return gatheringCheckProps(drafts);
     },
   };
 }

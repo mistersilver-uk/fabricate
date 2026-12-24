@@ -1016,7 +1016,12 @@ export function createMountedComponentHarness({
   componentPath,
   rootClass = 'fabricate-manager',
 }) {
-  const paths = [...declaredCompiledModules, ...declaredRawModules, componentPath];
+  const paths = [
+    ...declaredCompiledModules,
+    ...declaredRawModules,
+    ...declaredRuneModules,
+    componentPath,
+  ];
   const isRaw = (module) => module.endsWith('.js') && !module.endsWith('.svelte.js');
   const rawModules = [...declaredRawModules, ...impliedModules(paths, declaredRawModules, isRaw)];
   const runeModules = [

@@ -454,6 +454,7 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [
       /^src\/ui\/svelte\/apps\/manager\/checks\/ChecksView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/checks\/ChecksRightMenu\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/checks\/gathering\//,
     ],
   },
   {

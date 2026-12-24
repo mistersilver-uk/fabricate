@@ -39,20 +39,24 @@ describe('gatheringActivation', () => {
     assert.equal(staged(false, true).locked, 'on', 'stored on');
   });
 
-  it('hints that a live switch the stored mode needs stops gathering when turned off', () => {
-    for (const [mode, name, stored] of [
-      ['routed', 'Routed', true],
-      ['progressive', 'Progressive', true],
-      ['d100', 'D100', false],
+  it('states what every attempt rolls, in each mode, with the switch on', () => {
+    for (const [mode, key, stored] of [
+      ['routed', 'SwitchOn', true],
+      ['progressive', 'SwitchOn', true],
+      ['d100', 'SwitchOnD100', false],
+      ['d100', 'SwitchOnD100', true],
     ]) {
-      const on = gatheringActivation({ mode, active: true, stored, fromSystem: true });
-      assert.equal(on.locked, null, mode);
-      assert.equal(on.hint, rendered(`${G}OnNeededHint`, { mode: label(name) }), mode);
+      for (const fromSystem of [true, false]) {
+        const on = gatheringActivation({ mode, active: true, stored, fromSystem });
+        assert.equal(on.hint, localized(`${G}${key}`), `${mode} ${fromSystem}`);
+      }
     }
-    for (const mode of ['routed', 'progressive', 'd100', 'simple']) {
-      assert.equal(read(mode, true, false).hint, undefined, `${mode} with no stored mode`);
-    }
-    assert.equal(read('simple', true).hint, undefined, 'Simple is locked, with no live switch');
+    assert.equal(read('simple', true).hint, localized(`${G}SwitchOffSimple`), 'Simple, locked off');
+    assert.deepEqual(
+      ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).previews),
+      [false, true, true, true],
+      'd100 alone has nothing to preview'
+    );
   });
 
   it('keeps a system with no stored mode as it was: d100 locked on, the rest switchable', () => {
@@ -64,7 +68,6 @@ describe('gatheringActivation', () => {
       );
       for (const mode of ['d100', 'simple', 'routed', 'progressive']) {
         assert.equal(legacy(mode).blocker, undefined, `${mode} ${active}`);
-        assert.equal(legacy(mode).hint, undefined, `${mode} ${active}`);
       }
     }
   });
@@ -78,7 +81,7 @@ describe('gatheringActivation', () => {
       const blocked = read(mode, false);
       const detail = rendered(`${G}OffBlockedDetail`, { mode: label(name) });
       assert.deepEqual(blocked.blocker, { title: localized(`${G}OffBlockedTitle`), detail }, mode);
-      assert.equal(blocked.hint, detail, `${mode}: the rail's switch hint`);
+      assert.equal(blocked.hint, localized(`${G}SwitchOffBlocked`), `${mode}: the switch hint`);
       assert.equal(blocked.offDigest, localized(`${G}OffBlockedTitle`), `${mode}: the digest`);
       assert.equal(blocked.offCopy.title, localized(`${G}OffBlockedPaneTitle`));
     }

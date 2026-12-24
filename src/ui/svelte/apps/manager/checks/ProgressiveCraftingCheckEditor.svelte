@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route's editor in two files, ChecksView for crafting and salvage and GatheringCheckEditor for gathering -->
 <!--
   Progressive crafting check editor. A progressive check rolls a FORMULA for a numeric value and
   spends it against each result's difficulty in order, the award mode deciding how the spend

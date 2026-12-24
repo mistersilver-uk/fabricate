@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route's editor in two files, ChecksView for crafting and salvage and GatheringCheckEditor for gathering -->
 <!--
   Routed-mode crafting check editor.
 
@@ -10,9 +11,8 @@
   generated secret id, a success toggle and, under `checkDriven`, a break-tools toggle.
 
   Controlled; range parsing lives in `utils/craftingCheckExpression.js`. Outside summed roll-over
-  against a fixed DC the strip is a read-only picture from
-  `checkBandModel.js`, and each row edits the field its evaluation reads through `CheckOutcomeRow`:
-  a counting check's are `Extra successes`, drawn in net successes.
+  against a fixed DC the strip is a read-only picture from `checkBandModel.js`, and each row edits
+  the field its evaluation reads through `CheckOutcomeRow` (a counting check's: net successes).
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';

@@ -76,7 +76,8 @@ async function mountChecks(props = {}) {
     resolutionMode: 'simple',
     craftingCheckSimple: SIMPLE_CHECK,
     salvageCheckSimple: SIMPLE_CHECK,
-    gatheringResolutionMode: 'd100',
+    // Routed with no formula: the catalogue renders, and its selection reaches no roll yet.
+    gatheringResolutionMode: 'routed',
     features: { salvage: true, gathering: true },
     activation: {},
     modifiers: CATALOGUE,
@@ -639,7 +640,7 @@ describe('the Validation tab reads each activity’s OWN modifier context', () =
   });
 
   it('reports the gathering d100 selection as reaching no roll at all', async () => {
-    const target = await mountChecks({ activity: 'validation' });
+    const target = await mountChecks({ activity: 'validation', gatheringResolutionMode: 'd100' });
     assert.ok(
       issuesIn(target, 'gathering').includes('modifiersInertNoModifierSupport'),
       'the fixed d100 roll takes no modifiers, so a gathering selection applies to nothing — ' +
