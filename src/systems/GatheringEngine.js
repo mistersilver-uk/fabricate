@@ -349,7 +349,7 @@ export class GatheringEngine {
 
   /**
    * Install the complication delivery writer, post-construction like
-   * {@link installBlindRunRelay}. Only legacy or externally-authored progressive tasks reach it.
+   * {@link installBlindRunRelay}. Only progressive tasks reach it.
    *
    * @param {?{deliver: (args: object) => boolean}} [deps.writer] The `main.js` writer, which owns
    *   the emit and mints the resolution id.
@@ -4005,7 +4005,7 @@ export class GatheringEngine {
       );
     }
     if (hasActiveCheck(progressive, rollFormula)) {
-      // Unavailable from the authoring surface, but legacy and external tasks still reach it.
+      // A Progressive system's tasks, and legacy or external progressive tasks, reach it.
       const rolled = await runFormulaProgressive({
         formula: rollFormula,
         triggers: progressive.checkBreakage?.triggers,

@@ -6198,7 +6198,8 @@
               "ValidationBlocksSaveOne": "1 result issue blocks save",
               "ValidationBlocksSave": "{count} result issues block save",
               "ProgressiveTitle": "Results are not authored here",
-              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here."
+              "ProgressiveHint": "This legacy Progressive task keeps its own results. Choose another mode in the Gathering resolution card on Overview to author results here.",
+              "ProgressiveOrderHint": "The check’s value is spent down these steps in order. Each step costs its component’s DC, set on the component, and the award mode on the Checks tab decides where awarding stops."
             },
             "Tabs": {
               "Label": "Gathering task sections",
@@ -8526,9 +8527,9 @@
             "D100Lead": "In d100 mode the gathering check is a fixed d100 roll against each drop's chance. There is nothing to configure here.",
             "D100Hint": "Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.",
             "D100StoredHint": "To get an editable check, choose Routed by check or Progressive in Gathering settings. Per-task tuning adjusts difficulty, not the roll.",
-            "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
-            "ModifierDormantHeading": "Applies to Check gathering",
-            "ModifierDormantBody": "Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.",
+            "ModifierDisambiguation": "These are check modifiers: they add to a rolled gathering formula in Check and Progressive resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.",
+            "ModifierDormantHeading": "Applies to Check and Progressive gathering",
+            "ModifierDormantBody": "Check and Progressive gathering roll a formula, so these modifiers add to that roll. A d100 task rolls no formula and takes none.",
             "ModifierInertNoModifierSupport": "The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.",
             "SimpleTitle": "No roll",
             "SimpleLead": "Nothing to configure here. Attempts award the Success set without rolling.",
@@ -9306,7 +9307,7 @@
             "SalvageProgressiveBody": "The roll produces a value rather than a verdict, and that value is spent down the item’s ordered salvage results until it runs out.",
             "GatheringD100": "d100 roll",
             "GatheringRoutedBody": "The roll is mapped onto a named tier, and the task’s result set named after that tier is produced.",
-            "GatheringProgressiveBody": "Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
+            "GatheringProgressiveBody": "The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
             "GatheringD100Body": "Each drop is rolled against its own percentage chance. There is no formula and no difficulty to author here — per-task tuning adjusts the chance, not the roll.",
             "Iterative": "Iterative",
             "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply.",

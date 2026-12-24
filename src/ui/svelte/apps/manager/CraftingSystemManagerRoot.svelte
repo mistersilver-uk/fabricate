@@ -4437,9 +4437,8 @@
         environmentOptions={gathering.selectedSystemEnvironmentOptions}
         onPickImagePath={services?.pickImagePath}
         onUpdateTask={drafts.updateSelectedGatheringTask}
-        onSelectDrop={(rowId) => {
-          gathering.selectedGatheringDropId = rowId;
-        }}
+        onSelectDrop={(rowId) => (gathering.selectedGatheringDropId = rowId)}
+        onOpenComponent={(componentId) => editComponent(componentId)}
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onMoveDrop={drafts.moveGatheringTaskDrop}

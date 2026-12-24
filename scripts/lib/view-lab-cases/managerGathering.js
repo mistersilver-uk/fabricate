@@ -247,7 +247,7 @@ export const CASES = Object.freeze([
     })
   ),
   // Each standing statement and warning the editor routes to a Callout or a Notice,
-  // on the tab that draws it, and the empty Results tab of a legacy Progressive task.
+  // on the tab that draws it, and a Progressive system's task's ordered steps on Results.
   ...[
     [
       'progressive-legacy',
@@ -259,7 +259,7 @@ export const CASES = Object.freeze([
       'progressive-results',
       'progressive',
       'results',
-      '[data-gathering-task-panel="results"] [data-gathering-task-results="progressive"]',
+      '[data-gathering-task-panel="results"] [data-gathering-task-results="progressive"] [data-recipe-result-row]',
     ],
     [
       'routed-no-tiers',

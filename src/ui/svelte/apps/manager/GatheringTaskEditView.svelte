@@ -71,6 +71,8 @@
     onUpdateDrop = () => {},
     onMoveDrop = () => {},
     onImportDrop = () => {},
+    // A Progressive step's Edit, which opens its component's editor.
+    onOpenComponent = () => {},
     onAddToolReference = () => {},
     onRemoveToolReference = () => {},
   } = $props();
@@ -223,6 +225,7 @@
           {text}
           {task}
           {taskResolutionMode}
+          {modeFromSystem}
           {routedOutcomeTiers}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
@@ -247,6 +250,7 @@
           {onUpdateDrop}
           {onMoveDrop}
           {onImportDrop}
+          {onOpenComponent}
         />
       {:else}
         <GatheringTaskOverviewTab

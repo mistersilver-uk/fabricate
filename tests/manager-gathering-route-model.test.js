@@ -394,7 +394,7 @@ describe('gatheringRouteModel', () => {
   const MODE_CASES = [
     { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
     { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
-    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: false },
+    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: true },
     { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
     { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: 'progressive', task: 'straight', groups: true },
     { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
