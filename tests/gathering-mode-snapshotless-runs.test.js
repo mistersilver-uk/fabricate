@@ -175,3 +175,13 @@ test("the Journal reads a switched-off task's run in its authored mode, and no o
     setGatheringEngine(null);
   }
 });
+
+test("the player listing names a switched-off task's run by the task, not the environment", async () => {
+  const built = world(TARGETS.switchedOff, 'targeted');
+  await built.start({ taskId: 'task-target' });
+  upgrade(built);
+  const listing = await built.engine.listForActor({ viewer: BLIND_PLAYER, actor: built.actor });
+  const [run] = listing.activeRuns;
+  assert.equal(run.label, 'Read the Seam');
+  assert.notEqual(run.label, run.environmentName);
+});

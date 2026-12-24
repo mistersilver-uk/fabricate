@@ -351,13 +351,8 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * Install the blind-run secret reader.
-   *
-   * A post-construction seam rather than a constructor parameter, because this
-   * builder is default-constructed inside `GatheringEngine`'s constructor, which
-   * already sits at the cognitive-complexity ceiling — see
-   * `GatheringEngine#installBlindRunRelay`.
-   *
+   * Install the blind-run secret reader: a post-construction seam, as this builder is built in
+   * `GatheringEngine`'s constructor, at its complexity ceiling (`installBlindRunRelay`).
    * @param {(runId: string) => (object|null)} resolve
    */
   useBlindRunSecrets(resolve) {
@@ -400,10 +395,8 @@ export class GatheringListingBuilder {
         .filter((run) => run?.status === 'waitingTime')
         .map((run) => this._runModel({ run, viewer, terminal: false }))
         .filter(Boolean)
-        // GM-only: replaces the anonymous blind row with the task the run will
-        // actually yield, marked as a secret preview. Applied here
-        // rather than inside `_runModel`, which is already past the
-        // cognitive-complexity ceiling and so must not be edited.
+        // GM-only: the task a blind run will yield, marked as a secret preview, outside the
+        // cognitive-complexity ceiling `_runModel` is at.
         .map((model) => ({ ...model, ...this._blindRunSecretFields({ model, viewer }) }))
     );
   }
@@ -414,13 +407,19 @@ export class GatheringListingBuilder {
       .filter(Boolean);
   }
 
+  /** The run's composed task, else its switched-off library task, as the engine reads it. */
+  _runTask(environment, system, run) {
+    const composed = iterableToArray(environment?.tasks).find((task) => task?.id === run.taskId);
+    const library =
+      environment && this.richState?.switchedOffRunTask?.(environment, system, run.taskId);
+    return composed ?? library ?? null;
+  }
+
   _runModel({ run, viewer, terminal }) {
     if (!run?.id) return null;
     const environment = this._findEnvironment(run.environmentId);
     const system = this._allSystems().get(String(run.craftingSystemId));
-    const task = environment
-      ? (iterableToArray(environment.tasks).find((task) => task?.id === run.taskId) ?? null)
-      : null;
+    const task = this._runTask(environment, system, run);
     const opaqueBlind = this._isOpaqueBlindRun({ environment, run, viewer });
     const status = stringOrNull(run.status);
     const model = {
