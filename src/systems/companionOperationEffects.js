@@ -6,8 +6,12 @@
  * checks the claim, persists `applying` with the intent, checks the claim again, writes once,
  * and persists what the write proved. It never throws for an uncertain write, a lost claim or a
  * store answer other than `updated`: it returns a summary, so the run authority releases a claim
- * the stored evidence already guards. Only a lost claim after a recorded intent asks for recovery.
+ * the stored evidence already guards. A lost claim after a recorded intent, an intent hook that
+ * threw, an intent that may have been stored, and a settlement the store did not record once the
+ * intent was stored ask for recovery.
  */
+import { canonicalJson } from '../utils/canonicalJson.js';
+
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
 import { effectFailureOf } from './companionEffectSupport.js';
 import { createCompanionOperationStore } from './companionOperationStore.js';
@@ -62,8 +66,8 @@ class EffectRun {
     this.record = record;
   }
 
-  claimHeld() {
-    return this.heldClaim.claimStillHeld();
+  async claimHeld() {
+    return (await this.heldClaim.claimStillHeld()) === true;
   }
 
   /** Persist one change, adding the skeleton while the effect is still pending. */
@@ -168,7 +172,7 @@ class EffectRun {
     const beforeWrite = async (intent) => {
       const answer = await this.persist(where, { type: 'applying', intent }, skeleton);
       if (answer.status !== 'updated') {
-        stop = stopped(answer.status, where);
+        stop = await this.unstoredIntentStop(where, answer.status);
         return false;
       }
       if (!(await this.claimHeld())) {
@@ -178,15 +182,50 @@ class EffectRun {
       return true;
     };
     const marker = { operationId: this.record.operationId, ...where };
-    const result = await unit.write({ marker, beforeWrite });
+    // The kind checks the claim between its own batches; the executor adds no check inside it.
+    const claimHeld = () => this.claimHeld();
+    const result = await unit.write({ marker, beforeWrite, claimHeld });
     const toChange = Object.hasOwn(SETTLED_CHANGE, result?.status)
       ? SETTLED_CHANGE[result.status]
       : null;
-    if (!toChange) return stop ?? stopped('notAttempted', where);
+    if (!toChange) return unsettledStop(result, stop, where);
     const answer = await this.persist(where, toChange(result), skeleton);
-    if (answer.status !== 'updated') return stopped('receiptUnrecorded', where);
-    return result.status === 'uncertain' ? stopped('uncertain', where) : null;
+    const intentStored =
+      subwritePhase(this.record, where.effectId, where.subwriteId) === 'applying';
+    return settledStop(result, answer, where, intentStored);
   }
+
+  /**
+   * The stop for an intent the store did not answer `updated`. An `unavailable` answer may still
+   * have been stored, so it asks for recovery unless a reread shows the subwrite still pending.
+   */
+  async unstoredIntentStop(where, status) {
+    if (status !== 'unavailable') return stopped(status, where);
+    const reread = await this.store.read(this.record.operationId);
+    const pending =
+      reread.status === 'found' &&
+      subwritePhase(reread.record, where.effectId, where.subwriteId) === 'pending';
+    return summary('stopped', status, where, !pending);
+  }
+}
+
+/** A write that settled nothing: an intent hook that threw leaves `applying` unknown. */
+function unsettledStop(result, stop, where) {
+  if (result?.beforeWriteThrew === true) return summary('stopped', 'beforeWriteThrew', where, true);
+  return stop ?? stopped('notAttempted', where);
+}
+
+/**
+ * The stop after a settlement was persisted, or `null` to go on. A lost claim asks for recovery
+ * whatever the store answered, and so does a settlement it did not record once the intent was
+ * stored; a refusal made before the intent may run again.
+ */
+function settledStop(result, answer, where, intentStored) {
+  if (result.claimLost === true) return summary('stopped', 'claimLost', where, true);
+  if (answer.status !== 'updated') {
+    return summary('stopped', 'receiptUnrecorded', where, intentStored);
+  }
+  return result.status === 'uncertain' ? stopped('uncertain', where) : null;
 }
 
 /**
@@ -204,13 +243,9 @@ async function planEffect(kinds, effect, evidence) {
   }
 }
 
-/** Flat JSON targets compared by key set and value, independent of key order. */
+/** JSON targets compared whole: object key order is ignored and array order is kept. */
 function sameTarget(left, right) {
-  const keys = Object.keys(left ?? {});
-  return (
-    keys.length === Object.keys(right ?? {}).length &&
-    keys.every((key) => Object.hasOwn(right, key) && right[key] === left[key])
-  );
+  return canonicalJson(left) === canonicalJson(right);
 }
 
 /** The failure a resumed effect's evidence and its fresh plan disagree by, or `null`. */

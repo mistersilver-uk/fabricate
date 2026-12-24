@@ -676,9 +676,16 @@ Only an accepted or pending stored record with no mutation in flight may continu
 Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes only its pending subwrites.
 An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
-An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released; the stored evidence, not the claim, keeps the record observation-only.
-Only an executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained.
+An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
+An executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained, and so does a run that reports recovery required.
 An executor whose claim is lost after it recorded an intent writes nothing further and reports recovery required, so that run is kept for reconciliation as a throw is.
+The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence.
+The store's revision check only narrows that race: safety rests on the `applying` record, which no new holder runs.
+An intent hook that threw reports recovery required, since whether `applying` was stored is unknown.
+An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite still pending.
+A settlement that the store did not answer `updated` after `applying` was stored leaves the subwrite `applying` and reports recovery required.
+A refusal settled before the intent was stored may run again, so an unrecorded one does not.
+A retained claim keeps the companion pipeline recovery-pending until recovery lands.
 
 Evidence is never discarded to settle duplicate ledgers: any embedded page, including a valid or malformed operation record or a page nothing recognises, makes a ledger non-pristine, an inspection that did not answer authorizes no deletion, and two evidence-bearing ledgers remain ambiguous for explicit reconciliation.
 
@@ -703,14 +710,17 @@ It validates an effect only when the walk reaches it: an unknown kind, an invali
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
 A world seam that throws while an effect is planned never throws out of the executor: a pending effect fails whole as `planThrew`, and a resumed effect stops with nothing written, leaving its pending subwrites pending.
 A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them.
+Targets compare whole as canonical JSON: object key order is ignored and array order is kept.
+A pooled consume's one take is never resumed, because its evidence is first stored with the take `applying`.
 
-Three kinds exist, and each names its subwrites by plan position:
+Three reward kinds exist, and § Companion Pooled Consume Effect adds the cost kind.
+Each reward kind names its subwrites by plan position:
 
 - `componentAward` `{ systemId, recipients: [{ actorId, awards: [{ componentId, quantity }] }] }`, one subwrite `r<i>.a<j>` per award, replay class `structuredMarker`;
 - `currencyCredit` `{ unitId, recipients: [{ actorId, amount }] }`, one subwrite `r<i>` per recipient, whose replay class follows the world spend strategy: `structuredMarker` for `actorProperty`, `structuredObserved` for `actorInventory` and `opaqueMacro` for `macro`;
 - `recipeKnowledgeGrant` `{ grantedBy, recipients: [{ actorId, recipeIds }] }`, one subwrite `r<i>.k<j>` per recipe, replay class `idempotentKey`.
 
-A subwrite target records the resolved world actor's uuid.
+A reward subwrite target records the resolved world actor's uuid, and a pooled consume's target is `{ actorUuids }`.
 For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
 Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite, on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
@@ -734,6 +744,37 @@ These proofs have stated limits:
 - an `actorInventory` delta that coincidentally equals the credited amount reads as applied;
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
+
+## Companion Pooled Consume Effect
+
+The internal kind `pooledHoldingsConsume` settles every cost its payload lists as one effect with one subwrite, `take`, through the pooled consume's all-or-nothing settlement and give-back.
+A consumer that must charge an occurrence once puts all of that occurrence's costs in one such effect, and a plan with nothing to consume submits none.
+Its payload is `{ payerActorIds, costs }`, with payers named by world-actor id in payment order and costs of the component, tag and currency shapes; the intent, receipt and failure shapes are in the data-models capability.
+Payers resolve as world actors by id, never as a token's synthetic actor, and the evidence records their canonical UUIDs.
+
+The executor persists the intent before any write, and the receipt before any later effect, so a take is never recorded `applied` in part.
+A take settles as a known failure only when it answered before its intent was saved, or when nothing is outstanding and nothing is unconfirmed.
+Every other result is review-required and is never retried automatically.
+
+- A rejected batch is unconfirmed, because Foundry can save a batch and then report an error.
+- A currency spend is unconfirmed when it threw, when under `macro` it was anything but a clean success, and when under any other strategy it answered invalid without `wroteNothing`.
+- The receipt takes saved quantities from the `_source` each write returned, and a difference from the plan is `ledgerMismatch`.
+
+The executor passes the write a claim check that answers `true` only while the run claim is proven held, and adds no check of its own inside the write or its give-back.
+The take checks the claim before each actor's batched reduce, each batched delete and each currency cost, and only where the batch will write.
+It does not check between the payers of one currency cost, or during a give-back.
+A check that answers `false` or throws stops further takes and gives back what was taken, running the give-back to the end.
+The result settles `claimLostDuringTake`, unless `compensationIncomplete` applies, and the run reports recovery required whatever the store answered for that settlement.
+
+Just before each actor's batch, each planned document is re-read, and a gone or changed document stops the take with `holdingsChanged`.
+A take over `POOLED_CONSUME_LINES_MAX` (256) planned document lines is refused as `takeTooLarge` before any write.
+
+These guarantees have stated limits:
+
+- the drift check reads this client's copy, so a change after the check and before the write is not detected;
+- reductions and give-backs write absolute quantities, so a give-back can overwrite a player's edit made in between;
+- a check cannot preempt a batch already in flight, and one currency cost can debit several payers with no check between them;
+- Foundry's socket dispatch has no timeout, so a write that never settles holds the claim and leaves the take `applying`.
 
 ## The Choice Group Validator
 
