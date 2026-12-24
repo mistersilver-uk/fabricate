@@ -53,11 +53,11 @@
     ),
     help: `${localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersHelp',
-      'Whether outcome tiers marked as failure can be mapped to a result group at all.'
+      'Whether outcome tiers marked as failure can be mapped to a result set at all.'
     )} ${sameAsChecks}`,
     on: localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersOn',
-      'Failure tiers appear in every task’s mapping and can award a result group.'
+      'Failure tiers appear in every task’s mapping and can award a result set.'
     ),
     off: localizeOr(
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.FailureTiersOff',

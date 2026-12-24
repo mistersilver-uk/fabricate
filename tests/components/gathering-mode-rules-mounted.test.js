@@ -193,8 +193,11 @@ describe('the Rules tab’s mode section', () => {
     const { store, systemWrites, system } = await realStore({ mode: 'routed' });
     system.id = 'deleted-elsewhere';
     const notices = [];
+    const error = (message) => {
+      notices.push(message);
+    };
     const root = await harness.mount({
-      services: { ...ECONOMY_SERVICES, notify: { error: (message) => notices.push(message) } },
+      services: { ...ECONOMY_SERVICES, notify: { error } },
       systemId: 'sys-1',
       store,
       snapshot: { ...snapshotOf(), resolution: { mode: 'routed', source: 'system' }, rules: {} },

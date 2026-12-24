@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one screen's card, not a shared control: its two callers are the Rules tab and that tab's own mode section, and it draws the design system's Select and Caption -->
 <!--
   One Rules tab card, a local composite rather than a design-system primitive: a divided
   `InspectorCard` whose head is the rule's glyph and title over its help, and whose body is the

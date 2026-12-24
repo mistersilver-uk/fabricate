@@ -177,7 +177,7 @@ The mode section follows the saved mode, so a mode change waiting on the **Readi
 
 - **d100 roll rules** holds **Rewards** and its **Reward limit**, because only d100 tasks have drop rules.
 - **Routed by check rules** holds **Map failure tiers**.
-  When it is on, outcome tiers marked as failure appear in each task's mapping, and a failed check awards the result group mapped to its tier.
+  When it is on, outcome tiers marked as failure appear in each task's mapping, and a failed check awards the result set mapped to its tier.
   When it is off, failure tiers are left out of the mapping, and a failed check produces nothing.
 - **Progressive rules** holds **Component complications**, which is on by default.
   When it is off, a step still awards its component, but none of that component's complications fire.
