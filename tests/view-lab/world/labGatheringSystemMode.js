@@ -18,6 +18,8 @@ const SEEDS = Object.freeze({
   'routed-check-on': { mode: 'routed', check: true },
   'routed-tiers': { mode: 'routed', check: true, tiers: true },
   progressive: { mode: 'progressive', check: true },
+  // Events keep the two rarest hits, so the read-only event limit stepper shows.
+  'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
   'd100-check-off': { mode: 'd100', check: false },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
   // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.

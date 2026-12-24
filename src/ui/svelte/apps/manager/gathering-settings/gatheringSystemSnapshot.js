@@ -377,8 +377,11 @@ function attention(input) {
     });
   }
   rows.push(...nodeRows(input));
-  const [key, fallback] = VISIBILITY[slice?.rules?.eventVisibility] ?? VISIBILITY.encounterChance;
-  rows.push({ id: 'visibility', icon: 'fas fa-eye', text: text(key, fallback) });
+  // Progressive rolls no events yet, so what players see of them says nothing there.
+  if (input.resolution?.mode !== 'progressive') {
+    const [key, fallback] = VISIBILITY[slice?.rules?.eventVisibility] ?? VISIBILITY.encounterChance;
+    rows.push({ id: 'visibility', icon: 'fas fa-eye', text: text(key, fallback) });
+  }
   const switchedOff = list(slice?.tasks).filter((task) => switchOffMarkerOf(task)).length;
   if (switchedOff) {
     rows.push({

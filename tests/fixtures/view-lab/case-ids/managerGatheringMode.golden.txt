@@ -14,6 +14,8 @@ manager-gathering-settings-readiness-narrow
 manager-gathering-settings-economy-narrow
 manager-gathering-settings-rules-d100
 manager-gathering-settings-rules-progressive
+manager-gathering-settings-rules-events-limited-rarest
+manager-environment-edit-events-rarest
 manager-gathering-settings-rules-limited-rarest
 manager-gathering-settings-economy
 manager-gathering-settings-conditions

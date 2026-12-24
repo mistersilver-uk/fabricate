@@ -70,6 +70,15 @@
 
   const mode = createGatheringModeRoute({ store: () => store, systemId: () => systemId });
 
+  /** Writes one rule for the selected system; a write that fails or is refused keeps the stored
+   * value and tells the GM. */
+  async function updateRules(patch) {
+    const write = Promise.resolve(store?.updateGatheringRules?.(systemId, patch));
+    if ((await write.catch(() => false)) !== false) return;
+    const key = 'FABRICATE.Admin.Manager.GatheringSettings.Rules.SaveFailed';
+    services?.notify?.error?.(localizeOr(key, 'The rule was not saved. Try again.'));
+  }
+
   // A system switch shows Readiness at once, and forgets the old system's tab.
   const ownTab = createGatheringSettingsTab(() => systemId);
   const settings = $derived(snapshot?.settings ?? ownTab);
@@ -176,12 +185,7 @@
         {onOpenIssue}
       />
     {:else if activeTab === 'rules'}
-      <GatheringRulesTab
-        rules={snapshot?.rules ?? null}
-        mode={mode.saved}
-        onUpdate={(patch) =>
-          Promise.resolve(store?.updateGatheringRules?.(systemId, patch)).catch(() => false)}
-      />
+      <GatheringRulesTab rules={snapshot?.rules ?? null} mode={mode.saved} onUpdate={updateRules} />
     {:else if activeTab === 'economy'}
       <GatheringEconomyView {services} {systemId} />
     {:else}

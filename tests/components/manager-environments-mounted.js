@@ -551,23 +551,28 @@ export function registerEnvironmentsCases() {
     }
   });
 
-  it('reads and writes each Gathering Rules limit through its own field', async () => {
+  it('shows the new system’s rules after a system switch, and writes to it', async () => {
     const calls = [];
-    const store = createStore(calls);
+    useKeyedCopy();
+    const store = createStore(calls, { smithingFeatures: { gathering: true } });
     await mountRulesCard(calls, store);
-    chooseSelectOption(target, '#manager-gathering-rule-rewards', 'limitedDrops');
-    chooseSelectOption(target, '#manager-gathering-rule-events', 'limitedDrops');
-    store.updateGatheringRules('alchemy', { rewardLimit: 4, eventLimit: 7 });
+    store.viewState.update((state) => {
+      const systems = {
+        ...state.gatheringConfig.systems,
+        smithing: { rules: { revealScope: 'party' } },
+      };
+      return { ...state, gatheringConfig: { ...state.gatheringConfig, systems } };
+    });
+    // A system switch leaves Gathering settings, so Settings and Rules are opened once more.
+    flushSync(() => store.selectSystem('smithing'));
+    flushSync(() => target.querySelector('#manager-gathering-nav-settings').click());
+    target.querySelector('#manager-gathering-settings-tab-rules').click();
     await tick();
     flushSync();
-    const stepper = (rule) =>
-      target.querySelector(`[data-gathering-rules-tab] [data-gathering-rule-stepper="${rule}"]`);
-    assert.equal(stepper('rewardLimit').querySelector('[data-stepper-input]').value, '4');
-    assert.equal(stepper('eventLimit').querySelector('[data-stepper-input]').value, '7');
-    stepper('eventLimit').querySelector('[data-stepper-increment]').click();
-    await tick();
-    flushSync();
-    assert.deepEqual(calls.at(-1), ['updateGatheringRules', 'alchemy', { eventLimit: 8 }]);
+    const scope = '#manager-gathering-rule-reveal-scope';
+    assert.equal(selectTriggerText(target, scope), rendered(`${RULES}.RevealScopeParty`));
+    chooseSelectOption(target, scope, 'global');
+    assert.deepEqual(calls.at(-1), ['updateGatheringRules', 'smithing', { revealScope: 'global' }]);
   });
 
   it('picks a Gathering Rules select from the keyboard and hands focus back to its trigger', async () => {

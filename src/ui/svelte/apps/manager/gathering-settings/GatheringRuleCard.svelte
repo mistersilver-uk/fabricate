@@ -21,19 +21,27 @@
   import Caption from '../../../components/Caption.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Select from '../../../components/Select.svelte';
-  import { LIMITED_MODES } from './gatheringRuleDefs.js';
+  import { LIMITED_MODES } from '../../../../../systems/gatheringRules.js';
   import GatheringRuleLimitStepper from './GatheringRuleLimitStepper.svelte';
 
   let { rule, rules = {}, reason = '', onUpdate = () => {} } = $props();
 
   const value = $derived(rules[rule.field] ?? null);
   const chosen = $derived(rule.options.find((option) => option.value === value)?.label ?? '');
-  const limited = $derived(Boolean(rule.limit) && LIMITED_MODES.includes(value));
+  const limited = $derived(Boolean(rule.limit) && LIMITED_MODES.has(value));
 </script>
 
 <InspectorCard class="gathering-rule-card" divided data-gathering-rule={rule.field}>
   {#snippet title()}
-    <span class="gathering-rule-title" id={`${rule.id}-caption`}>
+    <!-- Select's caption is no hit target, so the title's click focuses its trigger, a pointer
+      convenience; the trigger is the keyboard path. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <span
+      class="gathering-rule-title"
+      id={`${rule.id}-caption`}
+      onclick={() => document.getElementById(rule.id)?.focus()}
+    >
       <i class={`${rule.icon} gathering-rule-icon`} aria-hidden="true"></i>{rule.title}
     </span>
   {/snippet}

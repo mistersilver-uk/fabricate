@@ -15,7 +15,7 @@ How do I require a Tool for gathering and decide what happens when it breaks?
 ## Short answer
 
 Set the Tool up and add it to the crafting system, as described in [Tools]({% link tools.md %}).
-Add it to the task's required Tools, then choose what a break does to the attempt with **Tool breakage outcome** under the gathering **Settings**.
+Add it to the task's required Tools, then choose what a break does to the attempt with **Tool breakage** on the **Rules** tab of gathering **Settings**.
 
 ## Steps
 
@@ -26,8 +26,8 @@ Set how it breaks and what happens when it breaks, as in [Tools]({% link tools.m
 3. Open the system's **Gathering** section, choose **Tasks**, and choose **Edit** on the task.
 4. Open the **Requirements** tab.
 Under **Required Tools**, select the Tool, and choose **Save task**.
-5. Open the gathering **Settings** tab.
-In the gathering rules, set **Tool breakage outcome** to **Attempt fails on break** or **Attempt succeeds despite break**.
+5. Open the gathering **Settings** page and its **Rules** tab.
+In the **Tool breakage** card, set it to **Attempt fails on break** or **Attempt succeeds despite break**.
 
 Required Tools can be picked only from Tools that have been added to this crafting system.
 A Tool you have not added does not appear in the list.
@@ -39,7 +39,7 @@ A Tool that fails its prerequisites with **Tool is unusable** blocks the attempt
 Gathering never applies a Tool's check bonus.
 
 When a Tool breaks, its on-break action always happens.
-**Tool breakage outcome** then decides whether the attempt fails and its rewards are withheld, or the attempt keeps its success.
+**Tool breakage** then decides whether the attempt fails and its rewards are withheld, or the attempt keeps its success.
 It does not decide whether the Tool breaks.
 
 ## When the check decides

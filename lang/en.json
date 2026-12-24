@@ -6574,16 +6574,16 @@
             "RarestDrop": "Rarest successful drop",
             "LimitedRarestDrops": "Limit to N rarest",
             "Effective": {
-              "RewardAllDrops": "A character keeps every rule that hit.",
+              "RewardAllDrops": "Every drop rule that hits is granted.",
               "RewardHighestRankedDrop": "Only the first rule in your rank order that hits is granted.",
               "RewardRarestDrop": "Only the rarest rule that hits is granted, whatever its rank: the lowest chance after modifiers.",
-              "RewardLimitedDrops": "Grants up to the limit below, walking your rank order from the top.",
-              "RewardLimitedRarestDrops": "Grants up to the limit below, rarest first: the lowest chance after modifiers.",
+              "RewardLimitedDrops": "Grants up to the reward limit, taking drops in your rank order, from the top.",
+              "RewardLimitedRarestDrops": "Grants up to the reward limit, rarest first: the lowest chance after modifiers.",
               "EventAllDrops": "Every event that rolls under its chance fires.",
               "EventHighestRankedDrop": "Only the first event in your rank order that triggers fires.",
               "EventRarestDrop": "Only the rarest event that triggers fires, whatever its rank: the lowest chance after modifiers.",
-              "EventLimitedDrops": "Fires up to the limit below, walking your rank order from the top.",
-              "EventLimitedRarestDrops": "Fires up to the limit below, rarest first: the lowest chance after modifiers.",
+              "EventLimitedDrops": "Fires up to the event limit, taking events in your rank order, from the top.",
+              "EventLimitedRarestDrops": "Fires up to the event limit, rarest first: the lowest chance after modifiers.",
               "GatheringSucceeds": "You get what you gathered, and the event too.",
               "GatheringFails": "An event converts the attempt into a failure.",
               "EventVisibilityDangerOnly": "Players see the danger level, not the odds.",
@@ -6608,7 +6608,7 @@
             },
             "EventRarestDrop": "Rarest triggered event",
             "EventLimitedRarestDrops": "Limit to N rarest",
-            "ProgressiveNoEvents": "Progressive rolls no events yet. This rule applies when the system uses another mode."
+            "ProgressiveNoEvents": "Not used in Progressive yet."
           },
           "Conditions": {
             "TimeOfDayTitle": "Times of day",
@@ -7051,7 +7051,8 @@
             "Note": "These rules apply system-wide and cannot be overridden per environment or per task. Anything that can vary locally lives on the environment's composition instead.",
             "Shared": "Applies in every mode",
             "ModeHeading": "{mode} rules",
-            "ModeHint": "Replaced when the mode changes; the rules above stay."
+            "ModeHint": "Replaced when the mode changes; the rules above stay.",
+            "SaveFailed": "The rule was not saved. Try again."
           }
         },
         "GatheringSnapshot": {

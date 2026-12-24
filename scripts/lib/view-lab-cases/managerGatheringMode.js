@@ -9,7 +9,7 @@
  */
 
 import { GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
-import { gatheringTab, managerCase } from './caseFactories.js';
+import { chooseSelectOption, gatheringTab, managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringResolutionModeSection\.svelte|gatheringModeRoute\.svelte\.js|gatheringModeChangeWarning\.js)$/,
@@ -83,10 +83,9 @@ function tabCase({ id, seed, tab = 'readiness', label, end = [], ...rest }) {
   });
 }
 
-// The Rules tab, its cards and its rule definitions.
+// The Rules tab, its cards and its rule definitions; the d100 frame alone also claims the tab state.
 const RULES_SOURCES = Object.freeze([
   ...TAB_SOURCES,
-  TAB_STATE,
   /^src\/ui\/svelte\/apps\/manager\/gathering-settings\/(?:GatheringRulesTab\.svelte|GatheringRuleCard\.svelte|GatheringRuleLimitStepper\.svelte|gatheringRuleDefs\.js)$/,
 ]);
 const RULES = '.fabricate-manager [data-gathering-settings-panel="rules"]';
@@ -200,15 +199,46 @@ export const CASES = Object.freeze([
     tab: 'rules',
     label: 'the rules every mode shares, then d100 roll’s Rewards under its heading',
     expectSelector: `${RULES} [data-gathering-mode-rules="d100"] #manager-gathering-rule-rewards`,
-    sourceMatches: RULES_SOURCES,
+    sourceMatches: [...RULES_SOURCES, TAB_STATE],
   }),
   tabCase({
     id: 'manager-gathering-settings-rules-progressive',
-    seed: 'progressive',
+    seed: 'progressive-limited-rarest',
     tab: 'rules',
-    label: 'the three event rules read-only, each caption saying Progressive rolls no events',
-    expectSelector: `${RULES} #manager-gathering-rule-events[aria-disabled="true"]`,
+    label: 'the three event rules and the event limit read-only, each saying why',
+    expectSelector: `${RULES} [data-gathering-rule-stepper="eventLimit"] button[disabled]`,
     sourceMatches: RULES_SOURCES,
+  }),
+  tabCase({
+    id: 'manager-gathering-settings-rules-events-limited-rarest',
+    seed: 'd100-limited-rarest',
+    tab: 'rules',
+    label: 'Events keeps the two rarest hits, with its limit stepper',
+    expectSelector: `${RULES} [data-gathering-rule-stepper="eventLimit"]`,
+    sourceMatches: RULES_SOURCES,
+  }),
+  // An environment's events under a rarest rule, which orders by chance, so no rank controls.
+  managerCase({
+    id: 'manager-environment-edit-events-rarest',
+    label: 'Manager — Environment edit Events tab, rarest event selection',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-herbalism' },
+    steps: [
+      ...gatheringTab('rules'),
+      ...chooseSelectOption('#manager-gathering-rule-events', 'rarestDrop'),
+      { selector: '#manager-gathering-nav-environments' },
+      {
+        selector:
+          '.manager-environment-row[data-environment-id="hb-env-grove"] .fabricate-icon-button[aria-label^="Edit"]',
+      },
+      { selector: '#environment-tab-events' },
+    ],
+    expectView: 'environment-edit',
+    expectSelector:
+      '.fabricate-manager [data-environment-tab="events"] .manager-environment-comp-head:not(.has-rank-controls)',
+    kinds: ['manager', 'environments'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/environment\/CompositionList\.svelte$/],
   }),
   tabCase({
     id: 'manager-gathering-settings-rules-limited-rarest',

@@ -36,7 +36,7 @@
     mode === 'progressive'
       ? localizeOr(
           'FABRICATE.Admin.Manager.Environment.Rules.ProgressiveNoEvents',
-          'Progressive rolls no events yet. This rule applies when the system uses another mode.'
+          'Not used in Progressive yet.'
         )
       : ''
   );

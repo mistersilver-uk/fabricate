@@ -7,9 +7,6 @@
  * `localizeRule`. `rollsEvents` marks a rule that has nothing to decide while the system resolves
  * progressively, because a progressive attempt rolls no events yet.
  */
-/** The two limited modes, which reveal a rule's limit stepper. */
-export const LIMITED_MODES = Object.freeze(['limitedDrops', 'limitedRarestDrops']);
-
 export const REWARDS_RULE = Object.freeze({
   field: 'rewardSelectionMode',
   id: 'manager-gathering-rule-rewards',
@@ -46,7 +43,7 @@ export const REWARDS_RULE = Object.freeze({
   effective: {
     allDrops: [
       'FABRICATE.Admin.Manager.Environment.Rules.Effective.RewardAllDrops',
-      'A character keeps every rule that hit.',
+      'Every drop rule that hits is granted.',
     ],
     highestRankedDrop: [
       'FABRICATE.Admin.Manager.Environment.Rules.Effective.RewardHighestRankedDrop',
@@ -58,11 +55,11 @@ export const REWARDS_RULE = Object.freeze({
     ],
     limitedDrops: [
       'FABRICATE.Admin.Manager.Environment.Rules.Effective.RewardLimitedDrops',
-      'Grants up to the limit below, walking your rank order from the top.',
+      'Grants up to the reward limit, taking drops in your rank order, from the top.',
     ],
     limitedRarestDrops: [
       'FABRICATE.Admin.Manager.Environment.Rules.Effective.RewardLimitedRarestDrops',
-      'Grants up to the limit below, rarest first: the lowest chance after modifiers.',
+      'Grants up to the reward limit, rarest first: the lowest chance after modifiers.',
     ],
   },
 });
@@ -121,11 +118,11 @@ export const SHARED_RULES = Object.freeze([
       ],
       limitedDrops: [
         'FABRICATE.Admin.Manager.Environment.Rules.Effective.EventLimitedDrops',
-        'Fires up to the limit below, walking your rank order from the top.',
+        'Fires up to the event limit, taking events in your rank order, from the top.',
       ],
       limitedRarestDrops: [
         'FABRICATE.Admin.Manager.Environment.Rules.Effective.EventLimitedRarestDrops',
-        'Fires up to the limit below, rarest first: the lowest chance after modifiers.',
+        'Fires up to the event limit, rarest first: the lowest chance after modifiers.',
       ],
     },
   },

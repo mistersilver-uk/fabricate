@@ -8,13 +8,18 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import {
+  GATHERING_RULE_VALUES,
+  normalizeGatheringRules,
+} from '../../src/systems/gatheringRules.js';
+import {
   REWARDS_RULE,
   SHARED_RULES,
 } from '../../src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js';
 import {
-  ECONOMY_SERVICES as services,
+  ECONOMY_SERVICES,
   fakeStore,
   gatheringSettingsHarness,
+  realStore,
   settled,
   snapshotOf,
 } from '../helpers/gatheringSettingsHarness.js';
@@ -42,21 +47,29 @@ const R = 'FABRICATE.Admin.Manager.Environment.Rules';
 const trigger = (rule) => `#${rule.id}`;
 const EVENT_RULES = SHARED_RULES.filter((rule) => rule.rollsEvents);
 
+const tabButton = (root, id) => root.querySelector(`#manager-gathering-settings-tab-${id}`);
+
 /** The view on its Rules tab over a `slice` whose stored rules are `rules`; `update` answers each
- * write, and `writes` logs them. */
+ * write, `writes` logs them and `notices` the error notices the GM was shown. */
 async function rulesTab({ slice = { resolutionMode: 'd100' }, rules, update = () => true } = {}) {
   const { store } = fakeStore(slice);
   const writes = [];
+  const notices = [];
   store.updateGatheringRules = (systemId, patch) => {
     writes.push([systemId, patch]);
     return update(patch);
   };
+  const error = (message) => {
+    notices.push(message);
+  };
+  const services = { ...ECONOMY_SERVICES, notify: { error } };
   const snapshot = { ...snapshotOf(), rules };
   const root = await harness.mount({ services, systemId: 'sys-1', store, snapshot });
-  await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
+  await settled(() => tabButton(root, 'rules').click());
   return {
     root,
     writes,
+    notices,
     setRules: (next) => harness.setProps({ snapshot: { ...snapshot, rules: next } }),
   };
 }
@@ -141,13 +154,19 @@ describe('the Rules tab', () => {
     ]);
   });
 
-  it('shows the limit stepper under both limited modes, and writes its count', async () => {
+  it('shows both limit steppers under both limited modes, and writes the count', async () => {
     for (const mode of ['limitedDrops', 'limitedRarestDrops']) {
       const { root, writes } = await rulesTab({
-        rules: { rewardSelectionMode: mode, rewardLimit: 2 },
+        rules: {
+          rewardSelectionMode: mode,
+          rewardLimit: 2,
+          eventSelectionMode: mode,
+          eventLimit: 7,
+        },
       });
       const stepper = root.querySelector('[data-gathering-rule-stepper="rewardLimit"]');
-      assert.ok(stepper, mode);
+      const events = root.querySelector('[data-gathering-rule-stepper="eventLimit"]');
+      assert.equal(events?.querySelector('[data-stepper-input]').value, '7', mode);
       const increase = `button[aria-label="${rendered(`${R}.IncreaseRewardLimit`)}"]`;
       await settled(() => stepper.querySelector(increase).click());
       assert.deepEqual(writes.at(-1), ['sys-1', { rewardLimit: 3 }], mode);
@@ -169,18 +188,77 @@ describe('the Rules tab', () => {
     assert.equal(effect(), rendered(`${R}.Effective.EventVisibilityDangerOnly`));
   });
 
-  it('keeps the stored value shown when a write is refused', async () => {
-    const { root, writes } = await rulesTab({
-      rules: { revealScope: 'party' },
-      update: () => Promise.reject(new Error('refused')),
+  // A write that fails and one the store refuses both keep the stored value and tell the GM.
+  for (const [label, update] of [
+    ['fails', () => Promise.reject(new Error('refused'))],
+    ['is refused', () => false],
+  ]) {
+    it(`keeps the stored value and tells the GM when a write ${label}`, async () => {
+      const scope = '#manager-gathering-rule-reveal-scope';
+      const { root, writes, notices } = await rulesTab({ rules: { revealScope: 'party' }, update });
+      await settled(() => chooseSelectOption(root, scope, 'global'));
+      assert.equal(writes.length, 1);
+      assert.ok(selectTriggerText(root, scope).includes(rendered(`${R}.RevealScopeParty`)));
+      assert.deepEqual(notices, [
+        rendered('FABRICATE.Admin.Manager.GatheringSettings.Rules.SaveFailed'),
+      ]);
     });
+  }
+
+  it('tells the GM nothing when a write lands', async () => {
+    const { root, notices } = await rulesTab({ rules: {} });
     await settled(() => chooseSelectOption(root, '#manager-gathering-rule-reveal-scope', 'global'));
-    assert.equal(writes.length, 1);
-    assert.ok(
-      selectTriggerText(root, '#manager-gathering-rule-reveal-scope').includes(
-        rendered(`${R}.RevealScopeParty`)
-      )
-    );
+    assert.deepEqual(notices, []);
+  });
+
+  it('focuses a card’s select from its title, opening nothing', async () => {
+    const { root } = await rulesTab();
+    const select = root.querySelector('#manager-gathering-rule-events');
+    await settled(() => root.querySelector('#manager-gathering-rule-events-caption').click());
+    assert.ok(select.ownerDocument.activeElement === select, 'the title focuses its trigger');
+    assert.equal(select.getAttribute('aria-expanded'), 'false', 'and opens nothing');
+  });
+
+  it('follows the saved mode, not one staged on Readiness', async () => {
+    const { root } = await rulesTab();
+    await settled(() => tabButton(root, 'readiness').click());
+    await settled(() => root.querySelector('[data-gathering-mode-option="progressive"]').click());
+    assert.ok(root.querySelector('[data-gathering-mode-change="progressive"]'), 'staged');
+    await settled(() => tabButton(root, 'rules').click());
+    assert.ok(root.querySelector('[data-gathering-mode-rules="d100"]'), 'd100’s section stays');
+    for (const rule of EVENT_RULES) {
+      assert.notEqual(root.querySelector(trigger(rule)).getAttribute('aria-disabled'), 'true');
+    }
+  });
+
+  // Only Progressive rolls no events, so every other mode, and no stored mode, decides them.
+  for (const resolutionMode of ['d100', 'routed', 'simple', undefined]) {
+    it(`leaves the event rules to decide under ${resolutionMode ?? 'no stored mode'}`, async () => {
+      const { root } = await rulesTab({ slice: { resolutionMode } });
+      for (const rule of EVENT_RULES) {
+        assert.notEqual(root.querySelector(trigger(rule)).getAttribute('aria-disabled'), 'true');
+        const effect = root.querySelector(`#${rule.id}-effect`).textContent.trim();
+        assert.notEqual(effect, rendered(`${R}.ProgressiveNoEvents`), rule.field);
+      }
+    });
+  }
+
+  it('stores a first edit on a system with no stored rules, through the real store', async () => {
+    const { settings, store } = await realStore();
+    assert.equal(settings.gatheringConfig.systems['sys-1'].rules, undefined);
+    const snapshot = { ...snapshotOf(), rules: undefined };
+    const root = await harness.mount({
+      services: ECONOMY_SERVICES,
+      systemId: 'sys-1',
+      store,
+      snapshot,
+    });
+    await settled(() => tabButton(root, 'rules').click());
+    await settled(() => chooseSelectOption(root, trigger(REWARDS_RULE), 'limitedRarestDrops'));
+    await settled(() => {});
+    const stored = settings.gatheringConfig.systems['sys-1'].rules;
+    assert.equal(stored?.rewardSelectionMode, 'limitedRarestDrops');
+    assert.equal(stored.rewardLimit, 1, 'with the default limit');
   });
 });
 
@@ -203,5 +281,18 @@ describe('the Rules tab of a progressive system', () => {
     assert.deepEqual(writes, []);
     const tool = root.querySelector('#manager-gathering-rule-tool-breakage');
     assert.notEqual(tool.getAttribute('aria-disabled'), 'true', 'the other rules still apply');
+  });
+});
+
+describe('the rule definitions', () => {
+  // Event outcome's options are exactly the policies the store keeps, so none is left out.
+  it('offer every value each field keeps, and each offered value keeps itself', () => {
+    for (const rule of [REWARDS_RULE, ...SHARED_RULES]) {
+      const offered = rule.options.map(([value]) => value);
+      assert.deepEqual(new Set(offered), GATHERING_RULE_VALUES[rule.field], rule.field);
+      for (const value of offered) {
+        assert.equal(normalizeGatheringRules({ [rule.field]: value })[rule.field], value);
+      }
+    }
   });
 });

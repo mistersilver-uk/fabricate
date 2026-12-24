@@ -1529,8 +1529,11 @@ Current GM editor behavior:
   Each card, `gathering-settings/GatheringRuleCard.svelte`, is an `InspectorCard` with the rule's glyph and title, a help line, a full-width `Select`, and a `Caption` saying what the chosen value does.
   Rewards and Events offer All, Highest ranked, Rarest, Limit, and Limit to the rarest; the two limited values reveal the limit `Stepper` inside the card, and Event outcome offers no per-event value.
   A `d100 roll` system draws Rewards below, under a `d100 roll rules` heading; a system that stores no mode draws Rewards first in the shared grid and no mode heading; the other modes draw no Rewards.
-  In a `Progressive` system the three event rules are read-only `Select`s, and their caption says Progressive rolls no events.
+  The tab follows the saved mode, never one staged on `Readiness`.
+  In a `Progressive` system the three event rules are read-only `Select`s, the event limit stepper is off, and their caption says the rule is not used in Progressive yet.
+  A card's title names its `Select`, and clicking the title focuses it without opening it.
   Each change writes its one field for the selected system, and opening the tab writes nothing.
+  A write that fails or that the store refuses keeps the stored value shown and tells the GM, with an error notice, that the rule was not saved.
   `Economy` holds the limitation economy and no mode section.
   `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system, above the condition and biome panels.
 - On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`, under the nav's Gathering sprout, and names no mode, so a world waiting for its gathering upgrade is never claimed to have one; on every other screen it keeps the resolution mode, recipe count and system name under the information glyph.
@@ -1543,7 +1546,7 @@ Current GM editor behavior:
   A gathering issue is one about an environment, a gathering task or event, or a gathering entity; another activity's findings never change the headline.
   The counts are the system's environments, its enabled tasks, its events and its mode; tasks a mode change switched off are counted in the attention list instead.
   The world state is a column of `FactRow`s in a `FactList`: the current weather and time of day, the world clock, and, only while the system takes part in realms and travel, the party realm.
-  The attention list is a neutral `Callout` with no leading glyph, each row led by its own glyph: whether stamina and resource nodes are on, with the characters that have pools and the tasks that have node pools, how many pools that never regenerate are exhausted, what players see of events under the event visibility rule, and how many tasks a mode change switched off.
+  The attention list is a neutral `Callout` with no leading glyph, each row led by its own glyph: whether stamina and resource nodes are on, with the characters that have pools and the tasks that have node pools, how many pools that never regenerate are exhausted, what players see of events under the event visibility rule, left out in a `Progressive` system, which rolls no events yet, and how many tasks a mode change switched off.
   The rail subscribes once, on mount, to world time and to stamina pool writes, re-reads the world clock and the stamina pools on each, and lets go on unmount.
   At the manager's stacking width, the width at which the inspector rail stacks beneath the main column, the rail's headline is hidden and the same headline leads every Gathering settings tab instead, so one copy is exposed at a time and `Blocked` is never out of sight.
   A system with gathering on that stores its mode and has no enabled gathering task raises a `warning` system validation issue, which links to the Tasks library.

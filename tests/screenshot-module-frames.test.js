@@ -160,8 +160,6 @@ const MODULE_FRAMES = Object.freeze({
       'manager-gathering-settings-economy-narrow',
       'manager-gathering-settings-readiness-narrow',
       'manager-gathering-settings-rules-d100',
-      'manager-gathering-settings-rules-limited-rarest',
-      'manager-gathering-settings-rules-progressive',
     ],
     views: ['theme-or-global-ui'],
   },
@@ -169,6 +167,7 @@ const MODULE_FRAMES = Object.freeze({
   'src/ui/svelte/apps/manager/gathering-settings/gatheringRuleDefs.js': {
     cases: [
       'manager-gathering-settings-rules-d100',
+      'manager-gathering-settings-rules-events-limited-rarest',
       'manager-gathering-settings-rules-limited-rarest',
       'manager-gathering-settings-rules-progressive',
     ],

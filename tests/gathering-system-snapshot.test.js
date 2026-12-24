@@ -228,6 +228,11 @@ describe('gathering system snapshot attention', () => {
     assert.equal(seen('dangerLevelOnly'), key('VisibilityDanger'));
     assert.equal(seen('full'), key('VisibilityFull'));
     assert.equal(seen('junk'), key('VisibilityChance'));
+    const progressive = { mode: 'progressive', source: 'system' };
+    assert.ok(
+      !('visibility' in attention({ resolution: progressive })),
+      'Progressive rolls no events'
+    );
   });
 
   it('lists tasks a mode change switched off', () => {
