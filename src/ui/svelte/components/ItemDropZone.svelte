@@ -15,7 +15,7 @@
   | `actions` / `onAction(id, value)` | `[{ id, label, icon?, ariaLabel? }]` / function | `[]` / `null` | Extra actions, drawn only in the `linked` face and only with a handler, ahead of the copy and unlink actions so unlink keeps the trailing place. An entry with an `icon` is an icon button named by `ariaLabel`, else `label`, which is also its tooltip. One without an `icon` is a text button showing `label`, named by `ariaLabel` where one is given. The actions lie in a row, centred on the card's height, before the stacked copy and unlink buttons. An entry without a non-blank string `id` and `label` is not drawn. `onAction` receives the entry's `id` and the current `value`. |
   | `compact` | boolean | `false` | A prompt, never a summary (see the invariants). |
   | `disabled` | boolean | `false` | Dims the zone, disables its actions and refuses drops. |
-  | `documentType` | Foundry document name | `'Item'` | The `type` a drag must carry, so one primitive serves an Item, a Macro and a Scene. |
+  | `documentType` | Foundry document name \| array of names | `'Item'` | The `type` a drag must carry, or any one of an array's, so one primitive serves an Item, a Macro and a Scene; an empty array takes no drop. The payload `onDrop` receives keeps its `type`, which names the one that arrived. |
   | `kind` | string | `''` | A per-site id on `data-item-drop-zone`, never a branch inside this file. |
   | `hookAttrs` | bag keyed by region | `{}` | Test and styling hooks over the closed region set `root`, `hint`, `copy`, `unlink`, each an object of attribute name to value. |
   | `unlinkDataAttr` | attribute name | `''` | One unlink attribute, kept out of the bag, so a caller passing both gets both. |
@@ -143,9 +143,13 @@
       : undefined
   );
 
+  function acceptsType(type) {
+    return Array.isArray(documentType) ? documentType.includes(type) : type === documentType;
+  }
+
   // `true` for a drop the zone consumed, which the action then keeps from the host's own handler.
   function handleDrop(data) {
-    if (data?.type !== documentType) return false;
+    if (!acceptsType(data?.type)) return false;
     const uuid = resolveDropUuid(data);
     if (typeof uuid !== 'string' || !uuid.trim()) return false;
     emitDrop(data.uuid === uuid ? data : { ...data, uuid });

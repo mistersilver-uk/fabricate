@@ -289,6 +289,8 @@ A tier's valence restates what its name already says and is never the only carri
 `Disclosure` is the shared primitive for a card whose whole head is the one control that opens and closes its body, the library's `<Disclosure>`.
 Its head MUST be one `<button type="button">` carrying `aria-expanded` and an `aria-controls` that names the body, inside a heading of level 2 to 6, level 3 by default, so the head is named by its own content and reached by heading navigation.
 The head's content MUST hold nothing focusable, because a control inside a button cannot be reached or pressed on its own; the component refuses one by throwing to the nearest boundary, which for a published mount is a fault.
+An optional `title` and `note` MUST draw as phrasing content inside the button, before any `head` content: the title in the type `Card` draws its title in, and the note under it in `--fab-text-secondary`, which clears 4.5:1 on the head's hover fill where `--fab-text-muted` does not; a note is drawn only with a title.
+The button's name MUST be the title and then the `head` content, in that order, and a drawn note MUST be left out of the button's and the heading's names and be the button's `aria-describedby` description, by an id unique to each mount; without a note the button carries no `aria-describedby`.
 The body MUST stay in the DOM while closed, under the `hidden` attribute, so what it holds keeps its state, and it leaves the tab order and the accessibility tree with it; it is no region landmark, because a page of many cards would otherwise carry a landmark for each.
 The open state is the caller's: a press reports the state asked for and draws nothing until the caller passes it.
 Its disabled head MUST be `aria-disabled="true"`, never natively disabled, so a head that holds focus keeps it and keeps its Tab stop, and a press there asks for nothing.
@@ -300,6 +302,12 @@ Its importer is the published-component seam's runtime adapter, through which th
 
 - **WHEN** a companion types into a field in an open `Disclosure`'s body and then passes `open: false` and `open: true` again
 - **THEN** the body is hidden and shown again around the same field, which still holds the typed value
+
+#### Scenario: A titled card keeps its head slot
+
+- **WHEN** a companion mounts a `Disclosure` with a `title`, a `note` and a `head` slot holding a chip
+- **THEN** the button draws the title, the note under it and then the chip
+- **AND** its accessible name is the title and then the chip's text, and its description is the note
 
 #### Scenario: A focusable element in the head is refused
 
@@ -1265,7 +1273,9 @@ The 8px and 9px rungs are read from that companion's measured scales; a new rung
 
 `KickerHeading` draws a `Kicker` and an optional hint on one baseline row, `--fab-space-2` apart, at least 20px tall.
 The hint is 10.5px on a 1.5 line and inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; it states no other face.
-`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`.
+`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`; its rest lands on the row, or on the bare `Kicker` where no hint is drawn.
+It is published through `game.fabricate.api.ui` as `KickerHeading`, with `label`, `hint` and `tone`, under any root.
+It draws no heading element, so a caller that needs one mounts it inside its own element with `role="heading"` and an `aria-level`, or names the region with `aria-labelledby` pointing at the element it is mounted in.
 The Choose one band's heading, the crafting rail's "Every craft uses" region, `SlotRow`'s heading and the journal stage receipt's heading MUST render through it.
 A kicker with no hint stays a bare `Kicker`.
 

@@ -18,9 +18,9 @@ const titleOf = (target) =>
   target.querySelector('.fabricate-page-header').querySelector('.manager-title');
 
 describe('the published PageHeader', () => {
-  it('is published last, rooted under a Fabricate window, with five keys', () => {
+  it('is published after TreeTable, rooted under a Fabricate window, with five keys', () => {
     const api = ui();
-    assert.equal(api.components.at(-1), 'PageHeader');
+    assert.equal(api.components[api.components.indexOf('TreeTable') + 1], 'PageHeader');
     const optional = { kind: 'data', required: false };
     assert.deepEqual(api.describe('PageHeader'), {
       version: 1,

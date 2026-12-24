@@ -758,22 +758,26 @@ function landingPinFaults(entry, ast, landed, { drawn, undrawn, defaults, heldBy
 }
 
 /**
- * Where a rest handed whole to one closure child lands: on the one element that child spreads its
- * own rest on and reads it nowhere else, judged in the child's file, as `{ file, ast, landings }`.
- * A rest on anything else, or handed to a child that spreads it on no element, on more than one,
- * or on a component, is answered where the entry's own file spreads it.
+ * Where an entry's rest lands, as one `{ file, ast, landings }` per file judged: a rest handed whole
+ * to a closure child its pin does not name undrawn lands on the one element that child spreads its
+ * own rest on and reads it nowhere else, judged in the child's file. A rest on anything else, or
+ * handed to a child that spreads it on no element, on more than one, or on a component, is
+ * answered where the entry's own file spreads it.
  */
-function followedRest(entry, ast, reader) {
-  const own = { file: entry.path, ast, landings: restElements(ast) };
-  const [only, ...others] = own.landings;
-  if (only?.node.type !== 'Component' || others.length > 0) return own;
-  const child = componentTags(entry.path, ast).find(([, node]) => node === only.node)?.[0];
-  if (!child) return own;
-  const childAst = reader.component(child);
-  const inner = restElements(childAst);
-  const followable =
-    inner.length === 1 && inner[0].node.type !== 'Component' && restReads(childAst) === 1;
-  return followable ? { file: child, ast: childAst, landings: inner } : own;
+function followedRest(entry, ast, reader, undrawn = []) {
+  const tags = componentTags(entry.path, ast);
+  const own = { file: entry.path, ast, landings: [] };
+  const children = [];
+  for (const landing of restElements(ast)) {
+    const child = tags.find(([, node]) => node === landing.node)?.[0];
+    const childAst = child && !undrawn.includes(landing.node.name) && reader.component(child);
+    const inner = childAst ? restElements(childAst) : [];
+    const followable =
+      inner.length === 1 && inner[0].node.type !== 'Component' && restReads(childAst) === 1;
+    if (followable) children.push({ file: child, ast: childAst, landings: inner });
+    else own.landings.push(landing);
+  }
+  return own.landings.length > 0 ? [own, ...children] : children;
 }
 
 /**
@@ -781,7 +785,7 @@ function followedRest(entry, ast, reader) {
  * when every element the rest local is spread on is one rule 9 judges, absent exactly when none
  * is, and a rest the gate sees on no element, reads anywhere but in those spreads, or hands to a
  * child component its pin does not name undrawn, fails closed; a rest `followedRest` follows into
- * a child is judged on the child's element.
+ * a child, beside the entry's own landings or alone, is judged on the child's element.
  * An entry `landings` pins is judged by its drawn landing alone, and every entry by the twin rule.
  * Where rest lands on a control, `controlRestFaults` judges what the component writes beside it,
  * the entry's `aria` keys among it, and `tooltip` is stated exactly when that control writes an
@@ -789,19 +793,20 @@ function followedRest(entry, ast, reader) {
  */
 function restOnFaults(entry, ast, dynamic = undefined, landings = REST_LANDINGS, reader = SHIPPED) {
   if (!entry.rest) return entry.restOn === undefined ? [] : [OVERSTATED_REST];
-  const followed = followedRest(entry, ast, reader);
-  const every = followed.landings;
-  if (every.every(({ node }) => node.type === 'Component')) return [NO_REST_ELEMENT];
   const pin = landings[entry.path];
-  const pinned = pin ? landingPinFaults(entry, ast, every, pin) : [];
+  const followed = followedRest(entry, ast, reader, pin?.undrawn);
+  const every = followed.flatMap((group) => group.landings);
+  if (every.every(({ node }) => node.type === 'Component')) return [NO_REST_ELEMENT];
+  const own = followed.find((group) => group.ast === ast)?.landings ?? [];
+  const pinned = pin ? landingPinFaults(entry, ast, own, pin) : [];
   const landed = pin ? every.filter(({ node }) => node.name === pin.drawn) : every;
-  const twins = followed.ast === ast ? [] : branchTwinFaults(followed.ast);
-  const shape = [...pinned, ...branchTwinFaults(ast), ...twins];
+  const twins = followed.filter((group) => group.ast !== ast).map((group) => group.ast);
+  const shape = [...pinned, ...[ast, ...twins].flatMap((each) => branchTwinFaults(each))];
   const handed = every.filter(
     ({ node }) => node.type === 'Component' && !pin?.undrawn.includes(node.name)
   );
-  const judged = focusableElements(followed.file, followed.ast, dynamic).elements.map(
-    ({ node }) => node
+  const judged = followed.flatMap((group) =>
+    focusableElements(group.file, group.ast, dynamic).elements.map(({ node }) => node)
   );
   const controls = landed.filter(({ node }) => judged.includes(node));
   if (controls.length > 0 && controls.length < landed.length) return [...shape, MIXED_REST];
@@ -2667,6 +2672,50 @@ describe('each entry matches its component declaration', () => {
       faultsOver("<fieldset {...rest}>{rest['data-x']}</fieldset>"),
       [NO_REST_ELEMENT],
       'a child that reads its rest beside the spread is not followed'
+    );
+  });
+
+  it('follows a rest handed to a closure child in one branch beside an element landing in another', () => {
+    const faultsOver = (branch) => {
+      const reader = syntheticReader({
+        'src/E.svelte':
+          "<script>import Child from './Child.svelte'; let { hint, ...rest } = $props();</script>" +
+          `{#if hint}<div {...rest}></div>{:else}${branch}{/if}`,
+        'src/Child.svelte': '<script>let { ...rest } = $props();</script><p {...rest}></p>',
+      });
+      const entry = { path: 'src/E.svelte', rest: true };
+      return restOnFaults(entry, reader.component(entry.path), undefined, REST_LANDINGS, reader);
+    };
+    assert.deepEqual(faultsOver('<Child {...rest} />'), []);
+    assert.deepEqual(faultsOver('<Child />'), [BRANCH_TWIN], 'a branch that drops it');
+  });
+
+  it('judges an element landing beside a handed child by the child’s own landings', () => {
+    const faultsOver = (child) => {
+      const reader = syntheticReader({
+        'src/E.svelte':
+          "<script>import Child from './Child.svelte'; let { hint, ...rest } = $props();</script>" +
+          '{#if hint}<div {...rest}></div>{:else}<Child {...rest} />{/if}',
+        'src/Child.svelte': `<script>import Leaf from './Leaf.svelte'; let { ...rest } = $props();</script>${child}`,
+        'src/Leaf.svelte': '<script>let { ...rest } = $props();</script><p {...rest}></p>',
+      });
+      const entry = { path: 'src/E.svelte', rest: true };
+      return restOnFaults(entry, reader.component(entry.path), undefined, REST_LANDINGS, reader);
+    };
+    assert.deepEqual(
+      faultsOver('<p {...rest}></p><span {...rest}></span>'),
+      [UNFOLLOWED_REST],
+      'a child that spreads it on two elements is not followed'
+    );
+    assert.deepEqual(
+      faultsOver('<Leaf {...rest} />'),
+      [UNFOLLOWED_REST],
+      'a child that spreads it on a component is not followed'
+    );
+    assert.deepEqual(
+      faultsOver(pressed(' {...rest}')),
+      [MIXED_REST],
+      'a child whose one landing is a control mixes with the element'
     );
   });
 

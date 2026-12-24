@@ -108,6 +108,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-crafting-all-of-met',
     'fabricate-journal-lifecycle-waiting-open-choice',
     'fabricate-journal-lifecycle-stage-consumed',
+    // And the published kicker heading specimens, which mount it through the seam.
+    'manager-published-kicker-heading-specimen',
+    'manager-published-kicker-heading-specimen-light',
   ]),
   // The Journal's shared essence stage and crafting's pool.
   'src/ui/svelte/components/EssencePool.svelte': Object.freeze([
@@ -667,10 +670,12 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-failure-optin',
     'manager-published-toggle-card-tones-specimen',
   ]),
-  // The disclosure card, which no in-app frame draws: the specimen that mounts it through the
+  // The disclosure card, which no in-app frame draws: the specimens that mount it through the
   // published seam, and the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Disclosure.svelte': Object.freeze([
     'manager-published-disclosure-specimen',
+    'manager-published-disclosure-title-specimen',
+    'manager-published-disclosure-title-specimen-light',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

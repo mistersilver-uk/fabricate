@@ -456,6 +456,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - The published set continues with `SortableList` and `LinkField`, in that order.
 - The published set continues with `TreeTable`.
 - The published set continues with `PageHeader`.
+- The published set continues with `KickerHeading`.
 - A published component's contract is exactly the keys its manifest entry lists and the accepted values stated for each in this capability or in the design-system requirement for that component; `docs/api/index.md` MUST state the same.
 - A member or value of a published key that those statements do not name is private, and changing it is not a breaking change.
 - A component may declare props it does not publish: `class`, a class under another name (`EmptyState`'s `contextClass`), a deprecated alias, a prop that takes an attribute name and a prop that carries attributes (`Stepper`'s and `SearchField`'s `inputProps`) are never published, and an alternative name source (`Meter`'s `labelId`, `InfoStrip`'s `ariaLabelledBy` and `ariaLabel`, `SearchField`'s `label` and `ariaLabelledBy`, `StageBars`' `ariaLabelledBy`) is not published at version 1; publishing one later is additive.
@@ -812,7 +813,7 @@ An open ApplicationV1 `Dialog` in the main window takes a Tab pressed anywhere o
   Otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the entry's group states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each group states.
   A text-like input or textarea the companion draws in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that group states, and the module's base stylesheet draws the same 1px inset ring on every other input and textarea under a Fabricate root except a checkbox, radio, range, color, file, button, submit, reset or image input, so a number, search or date input outside a `Field` takes it too.
 Where the entry's rest keys land on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused (M13): they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text the companion passes through a key its group names, or its own visible text that an `aria` key its group names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text the companion draws in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where the companion passes none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where it is passed, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each group states.
+- A control's accessible name is text the companion passes through a key its group names, or its own visible text that an `aria` key its group names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by its `title` and the text the companion draws in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where the companion passes none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where it is passed, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each group states.
   A `DataTable` actions header is named by Fabricate's English word where neither the column nor `actionsLabel` names it, a `DataTable` pager control by Fabricate's English words where `paginationLabels` names it not, and a `SetPicker` control by Fabricate's English words where the companion passes none of its copy, as each group states.
 Where a key carries the name, `aria-label` is refused (M13), and so is `aria-labelledby` unless the entry's group names it as an `aria` key.
 A group names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` key holding the same text, so the control is never without a name: an id list that names no element leaves the name from that key.
@@ -2671,16 +2672,23 @@ Each group states the accepted values of every key that entry publishes.
   - `disabled` is read for truthiness and defaults to `false`: a truthy value writes `aria-disabled="true"` on the button and draws the head at 62% opacity with its chevron still pointing its way; the string `'false'` disables it too, because Fabricate coerces nothing.
     The head keeps its Tab stop and its focus, so an `update` that disables the focused head leaves focus on it, and a press, Enter or Space there asks for nothing.
     The body keeps its state and stays shown or hidden as `open` says, and a control the companion draws in an open body stays enabled, so the companion sets that control's own.
-  - `head` is a content slot whose element is a `<span>`, drawn inside the button before the chevron, its children laid out in a wrapping row 8px apart.
-    The button's accessible name is the text the companion draws in `head`, in the order it is drawn, and Fabricate adds none.
-    The companion draws the card's name as text in `head`.
+  - `title` is optional final display text, the card's name, drawn inside the button at its start in the type `InspectorCard` draws its title in, the serif face at 15px and weight 600 in `--fab-text`; `''` or absence draws none.
+    It wraps and is never cut, and it takes the head's free width, so what `head` holds sits after it on its line, wrapping beneath it once the two do not fit.
+    A Fabricate that predates it refuses it with `"title" is not a data attribute`, and `describe('Disclosure').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - `note` is optional final display text, a line under the title at 11px in `--fab-text-secondary`, which wraps; `''` or absence draws none, and it is drawn only while `title` is given.
+    It reads 6.91:1 to 14.98:1 on the card's fill and 5.81:1 to 12.72:1 on the hover fill over the seven palettes, so it clears 4.5:1 under the pointer as well.
+    It is no part of the button's name or the heading's: the button's `aria-describedby` names it, by an id unique to each mount, so a screen reader reads it as the button's description, and without a `note` the button carries no `aria-describedby`.
+    A Fabricate that predates it refuses it with `"note" is not a data attribute`; it ships with `title`, so `describe('Disclosure').props.title` is the sign of both.
+  - `head` is a content slot whose element is a `<span>`, drawn inside the button after the title and note and before the chevron, its children laid out in a wrapping row 8px apart; without a `title` it is the head's only content.
+    The button's accessible name is the `title`, then the text the companion draws in `head`, in the order it is drawn, and Fabricate adds none.
+    The companion passes the card's name as `title`, or draws it as text in `head`.
     The name is read in drawn order, so anything drawn before the card's name, such as a tier chip, is read first; the companion keeps it to a word or two.
     The companion draws each figure in one `span`, because the head's items are read with a space between them, so a figure split across elements is read in pieces.
-    `aria-expanded` supplies open or closed, and a head with no text leaves the button unnamed.
+    `aria-expanded` supplies open or closed, and a card with no `title` and no text in its head leaves the button unnamed.
     A glyph there is an `i` that is `aria-hidden`, or an `img` with an `alt` (empty when decorative).
     An icon-only head MUST carry its name as an `img` with a non-empty `alt` or an element with `role="img"` and an `aria-label` that matches what it shows.
     The companion puts no `aria-label` on any other element there.
-    Every word in the head joins the button's name and the heading's entry in a screen reader's heading list, and version 1 has no description channel and no form without a heading, so the companion keeps a run of holdings short and puts the detail in `body`.
+    Every word in the head joins the button's name and the heading's entry in a screen reader's heading list, and the `note` is its one description channel and there is no form without a heading, so the companion keeps a run of holdings short and puts a line of detail in `note` and the rest in `body`.
     Foundry's core sheet makes a button's children pointer-transparent, so a press anywhere on the head presses the button, and a native `title` on the companion's content there never shows.
     The companion draws only phrasing content there, text, a `span` or a published `Chip` or `FillBar`, and nothing focusable or pressable, because the slot sits inside a native `button`; a list there is read as part of the name, not as a list, so the companion draws it as a run of `span`s.
     Fabricate watches the slot, and when an element in it can take focus the mount faults: its `onFault` is told with a `TypeError` naming the element's tag, and `target` is left empty, as Faults states.
@@ -2700,7 +2708,7 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates the entry refuses `mount('Disclosure', …)` with `"Disclosure" is not published` (M3), and `describe('Disclosure')` returns `null`; adding it is additive, at `version` 1.
   - An `update` keeps the button, its heading and the body element, so focus stays on the button, except one that changes `level`, which draws the heading and the button again around the same `head` slot element, so where the button holds focus the companion moves focus first.
     `destroy` removes the card.
-- **Private:** `Disclosure`'s padding, gap and type figures beyond what its group states, its `fabricate-disclosure-*` classes beyond its root, its `is-open` class, how the chevron is drawn, and its body element's id, which is unique to each mount.
+- **Private:** `Disclosure`'s padding, gap and type figures beyond what its group states, its `fabricate-disclosure-*` classes beyond its root, its `is-open` class, how the chevron is drawn, and its body's and its note's ids, which are unique to each mount.
 
 ### Typeahead
 
@@ -3427,7 +3435,12 @@ Each group states the accepted values of every key that entry publishes.
   - Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - `value` is `{ uuid, name, img }` or `null`, the linked document as the companion resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
   - `state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
-  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default, or an array of names, of which a drop may carry any one; an empty array takes no drop.
+    The payload `onDrop` receives keeps its `type`, so the companion reads there which of the names arrived.
+    Where the type matters to the user, the companion names the one that arrived in `subline`, read from that payload's `type`.
+    Several types are an array of names, never one string joining them with commas, which no drop's `type` equals.
+    The field draws the same faces whatever it takes, since its words and glyph are the companion's `title`, `hint`, `subline` and `emptyIcon`, so the companion names in them every type the field takes.
+    Accepting an array is additive, so the entry stays at `version` 1; a Fabricate that predates it takes no drop on a field given one and refuses nothing, which `describe` cannot show, so the companion takes `KickerHeading` in `components`, which ships in the same release, as the sign that it is read.
   - `title` is final display text naming the empty prompt.
   - `hint` is final display text, a line under the name.
   - `subline` is final display text, drawn under `hint`.
@@ -3435,7 +3448,7 @@ Each group states the accepted values of every key that entry publishes.
   - `compact` draws the prompt alone, never the card.
   - `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
   - `disabled` dims the field, disables its actions and refuses drops.
-  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` `documentType` takes and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
     A drop `onDrop` receives stops at the field, so a drop handler of the companion's host, such as a sheet's own, does not see it; any other drop goes on to that handler.
   - `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
   - `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
@@ -3567,6 +3580,22 @@ Each group states the accepted values of every key that entry publishes.
   - Its rest keys land on the root `<header>`, so the companion hooks the header with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so the companion draws its own header there.
 - **Private:** `PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, which a mount refuses (M8), and its padding, rule, ground and type figures.
+
+### KickerHeading
+
+- **`KickerHeading`.**
+  - It is the design system's kicker heading (`<KickerHeading>` in the library): a region's `Kicker` with a hint beside it on one baseline row, `--fab-space-2` apart and at least 20px tall, so the kicker names the region and the hint says one thing more about it.
+    Fabricate draws one element directly in `target`: the row, or, with no `hint`, the bare `Kicker`.
+  - It needs no Fabricate ancestor (`root: 'any'`).
+  - `label` is final display text, the kicker's words, drawn in upper case as a `Kicker`, a `span` in the row; `''` or absence draws no kicker, so a `hint` alone keeps its row.
+  - `hint` is final display text, the line beside the kicker, at 10.5px on a 1.5 line in the muted ink, which clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; `''` or absence draws no row, so a `label` alone is a bare `Kicker`, a `p`, and neither draws nothing.
+    It wraps and is never cut.
+  - It draws no heading element: the row is a `div` and a bare kicker a `p`, so a screen reader reads the kicker and then the hint as text, and its heading list does not reach them.
+    To make it a heading, the companion mounts it into an element of its own that carries `role="heading"` and an `aria-level`, or gives `target` an `id` and points the region's `aria-labelledby` at it, so the kicker and hint name the region.
+  - `tone` is `'default'` or `'accent'`, forwarded to the `Kicker`, and any other value draws the default ink; `accent` is colour alone and says nothing.
+  - Its rest keys land on the row, or on the bare `Kicker`'s `p` where no `hint` is drawn, so the companion hooks it with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"KickerHeading" is not published` (M3), so the companion draws a published `Kicker` beside its own hint there.
+- **Private:** `KickerHeading`'s classes and its `class`, which a mount refuses (M8), and the `Kicker`'s `as`, `size` and `for`, which it does not publish.
 
 ### The publishable subset
 

@@ -798,6 +798,30 @@
   overflow-wrap: anywhere;
 }
 
+/* `title` and `note`: the card title's type and a smaller line under it, taking the row's free width before any head content. The note inks secondary, because the muted ink falls under 4.5:1 on the head's hover fill. */
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--fab-space-2xs);
+  min-width: 0;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-title {
+  color: var(--fab-text);
+  font-family: var(--fab-font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-note {
+  color: var(--fab-text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
 /* The chevron is two borders of a turned square, not a glyph, so it needs no icon font and forced colours keep it: down while closed, up while open, turning at once, so nothing moves under either motion setting. */
 .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron {
   flex: none;

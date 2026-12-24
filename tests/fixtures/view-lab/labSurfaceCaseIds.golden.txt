@@ -134,6 +134,10 @@ manager-published-tree-table-drag-end
 manager-published-tree-table-drag-refused
 manager-published-page-header-specimen
 manager-published-page-header-specimen-light
+manager-published-kicker-heading-specimen
+manager-published-kicker-heading-specimen-light
+manager-published-disclosure-title-specimen
+manager-published-disclosure-title-specimen-light
 published-standalone
 published-standalone-light
 published-standalone-select-open

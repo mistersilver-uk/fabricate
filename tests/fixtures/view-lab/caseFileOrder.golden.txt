@@ -26,6 +26,8 @@ scripts/lib/view-lab-cases/publishedActionMenuUnavailable.js
 scripts/lib/view-lab-cases/publishedSelectTree.js
 scripts/lib/view-lab-cases/publishedTreeTable.js
 scripts/lib/view-lab-cases/publishedPageHeader.js
+scripts/lib/view-lab-cases/publishedKickerHeading.js
+scripts/lib/view-lab-cases/publishedDisclosureTitle.js
 scripts/lib/view-lab-cases/publishedStandaloneSpecimens.js
 scripts/lib/view-lab-cases/playerInventory.js
 scripts/lib/view-lab-cases/playerGatheringAndCrafting.js

@@ -233,6 +233,7 @@ function specifiedComponentGroups() {
     'SortableList and LinkField',
     'TreeTable',
     'PageHeader',
+    'KickerHeading',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -357,6 +358,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'LinkField',
       'TreeTable',
       'PageHeader',
+      'KickerHeading',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -960,6 +962,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onToggle: { kind: 'callback', required: true },
           level: optional,
           disabled: optional,
+          title: { kind: 'text', required: false },
+          note: { kind: 'text', required: false },
           head: slot,
           body: slot,
         },
@@ -1415,6 +1419,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         },
         rest: true,
         root: 'fabricate',
+        overlays: false,
+      },
+      KickerHeading: {
+        version: 1,
+        props: { label: optional, hint: optional, tone: optional },
+        rest: true,
+        root: 'any',
         overlays: false,
       },
     });

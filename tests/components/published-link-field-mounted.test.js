@@ -1,10 +1,11 @@
 /**
  * The published `LinkField` on Fabricate's real Svelte runtime, through a fresh seam registered
- * with the adapter's own table: a drop of its `documentType` reaches `onDrop` read from the drag's
- * `text/plain` JSON with no Foundry global, its legacy `{ pack, id }` payload with its `uuid`
- * filled, and stops there, while a refused drop reaches the host's own handler; copy, unlink and
- * Relink each call the caller, a caller's label replaces the default word, and, in a Fabricate
- * tree with a localizer, each default word is drawn through its key.
+ * with the adapter's own table: a drop of its `documentType`, or of any type its array lists,
+ * reaches `onDrop` read from the drag's `text/plain` JSON with no Foundry global, its legacy
+ * `{ pack, id }` payload with its `uuid` filled, and stops there, while a refused drop reaches
+ * the host's own handler; copy, unlink and Relink each call the caller, a caller's label replaces
+ * the default word, and, in a Fabricate tree with a localizer, each default word is drawn through
+ * its key.
  * Limit: happy-dom lays out nothing, so geometry is the rendered suites'.
  */
 import assert from 'node:assert/strict';
@@ -162,6 +163,32 @@ describe('the published LinkField', () => {
     drop(zone(), { type: 'Actor' });
     zone().dispatchEvent(dropEvent('not json'));
     assert.deepEqual(calls.drop.calls, []);
+  });
+
+  it('takes a drop of each type a documentType array lists, its payload naming the type that arrived', async () => {
+    const documentType = ['Macro', 'Item', 'Actor'];
+    const { calls, zone } = mountLink({ documentType });
+    await settle();
+    const payloads = documentType.map((type) => ({ type, uuid: `${type}.abc` }));
+    for (const payload of payloads) drop(zone(), payload);
+    assert.deepEqual(
+      calls.drop.calls,
+      payloads.map((payload) => [payload])
+    );
+  });
+
+  it('lets a type the array does not list reach the host, and an empty array refuses every drop', async () => {
+    const listed = mountLink({ documentType: ['Macro', 'Actor'] });
+    const none = mountLink({ documentType: [] });
+    await settle();
+    const host = recorder();
+    listed.target.parentElement.addEventListener('drop', host.record);
+    const refused = drop(listed.zone(), { type: 'Item', uuid: 'Item.abc' });
+    drop(none.zone(), { type: 'Actor', uuid: 'Actor.abc' });
+    assert.deepEqual(listed.calls.drop.calls, []);
+    assert.deepEqual(none.calls.drop.calls, []);
+    assert.deepEqual(host.calls, [[refused]], 'the unlisted type goes on to the host');
+    listed.target.parentElement.removeEventListener('drop', host.record);
   });
 
   it('keeps a drop it consumed from the host’s own handler, and lets a refused one reach it', async () => {

@@ -1,6 +1,7 @@
 /**
- * The page header's published entry, the tail of `PUBLISHED_COMPONENT_MANIFEST` in its publication
- * order: a companion's detail title, with its kicker, subtitle and actions, and no trail.
+ * The heading entries, the tail of `PUBLISHED_COMPONENT_MANIFEST` in their publication order: the
+ * page header, a companion's detail title with its kicker, subtitle and actions and no trail, then
+ * the kicker heading, a region's kicker with its hint beside it.
  */
 export const HEADER_ENTRIES = Object.freeze([
   Object.freeze({
@@ -16,5 +17,17 @@ export const HEADER_ENTRIES = Object.freeze([
     }),
     rest: true,
     root: 'fabricate',
+  }),
+  Object.freeze({
+    name: 'KickerHeading',
+    path: 'src/ui/svelte/components/KickerHeading.svelte',
+    version: 1,
+    props: Object.freeze({
+      label: Object.freeze({ kind: 'data' }),
+      hint: Object.freeze({ kind: 'data' }),
+      tone: Object.freeze({ kind: 'data' }),
+    }),
+    rest: true,
+    root: 'any',
   }),
 ]);

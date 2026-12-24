@@ -3471,7 +3471,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li><b>value</b> {uuid, name, img} | null — <b>a uuid, not an id</b>; null, or a value with neither uuid nor name, is empty; a value with no name draws its uuid line in the name&rsquo;s place</li>
-          <li><b>documentType</b> Item | Macro | Scene | … — matched against <code>data.type</code></li>
+          <li><b>documentType</b> Item | Macro | Scene | …, or an array of them — matched against <code>data.type</code>, an array taking a drop of any one it lists and an empty one none; the payload keeps its <code>type</code>, which names the one that arrived</li>
           <li><b>state</b> empty | linked | missing — <code>empty</code> is a record with no linked document, the manager&rsquo;s &ldquo;none&rdquo;; <code>missing</code> is a stored uuid that no longer resolves; unlink is the action that returns a linked zone to <code>empty</code>.
             Unset, it is <code>empty</code> for a null <b>value</b> and <code>linked</code> otherwise; the caller passes <code>missing</code>, because only the caller resolves the document.
             A null <b>value</b>, or <code>empty</code> itself, draws <code>empty</code> whatever else is passed, and <b>compact</b> draws neither <code>linked</code> nor <code>missing</code></li>
@@ -5991,15 +5991,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>Disclosure.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>open</b> read for truthiness, default <code>false</code> &mdash; the caller owns it &middot; <b>level</b> <code>2</code>&ndash;<code>6</code>, default <code>3</code>, any other value <code>3</code> &middot; <b>disabled</b> read for truthiness, default <code>false</code>, written as <code>aria-disabled</code>, never native <code>disabled</code>, so the head keeps its focus</li>
-          <li><b>head</b> snippet &mdash; the button&rsquo;s content and so its accessible name; phrasing content only, and a focusable element inside it throws to the nearest boundary &middot; <b>body</b> snippet &mdash; the disclosed content, in the element <code>aria-controls</code> names</li>
+          <li><b>title</b> snippet &mdash; the head&rsquo;s name at its start, in <code>&lt;Card&gt;</code>&rsquo;s title type, serif 600 15px in <code>--fab-text</code>, taking the head&rsquo;s free width &middot; <b>note</b> snippet &mdash; a line under it, 11px in <code>--fab-text-secondary</code>, because <code>--fab-text-muted</code> falls under 4.5:1 on the hover fill; drawn only with a <b>title</b>, and the button&rsquo;s description, not part of its name</li>
+          <li><b>head</b> snippet &mdash; the button&rsquo;s content after any title and note; phrasing content only, and a focusable element inside it throws to the nearest boundary &middot; <b>body</b> snippet &mdash; the disclosed content, in the element <code>aria-controls</code> names</li>
           <li><b>Event contract:</b> <b>onToggle</b>(next) on each press of an enabled head, with the state asked for, <code>!open</code>; the card draws none of its own</li>
           <li><b>class</b> string, default <code>&apos;&apos;</code> &mdash; an EXTRA class after <code>fabricate-disclosure</code> &middot; a rest spread on the root, written after the class</li>
-          <li><b>Accessible naming:</b> the head&rsquo;s own text names the button, and nothing is added to it; the body is no region landmark, so a list of many cards adds none</li>
+          <li><b>Accessible naming:</b> the title and then the head&rsquo;s own text name the button, and nothing is added to them; a note is the button&rsquo;s <code>aria-describedby</code> description, kept out of its name and the heading&rsquo;s; the body is no region landmark, so a list of many cards adds none</li>
         </ul>
       </div>
     </div>
     <div class="delta ok"><b>Published as <code>Disclosure</code>.</b>
-      A companion mounts it through <code>game.fabricate.api.ui</code> at <code>open</code>, <code>onToggle</code>, <code>level</code>, <code>disabled</code> and its <code>head</code> and <code>body</code> slots, under the standalone style root in a window of its own, for fabricate-premium&rsquo;s faction card, whose head holds a chip, a bar, text and a run of holdings.
+      A companion mounts it through <code>game.fabricate.api.ui</code> at <code>open</code>, <code>onToggle</code>, <code>level</code>, <code>disabled</code>, its <code>title</code> and <code>note</code> text and its <code>head</code> and <code>body</code> slots, under the standalone style root in a window of its own, for fabricate-premium&rsquo;s faction card, whose head holds a chip, a bar, text and a run of holdings.
       It is not <code>&lt;RowDisclosure&gt;</code>, the chevron beside a row&rsquo;s content: here the whole head is the button.
       No in-app caller draws it yet; the whole-header disclosures the ordered-row requirement names hand-roll the same shape.<span class="cite"><b>Disclosure.svelte</b> &middot; <b>fabricate-manager-rail-gathering.css</b></span></div>
   </div>
@@ -11764,7 +11765,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">props</span>
         <ul class="props">
           <li><b>label</b> the kicker&rsquo;s text; a blank label draws no <code>&lt;Kicker&gt;</code> · <b>hint</b> the line beside it; without one a label draws a bare <code>&lt;Kicker&gt;</code> and no row, and neither draws nothing</li>
-          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, none on a bare <code>&lt;Kicker&gt;</code>, and no <code>class</code></li>
+          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, or on a bare <code>&lt;Kicker&gt;</code> where no hint is drawn, and no <code>class</code></li>
+          <li class="k-hint">Published through <code>game.fabricate.api.ui</code> as <code>KickerHeading</code>, with <b>label</b>, <b>hint</b> and <b>tone</b> and its rest, under any root.</li>
         </ul>
       </div>
     </div>
