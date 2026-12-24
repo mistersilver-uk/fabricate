@@ -292,4 +292,23 @@ describe('createSystem', () => {
       'a stored mode stays'
     );
   });
+
+  it('a failed mode write still selects the new system and reports the failure', async () => {
+    const { store, services, settings, notifications } = openStore({
+      slice: sliceOf('routed'),
+      fail: (write) => write === 'mode',
+    });
+    const manager = services.getCraftingSystemManager();
+    const created = makeSystem({ id: 'sys2', name: 'Weaving' });
+    manager.createSystem = async () => {
+      manager.getSystems().push(created);
+      return created;
+    };
+    assert.equal(await store.createSystem(), created);
+    assert.equal(settings.lastManagedCraftingSystem, 'sys2');
+    assert.equal(settings.gatheringConfig.systems.sys2, undefined);
+    assert.deepEqual(notifications.error.map(String), [
+      'FABRICATE.Admin.Manager.GatheringMode.NewSystemModeFailed',
+    ]);
+  });
 });

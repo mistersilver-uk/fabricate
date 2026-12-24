@@ -24,8 +24,16 @@ const NOTICES = Object.freeze({
   noSystem: 'FABRICATE.Admin.Manager.GatheringMode.Change.Refused.noSystem',
 });
 
+const NEW_SYSTEM_FAILED = 'FABRICATE.Admin.Manager.GatheringMode.NewSystemModeFailed';
+
 const refusedWrite = (reason) =>
   Object.assign(new Error(`Gathering mode write: ${reason}`), { reason });
+
+/** Tells the GM a new system's mode was not saved; answers false. */
+function newSystemModeFailed(services) {
+  services.notify?.error?.(services.localize?.(NEW_SYSTEM_FAILED) ?? NEW_SYSTEM_FAILED);
+  return false;
+}
 
 /**
  * @param {object} seams
@@ -113,13 +121,15 @@ export function createGatheringModeActions({ services, gatheringConfig, refresh 
     }
   }
 
-  /** A new system's slice stores `d100`, the mode a system with none reads as; its check flag
-   * is the system's own, stored on as the normalizer writes it. A stored mode is kept. */
+  /** A new system's slice stores `d100`, the mode a system with none reads as, unless it stores
+   * one; a failed write is reported, never thrown, so the made system stays selected. */
   function storeNewSystemGatheringMode(systemId) {
-    return queueGatheringConfigWrite(() => {
-      const stored = readRaw().systems?.[systemId]?.resolutionMode;
-      return isGatheringSystemMode(stored) ? undefined : writeMode(systemId, 'd100');
-    });
+    const stored = () => isGatheringSystemMode(readRaw().systems?.[systemId]?.resolutionMode);
+    const turn = () => (stored() ? undefined : writeMode(systemId, 'd100'));
+    return queueGatheringConfigWrite(turn).then(
+      () => true,
+      () => newSystemModeFailed(services)
+    );
   }
 
   return {
