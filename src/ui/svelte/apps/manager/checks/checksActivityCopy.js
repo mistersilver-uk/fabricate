@@ -88,7 +88,7 @@ export function failurePolicyInertNote(
     return gatheringMode === 'progressive' || gatheringMode === 'simple'
       ? text(
           'FABRICATE.Admin.Manager.Checks.FailureResults.InertGathering',
-          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check today and in Simple once its check can be switched on.'
+          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check.'
         )
       : '';
   }

@@ -1944,7 +1944,7 @@ produce a result, and gathering has the path that makes it meaningful:
 `_resolveRoutedFormulaOutcome` carries a matched FAILURE tier's result group through
 instead of returning bare.
 
-The policy applies in Routed by check today, and in Simple once a Simple check can be switched on.
+The policy applies in Routed by check, and in Simple when its check rolls.
 Checks › Gathering's failure result card and Gathering Settings › Rules both write it, through the
 same store method: Rules' Map failure tiers in a Routed system, and its Award gathering results on
 failure in a Simple system, unavailable until then (`ui-system-studio`).

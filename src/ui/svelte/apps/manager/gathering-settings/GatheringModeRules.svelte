@@ -41,7 +41,7 @@
   const rewards = localizeRule(REWARDS_RULE, localizeOr);
   const sameAsChecks = localizeOr(
     'FABRICATE.Admin.Manager.GatheringSettings.Rules.SameAsChecks',
-    'It is the failure result in Checks › Gathering, used by Routed by check today and by Simple once its check can be switched on.'
+    'This is the same setting as the failure result in Checks › Gathering.'
   );
   const FAILURE_TIERS = {
     id: 'manager-gathering-rule-failure-tiers',

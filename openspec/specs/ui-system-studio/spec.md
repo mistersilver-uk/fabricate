@@ -1532,8 +1532,8 @@ Current GM editor behavior:
   Each of the three switches is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
   Map failure tiers and Simple's switch are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
   The switch is on unless the policy is `never`, and a junk value reads as the `perRecord` it normalizes to; turning it off writes `never`, and turning it on writes `perRecord` only from `never`, so an `always` set on Checks is kept.
-  The policy applies in `Routed by check` today, and in `Simple` once a Simple check can be switched on; until then Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off, whatever the policy.
-  Both say so in their help, and Checks › Gathering's note on the policy in `Simple` and `Progressive` says the same.
+  The policy applies in `Routed by check`, and in `Simple` when its check rolls; until the studio can switch that check on, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off, whatever the policy.
+  The help of both names Checks › Gathering's failure result as the same setting.
   Component complications reads the rules' `progressiveComplications`, off only for a literal `false`, and writes that field; while it is off, Component Studio's complications section marks gathering `off` in its header pill and its Applies-to chip, with a title saying the complications are switched off in the gathering rules, rather than counting it as active.
   The tab follows the saved mode, never one staged on `Readiness`.
   In a `Progressive` system the three event rules are read-only `Select`s, the event limit stepper is off, and their caption says the rule is not used in Progressive yet.
