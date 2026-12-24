@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { Fabricate } from '../src/bootstrap/Fabricate.js';
 import { createJournalCommandsForFabricate } from '../src/bootstrap/journalOperations.js';
-import { RUN_ADVANCE_OUTCOMES as O } from '../src/systems/craftingRunAdvanceContract.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { RUN_ADVANCE_OUTCOMES as O } from '../src/systems/craftingRunAdvanceContract.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
@@ -39,6 +39,10 @@ afterEach(() => {
 /** A d20 that always rolls `total`, recording each roll it posts to chat. */
 function fixedRoll(total, posted) {
   return class Roll {
+    total = null;
+    dice = [];
+    terms = [];
+
     constructor(formula) {
       this.formula = formula;
     }
@@ -174,7 +178,20 @@ async function stageWorld({
     });
   const advance = (expectedRevision = read().runRevision, extra = {}) =>
     facade.advanceCraftingRun({ actorId: actor.id, runId, expectedRevision, ...extra });
-  return { actor, engine, facade, manager, service, system, posted, runId, read, begin, giveTime, advance };
+  return {
+    actor,
+    engine,
+    facade,
+    manager,
+    service,
+    system,
+    posted,
+    runId,
+    read,
+    begin,
+    giveTime,
+    advance,
+  };
 }
 
 /** Let an unawaited scan run to its end. */
@@ -211,7 +228,10 @@ describe('moving a run to a later stage', () => {
     const world = await stageWorld();
     await world.begin();
     await world.giveTime();
-    const result = await world.facade.advanceCraftingRun({ actorId: world.actor.id, runId: world.runId });
+    const result = await world.facade.advanceCraftingRun({
+      actorId: world.actor.id,
+      runId: world.runId,
+    });
     assert.equal(result.success, true);
     assert.equal(Object.hasOwn(result, 'outcome'), false);
     assert.equal(Object.hasOwn(result, 'currentStepIndex'), false);
@@ -319,7 +339,11 @@ describe('beside the world-time due scan', () => {
       assert.equal(pinned.currentStepIndex, 1, order);
       assert.equal(scans, 1, `${order}: the advance asked for the scan`);
       const scanExecuted = executes.includes('worldTime');
-      assert.equal(scanExecuted, order === 'scan first', `${order}: the scan took it, or found nothing due`);
+      assert.equal(
+        scanExecuted,
+        order === 'scan first',
+        `${order}: the scan took it, or found nothing due`
+      );
       assert.deepEqual(
         world.read().steps.map((step) => RESOLVED.has(step.status) || step.status),
         [true, 'inProgress', 'pending'],
@@ -379,7 +403,11 @@ describe('a stage that is not the caller’s to finish now', () => {
     const unclaimable = world.read();
     unclaimable.steps[0].pendingAwardChoices[0].alternatives[0].componentId = 'missing';
     await world.manager.updateRun(world.actor, unclaimable);
-    assert.notEqual((await world.advance()).outcome, O.awaitingChoice, 'an unclaimable pick does not hold it');
+    assert.notEqual(
+      (await world.advance()).outcome,
+      O.awaitingChoice,
+      'an unclaimable pick does not hold it'
+    );
   });
 
   it('settles a check without a dialog, posts its roll, and answers a failed one checkFailed', async () => {
@@ -395,7 +423,10 @@ describe('a stage that is not the caller’s to finish now', () => {
     const result = await world.advance();
     assert.deepEqual(facts(result), [O.checkFailed, null, true]);
     assert.deepEqual(options, [{ interactive: false }]);
-    assert.deepEqual(world.posted.map((roll) => roll.total), [3]);
+    assert.deepEqual(
+      world.posted.map((roll) => roll.total),
+      [3]
+    );
   });
 });
 
@@ -440,7 +471,11 @@ describe('the stated refusals', () => {
     const refused = await world.advance(0);
     assert.equal(refused.outcome, O.ownerRequired);
     assert.equal(refused.success, false);
-    const nobody = await world.facade.advanceCraftingRun({ actorId: 'nobody', runId: world.runId, expectedRevision: 0 });
+    const nobody = await world.facade.advanceCraftingRun({
+      actorId: 'nobody',
+      runId: world.runId,
+      expectedRevision: 0,
+    });
     assert.equal(nobody.outcome, O.noActor);
     world.facade.ready = false;
     assert.equal((await world.advance(0)).outcome, O.notReady, 'answered, not thrown');

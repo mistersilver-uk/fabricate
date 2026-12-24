@@ -1486,7 +1486,6 @@ A run set to finish as time passes can have its stage taken by the world-time sc
 Then the call answers `staleRevision` with the step the scan left the run on, or the scan finds the stage already resolved and does nothing.
 The scan also goes on through each later stage that needs no wait and no player, so on such a run it can pass the stage you meant to stop at.
 
-
 ### The Outcome Vocabulary
 
 `companion.outcomes` is **open by declaration and closed by enumeration**: it is complete for this `schemaVersion`, a member may emit a **new** outcome without a version bump, and renaming or removing one is a bump.

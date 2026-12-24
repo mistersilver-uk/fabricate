@@ -2,8 +2,8 @@
  * The outcomes of a pinned `advanceCraftingRun`, the one called with `expectedRevision`, and the
  * answer it adds to the reply's own `success` and `message`. Foundry-free.
  */
-import { STAGE_BLOCKERS } from './stageReadiness.js';
 import { terminalRun } from './journalRunReply.js';
+import { STAGE_BLOCKERS } from './stageReadiness.js';
 
 /** Every outcome, reusing the token `advanceCraftingRunTime` or the contract has for the same fact. */
 export const RUN_ADVANCE_OUTCOMES = Object.freeze({
@@ -59,7 +59,11 @@ const CODE_OUTCOMES = Object.freeze({
   RUN_PAUSED: O.runPaused,
 });
 
-const CHOICE_BLOCKERS = new Set([STAGE_BLOCKERS.award, STAGE_BLOCKERS.choice, STAGE_BLOCKERS.route]);
+const CHOICE_BLOCKERS = new Set([
+  STAGE_BLOCKERS.award,
+  STAGE_BLOCKERS.choice,
+  STAGE_BLOCKERS.route,
+]);
 const RESOLVED_FAILURES = new Set(['failed', 'produced-on-failure']);
 
 /** A non-negative whole revision, else `null`. */

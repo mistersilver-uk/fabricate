@@ -7,6 +7,7 @@ export const BOOTSTRAP_MODULES = Object.freeze([
   'src/bootstrap/companionPartyFacade.js',
   'src/bootstrap/composeServices.js',
   'src/bootstrap/craftingFacade.js',
+  'src/bootstrap/craftingRunAdvance.js',
   'src/bootstrap/craftingTimeFacade.js',
   'src/bootstrap/gatheringFacade.js',
   'src/bootstrap/gatheringPartySignals.js',
