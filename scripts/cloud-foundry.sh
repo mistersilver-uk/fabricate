@@ -30,11 +30,13 @@ _cloud_foundry() {
   [[ -n "$bridge" ]] || { echo "cloud-foundry: the Docker bridge has no gateway address." >&2; return 1; }
 
   # The session proxy's port changes when a session resumes, so a relay is reused only for the same proxy.
-  if [[ "$(cat "$state/relay.upstream" 2>/dev/null)" != "$HTTPS_PROXY" ]] || ! pgrep -f "$state/relay.mjs" >/dev/null; then
+  if [[ "$(cat "$state/relay.ready" 2>/dev/null)" != "$HTTPS_PROXY" ]] || ! pgrep -f "$state/relay.mjs" >/dev/null; then
     pkill -f "$state/relay.mjs"
+    rm -f "$state/relay.ready"
     cat >"$state/relay.mjs" <<'JS'
+import { writeFileSync } from 'node:fs';
 import net from 'node:net';
-const [host, port, upstream] = process.argv.slice(2);
+const [host, port, upstream, readyFile] = process.argv.slice(2);
 const { hostname, port: upstreamPort } = new URL(upstream);
 net
   .createServer((client) => {
@@ -43,13 +45,12 @@ net
     client.on('error', () => proxy.destroy());
     proxy.on('error', () => client.destroy());
   })
-  .listen(Number(port), host);
+  .listen(Number(port), host, () => writeFileSync(readyFile, upstream));
 JS
-    setsid nohup node "$state/relay.mjs" "$bridge" "$relay_port" "$HTTPS_PROXY" >"$state/relay.log" 2>&1 </dev/null &
-    printf '%s' "$HTTPS_PROXY" >"$state/relay.upstream"
+    setsid nohup node "$state/relay.mjs" "$bridge" "$relay_port" "$HTTPS_PROXY" "$state/relay.ready" >"$state/relay.log" 2>&1 </dev/null &
   fi
   for _ in $(seq 1 20); do
-    if pgrep -f "$state/relay.mjs" >/dev/null && (exec 3<>"/dev/tcp/$bridge/$relay_port") 2>/dev/null; then relay_up=1; break; fi
+    [[ -s "$state/relay.ready" ]] && { relay_up=1; break; }
     sleep 0.5
   done
   [[ -n "$relay_up" ]] || { echo "cloud-foundry: the proxy relay did not start; see $state/relay.log" >&2; return 1; }
