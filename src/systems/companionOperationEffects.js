@@ -6,8 +6,11 @@
  * checks the claim, persists `applying` with the intent, checks the claim again, writes once,
  * and persists what the write proved. It never throws for an uncertain write, a lost claim or a
  * store answer other than `updated`: it returns a summary, so the run authority releases a claim
- * the stored evidence already guards. Only a lost claim after a recorded intent asks for recovery.
+ * the stored evidence already guards. A lost claim after a recorded intent, an intent hook that
+ * threw, and an applied or uncertain settlement the store did not record ask for recovery.
  */
+import { canonicalJson } from '../utils/canonicalJson.js';
+
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
 import { effectFailureOf } from './companionEffectSupport.js';
 import { createCompanionOperationStore } from './companionOperationStore.js';
@@ -178,15 +181,34 @@ class EffectRun {
       return true;
     };
     const marker = { operationId: this.record.operationId, ...where };
-    const result = await unit.write({ marker, beforeWrite });
+    // The kind checks the claim between its own batches; the executor adds no check inside it.
+    const claimHeld = async () => (await this.claimHeld()) === true;
+    const result = await unit.write({ marker, beforeWrite, claimHeld });
     const toChange = Object.hasOwn(SETTLED_CHANGE, result?.status)
       ? SETTLED_CHANGE[result.status]
       : null;
-    if (!toChange) return stop ?? stopped('notAttempted', where);
+    if (!toChange) return unsettledStop(result, stop, where);
     const answer = await this.persist(where, toChange(result), skeleton);
-    if (answer.status !== 'updated') return stopped('receiptUnrecorded', where);
-    return result.status === 'uncertain' ? stopped('uncertain', where) : null;
+    return settledStop(result, answer, where);
   }
+}
+
+/** A write that settled nothing: an intent hook that threw leaves `applying` unknown. */
+function unsettledStop(result, stop, where) {
+  if (result?.beforeWriteThrew === true) return summary('stopped', 'beforeWriteThrew', where, true);
+  return stop ?? stopped('notAttempted', where);
+}
+
+/**
+ * The stop after a settlement was persisted, or `null` to go on. A lost claim asks for recovery
+ * whatever the store answered, and so does an applied or uncertain settlement it did not record.
+ */
+function settledStop(result, answer, where) {
+  if (result.claimLost === true) return summary('stopped', 'claimLost', where, true);
+  if (answer.status !== 'updated') {
+    return summary('stopped', 'receiptUnrecorded', where, result.status !== 'knownFailure');
+  }
+  return result.status === 'uncertain' ? stopped('uncertain', where) : null;
 }
 
 /**
@@ -204,13 +226,9 @@ async function planEffect(kinds, effect, evidence) {
   }
 }
 
-/** Flat JSON targets compared by key set and value, independent of key order. */
+/** JSON targets compared whole: object key order is ignored and array order is kept. */
 function sameTarget(left, right) {
-  const keys = Object.keys(left ?? {});
-  return (
-    keys.length === Object.keys(right ?? {}).length &&
-    keys.every((key) => Object.hasOwn(right, key) && right[key] === left[key])
-  );
+  return canonicalJson(left) === canonicalJson(right);
 }
 
 /** The failure a resumed effect's evidence and its fresh plan disagree by, or `null`. */
