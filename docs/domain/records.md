@@ -304,6 +304,21 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-ap
 Its stable Foundry-generated id owns one immutable accepted plan, decision and effect evidence, outcome and archive visibility, so retries can observe completion without a separate deduplication flag.
 It is distinct from the per-run Execution Journal and the private Run Authority Ledger.
 
+- **Pooled consume evidence.** A `pooledHoldingsConsume` effect charges every item and coin cost of one stage from a group as one subwrite, `take`.
+  Its intent, receipt and failure hold a row per cost and a line per actor, document and currency, with every key always present.
+  A take over 256 document lines is refused before any write.
+- **Claim-lost outcome.** If the run loses its claim between batches, the take stops and gives back what it took.
+  The subwrite settles `uncertain` as `claimLostDuringTake`, or `compensationIncomplete` where the give-back fell short, and goes to GM review either way.
+  The run reports recovery required and keeps its claim until a GM reconciles it.
+- **Unrecorded-charge outcome.** If the store does not answer `updated` for a settlement after the intent was stored, the run stops with `receiptUnrecorded` and reports recovery required.
+  The subwrite stays `applying`, and a later run only observes the record, so the take does not run again.
+- **`replays`.** Each subwrite carries `replays`, which is `[]` unless the subwrite was run again.
+  A non-empty `replays` holds one `{ failure, at }` entry and is valid only for a `currencyCredit` under the `macro` strategy.
+- **Macro replay, not request replay.** A macro replay is the one extra run of a credit whose Increment macro threw, and it is recorded in `replays`.
+  An equal request replay is a resubmission of the same operation, which finds the stored record and never repeats an `applied` write.
+  It also runs a macro replay that is due.
+- **Not yet built.** Recovery after a restart, explicit retry or waiver, and a public submit method.
+
 Canonical mapping: `companionOperationRecord.js`; persisted on a fixed-id page by `companionOperationStore.js`
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md
