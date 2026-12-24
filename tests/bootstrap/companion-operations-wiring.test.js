@@ -211,11 +211,8 @@ describe('the companion operation executor at bootstrap', () => {
     assert.equal((await companion.recover()).status, 'idle', 'two ledgers name no work');
     globalThis.game.journal = [world.ledger];
 
-    const report = await companion.recover();
-    assert.deepEqual(
-      report.operations.map(({ settled }) => settled),
-      ['applied']
-    );
+    const { operations } = await companion.recover();
+    assert.deepEqual([operations.length, operations[0].settled], [1, 'applied']);
     assert.equal(world.record().state, 'completed');
     assert.deepEqual(subwrite(world.record(), 0).receipt, {
       itemUuid: item.uuid,

@@ -315,6 +315,14 @@ describe('a pass over work never started or a subwrite left applying', () => {
 });
 
 describe('a due macro replay, records left alone and no progress', () => {
+  it('never calls an operation stuck when its executor crashed, since it may have written', async () => {
+    const { world, companion } = recoveryWorld({ realm: { executor: () => assert.fail('crash') } });
+    await accept(world, [awardOf('e0', 'iron')]);
+    const { operations, stuck } = await companion.recover();
+    const held = world.pages.has(CLAIM);
+    assert.deepEqual([operations[0].reason, stuck, held], ['executor-failed', [], true]);
+  });
+
   it('replays a thrown macro credit once, and reports it', async (t) => {
     const warn = t.mock.method(console, 'warn', () => {});
     const { world, macro, companion } = await thrownCredit();
@@ -353,7 +361,10 @@ describe('a due macro replay, records left alone and no progress', () => {
       state,
       effectStates: [slot('e0', phase, effectEvidence(phase))],
     });
-    const deciding = [awardOf('e0', 'iron'), [...awardOf('e1', 'iron'), ['d1']]];
+    const pair = [awardOf('e0', 'iron'), awardOf('e1', 'iron')];
+    const deciding = [pair[0], [...pair[1], ['d1']]];
+    const unevidenced = slot('e1', 'applying', null);
+    const mixed = [slot('e0', 'applying', effectEvidence('applying')), unevidenced];
     const awaiting = [applied, slot('e1', 'pending', null)];
     const records = [
       [evidenced('failed', 'knownFailure')],
@@ -364,7 +375,7 @@ describe('a due macro replay, records left alone and no progress', () => {
         { state: 'awaitingDecision', effectStates: awaiting },
         { effects: deciding, decisions: ['d1'] },
       ],
-      [{ state: 'pending', effectStates: [slot('e0', 'applying', null)] }],
+      [{ state: 'pending', effectStates: mixed }, { effects: pair }],
     ].map(([fields, options], n) => recordWith(fields, { operationId: id(n + 1), ...options }));
     for (const record of records) store(world, record);
     store(world, { operationId: id(7), state: 'pending' });

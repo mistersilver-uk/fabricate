@@ -817,7 +817,7 @@ A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.
 It is attempted again on a reload.
 After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
-An unexpected throw SHALL release the claim, since the record holds the uncertainty.
+An unexpected throw outside the executor SHALL release the claim, since the record holds the uncertainty.
 A pass SHALL report what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence and a remainder over the bound.
 
 These guarantees have stated limits:

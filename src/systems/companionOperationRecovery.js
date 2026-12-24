@@ -113,7 +113,7 @@ async function recoverOperation(args) {
   return recovered(operationId, {
     ...rest,
     reason: rest.reason ?? (stop?.status === 'stopped' ? stop.reason : null),
-    continued: after.revision !== record.revision,
+    continued: rest.recoveryRequired === true || after.revision !== record.revision,
     settled,
     replayed: replayCount(after) > replayCount(record),
   });
