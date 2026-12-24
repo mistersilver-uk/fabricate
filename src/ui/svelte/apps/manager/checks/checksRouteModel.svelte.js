@@ -26,8 +26,12 @@ import {
   checksNavIssueTotal,
 } from './checksNav.js';
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
+import {
+  GATHERING_DRAFT_SLOTS,
+  gatheringCheckProps,
+  gatheringDraftWriters,
+} from './gathering/gatheringDraftSlots.js';
 import { gatheringActivation } from './gatheringCheckActivation.js';
-import { GATHERING_DRAFT_SLOTS, gatheringCheckProps } from './gathering/gatheringDraftSlots.js';
 import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
@@ -295,12 +299,13 @@ function checksIssueCount({
   drafts,
   components,
   gatheringTasks,
+  noModifiers,
 }) {
   if (checksActivityIsOff(activation, activity)) return 0;
   // No `previewActor`, deliberately: a transient warning must never reach the nav badge.
   return evaluateCheckReadiness(draftForSlot(slot, drafts) || {}, {
     mode: readinessModeForSlot(slot),
-    modifierContext: buildCheckModifierContext(draftSystem, activity, null),
+    modifierContext: noModifiers ? null : buildCheckModifierContext(draftSystem, activity, null),
     activity,
     components,
     gatheringTasks,
@@ -337,8 +342,9 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       gatheringResolutionMode?.()
     ).slot
   );
-  const issueCount = (activity, slot, slotDrafts) =>
+  const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) =>
     checksIssueCount({
+      noModifiers,
       activation: activation(),
       draftSystem: checksDraftSystem,
       activity,
@@ -354,7 +360,10 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       progressive: drafts.checkProgressive.draft,
     }),
     salvage: issueCount('salvage', salvageCheckSlot, salvageDrafts),
-    gathering: issueCount('gathering', gatheringCheckSlot, gatheringDrafts),
+    gathering: issueCount('gathering', gatheringCheckSlot, gatheringDrafts, {
+      // A d100 attempt rolls no formula, so a kept selection reaches nothing and raises nothing.
+      noModifiers: gatheringResolutionMode?.() === 'd100',
+    }),
   });
   const checksNavArgs = $derived({
     features: selectedSystem?.()?.features || {},
@@ -439,8 +448,7 @@ function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode 
     onUpdateSalvageCheckSimple: writer('salvageSimple'),
     onUpdateSalvageCheckRouted: writer('salvageRouted'),
     onUpdateSalvageCheckProgressive: writer('salvageProgressive'),
-    onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
-    onUpdateGatheringCheckRouted: writer('gatheringRouted'),
+    ...gatheringDraftWriters(drafts),
     onToggleCheckActive(kind, enabled, patch = {}) {
       const on = enabled === true;
       if (kind === 'crafting' && selectedSystem?.()?.resolutionMode === 'iterative') {

@@ -1,11 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
   What a d100 gathering check's Outcomes, Triggers, Modifiers or On failure tab says: one shared
-  `Callout` stating what the tab means for a roll with no formula, and the button that opens
-  where that is set. The Triggers button names the resolution mode, which only a system that
-  stores its mode sets in Gathering settings, so it is drawn only for one.
+  `Callout` stating what the tab means for a roll with no formula, and, where the subject is set
+  elsewhere, the button that opens it. Triggers has none: the mode callout above already opens the
+  resolution mode. Modifiers also says how many selected check modifiers are kept.
 
-  Props: `section`, `fromSystem`, `onOpenSettings`, `onOpenTasks`.
+  Props: `section`, `keptModifiers` (the count of selected check modifiers), `onOpenSettings`,
+  `onOpenTasks`.
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
@@ -14,7 +15,7 @@
 
   let {
     section = 'outcomes',
-    fromSystem = false,
+    keptModifiers = 0,
     onOpenSettings = () => {},
     onOpenTasks = () => {},
   } = $props();
@@ -33,15 +34,7 @@
         target: 'tasks',
       },
     },
-    triggers: {
-      text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers',
-      action: {
-        label: 'FABRICATE.Admin.Manager.Checks.Mode.OpenResolutionMode',
-        name: 'FABRICATE.Admin.Manager.Checks.Mode.OpenResolutionModeLabel',
-        target: 'settings',
-        needsStoredMode: true,
-      },
-    },
+    triggers: { text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers', action: null },
     modifiers: {
       text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Modifiers',
       action: settings,
@@ -53,9 +46,16 @@
   };
 
   const entry = $derived(TABS[section] ?? null);
-  const action = $derived(
-    entry && (!entry.action.needsStoredMode || fromSystem) ? entry.action : null
-  );
+  const action = $derived(entry?.action ?? null);
+  const kept = $derived.by(() => {
+    if (section !== 'modifiers' || !(keptModifiers > 0)) return '';
+    return keptModifiers === 1
+      ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.ModifiersKeptOne')
+      : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.ModifiersKept', undefined, {
+          count: keptModifiers,
+        });
+  });
+  const body = $derived(entry ? [localizeOr(entry.text), kept].filter(Boolean).join(' ') : '');
 </script>
 
 {#snippet openButton()}
@@ -71,8 +71,9 @@
 
 {#if entry}
   <Callout
-    text={localizeOr(entry.text)}
+    text={body}
     actions={action ? openButton : undefined}
     data-gathering-percentile-callout={section}
+    data-gathering-kept-modifiers={kept ? keptModifiers : undefined}
   />
 {/if}

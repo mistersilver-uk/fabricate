@@ -154,10 +154,6 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
     'IssueModifiersInertNoCheck',
     'This resolution mode rolls no check, so the check modifiers selected here are never applied.',
   ],
-  modifiersInertNoModifierSupport: [
-    'IssueModifiersInertNoModifierSupport',
-    'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so the ones selected here are never applied.',
-  ],
   modifiersInertNoFormula: [
     'IssueModifiersInertNoFormula',
     'This check has no roll formula yet, so the check modifiers selected here are never applied.',
@@ -323,7 +319,6 @@ const TITLE_FALLBACKS = {
   modifierExpressionInvalid: 'A check modifier cannot be rolled',
   modifierAverageUnavailable: 'A check modifier has no average to rank by',
   modifiersInertNoCheck: 'Check modifiers have no check to apply to',
-  modifiersInertNoModifierSupport: 'The d100 roll cannot take check modifiers',
   modifiersInertNoFormula: 'Check modifiers have no formula to apply to',
   danglingTierStepTarget: "A trigger's target tier is missing",
   multipleTierStepTargets: 'More than one trigger sets a target tier',
