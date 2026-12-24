@@ -1,0 +1,138 @@
+/**
+ * The gathering rows: Gathering settings' mode cards and the task editor, for Wildwood, which
+ * stores a mode. They walk last, so no earlier row sees the systems their seed adds; the seed runs
+ * once, before the first of them. A staged card writes nothing, and the one row that saves a mode
+ * restores the stored one after it is recorded. The switched-off rows (`switchedOffRows.mjs`)
+ * follow them, on systems of their own.
+ */
+
+import {
+  NARROW_SIZE,
+  M,
+  OVERVIEW,
+  SPEC,
+  gatheringSection as section,
+  restoring,
+  seeded,
+  shown,
+  stoodStill,
+  taskEditor as editor,
+} from './gatheringNav.mjs';
+import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
+import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
+import { expectState } from './rowState.mjs';
+import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
+
+export { NARROW_SIZE } from './gatheringNav.mjs';
+
+const SECTION = `${M} [data-gathering-mode-section]`;
+const OPTION = (mode) => `[data-gathering-mode-option="${mode}"]`;
+const PANEL = (mode) => `${SECTION} [data-gathering-mode-change="${mode}"]`;
+const SETTINGS_PANEL = `${M} #manager-gathering-panel-settings`;
+
+/** Wildwood, seeded once, as `{ id, name }`. */
+async function wildwood(c) {
+  const { systemId } = await seeded(c);
+  return { id: systemId, name: GATHERING_SYSTEM };
+}
+
+/**
+ * Gathering settings, with any `press`ed card staged and its confirmation open. The window is sized
+ * before the press, so the record shows where the confirmation's own scroll leaves the page.
+ */
+async function settings(c, { press = null, size = GM_SIZE } = {}) {
+  await section(c, await wildwood(c), 'settings');
+  await expectState(c.gm, SETTINGS_PANEL, 'Gathering settings');
+  if (press) {
+    await sizeApp(c.gm, MANAGER, size);
+    await c.gm
+      .locator(`${SECTION} ${OPTION(press)}`)
+      .first()
+      .click();
+    await expectState(c.gm, PANEL(press), `the ${press} change confirmation`);
+    // The confirmation scrolls itself into view: record it where the scroll leaves it.
+    await c.gm.evaluate(stoodStill, { selector: PANEL(press) });
+  }
+}
+
+/** A Gathering settings row: `expect` is what makes it the state it is named for. */
+const settingsRow = (id, { expect, what, size = GM_SIZE, ...options }) => ({
+  id,
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    await settings(c, { ...options, size });
+    await expectState(c.gm, expect, what);
+    return shown(c, null, size);
+  },
+});
+
+/** A task editor row on its Overview: `expect` makes it the state. */
+const taskRow = (id, { taskId, expect, what }) => ({
+  id,
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    await editor(c, await wildwood(c), taskId);
+    await expectState(c.gm, expect, what);
+    return shown(c, null);
+  },
+});
+
+/** Simple saved through the confirmation, as a GM switches; `after` stores d100 again. */
+const simpleCurrentRow = {
+  id: 'GA05',
+  app: 'gm',
+  setup: seeded,
+  async drive(c) {
+    const { systemId } = await seeded(c);
+    const after = () => restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    return restoring(c, after, async () => {
+      await settings(c, { press: 'simple' });
+      await c.gm
+        .locator(`${PANEL('simple')} [data-mode-change-apply]`)
+        .first()
+        .click();
+      await expectState(
+        c.gm,
+        `${SECTION}:not(:has([data-gathering-mode-change])) ${OPTION('simple')}.is-active [data-gathering-mode-simple-note]`,
+        'Simple saved as the current mode'
+      );
+      return shown(c, null);
+    });
+  },
+};
+
+const MODE_CARD_ROWS = [
+  settingsRow('GA01', {
+    expect: `${SECTION} ${OPTION('d100')}.is-active [data-radio-card-badge]`,
+    what: 'd100 roll badged Current',
+  }),
+  settingsRow('GA02', {
+    press: 'routed',
+    expect: `${PANEL('routed')} [data-mode-change-row="runs"]`,
+    what: 'the Routed confirmation naming the waiting run',
+  }),
+  settingsRow('GA03', {
+    press: 'progressive',
+    expect: `${PANEL('progressive')} [data-mode-change-row="formula"].is-warning`,
+    what: 'the missing-formula warning',
+  }),
+  settingsRow('GA04', {
+    press: 'routed',
+    size: NARROW_SIZE,
+    expect: `${PANEL('routed')} [data-mode-change-apply]`,
+    what: 'the Routed confirmation in the narrow window',
+  }),
+  simpleCurrentRow,
+  taskRow('GA06', {
+    taskId: SPEC.timedTaskId,
+    // Every task editor row checks its Overview draws no mode picker as it opens it.
+    expect: `${OVERVIEW} [data-gathering-task-core-editor]`,
+    what: "the task editor, its mode its system's",
+  }),
+];
+
+export const GATHERING_ROWS = Object.freeze([...MODE_CARD_ROWS, ...SWITCHED_OFF_ROWS]);
+
+export const GATHERING_ROW_IDS = Object.freeze(GATHERING_ROWS.map((row) => row.id));
