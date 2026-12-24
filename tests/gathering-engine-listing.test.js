@@ -885,7 +885,7 @@ test('targeted d100 task listing exposes a static successChance from enabled dro
         id: 'd100-task',
         resolutionMode: 'd100',
         dropRows: [
-          { id: 'r1', dropRate: 50, enabled: true },
+          { id: 'r1', dropRate: 20, enabled: true },
           { id: 'r2', dropRate: 50, enabled: true }
         ]
       })]
@@ -893,8 +893,8 @@ test('targeted d100 task listing exposes a static successChance from enabled dro
   });
 
   const listing = await engine.listForActor({ viewer, actor });
-  // 1 − (1−0.5)(1−0.5) = 0.75
-  assert.ok(Math.abs(listing.environments[0].tasks[0].successChance - 0.75) < 1e-9);
+  // Both rows read the attempt's one roll, so the likeliest row's chance is the task's.
+  assert.equal(listing.environments[0].tasks[0].successChance, 0.5);
 });
 
 test('successChance is null for a non-d100 task', async () => {
