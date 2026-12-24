@@ -72,7 +72,8 @@ function byWorth(ladder) {
 }
 
 /**
- * Format `amounts` against the world ladder `units`, the largest coin first. An unknown unit answers `unitNotFound` naming it; a malformed list `invalidAmount`.
+ * Format `amounts` against the world ladder `units`, the largest coin first. An unknown unit
+ * answers `unitNotFound` naming it; a malformed list `invalidAmount`.
  */
 export function formatCurrencyAmounts({ amounts = null } = {}, { units = [], locale = null } = {}) {
   const entries = validateAmounts(amounts);
