@@ -6,7 +6,12 @@
  * that `follows` is reseeded from it whenever it is clean and its stored value moves.
  */
 import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
-import { cloneProgressiveCheck, cloneRoutedCheck, readCheckActive } from '../checkDraftClone.js';
+import {
+  cloneProgressiveCheck,
+  cloneRoutedCheck,
+  cloneSimpleCheck,
+  readCheckActive,
+} from '../checkDraftClone.js';
 
 const keepValue = (value) => value;
 
@@ -53,6 +58,14 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     clone: cloneProgressiveCheck,
     read: (system) => system?.gatheringCraftingCheck?.progressive,
   },
+  {
+    key: 'gatheringSimple',
+    activity: 'gathering',
+    slot: 'simple',
+    save: 'saveGatheringCheckSimple',
+    clone: cloneSimpleCheck,
+    read: (system) => system?.gatheringCraftingCheck?.simple,
+  },
 ]);
 
 const WRITERS = new WeakMap();
@@ -73,6 +86,7 @@ export function gatheringDraftWriters(drafts) {
         onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
         onUpdateGatheringD100: writer('gatheringD100'),
         onUpdateGatheringDropModifierMode: writer('gatheringDropModifierMode'),
+        onUpdateGatheringCheckSimple: writer('gatheringSimple'),
       })
     );
   }
@@ -91,10 +105,12 @@ export function gatheringCheckProps(drafts, system) {
     ...writers,
     gatheringCheck: {
       drafts: {
+        simple: drafts.gatheringSimple.draft,
         d100: drafts.gatheringD100.draft,
         dropModifierMode: drafts.gatheringDropModifierMode.draft,
       },
       update: {
+        simple: writers.onUpdateGatheringCheckSimple,
         d100: writers.onUpdateGatheringD100,
         dropModifierMode: writers.onUpdateGatheringDropModifierMode,
       },

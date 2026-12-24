@@ -7,6 +7,7 @@
 import {
   buildCheckModifierContext,
   resolveActiveCraftingCheckFormula,
+  resolveActiveGatheringCheckFormula,
   resolveActiveSalvageCheckFormula,
 } from '../../../../../systems/checkModifierResolver.js';
 import { normalizeIterativeCheck } from '../../../../../systems/normalize/iterativeCheck.js';
@@ -24,11 +25,7 @@ import {
   buildChecksNavItems,
   checksNavIssueTotal,
 } from './checksNav.js';
-import {
-  evaluateCheckReadiness,
-  readinessModeForSlot,
-  studioGatheringCheck,
-} from './checksReadiness.js';
+import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
 import {
   GATHERING_DRAFT_SLOTS,
   gatheringCheckProps,
@@ -269,8 +266,7 @@ function activationFor(system, drafts, gathering, store) {
       optional: (system?.salvageResolutionMode || 'simple') === 'simple',
       enabled: drafts.salvageCheckActive.draft,
     },
-    // Simple is check-off only, so its switch reads off whatever the stored flag says; the d100
-    // lock reads the stored flag, so a staged change stays undoable before Save.
+    // The d100 lock reads the stored flag, so a staged change stays undoable before Save.
     gathering: gatheringActivation({
       ...gathering,
       active: drafts.gatheringCheckActive.draft,
@@ -338,6 +334,7 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
   const gatheringDrafts = $derived({
     progressive: drafts.gatheringProgressive.draft,
     routed: drafts.gatheringRouted.draft,
+    simple: drafts.gatheringSimple.draft,
   });
   const salvageCheckSlot = $derived(
     resolveActiveSalvageCheckFormula({
@@ -346,8 +343,10 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
     }).slot
   );
   const gatheringCheckSlot = $derived(
-    studioGatheringCheck({ gatheringCraftingCheck: gatheringDrafts }, gatheringResolutionMode?.())
-      .slot
+    resolveActiveGatheringCheckFormula(
+      { gatheringCraftingCheck: gatheringDrafts },
+      gatheringResolutionMode?.()
+    ).slot
   );
   const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) =>
     checksIssueCount({
@@ -444,7 +443,7 @@ function draftAccessors(drafts, { selectedSystem }) {
 }
 
 /** The editors' update callbacks, the rail's Active switch, and the live alchemy-flag write. */
-function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode }) {
+function draftHandlers(drafts, { store, selectedSystem }) {
   const writer = (key) => (next) => {
     drafts[key].draft = next;
   };
@@ -472,8 +471,6 @@ function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode 
         drafts.alchemyCheckMode.draft = on ? 'simple' : 'none';
         return;
       }
-      // Simple is check-off only: its gathering switch is locked off and stages nothing.
-      if (kind === 'gathering' && gatheringResolutionMode?.() === 'simple') return;
       if (ACTIVITIES.includes(kind)) drafts[`${kind}CheckActive`].draft = on;
     },
     // Alchemy behaviour flags persist live rather than staging.

@@ -310,8 +310,6 @@ export const CHECKS_TREE_COMPILED_MODULES = Object.freeze([
   // The rail's Landing Outcome picker and every activity's one off pane.
   'src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksOffPane.svelte',
-  // The gathering check's read-only roll section for d100 and Simple.
-  'src/ui/svelte/apps/manager/checks/GatheringReadOnlyCheck.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksValidationTab.svelte',
   'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte',
   // The catalogue's entry row, which the Tool Studio's check-bonus picker draws too.

@@ -195,19 +195,21 @@ On an activity route it carries, in order: the documentation/quickstart pair, th
 The activation control is the design system's declared exception to the read-only rail, and the preview controls write nothing an engine reads.
 Where the resolution mode denies the GM the choice, the activation control renders a LOCKED READING of the switch — the same track and knob, a padlock and the hint — not the hint alone: removing the control removed the state with it, and "this mode requires the check" does not say which way the switch is set.
 The locked reading is ON for every mode that hides the switch and rolls its check.
-Until Simple's check has an editor, it is OFF for a gathering `simple` system, even where the engine rolls that system's check, and the studio raises no readiness issue, badge or section mark from any other slot's draft for it.
+A gathering `simple` system's check is optional: its switch is live and stages the check's `enabled` flag, and the studio reads Simple's own slot, `gatheringCraftingCheck.simple`, for its readiness, badges and section marks, never another slot's draft.
 A gathering `d100` system the resolver answers with the `system` source is locked on only while its stored check is on; with the check stored off it offers the live switch, and every rail card says what the off pane's blocker says.
 The gathering switch's sentence follows the mode:
 
 | Mode | On | Off |
 | --- | --- | --- |
-| Simple | — | "Attempts award the Success set with no roll." |
+| Simple | "Every attempt rolls this check." | "Attempts award the Success set with no roll." |
 | Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
 | d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
 A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
-A gathering `simple` rail draws no Preview as, outcome preview or odds either, because a Simple attempt rolls nothing; its digest says there is no roll.
+A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
+A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
+With the check off, the page is the off pane, stating that no roll is made and that an attempt meeting its requirements awards the task's Success set, and offering to turn the check on; every gathering off pane keeps the mode callout above it, whose Simple facts read the check off.
 
 **Every Active switch STAGES.** Flipping one marks its activity dirty, enables the shared `Save checks`, is guarded by the route-exit prompt, and is restored by Discard; nothing is written on the click itself.
 This holds for all four activities, so one affordance does not mean two different things depending on the route in view.
@@ -1543,7 +1545,7 @@ Current GM editor behavior:
   Each of the three switches is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
   Map failure tiers and Simple's switch are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
   The switch is on unless the policy is `never`, and a junk value reads as the `perRecord` it normalizes to; turning it off writes `never`, and turning it on writes `perRecord` only from `never`, so an `always` set on Checks is kept.
-  The policy applies in `Routed by check`, and in `Simple` when its check rolls; until the studio can switch that check on, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off, whatever the policy.
+  The policy applies in `Routed by check`, and in `Simple` when its check rolls; while the gathering check is off, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off and where to turn it on, whatever the policy.
   The help of both names Checks › Gathering's failure result as the same setting.
   Component complications reads the rules' `progressiveComplications`, off only for a literal `false`, and writes that field; while it is off, Component Studio's complications section marks gathering `off` in its header pill and its Applies-to chip, with a sentence under the section's lead saying the complications are switched off in the gathering rules, rather than counting it as active.
   The tab follows the saved mode, never one staged on `Readiness`.

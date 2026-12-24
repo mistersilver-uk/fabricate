@@ -3,9 +3,8 @@
   The Rules tab's section for the saved mode's own rules, under a "{mode} rules" heading: d100's
   Rewards, Routed's Map failure tiers, Progressive's Component complications and Simple's results
   on failure. Map failure tiers and Simple's switch are the gathering check's failure result,
-  which Checks › Gathering also sets; it applies in Routed today, and Simple's switch stays
-  unavailable while a Simple check cannot be switched on. `gatheringModeToggles.js` says what
-  each switch reads and writes.
+  which Checks › Gathering also sets. Simple's switch is unavailable while the gathering check is
+  off, when no attempt can fail. `gatheringModeToggles.js` says what each switch reads and writes.
 
   Props:
   | prop | values | default | contract |
@@ -13,6 +12,7 @@
   | `mode` | the saved gathering mode, or `null` | `null` | Picks the rules drawn; `null`, a system that stores no mode, draws nothing. |
   | `rules` | normalized gathering rules | `{}` | Rewards' value and limit, and the complications switch. |
   | `failurePolicy` | the stored `failureResultPolicy` | `undefined` | Read as Checks reads it. |
+  | `checkOn` | boolean | `false` | Whether the gathering check is on; Simple's switch needs it. |
   | `onUpdate` | `(patch) => void` | no-op | Persists one rules field. |
   | `onFailurePolicy` | `(policy) => void` | no-op | Persists the gathering check's failure result. |
 -->
@@ -34,6 +34,7 @@
     mode = null,
     rules = {},
     failurePolicy = undefined,
+    checkOn = false,
     onUpdate = () => {},
     onFailurePolicy = () => {},
   } = $props();
@@ -76,6 +77,8 @@
       'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureHelp',
       'Off, a failed check produces nothing. On, a failed check awards the task’s failure set.'
     )} ${sameAsChecks}`,
+    on: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOn'),
+    off: localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureOff'),
   };
   const COMPLICATIONS = {
     id: 'manager-gathering-rule-complications',
@@ -98,9 +101,10 @@
       'Steps award their components as authored, and no complication fires.'
     ),
   };
-  const simpleReason = localizeOr(
-    'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureUnavailable',
-    'Not in effect yet: a Simple attempt can’t fail while its check is off.'
+  const simpleReason = $derived(
+    checkOn
+      ? ''
+      : localizeOr('FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureUnavailable')
   );
 
   const failureOn = $derived(failureResultsOn(failurePolicy));
@@ -135,7 +139,12 @@
           onToggle={(on) => onUpdate(complicationsPatch(on))}
         />
       {:else}
-        <GatheringModeToggleCard rule={SIMPLE_FAILURE} on={failureOn} reason={simpleReason} />
+        <GatheringModeToggleCard
+          rule={SIMPLE_FAILURE}
+          on={failureOn}
+          reason={simpleReason}
+          onToggle={writeFailure}
+        />
       {/if}
     </div>
   </section>

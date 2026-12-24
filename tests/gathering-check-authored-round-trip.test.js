@@ -1,14 +1,17 @@
 /**
- * A Routed gathering check, and a d100 failure rule, authored through the mounted editor, saved by
- * the real manager into a settings store, read back by a fresh manager, and rolled by the real
- * gathering engine. The typed formula's verdict comes from the recorded Foundry 14.365 dice stack,
- * never from a modelled Roll.
+ * A Routed and a Simple gathering check, and a d100 failure rule, authored through the mounted
+ * editors, saved by the real manager into a settings store, read back by a fresh manager, and
+ * rolled by the real gathering engine. The typed formula's verdict comes from the recorded Foundry
+ * 14.365 dice stack, never from a modelled Roll.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { get } from 'svelte/store';
+
 import { FABRICATE_SETTINGS_NAMESPACE, SETTING_KEYS } from '../src/config/settings.js';
+import { runtimeResolutionStamp } from '../src/systems/gatheringResolutionMode.js';
 import { createAdminStore } from '../src/ui/svelte/stores/adminStore.js';
 import { formulaRolls } from '../src/utils/rollFormulaRollability.js';
 
@@ -107,19 +110,27 @@ function installGlobals(seam) {
 
 const storedSystems = (seam) => seam.getSetting(SETTING_KEYS.CRAFTING_SYSTEMS) ?? [];
 
-/** A fresh manager over what the seam holds, and a store and route model on it. */
-async function openWorld(seam, createChecksRouteModel, mode = 'routed') {
+/** A fresh manager over what the seam holds, and a store and route model on it, in `mode`. With
+ * `projected`, the model reads the system as the manager root does, through the store's view. */
+async function openWorld(
+  seam,
+  createChecksRouteModel,
+  { id = ID, mode = 'routed', projected = false } = {}
+) {
   const manager = await hydrateSystems(storedSystems(seam));
   const store = createAdminStore(
-    createServices(manager.getSystem(ID), [], [], { getCraftingSystemManager: () => manager })
+    createServices(manager.getSystem(id), [], [], { getCraftingSystemManager: () => manager })
   );
-  await store.selectSystem(ID);
+  await store.selectSystem(id);
   const model = createChecksRouteModel({
     store: () => store,
-    selectedSystem: () => manager.getSystem(ID),
-    selectedSystemId: () => ID,
+    selectedSystem: projected
+      ? () => get(store.viewState).selectedSystem
+      : () => manager.getSystem(id),
+    selectedSystemId: () => id,
     salvageResolutionMode: () => 'routed',
     gatheringResolutionMode: () => mode,
+    gatheringModeFromSystem: () => true,
     selectedSystemModifiers: () => [],
     currentView: () => 'checks-gathering',
   });
@@ -303,7 +314,7 @@ describe('a d100 failure rule authored in the Checks Studio', () => {
   it('saves the rule chosen and its bar, reads them back, and fails the faces below', async () => {
     const seam = makeSettingsSeam({ initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [RAW_SYSTEM]]] });
     installGlobals(seam);
-    const { model } = await openWorld(seam, createChecksRouteModel, 'd100');
+    const { model } = await openWorld(seam, createChecksRouteModel, { mode: 'd100' });
     const bag = () => model.gatheringCheckProps.gatheringCheck;
     const root = await d100Harness.mount({ rule: bag().drafts.d100, onRule: bag().update.d100 });
     const sync = () => d100Harness.setProps({ rule: bag().drafts.d100 });
@@ -333,5 +344,119 @@ describe('a d100 failure rule authored in the Checks Studio', () => {
     const at = await attemptAt(system, 12);
     assert.equal(at.record.status, 'succeeded');
     assert.equal(at.actor.items.length, 1);
+
+const SIMPLE_ID = 'sys-gathering-simple';
+const simpleHarness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-gathering-simple-round-trip-',
+  rawModules: [...CHECK_EDITOR_RAW_MODULES, `${CHECKS}checkDraftClone.js`, `${CHECKS}checksNav.js`],
+  runeModules: [ROUTE_MODEL],
+  compiledModules: CHECK_EDITOR_COMPILED_MODULES,
+  componentPath: `${CHECKS}SimpleCraftingCheckEditor.svelte`,
+});
+
+/** A Simple system whose gathering check is off and has no formula, awarding results on failure. */
+const RAW_SIMPLE_SYSTEM = Object.freeze({
+  id: SIMPLE_ID,
+  name: 'Foraging',
+  features: { gathering: true },
+  gatheringCraftingCheck: {
+    enabled: false,
+    failureResultPolicy: 'perRecord',
+    simple: { rollFormula: '', dc: 15, thresholdMode: 'exceed' },
+  },
+});
+
+/** One Simple attempt by the real engine, stamped as composition stamps it from `system`. */
+function simpleAttemptWith(system, rollTotal) {
+  const fixture = gatheringFixture({
+    mode: 'simple',
+    components: COMPONENTS,
+    resultGroups: [
+      {
+        id: 'success',
+        name: 'Success',
+        results: [{ id: 'r-ore', componentId: 'ore', quantity: 2 }],
+      },
+      {
+        id: 'failure',
+        name: 'Failure',
+        role: 'failure',
+        results: [{ id: 'r-dust', componentId: 'ore', quantity: 1 }],
+      },
+    ],
+  });
+  // The environment holds this same task, so the stamp reaches the attempt's task.
+  Object.assign(
+    fixture.task,
+    runtimeResolutionStamp({ system, slice: { resolutionMode: 'simple' } })
+  );
+  return runRealGatheringAttempt({
+    ...fixture,
+    system: { ...fixture.system, gatheringCraftingCheck: system.gatheringCraftingCheck },
+    sources: SOURCES,
+    rollTotal,
+  });
+}
+
+describe('a Simple gathering check authored in the Checks Studio', () => {
+  let createChecksRouteModel;
+
+  before(async () => {
+    await simpleHarness.setup();
+    ({ createChecksRouteModel } = await simpleHarness.loadRuneModule(ROUTE_MODEL));
+  });
+  after(() => simpleHarness.teardown());
+  afterEach(() => simpleHarness.remount());
+
+  it('turns the check on, saves the typed formula, reads it back, and awards each way', async () => {
+    const seam = makeSettingsSeam({
+      initial: [[SETTING_KEYS.CRAFTING_SYSTEMS, [RAW_SIMPLE_SYSTEM]]],
+    });
+    installGlobals(seam);
+    const { model } = await openWorld(seam, createChecksRouteModel, {
+      id: SIMPLE_ID,
+      mode: 'simple',
+      projected: true,
+    });
+    model.onToggleCheckActive('gathering', true);
+    const { drafts, update } = model.gatheringCheckProps.gatheringCheck;
+    const root = await simpleHarness.mount({
+      value: drafts.simple,
+      section: 'roll',
+      showDcSource: false,
+      onChange: update.simple,
+    });
+    const input = root.querySelector('[data-check-roll-formula]');
+    input.value = '1d20';
+    input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    assert.equal(model.checksDirty, true, 'the authored check is staged, not written');
+    assert.equal(await model.saveChecks(), true);
+
+    const system = (await hydrateSystems(storedSystems(seam))).getSystem(SIMPLE_ID);
+    assert.equal(system.gatheringCraftingCheck.enabled, true, 'the switch is saved on');
+    assert.equal(system.gatheringCraftingCheck.simple.rollFormula, '1d20');
+    assert.equal(
+      system.gatheringCraftingCheck.simple.thresholdMode,
+      'exceed',
+      'the stored slot is kept'
+    );
+
+    const pass = await simpleAttemptWith(system, 18);
+    assert.equal(pass.error, null);
+    assert.equal(pass.record.status, 'succeeded');
+    assert.deepEqual(
+      pass.actor.items.map((item) => [item.name, item.system.quantity]),
+      [['Ore', 2]],
+      'a pass awards the Success set'
+    );
+    const fail = await simpleAttemptWith(system, 3);
+    assert.equal(fail.error, null);
+    assert.equal(fail.record.status, 'failed');
+    assert.deepEqual(
+      fail.actor.items.map((item) => [item.name, item.system.quantity]),
+      [['Ore', 1]],
+      'a failure awards the Failure set under perRecord'
+    );
   });
 });

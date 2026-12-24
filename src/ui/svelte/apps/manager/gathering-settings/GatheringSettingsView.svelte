@@ -192,6 +192,7 @@
         rules={snapshot?.rules ?? null}
         mode={mode.saved}
         failurePolicy={snapshot?.failurePolicy}
+        checkOn={snapshot?.checkOn === true}
         onUpdate={updateRules}
         onFailurePolicy={updateFailurePolicy}
       />

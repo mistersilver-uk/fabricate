@@ -24,6 +24,7 @@
     mode = '',
     alchemyCheckMode = '',
     outcomeCount = 0,
+    checkOn = true,
     onOpenMode = null,
   } = $props();
 
@@ -32,7 +33,9 @@
     return translated && translated !== entry.key ? translated : entry.fallback;
   }
 
-  const described = $derived(describeCheckMode({ activity, mode, alchemyCheckMode, outcomeCount }));
+  const described = $derived(
+    describeCheckMode({ activity, mode, alchemyCheckMode, outcomeCount, checkOn })
+  );
 </script>
 
 {#if described}

@@ -55,6 +55,8 @@ See [Gathering Resolution]({% link gathering/settings.md %}#gathering-resolution
 - **Progressive** rolls the gathering check and spends its value down the task's steps in order.
 
 Simple and Routed by check tasks author **result sets** on the **Results** tab.
+While a Simple system's check is on, the tab shows a **Success** set, and a **Failure** set while results on failure are on.
+A failed check awards the **Failure** set, and an empty one awards nothing.
 A d100 roll task authors **drop rules** there instead.
 A Progressive task authors ordered steps, described under [Progressive tasks](#progressive-tasks).
 Switching the mode deletes nothing.

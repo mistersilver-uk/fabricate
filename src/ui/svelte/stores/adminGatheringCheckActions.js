@@ -25,11 +25,13 @@ export function createGatheringCheckActions({ services, selectedSystemId, refres
   const saveGatheringCheckRouted = (routed) => saveGatheringCheckPatch({ routed });
   // d100's failure rule block, `{ failureRule, failureBelow }`.
   const saveGatheringCheckD100 = (d100) => saveGatheringCheckPatch({ d100 });
+  const saveGatheringCheckSimple = (simple) => saveGatheringCheckPatch({ simple });
 
   return {
     saveGatheringCheckActive,
     saveGatheringCheckProgressive,
     saveGatheringCheckRouted,
     saveGatheringCheckD100,
+    saveGatheringCheckSimple,
   };
 }

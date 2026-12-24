@@ -1,0 +1,189 @@
+/**
+ * A Simple task's Results tab, mounted. While the system's gathering check is on, the tab draws
+ * the reserved Success set, and the reserved Failure set while results on failure are on; each
+ * edit writes back every set the task holds. With the check off it keeps its one result set. A
+ * Routed task's tiers match its success sets only, so a Failure set named like a tier never counts.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+
+const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-simple-results-');
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
+afterEach(() => harness.remount());
+
+const RESULTS = 'FABRICATE.Admin.Manager.Environment.Tasks.Results';
+const COMPONENTS = Object.freeze([
+  { id: 'cmp-bloom', name: 'Slow Bloom', img: 'icons/bloom.webp' },
+  { id: 'cmp-ash', name: 'Ash', img: 'icons/ash.webp' },
+]);
+const SUCCESS = {
+  id: 'set-success',
+  name: '',
+  results: [{ id: 'r1', componentId: 'cmp-bloom', quantity: 2 }],
+};
+const FAILURE = {
+  id: 'set-failure',
+  name: '',
+  role: 'failure',
+  results: [{ id: 'r2', componentId: 'cmp-ash', quantity: 1 }],
+};
+
+/** Mount a Simple task's Results tab under a check `enabled` with failure result `policy`. */
+async function mountSimple({
+  enabled = true,
+  policy = 'perRecord',
+  resultGroups = [SUCCESS],
+} = {}) {
+  const patches = [];
+  const root = await harness.mount({
+    task: { id: 'task-bloom', name: 'Tend', dropRows: [], resultGroups },
+    activeTab: 'results',
+    resolutionMode: 'simple',
+    gatheringCheck: { enabled, failureResultPolicy: policy },
+    managedItemOptions: COMPONENTS,
+    onUpdateTask: (patch) => {
+      patches.push(patch);
+    },
+  });
+  const panel = root.querySelector(':scope [role="tabpanel"]');
+  const role = (name) => panel.querySelector(`[data-recipe-set-role="${name}"]`);
+  return { root, panel, role, patches };
+}
+
+const settle = () => new Promise((done) => setTimeout(done, 0));
+
+/** Roll a row's amount as `1d4`, an edit that writes its set back whole. */
+async function rollRow(card) {
+  const rolled = card.querySelector(':scope [data-recipe-option-amount-mode="rolled"] input');
+  rolled.checked = true;
+  rolled.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+  await settle();
+  const field = card.querySelector('[data-recipe-option-formula]');
+  field.value = '1d4';
+  field.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+  await settle();
+}
+
+describe('a Simple task’s Results tab', () => {
+  it('draws the Success and Failure sets while the check is on and results on failure are on', async () => {
+    for (const policy of ['perRecord', 'always']) {
+      const { panel, role } = await mountSimple({ policy, resultGroups: [SUCCESS, FAILURE] });
+      const card = panel.querySelector('[data-gathering-task-results="simple"]');
+      assert.equal(card?.dataset.gatheringSimpleAward, 'failure', policy);
+      assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleTitle`)), policy);
+      assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintFailure`)), policy);
+      assert.ok(role('success')?.textContent.includes(localized(`${RESULTS}.SimpleSuccess`)));
+      assert.ok(role('failure')?.textContent.includes(localized(`${RESULTS}.SimpleFailure`)));
+      harness.remount();
+    }
+  });
+
+  it('draws an empty Failure set for a task that has none yet, and adds none on a success edit', async () => {
+    const { role, patches } = await mountSimple();
+    assert.ok(role('failure'), 'the Failure slot');
+    assert.equal(role('failure').querySelectorAll('[data-recipe-result-item]').length, 0);
+    await rollRow(role('success'));
+    assert.equal(patches.length, 1);
+    assert.deepEqual(
+      patches[0].resultGroups.map((group) => [group.id, group.role]),
+      [['set-success', undefined]],
+      'only the success set is written'
+    );
+  });
+
+  it('adds the Failure set, named as its slot, on the first pick into the empty slot', async () => {
+    const { root, role, patches } = await mountSimple();
+    role('failure').querySelector('[data-recipe-add]').click();
+    await settle();
+    const options = [...root.ownerDocument.querySelectorAll('[role="option"]')];
+    options.find((option) => option.textContent.includes('Ash')).click();
+    await settle();
+    const [{ resultGroups }] = patches;
+    assert.deepEqual(
+      resultGroups.map((group) => [group.id, group.role, group.name]),
+      [
+        ['set-success', undefined, ''],
+        [resultGroups[1].id, 'failure', localized(`${RESULTS}.SimpleFailure`)],
+      ]
+    );
+    assert.ok(resultGroups[1].id, 'the new set has an id');
+    assert.deepEqual(
+      resultGroups[1].results.map((result) => result.componentId),
+      ['cmp-ash']
+    );
+  });
+
+  it('writes a Failure set edit beside the success set, keeping its id and role', async () => {
+    const { role, patches } = await mountSimple({ resultGroups: [SUCCESS, FAILURE] });
+    await rollRow(role('failure'));
+    const [{ resultGroups }] = patches;
+    assert.deepEqual(
+      resultGroups.map((group) => [group.id, group.role]),
+      [
+        ['set-success', undefined],
+        ['set-failure', 'failure'],
+      ]
+    );
+    assert.equal(resultGroups[1].results[0].componentId, 'cmp-ash');
+  });
+
+  it('leaves the Failure set out while results on failure are off, and keeps it on an edit', async () => {
+    const { panel, role, patches } = await mountSimple({
+      policy: 'never',
+      resultGroups: [SUCCESS, FAILURE],
+    });
+    const card = panel.querySelector('[data-gathering-task-results="simple"]');
+    assert.equal(card?.dataset.gatheringSimpleAward, 'noFailure');
+    assert.ok(card.textContent.includes(localized(`${RESULTS}.SimpleHintNoFailure`)));
+    assert.ok(!role('failure'), 'no Failure slot');
+    await rollRow(role('success'));
+    assert.deepEqual(
+      patches[0].resultGroups.map((group) => group.id),
+      ['set-success', 'set-failure'],
+      'the stored Failure set is kept'
+    );
+  });
+
+  it('keeps the one result set, with no reserved slot, while the check is off', async () => {
+    const { panel, role } = await mountSimple({ enabled: false, resultGroups: [SUCCESS, FAILURE] });
+    assert.ok(panel.querySelector('[data-gathering-task-results="straight"]'));
+    assert.ok(!panel.querySelector('[data-gathering-task-results="simple"]'));
+    assert.ok(!role('success') && !role('failure'));
+  });
+});
+
+describe('a Routed task’s tier list', () => {
+  it('matches a tier against the success sets only', async () => {
+    const named = (id, extra = {}) => ({ id, name: 'Abundant', results: [], ...extra });
+    const root = await harness.mount({
+      task: {
+        id: 'task-routed',
+        name: 'Forage',
+        dropRows: [],
+        resultGroups: [named('set-a'), named('set-f', { role: 'failure' })],
+      },
+      activeTab: 'results',
+      resolutionMode: 'routed',
+      routedOutcomeTiers: [{ id: 'tier-a', name: 'Abundant', success: true }],
+      managedItemOptions: COMPONENTS,
+    });
+    const tier = root.querySelector('[data-gathering-routed-tier-status="tier-a"]');
+    assert.equal(
+      tier?.dataset.matchCount,
+      '1',
+      'the Failure set named like the tier is not a match'
+    );
+  });
+});

@@ -127,7 +127,8 @@ describe('a staged gathering mode change', () => {
 
   it('omits every counted row at zero, leaving only the check row the direction states', () => {
     assert.deepEqual(rowIds(warn('d100', 'progressive', { checkEnabled: true })), []);
-    assert.deepEqual(rowIds(warn('simple', 'd100')), ['check']);
+    assert.deepEqual(rowIds(warn('simple', 'd100', { checkEnabled: false })), ['check']);
+    assert.deepEqual(rowIds(warn('simple', 'd100')), [], 'leaving Simple keeps a check already on');
   });
 
   it('keeps results apart only into or out of d100; other modes share their result groups', () => {
@@ -220,7 +221,7 @@ describe('a staged gathering mode change', () => {
         checkOf('routed', 'progressive', true),
         checkOf('progressive', 'routed', false),
       ],
-      [turnedOff, null, turnedOn, turnedOn, null, turnedOn, turnedOn, null, blocked]
+      [turnedOff, null, null, turnedOn, null, turnedOn, turnedOn, null, blocked]
     );
     // Leaving d100 keeps the switch, so an off one blocks a Routed or Progressive result too.
     assert.deepEqual(
@@ -231,8 +232,14 @@ describe('a staged gathering mode change', () => {
       [checkOf('d100', 'routed', true), checkOf('d100', 'progressive', true)],
       [null, null]
     );
-    // A change to Simple keeps a switch Simple's own active check rolls under.
-    assert.equal(rowOf(warn('routed', 'simple', { checkKept: true }), 'check'), undefined);
+    // A change to Simple keeps a switch Simple's own active check rolls under, and says so.
+    const kept = rowOf(warn('routed', 'simple', { checkKept: true }), 'check');
+    assert.deepEqual(
+      [kept.tone, kept.head, kept.text],
+      ['info', copy('CheckKeptHead'), copy('CheckKeptText')]
+    );
+    const keptOff = warn('routed', 'simple', { checkEnabled: false, checkKept: true });
+    assert.equal(rowOf(keptOff, 'check'), undefined, 'an off check has nothing to keep');
     // Only an explicit false is off.
     assert.deepEqual(
       [checkOf('routed', 'progressive', null), checkOf('routed', 'progressive', 0)],

@@ -608,7 +608,7 @@ export function buildSelectedSystemViewData(
       ),
     },
     // System-level gathering check. The gathering editor reads these back per
-    // resolution mode: d100's failure rule, and the progressive and routed checks.
+      // resolution mode: d100's failure rule, and the simple, progressive and routed checks.
     gatheringCraftingCheck: {
       d100: normalizeD100Rule(selectedSystem.gatheringCraftingCheck?.d100),
       enabled: selectedSystem.gatheringCraftingCheck?.enabled === true,
@@ -621,6 +621,9 @@ export function buildSelectedSystemViewData(
         : null,
       routed: selectedSystem.gatheringCraftingCheck?.routed
         ? _clonePlain(selectedSystem.gatheringCraftingCheck.routed)
+        : null,
+      simple: selectedSystem.gatheringCraftingCheck?.simple
+        ? _clonePlain(selectedSystem.gatheringCraftingCheck.simple)
         : null,
       // Gathering's own selection over the system library. Its
       // `modifierFormulaInertCause` reads `noCheck` for every system, because `d100`

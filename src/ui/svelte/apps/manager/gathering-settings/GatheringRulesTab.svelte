@@ -15,6 +15,7 @@
   | `rules` | the system's stored rules | `null` | Read through the shared normalizer. |
   | `mode` | the saved gathering mode, or `null` | `null` | `null` is a system that stores no mode. |
   | `failurePolicy` | the gathering check's `failureResultPolicy` | `undefined` | The mode rules' failure switch. |
+  | `checkOn` | boolean | `false` | Whether the gathering check is on, which Simple's failure switch needs. |
   | `onUpdate` | `(patch) => void` | no-op | Persists one field. |
   | `onFailurePolicy` | `(policy) => void` | no-op | Persists the gathering check's failure result. |
 -->
@@ -31,6 +32,7 @@
     rules = null,
     mode = null,
     failurePolicy = undefined,
+    checkOn = false,
     onUpdate = () => {},
     onFailurePolicy = () => {},
   } = $props();
@@ -78,7 +80,14 @@
       {/each}
     </div>
   </section>
-  <GatheringModeRules {mode} rules={normalized} {failurePolicy} {onUpdate} {onFailurePolicy} />
+  <GatheringModeRules
+    {mode}
+    rules={normalized}
+    {failurePolicy}
+    {checkOn}
+    {onUpdate}
+    {onFailurePolicy}
+  />
 </div>
 
 <style>

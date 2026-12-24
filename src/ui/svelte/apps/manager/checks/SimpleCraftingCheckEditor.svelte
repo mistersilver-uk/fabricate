@@ -74,6 +74,12 @@
     previewModifierTotal = 0,
     // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
+    // The two outcome rows' `{ success, failure }` sentences, for an activity that awards other
+    // than a recipe's result set; a counting check's own sentences still win.
+    outcomeCopy = null,
+    // Draw the fallback note, never a strip, while the route supplies no track: a blank formula,
+    // or one the preview cannot evaluate, has no range, so a strip would invent its numbers.
+    strictTrack = false,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -202,7 +208,11 @@
     { id: 'failure', index: 0, name: failureLabel, from: stripMin, color: BAND_COLORS.failure },
     { id: 'success', index: 1, name: successLabel, from: dc, color: BAND_COLORS.success },
   ]);
+  const trackUnknown = $derived(
+    strictTrack && (suppliedBound(trackMin) === null || suppliedBound(trackMax) === null)
+  );
   const bandStripBands = $derived.by(() => {
+    if (trackUnknown) return [];
     if (editableBands) return editableBandsList;
     return counts ? countBands : readonlyBands;
   });
@@ -344,7 +354,7 @@
           data-simple-band-strip
           onChange={applyBandStripChange}
         />
-        {#if editableBands}
+        {#if editableBands && !trackUnknown}
           <p class="manager-muted" data-simple-band-strip-hint>
             {text(
               'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsHint',
@@ -359,6 +369,7 @@
             data-simple-outcome="success"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccess', 'Success')}
             subtitle={countOutcomes?.success ??
+              outcomeCopy?.success ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccessDesc',
                 'The roll reaches the DC, and the recipe’s result set is produced in full.'
@@ -369,6 +380,7 @@
             data-simple-outcome="failure"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailure', 'Failure')}
             subtitle={countOutcomes?.failure ??
+              outcomeCopy?.failure ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailureDesc',
                 'The roll misses the DC; nothing is produced, and the failure policy decides the cost.'

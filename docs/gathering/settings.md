@@ -183,11 +183,13 @@ The mode section follows the saved mode, so a mode change waiting on the **Readi
   When it is off, a step still awards its component, but none of that component's complications fire.
   Component Studio then marks gathering as off on a component's complications.
 - **Simple rules** holds **Award gathering results on failure?**.
-  A Simple check cannot be switched on yet, so a Simple attempt cannot fail, and this switch stays unavailable until it can.
+  On, a failed check awards the task's **Failure** set.
+  Off, a failed check produces nothing.
+  While the gathering check is off, a Simple attempt cannot fail, so this switch is unavailable until you turn the check on in **Checks › Gathering**.
 
 **Map failure tiers** and **Award gathering results on failure?** are the gathering check's failure result, the same setting as **Produce a result on a failed check** on **Checks › Gathering**.
 Changing either switch changes that setting, and changing it on **Checks** changes the switch.
-It applies in **Routed by check**, and has no effect in **Simple** while a Simple check cannot be switched on.
+It applies in **Routed by check**, and in **Simple** while its check is on.
 Turning the switch off sets **Never**.
 Turning it on sets **Decided per task**, unless **Checks** already sets **Always**, which is kept.
 

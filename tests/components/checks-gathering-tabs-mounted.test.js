@@ -45,6 +45,12 @@ const routed = {
   checkBreakage: { triggers: [] },
 };
 const progressive = { rollFormula: '1d20', awardMode: 'equal', checkBreakage: { triggers: [] } };
+const simple = {
+  rollFormula: '1d20',
+  dc: 15,
+  thresholdMode: 'meet',
+  checkBreakage: { triggers: [] },
+};
 // What a rail would say of an activity that rolls nothing.
 const NO_ROLL_KEYS = [
   `${CHECKS}.Simulator.NoCheck`,
@@ -72,7 +78,7 @@ async function settle() {
 }
 
 /** Mount Checks › Gathering in a stored `mode`, recording which target each opener was asked for. */
-async function mountMode(mode) {
+async function mountMode(mode, { active = true, ...props } = {}) {
   const opened = [];
   const root = await harness.mount({
     activity: 'gathering',
@@ -80,7 +86,9 @@ async function mountMode(mode) {
     gatheringResolutionMode: mode,
     gatheringCheckRouted: routed,
     gatheringCheckProgressive: progressive,
-    activation: { gathering: gatheringActivation({ mode, active: true, fromSystem: true }) },
+    gatheringCheck: { drafts: { simple }, update: {} },
+    activation: { gathering: gatheringActivation({ mode, active, fromSystem: true }) },
+    ...props,
     onOpenGatheringSettings: () => {
       opened.push('settings');
     },
@@ -160,7 +168,7 @@ describe('Checks › Gathering tabs', () => {
     assert.ok(!root.querySelector('[data-failure-result-policy]'), 'no failure policy');
   });
 
-  for (const mode of ['d100', 'routed', 'progressive']) {
+  for (const mode of ['d100', 'routed', 'progressive', 'simple']) {
     it(`keeps every ${mode} rail from saying an attempt has no roll`, async () => {
       const { root, open } = await mountMode(mode);
       for (const section of SECTIONS) {
@@ -173,12 +181,17 @@ describe('Checks › Gathering tabs', () => {
     });
   }
 
-  it('draws no preview panels on a Simple rail, which rolls nothing, and keeps its digest', async () => {
-    const { root } = await mountMode('simple');
-    for (const hook of ['preview-as', 'simulator', 'odds']) {
-      assert.ok(!root.querySelector(`[data-checks-${hook}]`), hook);
+  it('keeps the preview panels on a Simple rail whose check is on, and folds them while off', async () => {
+    const on = (await mountMode('simple')).root;
+    for (const hook of ['preview-as', 'simulator', 'odds', 'digest']) {
+      assert.ok(Boolean(on.querySelector(`[data-checks-${hook}]`)), `on: ${hook}`);
     }
-    assert.ok(Boolean(root.querySelector('[data-checks-digest]')), 'the digest');
+    harness.remount();
+    const off = (await mountMode('simple', { active: false })).root;
+    for (const hook of ['preview-as', 'simulator', 'odds']) {
+      assert.ok(!off.querySelector(`[data-checks-${hook}]`), `off: ${hook}`);
+    }
+    assert.ok(Boolean(off.querySelector('[data-checks-digest]')), 'off: the digest');
   });
 
   for (const [mode, hooks] of [
@@ -187,6 +200,16 @@ describe('Checks › Gathering tabs', () => {
       {
         roll: '[data-check-roll-formula]',
         outcomes: '[data-check-type-card]',
+        triggers: '[data-check-triggers]',
+        modifiers: '[data-crafting-modifier-catalogue]',
+        'on-failure': '[data-failure-result-policy]',
+      },
+    ],
+    [
+      'simple',
+      {
+        roll: '[data-check-roll-formula]',
+        outcomes: '[data-simple-outcome="failure"]',
         triggers: '[data-check-triggers]',
         modifiers: '[data-crafting-modifier-catalogue]',
         'on-failure': '[data-failure-result-policy]',
@@ -227,20 +250,21 @@ describe('Checks › Gathering tabs', () => {
     }
   });
 
-  for (const mode of ['simple', 'progressive']) {
-    it(`notes that the failure policy is kept for Routed by check in ${mode}`, async () => {
+  it('notes in Progressive that the failure policy is kept for the modes that award it', async () => {
+    const { root, open } = await mountMode('progressive');
+    await open('on-failure');
+    const note = root.querySelector('[data-failure-result-policy-inert]');
+    assert.ok(note?.textContent.includes(localized(`${CHECKS}.FailureResults.InertGathering`)));
+  });
+
+  for (const mode of ['routed', 'simple']) {
+    it(`draws no inert failure note in ${mode}, where a failure result is awarded`, async () => {
       const { root, open } = await mountMode(mode);
       await open('on-failure');
-      const note = root.querySelector('[data-failure-result-policy-inert]');
-      assert.ok(note?.textContent.includes(localized(`${CHECKS}.FailureResults.InertGathering`)));
+      assert.ok(root.querySelector('[data-failure-result-policy]'), 'the policy card');
+      assert.ok(!root.querySelector('[data-failure-result-policy-inert]'));
     });
   }
-
-  it('draws no inert failure note in Routed by check, where a failure result is awarded', async () => {
-    const { root, open } = await mountMode('routed');
-    await open('on-failure');
-    assert.ok(!root.querySelector('[data-failure-result-policy-inert]'));
-  });
 
   it('shows the previewed task in the gathering failure feedback', async () => {
     const root = await harness.mount({
@@ -274,42 +298,26 @@ describe('Checks › Gathering tabs', () => {
     }
   });
 
-  // Until Simple's check has an editor, no other slot's draft is judged by Simple's rules.
+  // Simple is judged by its own slot: no other slot's draft marks it, and its own blank formula does.
   for (const active of [true, false]) {
-    it(`marks no issue on a Simple screen, check ${active ? 'on' : 'off'}, whatever the routed draft`, async () => {
-      for (const draft of [
-        {},
-        { ...routed, rollFormula: '' },
-        { ...routed, rollFormula: '1d20 +' },
+    it(`marks a Simple screen, check ${active ? 'on' : 'off'}, by its own formula alone`, async () => {
+      for (const [routedDraft, simpleDraft, marked] of [
+        [{ ...routed, rollFormula: '' }, simple, false],
+        [{ ...routed, rollFormula: '1d20 +' }, simple, false],
+        [routed, { ...simple, rollFormula: '' }, active],
       ]) {
-        const root = await harness.mount({
-          activity: 'gathering',
-          features: { salvage: true, gathering: true },
-          gatheringResolutionMode: 'simple',
-          gatheringCheckRouted: draft,
-          gatheringCheckProgressive: progressive,
+        const { root } = await mountMode('simple', {
+          active,
+          gatheringCheckRouted: routedDraft,
+          gatheringCheck: { drafts: { simple: simpleDraft }, update: {} },
           gatheringTasks: [{ id: 't1', name: 'Forage', resolutionMode: 'simple' }],
-          activation: {
-            gathering: gatheringActivation({ mode: 'simple', active, fromSystem: true }),
-          },
         });
         await settle();
-        const label = `${active} ${JSON.stringify(draft)}`;
-        assert.equal(
-          root.querySelectorAll('[data-checks-section-dot]').length,
-          0,
-          `${label}: no tab mark`
+        const label = `${active} ${routedDraft.rollFormula} ${simpleDraft.rollFormula}`;
+        const badges = root.querySelectorAll(
+          ':scope .manager-checks-rail-head .manager-chip.is-warning'
         );
-        assert.equal(
-          root.querySelector('[data-checks-issue-announcement]').textContent.trim(),
-          '',
-          `${label}: no issue announced`
-        );
-        assert.equal(
-          root.querySelectorAll(':scope .manager-checks-rail-head .manager-chip.is-warning').length,
-          0,
-          `${label}: no issue badge`
-        );
+        assert.equal(badges.length > 0, marked, `${label}: the issue badge`);
         harness.remount();
       }
     });

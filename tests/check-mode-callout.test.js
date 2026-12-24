@@ -151,6 +151,30 @@ test('gathering d100 is live, and says the roll is not authored here', () => {
   assert.equal(factKey(described, 'check'), `${MODE}.StateFixedD100`);
 });
 
+test("gathering Simple's facts follow its optional check, and no other mode's do", () => {
+  const simple = (checkOn) => describeCheckMode({ activity: 'gathering', mode: 'simple', checkOn });
+  const facts = (described) => described.facts.map((entry) => entry.value.key);
+  assert.deepEqual(facts(simple(true)), [
+    `${MODE}.StateOptional`,
+    `${MODE}.OutcomesPassFail`,
+    `${MODE}.ResultsSuccessFailure`,
+  ]);
+  assert.deepEqual(facts(simple(false)), [
+    `${MODE}.StateOff`,
+    `${MODE}.OutcomesNoRoll`,
+    `${MODE}.ResultsSuccessSet`,
+  ]);
+  assert.deepEqual(facts(simple(undefined)), facts(simple(true)), 'on unless said off');
+  for (const lines of [simple(false).facts.flatMap((entry) => [entry.label, entry.value])]) {
+    for (const { key, fallback } of lines) assert.equal(fallback, lookup(key), key);
+  }
+  for (const [activity, mode, alchemyCheckMode] of REACHABLE) {
+    if (activity === 'gathering' && mode === 'simple') continue;
+    const read = (checkOn) => describeCheckMode({ activity, mode, alchemyCheckMode, checkOn });
+    assert.deepEqual(facts(read(false)), facts(read(true)), `${activity}:${mode}`);
+  }
+});
+
 for (const outcomeCount of [0, 1, 2]) {
   test(`every localization key the callout can ask for exists in lang/en.json at ${outcomeCount} tiers`, () => {
     for (const [activity, mode, alchemyCheckMode] of REACHABLE) {

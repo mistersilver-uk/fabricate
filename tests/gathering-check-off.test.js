@@ -1,6 +1,6 @@
 /**
  * The gathering check under a stored system mode: the Checks activation (what is locked, what
- * blocks, and the rail copy that agrees with the blocker), the system validation finding for an
+ * blocks, Simple's optional switch, and the rail copy that agrees with the blocker), the system validation finding for an
  * off check the mode needs, and where it links.
  */
 import assert from 'node:assert/strict';
@@ -22,12 +22,14 @@ after(() => restore());
 const read = (mode, active, fromSystem = true) => gatheringActivation({ mode, active, fromSystem });
 
 describe('gatheringActivation', () => {
-  it('locks a stored d100 on only while its check is on, and a stored Simple off', () => {
+  it('locks a stored d100 on only while its check is on, and leaves Simple a live switch', () => {
     const locks = (active) =>
       ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, active).locked);
-    assert.deepEqual(locks(true), ['on', 'off', null, null]);
-    assert.deepEqual(locks(false), [null, 'off', null, null]);
-    assert.equal(read('simple', true).enabled, false);
+    assert.deepEqual(locks(true), ['on', null, null, null]);
+    assert.deepEqual(locks(false), [null, null, null, null]);
+    assert.equal(read('simple', true).enabled, true);
+    assert.equal(read('simple', false).enabled, false);
+    assert.equal(read('simple', false).optional, true, 'an off Simple check is a choice');
   });
 
   it('keys the d100 lock on the stored flag, so a staged change stays live', () => {
@@ -41,6 +43,7 @@ describe('gatheringActivation', () => {
 
   it('states what every attempt rolls, in each mode, with the switch on', () => {
     for (const [mode, key, stored] of [
+      ['simple', 'SwitchOn', true],
       ['routed', 'SwitchOn', true],
       ['progressive', 'SwitchOn', true],
       ['d100', 'SwitchOnD100', false],
@@ -51,11 +54,14 @@ describe('gatheringActivation', () => {
         assert.equal(on.hint, localized(`${G}${key}`), `${mode} ${fromSystem}`);
       }
     }
-    assert.equal(read('simple', true).hint, localized(`${G}SwitchOffSimple`), 'Simple, locked off');
+    for (const fromSystem of [true, false]) {
+      const off = read('simple', false, fromSystem);
+      assert.equal(off.hint, localized(`${G}SwitchOffSimple`), `Simple off, ${fromSystem}`);
+    }
     assert.deepEqual(
       ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).previews),
-      [false, false, true, true],
-      'd100 has no formula and Simple rolls nothing, so neither has anything to preview'
+      [false, true, true, true],
+      'd100 has no formula, so it alone has nothing to preview'
     );
     assert.deepEqual(
       ['d100', 'simple', 'routed', 'progressive'].map((mode) => read(mode, true).digest),
@@ -103,6 +109,18 @@ describe('gatheringActivation', () => {
     }
     assert.equal(read('simple', false).blocker, undefined);
     assert.equal(read('routed', true).blocker, undefined);
+  });
+
+  it('gives an off Simple check its own off pane and digest, and an on one neither', () => {
+    const off = read('simple', false);
+    assert.deepEqual(off.offCopy, {
+      title: localized(`${G}SimpleOffTitle`),
+      hint: localized(`${G}SimpleOffHint`),
+    });
+    assert.equal(off.offDigest, localized(`${G}SimpleDigest`));
+    const on = read('simple', true);
+    assert.equal(on.offCopy, undefined);
+    assert.equal(on.offDigest, undefined);
   });
 });
 

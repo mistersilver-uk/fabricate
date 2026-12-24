@@ -23,6 +23,7 @@ let mounted = null;
 let target = null;
 
 const FAILURE = '#manager-gathering-rule-failure-tiers';
+const SIMPLE = '#manager-gathering-rule-simple-failure';
 const ROUTED = {
   rollFormula: '2d6',
   type: 'relative',
@@ -37,11 +38,12 @@ async function act(element) {
   await settleRouteExit();
 }
 
-/** The whole manager over a fake Routed store whose gathering check stores `policy`. */
-function mountManager(calls, policy) {
+/** The whole manager over a fake store in `mode` (Routed by default) whose gathering check
+ * stores `policy`, switched on unless `enabled` is false. */
+function mountManager(calls, policy, { mode = 'routed', enabled = true } = {}) {
   const store = createStore(calls, {
-    gatheringResolutionMode: 'routed',
-    gatheringCraftingCheck: { failureResultPolicy: policy, routed: ROUTED },
+    gatheringResolutionMode: mode,
+    gatheringCraftingCheck: { enabled, failureResultPolicy: policy, routed: ROUTED },
   });
   store.saveGatheringCheckFailureResultPolicy = async (next) => {
     calls.push(['saveGatheringCheckFailureResultPolicy', next]);
@@ -112,6 +114,19 @@ describe('the Rules tab and Checks › Gathering share the failure result', () =
     await openChecksFailure();
     assert.equal(checksPolicy(), 'perRecord', 'Checks reads the Rules tab’s write');
   });
+
+  // The root reads the saved check switch into the Rules tab, so Simple's switch follows it.
+  for (const enabled of [false, true]) {
+    it(`makes Simple’s switch ${enabled ? 'live' : 'unavailable'} with the check ${enabled ? 'on' : 'off'}`, async () => {
+      const calls = [];
+      mountManager(calls, 'perRecord', { mode: 'simple', enabled });
+      await openRules();
+      const toggle = target.querySelector(SIMPLE);
+      assert.equal(toggle.getAttribute('aria-disabled') === 'true', !enabled);
+      await act(toggle);
+      assert.deepEqual(policyWrites(calls), enabled ? ['never'] : []);
+    });
+  }
 
   it('leaves a staged Checks draft as it was when the failure result is written', async () => {
     const calls = [];

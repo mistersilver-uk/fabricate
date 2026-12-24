@@ -168,6 +168,7 @@ const ACTION_MEMBERS = [
   'saveGatheringCheckProgressive',
   'saveGatheringCheckRouted',
   'saveGatheringCheckD100',
+  'saveGatheringCheckSimple',
   'componentsForSystem',
   'addCurrencyUnit',
   'updateCurrencyUnit',
@@ -278,11 +279,11 @@ const RENAMED_ACTIONS = {
 };
 
 describe('adminStore public shape', () => {
-  it('exposes exactly 250 members, split into 8 stores and 242 actions', async () => {
+  it('exposes exactly 251 members, split into 8 stores and 243 actions', async () => {
     const harness = await createSectionHarness();
     try {
-      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 250);
-      assert.equal(Object.keys(harness.store).length, 250);
+      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 251);
+      assert.equal(Object.keys(harness.store).length, 251);
       assert.deepEqual(
         storeMemberKinds(harness.store),
         expectedMemberKinds({ stores: STORE_MEMBERS, methods: ACTION_MEMBERS })

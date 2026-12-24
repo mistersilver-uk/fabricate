@@ -1,7 +1,7 @@
 /**
  * The Rules tab's mode section, mounted in the tab view over a fake store: each mode's own rules,
- * the failure switch over every stored policy, the complications switch, Simple's unavailable
- * switch, the section following the saved mode, a refused write's notice, and the failure switch
+ * the failure switch over every stored policy, the complications switch, Simple's switch, live
+ * only while the check is on, the section following the saved mode, a refused write's notice, and the failure switch
  * writing the gathering check through the real store.
  */
 import assert from 'node:assert/strict';
@@ -40,7 +40,13 @@ const checked = (root, id) => root.querySelector(id)?.getAttribute('aria-checked
 /** The view on its Rules tab for a system in `mode`, with its stored `rules` and failure
  * `policy`; `answer` is what each write returns, and `writes` and `notices` log the writes and
  * the error notices the GM was shown. */
-async function modeRules({ mode, rules = {}, policy, answer = () => undefined } = {}) {
+async function modeRules({
+  mode,
+  rules = {},
+  policy,
+  checkOn = false,
+  answer = () => undefined,
+} = {}) {
   const { store } = fakeStore(mode ? { resolutionMode: mode } : {});
   const writes = [];
   const notices = [];
@@ -56,7 +62,7 @@ async function modeRules({ mode, rules = {}, policy, answer = () => undefined } 
     notices.push(message);
   };
   const services = { ...ECONOMY_SERVICES, notify: { error } };
-  const snapshot = { ...snapshotOf(), rules, failurePolicy: policy };
+  const snapshot = { ...snapshotOf(), rules, failurePolicy: policy, checkOn };
   const root = await harness.mount({ services, systemId: 'sys-1', store, snapshot });
   await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
   return { root, writes, notices };
@@ -120,9 +126,9 @@ describe('the Rules tab’s mode section', () => {
     }
   });
 
-  // One reason, whatever the stored policy, and a press writes nothing.
+  // While the check is off: one reason, whatever the stored policy, and a press writes nothing.
   for (const policy of ['never', 'perRecord', 'always']) {
-    it(`keeps Simple’s switch unavailable with its reason under ${policy}`, async () => {
+    it(`keeps Simple’s switch unavailable while its check is off, under ${policy}`, async () => {
       const { root, writes } = await modeRules({ mode: 'simple', policy });
       const toggle = root.querySelector(SIMPLE);
       assert.equal(toggle.getAttribute('aria-disabled'), 'true');
@@ -131,6 +137,24 @@ describe('the Rules tab’s mode section', () => {
       assert.equal(effect(root, SIMPLE), rendered(`${RULES}.SimpleFailureUnavailable`));
       await settled(() => toggle.click());
       assert.deepEqual(writes, []);
+    });
+  }
+
+  // While the check is on, Simple's switch writes the policy as Map failure tiers does.
+  for (const [policy, reading, next] of [
+    ['never', 'false', 'perRecord'],
+    ['perRecord', 'true', 'never'],
+    ['always', 'true', 'never'],
+  ]) {
+    it(`makes Simple’s switch live while its check is on, under ${policy}`, async () => {
+      const { root, writes } = await modeRules({ mode: 'simple', policy, checkOn: true });
+      const toggle = root.querySelector(SIMPLE);
+      assert.notEqual(toggle.getAttribute('aria-disabled'), 'true');
+      assert.equal(checked(root, SIMPLE), reading);
+      const key = `${RULES}.SimpleFailure${reading === 'true' ? 'On' : 'Off'}`;
+      assert.equal(effect(root, SIMPLE), rendered(key));
+      await settled(() => toggle.click());
+      assert.deepEqual(writes, [['policy', next]]);
     });
   }
 
