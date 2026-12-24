@@ -188,4 +188,21 @@ describe('the Rules tab’s mode section', () => {
     assert.equal(check?.failureResultPolicy, 'perRecord');
     assert.deepEqual(check.routed, { dc: 12 }, 'the rest of the check is kept');
   });
+
+  it('tells the GM when the real store finds no system to write to', async () => {
+    const { store, systemWrites, system } = await realStore({ mode: 'routed' });
+    system.id = 'deleted-elsewhere';
+    const notices = [];
+    const root = await harness.mount({
+      services: { ...ECONOMY_SERVICES, notify: { error: (message) => notices.push(message) } },
+      systemId: 'sys-1',
+      store,
+      snapshot: { ...snapshotOf(), resolution: { mode: 'routed', source: 'system' }, rules: {} },
+    });
+    await settled(() => root.querySelector('#manager-gathering-settings-tab-rules').click());
+    await settled(() => root.querySelector(FAILURE).click());
+    await settled(() => {});
+    assert.equal(systemWrites.length, 0, 'nothing is written');
+    assert.equal(notices.length, 1, 'and the refusal is not silent');
+  });
 });

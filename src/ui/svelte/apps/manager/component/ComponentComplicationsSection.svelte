@@ -480,6 +480,11 @@
             'What goes wrong when this component is produced as a stage of a progressive result — a progressive craft, salvage or gathering. A complication does not fire when this component is itself salvaged or spent.'
           )}
         </p>
+        {#each COMPLICATION_ACTIVITIES.filter((id) => activityProgressive?.[id] === 'off') as id (id)}
+          <p class="manager-muted fab-complications-hint" data-complications-activity-off={id}>
+            {silent(id, 'title')}
+          </p>
+        {/each}
       </div>
       <div class="fab-complications-pills manager-task-card-heading-control">
         {#each headerPills as pill (pill.activity)}

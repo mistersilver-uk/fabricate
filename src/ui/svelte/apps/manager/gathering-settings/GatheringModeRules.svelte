@@ -100,7 +100,7 @@
   };
   const simpleReason = localizeOr(
     'FABRICATE.Admin.Manager.GatheringSettings.Rules.SimpleFailureUnavailable',
-    'A Simple attempt can’t fail while its check is off.'
+    'Not in effect yet: a Simple attempt can’t fail while its check is off.'
   );
 
   const failureOn = $derived(failureResultsOn(failurePolicy));

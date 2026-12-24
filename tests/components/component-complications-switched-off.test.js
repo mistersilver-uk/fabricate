@@ -51,6 +51,7 @@ async function sectionFor(state) {
   target.querySelector('[data-complication-disclosure]')?.click();
   await flushRender();
   return {
+    reason: target.querySelector('[data-complications-activity-off="gathering"]'),
     pill: target.querySelector('[data-complications-activity-pill="gathering"]'),
     chip: target.querySelector('[data-complication-activity="gathering"]'),
   };
@@ -69,12 +70,13 @@ describe('the complications section with gathering’s complications switched of
   beforeEach(() => harness.remount());
 
   it('is still drawn, and its gathering pill reads off with why', async () => {
-    const { pill } = await sectionFor('off');
+    const { pill, reason } = await sectionFor('off');
     assert.ok(pill, 'the section is drawn');
     assert.equal(pill.textContent.trim(), rendered(`${CX}.ActivityOff`, { activity: gathering() }));
     assert.ok(pill.classList.contains('is-muted'), 'muted, as an activity that never fires');
     const title = rendered(`${CX}.ActivitySwitchedOff`, { activity: gathering() });
     assert.equal(pill.getAttribute('title'), title);
+    assert.equal(reason?.textContent.trim(), title, 'and the section says why without a hover');
   });
 
   it('dims the chosen gathering chip and notes it is off', async () => {
@@ -86,7 +88,8 @@ describe('the complications section with gathering’s complications switched of
   });
 
   it('counts the gathering complication while the switch is on', async () => {
-    const { pill, chip } = await sectionFor(true);
+    const { pill, chip, reason } = await sectionFor(true);
+    assert.ok(!reason, 'with nothing to explain');
     const count = rendered(`${CX}.ActivityCount`, { activity: gathering(), count: 1 });
     assert.equal(pill.textContent.trim(), count);
     assert.ok(!chip.querySelector('.fab-complication-activity-note'), 'with no note');

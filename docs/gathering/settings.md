@@ -187,7 +187,7 @@ The mode section follows the saved mode, so a mode change waiting on the **Readi
 
 **Map failure tiers** and **Award gathering results on failure?** are the gathering check's failure result, the same setting as **Produce a result on a failed check** on **Checks › Gathering**.
 Changing either switch changes that setting, and changing it on **Checks** changes the switch.
-It applies in **Routed by check** only while a Simple check cannot be switched on.
+It applies in **Routed by check**, and has no effect in **Simple** while a Simple check cannot be switched on.
 Turning the switch off sets **Never**.
 Turning it on sets **Decided per task**, unless **Checks** already sets **Always**, which is kept.
 

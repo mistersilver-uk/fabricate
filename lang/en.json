@@ -7063,7 +7063,7 @@
             "FailureTiersOff": "Failure tiers are left out of the mapping, and a failed check produces nothing.",
             "SimpleFailure": "Award gathering results on failure?",
             "SimpleFailureHelp": "Off, a failed check produces nothing. On, a failed check awards the task’s failure set.",
-            "SimpleFailureUnavailable": "A Simple attempt can’t fail while its check is off.",
+            "SimpleFailureUnavailable": "Not in effect yet: a Simple attempt can’t fail while its check is off.",
             "Complications": "Component complications",
             "ComplicationsHelp": "Whether a step that awards a component can fire that component’s complications.",
             "ComplicationsOn": "A component’s complications can fire when a step awards it.",

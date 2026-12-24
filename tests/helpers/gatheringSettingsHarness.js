@@ -102,7 +102,7 @@ export async function realStore({ mode = 'd100', check = { enabled: true } } = {
     createServices(system, [], [], { settings, systemWrites, isGM: () => true })
   );
   await store.refresh();
-  return { settings, systemWrites, store };
+  return { settings, systemWrites, store, system };
 }
 
 export const ECONOMY_SERVICES = Object.freeze({
