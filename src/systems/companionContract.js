@@ -14,6 +14,7 @@
  */
 
 import { CHECK_EVALUATION_CAPABILITIES } from './companionCheckEvaluation.js';
+import { RUN_TIME_ADVANCE_OUTCOMES } from './companionRunTimeContract.js';
 
 /**
  * The contract version; a companion refuses one it does not understand. Readable from
@@ -46,7 +47,7 @@ export const COMPANION_MEMBER_KINDS = Object.freeze({
   accessor: 'accessor',
 });
 
-/** One frozen member row; the table below is nineteen TUPLES through this one factory. */
+/** One frozen member row; the table below is twenty TUPLES through this one factory. */
 function companionMember([name, host, path, promise, kind]) {
   return Object.freeze({ name, host, path, promise, kind });
 }
@@ -89,6 +90,7 @@ export const COMPANION_MEMBERS = Object.freeze(
     ['rollSystemCheck', HOST_FACADE, 'rollSystemCheck', STABLE, METHOD],
     ['readPartyHoldings', HOST_FACADE, 'readPartyHoldings', STABLE, METHOD],
     ['formatCurrencyAmounts', HOST_FACADE, 'formatCurrencyAmounts', STABLE, METHOD],
+    ['advanceCraftingRunTime', HOST_FACADE, 'advanceCraftingRunTime', STABLE, METHOD],
   ].map(companionMember)
 );
 
@@ -97,7 +99,7 @@ export const COMPANION_MEMBERS = Object.freeze(
  * outcome without a bump, renaming or removing one is a bump, and callers branch on `success`
  * first and treat an unknown `outcome` as a generic refusal. Each token maps to itself.
  * `notReady` is answered by every `stable` method member, `gmOnly` by all but the declared
- * exceptions, and `noActor` by the eight that target an actor.
+ * exceptions, and `noActor` by the nine that target an actor.
  */
 export const COMPANION_OUTCOMES = Object.freeze({
   // Shared, in the gate order GM -> actor -> readiness.
@@ -194,8 +196,9 @@ export const COMPANION_OUTCOMES = Object.freeze({
   checkModeUnsupported: 'checkModeUnsupported',
   invalidCheckKind: 'invalidCheckKind',
 
-  // readPartyHoldings (`companionPartyContract.js`).
+  // readPartyHoldings (`companionPartyContract.js`), then advanceCraftingRunTime's own.
   partyNotFound: 'partyNotFound',
+  ...RUN_TIME_ADVANCE_OUTCOMES,
 });
 
 /**
@@ -785,9 +788,7 @@ function pooledConsumptionTake(take) {
     documentUuid: typeof take?.documentUuid === 'string' ? take.documentUuid : null,
     quantity: Number.isFinite(take?.quantity) ? take.quantity : 0,
     unitId: typeof take?.unitId === 'string' ? take.unitId : null,
-    share: Object.freeze(
-      (Array.isArray(take?.share) ? take.share : []).map((entry) => pooledConsumptionShare(entry))
-    ),
+    share: frozenPooledEntries(take?.share, pooledConsumptionShare),
   });
 }
 
@@ -803,9 +804,7 @@ function pooledConsumptionShare(entry) {
 /** One frozen ledger row: `consumed` is summed from `takes` and `attempted` is derived. */
 function pooledConsumptionRow(entry, index) {
   const outcome = entry?.outcome;
-  const takes = Object.freeze(
-    (Array.isArray(entry?.takes) ? entry.takes : []).map((take) => pooledConsumptionTake(take))
-  );
+  const takes = frozenPooledEntries(entry?.takes, pooledConsumptionTake);
   return Object.freeze({
     index,
     ...pooledCostEcho(entry),

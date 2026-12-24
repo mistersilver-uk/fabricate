@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { GatheringHookPublisher } from '../src/systems/GatheringHookPublisher.js';
 import { GATHERING_HOOKS } from '../src/config/hooks.js';
@@ -366,4 +368,22 @@ test('the payload carries the run realms, null without them, and none for an opa
   assert.deepEqual(realmsOf({ run }).realmIds, ['realm-wood']);
   assert.equal(realmsOf({}).realmIds, null);
   assert.equal(Object.hasOwn(realmsOf({ run, opaqueBlind: true }), 'realmIds'), false);
+});
+
+test('the gathering hooks are the four published names, each on the API and documented', () => {
+  const golden = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, 'fixtures/fabricateBootContract.golden.json'), 'utf8')
+  );
+  const documented = readFileSync(resolve(import.meta.dirname, '../docs/api/index.md'), 'utf8');
+  assert.deepEqual(GATHERING_HOOKS, {
+    ATTEMPT_COMPLETED: 'fabricate.gathering.attemptCompleted',
+    EVENT_TRIGGERED: 'fabricate.gathering.eventTriggered',
+    PARTY_MEMBERSHIP_CHANGED: 'fabricate.gathering.partyMembershipChanged',
+    PARTY_REALMS_CHANGED: 'fabricate.gathering.partyRealmsChanged',
+  });
+  assert.ok(Object.isFrozen(GATHERING_HOOKS));
+  for (const name of Object.values(GATHERING_HOOKS)) {
+    assert.ok(golden.publicHookNames.includes(name), `${name} is on game.fabricate.api.HOOKS`);
+    assert.ok(documented.includes(`\`${name}\``), `${name} is documented in docs/api`);
+  }
 });

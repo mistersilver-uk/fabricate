@@ -1,5 +1,6 @@
 /** The journal-run command actions, their request shape, request id and authorization. */
 import { validTakeActionRequest } from './iterative/iterativeJournalOperation.js';
+import { JOURNAL_RUN_REFUSALS, refusalReply } from './iterative/iterativeRefusals.js';
 import { authorizeAwardChoice, validAwardChoicePayload } from './journalRunAwardChoice.js';
 import { validText } from './journalRunReply.js';
 
@@ -16,6 +17,7 @@ export const MUTATING_ACTIONS = new Set([
   'chooseAward',
   'takeAction',
   'settleRest',
+  'advanceTime',
 ]);
 
 /** The actions that may prepare a check and settle it under a one-use prepare token. */
@@ -45,10 +47,15 @@ export function requestIdFor(command, randomId) {
   return kept ? command.requestId : randomId();
 }
 
+/** A time advance is a GM act, judged on the server-attested sender and nothing else. */
+const authorizeGmSender = (context) =>
+  context.sender?.isGM === true || refusalReply(JOURNAL_RUN_REFUSALS.gmRequired);
+
 /**
  * An award-choice settle (`chooseAward`) spends nothing, so the sender's owner-or-GM check is its
  * whole authorization.
  */
 export function commandAuthorizer(request, operation) {
+  if (request.action === 'advanceTime') return authorizeGmSender;
   return request.action === 'chooseAward' ? authorizeAwardChoice : operation.authorize;
 }

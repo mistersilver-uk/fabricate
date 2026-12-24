@@ -1,5 +1,5 @@
 /**
- * The `game.fabricate` facade class, composed from the six slices. Every slice member goes on the
+ * The `game.fabricate` facade class, composed from the seven slices. Every slice member goes on the
  * PROTOTYPE as a non-enumerable, writable, configurable property — what a class method is; the
  * instance, or `Object.assign`, would change the descriptors the boot-contract suite pins.
  */
@@ -16,6 +16,7 @@ import { companionFacade } from './companionFacade.js';
 import { companionPartyFacade } from './companionPartyFacade.js';
 import { composeFabricateServices } from './composeServices.js';
 import { craftingFacade } from './craftingFacade.js';
+import { craftingTimeFacade } from './craftingTimeFacade.js';
 import { gatheringFacade } from './gatheringFacade.js';
 import { deprecate, getBarSelectableActors } from './gatheringRuntime.js';
 import { journalFacade } from './journalFacade.js';
@@ -405,6 +406,7 @@ export const INSTALLED_FACADE_MEMBERS = Object.freeze(
     gatheringFacade,
     companionFacade,
     companionPartyFacade,
+    craftingTimeFacade,
     bulkFacade,
     journalFacade,
   ].flatMap(installFacadeSlice)

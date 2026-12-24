@@ -712,6 +712,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
 | `readPartyHoldings` | `stable` | `game.fabricate` | `({ partyId, costs })` answers what an enabled gathering party holds between its members, in the costs `readPooledHoldings` takes. A GM or a player who owns one member may call it, and the answer is the party's total only: it never says which member carries what. |
 | `formatCurrencyAmounts` | `stable` | `game.fabricate` | `({ amounts })` writes `[{ unitId, amount }]` as one string, each coin named as Fabricate names it and listed in ladder order. Not GM-gated, reads no actor and writes nothing. |
+| `advanceCraftingRunTime` | `stable` | `game.fabricate` | `({ actorId, runId, seconds, expectedRevision })` gives a waiting crafting run time, shortening its current stage's wait by up to `seconds` and answering the seconds it used and the seconds left over. GM-gated, revision-guarded, and it runs no stage itself. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -1396,6 +1397,40 @@ if (purse.success) element.textContent = purse.text; // "3 gp, 5 sp" in English
 It also reuses `read`, `readFailed`, `invalidCosts`, `invalidActorUuids`, `noActor` and `notReady`, and `formatCurrencyAmounts` reuses `read`, `invalidAmount`, `unitNotFound` and `notReady`.
 Only `read` answers `success: true`.
 
+### Giving A Crafting Run Time
+
+`advanceCraftingRunTime({ actorId, runId, seconds, expectedRevision })` gives one waiting crafting run time without moving the world clock, as a downtime companion does when a character spends days at the bench off the table.
+It moves the current stage's start and ready time earlier by the seconds it uses, never past the present, and answers `{ success, runId, runRevision, usedSeconds, unusedSeconds, outcome, message }`.
+Time never carries into the next stage: a run with two days left given three days answers `usedSeconds` of two days and `unusedSeconds` of one.
+The advance runs no stage.
+Once it has used any time, Fabricate runs the same due-stage scan that world time passing runs, so a run set to finish as time passes finishes as it would have, and a run set to finish by hand is ready for its player to finish.
+
+Only a GM may call it, and a player answers `gmOnly`.
+The write happens on the active GM's client, through the same run authority the Journal's own commands use, so a call from another GM's client is sent there and answered back.
+`seconds` is a positive whole number, and `expectedRevision` is the run's `runRevision` as you last read it.
+Each call that uses time raises the revision by one, so repeating a call with the revision it already used answers `staleRevision` and gives no second helping, while a fresh call with the new revision is applied in full.
+Two GMs giving the same run time at once are kept apart by that revision alone: the second answers `staleRevision` and should read the run again.
+
+A stage already ready answers `alreadyDue`, with every second unused, and changes nothing, not even the revision.
+A paused run answers `runPaused`, because a paused run holds its remaining wait frozen until it resumes.
+A stage worked through actions answers `iterativeStep`, a run not waiting out a stage answers `runNotWaiting`, a run from before versioned runs answers `legacyRun`, and a run that is not in progress answers `runNotFound`.
+Anything else, such as no active GM being connected, answers `advanceFailed` with the reason in `messageData.detail`.
+
+```javascript
+const run = game.fabricate.getCraftingRunManager().getActiveRun(actor, runId);
+const result = await game.fabricate.advanceCraftingRunTime({
+  actorId: actor.id,
+  runId,
+  seconds: 3 * 24 * 60 * 60,
+  expectedRevision: run.runRevision
+});
+if (!result.success) return ui.notifications.warn(game.i18n.format(result.message, result.messageData ?? {}));
+const daysLeftOver = result.unusedSeconds / 86400;
+```
+
+`advanceCraftingRunTime` adds the outcomes `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
+Only `advanced` and `alreadyDue` answer `success: true`.
+
 ### The Outcome Vocabulary
 
 `companion.outcomes` is **open by declaration and closed by enumeration**: it is complete for this `schemaVersion`, a member may emit a **new** outcome without a version bump, and renaming or removing one is a bump.
@@ -1432,6 +1467,8 @@ The hook names are also exposed on `game.fabricate.api.HOOKS.gathering` so you d
 |:-----|:------|
 | `fabricate.gathering.attemptCompleted` | Once for every terminal attempt (success **or** failure, immediate **or** matured timed run), after all side effects are committed. |
 | `fabricate.gathering.eventTriggered` | Once per encounter/event the attempt triggered. |
+| `fabricate.gathering.partyMembershipChanged` | When an actor joins or leaves an enabled party, a party is disabled or enabled with members, or members move between parties. |
+| `fabricate.gathering.partyRealmsChanged` | When a party's current realms, or what its members have discovered, change as this user may read them. |
 
 The `attemptCompleted` payload is a cloned, JSON-serializable object:
 
@@ -1472,6 +1509,32 @@ Hooks.once('fabricate.ready', () => {
 
   Hooks.on(EVENT_TRIGGERED, ({ actorUuid, event }) => {
     console.log(`Encounter for ${actorUuid}:`, event.name);
+  });
+});
+```
+
+### Party Change Hooks
+
+The two party hooks tell a companion when to read a party again, and carry nothing a reader could not already see.
+Both fire on every connected client, each for what that client's user may read: a GM hears about every party, and a player only about a party that holds a character they own.
+A player outside a party never hears that it changed, moved or exists.
+
+`partyMembershipChanged` carries `{ partyIds, actorUuids }`: the parties whose enabled membership changed, and the characters who joined or left them.
+It fires once per change to the parties, on each client after that client has reloaded them, so moving a character from one party to another names both parties and the one character.
+A player hears only the parties holding a character they own before or after the change, and only the characters joining or leaving those.
+
+`partyRealmsChanged` carries `{ partyId }` alone, once per party, and never a realm id, because the realms a player may see depend on what their own characters have discovered.
+It fires when the party's travel marker settles somewhere new, a GM places or clears the party's realm, the world's realm library or a crafting system's realm switch changes, or a member discovers or forgets a realm.
+It fires only when what this user would read has changed, so a marker moving within one realm fires nothing.
+Read the realms again with `game.fabricate.getGatheringPartyCurrentRealms({ partyId })`, which answers each user what they may see.
+
+```javascript
+Hooks.once('fabricate.ready', () => {
+  const { PARTY_MEMBERSHIP_CHANGED, PARTY_REALMS_CHANGED } = game.fabricate.api.HOOKS.gathering;
+  Hooks.on(PARTY_MEMBERSHIP_CHANGED, ({ partyIds }) => partyIds.forEach(refreshPartyPanel));
+  Hooks.on(PARTY_REALMS_CHANGED, ({ partyId }) => {
+    const where = game.fabricate.getGatheringPartyCurrentRealms({ partyId });
+    showPartyLocation(partyId, where);
   });
 });
 ```

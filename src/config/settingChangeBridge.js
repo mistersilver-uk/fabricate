@@ -12,6 +12,7 @@ const GATHERING_ENVIRONMENTS_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KE
 const GATHERING_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.GATHERING_CONFIG}`;
 const PLAYER_CHARACTER_TYPES_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES}`;
 const CURRENCY_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.CURRENCY_CONFIG}`;
+const GATHERING_PARTIES_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.GATHERING_PARTIES}`;
 const TRAVEL_CONFIG_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.TRAVEL_CONFIG}`;
 const CHARACTER_LIBRARIES_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.CHARACTER_LIBRARIES}`;
 const COMPONENT_SCOPE_KEY = `${FABRICATE_SETTINGS_NAMESPACE}.${SETTING_KEYS.COMPONENT_SCOPE}`;
@@ -194,6 +195,11 @@ export function handleFabricateSettingChange(settingKey, targets = {}) {
       emitCraftingDataChanged(craftingDataChange({ source: 'systems', scopes }), callAll);
       callAll?.(GATHERING_MODE_CHANGED_HOOK, { systemIds });
     }
+    return true;
+  }
+  if (settingKey === GATHERING_PARTIES_KEY) {
+    // Read-only, so every client's realm resolution and party reads see the replicated parties.
+    targets.gatheringPartyStore?.load?.();
     return true;
   }
   const worldStoreLeg = WORLD_STORE_LEGS.find((leg) => leg.key === settingKey);

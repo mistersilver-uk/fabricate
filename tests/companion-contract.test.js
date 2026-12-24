@@ -45,6 +45,10 @@ import {
   PARTY_HOLDINGS_READ_MESSAGE_KEYS,
 } from '../src/systems/companionPartyContract.js';
 import {
+  RUN_TIME_ADVANCE_MESSAGE_KEYS,
+  RUN_TIME_ADVANCE_OUTCOMES,
+} from '../src/systems/companionRunTimeContract.js';
+import {
   SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS,
   SYSTEM_CHECK_ROLL_MESSAGE_KEYS,
 } from '../src/systems/companionSystemCheckContract.js';
@@ -69,10 +73,8 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['getActorInventoryCoinSpender', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine().findComponentItems', 'craftingEngine', 'handle', 'method'],
-  // APPENDED, never interleaved: `getCraftingEngine().findComponentItems` is named as "the
-  // eighth member" at four sites — twice in `tests/companion-facade.test.js`, once below, and
-  // once in `companionContract.js` itself — and a row inserted above it would falsify all four
-  // with nothing failing.
+  // APPENDED, never interleaved: four sites name `getCraftingEngine().findComponentItems` "the
+  // eighth member", so a row inserted above it would falsify all four with nothing failing.
   ['rollActorCheck', 'facade', 'stable', 'method'],
   ['resolveBulkCheckDecision', 'facade', 'stable', 'method'],
   ['awardComponents', 'facade', 'stable', 'method'],
@@ -85,6 +87,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['rollSystemCheck', 'facade', 'stable', 'method'],
   ['readPartyHoldings', 'facade', 'stable', 'method'],
   ['formatCurrencyAmounts', 'facade', 'stable', 'method'],
+  ['advanceCraftingRunTime', 'facade', 'stable', 'method'],
 ]);
 
 /** Every outcome token declared for this `schemaVersion`, closed by enumeration. */
@@ -147,8 +150,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'invalidCosts',
   'invalidActorUuids',
   'tagNotFound',
-  // consumePooledHoldings. Neither `costNotFound` nor `partiallyConsumed` is
-  // here, and their absence is asserted rather than remembered further down.
+  // consumePooledHoldings; `costNotFound` and `partiallyConsumed` are absent, asserted below.
   'consumed',
   'consumeFailed',
   'insufficient',
@@ -160,8 +162,9 @@ const EXPECTED_OUTCOMES = Object.freeze([
   // describeSystemCheck and rollSystemCheck.
   'checkModeUnsupported',
   'invalidCheckKind',
-  // readPartyHoldings.
+  // readPartyHoldings, then advanceCraftingRunTime's, pinned in `companion-run-time-advance`.
   'partyNotFound',
+  ...Object.keys(RUN_TIME_ADVANCE_OUTCOMES),
 ]);
 
 /** Every `stable` member's own key table, with the SHARED gate outcomes that member can answer. */
@@ -184,6 +187,7 @@ const MEMBER_KEY_TABLES = Object.freeze([
   // A non-member is `partyNotFound`, never `gmOnly`.
   keyTable('readPartyHoldings', PARTY_HOLDINGS_READ_MESSAGE_KEYS, ['noActor', 'notReady']),
   keyTable('formatCurrencyAmounts', CURRENCY_AMOUNTS_FORMAT_MESSAGE_KEYS, ['notReady']),
+  keyTable('advanceCraftingRunTime', RUN_TIME_ADVANCE_MESSAGE_KEYS, ALL_GATES),
 ]);
 
 /** The two grant outcomes that answer `success: true`. */
@@ -287,8 +291,8 @@ test('the member table is exactly the declared set at its declared promise tiers
 test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
-    19,
-    'ten members, then the award, credit, pooled, validator, system check and party rows'
+    20,
+    'ten members, then the award, credit, pooled, validator, system check, party and time rows'
   );
   assert.deepEqual(
     [COMPANION_MEMBERS[10].name, COMPANION_MEMBERS[11].name],
@@ -306,9 +310,8 @@ test('the member table grew by APPENDING, and the eighth member did not move', (
 });
 
 test('success is DERIVED, and every new token is declared in all three places', () => {
-  // `buildResult` computes `success` as membership of `SUCCESSFUL_OUTCOMES` AND the presence of the
-  // outcome in the member's OWN key table, so an omission from EITHER place flips a published
-  // boolean with nothing else failing.
+  // `buildResult` derives `success` from `SUCCESSFUL_OUTCOMES` AND the member's OWN key table, so
+  // an omission from EITHER place flips a published boolean with nothing else failing.
   const SUCCEEDS = [
     ['awarded', () => componentAwardResult('awarded', null, { placements: [] })],
     ['partiallyAwarded', () => componentAwardResult('partiallyAwarded', null, { placements: [] })],
@@ -383,9 +386,8 @@ test('the outcome vocabulary is complete for this schema version and maps token 
   }
 });
 
-// `rollActorCheck`'s table also carries these, auxiliary to `checkPassed`/`checkFailed`: a
-// target-graded answer or a count answer keeps that outcome and picks
-// one of these keys instead of Passed/Failed, so none of them is itself a declared outcome token.
+// `rollActorCheck`'s auxiliary keys: a target-graded or count answer keeps `checkPassed`/
+// `checkFailed` and picks one of these instead of Passed/Failed, so none is a declared outcome.
 const CHECK_ROLL_AUXILIARY_MESSAGE_KEYS = Object.freeze([
   'checkPassedTarget',
   'checkFailedTarget',
@@ -489,9 +491,8 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
     /\{dc\}/,
     'and must not, because the ungraded arm supplies no dc to interpolate'
   );
-  // The graded pairs differ by one word, so a passed/failed swap in `lang/en.json` is a
-  // wording fault no structural check can see: it is NOT covered here. The count-graded pair
-  // names the successes needed rather than a DC.
+  // A passed/failed swap in `lang/en.json` is a wording fault no structural check sees, so it is
+  // NOT covered here. The count-graded pair names the successes needed rather than a DC.
   for (const outcome of ['checkPassedCount', 'checkFailedCount']) {
     assert.match(
       localizedString(CHECK_ROLL_MESSAGE_KEYS[outcome]),
@@ -618,8 +619,7 @@ test('an affordability refusal answers affordable null, never a confident false'
 });
 
 test('an outcome a member does not declare degrades to that member’s own generic refusal', () => {
-  // The rule the contract asks of callers, applied to itself: an unrecognised outcome is a generic
-  // refusal.
+  // The rule the contract asks of callers, applied to itself: an unknown outcome is a refusal.
   const grant = knowledgeGrantResult('someOutcomeFromALaterVersion');
   assertContractResult(grant, {
     success: false,

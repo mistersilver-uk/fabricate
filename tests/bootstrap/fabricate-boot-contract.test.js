@@ -648,10 +648,10 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
 test('the boot contract golden is not vacuous', () => {
   const golden = JSON.parse(readFileSync(GOLDEN_PATH, 'utf8'));
   assert.equal(golden.hookEventsAtYield.length, 15);
-  assert.equal(golden.hookEventsAfterReady.length, 34);
+  assert.equal(golden.hookEventsAfterReady.length, 38);
   assert.equal(golden.socketListenerCount, 1);
   assert.equal(golden.instanceProperties.length, 50);
-  assert.equal(golden.prototypeProperties.length, 154);
+  assert.equal(golden.prototypeProperties.length, 156);
   assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
@@ -681,7 +681,7 @@ test('the boot contract golden is not vacuous', () => {
     [],
     'every reference-identity claim is positive; a regeneration must not bank a false one'
   );
-  assert.equal(golden.publicHookNames.length, 14);
+  assert.equal(golden.publicHookNames.length, 16);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
   assert.deepEqual(
     golden.readySequence.slice(-3),

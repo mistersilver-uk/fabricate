@@ -238,6 +238,51 @@ export async function persistResumedRun(location, options = {}) {
   return location.persist();
 }
 
+/**
+ * Move a waiting gate's `initiatedAt` and `availableAt` earlier by the seconds it uses, never past
+ * `now`, and bump the revision. A gate already due uses none and changes nothing.
+ * @returns {{run: object, usedSeconds: number, unusedSeconds: number}}
+ */
+export function applyTimeAdvance(run, timeGate, { seconds, now } = {}) {
+  const requested = Number(seconds);
+  if (!Number.isSafeInteger(requested) || requested <= 0) {
+    throw new RunLifecycleError(
+      'A time advance takes a positive whole number of seconds',
+      'INVALID_TIME_ADVANCE'
+    );
+  }
+  const remaining = Math.max(0, finiteNumber(timeGate.availableAt, 0) - finiteNumber(now, 0));
+  const usedSeconds = Math.min(requested, remaining);
+  if (usedSeconds > 0) {
+    timeGate.availableAt = finiteNumber(timeGate.availableAt, 0) - usedSeconds;
+    timeGate.initiatedAt = finiteNumber(timeGate.initiatedAt, timeGate.availableAt) - usedSeconds;
+    incrementRunRevision(run);
+  }
+  return { run, usedSeconds, unusedSeconds: requested - usedSeconds };
+}
+
+/**
+ * Advance a current waiting gate through its manager location, persisting only when time was used.
+ * A paused run, an iterative step and a run that is not waiting refuse before any write.
+ * @param {{expectedRevision?: number}} [options]
+ * @returns {Promise<{run: object, usedSeconds: number, unusedSeconds: number}|null>}
+ */
+export async function persistTimeAdvance(location, seconds, options = {}) {
+  if (!location) return null;
+  location.assertMutation({ ...options, currentOnly: true });
+  const { run } = location;
+  if (run.steps?.[Number(run.currentStepIndex)]?.iterative) {
+    throw new RunLifecycleError('An iterative step has no time gate to advance', 'ITERATIVE_STEP');
+  }
+  const timeGate = location.getTimeGate();
+  assertWaitingTimeGate(run, timeGate, 'RUN_NOT_WAITING', 'advanced');
+  const advance = applyTimeAdvance(run, timeGate, { seconds, now: location.now() });
+  if (advance.usedSeconds === 0) return advance;
+  location.touchTimeGate?.();
+  await location.persist();
+  return advance;
+}
+
 function normalizeCurrentFields(data) {
   const fields = {
     lifecycleVersion: RUN_LIFECYCLE_VERSION,
