@@ -5,7 +5,9 @@ import {
   KNOWN_RISKS,
   riskClass,
   riskLabel,
+  riskTone,
   biomeChipStyle,
+  biomeTintKey,
   toPercent,
   descriptionOrDefault
 } from '../../src/ui/svelte/util/gatheringFormat.js';
@@ -47,6 +49,25 @@ describe('gatheringFormat', () => {
 
     it('preserves the empty-string arm (no danger pip)', () => {
       assert.equal(riskLabel('', localize), '');
+    });
+  });
+
+  describe('riskTone', () => {
+    it('reads each known tier in a chip tone and leaves a free-form label untoned', () => {
+      assert.deepEqual(
+        [...KNOWN_RISKS].map((risk) => riskTone(risk)),
+        ['positive', 'warning', 'warning', 'danger', 'danger', 'danger']
+      );
+      assert.equal(riskTone('toString'), '');
+      assert.equal(riskTone(''), '');
+    });
+  });
+
+  describe('biomeTintKey', () => {
+    it('returns the bare palette key, defaulting to sage', () => {
+      assert.equal(biomeTintKey({ colorToken: '--fab-tag-moss' }), 'moss');
+      assert.equal(biomeTintKey({ colorToken: 'forest' }), 'forest');
+      assert.equal(biomeTintKey({}), 'sage');
     });
   });
 

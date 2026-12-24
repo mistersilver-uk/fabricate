@@ -9,8 +9,15 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { watchSceneImage } from './linkedSceneImage.js';
-  import { riskClass, riskLabel, biomeChipStyle } from '../../util/gatheringFormat.js';
+  import {
+    riskClass,
+    riskLabel,
+    riskTone,
+    biomeChipStyle,
+    biomeTintKey,
+  } from '../../util/gatheringFormat.js';
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
+  import Chip from '../../components/Chip.svelte';
   import ListRow from '../../components/ListRow.svelte';
 
   let { environment = null, selectionMode = 'list', selectedId = null, onSelect = null } = $props();
@@ -110,32 +117,43 @@
     >
   {/if}
   {#if blind}
-    <span class="gathering-env-card-blind" title={blindLabel}>
-      <i class="fas fa-mask" aria-hidden="true"></i>
-      <span class="gathering-env-card-blind-label">{blindLabel}</span>
-    </span>
+    <Chip
+      class="gathering-env-card-blind"
+      density="list"
+      tone="neutral"
+      icon="fas fa-mask"
+      title={blindLabel}>{blindLabel}</Chip
+    >
   {/if}
   {#if notInRealm}
-    <span class="gathering-env-card-realm-alert" title={realmAlertTitle}>
-      <i class="fas fa-location-dot" aria-hidden="true"></i>
-      <span class="gathering-env-card-realm-label"
-        >{localize('FABRICATE.App.Gathering.Environments.RealmLockedChip')}</span
-      >
-    </span>
+    <Chip
+      class="gathering-env-card-realm-alert"
+      density="list"
+      tone="warning"
+      icon="fas fa-location-dot"
+      title={realmAlertTitle}
+      >{localize('FABRICATE.App.Gathering.Environments.RealmLockedChip')}</Chip
+    >
   {/if}
-  <span class={`gathering-env-card-event ${dangerRiskClass}`} role="img" aria-label={dangerAria}>
-    <i class="fas fa-skull" aria-hidden="true"></i>
-    <span class="gathering-env-card-event-label">{dangerLabel}</span>
-  </span>
+  <Chip
+    class={`gathering-env-card-event ${dangerRiskClass}`}
+    density="list"
+    tone={riskTone(risk)}
+    icon="fas fa-skull"
+    ariaLabel={dangerAria}>{dangerLabel}</Chip
+  >
 {/snippet}
 
 {#snippet biomes()}
   <span class="gathering-env-card-chips">
     {#each biomeTags as tag (tag.id)}
-      <span class="gathering-env-card-chip" style={biomeChipStyle(tag)}>
-        <i class={tag.icon} aria-hidden="true"></i>
-        <span class="gathering-env-card-chip-label">{tag.label}</span>
-      </span>
+      <Chip
+        class="gathering-env-card-chip"
+        density="list"
+        tint={biomeTintKey(tag)}
+        style={biomeChipStyle(tag)}
+        icon={tag.icon}>{tag.label}</Chip
+      >
     {/each}
   </span>
 {/snippet}
@@ -253,35 +271,8 @@
     min-width: 0;
   }
 
-  .gathering-env-card-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    line-height: 1.6;
-    background: color-mix(in srgb, var(--fab-chip-color) 16%, var(--fab-surface-raised));
-    border: 1px solid var(--fab-border);
-    border-color: color-mix(in srgb, var(--fab-chip-color) 50%, transparent);
-  }
-
-  .gathering-env-card-chip i {
-    font-size: 10px;
-    color: var(--fab-chip-color);
-  }
-
-  .gathering-env-card-chip-label {
-    color: var(--fab-text);
-  }
-
   /* Floor the opacity so muted locked copy stays legible. */
   :global(.gathering-env-card.is-locked .gathering-env-card-name) {
-    color: var(--fab-text-muted);
-    opacity: 0.85;
-  }
-
-  :global(.gathering-env-card.is-locked) .gathering-env-card-chip-label {
     color: var(--fab-text-muted);
     opacity: 0.85;
   }
@@ -302,92 +293,5 @@
 
   :global(.gathering-env-card.is-locked) .gathering-env-card-description {
     opacity: 0.85;
-  }
-
-  .gathering-env-card-blind {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text-muted);
-  }
-
-  .gathering-env-card-blind i {
-    font-size: 11px;
-  }
-
-  /* Realm-lock alert: shown only when the environment is locked because the party isn't in its
-     realm. Mirrors the warning-tone task callout pill, so it reads as the same indicator. */
-  .gathering-env-card-realm-alert {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--fab-warning-text);
-    background: var(--fab-warning-soft);
-    border: 1px solid var(--fab-warning-border);
-  }
-
-  .gathering-env-card-realm-alert i {
-    font-size: 11px;
-  }
-
-  /* Danger pill: an icon + level-name chip. The skull escalates in colour with the risk tier
-     (success -> warning -> danger) via the risk-* rules below; the base icon rule is the
-     fallback for any unmapped risk value. */
-  .gathering-env-card-event {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 1px var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-  }
-
-  .gathering-env-card-event-label {
-    color: var(--fab-text);
-  }
-
-  :global(.gathering-env-card.is-locked) .gathering-env-card-event-label {
-    color: var(--fab-text-muted);
-    opacity: 0.85;
-  }
-
-  .gathering-env-card-event i {
-    font-size: 11px;
-    color: var(--fab-danger);
-  }
-
-  .gathering-env-card-event.risk-safe i {
-    color: var(--fab-success);
-  }
-
-  .gathering-env-card-event.risk-unsafe i {
-    color: color-mix(in srgb, var(--fab-success) 55%, var(--fab-warning) 45%);
-  }
-
-  .gathering-env-card-event.risk-hazardous i {
-    color: var(--fab-warning);
-  }
-
-  .gathering-env-card-event.risk-dangerous i {
-    color: color-mix(in srgb, var(--fab-warning) 50%, var(--fab-danger) 50%);
-  }
-
-  .gathering-env-card-event.risk-deadly i,
-  .gathering-env-card-event.risk-extreme i {
-    color: var(--fab-danger);
   }
 </style>

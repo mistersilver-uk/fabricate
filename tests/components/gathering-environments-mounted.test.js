@@ -787,10 +787,8 @@ describe('GatheringView mounted behavior', () => {
     assert.ok(safeBadges.contains(safeEvent), 'danger pill is one of the badges');
     assert.ok(safeEvent.classList.contains('risk-safe'), 'pill carries the risk tier class');
     assert.ok(safeEvent.querySelector('.fa-skull'), 'pill shows the danger icon');
-    // The chip now shows the level name, not just the icon.
-    const safeLabel = safeEvent.querySelector('.gathering-env-card-event-label');
-    assert.ok(safeLabel, 'danger pill renders a level-name label');
-    assert.ok((safeLabel.textContent || '').includes('Risk.safe'), 'label shows the localized danger level');
+    // The chip shows the level name, not just the icon.
+    assert.ok((safeEvent.textContent || '').includes('Risk.safe'), 'chip shows the localized danger level');
 
     // On a blind card the pill sits to the RIGHT of the blind chip among the badges.
     const blindCard = target.querySelector('[data-environment-id="env-blind-deadly"]');

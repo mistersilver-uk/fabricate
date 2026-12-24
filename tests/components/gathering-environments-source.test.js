@@ -291,22 +291,10 @@ describe('EnvironmentCard markup contracts', () => {
     assert.ok(cardSource.includes('aria-label={discoveredLabel}'), 'discovered suffix has an accessible label');
   });
 
-  it('renders biome chips with per-chip color tokens and color-mix base styling', () => {
-    // The per-chip --fab-chip-color declaration comes from the shared
-    // gatheringFormat.biomeChipStyle helper rather than an inline copy.
-    assert.ok(
-      cardSource.includes("import { riskClass, riskLabel, biomeChipStyle } from '../../util/gatheringFormat.js'"),
-      'card imports the shared biomeChipStyle helper'
-    );
-    assert.ok(cardSource.includes('style={biomeChipStyle(tag)}'), 'each chip sets its style via biomeChipStyle');
-    assert.ok(
-      cardSource.includes('color-mix(in srgb, var(--fab-chip-color) 16%, var(--fab-surface-raised))'),
-      'chip background uses color-mix'
-    );
-    assert.ok(
-      cardSource.includes('color-mix(in srgb, var(--fab-chip-color) 50%, transparent)'),
-      'chip border uses color-mix'
-    );
+  it('draws each biome as a shared Chip tinted by its tag colour', () => {
+    assert.ok(cardSource.includes("import Chip from '../../components/Chip.svelte'"), 'card composes Chip');
+    assert.ok(cardSource.includes('style={biomeChipStyle(tag)}'), 'each chip sets its colour via biomeChipStyle');
+    assert.ok(cardSource.includes('tint={biomeTintKey(tag)}'), 'each chip is tinted by its palette key');
   });
 
   it('shows the blind mask icon + chip and the lock icon + label', () => {
@@ -369,7 +357,7 @@ describe('EnvironmentCard markup contracts', () => {
     ].map((name) => badges.indexOf(name));
     assert.ok(order.every((index) => index >= 0), 'each is a badge');
     assert.deepEqual([...order].sort((a, b) => a - b), order, 'in reading order');
-    assert.ok(cardSource.includes('gathering-env-card-event-label'), 'the danger pill names its level');
+    assert.ok(badges.includes('{dangerLabel}'), 'the danger chip names its level');
   });
 
   it('uses base tokens only (no area-scoped --fab-manager-* properties)', () => {

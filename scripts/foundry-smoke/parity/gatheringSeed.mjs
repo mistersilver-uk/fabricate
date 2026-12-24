@@ -42,6 +42,11 @@ export function gatheringSeedSpec() {
     names: { stored: GATHERING_SYSTEM, legacy: LEGACY_SYSTEM },
     items: { herb: item('herb'), root: item('root'), moss: item('moss'), frond: item('frond') },
     environmentId: parityId('environment', 'gathering:glade'),
+    lockedEnvironment: {
+      id: parityId('environment', 'gathering:sealed'),
+      name: 'Sealed Hollow',
+      realmName: 'Sealed Vale',
+    },
     timedTaskId: 'parity-gather-herbs',
     routed: PARITY_ROUTED,
     tasks: [

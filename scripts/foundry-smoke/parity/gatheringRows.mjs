@@ -2,8 +2,8 @@
  * The gathering rows: Gathering settings' mode cards and the task editor, for Wildwood, which
  * stores a mode. They walk last, so no earlier row sees the systems their seed adds; the seed runs
  * once, before the first of them. A staged card writes nothing, and the one row that saves a mode
- * restores the stored one after it is recorded. The switched-off rows (`switchedOffRows.mjs`)
- * follow them, on systems of their own, then the upgrade rows (`upgradeRows.mjs`), led by the rows
+ * restores the stored one after it is recorded. The player row (`playerGatheringRows.mjs`) follows
+ * them, and the switched-off rows (`switchedOffRows.mjs`) follow it, on systems of their own, then the upgrade rows (`upgradeRows.mjs`), led by the rows
  * that show a system awaiting its upgrade (`awaitingRows.mjs`), and last the progressive results
  * row (`progressiveRows.mjs`).
  */
@@ -23,6 +23,7 @@ import {
 } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM, restoreGatheringMode } from './gatheringSeed.mjs';
 import { GM_SIZE, MANAGER, sizeApp } from './nav.mjs';
+import { PLAYER_GATHERING_ROWS } from './playerGatheringRows.mjs';
 import { PROGRESSIVE_ROWS } from './progressiveRows.mjs';
 import { expectState } from './rowState.mjs';
 import { SWITCHED_OFF_ROWS } from './switchedOffRows.mjs';
@@ -140,6 +141,7 @@ const MODE_CARD_ROWS = [
 
 export const GATHERING_ROWS = Object.freeze([
   ...MODE_CARD_ROWS,
+  ...PLAYER_GATHERING_ROWS,
   ...SWITCHED_OFF_ROWS,
   // The rows that show a system awaiting its upgrade lead the upgrade rows, before the reload.
   ...upgradeRows(AWAITING_ROWS),

@@ -20,6 +20,7 @@
   import { formatRespawnDuration } from '../../util/formatDuration.js';
   import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
+  import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
@@ -267,8 +268,8 @@
               })}</span
             >
             {#if nodeDepleted}
-              <span class="gathering-economy-depleted"
-                >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</span
+              <Chip density="list" tone="warning"
+                >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</Chip
               >
             {/if}
           </span>
@@ -395,13 +396,5 @@
 
   .gathering-economy-line.is-depleted {
     color: var(--fab-warning-text);
-  }
-
-  .gathering-economy-depleted {
-    padding: 0 var(--fab-space-chip);
-    border-radius: 999px;
-    font-weight: 600;
-    background: var(--fab-warning-soft);
-    border: 1px solid var(--fab-warning-border);
   }
 </style>
