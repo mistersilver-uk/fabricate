@@ -68,43 +68,42 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(describeBlockedReasons(null, localize), 'FABRICATE.App.Gathering.Detail.Blocked');
   });
 
-  it('calloutFor pairs a known warning code with its icon, tone and label', () => {
-    assert.deepEqual(calloutFor('STAMINA_BLOCKED', {}, localize), {
+  it('calloutFor pairs a known code with its icon, tone and own short chip label', () => {
+    assert.deepEqual(calloutFor('STAMINA_BLOCKED', localize), {
       code: 'STAMINA_BLOCKED',
       icon: 'fa-bolt',
       tone: 'warning',
-      label: BLOCK_LABEL_KEYS.STAMINA_BLOCKED
+      label: 'FABRICATE.App.Gathering.Detail.Chip.LowStamina'
+    });
+    assert.deepEqual(calloutFor('GATHERING_NOT_UPGRADED', localize), {
+      code: 'GATHERING_NOT_UPGRADED',
+      icon: 'fa-hourglass-half',
+      tone: 'neutral',
+      label: 'FABRICATE.App.Gathering.Detail.Chip.Pending'
     });
   });
 
   it('calloutFor preserves the neutral tone for paused / duplicate-run chips', () => {
-    assert.equal(calloutFor('GAME_PAUSED', {}, localize).tone, 'neutral');
-    assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', {}, localize).tone, 'neutral');
+    assert.equal(calloutFor('GAME_PAUSED', localize).tone, 'neutral');
+    assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', localize).tone, 'neutral');
   });
 
-  it('calloutFor gives an unupgraded world a short chip, not its whole message', () => {
-    const reason = { message: 'Gathering is unavailable until your GM opens this world' };
-    assert.deepEqual(calloutFor('GATHERING_NOT_UPGRADED', reason, localize), {
-      code: 'GATHERING_NOT_UPGRADED',
-      icon: 'fa-hourglass-half',
-      tone: 'neutral',
-      label: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded'
+  it('calloutFor gives any other code a generic chip', () => {
+    assert.deepEqual(calloutFor('TASK_MISCONFIGURED', localize), {
+      code: 'TASK_MISCONFIGURED',
+      icon: 'fa-triangle-exclamation',
+      tone: 'warning',
+      label: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable'
     });
   });
 
-  it('calloutFor falls back to a generic warning chip for unknown codes', () => {
-    assert.deepEqual(calloutFor('WEIRD_CODE', { message: 'Custom reason' }, localize), {
-      code: 'WEIRD_CODE',
-      icon: 'fa-triangle-exclamation',
-      tone: 'warning',
-      label: 'Custom reason'
-    });
-    assert.deepEqual(calloutFor('WEIRD_CODE', {}, localize), {
-      code: 'WEIRD_CODE',
-      icon: 'fa-triangle-exclamation',
-      tone: 'warning',
-      label: 'FABRICATE.App.Gathering.Detail.Blocked'
-    });
+  it('every chip label a blocked reason can draw is at most two words', () => {
+    const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const words = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
+    for (const code of [...Object.keys(BLOCK_LABEL_KEYS), 'TASK_MISCONFIGURED']) {
+      const label = words(calloutFor(code, localize).label);
+      assert.ok(label && label.split(' ').length <= 2, `${code}: ${label}`);
+    }
   });
 
   describe('misconfiguration details', () => {

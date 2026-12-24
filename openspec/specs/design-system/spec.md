@@ -1903,6 +1903,10 @@ The same record's state IN ITS OWN EDITOR is a toggle in a settings row.
 The distinction is the surface, not the subject — a recipe is a record in both places.
 
 A record's STATE, read-only, renders on the ONE chip: its tone names the state and its density names the surface the chip sits on.
+A chip calls attention to the element it sits on and categorises it, so a person can pick it out at a glance.
+Its label MUST be a word or a few that name the state or category, such as "Pending", "Blocked" or "Missing tools", and MUST NOT be an explanation, a sentence or an instruction.
+The reason and the remedy belong in the inspector or editor the element opens, which MUST state them in full.
+A chip whose cause has no label of its own MUST fall back to a short generic state, never to the cause's message.
 A second pill component is a MISSING DENSITY on that chip and never a new member of the set — four retired into it, each of which had been a scale and a tone vocabulary of its own.
 The `action` density is the adjacent button's geometry IN FULL — height, corner, type size and inline padding — and never its height alone, truncated or not.
 A state chip standing in an action cluster with 34px buttons MUST take it, because a chip that matches one of the four reads as a fifth control drawn wrong; a toolbar count chip is not in such a cluster and keeps its own density.

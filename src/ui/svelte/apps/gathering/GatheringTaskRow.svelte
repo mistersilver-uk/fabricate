@@ -59,7 +59,8 @@
       const code = reason?.code;
       if (!code || code === 'SCENE_TOKEN_BLOCKED' || seen.has(code)) continue;
       seen.add(code);
-      out.push(calloutFor(code, reason, localize));
+      const callout = calloutFor(code, localize);
+      if (!out.some(({ label }) => label === callout.label)) out.push(callout);
     }
     return out;
   });

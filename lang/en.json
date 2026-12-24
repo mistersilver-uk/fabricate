@@ -2461,6 +2461,19 @@
             "NoRealm": "No party realm set",
             "NotUpgraded": "World upgrade pending"
           },
+          "Chip": {
+            "MissingTools": "Missing tools",
+            "Conditions": "Wrong conditions",
+            "Paused": "Paused",
+            "InProgress": "In progress",
+            "Depleted": "Depleted",
+            "Exhausted": "Exhausted",
+            "LowStamina": "Low stamina",
+            "WrongRealm": "Wrong realm",
+            "NoRealm": "No realm",
+            "Pending": "Pending",
+            "Unavailable": "Unavailable"
+          },
           "NodesRemaining": "Nodes remaining",
           "NodesAvailable": "Nodes available: {count}",
           "NodesLegend": "This area's resources are limited and replenish over time.",
