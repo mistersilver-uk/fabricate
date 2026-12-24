@@ -132,7 +132,8 @@ describe('the switched-off parity rows', () => {
       ['GA19', 'GA20', 'GA21'],
       'the writing rows come last'
     );
-    assert.equal(ids.at(-1), 'GA21', 'the switched-off rows walk last');
+    // GA18 shows a system with no stored mode, so it walks with the upgrade rows, before the reload.
+    assert.deepEqual(ids.slice(at + 12, at + 15), ['GA07', 'GA08', 'GA18']);
   });
 
   it('seed their systems once, after the mode-card seed, and open each on its own system', async () => {

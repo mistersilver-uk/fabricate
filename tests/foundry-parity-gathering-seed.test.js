@@ -1,7 +1,8 @@
 /**
  * The parity capture's gathering seeds, run through the real crafting managers with Foundry's
  * documents stubbed: the mode-card and switched-off seeds store what their rows expect, through
- * the shared gathering writes, and every image they write is one core Foundry ships.
+ * the shared gathering writes, the upgrade seed stores a 1.37.0 world and edits its runs as a
+ * release left them, and every image they write is one core Foundry ships.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -228,6 +229,7 @@ async function seededImagePaths() {
   const { gatheringSeedSpec } = await import('../scripts/foundry-smoke/parity/gatheringSeed.mjs');
   const { switchedOffSeedSpec } =
     await import('../scripts/foundry-smoke/parity/switchedOffSeed.mjs');
+  const { upgradeSeedSpec } = await import('../scripts/foundry-smoke/parity/upgradeSeed.mjs');
   const paths = new Set();
   const walk = (value) => {
     if (Array.isArray(value)) {
@@ -241,7 +243,13 @@ async function seededImagePaths() {
   };
   walk(gatheringSeedSpec());
   walk(switchedOffSeedSpec());
-  for (const file of ['gatheringSeed.mjs', 'gatheringWrites.mjs', 'switchedOffSeed.mjs']) {
+  walk(upgradeSeedSpec());
+  for (const file of [
+    'gatheringSeed.mjs',
+    'gatheringWrites.mjs',
+    'switchedOffSeed.mjs',
+    'upgradeSeed.mjs',
+  ]) {
     const source = readFileSync(
       new URL(`../scripts/foundry-smoke/parity/${file}`, import.meta.url),
       'utf8'
@@ -271,4 +279,117 @@ test('every image the gathering parity seeds write is one core Foundry ships', a
     [],
     `Foundry ${cache.version} ships none of these, so they draw broken`
   );
+});
+
+test('the upgrade seed stores 1.37.0 slices through the shared writes, each run snapshot replaced in the flag', async () => {
+  await seedWorld();
+  globalThis.foundry.utils.deepClone = structuredClone;
+  const { seedUpgradeWorld, storeRunSnapshot, upgradeSeedSpec } =
+    await import('../scripts/foundry-smoke/parity/upgradeSeed.mjs');
+  const { createParityItems } = await import('../scripts/foundry-smoke/parity/gatheringWrites.mjs');
+  const spec = upgradeSeedSpec();
+  // The items every earlier gathering seed made; the upgrade seed makes only its own.
+  await createParityItems({
+    items: Object.entries(spec.items)
+      .filter(([key]) => !(key in spec.ownItems))
+      .map(([key, id]) => ({ _id: id, name: key, img: 'icons/svg/item-bag.svg' })),
+  });
+  let stored = {};
+  const environments = [];
+  globalThis.game.settings = {
+    get: () => stored,
+    set: async (_, __, value) => {
+      stored = value;
+    },
+  };
+  globalThis.game.fabricate.getGatheringEnvironmentStore = () => ({
+    create: async (environment) => {
+      environments.push(environment);
+    },
+  });
+  const inProcess = { evaluate: async (body, arg) => body(arg) };
+  const made = await seedUpgradeWorld(inProcess, {
+    spec,
+    systems: spec.d100,
+    environments: spec.d100Environments,
+  });
+  const [system] = Object.values(made);
+  assert.equal(system.name, spec.d100.copperleaf.name);
+  const slice = stored.systems[system.id];
+  assert.deepEqual(
+    environments.map((environment) => environment.craftingSystemId),
+    [system.id]
+  );
+  assert.equal('resolutionMode' in slice, false, 'a 1.37.0 slice stores no mode');
+  assert.equal(slice.tasks.length, spec.d100.copperleaf.tasks.length);
+  // A run's start snapshot is replaced outright in the actor's run flag, never merged into, so a
+  // key a release never wrote is gone; and removed outright for a run that kept none.
+  const flags = {
+    fabricate: {
+      gatheringRuns: {
+        active: {
+          r: {
+            id: 'r',
+            economyEvidence: {
+              runtimeSnapshot: { task: { resolutionMode: 'd100', checkEnabled: true } },
+              other: 1,
+            },
+          },
+        },
+      },
+    },
+  };
+  // Foundry's update: a dotted path merges into what is stored, and a `-=` segment deletes.
+  const merge = (target, value) => {
+    for (const [key, entry] of Object.entries(value)) {
+      if (entry && typeof entry === 'object' && target[key] && typeof target[key] === 'object') {
+        merge(target[key], entry);
+      } else target[key] = structuredClone(entry);
+    }
+  };
+  const actor = {
+    id: 'akra',
+    getFlag: (scope, key) => flags[scope]?.[key],
+    update: async (changes) => {
+      for (const [path, value] of Object.entries(changes)) {
+        const keys = path.split('.').slice(1);
+        const last = keys.pop();
+        let at = flags;
+        for (const key of keys) at = at[key] ??= {};
+        if (last.startsWith('-=')) delete at[last.slice(2)];
+        else if (value && typeof value === 'object' && at[last]) merge(at[last], value);
+        else at[last] = structuredClone(value);
+      }
+      return actor;
+    },
+  };
+  let invalidated = 0;
+  let readAs = null;
+  globalThis.game.fabricate.getGatheringRunManager = () => ({
+    invalidateCache: () => {
+      invalidated += 1;
+    },
+    getRun: () => readAs ?? flags.fabricate.gatheringRuns.active.r,
+  });
+  globalThis.game.actors = { get: () => actor };
+  const released = { task: { resolutionMode: 'd100' } };
+  const evidence = () => flags.fabricate.gatheringRuns.active.r.economyEvidence;
+  assert.deepEqual(
+    await storeRunSnapshot({ actorId: 'akra', runId: 'r', snapshot: released }),
+    released
+  );
+  assert.deepEqual(evidence(), { runtimeSnapshot: released, other: 1 }, 'no stamp survives');
+  assert.equal(await storeRunSnapshot({ actorId: 'akra', runId: 'r', snapshot: null }), null);
+  assert.deepEqual(evidence(), { other: 1 });
+  assert.equal(invalidated, 2, 'read back afresh each time');
+  // A store that reads the run otherwise than as stored is a product defect, never passed over.
+  readAs = { economyEvidence: { runtimeSnapshot: { task: { resolutionMode: 'simple' } } } };
+  await assert.rejects(storeRunSnapshot({ actorId: 'akra', runId: 'r', snapshot: released }), {
+    misreadRun: 'r',
+    stored: released,
+    read: readAs.economyEvidence.runtimeSnapshot,
+  });
+  await assert.rejects(storeRunSnapshot({ actorId: 'akra', runId: 'gone', snapshot: null }), {
+    missingRun: 'gone',
+  });
 });

@@ -14,10 +14,24 @@ import {
 import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
 
 /** Temporary directories the file-system cases make, removed when the suite ends. */
-/** The gathering rows in walk order: the mode cards, then the switched-off rows. */
+/**
+ * The gathering rows in walk order: the mode cards, the switched-off rows, then the upgrade rows,
+ * led by the rows that show a system awaiting its upgrade, recorded before the world is upgraded.
+ */
 const ga = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `GA${String(from + i).padStart(2, '0')}`);
-const GATHERING_WALK = [...ga(1, 6), ...ga(9, 17), ...ga(19, 21)];
+const GATHERING_WALK = [
+  ...ga(1, 6),
+  ...ga(9, 17),
+  ...ga(19, 21),
+  'GA07',
+  'GA08',
+  'GA18',
+  'GA36',
+  'GA22',
+  'GA37',
+  ...ga(23, 34),
+];
 
 const made = [];
 after(async () => {
@@ -446,6 +460,8 @@ describe('the gathering rows', () => {
     ids: { actorId: 'akra' },
     awaitGm: async () => {},
     gathering: Promise.resolve({ systemId: 'wild', legacyId: 'hedge' }),
+    // The awaiting rows' legacy window, made: the upgrade tests drive its seed.
+    upgradeD100: Promise.resolve({ systems: {}, snapshot: {} }),
   });
   const restored = (evaluated) =>
     evaluated.filter((arg) => arg?.systemId === 'wild' && arg.set?.resolutionMode === 'd100')
@@ -456,13 +472,15 @@ describe('the gathering rows', () => {
     assert.deepEqual(ids.slice(-GATHERING_WALK.length), GATHERING_WALK);
   });
 
-  it('open the stored-mode system at the GM or narrow window', async () => {
+  it('open the stored-mode system, or Hedgerow for the awaiting rows, at the GM or narrow window', async () => {
     const { NARROW_SIZE } = await import('../scripts/foundry-smoke/parity/gatheringRows.mjs');
     const { GM_SIZE } = await import('../scripts/foundry-smoke/parity/nav.mjs');
     for (const [id, systemId] of Object.entries({
       GA01: 'wild',
       GA04: 'wild',
       GA06: 'wild',
+      GA07: 'hedge',
+      GA08: 'hedge',
     })) {
       const { page, selectors } = recordingPage({ [MANAGER]: 1 });
       const shown = await (await rowOf(id)).drive(context(page));
