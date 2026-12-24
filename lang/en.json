@@ -2458,7 +2458,8 @@
             "NodeExhausted": "Exhausted",
             "StaminaBlocked": "Not enough stamina",
             "Location": "Not available in this realm",
-            "NoRealm": "No party realm set"
+            "NoRealm": "No party realm set",
+            "NotUpgraded": "World upgrade pending"
           },
           "NodesRemaining": "Nodes remaining",
           "NodesAvailable": "Nodes available: {count}",
@@ -2909,7 +2910,7 @@
         "Spent": "{count} bought · spent {count}",
         "SpentResource": "{count} bought · spent {count} {resource}",
         "TileLabel": "{label}, bought",
-        "Legend": "dashed = bought"
+        "Legend": "dashed\u00a0=\u00a0bought"
       },
       "AdditionalDiceRefusal": {
         "SourceMissing": "Additional dice are unavailable: this check has no source to pay for them.",

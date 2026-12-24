@@ -24,7 +24,8 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   NODE_EXHAUSTED: 'FABRICATE.App.Gathering.Detail.Callout.NodeExhausted',
   STAMINA_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.StaminaBlocked',
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
-  NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm'
+  NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
+  GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded'
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -62,7 +63,8 @@ const CALLOUT_PRESENTATION = Object.freeze({
   DUPLICATE_ACTIVE_RUN: { icon: 'fa-hourglass-half', tone: 'neutral' },
   NODE_DEPLETED: { icon: 'fa-mountain', tone: 'warning' },
   NODE_EXHAUSTED: { icon: 'fa-mountain', tone: 'warning' },
-  STAMINA_BLOCKED: { icon: 'fa-bolt', tone: 'warning' }
+  STAMINA_BLOCKED: { icon: 'fa-bolt', tone: 'warning' },
+  GATHERING_NOT_UPGRADED: { icon: 'fa-hourglass-half', tone: 'neutral' }
 });
 
 /**

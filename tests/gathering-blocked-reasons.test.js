@@ -82,6 +82,16 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', {}, localize).tone, 'neutral');
   });
 
+  it('calloutFor gives an unupgraded world a short chip, not its whole message', () => {
+    const reason = { message: 'Gathering is unavailable until the GM finishes upgrading' };
+    assert.deepEqual(calloutFor('GATHERING_NOT_UPGRADED', reason, localize), {
+      code: 'GATHERING_NOT_UPGRADED',
+      icon: 'fa-hourglass-half',
+      tone: 'neutral',
+      label: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded'
+    });
+  });
+
   it('calloutFor falls back to a generic warning chip for unknown codes', () => {
     assert.deepEqual(calloutFor('WEIRD_CODE', { message: 'Custom reason' }, localize), {
       code: 'WEIRD_CODE',
