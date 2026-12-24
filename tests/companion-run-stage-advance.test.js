@@ -22,6 +22,8 @@ const DAY = 24 * 60 * 60;
 const NOW = 1000;
 const GM = { id: 'gm', isGM: true };
 const PLAYER = { id: 'player', isGM: false };
+/** One set asking for a gem, so beginning the stage would spend it. */
+const NEEDS_GEM = [{ id: 'set', ingredients: [{ componentId: 'gem', quantity: 1 }] }];
 
 const SAVED = ['game', 'foundry', 'fromUuid', 'fromUuidSync', 'Roll'];
 let saved;
@@ -68,7 +70,7 @@ function fixedRoll(total, posted) {
   };
 }
 
-/** One actor's world with a versioned run over `stages` no-input stages. */
+/** One actor's world with a versioned run over `stages` stages, each drawing on `ingredientSets`. */
 async function stageWorld({
   stages = 3,
   days = 1,
@@ -76,6 +78,8 @@ async function stageWorld({
   check = null,
   lifecycle = true,
   user = GM,
+  ingredientSets = [{ id: 'set', ingredients: [] }],
+  toolIds = [],
 } = {}) {
   let seq = 0;
   const posted = [];
@@ -118,7 +122,8 @@ async function stageWorld({
   const steps = Array.from({ length: stages }, (_, index) => ({
     id: `step-${index}`,
     name: `Stage ${index + 1}`,
-    ingredientSets: [{ id: 'set', ingredients: [] }],
+    ingredientSets,
+    toolIds,
     timeRequirement: days > 0 ? { days } : null,
   }));
   const recipe = {
@@ -359,7 +364,7 @@ describe('beside the world-time due scan', () => {
     const pinned = await world.advance(given.runRevision);
     assert.deepEqual(facts(pinned), [O.staleRevision, 1, false]);
     assert.equal(pinned.runRevision, world.read().runRevision);
-    assert.equal((await world.advance(pinned.runRevision)).outcome, O.awaitingPlayer);
+    assert.equal((await world.advance(pinned.runRevision)).outcome, O.stageBegun);
   });
 
   it('lets the scan go on through each later stage that needs no wait, so it can pass step X', async () => {
@@ -374,7 +379,7 @@ describe('beside the world-time due scan', () => {
 
 describe('a stage that is not the caller’s to finish now', () => {
   it('answers awaitingPlayer for a stage not yet begun, and notDue while its time runs', async () => {
-    const world = await stageWorld();
+    const world = await stageWorld({ ingredientSets: NEEDS_GEM });
     const sent = [];
     const real = world.service.executeJournalRunCommand;
     world.facade.journalRunCommands = {
@@ -385,9 +390,46 @@ describe('a stage that is not the caller’s to finish now', () => {
     };
     const unbegun = await world.advance();
     assert.deepEqual([unbegun.outcome, unbegun.detail], [O.awaitingPlayer, 'stageNotStarted']);
-    await world.begin();
+    assert.deepEqual(sent, [], 'nothing was sent');
+  });
+
+  it('begins a stage whose start uses nothing, once, and then answers notDue', async () => {
+    const world = await stageWorld();
+    const { runRevision } = world.read();
+    const begun = await world.advance(runRevision);
+    assert.deepEqual([begun.success, ...facts(begun)], [true, O.stageBegun, 0, false]);
+    assert.equal(world.read().steps[0].timeGate.availableAt, NOW + DAY);
+    assert.equal(begun.runRevision, world.read().runRevision);
+    assert.equal((await world.advance(runRevision)).outcome, O.staleRevision);
     assert.equal((await world.advance()).outcome, O.notDue);
-    assert.deepEqual(sent, [], 'neither was sent');
+  });
+
+  it('spends nothing for a stage with no wait that its player has not begun', async () => {
+    const world = await stageWorld({ days: 0, ingredientSets: NEEDS_GEM });
+    const { runRevision } = world.read();
+    const left = await world.advance();
+    assert.deepEqual([left.outcome, left.detail], [O.awaitingPlayer, 'stageNotStarted']);
+    assert.equal(world.read().runRevision, runRevision);
+  });
+
+  it('leaves a start that needs a tool, an essence or a route to its player', async () => {
+    const bare = { ingredients: [] };
+    for (const needs of [
+      { toolIds: ['hammer'] },
+      { ingredientSets: [{ id: 'set', ...bare, toolIds: ['hammer'] }] },
+      { ingredientSets: [{ id: 'set', ...bare, essences: { fire: 1 } }] },
+      {
+        ingredientSets: [
+          { id: 'one', ...bare },
+          { id: 'two', ...bare },
+        ],
+      },
+    ]) {
+      const world = await stageWorld(needs);
+      const { runRevision } = world.read();
+      assert.equal((await world.advance()).outcome, O.awaitingPlayer, JSON.stringify(needs));
+      assert.equal(world.read().runRevision, runRevision);
+    }
   });
 
   it('answers awaitingChoice while an earlier reward is owed a claimable pick', async () => {

@@ -1444,20 +1444,22 @@ Without `expectedRevision` the call answers as it always has, and with it the ca
 With `expectedRevision` the answer keeps the run authority's reply, its `success` and `message` included, and adds `outcome`, `runRevision`, `currentStepIndex` and `finished`, as this client reads the run after the call.
 `runRevision` is the revision to send next, `currentStepIndex` is `null` once the run has ended, and `finished` says that it has.
 A revision rises by more than one for each stage, so always read it from the answer or the run, never by adding one.
-Only `advanced` answers `success: true`.
+Only `advanced` and `stageBegun` answer `success: true`.
 
 - `advanced`: the stage was resolved.
+- `stageBegun`: a timed stage that nobody had begun was begun, and its time is now running; the run is still on the same step.
+  This happens only where beginning it uses no materials, essences or tools and leaves nothing to choose.
 - `checkFailed`: the stage was resolved and its check failed; read `finished` to see whether the run ended.
 - `staleRevision`: the run has moved on since your read, or `expectedRevision` is not a whole number of zero or more; read the run again.
 - `outcomeUnknown`: the reply was lost, so the stage may have been resolved; read the run again and compare its step.
-- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a timed stage not yet begun, whose begin spends its materials, or what it is missing.
+- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a stage its player has not begun, with or without a wait, that uses materials, essences or tools or needs a choice, or what it is missing.
 - `awaitingChoice`: a reward an earlier stage owes is waiting for its player to choose it, or the stage needs a pick of its own.
 - `notDue`: the stage's time has not passed, so give it time first with `advanceCraftingRunTime`.
 - `runPaused`, `iterativeStep` (a stage worked through `takeCraftingAction`), `legacyRun` (a run from before versioned runs, which has no revision) and `runNotFound` (no such run in progress, with `finished: true` when it has ended).
 - `ownerRequired`: the caller owns neither the actor nor a component source; a GM owns every actor.
 - `noActor`, `notReady`, `cancelled` (an interactive roll prompt was dismissed), and `advanceFailed` for anything else, with the reason in `detail`.
 
-Every outcome but `advanced`, `checkFailed` and `outcomeUnknown` changed nothing.
+Every outcome but `advanced`, `stageBegun`, `checkFailed` and `outcomeUnknown` changed nothing.
 `interactive` defaults to `false`, and then no dialog opens: a check is rolled on the system's own defaults and its roll is posted to chat by this call.
 
 To move a run to a later stage, repeat these steps until the run reaches the stage you want, stopping on any other outcome:
@@ -1479,7 +1481,7 @@ for (;;) {
   const step = run.currentStepIndex;
   const result = await fabricate.advanceCraftingRun({ actorId: actor.id, runId, expectedRevision: revision });
   const movedOn = result.finished || result.currentStepIndex > step;
-  if (!movedOn && !['staleRevision', 'outcomeUnknown'].includes(result.outcome)) break;
+  if (!movedOn && !['stageBegun', 'staleRevision', 'outcomeUnknown'].includes(result.outcome)) break;
 }
 ```
 

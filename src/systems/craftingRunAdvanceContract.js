@@ -8,6 +8,7 @@ import { STAGE_BLOCKERS } from './stageReadiness.js';
 /** Every outcome, reusing the token `advanceCraftingRunTime` or the contract has for the same fact. */
 export const RUN_ADVANCE_OUTCOMES = Object.freeze({
   advanced: 'advanced',
+  stageBegun: 'stageBegun',
   checkFailed: 'checkFailed',
   awaitingPlayer: 'awaitingPlayer',
   awaitingChoice: 'awaitingChoice',
@@ -69,9 +70,12 @@ const RESOLVED_FAILURES = new Set(['failed', 'produced-on-failure']);
 /** A non-negative whole revision, else `null`. */
 export const validRevision = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
 
-/** What the authority's reply to the `execute` command answers, and the detail it names. */
-export function runAdvanceReplyOutcome(reply) {
-  if (reply?.success === true) return { outcome: O.advanced };
+/**
+ * What the authority's reply answers, and the detail it names. `done` is the outcome of a success:
+ * `advanced` for the `execute` command, `stageBegun` for `beginStep`.
+ */
+export function runAdvanceReplyOutcome(reply, done = O.advanced) {
+  if (reply?.success === true) return { outcome: done };
   if (RESOLVED_FAILURES.has(reply?.disposition)) return { outcome: O.checkFailed };
   const reason = typeof reply?.reason === 'string' ? reply.reason : null;
   const known =
@@ -98,7 +102,7 @@ export function runAdvanceResult(outcome, { base, run = null, detail = null }) {
   const index = run?.currentStepIndex;
   return {
     ...base,
-    success: outcome === O.advanced && base?.success === true,
+    success: (outcome === O.advanced || outcome === O.stageBegun) && base?.success === true,
     outcome,
     runRevision: known.length > 0 ? Math.max(...known) : null,
     currentStepIndex: !finished && Number.isSafeInteger(index) ? index : null,
