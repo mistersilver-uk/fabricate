@@ -4,7 +4,7 @@
   body. Routed and Progressive edit their drafts in the shared editors; d100 has no formula, so
   its roll is read-only and every other tab is a `GatheringD100Callout`; Simple is read-only.
 
-  Props: `mode`, `section`, `fromSystem`; `drafts` and `update` keyed by slot (`routed`,
+  Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and `update` keyed by slot (`routed`,
   `progressive`); `editorProps` (the editors' shared props, with `routed` and `progressive`
   holding each one's own); `kicker`, `configTitle`; the `modifierCard` and `failureCard`
   snippets; `onOpenSettings`, `onOpenTasks`.
@@ -24,7 +24,7 @@
   let {
     mode = 'd100',
     section = 'roll',
-    fromSystem = false,
+    keptModifiers = 0,
     drafts = {},
     update = {},
     editorProps = {},
@@ -43,12 +43,16 @@
     return props;
   });
   const readOnly = $derived(mode === 'd100' || mode === 'simple');
+  // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
+  const drawsEditor = $derived(
+    section === 'roll' || section === 'outcomes' || section === 'triggers'
+  );
 </script>
 
 {#if readOnly}
   <GatheringReadOnlyCheck {mode} {section} {kicker} {configTitle}>
     {#if mode === 'd100'}
-      <GatheringD100Callout {section} {fromSystem} {onOpenSettings} {onOpenTasks} />
+      <GatheringD100Callout {section} {keptModifiers} {onOpenSettings} {onOpenTasks} />
     {:else if section === 'modifiers'}
       {@render modifierCard?.()}
     {:else if section === 'on-failure'}
@@ -67,7 +71,9 @@
   </GatheringReadOnlyCheck>
 {:else}
   <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...rest}>
-    {#if mode === 'progressive'}
+    {#if !drawsEditor}
+      <!-- The section's own card below is its body. -->
+    {:else if mode === 'progressive'}
       <ProgressiveCraftingCheckEditor
         {...shared}
         {...editorProps.progressive}

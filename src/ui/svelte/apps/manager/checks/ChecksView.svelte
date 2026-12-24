@@ -12,7 +12,6 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import Button from '../../../components/Button.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import CheckFailurePolicy from './CheckFailurePolicy.svelte';
@@ -291,11 +290,7 @@
       gatheringResolutionMode
     )
   );
-  // Gathering d100 is NOT a `noCheck` — the drop-chance roll IS its check — so it has its own
-  // cause, with no seam for modifiers.
-  const gatheringModifierInertCause = $derived(
-    gatheringResolutionMode === 'd100' ? 'noModifierSupport' : inertCauseFor(activeGatheringCheck)
-  );
+  const gatheringModifierInertCause = $derived(inertCauseFor(activeGatheringCheck));
 
   // The eligibility bag, from the SAME builder the engine uses; subject `null`, this route
   // validating the SYSTEM's selection.
@@ -420,7 +415,10 @@
         mode: readinessModeForSlot(activeGatheringCheck.slot),
         authoredMode: subsystemModeLabel('gathering', gatheringResolutionMode),
         check: gatheringProgressive ? gatheringCheckProgressive : gatheringCheckRouted,
-        modifierContext: buildCheckModifierContext(draftSystem, 'gathering', null),
+        // A d100 attempt rolls no formula, so a kept selection reaches nothing and raises nothing.
+        modifierContext: gatheringD100
+          ? null
+          : buildCheckModifierContext(draftSystem, 'gathering', null),
         gatheringTasks,
       });
     }
@@ -744,7 +742,16 @@
   });
 
   const failurePolicyInertNote = $derived(
-    inertNoteFor({ activity, resolutionMode, craftingProgressive, salvageProgressive }, text)
+    inertNoteFor(
+      {
+        activity,
+        resolutionMode,
+        craftingProgressive,
+        salvageProgressive,
+        gatheringMode: gatheringResolutionMode,
+      },
+      text
+    )
   );
 
   // THE MODE CALLOUT, in the activity's own vocabulary: on `roll`, and on every gathering tab.
@@ -1545,7 +1552,7 @@
         <GatheringCheckEditor
           mode={gatheringResolutionMode}
           section={activeSection}
-          fromSystem={activation?.gathering?.fromSystem === true}
+          keptModifiers={gatheringDefaultModifierIds?.length ?? 0}
           drafts={gatheringDrafts}
           update={gatheringUpdate}
           editorProps={gatheringEditorProps}
@@ -1564,7 +1571,6 @@
               defaultModifierIds={gatheringDefaultModifierIds}
               maxModifierPicks={gatheringMaxModifierPicks}
               inertCause={gatheringModifierInertCause}
-              dormant
               onEditLibrary={onOpenModifierLibrary}
               onChange={onUpdateGatheringCheckModifiers}
             />

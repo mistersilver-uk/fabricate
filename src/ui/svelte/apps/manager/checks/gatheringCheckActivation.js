@@ -66,8 +66,10 @@ export function gatheringActivation({ mode, active = true, stored = active, from
     locked,
     fromSystem,
     hint: switchHint({ mode, enabled, locked, fromSystem }),
-    // d100 has no formula to preview, so its rail holds the switch and the documentation alone.
-    previews: mode !== 'd100',
+    // d100 has no formula and Simple rolls nothing, so neither rail draws a preview panel; d100
+    // also has no digest, while Simple's says it has no roll.
+    previews: mode !== 'd100' && mode !== 'simple',
+    digest: mode !== 'd100',
     ...(blocked && blockedCopy(mode)),
     // Simple's locked-off check has no roll, which is all the rail's digest says of it.
     ...(locked === 'off' && {

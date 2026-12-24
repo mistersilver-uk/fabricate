@@ -40,11 +40,13 @@ A system that became **Simple** in the upgrade has its check off on purpose, and
 In a **d100 roll** system, **Checks › Gathering** shows a read-only **Fixed d100 roll**, and you cannot author the roll there.
 Each attempt rolls one d100, and every drop rule on the task is read against that one roll.
 There is no formula and no DC, and each drop rule's chance is set on its task.
-Each of the other four sections says what it means for a d100 roll, with a button that opens where that is set:
+Each of the other four sections says what it means for a d100 roll:
 
 - **Outcomes** opens the gathering tasks, where each drop rule's chance is set.
 - **Triggers** read a formula's dice, so no trigger applies to a d100 roll.
-- **Modifiers** shift a drop rule's chance, in the units **Modifier mode** sets under **Gathering** > **Settings**.
+- **Modifiers** do not apply to a d100 roll, which has no formula.
+  A drop rule's character modifier, set on its task, shifts that rule's chance, in the units **Modifier mode** sets under **Gathering** > **Settings**.
+  Check modifiers you selected are kept, and apply again in **Routed by check** or **Progressive**.
 - **On failure**: a d100 attempt fails only when an event is set to fail it, and a failed attempt awards nothing.
 
 To write your own check, choose **Routed by check** or **Progressive** under **Gathering** > **Settings**.

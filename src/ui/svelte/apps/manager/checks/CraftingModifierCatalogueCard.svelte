@@ -53,8 +53,6 @@
     // Why the catalogue reaches no roll, or '' when it does; each cause needs a different remedy,
     // so it is passed rather than derived from one boolean.
     inertCause = '',
-    // Whether to state which gathering modes take check modifiers, beside `inertCause`'s notice.
-    dormant = false,
     // Navigate to the surface that authors the library; a null default keeps this mountable.
     onEditLibrary = null,
     onChange = () => {},
@@ -208,13 +206,6 @@
       fallback:
         'The check for this resolution mode has no roll formula yet, so nothing here is rolled. Author one on The roll section and these modifiers apply to it automatically.',
     },
-    // GATHERING d100 ONLY, because `noCheck` is FALSE here: the drop-chance roll IS this mode's
-    // check, lacking only a seam for modifiers.
-    noModifierSupport: {
-      key: 'FABRICATE.Admin.Manager.Checks.Gathering.ModifierInertNoModifierSupport',
-      fallback:
-        'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.',
-    },
   };
 
   const library = $derived(Array.isArray(modifiers) ? modifiers : []);
@@ -353,34 +344,14 @@
 
   <div class="manager-checks-card-body is-stack" data-crafting-modifier-rows>
     {#if activity === 'gathering'}
-      <!-- The disambiguation is a NAMING rule stated BOTH ways: no surface shows both concepts
-                       at once, so one direction answers a question the screen never raises. -->
+      <!-- One line naming what these are against a drop rule's character modifiers, the other
+           concept the gathering screens use the word for. -->
       <p class="manager-muted" data-gathering-modifier-disambiguation>
         {text(
           'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDisambiguation',
-          'These are check modifiers: they add to a rolled gathering formula in Check and Progressive resolution. They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
+          'Check modifiers add to the rolled formula in Routed by check and Progressive, not to a drop rule’s chance.'
         )}
       </p>
-    {/if}
-
-    {#if dormant}
-      <Well tone="info" role="note" data-check-modifier-dormant="">
-        <p class="manager-modifier-inert is-info">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <span>
-            <strong
-              >{text(
-                'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
-                'Applies to Check and Progressive gathering'
-              )}</strong
-            >
-            {text(
-              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-              'Check and Progressive gathering roll a formula, so these modifiers add to that roll. A d100 task rolls no formula and takes none.'
-            )}
-          </span>
-        </p>
-      </Well>
     {/if}
 
     {#if inert}
@@ -603,8 +574,7 @@
     line-height: 1.4;
   }
 
-  /* Top-of-list notices, each in a toned well: warning for a selection that reaches no roll,
-     `is-info` for a live fact. */
+  /* The top-of-list notice, in a warning well: a selection that reaches no roll. */
   .manager-modifier-inert {
     display: flex;
     /* Not `stretch`, which floats the icon halfway down a three-line note. */
@@ -614,10 +584,6 @@
     color: var(--fab-warning-text);
     font-size: 0.7rem;
     line-height: 1.45;
-  }
-
-  .manager-modifier-inert.is-info {
-    color: var(--fab-info-text);
   }
 
   .manager-modifier-inert > i {

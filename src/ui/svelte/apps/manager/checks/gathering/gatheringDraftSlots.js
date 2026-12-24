@@ -34,16 +34,34 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
   },
 ]);
 
+const WRITERS = new WeakMap();
+
+/**
+ * The gathering slots' draft writers, made once per drafts object: the route model's handlers and
+ * {@link gatheringCheckProps} hand out these same functions, so their identity holds across edits.
+ */
+export function gatheringDraftWriters(drafts) {
+  if (!WRITERS.has(drafts)) {
+    const writer = (key) => (next) => {
+      drafts[key].draft = next;
+    };
+    WRITERS.set(
+      drafts,
+      Object.freeze({
+        onUpdateGatheringCheckRouted: writer('gatheringRouted'),
+        onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
+      })
+    );
+  }
+  return WRITERS.get(drafts);
+}
+
 /** The props `ChecksView` takes for the gathering check, read from the route model's drafts. */
 export function gatheringCheckProps(drafts) {
-  const writer = (key) => (next) => {
-    drafts[key].draft = next;
-  };
   return {
     gatheringCheckRouted: drafts.gatheringRouted.draft,
     gatheringCheckProgressive: drafts.gatheringProgressive.draft,
-    onUpdateGatheringCheckRouted: writer('gatheringRouted'),
-    onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
+    ...gatheringDraftWriters(drafts),
     gatheringCheck: { drafts: {}, update: {} },
   };
 }

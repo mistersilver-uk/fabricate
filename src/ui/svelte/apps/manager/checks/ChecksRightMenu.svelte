@@ -484,7 +484,7 @@
       </InspectorCard>
     {/if}
 
-    {#if previews}
+    {#if activation?.digest !== false}
       <div class="manager-checks-rail-head">
         {@render railHead(
           'fas fa-clipboard-check',

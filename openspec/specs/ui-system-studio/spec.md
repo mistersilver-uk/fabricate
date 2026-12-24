@@ -148,7 +148,7 @@ The section strip is a real ARIA tablist driven by Arrow, Home and End, and only
 It renders through the ONE editor tab strip primitive, which draws both of its marks and offers that selected-tab-only mode; this route owns the section-to-tab mapping, its `checks-section-*` and `data-checks-*` hooks and the issue count's localized unit, and nothing about how a mark looks.
 Outcomes renders in EVERY mode and hosts that mode's own outcome model: the two-outcome pass/fail statement on `simple`, the `awardMode` selector on `progressive`, the band strip plus the tier rows on `routed`.
 Its count badge is emitted only where there is a tier list to count, so `simple` and `progressive` render it unbadged.
-Modifiers renders in every mode too, INCLUDING the two that roll nothing — gathering `d100` and alchemy `none`; the alchemy `none` modifier card is the owned path for reporting that a selection reaches no roll.
+Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and gathering `simple` and alchemy `none` draw the modifier card, which reports that a selection reaches no roll.
 Any section that cannot apply renders the shared `EmptyState` naming the mode rather than blanking the route.
 
 Checks › Gathering keeps all five sections in every gathering mode, and every section has a body:
@@ -159,17 +159,21 @@ Checks › Gathering keeps all five sections in every gathering mode, and every 
 | Outcomes | the stated inapplicable state | callout | check type, outcome tiers | award mode |
 | Triggers | the stated inapplicable state | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
-| On failure | failure policy card | callout | failure policy card | failure policy card |
+| On failure | failure policy card, inert note | callout | failure policy card | failure policy card, inert note |
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
-Each d100 callout is the shared `Callout` with one `Button`, which opens where the subject is set:
+Each d100 callout is the shared `Callout`; where the subject is set elsewhere it carries one `Button` that opens it:
 
 - Outcomes: each drop rule is read against the attempt's one d100, and its chance is set on the task; the button opens the gathering tasks.
-- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button is "Resolution mode", drawn only for a system that stores its gathering mode.
-- Modifiers: in d100 mode a modifier shifts a drop rule's chance, in the units Modifier mode sets; the button opens Gathering settings.
+- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; it has no button, because the mode callout above already opens the resolution mode.
+- Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
+  A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
+  With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens Gathering settings.
 - On failure: a d100 attempt fails only when an event is set to fail it, and a failed attempt awards nothing; the button opens Gathering settings.
 
 A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
+A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.
+The gathering modifier card names its subject in one line, against a drop rule's character modifiers, and names the modes "Routed by check" and "Progressive".
 
 A check that is switched off — the route has a LIVE Active toggle and it is not on — collapses the strip to a single section and renders the shared `EmptyState` with a "Turn this check on" action; its right rail keeps the documentation/quickstart pair, the activation card and an `OFF` digest.
 Every activity's off state renders through one off pane (`ChecksOffPane`), which takes the title, the hint and an optional blocking `Notice` drawn above the empty state, never inside it.
@@ -191,7 +195,8 @@ The gathering switch's sentence follows the mode:
 | d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
-A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no gathering rail or preview says that an attempt resolves without a roll.
+A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
+A gathering `simple` rail draws no Preview as, outcome preview or odds either, because a Simple attempt rolls nothing; its digest says there is no roll.
 
 **Every Active switch STAGES.** Flipping one marks its activity dirty, enables the shared `Save checks`, is guarded by the route-exit prompt, and is restored by Discard; nothing is written on the click itself.
 This holds for all four activities, so one affordance does not mean two different things depending on the route in view.
@@ -1168,7 +1173,7 @@ Each activity route's fifth section renders the `failureResultPolicy` `RadioCard
 Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy branch renders the policy beside its own behaviour flags, because alchemy `simple` is one of the two crafting modes where the reserved failure group is a live award.
 Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
 Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, and cross-references `task.failureOutcome` read-only; a gathering `d100` On failure section is its callout instead.
-Where the policy is inert — `routedByIngredients` and `progressive` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
+Where the policy is inert — `routedByIngredients`, `progressive`, and gathering `progressive` and `simple`, where only a Routed by check attempt awards a failure result — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
 The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on two of the modes.
 
 ## Routed result-group authoring is policy-conditional

@@ -1099,11 +1099,10 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-rows]', scroll: true },
     ],
     expectView: 'checks-gathering',
-    // The gathering card's two unique notices are stated against real rows here rather than an empty catalogue.
+    // The gathering card's disambiguation line is stated against real rows here rather than an empty catalogue.
     expectSelector:
       '.fabricate-manager [data-crafting-modifier-catalogue="gathering"]' +
       ':has([data-gathering-modifier-disambiguation])' +
-      ':has([data-check-modifier-dormant])' +
       ':has([data-crafting-modifier-readonly="expression"])',
     kinds: ['manager', 'checks'],
     sourceMatches: [

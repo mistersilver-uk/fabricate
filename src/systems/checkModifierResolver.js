@@ -182,7 +182,7 @@ export function checkSlotForMode(mode) {
  * The salvage sibling, delegating to `resolveSalvageCheck`, the single salvage derivation.
  * `slot` is `null` only for an unsupported mode, a config defect: every supported
  * salvage mode rolls a formula, unlike crafting's alchemy `none` (which rolls nothing) and
- * gathering's `d100` (which rolls, but has no formula; cause `noModifierSupport`).
+ * gathering's `d100` (which rolls, but has no formula, so a selection is kept and raises nothing).
  */
 export function resolveActiveSalvageCheckFormula(system) {
   const salvage = resolveSalvageCheck(system);

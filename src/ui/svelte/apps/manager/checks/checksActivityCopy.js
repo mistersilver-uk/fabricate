@@ -79,10 +79,18 @@ export function activityWordFor(activity, text) {
  * a control that silently does nothing. Blank where the policy applies.
  */
 export function failurePolicyInertNote(
-  { activity, resolutionMode, craftingProgressive, salvageProgressive },
+  { activity, resolutionMode, craftingProgressive, salvageProgressive, gatheringMode },
   text
 ) {
-  if (activity === 'gathering') return '';
+  // Only a Routed gathering attempt awards a failure result; Progressive and Simple have none.
+  if (activity === 'gathering') {
+    return gatheringMode === 'progressive' || gatheringMode === 'simple'
+      ? text(
+          'FABRICATE.Admin.Manager.Checks.FailureResults.InertGathering',
+          'In this mode a failed gathering attempt has no failure result to produce. This setting is kept, and applies in Routed by check.'
+        )
+      : '';
+  }
   if (activity === 'crafting' && resolutionMode === 'routedByIngredients') {
     return text(
       'FABRICATE.Admin.Manager.Checks.FailureResults.InertRoutedByIngredients',
