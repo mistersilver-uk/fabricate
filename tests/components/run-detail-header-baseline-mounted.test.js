@@ -58,4 +58,22 @@ describe('RunDetail header meta, non-iterative runs (baseline)', () => {
       assert.deepEqual(facts, baseline[name]);
     });
   }
+
+  // The facts sit in one wrapping row with the chips, so each is marked for the separator the
+  // header draws between two facts: without it a mode such as "No roll" reads as part of the system.
+  it('marks every header fact for the separator drawn between two facts', async () => {
+    const svc = services();
+    const root = await harness.mount({
+      run: CASES.gathering(),
+      services: svc,
+      journal: svc.journal,
+    });
+    const spans = [...root.querySelectorAll(':scope .player-detail-header-meta > span')];
+    const facts = spans.filter((el) => el.hasAttribute('data-header-fact'));
+    assert.deepEqual(
+      facts.map((el) => el.textContent.trim()),
+      baseline.gathering
+    );
+    assert.ok(facts.length >= 2, 'the gathering case has two facts to separate');
+  });
 });

@@ -4,6 +4,9 @@
  * not within a recipe scope, because the editor and the award path address a result by its id.
  */
 import { Result } from '../../../models/Result.js';
+import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
+import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
+import { isSpendableCost } from '../../../utils/progressiveAward.js';
 import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 
 /** The error strings for a task's result groups, `requireResult` demanding one in every group. */
@@ -42,4 +45,46 @@ export function validateGatheringResultGroups(groups, label, { requireResult = f
     }
   }
   return errors;
+}
+
+/**
+ * The error strings for a Progressive task's award steps. The runtime refuses a task holding more
+ * than one result set; the one it spends needs a step, each step a component, and each component a
+ * DC the award loop can spend.
+ */
+function validateProgressiveSteps(groups, system, label) {
+  if (groups.length > 1) {
+    return [
+      `${label} holds ${groups.length} result sets: it cannot be attempted until one result set is left`,
+    ];
+  }
+  const steps = Array.isArray(groups[0]?.results) ? groups[0].results : [];
+  if (steps.length === 0) return [`${label} needs at least one award step`];
+  const components = resolvedComponentsFor(system);
+  return steps.flatMap((step, index) => {
+    const id = String(step?.componentId ?? step?.systemItemId ?? '').trim();
+    if (!id) return [`${label} award step ${index + 1} needs a component`];
+    const component = components.find((entry) => entry?.id === id);
+    if (isSpendableCost(Number(component?.difficulty))) return [];
+    const name = String(component?.name || id).trim();
+    return [`${label} award step ${index + 1} needs a DC on its component "${name}"`];
+  });
+}
+
+/** The Save-blocking result-set errors of a task validated under `branch`; d100 has none here. */
+export function taskResultSetErrors(branch, resultGroups, system, label) {
+  const groups = Array.isArray(resultGroups) ? resultGroups : [];
+  if (branch === 'straight') {
+    return [
+      ...(groups.length === 1 ? [] : [`${label} Direct mode requires exactly one result group`]),
+      ...validateGatheringResultGroups(groups, label, { requireResult: true }),
+    ];
+  }
+  if (branch === 'routed') {
+    return [
+      ...routedTierGroupErrors(groups, system, label),
+      ...validateGatheringResultGroups(groups, label),
+    ];
+  }
+  return branch === 'progressive' ? validateProgressiveSteps(groups, system, label) : [];
 }

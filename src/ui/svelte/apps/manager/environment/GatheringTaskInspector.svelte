@@ -38,7 +38,7 @@
     gatheringDropRateTierClass = () => '',
     gatheringDropRateTierColor = () => '',
     gatheringDropRateValue = () => 1,
-    gatheringTaskAvailability = () => '',
+    gatheringTaskAvailability = () => [],
     gatheringTaskDropRows = () => [],
     gatheringTaskImage = () => '',
     gatheringTaskName = () => '',
@@ -115,7 +115,9 @@
                   : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
               </Chip>
             {/if}
-            <Chip>{gatheringTaskAvailability(task)}</Chip>
+            {#each gatheringTaskAvailability(task) as condition, index (index)}
+              <Chip data-gathering-task-availability-chip="">{condition}</Chip>
+            {/each}
           </div>
         </div>
       </div>

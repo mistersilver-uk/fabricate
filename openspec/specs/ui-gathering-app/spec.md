@@ -204,7 +204,11 @@ Its reason is a visible warning notice directly under the header, "Can't attempt
 A blind environment's header Attempt states only the generic reason, because its blockers may be derived from tasks the player cannot see.
 A GM's refused Attempt whose reason is `TASK_MISCONFIGURED` also names what needs fixing in its notification: the start-path `data.errors` strings, or the resolution-path diagnostics when no errors are present.
 The notification lists at most the first two distinct entries and states how many more there are.
-A player's notification, the task inspector's "Can't attempt" notice, and any reason whose `data` is absent state only the generic reason.
+The gathering view then keeps that refusal for the GM's task inspector, in its own window alone, for the actor, environment and task it was refused on.
+Its "Can't attempt" notice names every distinct failing rule in a localized sentence of its own, in the notice's body text, and a task needing both at least one and exactly one result set is told only that it needs exactly one.
+A rule the engine words that has no localized sentence is shown as the engine words it.
+The view drops the refusal once the listing's actor, the selected environment or the selected task no longer match it, when the configuration changes, and when an Attempt starts; a refusal returning after its selection was left is not kept.
+A player's notification, a player's task inspector, and any reason whose `data` is absent state only the generic reason.
 The detail is presentation-only gating on the GM's own client, and the start-path rule strings stay in English.
 A resolution-path diagnostic reads as its own localized message when it carries one, as a plain-language sentence when its code is a known one, and as the bare code otherwise.
 A GM whose Attempt is refused with `recovery-required` is offered the retained-claim disposition prompt from the Gathering view after the refusal notice, as `data-models/spec.md` _Authority Ledger and Recovery Boundary_ requires.

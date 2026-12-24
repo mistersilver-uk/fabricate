@@ -11031,6 +11031,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>row</b> (item, index) snippet · <b>body</b> (item, index) snippet · <b>footer</b> snippet — the adder belongs to the list</li>
           <li><b>rowClass</b> (item, index) · <b>rowData</b> (item) — the caller&rsquo;s per-record state classes and <code>data-*</code> hooks, on the row element the list owns</li>
           <li><b>removeData</b> (item) — the same map spread onto the delete, so a caller keeps its own delete hook, <code>title</code> and <code>disabled</code> instead of hand-rolling the control and inverting the trailing cluster</li>
+          <li><b>removeIcon</b> string, default <code>fas fa-xmark</code> — the delete&rsquo;s glyph; a row whose line already holds a chip clear takes <code>fas fa-trash</code>, so the two never read as one control</li>
           <li><b>class</b> an extra class, appended, plus a rest spread on the list itself — its own <code>data-*</code> hook, written on the tag</li>
           <li><b>ariaLabel</b> — the list&rsquo;s own name, dropped when empty rather than emitted blank</li>
           <li><b>announcement</b> string, default <code>''</code> — a caller&rsquo;s sentence for an outcome the list cannot see (a rejected write reverting the order, a reset), spoken through the list&rsquo;s one live region on each new non-empty value after mount; the mount value is never spoken and an empty value never clears the region</li>

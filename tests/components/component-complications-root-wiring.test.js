@@ -57,7 +57,7 @@ describe('the manager root wires the complications section', () => {
       ['gathering', 'gatheringCraftingCheck'],
     ]) {
       assert.ok(
-        derivation.slice(0, 700).includes(`'${activity}', selectedSystem?.${block}?.progressive`),
+        derivation.slice(0, 700).includes(`['${activity}', selectedSystem?.${block}?.progressive]`),
         `${activity} triggers come from its own progressive check block`
       );
     }
@@ -65,10 +65,10 @@ describe('the manager root wires the complications section', () => {
     // trigger carries no authored name — `_normalizeUnifiedTrigger` drops `label` — so an
     // id would name nothing to a GM, and a second sentence composed here would drift.
     assert.ok(
-      rootSource.includes("summariseCondition } from './checks/checkTriggerSummary.js'"),
+      rootSource.includes("checkTriggerOptions } from './checks/checkTriggerSummary.js'"),
       "the Checks Studio's builder is IMPORTED, not re-implemented"
     );
-    assert.match(rootSource, /activity,\s*\n\s*label: complicationTriggerPhrase\(/);
+    assert.match(rootSource, /phrase: complicationTriggerPhrase,/);
   });
 
   it('passes the existing script-macro projection to both studios rather than minting a second one', () => {

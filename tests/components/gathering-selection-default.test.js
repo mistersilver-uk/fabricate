@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   resolveDefaultSelection,
   resolveDefaultTaskSelection,
+  resolveConditionVisibility,
   visibleTasksFor
 } from '../../src/ui/svelte/apps/gathering/selectionDefault.js';
 
@@ -126,5 +127,17 @@ describe('resolveDefaultTaskSelection', () => {
   it('falls through to the first attemptable task when the prior selection is gone', () => {
     const list = [task({ id: 't1', attemptable: false }), task({ id: 't2', attemptable: true })];
     assert.equal(resolveDefaultTaskSelection(list, 'gone'), 't2');
+  });
+});
+
+describe('resolveConditionVisibility', () => {
+  const FLAG = 'weatherEnabled';
+  it('reads the selected environment, else any listed one, else shows the dimension', () => {
+    const off = env({ [FLAG]: false });
+    const on = env({ id: 'env-b' });
+    assert.equal(resolveConditionVisibility(off, [off, on], FLAG), false, 'the selection decides');
+    assert.equal(resolveConditionVisibility(null, [off, on], FLAG), true, 'any listed enables it');
+    assert.equal(resolveConditionVisibility(null, [off], FLAG), false, 'none listed enables it');
+    assert.equal(resolveConditionVisibility(null, [], FLAG), true, 'no system context');
   });
 });

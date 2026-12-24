@@ -77,7 +77,6 @@ import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
 } from '../../../utils/failureResultPolicy.js';
-import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 import {
   seedToolRepairRequirements as _seedToolRepairRequirements,
@@ -117,7 +116,7 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
-import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
+import { taskResultSetErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';

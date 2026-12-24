@@ -9,7 +9,6 @@ import {
   resolveGatheringResolution,
   withResolvedTaskModes,
 } from '../../../../systems/gatheringResolutionMode.js';
-import { resolvesWithoutRoll } from '../../../../systems/gatheringTaskModes.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
 import {
@@ -647,11 +646,9 @@ export function createGatheringRouteModel(inputs = {}) {
   const taskTab = createTaskTab(inputs.view, () => tasks.editing);
   const environments = createEnvironments(inputs, library);
   const resolution = createResolution(inputs, library, tasks);
-  // Simple, Routed and Progressive own all their result authoring: no drop inspector.
-  const gatheringTaskResultGroupMode = $derived(
-    resolvesWithoutRoll(resolution.gatheringResolutionMode) ||
-      ['routed', 'progressive'].includes(resolution.gatheringResolutionMode)
-  );
+  // Only d100 keeps the drop inspector: Simple, Routed and Progressive own all their result
+  // authoring, and with no mode yet the Results tab is the not-upgraded callout alone.
+  const gatheringTaskResultGroupMode = $derived(resolution.gatheringResolutionMode !== 'd100');
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(
       selectedSystem()?.gatheringCraftingCheck?.routed,

@@ -80,7 +80,6 @@ import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
 } from '../../../utils/failureResultPolicy.js';
-import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 // The two authority tokens, imported rather than re-spelled: the write path reads
 // any third value as a CLEAR, so tokens, resolver and normalizer must share one set.
@@ -126,7 +125,7 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
-import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
+import { taskResultSetErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
@@ -4618,47 +4617,24 @@ export function createAdminStore(services) {
     const errors = [...nameErrors];
     const label = `Task "${name || task.id || 'unnamed'}"`;
     const system = _selectedGatheringSystem(systemId);
-    switch (systemTaskBranch(_currentGatheringConfig()?.systems?.[systemId], services)) {
-      case 'd100': {
-        errors.push(
-          ...validateDropRows(task.dropRows, label, {
-            system,
-            systemId,
-            validateDisabledRows: true,
-          })
-        );
-        if (Array.isArray(task.dropRows)) {
-          for (const row of task.dropRows) {
-            if (row?.enabled === false && !row?.componentId && !row?.itemUuid) {
-              errors.push(
-                `${label} drop row "${row?.id || 'row'}" requires componentId or itemUuid`
-              );
-            }
+    const branch = systemTaskBranch(_currentGatheringConfig()?.systems?.[systemId], services);
+    if (branch === 'd100') {
+      errors.push(
+        ...validateDropRows(task.dropRows, label, {
+          system,
+          systemId,
+          validateDisabledRows: true,
+        })
+      );
+      if (Array.isArray(task.dropRows)) {
+        for (const row of task.dropRows) {
+          if (row?.enabled === false && !row?.componentId && !row?.itemUuid) {
+            errors.push(`${label} drop row "${row?.id || 'row'}" requires componentId or itemUuid`);
           }
         }
-        break;
-      }
-      case 'straight': {
-        const groups = Array.isArray(task.resultGroups) ? task.resultGroups : [];
-        if (groups.length !== 1) {
-          resultErrors.push(`${label} Direct mode requires exactly one result group`);
-        }
-        resultErrors.push(...validateGatheringResultGroups(groups, label, { requireResult: true }));
-        break;
-      }
-      case 'routed': {
-        const groups = Array.isArray(task.resultGroups) ? task.resultGroups : [];
-        resultErrors.push(
-          ...routedTierGroupErrors(groups, system, label),
-          ...validateGatheringResultGroups(groups, label)
-        );
-        break;
-      }
-      default: {
-        // Progressive, and no mode before the world is upgraded, check no result source here.
-        break;
       }
     }
+    resultErrors.push(...taskResultSetErrors(branch, task.resultGroups, system, label));
     errors.push(...resultErrors);
     return { valid: errors.length === 0, errors, nameErrors, resultErrors };
   }

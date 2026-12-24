@@ -215,10 +215,9 @@ export function registerGatheringCases() {
     );
     const eventInspector = target.querySelector('[data-gathering-event-inspector]');
     assert.ok(Boolean(eventInspector), 'the selected event renders its inspector card');
-    assert.ok(
-      eventInspector.querySelector('.manager-chip-row').textContent.includes('deadly'),
-      "the inspector's chip row names the event's danger tag"
-    );
+    // The inspector's chip row names each danger tag on a chip of its own.
+    const dangerChips = eventInspector.querySelectorAll(':scope [data-gathering-event-danger-chip]');
+    assert.deepEqual([...dangerChips].map((chip) => chip.textContent.trim()), gatheringEventFactEvent.dangerTags);
     assert.equal(
       target.querySelector('[data-gathering-event-fact="environments"] strong').textContent.trim(),
       '2',
@@ -720,9 +719,9 @@ export function registerGatheringCases() {
       inspector().querySelector('[data-gathering-task-inspector] .manager-inspector-name').textContent.trim(),
       'Gather Moon Herbs'
     );
-    // The time and weather lists, joined with the comma the source hard-codes.
-    const chips = inspector().querySelectorAll(':scope [data-gathering-task-inspector] .manager-chip-row > *');
-    assert.equal(chips[1].textContent.trim(), ['High Day', 'Clear Sky'].join(', '));
+    // Each time and weather condition is a chip of its own, never one joined list.
+    const conditions = inspector().querySelectorAll(':scope [data-gathering-task-inspector] [data-gathering-task-availability-chip]');
+    assert.deepEqual([...conditions].map((chip) => chip.textContent.trim()), ['High Day', 'Clear Sky']);
 
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
@@ -1877,10 +1876,10 @@ export function registerGatheringCases() {
       '[data-gathering-task-drop-id="drop-five-modifiers"]'
     );
     // Up to four modifiers render as chips (which scroll within the cell if long names wrap);
-    // five or more are capped and redirect to the selected rule's inspector.
+    // five or more collapse into one count chip; the selected rule's inspector lists them.
     assert.equal(fourModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 4);
-    const overflow = rendered(`${TASKS}.DropModifierOverflowHint`);
-    assert.equal(fourModifierRow.textContent.includes(overflow), false);
+    const overflow = rendered(`${TASKS}.DropModifierCount`, { count: 5 });
+    assert.ok(!fourModifierRow.querySelector(':scope .manager-drop-modifier-overflow'));
     assert.equal(fiveModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 0);
     assert.ok(fiveModifierRow.querySelector('.manager-drop-modifier-overflow'));
     assert.ok(fiveModifierRow.textContent.includes(overflow));

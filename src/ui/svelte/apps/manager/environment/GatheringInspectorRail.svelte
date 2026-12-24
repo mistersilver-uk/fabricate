@@ -16,6 +16,7 @@
   import Button from '../../../components/Button.svelte';
   import TravelInspector from '../world/TravelInspector.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { localizeOr } from '../../../util/localizeOr.js';
 
   let {
     currentView,
@@ -292,11 +293,10 @@
           <Chip tone="warning">{text('FABRICATE.Admin.Manager.Environment.Dirty', 'Unsaved')}</Chip>
         {/if}
         {#if environmentInvalidFor(selectedEnvironment)}
-          <Chip tone="danger"
-            >{text(
-              'FABRICATE.Admin.Manager.Environment.ValidationCount',
-              '{count} validation issues'
-            ).replace('{count}', environmentValidationCount)}</Chip
+          <Chip tone="danger" data-environment-validation-count={environmentValidationCount}
+            >{localizeOr('FABRICATE.Admin.Manager.Environment.ValidationCount', 'Issues: {count}', {
+              count: environmentValidationCount,
+            })}</Chip
           >
         {/if}
       </div>

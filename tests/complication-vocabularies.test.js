@@ -44,6 +44,11 @@ describe('complicationTriggerLabels', () => {
     );
   });
 
+  it('names a trigger by its mid-sentence clause when it has one', () => {
+    const option = { id: 'trig-low', label: 'Rolled value low', clause: 'the value runs low' };
+    assert.deepEqual([...complicationTriggerLabels([option])], [[option.id, option.clause]]);
+  });
+
   it('keeps only the named activity’s triggers, so a shared id takes that activity’s label', () => {
     const options = [
       { id: 'trig-snap', label: 'the spring snaps', activity: 'crafting' },

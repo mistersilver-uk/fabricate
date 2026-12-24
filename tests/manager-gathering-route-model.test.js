@@ -398,14 +398,15 @@ describe('gatheringRouteModel', () => {
 
   // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
   // world version with none stored, decides what every gathering reader sees, and below the
-  // version no mode at all.
+  // version no mode at all. Only d100 keeps the drop inspector: with no mode the Results tab is
+  // the not-upgraded callout alone, so it is released like every result-group mode.
   const AT = GATHERING_SYSTEM_MODE_VERSION;
   const MODE_CASES = [
-    { label: 'no world', slice: {}, system: null, task: null, groups: false },
+    { label: 'no world', slice: {}, system: null, task: null, groups: true },
     { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
     { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: true },
     { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
-    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: null, task: null, groups: false },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: null, task: null, groups: true },
     { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
     { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
   ];
@@ -422,7 +423,7 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringResolutionMode, system, 'system mode');
       assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
       assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
-      assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
+      assert.equal(model.gatheringTaskResultGroupMode, groups, 'no drop inspector');
       const legacy = ['no world', 'none stored, world below the version'].includes(label);
       assert.equal(model.gatheringModeFromSystem, !legacy, 'tasks cannot override the mode');
       model.activeGatheringTab = 'settings';
@@ -431,4 +432,18 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringTabPageHint, localized(`${GATHERING}.GatheringTabs.${hint}`));
     });
   }
+
+  // A world below the upgrade resolves no mode, and its Results tab is the not-upgraded callout
+  // alone, so the drop rail is released there just as for every mode but d100.
+  it('releases the drop rail on the Results tab of a task with no mode, and keeps it for d100', () => {
+    const railFor = (world) => {
+      const tasks = [{ id: 't1', name: 'Moon herbs', resultGroups: [], dropRows: [] }];
+      const { model } = openModel({ viewState: viewStateFor({ tasks }), world });
+      model.selectedGatheringTaskId = 't1';
+      flushSync();
+      return { mode: model.gatheringResolutionMode, released: model.gatheringTaskResultGroupMode };
+    };
+    assert.deepEqual(railFor(worldAt('1.37.0')), { mode: null, released: true });
+    assert.deepEqual(railFor(worldAt(AT)), { mode: 'd100', released: false });
+  });
 });

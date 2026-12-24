@@ -84,3 +84,59 @@ for (const [label, options, branch] of CASES) {
     );
   });
 }
+
+// A Progressive task awards from its first result set, each step spending its component's DC.
+const STEP = (id, componentId) => ({ id, componentId, quantity: 1 });
+const progressiveErrors = async (resultGroups) => {
+  const store = await openStore({ slice: { resolutionMode: 'progressive' } });
+  const task = get(store.viewState).gatheringConfig.systems.sys1.tasks[0];
+  return store.validateGatheringLibraryTask({ ...task, resultGroups }).resultErrors;
+};
+
+test('a Progressive task with no award steps cannot be saved', async () => {
+  assert.equal((await progressiveErrors([])).length, 1, 'no result set');
+  assert.equal(
+    (await progressiveErrors([{ id: 'rg', name: '', results: [] }])).length,
+    1,
+    'an empty result set'
+  );
+});
+
+test('a Progressive step whose component has no DC cannot be saved, and names the component', async () => {
+  COMPONENTS[0].difficulty = 3;
+  try {
+    const errors = await progressiveErrors([
+      { id: 'rg', name: '', results: [STEP('a', 'ingot'), STEP('b', 'coal')] },
+    ]);
+    assert.equal(errors.length, 1, 'only the step without a DC');
+    assert.ok(errors[0].includes(COMPONENTS[1].name), 'the error names the component');
+  } finally {
+    delete COMPONENTS[0].difficulty;
+  }
+});
+
+test('a Progressive step with no component says so, rather than naming an empty component', async () => {
+  COMPONENTS[0].difficulty = 3;
+  try {
+    const errors = await progressiveErrors([
+      { id: 'rg', name: '', results: [STEP('a', 'ingot'), { id: 'b', quantity: 1 }] },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /award step 2 needs a component$/);
+    assert.ok(!errors[0].includes('""'), 'no empty quoted name');
+  } finally {
+    delete COMPONENTS[0].difficulty;
+  }
+});
+
+test('a Progressive task holding two result sets cannot be saved: the runtime refuses it', async () => {
+  COMPONENTS[0].difficulty = 3;
+  try {
+    const set = (id) => ({ id, name: '', results: [STEP(`${id}-a`, 'ingot')] });
+    const errors = await progressiveErrors([set('rg'), set('rg2')]);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /cannot be attempted until one result set is left/);
+  } finally {
+    delete COMPONENTS[0].difficulty;
+  }
+});
