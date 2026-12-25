@@ -1,7 +1,8 @@
 /**
  * The player's Gathering tab under each resolution mode's own facts, seeded by the
  * `gatheringSystemMode` lab flag: Simple's task strip with its check on and off, and the d100 failure
- * rule among the find hints, with a natural 1 and with a bar of 15. Tend the Slow Bloom takes six
+ * rule among the find hints, with a natural 1 and with a bar of 15. A Routed and a Progressive task
+ * whose check cannot be worked out for the character refuse the attempt and name the cause. Tend the Slow Bloom takes six
  * hours, so its inspector names the wait; the narrow case draws the strips and the wait at 1024px,
  * the window's least width.
  */
@@ -59,6 +60,20 @@ export const CASES = Object.freeze([
     mode: 'd100-threshold',
     taskId: 'hb-task-ridgemoss',
     expectSelector: '[data-gathering-drops-hints] [data-gathering-failure-rule="threshold"]',
+  }),
+  modeCase({
+    id: 'player-gathering-routed-unreadable-formula',
+    label: 'Player app — Gathering Routed task whose check cannot be worked out',
+    mode: 'routed-unreadable',
+    taskId: 'hb-task-ridgemoss',
+    expectSelector: '[data-gathering-attempt][data-gathering-attempt-blocked="true"]',
+  }),
+  modeCase({
+    id: 'player-gathering-progressive-unreadable-formula',
+    label: 'Player app — Gathering Progressive task whose check cannot be worked out',
+    mode: 'progressive-unreadable',
+    taskId: 'hb-task-ridgemoss',
+    expectSelector: '[data-gathering-attempt][data-gathering-attempt-blocked="true"]',
   }),
   modeCase({
     id: 'player-gathering-modes-narrow',
