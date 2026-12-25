@@ -41,7 +41,7 @@ Fields fall into four groups.
 | [Recipe results]({% link crafting/recipes/index.md %}#rewards-the-player-chooses) | The count for **Up to N of** when set to **Rolled**, and the **Selection** roll of a **Rolled** choice | Roll formula |
 | [Gathering › Settings]({% link gathering/settings.md %}) | **Maximum stamina**, **Starting stamina** and the stamina **Amount per interval** | Roll formula |
 | [Gathering tasks]({% link gathering/tasks.md %}) | **Cost per attempt** | A whole number |
-| [Gathering tasks]({% link gathering/tasks.md %}) | The node respawn **Amount per interval**, on the **Resource node** card once **Respawn** is **Over world time** and **Each interval** is **Roll an amount** | Dice and numbers, with no character data |
+| [Gathering tasks]({% link gathering/tasks.md %}) | The node respawn **Dice expression**, on the **Resource node** card once **Respawn** is **Over world time** and **Each interval** is **Dice expression** | Dice and numbers, with no character data |
 | [Gathering tasks]({% link gathering/tasks.md %}), [drop rows and events]({% link gathering/events.md %}) | **Character modifiers**, and **Per-actor cost modifiers** on a task's stamina cost | A modifier picked from the library, with an operator and optional bounds |
 | [Gathering drop rows and events]({% link gathering/events.md %}) | **Expression**, once **Override?** is on for a character modifier | Roll formula |
 | [Components › Complications]({% link components/complications.md %}) | **Condition dice expression** and **Effect dice expression** | Roll formula |
@@ -266,7 +266,7 @@ This matters when a formula rolls dice, because the same `1d6` can be fixed in o
 | Tool breakage **Formula** | Each time breakage is tested | Rolled again each test, and the Tool breaks when the result is below **Break below** |
 | **Maximum stamina** and **Starting stamina** | Once per character, when the pool is first rolled or the GM chooses **Roll** or **Reset** | Fixed for that character until rolled again |
 | Stamina **Amount per interval** | Once per regeneration pass | Rolled once and then multiplied by the whole intervals that have passed |
-| Node respawn **Amount per interval** | Once for each interval that has passed, as far as the node has room | Rolled separately for each interval, rounded, never below 0, and a malformed formula gains nothing |
+| Node respawn **Dice expression** | Once for each interval that has passed, as far as the node has room | Rolled separately for each interval, rounded, never below 0, and a malformed formula gains nothing |
 | Gathering modifiers on a drop row, event or stamina cost | Every attempt | Rolled each time |
 | Iterative counter **Start** formula | Once, when the step starts | Fixed for that piece of work |
 

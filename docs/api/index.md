@@ -556,8 +556,7 @@ The flags map onto the rich-state service accessors `staminaEnabled(systemId)` a
 The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
 A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
 
-A system may also store **Node Pool Defaults** in `nodes.defaults`: a pool size, depletion timing and respawn rule.
-They are stored and returned only: setting them changes no task and no pool.
+A system may also store **Node Pool Defaults** in `nodes.defaults`: the pool size, depletion timing and respawn rule copied into a task when a GM adds its node pool.
 The read carries them only when they are stored, each missing or unreadable field read as its built-in value.
 Pass `patch` in place of `economy` to change only the keys you name in `stamina` or `nodes`.
 A named key is replaced whole, so naming `stamina.regen` replaces its policy, unit and amount together.
@@ -569,7 +568,7 @@ The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the
 Hooks.once('fabricate.ready', async () => {
   const systemId = game.fabricate.listCraftingSystems()[0]?.id;
 
-  // Store defaults: 6 nodes, used on success, refilled after 12 hours.
+  // New pools start with 6 nodes, used on success, refilled after 12 hours.
   const economy = await game.fabricate.setGatheringEconomy({
     systemId,
     patch: {
@@ -584,10 +583,12 @@ Hooks.once('fabricate.ready', async () => {
   });
   // economy.stamina is unchanged; economy.nodes.defaults holds the stored defaults.
 
-  // Clear them. The read then carries no defaults.
+  // Clear them: new pools then take 1 node, used on start, restocked by the GM.
   await game.fabricate.setGatheringEconomy({ systemId, patch: { nodes: { defaults: null } } });
 });
 ```
+
+Changing the defaults never changes a task or a pool that already exists.
 
 ### Realms, Parties, And Location
 
