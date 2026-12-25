@@ -12,6 +12,8 @@
 
 import { cloneJson, numberOrNull } from '../utils/scalars.js';
 
+import { storedPoolWriteFields } from './gatheringPoolWriteKey.js';
+
 export const VALID_DEPLETION_TIMINGS = new Set(['onStart', 'onSuccess']);
 export const VALID_RESPAWN_POLICIES = new Set(['manual', 'overTime', 'nonRegenerating']);
 export const VALID_RESPAWN_GAIN_MODES = new Set(['guaranteed', 'chance', 'expression', 'refill']);
@@ -95,8 +97,32 @@ export function normalizeDepletedBehavior(data = null) {
   return Object.keys(behavior).length > 0 ? behavior : null;
 }
 
-/** A node, or `null` when there is none; a stored `current` is kept, never reset. */
-export function normalizeNodeConfig(data = null) {
+const NODE_SCHEMA_FIELDS = new Set([
+  'enabled',
+  'max',
+  'current',
+  'depletionTiming',
+  'respawn',
+  'showCountsToPlayers',
+  'depletedBehavior',
+  'maxCount',
+  'availableCount',
+]);
+
+/** A stored pool's fields outside the node schema, the Pool Write Key's among them. */
+export function nodeExtraFields(data) {
+  const extras = {};
+  for (const [field, value] of Object.entries(data ?? {})) {
+    if (!NODE_SCHEMA_FIELDS.has(field) && value !== undefined) extras[field] = cloneJson(value);
+  }
+  return extras;
+}
+
+/**
+ * A node, or `null` when there is none; a stored `current` is kept, never reset. The Pool Write
+ * Key fields always survive, and `keepExtras` keeps every other unknown field of a stored pool.
+ */
+export function normalizeNodeConfig(data = null, { keepExtras = false } = {}) {
   if (!data || typeof data !== 'object') return null;
   const max = numberOrNull(data.max ?? data.maxCount);
   const current = numberOrNull(data.current ?? data.availableCount);
@@ -112,7 +138,8 @@ export function normalizeNodeConfig(data = null) {
   if (data.showCountsToPlayers === true) config.showCountsToPlayers = true;
   const depletedBehavior = normalizeDepletedBehavior(data.depletedBehavior);
   if (depletedBehavior) config.depletedBehavior = depletedBehavior;
-  return config.enabled ? config : null;
+  if (!config.enabled) return null;
+  return { ...(keepExtras ? nodeExtraFields(data) : storedPoolWriteFields(data)), ...config };
 }
 
 /**
@@ -154,7 +181,7 @@ export function normalizeNodeRuntime(data = null) {
   if (!data || typeof data !== 'object') return {};
   const out = {};
   for (const [taskId, value] of Object.entries(data)) {
-    const node = normalizeNodeConfig(value);
+    const node = normalizeNodeConfig(value, { keepExtras: true });
     if (node) out[String(taskId)] = node;
   }
   return out;

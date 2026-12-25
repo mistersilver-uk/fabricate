@@ -2,6 +2,12 @@ import { isSafeFlagKeySegment, markForcedDeletion } from '../config/flags.js';
 
 import { updateActorState } from './gatheringPoolQueue.js';
 import {
+  keyedPoolWriteFields,
+  poolWriteRecoveryError,
+  poolWriteState,
+  settleKeyedWrite,
+} from './gatheringPoolWriteKey.js';
+import {
   cloneJson,
   durationToSeconds,
   nonNegativeNumber,
@@ -305,6 +311,56 @@ export class GatheringStaminaService {
     if (cost <= 0) return null;
     if (!startCommit) await this.adjustActorStamina(actor, { systemId, delta: -cost });
     return { spent: cost, base };
+  }
+
+  /**
+   * Move one pool by `delta` as the keyed write `{ key, seq }` (see `gatheringPoolWriteKey.js`):
+   * the value, clamped to `[0, max]`, and the three Pool Write Key fields in one update. Answers
+   * `{ entry, change }`, `change` being what really moved, read back when the write had already
+   * landed; throws when the pool no longer answers for the plan.
+   */
+  async applyKeyedChange(actor, { systemId = 'default', delta = 0, key, seq } = {}) {
+    const poolKey = systemId || 'default';
+    const answer = await settleKeyedWrite({
+      key,
+      reread: () => readState(actor).stamina?.[poolKey] ?? null,
+      write: () =>
+        updateActorState(actor, (state) => this._keyedChange(state, { poolKey, delta, key, seq })),
+    });
+    if (answer?.recoveryRequired) throw poolWriteRecoveryError('stamina');
+    if (answer.written) {
+      this.callHook('fabricate.gathering.staminaAdjusted', {
+        actor,
+        systemId: poolKey,
+        stamina: cloneJson(answer.entry),
+      });
+    }
+    return { entry: cloneJson(answer.entry), change: Number(answer.change) || 0 };
+  }
+
+  /** One keyed stamina turn over fresh `state`; see {@link applyKeyedChange}. */
+  _keyedChange(state, { poolKey, delta, key, seq }) {
+    const stored = state.stamina?.[poolKey];
+    const status = poolWriteState(stored, { key, seq });
+    if (status === 'applied') return { entry: stored, change: stored.poolWriteChange };
+    if (status !== 'pending') return { recoveryRequired: true };
+    const view = this._staminaView(stored);
+    const before = Number(view.current || 0);
+    const raised = Math.max(0, before + Number(delta || 0));
+    const current = view.max === null ? raised : Math.min(raised, view.max);
+    const change = current - before;
+    const written = { current, ...keyedPoolWriteFields(stored, key, change) };
+    const event = this.historyEvent('stamina.adjust', {
+      systemId: poolKey,
+      delta: change,
+      current,
+    });
+    return {
+      patch: { stamina: { [poolKey]: written }, history: withHistory(state, event) },
+      entry: { ...stored, ...written },
+      change,
+      written: true,
+    };
   }
 
   async adjustActorStamina(actor, { systemId = 'default', delta = 0 } = {}) {

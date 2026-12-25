@@ -18,13 +18,13 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
+import { commitAttemptEconomy, planAttemptEconomy } from './gatheringEconomyCommit.js';
 import {
   nextGatheringEconomy,
   normalizeGatheringEconomy,
   sameGatheringEconomy,
 } from './gatheringEconomyConfig.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import { depletionPhaseMatches, shouldDepleteNode } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
 import { updateActorState } from './gatheringPoolQueue.js';
 import {
@@ -1194,68 +1194,17 @@ export class GatheringRichStateService {
   }
 
   /**
-   * @param {'immediate'|'waitingStart'|'timedMaturity'} [args.phase='immediate'] Which commit this
-   *   is. A timed run commits at start and at maturity, so `onStart` depletes at `waitingStart`
-   *   and `onSuccess` at `timedMaturity`; an `immediate` attempt commits once.
-   * @param {{stamina?: object|null}|null} [args.startCommit] A later commit of a run passes what its
-   *   start commit recorded: that start spent the stamina, so this commit spends none and keeps it.
+   * Commit an accepted attempt's economy (`gatheringEconomyCommit.js`). A timed run commits at
+   * `waitingStart` and `timedMaturity`; a later commit passes its run's `startCommit`, and a
+   * versioned one passes the `planned` amounts and their write `keys`.
    */
-  async commitAcceptedAttempt({
-    actor,
-    system,
-    environment,
-    task,
-    outcome = null,
-    viewer = null,
-    interactableRef = null,
-    phase = 'immediate',
-    startCommit = null,
-  } = {}) {
-    const evidence = {
-      conditions: cloneJson(environment?.conditions || {}),
-      risk: task?.riskOverride || environment?.risk || 'safe',
-      node: null,
-      stamina: null,
-      characterModifierSnapshot: cloneJson(
-        outcome?.characterModifierSnapshot ??
-          outcome?.checkResult?.characterModifierSnapshot ??
-          null
-      ),
-    };
+  async commitAcceptedAttempt(args = {}) {
+    return commitAttemptEconomy(this, args);
+  }
 
-    const systemId = system?.id || environment?.craftingSystemId;
-    const nodesEnabled = this.nodesEnabled(systemId);
-
-    const source = this.nodeService._resolveNodeSource({ environment, task, interactableRef });
-    const depletionSource = source.read();
-    if (
-      nodesEnabled &&
-      depletionSource &&
-      shouldDepleteNode({ nodes: depletionSource }, outcome) &&
-      depletionPhaseMatches(depletionSource, phase)
-    ) {
-      evidence.node = await this.nodeService.depleteForCommit(source, task.id);
-    }
-
-    evidence.stamina = await this.staminaService.spendForCommit({
-      actor,
-      systemId,
-      system,
-      environment,
-      task,
-      startCommit,
-      resolveCost: () => this._effectiveStaminaCost({ actor, system, environment, task, viewer }),
-    });
-
-    this._callHook('fabricate.gathering.richAttemptCommitted', {
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      evidence,
-    });
-    return evidence;
+  /** The amounts a commit will move, resolved before its plan is written. */
+  async planAcceptedAttempt(args = {}) {
+    return planAttemptEconomy(this, args);
   }
 
   _recordMatchesEnvironment(

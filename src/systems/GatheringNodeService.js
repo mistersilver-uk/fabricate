@@ -1,7 +1,14 @@
+import { updateInteractableBehaviorStrict } from '../canvas/interactableSocketBridge.js';
 import { readInteractableBehaviorSystem } from '../canvas/regions/interactableRegionFlags.js';
 
-import { depleteNodeOnce, normalizeNodeConfig } from './gatheringNodeConfig.js';
+import { depleteNodeOnce, nodeExtraFields, normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { interactablePoolKey, queuePoolWrite } from './gatheringPoolQueue.js';
+import {
+  keyedPoolWriteFields,
+  poolWriteRecoveryError,
+  poolWriteState,
+  settleKeyedWrite,
+} from './gatheringPoolWriteKey.js';
 import {
   cloneJson,
   durationToSeconds,
@@ -216,6 +223,88 @@ export class GatheringNodeService {
     });
   }
 
+  /**
+   * Move one node pool by `delta` units as the keyed write `{ key, seq }` (see
+   * `gatheringPoolWriteKey.js`): `-1` takes a unit as `depleteNodeOnce` does, a positive `delta`
+   * returns units capped at the pool's current max. An environment pool with no stored entry is an
+   * unwritten pool at sequence 0, starting from the library config. Answers `{ node, change }`,
+   * the persisted pool and what really moved; throws when the pool no longer answers for the plan.
+   */
+  async applyKeyedNodeChange({ scope, environmentId, taskId, interactableRef, delta, key, seq }) {
+    const turn = (effective) => this._keyedNodeTurn(effective, { delta, key, seq });
+    const answer =
+      scope === 'interactable'
+        ? await this._keyedInteractableChange(interactableRef, turn, key)
+        : await this._keyedEnvironmentChange({ environmentId, taskId }, turn, key);
+    if (!answer?.node) throw poolWriteRecoveryError('node');
+    return { node: cloneJson(answer.node), change: Number(answer.change) || 0 };
+  }
+
+  /** The keyed write over `effective`, the pool as read in its own turn. */
+  _keyedNodeTurn(effective, { delta, key, seq }) {
+    const status = poolWriteState(effective, { key, seq });
+    if (status === 'applied') return { node: effective, change: effective.poolWriteChange };
+    if (status !== 'pending') return null;
+    const worldTime = Number(this.nowWorldTime?.() ?? 0);
+    const max = numberOrNull(effective.max);
+    const raised = Number(effective.current || 0) + Number(delta || 0);
+    const next =
+      delta < 0
+        ? depleteNodeOnce(effective, { worldTime })
+        : { ...cloneJson(effective), current: max === null ? raised : Math.min(max, raised) };
+    const change = Number(next.current || 0) - Number(effective.current || 0);
+    return {
+      node: { ...next, ...keyedPoolWriteFields(effective, key, change) },
+      change,
+      write: true,
+    };
+  }
+
+  /** The environment pool as the keyed write reads it, library config merged; `null` when gone. */
+  _effectiveEnvironmentNode(environment, taskId) {
+    const existing = environment ? this._currentNodeState(environment, taskId) : null;
+    if (!existing) return null;
+    const library = this._libraryNodeConfigs(environment.craftingSystemId).get(String(taskId));
+    return this._mergeNodeConfigState(library || null, existing);
+  }
+
+  async _keyedEnvironmentChange({ environmentId, taskId }, turn, key) {
+    let answer = null;
+    const landed = await settleKeyedWrite({
+      key,
+      reread: () =>
+        this._effectiveEnvironmentNode(this.environmentStore?.get?.(environmentId), taskId),
+      write: async () => {
+        await this.environmentStore?.patchNodeRuntime?.(
+          environmentId,
+          (runtime, environment) => {
+            answer = turn(this._effectiveEnvironmentNode(environment, taskId));
+            return answer?.write ? { ...runtime, [taskId]: answer.node } : null;
+          },
+          { keyed: true }
+        );
+        return null;
+      },
+    });
+    return landed?.applied ? { node: landed.entry, change: landed.change } : answer;
+  }
+
+  async _keyedInteractableChange(ref, turn, key) {
+    return queuePoolWrite(interactablePoolKey(ref), async () => {
+      const answer = turn(this._interactableNode(ref));
+      if (!answer?.write) return answer;
+      const landed = await settleKeyedWrite({
+        key,
+        reread: () => this._interactableNode(ref),
+        write: () =>
+          updateInteractableBehaviorStrict(this.resolveRegionBehavior?.(ref), {
+            system: { node: answer.node },
+          }),
+      });
+      return landed?.applied ? { node: landed.entry, change: landed.change } : answer;
+    });
+  }
+
   /** An unlinked interactable's own stored node, or `null`; never throws. */
   _interactableNode(ref) {
     try {
@@ -346,6 +435,7 @@ export class GatheringNodeService {
     const max = Number(libNode.max);
     const storedCurrent = Number(stored?.current);
     const merged = {
+      ...nodeExtraFields(stored),
       ...cloneJson(libNode),
       current: Number.isFinite(storedCurrent)
         ? Number.isFinite(max)

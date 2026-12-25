@@ -1486,6 +1486,61 @@ The turn reads the state inside itself and writes only the pool or reveal it cha
 A system id containing a dot, which Foundry splits into nested keys, is written as before without the deletion, and logs one warning per id.
 Two clients are not ordered by this queue, and a write from a second client can still replace a pool, though it no longer replaces the whole flag.
 
+## Gathering Pool Write Keys
+
+### Purpose
+
+Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed.
+A run a crash leaves applying is still recovery-required.
+
+### Properties
+
+```js
+// On each stamina pool (flags.fabricate.gatheringState.stamina[systemId]) and each node pool
+// (environment.nodeRuntime[taskId], or an unlinked interactable's own node).
+PoolWriteKeyFields = {
+  poolWriteSeq?: number,    // count of keyed writes the pool has taken; absent reads as 0
+  poolWriteKey?: string,    // the latest keyed write's key
+  poolWriteChange?: number, // the signed amount that write really moved
+}
+
+// The planned value of a versioned run's `economy` effect.
+EconomyPlan = {
+  phase: "immediate" | "waitingStart" | "timedMaturity",
+  stamina: { systemId: string, cost: number, base: number, seq: number } | null,
+  node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
+}
+```
+
+### Requirements
+
+1. A versioned start runs `blind` when opaque, then `economy`, which takes the node and then the stamina.
+A versioned terminal runs `economy` and then `results` and the effects after it.
+2. The stamina cost and node unit are resolved before the run's journal is written and recorded in the `economy` effect's `planned`, with the write sequence each pool held then.
+The start charges the cost its gate already checked, so a rolled modifier cannot check one cost and charge another.
+3. A keyed write moves a pool by its planned amount and writes `poolWriteSeq` one higher, its key as `poolWriteKey` and what it moved as `poolWriteChange`, in the same document update as the value.
+A keyed environment write needs a GM who may change world settings; an assistant GM without that right gets a rejected effect, not a lost one.
+4. A pool answers for a keyed write by its three fields: its key equal to ours means applied, with `poolWriteChange` as the receipt; its sequence unchanged since the plan means not applied; anything else, or a pool that is gone, is undetermined.
+Only a rejected keyed write to an interactable's own pool is re-read on this path (requirement 6); any other undetermined effect stays recovery-required.
+An environment with no stored pool for the task holds an unwritten pool at sequence 0, which a keyed write starts from the library config.
+5. Every other writer leaves the three fields as stored: regeneration, seeding including a forced reset, a GM set or adjust, respawn, restock, a scoped-node edit, a draft count save, a condition change and an import over an existing environment.
+They only move the value, and a keyed write applies its change to the value it reads in its own turn, so the sequence answers one question: has any keyed write landed since the plan.
+The environment store carries each pool's stored fields onto every write that is not a keyed patch, so a stale whole-list save keeps them with the value it restores.
+Unknown fields of a stored node pool also survive every writer that keeps the pool.
+6. A keyed write to an unlinked interactable's own pool goes through a strict behaviour update that rejects on any failure.
+A rejected keyed write re-reads its pool once: our key there means it landed, and anything else leaves the effect for recovery, with no automatic retry.
+7. An opaque-blind run's node is taken at maturity under a random `nodeWriteKey` held in its GM-only blind record, with the planned move recorded there just before the terminal record is written, so the actor-readable journal never names the pool and no setting holds the operation id beside a task id.
+8. The actor's own flags still reach its owner as Foundry syncs them, with its stamina pool's key fields and a clear run's stored plan; neither is secret, and an opaque-blind run's stored journal names no node.
+9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool, which a short pool makes less.
+10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
+`activeGM` is each client's own view, and two tabs of one GM both count.
+Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
+A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
+A player's relayed interactable write from the older unversioned start carries that client's copy of the pool, so it can set the key fields back.
+A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
+Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM.
+11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
+
 ## World-Time Anchors and Rewind Policy
 
 ### Purpose
@@ -1718,6 +1773,7 @@ It carries no task identity, no start-time runtime snapshot, and the **environme
 4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
 A matured blind run resolves against that snapshot, so a task edited or deleted mid-run still completes as it was when the attempt began.
 5. A blind run **reserves** its resource node at start rather than decrementing the pool.
+Its record also holds a random `nodeWriteKey`, minted at start, and the node move its terminal commit will make (`nodePlan`), written just before the terminal record.
 The reservation is provisional: it never mutates `nodeRuntime`, so no "reserved but not consumed" limbo state appears in the pool, and a run that is cancelled, cleared, or orphaned releases it with nothing to give back.
 At maturity the reservation is converted into the single real decrement the run is owed, subject to the task's ordinary `onStart`/`onSuccess` depletion rule.
 6. Start-time node availability counts outstanding reservations against the pool, so a party can never hold more in-flight blind runs than the pool can pay out.
