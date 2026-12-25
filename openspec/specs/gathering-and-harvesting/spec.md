@@ -1001,6 +1001,7 @@ Recovery MUST retain blind-task redaction and expose only permitted receipt evid
 A retained global authority claim can also block unrelated versioned runs until the active GM records its manual disposition; releasing that claim does not replay the old attempt.
 - Versioned cancellation forfeits elapsed time and retains costs already incurred and awards already delivered.
 It releases applicable reservations without refunding sunk costs or touching unconsumed materials.
+A cancellation is not a failure, so it returns no stamina and no node unit; only a final `failed` status settles a failure refund (Gathering Failure Settlement and Pool Write Keys).
 
 ## Native Gathering History Settlement
 
@@ -1348,6 +1349,11 @@ An interactable's own pool takes neither new rule: it reads `refill` as one node
 While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
 A task's own respawn rule reaches every environment pool live.
 A future migration of respawn data must also cover `economy.nodes.defaults` and canvas pools, which `respawnTraversal.js` walks neither of.
+27. A failed attempt's node use follows its system's `failureDepletesNode` (Gathering Economy and Stamina, Requirement 15).
+With it on, an `onStart` task keeps the unit it took at start, and a blind `onStart` task takes its unit at maturity.
+With it off, an `onStart` task gets its start unit back, and a blind `onStart` task takes none and releases its reservation.
+An `onSuccess` task never takes a unit for a failed attempt.
+A returned unit never lifts the pool above its current maximum.
 
 ## Gathering Attempt Limits (removed)
 
@@ -1456,7 +1462,14 @@ Existing gathering systems without either toggle behave as no-limit.
 14. Stamina spend occurs only after start guards pass.
 An accepted gathering attempt spends its stamina cost exactly once, at its start commit.
 A later commit of the same run, at maturity or at terminal resolution, spends none, and the run keeps the start commit's stamina evidence.
-15. Stamina spend, refund, and rollback semantics must be explicit in implementation design before production code changes.
+A failed attempt may then get part of that charge back, by Requirement 15.
+15. What a failed attempt still spends is set on the system's gathering check and read from the check its run started with: `failureStamina` (`full`, `half` or `none`) and `failureDepletesNode` (a boolean).
+An absent or invalid field reads as its default, `full` and `true`, so a run started before the fields existed keeps its charge and its node loss.
+The policy reaches every attempt whose final status is `failed`, whether a roll, an event or a breaking tool ended it, and never a success, a cancellation, invalid-run cleanup, a misconfigured task or a legacy run.
+`full` returns nothing, `half` returns the charge less its larger half (`charged − ceil(charged / 2)`), and `none` returns the whole charge.
+The charge is what left the pool at start (`charged`), which a short pool can make less than the task's cost (`spent`).
+A refund goes back to the pool that was charged and never lifts it above its current maximum.
+`failureResultPolicy` decides what a failed attempt produces; these two fields decide what it spends.
 16. A crafting system lets the GM choose whether stamina regenerates over time, regenerates from explicit rest/provider events, is manual-only, or uses a hybrid of manual and automatic regeneration.
 17. Manual-only stamina means stamina changes only through explicit GM adjustment, approved API calls, or provider events configured by the GM.
 18. Automatic over-world-time regeneration (`regen.policy: "overTime"`) defines an interval and amount, or a provider expression/macro that calculates amount from actor and world-time context. `overTime` is the single term naming "advance one step per elapsed world-time interval" across both economy features — it matches the resource-node respawn policy of the same name (Resource Node section, Requirement 10).
@@ -1480,13 +1493,14 @@ It is not part of the player gathering listing payload and nothing reads it.
 Straight or Simple, d100 and routed resolution execute through distinct result sources; progressive retains its separate accumulated-budget runtime contract.
 27. A stamina pool persists a `lastRegenWorldTime` accrual anchor (see "World-Time Anchors and Rewind Policy") recording the instant up to which regeneration has already been granted.
 A backward world-time delta leaves that anchor untouched and writes no actor state at all, so rewinding refunds no spent stamina, grants no regeneration, and mints none on the way forward again.
+A rewind never settles a failure refund either, which only a final `failed` status does.
 A pool materialized without an anchor — for example by a GM `setGatheringStamina` on an actor with no prior pool, which persists no `lastRegenWorldTime` key — is seeded at the current world time on its first evaluation and regenerates normally thereafter.
 28. Every change to an actor's `gatheringState` on one client — a stamina seed, set, adjustment, spend or regeneration, and a task reveal or its removal — is one partial flag update in that actor's write queue.
 The turn reads the state inside itself and writes only the pool or reveal it changes, deleting a retired pool key (`maxOverride` when cleared, the legacy `provider`) in the same update, and rebuilding `history` from fresh state as one whole list.
 A system id containing a dot, which Foundry splits into nested keys, is written as before without the deletion, and logs one warning per id.
 Two clients are not ordered by this queue, and a write from a second client can still replace a pool, though it no longer replaces the whole flag.
 
-## Gathering Pool Write Keys
+## Gathering Failure Settlement and Pool Write Keys
 
 ### Purpose
 
@@ -1515,9 +1529,12 @@ EconomyPlan = {
 ### Requirements
 
 1. A versioned start runs `blind` when opaque, then `economy`, which takes the node and then the stamina.
-A versioned terminal runs `economy` and then `results` and the effects after it.
+A versioned terminal runs `economy`, `refund` (seam `refundGatheringStamina`), `nodeRestore` (seam `restoreGatheringNode`) and then `results` and the effects after it.
+`refund` and `nodeRestore` are planned only when their amount is above zero.
+An immediate run settles its failure at its terminal commit, and a timed run at maturity.
 2. The stamina cost and node unit are resolved before the run's journal is written and recorded in the `economy` effect's `planned`, with the write sequence each pool held then.
 The start charges the cost its gate already checked, so a rolled modifier cannot check one cost and charge another.
+A refund plans `{ systemId, amount, seq }` and a node restore plans the pool, its `units` and its `seq`, both from the run's start receipt and the policy in its start snapshot.
 3. A keyed write moves a pool by its planned amount and writes `poolWriteSeq` one higher, its key as `poolWriteKey` and what it moved as `poolWriteChange`, in the same document update as the value.
 A keyed environment write needs a GM who may change world settings; an assistant GM without that right gets a rejected effect, not a lost one.
 4. A pool answers for a keyed write by its three fields: its key equal to ours means applied, with `poolWriteChange` as the receipt; its sequence unchanged since the plan means not applied; anything else, or a pool that is gone, is undetermined.
@@ -1530,15 +1547,18 @@ Unknown fields of a stored node pool also survive every writer that keeps the po
 6. A keyed write to an unlinked interactable's own pool goes through a strict behaviour update that rejects on any failure.
 A rejected keyed write re-reads its pool once: our key there means it landed, and anything else leaves the effect for recovery, with no automatic retry.
 7. An opaque-blind run's node is taken at maturity under a random `nodeWriteKey` held in its GM-only blind record, with the planned move recorded there just before the terminal record is written, so the actor-readable journal never names the pool and no setting holds the operation id beside a task id.
-8. The actor's own flags still reach its owner as Foundry syncs them, with its stamina pool's key fields and a clear run's stored plan; neither is secret, and an opaque-blind run's stored journal names no node.
-9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool, which a short pool makes less.
+8. Run responses and presenters never hand a player a pool's key fields or a planned pool.
+The actor's own flags still reach its owner as Foundry syncs them, with its stamina pool's key fields and a clear run's stored plan; neither is secret, and an opaque-blind run's stored journal names no node.
+Run responses keep only each pool plan's amount, and an opaque run's journal also drops the node restore, since a returned unit is never stated.
+Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `spent` on older evidence, including 0.
+9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back.
 10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
 `activeGM` is each client's own view, and two tabs of one GM both count.
 Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
 A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
 A player's relayed interactable write from the older unversioned start carries that client's copy of the pool, so it can set the key fields back.
 A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
-Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM.
+Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
 11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
 
 ## World-Time Anchors and Rewind Policy
@@ -2117,6 +2137,8 @@ threshold/outcome-tier configuration) drives resolution:
    shared progressive runner; the d100 drop roll is unaffected either way.
 
 ### Failure-Result Path
+
+What a failed attempt spends is a separate setting (Gathering Economy and Stamina, Requirement 15); this path decides only what it produces.
 
 `gatheringCraftingCheck.failureResultPolicy` governs whether a failed gathering check may
 produce a result, and gathering has the path that makes it meaningful:

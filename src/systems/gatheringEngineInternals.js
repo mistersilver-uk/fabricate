@@ -5,6 +5,8 @@
 
 import { cloneJson, iterableToArray, stringOrEmpty, stringOrNull } from '../utils/scalars.js';
 
+import { publicPoolPlans } from './gatheringFailureSettlement.js';
+
 /**
  * The `taskId` prefix an opaque-blind waiting run persists instead of the drawn task:
  * an owner receives the actor's flags, so the real id lives in the GM-only
@@ -166,12 +168,16 @@ export function redactRichEvidence(evidence = {}) {
   return redacted;
 }
 
-/** A deep clone without the resume-time `economyEvidence.runtimeSnapshot`, for players. */
+/** A deep clone for players: no resume-time `economyEvidence.runtimeSnapshot`, and no pool or
+ * write sequence in its journal's pool plans. */
 export function stripRuntimeSnapshotFromRun(run) {
   if (!run || typeof run !== 'object') return run;
   const publicRun = cloneJson(run);
   if (publicRun.economyEvidence && typeof publicRun.economyEvidence === 'object') {
     delete publicRun.economyEvidence.runtimeSnapshot;
+  }
+  if (publicRun.executionJournal) {
+    publicRun.executionJournal = publicPoolPlans(publicRun.executionJournal);
   }
   return publicRun;
 }

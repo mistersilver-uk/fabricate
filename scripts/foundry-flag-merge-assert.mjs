@@ -3,8 +3,9 @@
  * The flag-merge facts the queued writers rely on, from real Foundry: one partial `setFlag` keeps
  * a sibling pool, deletes a nested key (a colon-keyed one too) through the deletion mark, replaces
  * an array whole, fires `updateActor` once and expands a dotted key; the same on an unlinked
- * token's actor; and a world setting reads back straight after its awaited `set`. A companion of the version
- * check, so it runs on both arms: `node scripts/foundry-test.mjs --check=version --arm=v13|v14`.
+ * token's actor; and a world setting reads back straight after its awaited `set`. The Pool Write Key
+ * facts follow, from `./lib/foundryPoolKeyProbes.js`. A companion of the version check, so it runs
+ * on both arms: `node scripts/foundry-test.mjs --check=version --arm=v13|v14`.
  */
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -13,6 +14,11 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
 
+import {
+  poolKeyAssertions,
+  poolKeyObservations,
+  runPoolKeyProbes,
+} from './lib/foundryPoolKeyProbes.js';
 import { bootToReadyWorld } from './lib/foundryReadyWorld.js';
 import { deriveRunIdentity, reconcileFoundryEndpoint } from './lib/foundryRunIdentity.js';
 import { openSessionContext } from './lib/foundrySessions.js';
@@ -226,6 +232,10 @@ async function main() {
     const setting = await page.evaluate(probeSettingReadBack);
     observation = { world, token, setting, recorded: observationsFor({ token }) };
     assertions = assertionsFor(observation);
+    const pool = await runPoolKeyProbes({ browser, page, foundryUrl: FOUNDRY_URL, log });
+    Object.assign(observation, { pool });
+    Object.assign(observation.recorded, poolKeyObservations(pool));
+    assertions.push(...poolKeyAssertions(pool));
   } catch (error) {
     failure = error?.message ?? String(error);
   } finally {
