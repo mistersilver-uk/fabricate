@@ -1108,7 +1108,7 @@ describe('the member table resolves, and says where', () => {
 
   it('resolves every member through its OWN declared host and path', () => {
     const facade = makeInitializedFacade();
-    assert.equal(COMPANION_MEMBERS.length, 25, 'the declared set is twenty-five members');
+    assert.equal(COMPANION_MEMBERS.length, 26, 'the declared set is twenty-six members');
     for (const member of COMPANION_MEMBERS) {
       const host = resolveHost(member, facade);
       assert.ok(host, `${member.name}: its declared host resolved to nothing`);

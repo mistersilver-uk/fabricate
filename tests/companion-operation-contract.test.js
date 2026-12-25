@@ -59,10 +59,10 @@ const SUCCESSES = [
   'commandDuplicate',
 ];
 
-test('the five members are appended after the time member, as stable facade methods', () => {
+test('the five members and the registration follow the time member, as stable methods', () => {
   const names = COMPANION_MEMBERS.map((member) => member.name);
   const after = names.indexOf('advanceCraftingRunTime') + 1;
-  assert.deepEqual(names.slice(after), MEMBERS);
+  assert.deepEqual(names.slice(after), [...MEMBERS, 'registerConsumerEffectHandler']);
   for (const member of COMPANION_MEMBERS.slice(after)) {
     assert.deepEqual(
       [member.host, member.path, member.promise, member.kind],
@@ -85,12 +85,15 @@ test('features.operations names what a plan and a command may use, frozen', () =
     'states',
     'phases',
     'decisions',
+    'limits',
   ]);
   assert.deepEqual(operations.planSchemaVersions, [1]);
-  // The consumer kind is advertised only once a module can register a handler for it.
-  const registered = Object.keys(createCompanionEffectKinds()).filter(
-    (kind) => kind !== 'consumerEffect'
-  );
+  assert.deepEqual(operations.limits, {
+    planWrites: 256,
+    planCharacters: 131_072,
+    consumerData: 16_384,
+  });
+  const registered = Object.keys(createCompanionEffectKinds());
   assert.deepEqual(
     [...operations.effectKinds].sort(byText),
     registered.sort(byText),

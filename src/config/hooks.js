@@ -46,8 +46,14 @@ export const PUBLICATION_HOOKS = Object.freeze({
   REGISTER_PUBLICATIONS: 'fabricate.registerPublications',
 });
 
+/** Companion operation hooks: `{ operationId }` on each GM client when a record changes. */
+export const COMPANION_HOOKS = Object.freeze({
+  OPERATION_CHANGED: 'fabricate.companion.operationChanged',
+});
+
 /** Aggregate of every public Fabricate hook namespace, grouped by domain. */
 export const FABRICATE_HOOKS = Object.freeze({
+  companion: COMPANION_HOOKS,
   crafting: CRAFTING_HOOKS,
   gathering: GATHERING_HOOKS,
   manager: MANAGER_HOOKS,

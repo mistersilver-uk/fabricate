@@ -7,8 +7,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { setConsumerRegistrationWake } from '../../src/bootstrap/companionOperationFacade.js';
 import { forcedReplacementEntry } from '../../src/config/flags.js';
 import { COMPANION_OPERATION_RECORD_FLAG } from '../../src/systems/companionOperationStore.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from '../../src/systems/journalRunAuthority.js';
 import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
 import { installForcedReplacement } from '../helpers/forcedDeletion.js';
 import { expandObject } from '../helpers/foundryExpandObject.js';
@@ -101,6 +103,73 @@ test(
         commands.bootstrapJournalRunAuthority = bootstrap;
         if (composed) Object.defineProperty(fabricate, 'companionOperations', composed);
       }
+    });
+  }
+);
+
+test(
+  'a registration wakes one check only after the ready check, and GM clients hear each record change',
+  { timeout: 300_000 },
+  async (t) => {
+    setConsumerRegistrationWake(null);
+    const errors = t.mock.method(console, 'error', () => {});
+    await withFabricateLifecycleReplay(async ({ world, init, ready }) => {
+      await init();
+      const { fabricate } = world;
+      let checks = 0;
+      const service = {
+        recover: async () => {
+          checks += 1;
+        },
+      };
+      // Every check reaches the counter, the composed service never replacing it.
+      const field = { configurable: true, get: () => service, set: () => {} };
+      Object.defineProperty(fabricate, 'companionOperations', field);
+      t.mock.method(globalThis.game.modules, 'get', () => ({ active: true }));
+      const handler = (name) => ({
+        module: 'woken',
+        handler: name,
+        version: 1,
+        validate: () => true,
+        apply: () => null,
+        probe: () => null,
+      });
+      const readying = ready();
+      await fabricate.registerConsumerEffectHandler(handler('early'));
+      await readying;
+      await nextTask();
+      assert.equal(checks, 1, 'a registration before the ready check wakes nothing');
+      await fabricate.registerConsumerEffectHandler(handler('late'));
+      await nextTask();
+      assert.equal(checks, 2, 'one check per new registration after it');
+
+      const heard = [];
+      t.mock.method(globalThis.Hooks, 'callAll', (name, payload) => {
+        if (name === 'fabricate.companion.operationChanged') heard.push(payload.operationId);
+      });
+      const ledger = { getFlag: (_scope, key) => key === 'journalRunAuthorityLedger' };
+      const page = (id, parent = ledger) => ({ id, parent });
+      const [onCreate] = handlers('createJournalEntryPage').slice(-1);
+      const [onUpdate] = handlers('updateJournalEntryPage').slice(-1);
+      const record = expandObject({ [COMPANION_OPERATION_RECORD_FLAG]: {} });
+      onCreate({ ...page('CreatedOperatio1'), ...record });
+      for (const changes of [replacementChanges(false), replacementChanges(true)]) {
+        onUpdate(page('UpdatedOperatio1'), changes, {}, 'another-gm');
+      }
+      onUpdate(page(JOURNAL_RUN_CLAIM_PAGE_ID), record);
+      onUpdate(page('RenamedOperatio1'), { name: 'renamed' });
+      onUpdate(page('ElsewhereOpera01', {}), record);
+      const { user } = globalThis.game;
+      globalThis.game.user = { ...user, isGM: false };
+      onUpdate(page('PlayerOperation1'), record);
+      globalThis.game.user = user;
+      assert.deepEqual(heard, ['CreatedOperatio1', 'UpdatedOperatio1', 'UpdatedOperatio1']);
+      const hostile = Object.defineProperty({ id: 'HostileOperati01' }, 'parent', {
+        get: () => assert.fail('a getter'),
+      });
+      assert.doesNotThrow(() => onUpdate(hostile, record));
+      assert.doesNotThrow(() => onCreate(hostile));
+      assert.equal(errors.mock.callCount(), 2, 'each failure is logged');
     });
   }
 );

@@ -1,17 +1,23 @@
 /**
- * The companion operation half of the contract on `game.fabricate`: submit, read, and the three
- * GM commands, over the composed operation authority. Method shorthand, for the reason
- * `./gatheringFacade.js` states.
+ * The companion operation half of the contract on `game.fabricate`: submit, read, the three GM
+ * commands over the composed operation authority, and the consumer handler registration. Method
+ * shorthand, for the reason `./gatheringFacade.js` states.
  */
 
+import {
+  consumerEffectRegistry,
+  readConsumerHandler,
+} from '../systems/companionConsumerEffects.js';
 import { thrownText } from '../systems/companionEffectSupport.js';
 import { readCompanionCommand } from '../systems/companionOperationCommands.js';
 import {
   COMPANION_OPERATION_OUTCOMES,
   companionOperationAnswer,
   companionOperationResult,
+  companionRegistrationResult,
 } from '../systems/companionOperationContract.js';
 import {
+  companionPlanExcess,
   companionPlanRefusal,
   observeCompanionOperationId,
 } from '../systems/companionOperationRecord.js';
@@ -60,6 +66,7 @@ function inputRefusal(kind, input) {
   const { decisions } = input.plan ?? {};
   if (Array.isArray(decisions) && decisions.length > 0) return ['decisions-unsupported', null];
   const refusal = companionPlanRefusal(input.plan);
+  if (refusal === 'data-too-large') return [refusal, companionPlanExcess(input.plan)];
   return refusal ? [refusal, null] : null;
 }
 
@@ -119,6 +126,21 @@ async function operationMember(fabricate, kind, input) {
   }
 }
 
+function moduleActive(id) {
+  try {
+    return game.modules?.get?.(id)?.active === true;
+  } catch {
+    return false;
+  }
+}
+
+let registrationWake = null;
+
+/** Set by the ready hooks once the recovery ready check is issued; before it none is needed. */
+export function setConsumerRegistrationWake(wake) {
+  registrationWake = wake;
+}
+
 export const companionOperationFacade = {
   /** GM-only; companion-api § Companion Operation Members. Submit one whole plan. */
   async submitCompanionOperation(input) {
@@ -143,5 +165,25 @@ export const companionOperationFacade = {
   /** GM-only. Give up the named effects, completing the record with omissions. */
   async waiveCompanionOperation(input) {
     return operationMember(this, 'waive', input);
+  },
+
+  /**
+   * Ungated and supported from `setup`; companion-api § Companion Consumer Effects. Keep one
+   * handler, the first of a triple winning, then wake one recovery check. It reads no `this`, so
+   * a detached call answers as a bound one.
+   */
+  async registerConsumerEffectHandler(input) {
+    const { entry, key } = readConsumerHandler(input);
+    if (!entry) return companionRegistrationResult('invalidHandler', { key });
+    if (!moduleActive(entry.module)) return companionRegistrationResult('moduleInactive');
+    if (!consumerEffectRegistry.add(entry)) {
+      return companionRegistrationResult('alreadyRegistered');
+    }
+    try {
+      registrationWake?.();
+    } catch {
+      // The handler is kept; the next trigger's check runs its effects.
+    }
+    return companionRegistrationResult('registered');
   },
 };

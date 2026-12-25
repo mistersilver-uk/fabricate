@@ -724,6 +724,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `retryCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectId })` runs one failed effect again. GM-gated and revision-guarded. |
 | `attestCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })` records a GM's finding on a write whose result Fabricate could not prove. GM-gated and revision-guarded. |
 | `waiveCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectIds, reason })` gives up the named effects so the operation can finish without them. GM-gated and revision-guarded. |
+| `registerConsumerEffectHandler` | `stable` | `game.fabricate` | `({ module, handler, version, validate, apply, probe, replay })` registers this page's handler for one module's effect kind and version, first registration winning. Not gated, and supported from `setup`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

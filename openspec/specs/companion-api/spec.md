@@ -101,7 +101,8 @@ Distinctness is therefore decided by **document identity**, never by `id`: an UN
 A compendium actor is a template rather than a character at the table, and the refusal is deliberate on the member that DELETES: whether such an address resolves at all otherwise depends on whether anything has loaded that pack yet, and a write gate whose answer depends on load state is worse than one that refuses outright.
 A pack's `locked` flag is not the protection here — it is enforced on the collection's own management methods and not at the database layer.
 
-Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing.
+Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing, except `registerConsumerEffectHandler`.
+That member is neither gated nor readiness-checked: every browser that may run a plan needs its handlers from `setup` on, and a registration discloses nothing and writes no document (§ Companion Consumer Effects).
 The ungated exceptions answer a question that discloses no actor's data and changes nothing, so a GM gate would refuse a player for no protection:
 
 - `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
@@ -806,8 +807,7 @@ These guarantees have stated limits:
 
 ## Companion Consumer Effects
 
-A consumer-owned effect SHALL be of kind `consumerEffect`, run through a handler its module registers in this page's handler registry.
-The registry has no public registration member yet, and `features.operations.effectKinds` does not list the kind until it does.
+A consumer-owned effect SHALL be of kind `consumerEffect`, run through a handler its module registers in this page's handler registry, and `features.operations.effectKinds` lists it.
 Its payload is `{ module, handler, version, data }`:
 
 - `module` and `handler` are nonblank strings of at most 64 characters;
@@ -831,6 +831,25 @@ Evidence:
 - The effect has one subwrite, `apply`, with target and intent `{ module, handler, version }`.
 - The replay class is `opaqueMacro` for a handler registered with `replay: 'onceOnThrow'`, and `idempotentKey` otherwise.
   It is stored before the first `apply` and read from the evidence afterwards, so a later registration cannot change it.
+
+Registration:
+
+- `registerConsumerEffectHandler({ module, handler, version, validate, apply, probe, replay })` is a `stable` facade member, appended after `waiveCompanionOperation`, and supported from `setup` on, never from `init`, where `game.fabricate` may not exist yet.
+- It SHALL read each key once and never throw; `replay` is optional and only `'onceOnThrow'`.
+- It SHALL answer `{ success, outcome, message, messageData }`, in this order:
+  - `invalidHandler`, with `messageData: { key }` naming the first extra, missing or malformed key, or `null` for an input that is not a plain object;
+  - `moduleInactive` unless `game.modules.get(module).active` is `true`;
+  - `alreadyRegistered` when the triple is registered, keeping the first;
+  - `registered`, the only success.
+- It has its own message-key table, and its outcomes join the contract's.
+
+Wake: a registration that adds a handler after this browser issued its recovery ready check SHALL start one recovery check (§ Companion Operation Recovery).
+One before it needs none, because the ready check reads the registry.
+Checks coalesce, so any number of registrations in one tick start at most two passes, and a registration during a pass is seen by its rerun.
+
+Change hook: on a GM client only, a create or update of a Run Authority ledger page other than the claim page that carries a `companionOperationRecord` flag SHALL call `fabricate.companion.operationChanged` with `{ operationId }`, the page id.
+It is `game.fabricate.api.HOOKS.companion.OPERATION_CHANGED`, a cue to read the operation again, fired for this browser's own writes and for those it receives.
+It fires for a record page created or updated on its own, never for a delete; Core never creates a record page together with its ledger journal.
 
 The handler:
 
@@ -880,7 +899,7 @@ These guarantees have stated limits:
 
 A recovery pass SHALL run only in a browser of the elected GM User, read from Foundry's `activeGM`, one pass at a time per browser.
 The claim serializes those browsers.
-The check SHALL run at the end of the ready sequence, when the browser gains the election (judged by a last-observed latch the ready check seeds), on every Run Authority ledger change, and on an update of an operation page's `companionOperationRecord` flag.
+The check SHALL run at the end of the ready sequence, when the browser gains the election (judged by a last-observed latch the ready check seeds), on every Run Authority ledger change, on an update of an operation page's `companionOperationRecord` flag, and when a consumer effect handler is registered after the ready check was issued.
 A synchronous read of that browser's copy of the Run Authority ledger SHALL decide whether there is work: a releasable companion operation's claim, or an actionable operation not attempted at its revision.
 Without work, the check SHALL do no I/O.
 No pass SHALL run on a timer, except the one wake-up for a live claim below.
@@ -1054,7 +1073,14 @@ A member SHALL answer `invalidOperation`, before any read, relay or write:
 - `decisions-unsupported` when the plan declares a decision, which the authority also refuses for a relayed submission;
 - `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
 - `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels;
-- `data-too-large` when a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`.
+- `data-too-large` when the plan asks for more than `COMPANION_PLAN_WRITES_MAX` (256) writes, its canonical JSON is longer than `COMPANION_PLAN_CHARACTERS_MAX` (131,072) characters, or a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`, with `messageData: { limit, max }` naming the cap, `planWrites`, `planCharacters` or `consumerData`.
+
+A plan's writes are counted from its payloads: one per award entry of each `componentAward` recipient, one per `currencyCredit` recipient, one per recipe id of each `recipeKnowledgeGrant` recipient, one per cost of a `pooledHoldingsConsume`, and one for any other effect, each effect counting at least one.
+A take is one write of the record whatever its costs, so counting its costs only makes the count stricter, and § Companion Pooled Consume Effect caps its document lines separately.
+The authority applies the same caps before the claim, and the record before its first write; a stored record is never refused for them.
+Each write rewrites the whole record twice under the shared claim, so a run's cost grows with the square of its writes: on the test world, 64 writes took about 0.5 s, 128 about 1.6 to 2.0 s and 256 about 5.9 to 7.5 s.
+Every transition also rewrites the plan, so the character cap bounds the size of each of those writes.
+A published limit SHALL NOT be lowered within one plan schema version, so a resend of a plan once accepted is never refused for its size.
 
 Every answer SHALL be `{ success, outcome, message, messageData, operationId, reason, operation }`, with every key present, and no member SHALL throw.
 The operation members share one message-key table, keyed by outcome, because they answer about one shared record; this is a declared exception to the rule that each member answers in its own words.
@@ -1117,19 +1143,22 @@ Rules of the view:
 - `retained` SHALL be true only when this browser's copy shows a claim retained with `recoveryRequired` whose request names this operation; a run still marked `processing`, crashed or not, reads `false`.
 - `refusedRelease` SHALL be `{ reason }` only while that same retained claim is the one this browser's last refused release named, and `null` otherwise.
 - `discarded` is `null`, or for a retry the list of failures it set aside, each `{ effectId, subwriteId, reason, attestation }`, where `attestation` is `{ userId, at, reason }` or `null`.
-- `failure` is `{ reason, detail }` or `null`; `waiver` is the stored waiver or `null`; `replays` is `[{ at, failure }]`; `target` is the stored target; `awaitingHandler` is `false`.
+- `failure` is `{ reason, detail }` or `null`; `waiver` is the stored waiver or `null`; `replays` is `[{ at, failure }]`; `target` is the stored target.
+- `awaitingHandler` SHALL be true only for a `pending` or `applying` `consumerEffect` whose triple is not registered in this browser.
+- A consumer subwrite's `receipt` SHALL be the handler's own receipt, unwrapped from the stored `{ handlerReceipt }`.
 - `state` and both phase vocabularies are those of data-models, and `features.operations` lists them; `decisions[].state` is the stored decision state.
 - `unproven` lists the subwrites whose failure reason is `recoveryUnproven`, and `replayed` those whose `replays` is not empty.
 - Timestamps are wall-clock values for audit only, and a reader SHALL NOT order by them.
 - Receipt and failure shapes are frozen at evidence version 1; a later evidence version maps onto them or adds fields.
 
-`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false }`, with `effectKinds`, `states` and `phases` open by declaration.
+`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false, limits: { planWrites, planCharacters, consumerData } }`, with `effectKinds`, `states` and `phases` open by declaration, and `limits` the three caps above.
 
 Its tables and answers live in `src/systems/companionOperationContract.js`, and the facade members in `src/bootstrap/companionOperationFacade.js`.
 
 ## The Outcome Vocabulary Added By The Operation Members
 
 The operation members add `operationAccepted`, `operationDuplicate`, `operationConflict`, `operationNotFound`, `operationInvalidStored`, `commandRecorded`, `commandDuplicate`, `commandRefused`, `invalidOperation`, `operationUnavailable` and `outcomeUnknown`, and reuse `read`, `staleRevision`, `gmOnly` and `notReady`.
+The registration member adds `registered`, `invalidHandler`, `moduleInactive` and `alreadyRegistered`.
 
 ## The Choice Group Validator
 

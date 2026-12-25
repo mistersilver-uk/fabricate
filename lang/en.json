@@ -3103,6 +3103,12 @@
         "Unknown": "No answer arrived in time. The request may still be applied, so send it again with the same id.",
         "GMOnly": "Only a GM can send or read a companion module's request.",
         "NotReady": "Fabricate is still starting up, so this request cannot be handled yet."
+      },
+      "Registration": {
+        "Registered": "The companion module's effect handler was registered.",
+        "InvalidHandler": "The effect handler is missing a field or has one in the wrong form, so it was not registered.",
+        "ModuleInactive": "The module named for this effect handler is not active, so it was not registered.",
+        "AlreadyRegistered": "A handler for this module, name and version is already registered, so the first one stays."
       }
     },
     "CraftingRun": {

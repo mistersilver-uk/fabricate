@@ -4,7 +4,13 @@
  * tokens, rows and features into the published contract.
  */
 import { COMPANION_SUBWRITE_PHASES } from './companionOperationEvidence.js';
-import { COMPANION_EFFECT_PHASES, COMPANION_OPERATION_STATES } from './companionOperationRecord.js';
+import {
+  COMPANION_CONSUMER_DATA_MAX,
+  COMPANION_EFFECT_PHASES,
+  COMPANION_OPERATION_STATES,
+  COMPANION_PLAN_CHARACTERS_MAX,
+  COMPANION_PLAN_WRITES_MAX,
+} from './companionOperationRecord.js';
 import { companionOperationView } from './companionOperationView.js';
 
 /** The outcomes the members add; they also answer `read`, `staleRevision`, `gmOnly`, `notReady`. */
@@ -30,7 +36,22 @@ const OUTCOMES = Object.freeze({
   notReady: 'notReady',
 });
 
-/** The facade members, in their published order after `advanceCraftingRunTime`. */
+/** What `registerConsumerEffectHandler` answers; only `registered` succeeds. */
+export const COMPANION_REGISTRATION_OUTCOMES = Object.freeze({
+  registered: 'registered',
+  invalidHandler: 'invalidHandler',
+  moduleInactive: 'moduleInactive',
+  alreadyRegistered: 'alreadyRegistered',
+});
+
+export const COMPANION_REGISTRATION_MESSAGE_KEYS = Object.freeze({
+  registered: 'FABRICATE.Companion.Registration.Registered',
+  invalidHandler: 'FABRICATE.Companion.Registration.InvalidHandler',
+  moduleInactive: 'FABRICATE.Companion.Registration.ModuleInactive',
+  alreadyRegistered: 'FABRICATE.Companion.Registration.AlreadyRegistered',
+});
+
+/** The operation members, in their published order after `advanceCraftingRunTime`. */
 export const COMPANION_OPERATION_MEMBER_NAMES = Object.freeze([
   'submitCompanionOperation',
   'readCompanionOperation',
@@ -188,6 +209,7 @@ const EFFECT_KINDS = Object.freeze([
   'currencyCredit',
   'pooledHoldingsConsume',
   'recipeKnowledgeGrant',
+  'consumerEffect',
 ]);
 
 /** `features.operations`: what a submitted plan and a command may use. */
@@ -199,12 +221,23 @@ export const COMPANION_OPERATION_FEATURES = Object.freeze({
   states: COMPANION_OPERATION_STATES,
   phases: Object.freeze({ effect: COMPANION_EFFECT_PHASES, subwrite: COMPANION_SUBWRITE_PHASES }),
   decisions: false,
+  limits: Object.freeze({
+    planWrites: COMPANION_PLAN_WRITES_MAX,
+    planCharacters: COMPANION_PLAN_CHARACTERS_MAX,
+    consumerData: COMPANION_CONSUMER_DATA_MAX,
+  }),
 });
 
-/** What `companionContract.js` spreads in: member names, outcomes and the `features` entry. */
+/**
+ * What `companionContract.js` spreads in: the operation members then the registration member,
+ * their outcomes and the `features` entry.
+ */
 export const COMPANION_OPERATION_CONTRACT = Object.freeze({
-  memberNames: COMPANION_OPERATION_MEMBER_NAMES,
-  outcomes: COMPANION_OPERATION_OUTCOMES,
+  memberNames: Object.freeze([
+    ...COMPANION_OPERATION_MEMBER_NAMES,
+    'registerConsumerEffectHandler',
+  ]),
+  outcomes: Object.freeze({ ...COMPANION_OPERATION_OUTCOMES, ...COMPANION_REGISTRATION_OUTCOMES }),
   features: Object.freeze({ operations: COMPANION_OPERATION_FEATURES }),
 });
 
@@ -225,6 +258,12 @@ export function companionOperationResult(outcome, fields = {}) {
     reason,
     operation,
   });
+}
+
+/** One registration answer, `{ success, outcome, message, messageData }`. */
+export function companionRegistrationResult(outcome, messageData = null) {
+  const message = COMPANION_REGISTRATION_MESSAGE_KEYS[outcome];
+  return Object.freeze({ success: outcome === 'registered', outcome, message, messageData });
 }
 
 /** The public reason for an internal code; an unmapped one is `authority-unavailable`. */
