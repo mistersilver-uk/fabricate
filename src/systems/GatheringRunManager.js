@@ -115,8 +115,8 @@ export class GatheringRunManager {
    *
    * `runData.userId` names the run's owning user and is honoured when supplied.
    * The ambient `getUserId()` is only the fallback, because it is wrong on every
-   * path that creates a run on someone else's behalf: `applyGatheringBlindStart` re-runs a
-   * relayed blind start on the ELECTED GM's client, so the ambient user there is the GM
+   * path that creates a run on someone else's behalf: a versioned start runs a player's
+   * attempt on the ELECTED GM's client, so the ambient user there is the GM
    * and the run would be stamped as the GM's. That is not a cosmetic mis-attribution —
    * `getGatheringRunViewer` resolves this field back into the viewer that matures the run,
    * and a GM viewer makes `blindIgnoringReveals` false, which writes the drawn task's real

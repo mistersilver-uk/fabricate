@@ -7,8 +7,8 @@
  * `BaseSetting.#canModify` needs `SETTINGS_MODIFY`, whose `requiredRoles` is `[GAMEMASTER]`.
  *
  * Single writer: `game.settings.set` replaces the value, so every mutation rewrites the whole map,
- * safe only because the active GM alone writes it. Player starts relay through
- * `gatheringBlindRunSocket.js` and `canWrite()` fails closed; there is no compare-and-set, so a
+ * safe only because the active GM alone writes it. A player's start runs there through the
+ * Journal run authority and `canWrite()` fails closed; there is no compare-and-set, so a
  * second writer needs one first. A record lives only while its run is active (`isRunActive`),
  * which keeps a reservation provisional: a run that never matures never moved `nodeRuntime`.
  */

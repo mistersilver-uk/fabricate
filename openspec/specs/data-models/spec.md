@@ -4735,7 +4735,7 @@ They are governed by two rules that are deliberately DIFFERENT from the `process
 
 **Write scoping.** Each pass walks only the actors the CURRENT client may update (`selectWritableActors`, keyed on `Actor#isOwner`), not all of `game.actors`.
 No socket-to-GM relay carries a housekeeping write, so a pass that writes to an actor a player does not own is refused by Foundry, and `setFabricateFlag` REJECTS on a refused update by contract rather than reporting a phantom success.
-That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the blind-gathering start relay and the complication delivery relay both exist, and both are REQUEST/NOTIFY channels a client uses to ask the elected GM to take an action of its own.
+That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the Journal run command channel (a request with a reply) and the complication delivery relay (a notify) both exist, and a client uses each to ask the elected GM to take an action of its own.
 Neither is available to a housekeeping write, and neither may be recruited into one, because these passes are ownership-scoped idempotent key deletions on documents the acting client already owns — routing them through a GM would trade a refused write for a message with no acknowledgement, no retry and no ordering.
 `isOwner` is unconditionally true for a GM, so a GM client still sweeps the whole world while a player sweeps only their own characters.
 An ownership scope is chosen over a primary-GM gate because these passes are idempotent key deletions rather than state advances — several clients each doing their own share is harmless, and unlike a primary-GM gate it does not make cleanup hostage to a GM ever connecting.

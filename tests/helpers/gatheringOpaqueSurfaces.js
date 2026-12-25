@@ -4,8 +4,6 @@
  * listing's active runs and history, the completion hook, the chat card, the Journal and the roll
  * prompt. Paired worlds read through it must send a player byte-identical output.
  */
-import { setGatheringEngine } from '../../src/bootstrap/gatheringRuntime.js';
-import { applyGatheringBlindStart } from '../../src/bootstrap/socketRouter.js';
 import { SETTING_KEYS } from '../../src/config/settings.js';
 import { GatheringHookPublisher } from '../../src/systems/GatheringHookPublisher.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
@@ -78,10 +76,10 @@ export function surfaceWorld({
   return world;
 }
 
-/** Run `act` under the Foundry globals the chat card, relay and roll prompt read. */
+/** Run `act` under the Foundry globals the chat card and roll prompt read. */
 async function withGlobals(world, act) {
   const saved = Object.fromEntries(GLOBALS.map((key) => [key, globalThis[key]]));
-  // ratchet-exempt(lint): the chat card, relay and roll prompt read Foundry's globals, which these stand in for.
+  // ratchet-exempt(lint): the chat card and roll prompt read Foundry's globals, which these stand in for.
   globalThis.game = {
     user: BLIND_GM,
     users: new Map([
@@ -212,24 +210,18 @@ export async function versionedSurfaces(options = {}) {
   });
 }
 
-/** A relayed blind start as the GM applies it for a player sender, beside a direct start. */
-export async function relayedStart(options = {}) {
-  const relayed = surfaceWorld({ ...options, minutes: 1 });
-  const direct = surfaceWorld({ ...options, minutes: 1 });
-  const viaRelay = await withGlobals(relayed, async () => {
-    setGatheringEngine(relayed.engine);
-    try {
-      return await applyGatheringBlindStart({
-        senderId: BLIND_PLAYER.id,
-        environmentId: BLIND_ENVIRONMENT_ID,
-        actorUuid: relayed.actor.uuid,
-      });
-    } finally {
-      setGatheringEngine(null);
-    }
-  });
-  const viaDirect = await withGlobals(direct, () => start(direct));
-  return { relayed: viaRelay, direct: viaDirect };
+/** A player's timed blind start, as the GM runs it through the versioned start. */
+export async function timedVersionedStart(options = {}) {
+  const world = surfaceWorld({ ...options, minutes: 1 });
+  return withGlobals(world, () =>
+    world.engine.startVersionedRun({
+      actor: world.actor,
+      viewer: BLIND_PLAYER,
+      environmentId: BLIND_ENVIRONMENT_ID,
+      requestId: 'start',
+      executionGrant: 'grant',
+    })
+  );
 }
 
 export { BLIND_GM, BLIND_PLAYER } from './gathering-blind-runs.js';

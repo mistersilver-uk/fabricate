@@ -498,7 +498,7 @@ test('versioned blind start journals a mutation with lost acknowledgement and ne
       consumeExecutionGrant: async () => ({ operationId: 'blind-start-operation' })
     }
   });
-  engine.installBlindRunRelay({
+  engine.installBlindRunStore({
     store: {
       canWrite: () => true,
       reservedUnits: () => 0,
@@ -773,7 +773,7 @@ test('versioned blind invalid cleanup retains recovery when reservation release 
       })
     }
   });
-  engine.installBlindRunRelay({
+  engine.installBlindRunStore({
     store: {
       canWrite: () => true,
       reservedUnits: () => 0,
@@ -1199,7 +1199,7 @@ test('versioned blind check preparation keeps task identity and roll terms priva
       consumeExecutionGrant: async () => ({ operationId: 'blind-prepare-operation' })
     }
   });
-  engine.installBlindRunRelay({
+  engine.installBlindRunStore({
     store: {
       get: (runId) => runId === active.id
         ? {

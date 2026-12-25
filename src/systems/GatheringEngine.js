@@ -189,11 +189,8 @@ class GatheringLifecycleExecutionError extends Error {
  */
 export class GatheringEngine {
   /** @type {import('./GatheringBlindRunStore.js').GatheringBlindRunStore|null} Blind-run secret
-   * store, installed by {@link GatheringEngine#installBlindRunRelay}. */
+   * store, installed by {@link GatheringEngine#installBlindRunStore}. */
   blindRunStore = null;
-
-  /** @type {Function|null} Player→active-GM relay for a blind start this client may not write. */
-  relayBlindStart = null;
 
   /** @type {?{deliver: (args: object) => boolean}} Complication delivery writer,
    * installed by {@link GatheringEngine#installComplicationDelivery}. */
@@ -327,19 +324,15 @@ export class GatheringEngine {
   }
 
   /**
-   * Install the blind-run secret store and the player→GM start relay, a
-   * post-construction seam. Both fields are read with `?.`, so an engine that never calls this
-   * writes blind runs directly, which suits a GM-only world and fixtures.
+   * Install the blind-run secret store, a post-construction seam read with `?.`, so an engine that
+   * never calls this writes blind runs directly, which suits a GM-only world and fixtures.
    *
    * @param {import('./GatheringBlindRunStore.js').GatheringBlindRunStore|null} [deps.store]
    *   Readable on any client; writes are GM-only and fail closed.
-   * @param {Function|null} [deps.relayStart] `({ environmentId, actorUuid, taskId,
-   *   interactableRef }) => boolean`, routing a start to the active GM; false when none is active.
    * @returns {GatheringEngine} this, for chaining.
    */
-  installBlindRunRelay({ store = null, relayStart = null } = {}) {
+  installBlindRunStore({ store = null } = {}) {
     this.blindRunStore = store;
-    this.relayBlindStart = typeof relayStart === 'function' ? relayStart : null;
     // The GM's listing shows the real task behind an in-flight blind run as a secret preview.
     this.listingBuilder?.useBlindRunSecrets?.((runId) => this._blindRunSecret(runId));
     return this;
@@ -352,7 +345,7 @@ export class GatheringEngine {
 
   /**
    * Install the complication delivery writer, post-construction like
-   * {@link installBlindRunRelay}. Only progressive tasks reach it.
+   * {@link installBlindRunStore}. Only progressive tasks reach it.
    *
    * @param {?{deliver: (args: object) => boolean}} [deps.writer] The `main.js` writer, which owns
    *   the emit and mints the resolution id.
@@ -440,31 +433,31 @@ export class GatheringEngine {
   }
 
   /**
-   * Public start entry point: routes a blind start this client may not write to the
-   * active GM before the blind draw, else starts locally. `startAttempt` stays the direct entry
-   * for the GM's relay handler, macros and tests.
-   *
-   * @returns {Promise<object>} A relayed start reports `state: 'relayed'` with a null `runId`.
+   * Public start entry point: a version-1 start goes to the Journal run authority, which runs it
+   * on the active GM under the world-wide claim. A start with no version is refused, since it
+   * would spend outside the claim; `startAttempt` stays internal, for the authority and tests.
    */
   async requestStart(options = {}) {
-    if (Object.hasOwn(options, 'lifecycleVersion')) {
-      if (options.lifecycleVersion !== 1) {
-        return versionedGatheringFailure('The gathering run lifecycle version is unsupported.');
-      }
-      const requestStart = this.versionedRunAuthority?.requestStart;
-      if (typeof requestStart !== 'function') return gatheringAuthorityUnavailable();
-      return requestStart({
-        actor: options.actor,
-        environmentId: options.environmentId,
-        taskId: options.taskId,
-        rememberedActorId: options.rememberedActorId,
-        presentTools: options.presentTools,
-        interactableRef: options.interactableRef,
-        completionMode: options.completionMode || 'manual',
-      });
+    if (!Object.hasOwn(options, 'lifecycleVersion')) {
+      return versionedGatheringFailure(
+        'A gathering start needs run lifecycle version 1.',
+        'LIFECYCLE_VERSION_REQUIRED'
+      );
     }
-    const relayed = await this._relayBlindStartIfNeeded(options);
-    return relayed ?? this.startAttempt(options);
+    if (options.lifecycleVersion !== 1) {
+      return versionedGatheringFailure('The gathering run lifecycle version is unsupported.');
+    }
+    const requestStart = this.versionedRunAuthority?.requestStart;
+    if (typeof requestStart !== 'function') return gatheringAuthorityUnavailable();
+    return requestStart({
+      actor: options.actor,
+      environmentId: options.environmentId,
+      taskId: options.taskId,
+      rememberedActorId: options.rememberedActorId,
+      presentTools: options.presentTools,
+      interactableRef: options.interactableRef,
+      completionMode: options.completionMode || 'manual',
+    });
   }
 
   async startVersionedRun({
@@ -2210,79 +2203,7 @@ export class GatheringEngine {
   }
 
   /**
-   * Route a start to the active GM when needed. A blind run's secret lives in a GM-only world
-   * setting and its draw must happen where the player cannot rig it, so a blind start that will
-   * create a waiting run is re-run by the active GM with the requester as viewer. Returns null
-   * ("start locally") when this client may write, there is no relay, or no in-flight run results.
-   */
-  async _relayBlindStartIfNeeded({
-    viewer = null,
-    actor = null,
-    rememberedActorId = null,
-    environmentId = null,
-    taskId = null,
-    interactableRef = null,
-  } = {}) {
-    if (!this.relayBlindStart || this.blindRunStore?.canWrite() !== false) return null;
-    const targets = await this._resolveStartTargets({
-      viewer,
-      actor,
-      rememberedActorId,
-      environmentId,
-    });
-    // `startAttempt` reports the real blocked reason for an unresolvable start.
-    if (targets.blockedReason) return null;
-    const { selectedActor, environment } = targets;
-    if (!blindIgnoringReveals({ environment, viewer })) return null;
-    if (!this._blindStartPersistsRun({ environment, taskId })) return null;
-
-    const routed = this.relayBlindStart({
-      environmentId: stringOrNull(environment.id),
-      actorUuid: stringOrNull(selectedActor?.uuid),
-      taskId: stringOrNull(taskId),
-      interactableRef: normalizeInteractableRef(interactableRef),
-    });
-    if (routed !== true) {
-      return this._blockedStart({
-        viewer,
-        actor: selectedActor,
-        environment,
-        task: null,
-        reason: this._blockedReason('RUN_CREATION_FAILED', { data: null }),
-      });
-    }
-    return this._relayedStart({ viewer, actor: selectedActor, environment });
-  }
-
-  /**
-   * Whether a blind start can create a waiting run, the only case needing the GM: exact for a
-   * targeted start, and for an automatic one true if any task in the environment is timed.
-   */
-  _blindStartPersistsRun({ environment, taskId }) {
-    const targeted = this._findStartTask({ environment, taskId });
-    if (targeted) return hasTimeRequirement(targeted);
-    return iterableToArray(environment?.tasks).some((task) => hasTimeRequirement(task));
-  }
-
-  /** A start handed to the active GM: accepted, with no run id until the GM's write replicates. */
-  _relayedStart({ viewer, actor, environment }) {
-    return {
-      accepted: true,
-      started: false,
-      relayed: true,
-      state: 'relayed',
-      viewerId: idOf(viewer),
-      actorId: actor ? idOf(actor) : null,
-      environmentId: stringOrNull(environment?.id),
-      taskId: null,
-      runId: null,
-      blockedReasons: [],
-    };
-  }
-
-  /**
-   * The actor, environment and system a start addresses, resolved before any task is chosen so
-   * the blind-start relay can route without drawing the task first.
+   * The actor, environment and system a start addresses, resolved before any task is chosen.
    *
    * @returns {Promise<{selectedActor?: object, system?: object, environment?: object,
    *   actor?: object|null, blockedReason?: object}>}
@@ -2794,8 +2715,8 @@ export class GatheringEngine {
       craftingSystemId: stringOrNull(system.id),
       environmentId: stringOrNull(environment.id),
       taskId: opaqueBlind ? blindWaitingTaskId(environment) : stringOrNull(task.id),
-      // The run belongs to the requesting viewer: a relayed blind start runs on the
-      // GM's client, and stamping the GM would un-blind the history written at maturity. Null
+      // The run belongs to the requesting viewer: a player's start runs on the GM's
+      // client, and stamping the GM would un-blind the history written at maturity. Null
       // falls back to the manager's default, right for a direct in-session start.
       userId: idOf(viewer),
     };

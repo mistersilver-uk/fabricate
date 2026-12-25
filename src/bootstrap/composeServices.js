@@ -32,7 +32,6 @@ import { CurrencyConfigStore } from '../systems/CurrencyConfigStore.js';
 import { EVENT_SCENE_SOCKET, createEventSceneTrigger } from '../systems/eventSceneCoordinator.js';
 import { secondsPerUnitFromCalendar } from '../systems/foundryCalendar.js';
 import { registerFragmentDiscoveryHook } from '../systems/FragmentDiscoveryHook.js';
-import { createGatheringBlindStartWriter } from '../systems/gatheringBlindRunSocket.js';
 import { GatheringBlindRunStore } from '../systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../systems/GatheringEngine.js';
 import { GatheringEnvironmentStore } from '../systems/GatheringEnvironmentStore.js';
@@ -93,11 +92,7 @@ import {
   createJournalCommandsForFabricate,
 } from './journalOperations.js';
 import { createSessionAdjustmentsForFabricate } from './sessionAdjustments.js';
-import {
-  applyComplicationDelivery,
-  applyGatheringBlindStart,
-  showEventScenePrompt,
-} from './socketRouter.js';
+import { applyComplicationDelivery, showEventScenePrompt } from './socketRouter.js';
 
 /** The single-writer gate every timed world-time resume is fenced with. */
 const isPrimaryGM = () => game.users?.activeGM?.id === game.user?.id;
@@ -341,18 +336,14 @@ function buildGatheringStores(fabricate) {
 
 /** The node-depletion relay and the rich-state service it writes through. */
 function buildGatheringServices(fabricate) {
-  // Node pools are a GM-only world setting, so a player's decrement relays to the active GM. A GM
-  // applies locally, since a socket emit never reaches its emitter.
+  // Node pools are a GM-only world setting, and every start runs on the active GM.
   fabricate.gatheringNodeDepletionWriter = createGatheringNodeDepletionWriter({
     isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
-    // `Users#activeGM` is null with no GM connected; the gather succeeds, the pool stays full.
-    hasActiveGM: () => !!game.users?.activeGM,
-    onUnroutable: ({ environmentId, taskId }) =>
-      console.warn(
-        'Fabricate | Gathering node depletion was not applied: no active GM is connected to write the world setting',
-        { environmentId, taskId }
-      ),
-    emitDeplete: (message) => game.socket?.emit(EVENT_SCENE_SOCKET, message),
+    onRefused: ({ environmentId, taskId }) =>
+      console.warn('Fabricate | Gathering node depletion refused: only the active GM writes it', {
+        environmentId,
+        taskId,
+      }),
     applyDeplete: (payload) =>
       fabricate.gatheringRichStateService?.applyEnvironmentNodeDepletion(payload),
   });
@@ -474,24 +465,7 @@ function installRelays(fabricate) {
     },
     nowWorldTime: () => Number(game.time?.worldTime || 0),
   });
-  // The blind draw must be out of the player's reach, so a player's blind timed start relays to the
-  // active GM, who re-runs the attempt with the requesting user as the viewer.
-  fabricate.gatheringBlindStartWriter = createGatheringBlindStartWriter({
-    isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
-    hasActiveGM: () => !!game.users?.activeGM,
-    onUnroutable: ({ environmentId }) =>
-      console.warn(
-        'Fabricate | Blind gathering start was not applied: no active GM is connected to write the world setting',
-        { environmentId }
-      ),
-    emitStart: (message) => game.socket?.emit(EVENT_SCENE_SOCKET, message),
-    // A local apply has no socket sender, so the current user attests.
-    applyStart: (payload) => applyGatheringBlindStart({ senderId: game.user?.id, ...payload }),
-  });
-  getGatheringEngine().installBlindRunRelay({
-    store: fabricate.gatheringBlindRunStore,
-    relayStart: (args) => fabricate.gatheringBlindStartWriter.start(args),
-  });
+  getGatheringEngine().installBlindRunStore({ store: fabricate.gatheringBlindRunStore });
   // A complication's GM card and macro run on the GM, since a macro carries its client's authority.
   // The relay carries addressing only; the GM re-reads the authored complication.
   fabricate.complicationDeliveryWriter = createComplicationDeliveryWriter({

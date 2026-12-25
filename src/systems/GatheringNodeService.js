@@ -26,10 +26,10 @@ import { resolveAccrualAnchor, respawnNodeOnce } from './nodeRespawnMath.js';
  */
 export class GatheringNodeService {
   /**
-   * `secondsPerUnit` is calendar-aware. `depleteEnvironmentNode({ environmentId, taskId })` routes
-   * an attempt's environment-pool decrement to the GM, since that pool is a world setting a player
-   * cannot write; without it the write is direct. `nodesEnabled(systemId)` lets the active-GM
-   * applier re-check the economy toggle rather than trust the requester.
+   * `secondsPerUnit` is calendar-aware. `depleteEnvironmentNode({ environmentId, taskId })` is the
+   * active-GM writer of an unkeyed environment-pool decrement, a world setting a player cannot
+   * write; without it the write is direct. `nodesEnabled(systemId)` lets that writer re-check the
+   * economy toggle.
    */
   constructor({
     environmentStore = null,
@@ -168,8 +168,8 @@ export class GatheringNodeService {
 
     return {
       kind: 'interactable',
-      // Written here on the GM. A player's write (only the older unversioned start runs one)
-      // relays this client's node, which the GM writes unordered, so its receipt says `relayed`.
+      // Written here on the GM, where every start runs. A write the behaviour writer relays from
+      // another client would be unordered, so its receipt says `relayed`.
       routed: false,
       read: () => view.node,
       deplete: () => this._depleteInteractablePool(interactableRef),
