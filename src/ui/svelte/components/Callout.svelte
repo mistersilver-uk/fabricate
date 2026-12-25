@@ -13,7 +13,8 @@
   snippet drawn inside the strip so a note and the control answering it are one object, and an
   extra `class` are the rest; `text` may be omitted when `items` carry the body. `actionsPlacement`
   (`'inline'` by default, or `'below'`) stacks the actions in a full-width column
-  beneath the glyph and body; any other value draws `'inline'`. `items`
+  beneath the glyph and body; any other value draws `'inline'`, where the glyph and the body's first
+  line share the button label's baseline. `items`
   (`[{ icon, lead, text }]`) lists glyph-led points under the body, each glyph inked as the leading
   one; every field of an item is optional and renders only when non-empty, and a member that is not
   an object is skipped. An `icon` of `null` draws no leading glyph, for a list whose items each
@@ -73,6 +74,7 @@
   class:is-success={resolvedTone === 'success'}
   class:is-danger={resolvedTone === 'danger'}
   class:is-actions-below={actionsPlacement === 'below'}
+  class:is-actions-inline={Boolean(actions) && actionsPlacement !== 'below'}
   data-callout-tone={resolvedTone}
   {...rest}
 >
@@ -188,6 +190,13 @@
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  /* Inline actions are taller than a line, so the glyph, the body's first line and the button's
+     label share one baseline: a one-line note sits centred on its button, a longer one reads down
+     from it. */
+  .manager-callout.is-actions-inline {
+    align-items: first baseline;
   }
 
   /* Below: the actions wrap onto their own row, a column as wide as the strip. */
