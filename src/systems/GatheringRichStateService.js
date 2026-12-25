@@ -17,6 +17,7 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
+import { normalizeGatheringEconomy } from './gatheringEconomyConfig.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import { depletionPhaseMatches, shouldDepleteNode } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
@@ -105,16 +106,6 @@ const CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
 function resolveDropModifierMode(systemMode) {
   return DROP_MODIFIER_MODES.has(systemMode) ? systemMode : 'additive';
 }
-// Legacy limitation-mode values, kept only for `normalizeGatheringEconomy`'s read-time mapping
-// onto the two canonical booleans.
-const ECONOMY_MODES = new Set(['none', 'stamina', 'nodes']);
-// Stamina regeneration over world time.
-const STAMINA_REGEN_POLICIES = new Set(['none', 'overTime']);
-// Legacy stamina-regen policy mapped to `overTime`. The 1.2.0 migration rewrites stored data, but
-// the read-time mapping keeps an unmigrated world regenerating instead of coercing to `none`.
-// Distinct from the node-respawn `elapsedTime` value (see gatheringNodeConfig.js).
-const LEGACY_STAMINA_REGEN_POLICY_MAP = Object.freeze({ elapsedTime: 'overTime' });
-const STAMINA_REGEN_UNITS = new Set(['minutes', 'hours', 'days', 'weeks']);
 const SECONDS_PER_UNIT = Object.freeze({ minutes: 60, hours: 3600, days: 86_400, weeks: 604_800 });
 
 const BLOCKED_REASON_KEYS = Object.freeze({
@@ -1487,48 +1478,6 @@ export class GatheringRichStateService {
       console.warn(`Fabricate | Gathering hook failed: ${name}`, error);
     }
   }
-}
-
-/**
- * Normalize a system's gathering economy. `stamina.enabled` (actor pools) and `nodes.enabled`
- * (finite nodes) are independent and may both be on. Stamina regen applies the `amount`
- * expression per actor once per elapsed `unit` of world time under `policy: 'overTime'`.
- *
- * A legacy `mode` maps to the flags only when neither flag key is present, so a stale `mode` never
- * resurrects a disabled limitation. It carries no `resolutionMode`: the system's mode decides.
- *
- * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}}
- */
-function normalizeGatheringEconomy(raw = {}) {
-  const regen = raw?.stamina?.regen || {};
-  // A flag counts as present when its key exists, not when it is truthy.
-  const hasStaminaFlag =
-    raw?.stamina != null && Object.prototype.hasOwnProperty.call(raw.stamina, 'enabled');
-  const hasNodesFlag =
-    raw?.nodes != null && Object.prototype.hasOwnProperty.call(raw.nodes, 'enabled');
-  const legacyMode = ECONOMY_MODES.has(raw?.mode) ? raw.mode : 'none';
-  const staminaEnabled = hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina';
-  const nodesEnabled = hasNodesFlag ? raw.nodes.enabled === true : legacyMode === 'nodes';
-  return {
-    stamina: {
-      enabled: staminaEnabled,
-      // Expressions ("40", "4 * @abilities.con.mod") rolled once per character at seed time;
-      // a blank `start` starts full.
-      max: stringOrFallback(raw?.stamina?.max, ''),
-      start: stringOrFallback(raw?.stamina?.start, ''),
-      regen: {
-        policy: STAMINA_REGEN_POLICIES.has(regen.policy)
-          ? regen.policy
-          : (LEGACY_STAMINA_REGEN_POLICY_MAP[regen.policy] ?? 'none'),
-        unit: STAMINA_REGEN_UNITS.has(regen.unit) ? regen.unit : 'hours',
-        // One expression, a number or a formula with character references, evaluated per actor.
-        amount: stringOrFallback(regen.amount, ''),
-        lastRoll:
-          regen.lastRoll && typeof regen.lastRoll === 'object' ? cloneJson(regen.lastRoll) : null,
-      },
-    },
-    nodes: { enabled: nodesEnabled },
-  };
 }
 
 function normalizeGatheringConfig(raw = {}) {
