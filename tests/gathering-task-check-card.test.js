@@ -75,8 +75,14 @@ test("the formula is read with the task's own check modifiers, as the engine rol
     return { display: '1d20 + 4', resolved: true, modifiers: [] };
   };
   // A runtime task as the engine composes it: its mode stamped, its check switched on.
-  const task = sentinelTask({ checkModifierIds: ['task-keen'], resolutionMode: 'simple', checkEnabled: true });
-  const system = { gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 12 } } };
+  const task = sentinelTask({
+    checkModifierIds: ['task-keen'],
+    resolutionMode: 'simple',
+    checkEnabled: true,
+  });
+  const system = {
+    gatheringCraftingCheck: { enabled: true, simple: { rollFormula: '1d20', dc: 12 } },
+  };
   const card = simpleTaskCard({
     task,
     system,

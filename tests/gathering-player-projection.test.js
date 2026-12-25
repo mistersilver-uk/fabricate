@@ -207,8 +207,17 @@ const PAIRS = {
       tasks: [
         plainTask('plain-task', {
           resultGroups: [
-            { id: 'g', name: 'Yield', results: [{ id: 'r', componentId: 'herb', quantityFormula: '2d6' }] },
-            { id: 'f', name: 'Miss', role: 'failure', results: [{ id: 'm', componentId: 'herb', quantity: 3 }] },
+            {
+              id: 'g',
+              name: 'Yield',
+              results: [{ id: 'r', componentId: 'herb', quantityFormula: '2d6' }],
+            },
+            {
+              id: 'f',
+              name: 'Miss',
+              role: 'failure',
+              results: [{ id: 'm', componentId: 'herb', quantity: 3 }],
+            },
           ],
         }),
       ],
