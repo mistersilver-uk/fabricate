@@ -71,7 +71,8 @@ export function releaseRaceProofs(deletes, claimId) {
   if (!winner) return [];
   const proofs = [];
   for (const d of deletes) {
-    if (!d.refused || d.label === winner.label) continue;
+    // Only the refusal the notice declaration names proves the claim was already gone.
+    if (!d.refused || d.label === winner.label || !d.refusal?.includes(CLAIM_GONE)) continue;
     if (d.intended?.claimId === claimId && winner.sentAt < d.answeredAt) {
       proofs.push({ label: d.label, winner: winner.seq, refusal: d.seq, sentAfterBroadcast: null });
       continue;
@@ -133,6 +134,7 @@ export function claimDeletesOn(label, entries) {
         goneBefore,
         removed,
         refused,
+        refusal: refused ? (frame.errorMessage ?? '') : null,
         sentAt,
         answeredAt: entry.at,
       });
@@ -267,10 +269,13 @@ function paymentFailures(ctx, { operationId, before, released, outcome, fromB })
 export function releaseDeleteFailures(deletes, { label, claimId, claimGone }) {
   const failures = [];
   const own = deletes.filter((d) => d.label === label && d.intended?.claimId === claimId);
-  // A releaser beaten to the delete by another of A's tabs, as the wire proves, sends none of its
-  // own for that claim; that holds only while the server shows the claim gone.
+  // A releaser beaten to the delete by another of A's tabs, as the wire proves, has its one refused
+  // delete not counted as its own when its copy no longer showed the claim; that holds only while
+  // the server shows the claim gone, and never for a second refused delete.
+  const refusedHere = deletes.filter((d) => d.label === label && d.refused).length;
   const beaten =
     own.length === 0 &&
+    refusedHere === 1 &&
     claimGone &&
     releaseRaceProofs(deletes, claimId).some((proof) => proof.label === label);
   if (own.length !== 1 && !beaten) {

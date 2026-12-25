@@ -507,9 +507,42 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 - `ops.lost-acknowledgement`: the answer to A1's effect write is lost and A1 reconnects without a reload; nothing changes by itself through the live window, and one release from A2 settles the record with one payment.
   One of A's tabs may delete the claim just before the other: A1 reaping it once A2 has finished its request, or the reverse.
   The wire must prove it: the winner's delete removed the claim, and the loser's delete was refused, sent either while its copy still showed that claim or after it had received the winner's delete broadcast, in that order.
-  Only then may the losing tab show one "does not exist" notice, after the release began, and only then may the releasing tab, so beaten, send no delete of its own, while the server shows the claim gone.
+  Only then may the losing tab show one "does not exist" notice, after the release began, and only then is the releasing tab's one refused delete, so beaten, not counted as its own when its copy no longer showed the claim, while the server shows the claim gone; a second refused delete fails.
   No other claim-page notice is allowed.
 - `ops.lost-acknowledgement-alone`: the same with A2 closed; A1 reloads, waits out the live window, and releases the claim itself; when the reload has already cleared the claim, the summary says so and counts no release.
+- `ops.consumer-handler-after-ready`: with no tab of A holding the fixture's handler, tab 1 submits a consumer effect, which waits with nothing written; tab 1 then reloads and registers the handler once Fabricate announces `fabricate.ready`, after Fabricate's ready check has run, and the handler's registration wakes a check that applies the effect once.
+- `ops.consumer-handler-at-ready`: the same, but the handler is registered in the fixture's own `ready` hook; Fabricate's ready check runs after it, sees the handler, and applies the effect once.
+
+Both consumer handler scenarios require the record completed, the effect applied with the handler's receipt, that receipt equal to the mark on the server copy of the actor, one mark seen at B, and the mark written by tab 1 alone.
+
+### The fixture module and sibling inputs
+
+`tests/foundry-operations/fixture-module` is a test-only module, never built into the shipped module.
+It registers one consumer effect handler, `markActor`, which writes a flag on an actor, and only when its world setting `registration` says when: in its `ready` hook, or on `fabricate.ready`.
+It keeps what it saw in `globalThis.fabricateOperationsFixture`: the times of both hooks, and its registration with the answer and tab 1's own read of the operation just before it.
+
+Data preparation copies the fixture module, and any sibling's, into the world's data before the container starts.
+Before any other session joins, the check enables them in the world's module configuration and reloads A1; every page must then show each module active at its expected version.
+
+A sibling repository reuses the check with four inputs, all forwarded by the outer harness:
+
+```bash
+npm run test:foundry:operations -- \
+  --module my-module=../my-module/dist \
+  --expect my-module@2.1.0 \
+  --scenarios ../my-module/tests/operations.mjs \
+  --require ops.two-tabs-one-claim,my.scenario
+```
+
+- `--module <id>=<dir>`: a module directory to copy; it must hold a `module.json` for that id, and cannot replace Fabricate or the fixture.
+- `--expect <id>@<version>`: the version the run requires, once for each `--module`.
+- `--scenarios <file>`: a module that exports `scenarios`, a list of descriptors as above, run after Core's.
+- `--require <ids>`: the scenarios the run walks and requires; without it, every scenario. `--only` still narrows a run, which then exits 2.
+
+Any problem with these inputs, or a plan that leaves no scenario to run, stops the run with exit 2 before anything starts.
+The scenario file is loaded twice, once while the inputs are checked and again for the run, so it must have no effects at the top level.
+The summary names modules by id and version only, never by path, URL or credential, and the check replaces each sibling module directory with its id, and the scenario file's path with "the scenario file", throughout the summary and in every crash report.
+A scenario file that does not load is reported by the error's class name alone.
 
 ## Svelte Render Comparison
 

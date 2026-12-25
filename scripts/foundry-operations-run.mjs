@@ -11,7 +11,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { CannotCheck, RESET_ALLOWED_ERRORS, createHarness } from './foundry-operations/harness.mjs';
-import { SCENARIO_IDS, selectScenarios } from './foundry-operations/registry.mjs';
+import { SCENARIOS } from './foundry-operations/registry.mjs';
+import {
+  FIXTURE_MODULE,
+  expectedModules,
+  loadSiblingScenarios,
+  manifestOf,
+  parseSiblingInputs,
+  scenarioPlan,
+  siblingInputProblems,
+  withoutSiblingPaths,
+} from './lib/foundryOperationsInputs.js';
 import {
   armVersionProblem,
   createRunSummary,
@@ -67,6 +77,7 @@ export async function runOperations({
   signals = process,
   exit = (code) => process.exit(code),
   now = Date.now,
+  scrub = (text) => text,
 }) {
   const onTerminate = async () => {
     summary.abort('terminated by the run budget');
@@ -77,10 +88,9 @@ export async function runOperations({
   const threw = { current: false, previous: false };
   const onStray = (reason) => {
     const explained = threw.current || threw.previous;
-    summary.stray(String(reason?.message ?? reason).slice(0, 300), { explained });
-    process.stderr.write(
-      `A page call failed after its scenario moved on: ${reason?.message ?? reason}\n`
-    );
+    const message = scrub(String(reason?.message ?? reason));
+    summary.stray(message.slice(0, 300), { explained });
+    process.stderr.write(`A page call failed after its scenario moved on: ${message}\n`);
   };
   signals.once('SIGTERM', onTerminate);
   signals.on('unhandledRejection', onStray);
@@ -118,7 +128,7 @@ export async function runOperations({
   return summary.exitCode();
 }
 
-function preflight(args) {
+function preflight(args, knownIds) {
   const envFile = join(ROOT, '.env.foundry');
   const contents = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null;
   const docker = spawnSync('docker', ['version'], { stdio: 'ignore', windowsHide: true }); // NOSONAR S4036 — docker-from-PATH is the intended dev-tool contract
@@ -126,7 +136,7 @@ function preflight(args) {
     env: resolveEffectiveEnv(process.env, contents),
     dockerAvailable: docker.status === 0,
     args,
-    knownIds: SCENARIO_IDS,
+    knownIds,
   });
 }
 
@@ -146,9 +156,10 @@ async function writeWireLog(arm, harness) {
 
 const summaryFile = (arm) => join(SUMMARY_DIR, `summary-${arm}.json`);
 
-function summaryWriter(arm) {
+function summaryWriter(arm, scrub) {
   return async (summary) => {
-    const json = summary.toJSON();
+    // Any text in it may quote a sibling's own paths; they are named, never written.
+    const json = JSON.parse(scrub(JSON.stringify(summary.toJSON())));
     await mkdir(SUMMARY_DIR, { recursive: true });
     const file = summaryFile(arm);
     await writeFile(file, `${JSON.stringify(json, null, 2)}\n`);
@@ -156,9 +167,34 @@ function summaryWriter(arm) {
   };
 }
 
+/**
+ * The run's inputs: Core's arguments, a sibling's (module directories, expected versions, a
+ * scenario file and required names), the scenarios to walk and the modules to expect.
+ */
+async function runInputs(argv) {
+  const { inputs, rest } = parseSiblingInputs(argv);
+  const args = parseOperationsArgs(rest);
+  const problems = siblingInputProblems(inputs);
+  let sibling = [];
+  try {
+    if (problems.length === 0) sibling = await loadSiblingScenarios(inputs.scenarios);
+  } catch (error) {
+    // Fixed text: the error's own message may quote the sibling's paths.
+    problems.push(`the --scenarios file did not load (${error?.constructor?.name ?? 'Error'})`);
+  }
+  const plan = scenarioPlan({
+    core: SCENARIOS,
+    sibling,
+    require: inputs.require,
+    only: args.only,
+  });
+  const knownIds = [...SCENARIOS, ...(Array.isArray(sibling) ? sibling : [])].map((s) => s.id);
+  problems.push(...plan.problems, ...preflight(args, knownIds));
+  return { args, inputs, problems: [...new Set(problems)], scenarios: plan.scenarios };
+}
+
 async function main() {
-  const args = parseOperationsArgs(process.argv.slice(2));
-  const problems = preflight(args);
+  const { args, inputs, problems, scenarios } = await runInputs(process.argv.slice(2));
   if (problems.length > 0) {
     process.stderr.write(
       `Operations preflight failed; nothing was started:\n  ${problems.join('\n  ')}\n`
@@ -171,9 +207,12 @@ async function main() {
   // A crashed run must not leave the last run's verdict beside its own exit code.
   await rm(summaryFile(arm.id), { force: true });
   await rm(join(SUMMARY_DIR, `wire-${arm.id}.jsonl`), { force: true });
-  const scenarios = selectScenarios(args.only);
   const fabricate = JSON.parse(readFileSync(join(ROOT, 'dist', 'module.json'), 'utf8'));
-  const modules = [{ id: fabricate.id, version: fabricate.version }];
+  const modules = expectedModules({
+    fabricate,
+    fixtureVersion: manifestOf(FIXTURE_MODULE.dir)?.version ?? null,
+    expect: inputs.expect,
+  });
   const summary = createRunSummary({
     required: scenarios.map((scenario) => scenario.id),
     narrowed: args.only !== null,
@@ -198,7 +237,8 @@ async function main() {
       log: (message) => process.stdout.write(message),
     });
   };
-  const writeSummary = summaryWriter(arm.id);
+  const scrub = (text) => withoutSiblingPaths(text, inputs);
+  const writeSummary = summaryWriter(arm.id, scrub);
   const code = await runOperations({
     scenarios,
     summary,
@@ -222,6 +262,7 @@ async function main() {
     },
     resetAllowed: RESET_ALLOWED_ERRORS,
     writeSummary,
+    scrub,
   });
   await writeWireLog(arm.id, harness);
   await browser?.close().catch(() => {});
@@ -233,7 +274,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await main();
   } catch (error) {
     const kind = error instanceof CannotCheck ? 'could not check' : 'failed';
-    process.stderr.write(`Operations check ${kind}: ${error?.stack ?? error}\n`);
+    const { inputs } = parseSiblingInputs(process.argv.slice(2));
+    const text = withoutSiblingPaths(String(error?.stack ?? error), inputs);
+    process.stderr.write(`Operations check ${kind}: ${text}\n`);
     process.exit(2);
   }
 }

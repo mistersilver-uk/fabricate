@@ -22,7 +22,12 @@ const write = (seq, action, entries) => ({
     entries,
   },
 });
-const ack = (seq, request, error = false) => ({ seq, frame: { kind: 'ack', error }, request });
+const GONE = 'JournalEntryPage "FabRunAuthority1" does not exist! ';
+const ack = (seq, request, error = false, errorMessage = error ? GONE : null) => ({
+  seq,
+  frame: { kind: 'ack', error, errorMessage },
+  request,
+});
 const broadcast = (seq, action, entries, userId) => ({
   seq,
   frame: {
@@ -85,7 +90,14 @@ test('a refused claim create leaves the claim unknown and ignores other pages', 
 test('only a tab whose delete lost to another tab has lost a release race', () => {
   const x = { claimId: 'X' };
   const won = { label: 'A2', intended: x, removed: x, refused: false, sentAt: 1 };
-  const lost = { label: 'A1', intended: x, removed: null, refused: true, answeredAt: 2 };
+  const lost = {
+    label: 'A1',
+    intended: x,
+    removed: null,
+    refused: true,
+    refusal: GONE,
+    answeredAt: 2,
+  };
   assert.deepEqual(lostReleaseRaces([won, lost], 'X'), ['A1']);
   assert.deepEqual(lostReleaseRaces([{ ...lost, label: 'A2' }, won], 'X'), []);
   assert.deepEqual(lostReleaseRaces([lost], 'X'), []);
@@ -150,4 +162,25 @@ test('a releaser with no delete of its own passes only when beaten, as proved, a
   assert.equal(check(raceOf(), true), '');
   assert.match(check(raceOf(), false), /A2 sent 0 deletes/);
   assert.match(check(raceOf({ a2: [a2Delete, a2Refused] }), true), /A2 sent 0 deletes/);
+});
+
+test('a refusal for any other reason proves no race', () => {
+  const otherRefusal = { ...ack(402, a2Delete, true, 'You lack permission'), at: 49_150 };
+  const deletes = raceOf({ a2: [a2Create, a2Gone, a2Delete, otherRefusal] });
+  assert.deepEqual(releaseRaceProofs(deletes, E), []);
+  assert.match(
+    releaseDeleteFailures(deletes, { label: 'A2', claimId: E, claimGone: true }).join('; '),
+    /A2 sent 0 deletes/
+  );
+});
+
+test('a beaten releaser with two refused deletes fails', () => {
+  const again = { ...write(403, 'delete', ['FabRunAuthority1']), at: 49_160 };
+  const deletes = raceOf({
+    a2: [a2Create, a2Gone, a2Delete, a2Refused, again, { ...ack(404, again, true), at: 49_170 }],
+  });
+  assert.match(
+    releaseDeleteFailures(deletes, { label: 'A2', claimId: E, claimGone: true }).join('; '),
+    /A2 sent 0 deletes/
+  );
 });

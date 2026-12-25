@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
+import { moduleCopiesFromEnv } from './lib/foundryOperationsInputs.js';
 import { deriveWorldManifest, resolveSmokeArmFromEnv } from './lib/foundrySmokeArms.js';
 import { wipePublishModuleLeftoversOrWarn } from './lib/publishModuleLeftovers.js';
 
@@ -71,6 +72,14 @@ function main() {
     // `fabricate` module to enable.
     process.stderr.write('Error: dist/ not found — run `npm run build` before the Foundry smoke test.\n');
     process.exit(1);
+  }
+
+  // Copy the modules a check hands over, such as the operations check's fixture, fresh each time.
+  for (const { id, dir } of moduleCopiesFromEnv()) {
+    const dest = join(DATA_DIR, 'modules', id);
+    if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
+    cpSync(dir, dest, { recursive: true });
+    process.stdout.write(`Copied module: ${id}\n`);
   }
 
   // Copy CI smoke world fixture.

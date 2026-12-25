@@ -6,6 +6,10 @@
 
 import { relayTwoGms, twoTabsOneClaim } from './scenarios/claimAndRelay.mjs';
 import {
+  consumerHandlerAfterReadyScenario,
+  consumerHandlerAtReadyScenario,
+} from './scenarios/consumerHandler.mjs';
+import {
   handoffDroppedWriteScenario,
   lateWriteAfterHandoverScenario,
   lateWriteAfterReleaseScenario,
@@ -23,6 +27,8 @@ export const SCENARIOS = Object.freeze([
   lateWriteAfterReleaseScenario,
   lostAcknowledgementScenario,
   lostAcknowledgementAloneScenario,
+  consumerHandlerAfterReadyScenario,
+  consumerHandlerAtReadyScenario,
 ]);
 
 export const SCENARIO_IDS = Object.freeze(SCENARIOS.map((scenario) => scenario.id));

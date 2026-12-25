@@ -32,6 +32,7 @@ import {
   LIVE_WINDOW_WITH_MARGIN_MS,
   wireLogLine,
 } from './serverReads.mjs';
+import { enableWorldModules } from './worldModules.mjs';
 
 export { CannotCheck } from './serverReads.mjs';
 
@@ -207,6 +208,10 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
     await openTab('A1', ({ page }) =>
       bootToReadyWorld(page, { foundryUrl, worldId, adminKey, log })
     );
+    // Before any other session joins, so each page that opens loads the enabled modules.
+    const wanted = expectedModules.map((module) => module.id).filter((id) => id !== 'fabricate');
+    const enabled = await enableWorldModules(sessions.A1, wanted);
+    if (enabled.length > 0) log(`Enabled in the world: ${enabled.join(', ')}\n`);
     const aId = await ensureSessionUsers(sessions.A1.page);
     const problem = electionOrderProblem({ aId, bId: SESSION_USERS.B.id, cId: SESSION_USERS.C.id });
     if (problem) throw new CannotCheck(problem);
