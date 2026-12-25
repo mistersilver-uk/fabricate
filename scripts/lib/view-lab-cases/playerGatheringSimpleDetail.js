@@ -1,10 +1,11 @@
 /**
  * A Simple task's inspector in the player's Gathering tab, under the `simple-detail` seeds of the
  * `gatheringSystemMode` lab flag: Tend the Slow Bloom's gathering check card and what each outcome
- * gives, with results on failure off, with a formula that cannot be read, and blocked by a tool,
- * by stamina and by an empty node, where the card and outcomes still show. Shadow Thicket draws a
- * discovered Simple task's inspector, and its opaque tasks at each event tier, which show no check
- * and no outcome. The narrow case draws a task that needs no roll at 1024px, the window's least width.
+ * gives, with results on failure off, with a formula that cannot be read, which refuses the
+ * attempt, and blocked by a tool, by stamina and by an empty node, where the card and outcomes
+ * still show. Shadow Thicket draws a discovered Simple task's inspector, and its opaque tasks at
+ * each event tier, which show no check and no outcome. The narrow case draws a task that needs no
+ * roll at 1024px, the window's least width.
  */
 
 import { PLAYER_DETAIL_HEADER } from './caseConstants.js';
@@ -63,7 +64,7 @@ export const CASES = Object.freeze([
     label: 'Player app — Gathering Simple task whose formula cannot be read for this character',
     mode: 'simple-detail-unreadable',
     taskId: SLOWBLOOM,
-    expectSelector: `${CARD} [data-check-formula-error]`,
+    expectSelector: '[data-gathering-attempt][data-gathering-attempt-blocked="true"]',
   }),
   detailCase({
     id: 'player-gathering-simple-tool-blocked',
