@@ -1296,7 +1296,7 @@ A timed run commits twice — once when the wait starts and once when it matures
 9. GM users can inspect and manually adjust node availability.
 10. A respawn policy may be `manual`, `overTime`, or `nonRegenerating`. `manual` means only a GM restock action changes available node count; `overTime` restores nodes once per elapsed world-time interval; `nonRegenerating` is a permanently depletable pool that never regrows over world time AND cannot be restocked, so once its `current` reaches 0 it is permanently exhausted (model a larger starting reserve with a bigger authored `max`, since `current` seeds to `max`).
 Legacy pre-0.4.0 auto-respawn policies (`elapsedTime`, `probability`, `manualAndElapsedTime`) are mapped to `overTime` at read time (matching the 0.4.0 migration), so a world whose node data was never migrated still respawns instead of silently degrading to `manual`; the legacy `none` token and any unknown policy remain `manual` (NOT `nonRegenerating`).
-11. An `overTime` policy selects one of four rules by `gainMode`, named for the GM Add nodes, Refill to full, Dice expression and Chance to add one.
+11. An `overTime` policy selects one of four rules by `gainMode`, which the GM sees as Add nodes (`guaranteed`), Refill to full (`refill`), Dice expression (`expression`) and Chance to add one (`chance`).
 `guaranteed` adds `gainAmount` nodes per elapsed interval, capped at `max`, and an amount above `max` fills the pool.
 `refill` fills the pool to `max` once at least one whole interval has elapsed.
 Neither rolls anything nor changes the persisted roll.
@@ -1310,7 +1310,7 @@ Nodes authored before this schema may persist a raw `intervalSeconds`, which the
 14. Respawn advances its `lastEvaluatedWorldTime` anchor by every whole elapsed interval under each rule, `refill` included, even when fewer were needed to fill the pool, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
 That anchor is an accrual anchor (see "World-Time Anchors and Rewind Policy") and is monotonic non-decreasing: a backward world-time delta leaves it untouched and writes no node state at all, so a rewind neither reduces a node count nor re-anchors the pool, and the anchor may legitimately sit ahead of the current world time.
 Because the backward branch performs no write, the library-config reconciliation that rides along on a write — including the clamp of a stored `current` down to the library `max` — does not run on a rewind either.
-This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic.
+This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic, apart from the two rules item 26 names.
 A pool carrying no anchor — a missing value or a persisted `null` — is seeded at the current world time on its first evaluation, granting no backlog, and accrues normally from that instant.
 15. Respawn evaluation is deterministic from persisted state once evaluated.
 16. Respawn must not exceed the task's configured maximum node count unless a GM override explicitly changes the maximum or applies an overstock action.
@@ -1342,7 +1342,7 @@ The respawn, restock and condition hooks fire after the write, and a condition c
 Two clients are not ordered by these queues.
 A player's depletion of an interactable's own pool, which only the older unversioned start still runs on a player's client, is written by the GM outside the GM's queue, so its count is not authoritative.
 26. The `refill` rule and a stored `gainAmount` are lossless forward and lossy backward.
-An older build turns `refill` into one node per interval and drops `gainAmount` and `nodes.defaults` the next time it saves gathering config, the Economy tab or a canvas pool, and a return to this build does not restore them.
+An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
 An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
 While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
 

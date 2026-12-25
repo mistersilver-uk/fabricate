@@ -522,6 +522,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 ## Depleted Behavior (task/node config; node-driven marker swap)
 
 The depleted state is read from the shared `environment.nodeRuntime[taskId]` (linked) or the behaviour's `system.node.current` (unlinked, issue 302).
+A **refill** rule (`gainMode: 'refill'`) fills a resource-node pool once one interval has elapsed and still moves its accrual anchor by every elapsed interval; a **restock** is the GM's own action and never happens by time.
 
 Canonical mapping: `depletedBehavior`, `src/systems/gatheringNodeConfig.js`, `src/ui/svelte/stores/adminStore.js`, `src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte`, `src/ui/svelte/apps/InteractableConfigRoot.svelte`, `src/canvas/regions/interactableMarkerDepletion.js`
 
@@ -2939,7 +2940,6 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
 Governing principle, stated once and applying to all three families: _a rewind must neither re-grant an entitlement nor re-impose a restriction resolved in the discarded timeline; a commitment still in flight is simply not yet due._
 **Accrual anchor** — a resource-node pool's `respawn.lastEvaluatedWorldTime`, an actor stamina pool's `lastRegenWorldTime` — is a high-water mark of entitlement already granted: monotonic non-decreasing, so a backward `now` FREEZES it (writes nothing for that resource, and it may legitimately sit ahead of `now`, including from a foreign-timeline actor import, not only a rewind); an ABSENT anchor (missing key, or `null`) is SEEDED at `now` and persisted instead of frozen — seeding establishes an anchor that never existed and is not itself a re-anchor.
-A **refill** rule (`gainMode: 'refill'`) fills a resource-node pool once one interval has elapsed and still moves its accrual anchor by every elapsed interval; a **restock** is the GM's own action and never happens by time.
 The absent predicate is **nullish or non-finite, never falsy**: world time `0` is a legitimate anchor, and `Number(null) === 0` is finite, so a bare finiteness check reads a `null` anchor as anchored at epoch.
 A GM re-anchor remedy for a frozen accrual anchor is deferred (issue 894), and it covers a frozen Session Supply anchor under `time` too, while today only the stamina side has one (`game.fabricate.rollGatheringStamina`, lossy).
 A character's Session Supply `accruedThrough` is an accrual anchor with one departure from the seeding rule above: it is seeded at its first write, by a spend or an adjustment, never at its first read, because a Session Supply read persists nothing.
