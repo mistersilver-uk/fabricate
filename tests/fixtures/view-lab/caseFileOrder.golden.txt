@@ -32,6 +32,7 @@ scripts/lib/view-lab-cases/publishedStandaloneSpecimens.js
 scripts/lib/view-lab-cases/playerInventory.js
 scripts/lib/view-lab-cases/playerGatheringAndCrafting.js
 scripts/lib/view-lab-cases/playerGatheringChips.js
+scripts/lib/view-lab-cases/playerGatheringModes.js
 scripts/lib/view-lab-cases/playerAllOfRail.js
 scripts/lib/view-lab-cases/playerJournal.js
 scripts/lib/view-lab-cases/playerJournalIterative.js
