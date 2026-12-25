@@ -252,8 +252,8 @@
     },
     {
       "case": "player-gathering-simple-detail",
-      "alt": "The player Gathering tab with a Simple task selected. Its inspector shows a Gathering check card reading DC 15 and the roll formula, the requirements card, and under what you might find an On a pass tier awarding Emberbloom times 1d2 and an On a fail tier awarding Bitterbark.",
-      "sha256": "279da73db0806ee80a19975979c8ac90f4918c68af1872b3aef50053a53b6901"
+      "alt": "The player Gathering tab with a Simple task selected. Its inspector shows a Gathering check card reading DC 15, meet or beat, and the roll formula, the requirements card, and under what you might find an On a pass tier awarding Emberbloom times 1d2 and an On a fail tier awarding Bitterbark.",
+      "sha256": "448f36af455963174361e8d26b18673e20432e6268b7277219eacbcacc12b904"
     },
     {
       "case": "player-gathering-realm-locked",

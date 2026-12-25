@@ -110,8 +110,9 @@ A Simple task shows **Gathering check** instead of a bar: **Pass / fail** when t
 A Simple task claims no chance, because its check decides the attempt.
 
 Select a Simple task to see its check in full.
-When the attempt rolls, the **Gathering check** card names what you roll against: a DC, a target read from your character, or the successes a pool needs.
-It also shows the roll formula worked out for your character, with your modifiers, and warns you when the formula or target cannot be read.
+When the attempt rolls, the **Gathering check** card names what you roll against: a DC and whether you must meet or beat it, a target read from your character, or the successes a pool needs.
+It also shows the roll formula worked out for your character, with your modifiers.
+When the formula or the target cannot be worked out for your character, **Attempt** is disabled under **Can't attempt — Check unavailable**, and **Requirements** gives the cause.
 When the attempt needs no roll, one line says so in its place.
 
 Below, **What you might find** lists what each outcome gives.
@@ -119,6 +120,7 @@ A rolling task shows **On a pass** and **On a fail**, and **On a fail** reads **
 A task that needs no roll shows one list, **Every attempt**.
 An amount rolled from dice shows its dice, such as ×1d2.
 A blocked task still shows its check and its outcomes, so you can plan for it.
+A blind task you have not discovered shows neither.
 
 {% include screenshot.html case="player-gathering-simple-detail" caption="A Simple task's Gathering check and what passing and failing award." %}
 
