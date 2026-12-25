@@ -251,6 +251,11 @@
       "sha256": "3406404c1a9b1bdfa64391102b0242f93dfd90c5171cb8bcc645d7ea8059f09f"
     },
     {
+      "case": "player-gathering-simple-detail",
+      "alt": "The player Gathering tab with a Simple task selected. Its inspector shows a Gathering check card reading DC 15 and the roll formula, the requirements card, and under what you might find an On a pass tier awarding Emberbloom times 1d2 and an On a fail tier awarding Bitterbark.",
+      "sha256": "279da73db0806ee80a19975979c8ac90f4918c68af1872b3aef50053a53b6901"
+    },
+    {
       "case": "player-gathering-realm-locked",
       "alt": "The player Gathering tab with a realm-locked environment called The Deepvault in the environment list, greyed out under a not in current realm pill with a padlock over its image. The environment open in the detail column beside the list is blocked for a different reason, a linked scene the character has not visited.",
       "sha256": "8b14e2bef87bc15602089bee3671ea1b27f1589199686ac952c37212069dd25e"

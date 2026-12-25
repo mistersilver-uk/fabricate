@@ -1764,10 +1764,11 @@ Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/recipe-vi
 `blindIgnoringReveals()` beside it ignores reveals, and the start, run and history paths read it, because a reveal never names the task a blind attempt draws.
 An opaque row carries no task's stamina cost, time, node state, tool, drop or event data, and keeps only the blocked reasons about the world, the environment, the system or the player's own selection, the rest collapsing to one `BLIND_NO_CANDIDATE`.
 The same module sanitises an opaque run at every exit a player's client reads: no character modifier contribution, not even a sum, no event, the place's risk, and a node only as the place's own depletion; the player's own stamina stays, and stored records keep their shape.
+A transparent Simple row also carries its check card and outcomes from `gatheringTaskCheckCard.js`, whose target is read through `gatheringCheckTarget` alone, so a difficulty scope of one DC sends no task override.
 The boundary is integrity, not secrecy (see `openspec/specs/gathering-and-harvesting/spec.md` §Player Environment Listing).
 Distinguish from the **Player Crafting Projection**, which serves the Crafting tab.
 
-Canonical mapping: `gatheringTaskProjection.js` (`projectOpaqueTask`, `projectClearTask` for the transparent branch, `opaqueReasons`, `opaqueRunEvidence`, `opaqueRun`); `blindView`, `blindIgnoringReveals` in `gatheringBlindView.js`
+Canonical mapping: `gatheringTaskProjection.js` (`projectOpaqueTask`, `projectClearTask` for the transparent branch, `opaqueReasons`, `opaqueRunEvidence`, `opaqueRun`); `blindView`, `blindIgnoringReveals` in `gatheringBlindView.js`; `simpleTaskCard` in `gatheringTaskCheckCard.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-gathering-app/spec.md
 

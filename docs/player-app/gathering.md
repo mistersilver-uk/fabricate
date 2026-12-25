@@ -109,6 +109,19 @@ The run's history then names the face that failed it.
 A Simple task shows **Gathering check** instead of a bar: **Pass / fail** when the attempt rolls a check, or **No roll** when it needs none.
 A Simple task claims no chance, because its check decides the attempt.
 
+Select a Simple task to see its check in full.
+When the attempt rolls, the **Gathering check** card names what you roll against: a DC, a target read from your character, or the successes a pool needs.
+It also shows the roll formula worked out for your character, with your modifiers, and warns you when the formula or target cannot be read.
+When the attempt needs no roll, one line says so in its place.
+
+Below, **What you might find** lists what each outcome gives.
+A rolling task shows **On a pass** and **On a fail**, and **On a fail** reads **Awards nothing.** when a failed check gives nothing.
+A task that needs no roll shows one list, **Every attempt**.
+An amount rolled from dice shows its dice, such as ×1d2.
+A blocked task still shows its check and its outcomes, so you can plan for it.
+
+{% include screenshot.html case="player-gathering-simple-detail" caption="A Simple task's Gathering check and what passing and failing award." %}
+
 ## What happens after you attempt
 
 How the attempt resolves depends on the task.
@@ -118,7 +131,7 @@ How the attempt resolves depends on the task.
   A task in a d100 roll system first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
   The bonus also applies to every event roll, so a positive bonus makes hazards likelier as well as finds.
   A task in a Routed by check or Progressive system opens the check dialog.
-  A task in a Simple system needs neither.
+  A Simple task whose attempt rolls opens the check dialog too, and one that needs no roll opens nothing.
 - **Waiting time.**
   The run starts and appears in the [Journal]({% link player-app/journal.md %}) with a countdown in world time.
   When the time has passed, use its ready action there, **Collect** or **Roll check**.
