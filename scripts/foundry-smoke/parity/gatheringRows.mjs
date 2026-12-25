@@ -15,9 +15,11 @@ import {
   D100_ROLL_ROWS,
   DC_SCOPE_ROWS,
   DIFFICULTY_TIER_ROWS,
+  ON_FAILURE_ROWS,
   PROGRESSIVE_AWARD_ROWS,
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
+import { FAILURE_COST_ROWS } from './failureCostRow.mjs';
 import {
   NARROW_SIZE,
   M,
@@ -206,6 +208,8 @@ const MODE_CARD_ROWS = [
   ...D100_ODDS_ROWS,
   ...DC_SCOPE_ROWS,
   ...DIFFICULTY_TIER_ROWS,
+  ...ON_FAILURE_ROWS,
+  ...FAILURE_COST_ROWS,
   taskRow('GA06', {
     taskId: SPEC.timedTaskId,
     // Every task editor row checks its Overview draws no mode picker as it opens it.

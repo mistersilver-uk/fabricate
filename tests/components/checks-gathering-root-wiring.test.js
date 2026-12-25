@@ -233,6 +233,52 @@ describe('the manager root and the gathering check editor', () => {
     assert.equal(row?.getAttribute('aria-pressed'), 'true', 'Routed applies the kept selection');
   });
 
+  it('stages the failure costs, saves them, and opens Economy while a limitation is off', async () => {
+    const calls = [];
+    const store = await mountGatheringCheck(calls, 'progressive', EDITING.progressive.check);
+    store.saveGatheringCheckFailureCosts = (costs) => {
+      calls.push(['saveGatheringCheckFailureCosts', costs]);
+    };
+    const economy = (enabled) =>
+      store.viewState.update((state) => {
+        const systems = { ...state.gatheringConfig.systems };
+        systems.alchemy = {
+          ...systems.alchemy,
+          economy: { stamina: { enabled }, nodes: { enabled } },
+        };
+        return { ...state, gatheringConfig: { ...state.gatheringConfig, systems } };
+      });
+    economy(true);
+    await act(target.querySelector('#checks-section-on-failure'));
+    const half = target.querySelector(
+      ':scope [data-gathering-failure-stamina-option="half"] input'
+    );
+    half.checked = true;
+    half.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await act(target.querySelector('[data-gathering-failure-node-toggle]'));
+    assert.ok(target.querySelector('[data-checks-nav-dirty="gathering"]'), 'the costs are staged');
+    assert.deepEqual(
+      calls.filter(([name]) => name === 'saveGatheringCheckFailureCosts'),
+      []
+    );
+    await act(target.querySelector('[data-checks-save]'));
+    await settleRouteExit();
+    assert.deepEqual(
+      calls.filter(([name]) => name === 'saveGatheringCheckFailureCosts'),
+      [['saveGatheringCheckFailureCosts', { failureStamina: 'half', failureDepletesNode: false }]],
+      'Save writes them once'
+    );
+
+    economy(false);
+    await tick();
+    flushSync();
+    await act(target.querySelector(':scope [data-gathering-failure-node-off] button'));
+    await settleRouteExit();
+    assert.equal(currentGatheringTab(), 'manager-gathering-nav-settings', 'Gathering settings');
+    const tab = target.querySelector('#manager-gathering-settings-tab-economy');
+    assert.equal(tab?.getAttribute('aria-selected'), 'true', 'opened at Economy');
+  });
+
   it('reseeds the progressive draft when the selected system switches', async () => {
     const store = await mountGatheringCheck([], 'progressive', EDITING.progressive.check);
     setInputValue(formula(), '3d4');

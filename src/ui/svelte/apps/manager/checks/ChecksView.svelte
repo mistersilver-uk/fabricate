@@ -35,7 +35,6 @@
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from './CheckModeCallout.svelte';
   import GatheringCheckEditor from './gathering/GatheringCheckEditor.svelte';
-  import GatheringFailureFeedback from './gathering/GatheringFailureFeedback.svelte';
   import { focusValidationTarget } from '../validationFocus.js';
   import { announceValidationOutcome } from '../validationAnnouncement.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -1073,11 +1072,6 @@
   />
 {/snippet}
 
-{#snippet gatheringFailureCard()}
-  {@render failurePolicyCard()}
-  <GatheringFailureFeedback task={previewedGatheringTask} onOpenTask={onOpenGatheringTask} />
-{/snippet}
-
 <div
   class="manager-environment-edit-view"
   data-environment-editor
@@ -1553,9 +1547,13 @@
           editorProps={gatheringEditorProps}
           odds={gatheringCheck?.odds}
           failurePolicy={gatheringFailureResultPolicy}
-          failureCard={gatheringFailureCard}
+          limits={gatheringCheck?.limits}
+          previewTask={previewedGatheringTask}
+          failureCard={failurePolicyCard}
           onOpenSection={(section) => (activeSection = section)}
           onOpenTasks={onOpenGatheringTasks}
+          onOpenTask={onOpenGatheringTask}
+          onOpenSettings={onOpenGatheringSettings}
           {...evaluationAttrs}
         >
           {#snippet modifierCard()}

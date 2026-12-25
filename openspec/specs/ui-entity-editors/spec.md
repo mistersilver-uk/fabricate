@@ -245,7 +245,7 @@ The not-selected state differs by more than colour: the checkbox is unchecked an
 **The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
 The disambiguation that name was carrying is not lost, because it moved to where the two concepts can actually be confused: a drop row and an event still head their references "Character modifiers", the one authoring surface is still plain "Modifiers", and the surviving "Check modifiers" heading names a SUBJECT's pick — its one consumer is the gathering task editor, where a task's check-modifier pick sits on the same screen as its drop rows' character modifiers.
 A Checks route needs no such qualifier: the route is already named for the activity whose check it authors.
-A gathering `progressive` or `simple` section renders the **inert note**, which says that the policy is kept and applies in Routed by check, and a gathering `d100` section renders its callout in place of the policy (`ui-system-studio` § GM Checks Studio).
+A gathering On failure section renders the policy only in Routed by check; Simple states its switch, `progressive` says it has no failure result, and `d100` renders its callout in place of the policy (`ui-system-studio` § GM Checks Studio).
 
 Beneath it, a **Maximum picks** stepper authors `maxModifierPicks`.
 It renders **only** under a rule `policyDefersSelection` admits (`bySubject`, `playerPicks`), asked of the resolver live against the radio group the GM is clicking rather than re-derived from a local membership test or projected from the last persisted rule.
@@ -878,7 +878,7 @@ The routing basis is the system **mode**, not a per-recipe provider: the recipe 
 Which of the five sections renders in each mode.
 Crafting: `simple` and `routedByIngredients` render all five with Outcomes as the two-outcome statement; `routedByCheck` renders all five with the band strip and the tier rows; `progressive` renders all five with Outcomes as the `awardMode` selector; `alchemy` follows its `checkMode`, and `none` takes the shared switched-off panel.
 Salvage follows the same three-mode pattern.
-Gathering: `progressive` and `routed` render all five; `d100` renders each section past The roll as a callout saying what it means for a roll with no formula, Modifiers with no inert notice, as `ui-system-studio/spec.md` "GM Checks Studio" states.
+Gathering: `progressive` and `routed` render all five; `d100` renders Triggers and Modifiers as a callout saying what each means for a roll with no formula, Modifiers with no inert notice, and On failure as in every gathering mode, as `ui-system-studio/spec.md` "GM Checks Studio" states.
 
 - alchemy + `simple` → the simple pass/fail editor rendered below the selector, with a LIVE Active switch: simple is OPTIONAL, and turning it off stages `checkMode: "none"`.
 - alchemy + `tiered` → the routed editor below the selector, with the LOCKED always-on reading of the switch and the requiredHint (ungated by `checksEnabled`).

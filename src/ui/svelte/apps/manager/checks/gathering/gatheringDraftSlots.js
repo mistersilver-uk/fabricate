@@ -7,6 +7,11 @@
  */
 import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
 import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
+import { normalizeGatheringEconomy } from '../../../../../../systems/gatheringEconomyConfig.js';
+import {
+  failureDepletesNode,
+  failureStaminaPolicy,
+} from '../../../../../../systems/gatheringFailureCosts.js';
 import { withAwardStages } from '../../../../../../systems/gatheringProgressiveStages.js';
 import {
   cloneProgressiveCheck,
@@ -16,6 +21,11 @@ import {
 } from '../checkDraftClone.js';
 
 const keepValue = (value) => value;
+// What a failed attempt spends, as the engine reads it, so an absent field stages its default.
+const failureCosts = (check) => ({
+  failureStamina: failureStaminaPolicy(check),
+  failureDepletesNode: failureDepletesNode(check),
+});
 
 export const GATHERING_DRAFT_SLOTS = Object.freeze([
   // A mode change in Gathering settings also turns the check on or off.
@@ -35,7 +45,7 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     save: (store, mode, systemId) =>
       store?.updateGatheringRules?.(systemId, { dropModifierMode: mode }),
     clone: keepValue,
-    read: (_system, inputs) => inputs?.gatheringRules?.()?.dropModifierMode || 'additive',
+    read: (_system, inputs) => inputs?.gatheringConfig?.()?.rules?.dropModifierMode || 'additive',
   },
   // d100's failure rule, a rule block rather than a check slot; the `slot` name is the mode's.
   {
@@ -45,6 +55,13 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     save: 'saveGatheringCheckD100',
     clone: normalizeD100Rule,
     read: (system) => system?.gatheringCraftingCheck?.d100,
+  },
+  {
+    key: 'gatheringFailureCosts',
+    activity: 'gathering',
+    save: 'saveGatheringCheckFailureCosts',
+    clone: failureCosts,
+    read: (system) => system?.gatheringCraftingCheck,
   },
   {
     key: 'gatheringRouted',
@@ -91,6 +108,7 @@ export function gatheringDraftWriters(drafts) {
         onUpdateGatheringD100: writer('gatheringD100'),
         onUpdateGatheringDropModifierMode: writer('gatheringDropModifierMode'),
         onUpdateGatheringCheckSimple: writer('gatheringSimple'),
+        onUpdateGatheringFailureCosts: writer('gatheringFailureCosts'),
       })
     );
   }
@@ -98,10 +116,11 @@ export function gatheringDraftWriters(drafts) {
 }
 
 /** The props `ChecksView` takes for the gathering check, read from the route model's drafts, the
- * selected `system` and the route's `inputs`, which hold the tasks, components and rules d100's
- * odds read. */
+ * selected `system` and the route's `inputs`, which hold the system's gathering config: the tasks,
+ * components and rules d100's odds read, and the economy limits On failure reads. */
 export function gatheringCheckProps(drafts, system, inputs) {
   const writers = gatheringDraftWriters(drafts);
+  const economy = normalizeGatheringEconomy(inputs?.gatheringConfig?.()?.economy ?? null);
   return {
     gatheringCheckRouted: drafts.gatheringRouted.draft,
     gatheringCheckProgressive: drafts.gatheringProgressive.draft,
@@ -113,16 +132,19 @@ export function gatheringCheckProps(drafts, system, inputs) {
         simple: drafts.gatheringSimple.draft,
         d100: drafts.gatheringD100.draft,
         dropModifierMode: drafts.gatheringDropModifierMode.draft,
+        failureCosts: drafts.gatheringFailureCosts.draft,
       },
       update: {
         simple: writers.onUpdateGatheringCheckSimple,
         d100: writers.onUpdateGatheringD100,
         dropModifierMode: writers.onUpdateGatheringDropModifierMode,
+        failureCosts: writers.onUpdateGatheringFailureCosts,
       },
+      limits: { stamina: economy.stamina.enabled, nodes: economy.nodes.enabled },
       odds: {
         tasks: inputs?.gatheringTasks?.() ?? [],
         components: inputs?.components?.() ?? [],
-        rules: inputs?.gatheringRules?.() ?? {},
+        rules: inputs?.gatheringConfig?.()?.rules ?? {},
       },
     },
   };

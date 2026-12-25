@@ -245,6 +245,16 @@ const DATA_TABLE_MODULES = [
 ];
 const CHECKS_GATHERING_DIR = 'src/ui/svelte/apps/manager/checks/gathering';
 // d100's Outcomes: the odds table, its haul bar and spread, read through the engine's rules.
+// On failure's cards, the task's failure feedback, and the stored policy they read.
+const ON_FAILURE_MODULES = [
+  ...['GatheringFailureCosts', 'GatheringFailureFeedback'].map(
+    (name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`
+  ),
+  'src/systems/gatheringFailureCosts.js',
+  ...['SegmentedControl', 'ToggleCard', 'StatusToggle', 'Caption'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+];
 const D100_ODDS_MODULES = [
   ...['DataTable', 'Pagination', 'BandedBar', 'Kicker'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
@@ -466,7 +476,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/progressiveStageThresholds.js',
         `${COMPONENTS}/ListRow.svelte`,
         KICKER_HEADING_MODULE,
-        'src/ui/svelte/apps/manager/checks/gathering/GatheringFailureFeedback.svelte',
+        ...ON_FAILURE_MODULES,
         // d100's The roll: its failure rule's stepper and the Rules tab's Modifier mode copy.
         ...['Stepper.svelte', 'stepperLabels.js', 'Caption.svelte'].map(
           (name) => `${COMPONENTS}/${name}`
@@ -486,6 +496,7 @@ export const IMPLIED_MODULES = Object.freeze(
         `${CHECKS_GATHERING_DIR}/GatheringDcScope.svelte`,
         'src/systems/gatheringCheckTarget.js',
         `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
+        ...ON_FAILURE_MODULES,
       ],
     ],
     // The task override card asks the engine's own target rule whether the check reads it, and
@@ -500,6 +511,11 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/fillPlaceholders.js',
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
       ],
+    ],
+    // The selected system's projection reads the failure costs through the engine's own reader.
+    [
+      'src/ui/svelte/stores/adminSystemInspectorProjection.js',
+      ['src/systems/gatheringFailureCosts.js'],
     ],
     // The task readiness reads a deleted difficulty tier through the engine's own target rule.
     [
@@ -517,6 +533,11 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/systems/gatheringProgressiveStages.js',
         // Simple and Routed keep `dcScope` through the engine's own target rule.
         'src/systems/gatheringCheckTarget.js',
+        // On failure's stored policy and economy limits, through the engine's own readers.
+        'src/systems/gatheringFailureCosts.js',
+        ...['gatheringEconomyConfig', 'gatheringNodeConfig', 'gatheringPoolWriteKey'].map(
+          (name) => `src/systems/${name}.js`
+        ),
       ],
     ],
     // Readiness and Convert read a gathering task's override through the engine's own target rule.

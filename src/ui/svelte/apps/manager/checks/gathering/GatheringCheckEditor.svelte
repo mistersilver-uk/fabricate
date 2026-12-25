@@ -4,23 +4,29 @@
   body. Routed, Progressive and Simple edit their drafts in the shared editors, Progressive's award
   cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
   so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`), Outcomes reads each
-  task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`. Simple's and
+  task's odds (`GatheringD100Odds`) and Triggers and Modifiers are a `GatheringD100Callout`. On
+  failure, in every mode, stacks the failure result, what a failure spends (`GatheringFailureCosts`),
+  the tool note and the task's failure feedback; the result is Routed's `failureCard`, Simple's
+  switch with a button to Rules, d100's callout and a note for Progressive. Simple's and
   Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`), names its number
   by it, and has no number source, since gathering runs no DC macro; Routed's fixed bands read no
   DC, so its The roll draws a note in place of the card. While each task's own difficulty is read,
   both draw the tier list a task picks from (`gatheringTierListCopy`).
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
-  `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
+  `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`,
+  `failureCosts`); `limits` (`{ stamina, nodes }`, whether each economy limitation is on);
   `editorProps` (the editors' shared props, each slot's own under its key); `odds` (d100's tasks,
   components and gathering rules, for `GatheringD100Odds`); `failurePolicy`, which
-  Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `onOpenSection(section)`,
-  `onOpenTasks`.
+  Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `previewTask`, the
+  rail's previewed task; `onOpenSection(section)`, `onOpenTasks`, `onOpenTask(taskId)` and
+  `onOpenSettings(tab)`, which opens a Gathering settings tab.
 
   Rest spread:
   - `{...rest}` lands on the editor stack of every mode, carrying `data-*` hooks.
 -->
 <script>
+  import Button from '../../../../components/Button.svelte';
   import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { permitsFailureResults } from '../../../../../../utils/failureResultPolicy.js';
@@ -34,6 +40,8 @@
   import GatheringD100Odds from './GatheringD100Odds.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
   import GatheringDcScope from './GatheringDcScope.svelte';
+  import GatheringFailureCosts from './GatheringFailureCosts.svelte';
+  import GatheringFailureFeedback from './GatheringFailureFeedback.svelte';
   import { gatheringTierListCopy } from './gatheringTierListCopy.js';
 
   let {
@@ -45,10 +53,14 @@
     editorProps = {},
     odds = {},
     failurePolicy = undefined,
+    limits = undefined,
+    previewTask = null,
     modifierCard,
     failureCard,
     onOpenSection = () => {},
     onOpenTasks = () => {},
+    onOpenTask = () => {},
+    onOpenSettings = () => {},
     ...rest
   } = $props();
 
@@ -74,6 +86,15 @@
     simple: readDcScope(drafts.simple) === 'task',
     routed: readDcScope(drafts.routed) === 'task',
   });
+  const ON_FAILURE = 'FABRICATE.Admin.Manager.Checks.Gathering.OnFailure';
+  const simpleFailure = $derived(
+    [
+      localizeOr(
+        `${ON_FAILURE}.${permitsFailureResults(failurePolicy) ? 'SimpleOn' : 'SimpleOff'}`
+      ),
+      localizeOr(`${ON_FAILURE}.SimpleShared`),
+    ].join(' ')
+  );
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
     section === 'roll' || section === 'outcomes' || section === 'triggers'
@@ -87,7 +108,41 @@
   <GatheringDcScope value={drafts.routed} onChange={update.routed} />
 {/snippet}
 
-{#if mode === 'd100'}
+{#snippet openRules()}
+  <Button data-gathering-failure-open-rules onclick={() => onOpenSettings('rules')}>
+    <span>{localizeOr(`${ON_FAILURE}.OpenRules`)}</span>
+    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+  </Button>
+{/snippet}
+{#snippet onFailure()}
+  {#if mode === 'routed'}
+    {@render failureCard?.()}
+  {:else if mode === 'simple'}
+    <Callout
+      title={localizeOr(`${ON_FAILURE}.SimpleTitle`)}
+      text={simpleFailure}
+      actions={openRules}
+      data-gathering-failure-result="simple"
+    />
+  {:else if mode === 'progressive'}
+    <Callout
+      text={localizeOr(`${ON_FAILURE}.Progressive`)}
+      data-gathering-failure-result="progressive"
+    />
+  {:else}
+    <GatheringD100Callout section="on-failure" onOpenRoll={() => onOpenSection('roll')} />
+  {/if}
+  <GatheringFailureCosts
+    value={drafts.failureCosts}
+    {limits}
+    onChange={update.failureCosts}
+    {onOpenSettings}
+  />
+  <Callout text={localizeOr(`${ON_FAILURE}.ToolNote`)} data-gathering-failure-tool-note />
+  <GatheringFailureFeedback task={previewTask} {onOpenTask} />
+{/snippet}
+
+{#if mode === 'd100' && section !== 'on-failure'}
   <div
     class="manager-checks-page"
     data-checks-panel="gathering"
@@ -168,7 +223,7 @@
       {@render modifierCard?.()}
     {/if}
     {#if section === 'on-failure'}
-      {@render failureCard?.()}
+      {@render onFailure()}
     {/if}
   </div>
 {/if}

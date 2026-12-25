@@ -93,7 +93,7 @@ In a **Simple** system the check is optional.
 Turn it on with the switch at the top of the right rail, then set its formula on **The roll**.
 The roll is measured against the check's DC, which a task's difficulty tier or its own **Task DC** replaces unless the system uses **One DC for every attempt**.
 **Outcomes** shows the two results: a pass awards the task's **Success** set, and a failure awards its **Failure** set while results on failure are on.
-Results on failure are set on **On failure**, or by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**.
+Results on failure are set by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**, which **On failure** names and opens with **Settings › Rules**.
 Each task's **Results** tab then shows a **Success** set and, while results on failure are on, a **Failure** set.
 
 Where a system's mode lets you edit the gathering check, the page has the same five sections as the Crafting page, which are **The roll**, **Outcomes**, **Triggers**, **Modifiers** and **On failure**.
@@ -107,6 +107,23 @@ See [Roll-under and character-value checks]({% link checks/crafting.md %}#roll-u
 A task can set its own on its **Task successes needed** card.
 A counting check can also let a player buy additional dice.
 See [Success-counting checks]({% link checks/crafting.md %}#success-counting-checks) and [Additional dice]({% link checks/crafting.md %}#additional-dice).
+
+## What a failed attempt spends
+
+**On failure** sets what a failed attempt still costs, in every mode.
+**Save checks** writes both settings.
+
+- **Stamina spent on a failed attempt** chooses **Full cost**, **Half, rounded up** or **Nothing spent** of the task's stamina cost.
+  The attempt is charged its full cost when it starts, and the rest is given back when it fails.
+- **A failed attempt still depletes the node**, while on, lets a failed attempt use up the unit a task takes at the start.
+  While off, a failed attempt leaves the node as it was.
+  A task that takes its unit only on success never spends one on a failure.
+
+Both apply to every failed attempt, whether the roll, an event or a breaking tool failed it.
+A cancelled run gets nothing back, and a run already in progress keeps the cost it started under.
+A system made in the manager starts with **Full cost** and the node switch off.
+While stamina or resource nodes are turned off for the system, **On failure** says so in place of the setting, and **Settings › Economy** opens where they are turned on.
+Tool breakage is set on each tool, under **Tool Rules**.
 
 ## One DC for every attempt
 

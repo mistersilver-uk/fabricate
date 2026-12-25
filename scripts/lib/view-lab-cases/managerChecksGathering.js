@@ -2,13 +2,14 @@
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
  * d100's The roll sets its failure rule and Modifier mode, Outcomes reads each task's odds, with
  * several tasks, two pages, none, one without drops, a certain drop, the failure rule on and a
- * narrow window, and each later d100 tab is a callout with the button that opens The roll; Routed
+ * narrow window, and d100's Triggers and Modifiers are a callout with the button that opens The roll; Routed
  * draws its formula and outcome tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
  * window; one DC for every attempt on Simple and Routed, and Routed's fixed bands; the task
  * difficulty tiers on Routed and Simple, at 1000px, and stored but hidden under one DC; a Simple task's
  * Results tab; Progressive's The roll with its step comparison, its award cards on Outcomes, and
- * its Triggers, Modifiers and On failure tabs.
+ * its Triggers and Modifiers tabs. On failure in d100, Simple and Progressive, stamina and nodes on;
+ * half the stamina spent with the node switch on; and both limitations off, each a strip.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -62,6 +63,21 @@ const d100Tab = (section) =>
     section,
     label: `d100 ${section}: the callout and the button that opens The roll`,
     expect: `[data-gathering-percentile-callout="${section}"] [data-gathering-percentile-open="roll"]`,
+  });
+
+const STAMINA = (choice) => `[data-gathering-failure-stamina="${choice}"]`;
+const NODE = '[data-recipe-section="gathering-failure-node"]';
+/** On failure under `seed`: `expect` is its result, its costs and the cards after them. Routed's
+ * three result cards push the costs down, so its frames are scrolled to them. */
+const onFailure = (id, seed, label, expect) =>
+  gatheringCheckCase({
+    id: `manager-checks-gathering-${id}`,
+    seed,
+    section: 'on-failure',
+    label: `On failure: ${label}`,
+    ...(seed.startsWith('simple') && { sourceMatches: SIMPLE_SOURCES }),
+    ...(seed.startsWith('routed') && { scrollTo: '[data-gathering-failure-tool-note]' }),
+    expect: `${expect} ~ [data-gathering-failure-tool-note] ~ [data-gathering-failure-outcome]`,
   });
 
 const ODDS = '[data-gathering-odds] table';
@@ -166,7 +182,12 @@ export const CASES = Object.freeze([
   ),
   d100Tab('triggers'),
   d100Tab('modifiers'),
-  d100Tab('on-failure'),
+  onFailure(
+    'd100-on-failure',
+    'd100-on-failure',
+    "d100's callout, full stamina and the node switch off",
+    `[data-gathering-percentile-callout="on-failure"] ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+  ),
   d100Roll('none', 'd100', '[data-gathering-percentile-failing="0"]'),
   d100Roll('natural1', 'd100-natural1', '[data-gathering-percentile-failing="1"]'),
   d100Roll('threshold', 'd100-threshold', '[data-gathering-percentile-bar="15"]'),
@@ -394,5 +415,28 @@ export const CASES = Object.freeze([
   }),
   progressiveTab('triggers', '[data-progressive-check-editor]'),
   progressiveTab('modifiers', '[data-crafting-modifier-catalogue="gathering"]'),
-  progressiveTab('on-failure', '[data-failure-result-policy="gathering"]'),
+  onFailure(
+    'progressive-on-failure',
+    'progressive-on-failure',
+    "Progressive's note, full stamina and the node switch off",
+    `[data-gathering-failure-result="progressive"] ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+  ),
+  onFailure(
+    'simple-on-failure',
+    'simple-on-failure',
+    "Simple's switch off with its button to Rules, full stamina and the node switch off",
+    `[data-gathering-failure-result="simple"]:has([data-gathering-failure-open-rules]) ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+  ),
+  onFailure(
+    'on-failure-half-node',
+    'routed-failure-half',
+    'half the stamina spent and the node switch on',
+    `[data-failure-result-policy="gathering"] ~ ${STAMINA('half')} ~ ${NODE}.is-on`
+  ),
+  onFailure(
+    'on-failure-limits-off',
+    'routed-check-on',
+    'stamina and nodes off, each a strip that opens Economy',
+    '[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off]:has([data-gathering-failure-open-economy])'
+  ),
 ]);

@@ -35,6 +35,7 @@ import {
   resolveToolBreakageAuthority,
 } from '../../../systems/toolScope.js';
 import { normalizeD100Rule } from '../../../systems/gatheringD100Rule.js';
+import { failureCostFields } from '../../../systems/gatheringFailureCosts.js';
 import { resolvedToolsFor } from '../../../systems/scopedEntityReads.js';
 import {
   recipeItemLabelFromUuid as _recipeItemLabelFromUuid,
@@ -616,6 +617,8 @@ export function buildSelectedSystemViewData(
       // consumption block at all, so the On-failure section renders this control and no
       // toggles beside it, plus the dormancy notice.
       failureResultPolicy: activityFailureResultPolicy(selectedSystem, 'gathering'),
+      // What a failed attempt spends, its absent fields absent, as the engine reads them.
+      ...failureCostFields(selectedSystem.gatheringCraftingCheck),
       progressive: selectedSystem.gatheringCraftingCheck?.progressive
         ? _clonePlain(selectedSystem.gatheringCraftingCheck.progressive)
         : null,
