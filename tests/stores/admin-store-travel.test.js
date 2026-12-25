@@ -753,14 +753,13 @@ describe('adminStore travel section', () => {
     assert.equal(state.environmentDraft.name, 'Grove renamed', 'the GM edit survives the strip');
     assert.equal(state.environmentDraftDirty, true, 'stripping an invalid id does not discard the draft');
 
-    // The membership toggle builds its payload from the projection, so a stale projection is
-    // what re-introduced the deleted id on the next write.
+    // The membership toggle sends only the list it changes, so a stale projection cannot
+    // re-introduce the deleted id through any other field.
     await store.setEnvironmentRealmMembership('e2', 'r2', true);
     await flush();
     const forwarded = calls.environmentUpdate.at(-1);
     assert.equal(forwarded.id, 'e2');
-    assert.deepEqual(forwarded.patch.includedRealmIds, ['r2']);
-    assert.deepEqual(forwarded.patch.excludedRealmIds, []);
+    assert.deepEqual(forwarded.patch, { includedRealmIds: ['r2'] });
     store.destroy();
   });
 

@@ -229,15 +229,16 @@ function createServices({
       records.push(created);
       return clone(created);
     },
-    update: async (environmentId, environment) => {
-      calls.update.push({ environmentId, environment: clone(environment) });
+    update: async (environmentId, patch, { nodeCounts = null } = {}) => { // merges, as the store does
+      calls.update.push({ environmentId, environment: clone(patch), ...(nodeCounts && { nodeCounts: clone(nodeCounts) }) });
       if (updateError) throw updateError;
-      validateEnvironmentForFakeCreate(environment);
       const index = records.findIndex(record => record.id === environmentId);
       if (index < 0) return null;
+      const environment = { ...records[index], ...clone(patch), id: environmentId, ...(nodeCounts && { nodeRuntime: { ...records[index].nodeRuntime, ...clone(nodeCounts) } }) };
+      validateEnvironmentForFakeCreate(environment);
       const previousTaskIds = new Set((records[index].tasks || []).map(task => task.id));
       const nextTaskIds = new Set((environment.tasks || []).map(task => task.id));
-      records[index] = { ...clone(environment), id: environmentId };
+      records[index] = environment;
       for (const taskId of previousTaskIds) {
         if (!nextTaskIds.has(taskId)) calls.cleanupTaskRuns.push({ environmentId, taskId });
       }
@@ -880,8 +881,8 @@ describe('adminStore gathering environments tab state', () => {
     assert.equal(saveResult.ok, true);
     const lastUpdate = services._environmentCalls.update.at(-1);
     assert.equal(lastUpdate.environmentId, 'environment-a');
-    assert.equal(lastUpdate.environment.nodeRuntime['mine-ore'].current, 3);
-    assert.equal(lastUpdate.environment.nodeRuntime['mine-ore'].max, 5);
+    assert.equal(lastUpdate.environment.nodeRuntime, undefined, 'the count goes alone, never the pool map');
+    assert.equal(lastUpdate.nodeCounts['mine-ore'].current, 3);
   });
 
   it('summarizes task and event drop-rate adjustments in environment composition view state', async () => {
@@ -1150,10 +1151,7 @@ describe('adminStore gathering environments tab state', () => {
 
     assert.equal(result, true);
     assert.equal(services._environmentCalls.update.length, 1);
-    assert.deepEqual(services._environmentCalls.update[0], {
-      environmentId: 'environment-a',
-      environment: { ...clone(persistedEnvironment), enabled: false }
-    });
+    assert.deepEqual(services._environmentCalls.update[0], { environmentId: 'environment-a', environment: { enabled: false } });
     assert.equal(services._environments[0].description, 'Persisted');
     assert.equal(services._environments[0].enabled, false);
     assert.equal(get(store.viewState).environmentDraft.description, 'Unsaved local edit');

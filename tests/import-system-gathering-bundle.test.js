@@ -23,7 +23,8 @@ function makeLazyEnvironmentStoreSeam(holder) {
   return {
     list: () => holder.store?.list?.() ?? [],
     load: () => holder.store?.load?.() ?? [],
-    save: (environments) => holder.store?.save?.(environments),
+    replaceForSystem: (systemId, environments) =>
+      holder.store?.replaceForSystem?.(systemId, environments),
   };
 }
 

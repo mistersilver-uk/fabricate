@@ -616,14 +616,13 @@ test('null pack data throws error', async () => {
 
 // Gathering authoring import (replace-by-system-id, GM gate, refs)
 
-// Minimal env-store double: persists whatever the importer's replace-by-system-id
-// merge writes (the merge logic lives in the importer, not the store).
+// Minimal env-store double for the store's replace-by-system-id write.
 function makeEnvStoreDouble(initial = []) {
   let envs = structuredClone(initial);
   return {
     list: () => structuredClone(envs),
-    save: async (next) => {
-      envs = structuredClone(next);
+    replaceForSystem: async (systemId, next) => {
+      envs = [...envs.filter((env) => env.craftingSystemId !== systemId), ...structuredClone(next)];
       return structuredClone(envs);
     },
     _all: () => envs,

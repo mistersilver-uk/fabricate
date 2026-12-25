@@ -699,28 +699,10 @@ export class CompendiumImporter {
 
   /**
    * Replace this system's environments in the global array (delete-then-add, so an overwrite
-   * never accumulates stale records), leaving other systems' environments untouched.
+   * never accumulates stale records) in the store's queue, leaving other systems' untouched.
    */
   async _persistEnvironments(systemId, importedEnvironments) {
-    const store = this._environmentStore;
-    if (!store || typeof store.save !== 'function') return;
-
-    const all =
-      typeof store.list === 'function'
-        ? store.list()
-        : typeof store.load === 'function'
-          ? store.load()
-          : [];
-    const others = (Array.isArray(all) ? all : []).filter(
-      (env) => env?.craftingSystemId !== systemId
-    );
-
-    // Neither imported nor pre-existing records: skip the redundant global write.
-    if (importedEnvironments.length === 0 && others.length === (all?.length ?? 0)) {
-      return;
-    }
-
-    await store.save([...others, ...importedEnvironments]);
+    await this._environmentStore?.replaceForSystem?.(systemId, importedEnvironments);
   }
 
   /**

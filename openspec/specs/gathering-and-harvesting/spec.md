@@ -241,6 +241,12 @@ An environment with none of the location fields (or only empty-after-normalizati
 The entire location-availability evaluation is additionally gated by `gatheringRealmSettings.enabled`: when the subsystem is disabled (the default), every environment is treated as ungated regardless of these fields.
 `includedRealmIds`/`excludedRealmIds` are validated against the WORLD realm library, and only at save boundaries; load paths never throw on, and never prune, stale ids.
 A save boundary is every write that persists the environment list and not only an authoring save: a runtime `nodeRuntime` write from node depletion, restock or respawn and a runtime `conditions` write go through the same store write, and so prune, warn once, and return the record as persisted on exactly the terms that follow.
+Every environment write on one client is one turn in the environment store's queue, which reads the list as persisted after every earlier turn, so overlapping writes in one tab all land.
+This covers authoring saves, the enable toggle, realm membership, a realm delete's strip, import and condition changes.
+Two clients are not ordered by this queue, and the last whole-list write wins.
+`update` merges a partial patch onto the stored record.
+The enable toggle, the realm membership control and a biome removal send only the fields they change.
+An authoring save sends its draft without the node pools, and sends a pool's count only when the GM changed it, so a stale draft cannot undo a depletion.
 A save rejects a realm id that names no realm only when that write introduces it.
 The baseline a write is measured against is the record as persisted under the same id (for `duplicate`, the persisted source record); `create`, and a list-level save of a record with no persisted counterpart, own every id on the record.
 A stale id the baseline already carried — in whichever of the two lists carried it — is PRUNED instead of rejected, even when the write re-sends it; because environments persist as one world list, a successful environment save prunes every persisted environment's stale ids in the same write and logs, once, the environments and ids it dropped.

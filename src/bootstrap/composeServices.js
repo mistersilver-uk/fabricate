@@ -228,7 +228,8 @@ function buildCoreManagers(fabricate) {
       environmentStore: {
         list: () => fabricate.gatheringEnvironmentStore?.list?.() ?? [],
         load: () => fabricate.gatheringEnvironmentStore?.load?.() ?? [],
-        save: (environments) => fabricate.gatheringEnvironmentStore?.save?.(environments),
+        replaceForSystem: (systemId, environments) =>
+          fabricate.gatheringEnvironmentStore?.replaceForSystem?.(systemId, environments),
       },
       // An unassigned realm store answers null, so the merge takes the raw-setting path.
       travelStore: {

@@ -2295,7 +2295,7 @@
     "reached": [
       "gatheringEnvironmentStore.list []",
       "gatheringEnvironmentStore.load []",
-      "gatheringEnvironmentStore.save [[{\"id\":\"probe-environment\"}]]",
+      "gatheringEnvironmentStore.replaceForSystem [\"probe-system\",[{\"id\":\"probe-environment\"}]]",
       "gatheringRealmStore.get []",
       "gatheringRealmStore.save [{\"probe\":\"travel\"}]",
       "componentScopeStore.isSeeded [\"entities\"]",

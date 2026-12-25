@@ -623,7 +623,7 @@ export async function probeImporterSeams(facade) {
   const reached = [];
   const recorder = (field) =>
     Object.fromEntries(
-      ['list', 'load', 'save', 'get', 'isSeeded'].map((method) => [
+      ['list', 'load', 'save', 'replaceForSystem', 'get', 'isSeeded'].map((method) => [
         method,
         (...args) => reached.push(`${field}.${method} ${JSON.stringify(args)}`) > 0,
       ])
@@ -647,7 +647,7 @@ export async function probeImporterSeams(facade) {
     const environments = importer._environmentStore;
     environments.list();
     environments.load();
-    environments.save([{ id: 'probe-environment' }]);
+    environments.replaceForSystem('probe-system', [{ id: 'probe-environment' }]);
     importer._travelStore.get();
     importer._travelStore.save({ probe: 'travel' });
     for (const [kind, seam] of Object.entries(importer._scopeStoreSeams)) {

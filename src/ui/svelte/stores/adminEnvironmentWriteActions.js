@@ -28,6 +28,7 @@ export function createEnvironmentWriteActions({
   environmentSaveError,
   environmentValidationState,
   nextValidationAttempt,
+  openedEnvironmentDraft,
   setEnvironmentDraftState,
   patchEnvironmentViewState,
   proceedAfterDirtyConfirm,
@@ -90,7 +91,8 @@ export function createEnvironmentWriteActions({
         if (!environmentStore.update) {
           throw new Error('Gathering environment store cannot update environments.');
         }
-        saved = await environmentStore.update(payload.id, payload);
+        const [fields, nodeCounts] = splitNodeCounts(payload, openedEnvironmentDraft());
+        saved = await environmentStore.update(payload.id, fields, { nodeCounts });
       }
 
       const savedDraft = clonePlain(saved || payload);
@@ -267,13 +269,12 @@ export function createEnvironmentWriteActions({
     if (!target) return false;
 
     const nextEnabled = typeof enabled === 'boolean' ? enabled : target.enabled !== true;
-    const payload = {
-      ...clonePlain(target),
-      enabled: nextEnabled,
-    };
+    const payload = { enabled: nextEnabled };
 
     try {
-      const saved = clonePlain((await environmentStore.update(targetId, payload)) || payload);
+      const saved = clonePlain(
+        (await environmentStore.update(targetId, payload)) || { ...target, ...payload }
+      );
       if (get(selectedEnvironmentId) === targetId || get(environmentDraft)?.id === targetId) {
         if (get(environmentDraftDirty)) {
           const currentDraft = clonePlain(get(environmentDraft));
@@ -324,13 +325,12 @@ export function createEnvironmentWriteActions({
     const has = current.includes(realm);
     if (included === has) return true; // already in the desired state
     const nextIds = included ? [...current, realm] : current.filter((id) => id !== realm);
-    const payload = {
-      ...clonePlain(target),
-      includedRealmIds: nextIds,
-    };
+    const payload = { includedRealmIds: nextIds };
 
     try {
-      const saved = clonePlain((await environmentStore.update(targetId, payload)) || payload);
+      const saved = clonePlain(
+        (await environmentStore.update(targetId, payload)) || { ...target, ...payload }
+      );
       if (get(selectedEnvironmentId) === targetId || get(environmentDraft)?.id === targetId) {
         if (get(environmentDraftDirty)) {
           const currentDraft = clonePlain(get(environmentDraft));
@@ -374,4 +374,17 @@ export function createEnvironmentWriteActions({
     toggleEnvironmentEnabled,
     setEnvironmentRealmMembership,
   };
+}
+
+/**
+ * The draft without its pools, and the pools whose count the GM edited since the draft was opened,
+ * saved or reverted, or `null`. Only those counts are sent, for the store to apply in its turn, so
+ * a refresh, toggle or membership change moving the stored pools cannot make a stale draft undo a
+ * depletion. An unstored pool opened full, at its `max`.
+ */
+function splitNodeCounts({ nodeRuntime, ...fields }, opened) {
+  const edited = Object.entries(nodeRuntime ?? {}).filter(
+    ([taskId, node]) => node?.current !== (opened?.nodeRuntime?.[taskId]?.current ?? node?.max)
+  );
+  return [fields, edited.length > 0 ? Object.fromEntries(edited) : null];
 }
