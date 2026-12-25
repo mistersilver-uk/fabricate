@@ -345,7 +345,9 @@ describe("Checks › Gathering's difficulty", () => {
   const CARD = '[data-check-difficulty-card]';
   const FIXED_BANDS = '[data-gathering-fixed-bands]';
   const legends = (card) =>
-    [...card.querySelectorAll('fieldset > legend')].map((legend) => legend.textContent.trim());
+    [...card.querySelectorAll(':scope fieldset > legend')].map((legend) =>
+      legend.textContent.trim()
+    );
   const fixedCopy = (card) =>
     card.querySelector('[data-check-target-source-option="fixed"]').textContent;
   const dcLabel = (card) => card.querySelector('[data-check-dc]').getAttribute('aria-label');
