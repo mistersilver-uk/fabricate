@@ -361,8 +361,12 @@ test('a refused release shows only while its claim is retained, and an election 
   ledger.pages.delete(JOURNAL_RUN_CLAIM_PAGE_ID);
   assert.deepEqual(companion.recoveryStatus(), { retained: null, refusedRelease: null });
   assert.equal(companion.read(FIRST).operation.recovery.refusedRelease, null);
-  ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, { ...claim, getFlag: () => 'another-claim' });
-  assert.equal(reason(), null, 'another claim is not the one refused');
+  const { requests } = ledger.getFlag('fabricate', AUTHORITY_STATE_FLAG);
+  requests.other = { ...requests.retained, operationId: SECOND, claimId: 'other' };
+  const other = { journalRunClaimId: 'other', journalRunRequestId: 'other' };
+  const otherClaim = page(JOURNAL_RUN_CLAIM_PAGE_ID, { fabricate: other });
+  ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, otherClaim);
+  assert.deepEqual(companion.recoveryStatus(), { retained: SECOND, refusedRelease: null });
   ledger.pages.set(JOURNAL_RUN_CLAIM_PAGE_ID, claim);
   assert.equal(reason(), 'claim-release-failed');
 

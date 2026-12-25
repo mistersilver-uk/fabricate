@@ -220,6 +220,24 @@ test('a key starting with a Foundry operator anywhere under evidence fails close
   assert.doesNotThrow(() => observeCompanionOperationRecord(withEvidence(inner)));
 });
 
+test('stored evidence holds sixteen levels, attested or not, and an empty key or one level more fails', () => {
+  const nested = (levels) =>
+    Array.from({ length: levels }).reduce((inner, _, at) => (at % 2 ? { inner } : [inner]), 1);
+  const reads = (field, value) => {
+    const evidence = evidenceOf([field === 'receipt' ? 'applied' : 'uncertain']);
+    evidence.subwrites[0][field] = value;
+    return () => observeCompanionOperationRecord(withEvidence(evidence));
+  };
+  const attestation = { userId: 'gm-1', at: 150, reason: 'I saw it' };
+  const attested = (levels) => ({ attestation, prior: { ...THREW, detail: nested(levels) } });
+
+  for (const value of [nested(16), attested(14)]) assert.doesNotThrow(reads('receipt', value));
+  for (const value of [nested(17), attested(15)]) {
+    assert.throws(reads('receipt', value), CompanionOperationRecordError);
+  }
+  assert.throws(reads('receipt', { a: { '': 1 } }), CompanionOperationRecordError);
+});
+
 test('an attested receipt or failure detail is exactly its stamp and prior failure', () => {
   const attestation = { userId: 'gm-1', at: 1, reason: 'Checked the hero sheet' };
   const attested = (detail) => {
