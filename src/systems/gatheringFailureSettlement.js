@@ -9,31 +9,16 @@
 import { cloneJson, iterableToArray } from '../utils/scalars.js';
 
 import { versionedEffect } from './gatheringEffectRunner.js';
+import { failureDepletesNode, failureStaminaPolicy } from './gatheringFailureCosts.js';
 import { poolWriteKeyFor, poolWriteSeq } from './gatheringPoolWriteKey.js';
 import { readState } from './gatheringRichStateInternals.js';
 
-export const FAILURE_STAMINA_CHOICES = Object.freeze(['full', 'half', 'none']);
-
-/** The stored policy fields that are valid; an absent or invalid one stays absent. */
-export function failureCostFields(check) {
-  const fields = {};
-  if (FAILURE_STAMINA_CHOICES.includes(check?.failureStamina)) {
-    fields.failureStamina = check.failureStamina;
-  }
-  if (typeof check?.failureDepletesNode === 'boolean') {
-    fields.failureDepletesNode = check.failureDepletesNode;
-  }
-  return fields;
-}
-
-export function failureStaminaPolicy(check) {
-  return failureCostFields(check).failureStamina ?? 'full';
-}
-
-/** Only an explicit `false` keeps the node on failure. */
-export function failureDepletesNode(check) {
-  return failureCostFields(check).failureDepletesNode !== false;
-}
+export {
+  FAILURE_STAMINA_CHOICES,
+  failureCostFields,
+  failureDepletesNode,
+  failureStaminaPolicy,
+} from './gatheringFailureCosts.js';
 
 /** Decision 4: every final `failed` status, whether a roll, an event or a breaking tool ended it. */
 export function failurePolicyApplies({ outcome } = {}) {

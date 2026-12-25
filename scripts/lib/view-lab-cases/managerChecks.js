@@ -821,10 +821,10 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-gathering-on-failure',
     label: 'Manager — Checks gathering on failure',
-    // The activity with no consumption block, a Routed system's failure policy and the read-only `task.failureOutcome` reference.
+    // Routed's failure policy, the stamina and node cards, and the read-only `task.failureOutcome` reference.
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-check-on' },
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-on-failure' },
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
@@ -834,8 +834,8 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager [data-checks-panel="gathering"]' +
       ':has([data-failure-result-policy="gathering"])' +
+      ':has([data-gathering-failure-stamina="full"] ~ [data-gathering-failure-node])' +
       ':has([data-gathering-failure-outcome-empty])' +
-      ':not(:has([data-salvage-failure-consumption]))' +
       ':not(:has([data-failure-consumption]))',
     kinds: ['manager', 'checks'],
     sourceMatches: [

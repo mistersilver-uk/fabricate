@@ -28,9 +28,15 @@ const NOTICES = Object.freeze({
 const NEW_SYSTEM_FAILED = 'FABRICATE.Admin.Manager.GatheringMode.NewSystemModeFailed';
 
 /** The payload a system made in the manager is created with: `fields`, and a gathering check whose
- * d100 attempt fails on a natural 1. Importers and API callers send their own, which read `none`. */
+ * d100 attempt fails on a natural 1 and whose failed attempt spends its full stamina but no node.
+ * Importers and API callers send their own, which read `none`, full stamina and a node spent. */
 export function newSystemPayload(fields) {
-  return { ...fields, gatheringCraftingCheck: { d100: { failureRule: 'natural1' } } };
+  const gatheringCraftingCheck = {
+    d100: { failureRule: 'natural1' },
+    failureStamina: 'full',
+    failureDepletesNode: false,
+  };
+  return { ...fields, gatheringCraftingCheck };
 }
 
 const refusedWrite = (reason) =>

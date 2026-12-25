@@ -220,7 +220,7 @@ describe('Checks › Gathering tabs', () => {
         outcomes: '[data-simple-outcome="failure"]',
         triggers: '[data-check-triggers]',
         modifiers: '[data-crafting-modifier-catalogue]',
-        'on-failure': '[data-failure-result-policy]',
+        'on-failure': '[data-gathering-failure-result="simple"]',
       },
     ],
     [
@@ -230,7 +230,7 @@ describe('Checks › Gathering tabs', () => {
         outcomes: '[data-gathering-award-mode]',
         triggers: '[data-check-triggers]',
         modifiers: '[data-crafting-modifier-catalogue]',
-        'on-failure': '[data-failure-result-policy]',
+        'on-failure': '[data-gathering-failure-result="progressive"]',
       },
     ],
   ]) {
@@ -258,21 +258,12 @@ describe('Checks › Gathering tabs', () => {
     }
   });
 
-  it('notes in Progressive that the failure policy is kept for the modes that award it', async () => {
-    const { root, open } = await mountMode('progressive');
+  it('draws no inert failure note in Routed, where a failure result is awarded', async () => {
+    const { root, open } = await mountMode('routed');
     await open('on-failure');
-    const note = root.querySelector('[data-failure-result-policy-inert]');
-    assert.ok(note?.textContent.includes(localized(`${CHECKS}.FailureResults.InertGathering`)));
+    assert.ok(root.querySelector('[data-failure-result-policy]'), 'the policy card');
+    assert.ok(!root.querySelector('[data-failure-result-policy-inert]'));
   });
-
-  for (const mode of ['routed', 'simple']) {
-    it(`draws no inert failure note in ${mode}, where a failure result is awarded`, async () => {
-      const { root, open } = await mountMode(mode);
-      await open('on-failure');
-      assert.ok(root.querySelector('[data-failure-result-policy]'), 'the policy card');
-      assert.ok(!root.querySelector('[data-failure-result-policy-inert]'));
-    });
-  }
 
   it('shows the previewed task in the gathering failure feedback', async () => {
     const root = await harness.mount({

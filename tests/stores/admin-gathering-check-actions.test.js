@@ -75,6 +75,20 @@ describe('gathering check savers', () => {
     }
   });
 
+  it('write only the valid failure cost fields over the stored check', async () => {
+    const { actions, updates } = makeActions();
+    const costs = { failureStamina: 'half', failureDepletesNode: false };
+    await actions.saveGatheringCheckFailureCosts({ ...costs, enabled: false });
+    await actions.saveGatheringCheckFailureCosts({
+      failureStamina: 'HALF',
+      failureDepletesNode: 0,
+    });
+    assert.deepEqual(updates, [
+      ['sys', { gatheringCraftingCheck: { ...EXISTING, ...costs } }],
+      ['sys', { gatheringCraftingCheck: EXISTING }],
+    ]);
+  });
+
   it('await one refresh after each write', async () => {
     const { actions, refreshes } = makeActions();
     await actions.saveGatheringCheckRouted({ dc: 18 });

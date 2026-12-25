@@ -1,5 +1,6 @@
 /**
- * A system made in the manager starts with its d100 attempt failing on a natural 1: the real
+ * A system made in the manager starts with its d100 attempt failing on a natural 1, and a failed
+ * attempt spending its full stamina and no node: the real
  * manager stores the seed, a fresh manager reads it back, the manager's selected system shows it,
  * a refused write leaves nothing behind, and a system made any other way keeps no failure rule.
  */
@@ -76,6 +77,24 @@ describe('a system made in the manager', () => {
       failureRule: 'natural1',
       failureBelow: 5,
     });
+  });
+
+  it('spends the full stamina and no node on a failed attempt, after a reload and when selected', async () => {
+    const seam = makeSettingsSeam();
+    installGlobals(seam);
+    const { store, manager } = await openWorld(seam);
+    const created = await store.createSystem();
+    const imported = await manager.createSystem({ name: 'Imported' });
+    const reloaded = await hydrateSystems(stored(seam));
+    const { failureStamina, failureDepletesNode } = reloaded.getSystem(
+      created.id
+    ).gatheringCraftingCheck;
+    assert.deepEqual([failureStamina, failureDepletesNode], ['full', false]);
+    const other = reloaded.getSystem(imported.id).gatheringCraftingCheck;
+    assert.ok(!('failureStamina' in other) && !('failureDepletesNode' in other), 'absent');
+    await store.selectSystem(created.id);
+    const selected = get(store.viewState).selectedSystem.gatheringCraftingCheck;
+    assert.deepEqual([selected.failureStamina, selected.failureDepletesNode], ['full', false]);
   });
 
   it('leaves no system, mode or rule behind when its write is refused', async () => {

@@ -2,8 +2,9 @@
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
  * mode cards use, d100's The roll, On failure and Outcomes, a Simple task's Results tab, and where
  * Simple's and Routed's difficulty comes from, and a Routed task difficulty tier stored on the check
- * and picked by a task. A row in a mode other than d100 stores it first, with
- * its check off where the row says so, and d100, check on, again once recorded.
+ * and picked by a task, and On failure in each mode. A row in a mode other than d100 stores it first,
+ * with its check off where the row says so, and d100, check on, again once recorded; a row that
+ * switches stamina and nodes on removes them again.
  */
 import { M, gatheringChecks, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
 import {
@@ -22,15 +23,23 @@ async function storeMode(c, systemId, mode, enabled) {
   if (!enabled) await c.gm.evaluate(storeCheckEnabled, { systemId, enabled: false });
 }
 
-/** `tab` of Checks › Gathering under `mode`: `expect`, with the mode's callout, is the state. */
-const checkTabRow = (id, { mode, tab, expect, what, enabled = true }) => ({
+const LIMITS_ON = Object.freeze({ stamina: { enabled: true }, nodes: { enabled: true } });
+
+/** `tab` of Checks › Gathering under `mode`, stamina and nodes on where `limits` says: `expect`,
+ * with the mode's callout, is the state. */
+const checkTabRow = (id, { mode, tab, expect, what, enabled = true, limits = false }) => ({
   id,
   app: 'gm',
   setup: seeded,
   async drive(c) {
     const { systemId } = await seeded(c);
-    const after = () => restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    const after = async () => {
+      if (limits) await c.gm.evaluate(patchGatheringSlice, { systemId, unset: ['economy'] });
+      await restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+    };
     return restoring(c, after, async () => {
+      if (limits)
+        await c.gm.evaluate(patchGatheringSlice, { systemId, set: { economy: LIMITS_ON } });
       await storeMode(c, systemId, mode, enabled);
       await gatheringChecks(c, { id: systemId, name: GATHERING_SYSTEM });
       await c.gm.locator(`${M} [data-checks-section-button="${tab}"]`).first().click();
@@ -107,8 +116,8 @@ export const CHECK_SCREEN_ROWS = Object.freeze([
   checkTabRow('GA43', {
     mode: 'progressive',
     tab: 'on-failure',
-    expect: '[data-failure-result-policy="gathering"]',
-    what: 'the failure result card under Progressive',
+    expect: '[data-gathering-failure-result="progressive"]:not(:has([data-failure-result-policy]))',
+    what: "Progressive's note that it has no failure result to choose",
   }),
 ]);
 
@@ -218,5 +227,36 @@ export const DIFFICULTY_TIER_ROWS = Object.freeze([
       '[data-gathering-task-dc]:has([data-gathering-task-check-tier-field="chosen"])' +
       ` [data-gathering-task-check-tier="${PARITY_TIER.id}"]`,
     what: 'the task’s stored difficulty tier, chosen in its select',
+  }),
+]);
+
+const COSTS =
+  '[data-gathering-failure-stamina] ~ [data-gathering-failure-node]:has([data-gathering-failure-node-toggle])';
+const AFTER_COSTS = '~ [data-gathering-failure-tool-note] ~ [data-gathering-failure-outcome]';
+const onFailureRow = (id, mode, result, what) =>
+  checkTabRow(id, {
+    mode,
+    tab: 'on-failure',
+    limits: true,
+    expect: `${result} ~ ${COSTS} ${AFTER_COSTS}`,
+    what: `On failure under ${what}: its result, the stamina and node cards, the tool note`,
+  });
+
+/** On failure in each mode, stamina and nodes on, then with both off, after the tier rows. */
+export const ON_FAILURE_ROWS = Object.freeze([
+  onFailureRow('GA60', 'simple', '[data-gathering-failure-result="simple"]', 'Simple'),
+  onFailureRow('GA61', 'd100', '[data-gathering-percentile-callout="on-failure"]', 'd100'),
+  onFailureRow('GA62', 'routed', '[data-failure-result-policy="gathering"]', 'Routed by check'),
+  onFailureRow(
+    'GA63',
+    'progressive',
+    '[data-gathering-failure-result="progressive"]',
+    'Progressive'
+  ),
+  checkTabRow('GA64', {
+    mode: 'routed',
+    tab: 'on-failure',
+    expect: `[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off] ${AFTER_COSTS}`,
+    what: 'On failure with stamina and nodes off: a strip for each, opening Economy',
   }),
 ]);

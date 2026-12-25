@@ -401,7 +401,7 @@
     salvageResolutionMode: () => salvageResolutionMode,
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
     gatheringModeFromSystem: () => gathering.gatheringModeFromSystem,
-    gatheringRules: () => $viewState?.gatheringConfig?.systems?.[selectedSystemId]?.rules,
+    gatheringConfig: () => $viewState?.gatheringConfig?.systems?.[selectedSystemId],
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
     // The raw records overrides live on, read behind the route model's `$derived` for the nav badge.
@@ -4379,7 +4379,7 @@
               setView(`checks-${activity}`);
             }}
             onOpenModifierLibrary={showSystemModifiers}
-            onOpenGatheringSettings={() => drafts.openGatheringSection('settings')}
+            onOpenGatheringSettings={(tab) => drafts.openGatheringSection('settings', tab)}
             onOpenGatheringTasks={() => drafts.openGatheringSection('tasks')}
             onToggleCheckActive={checks.onToggleCheckActive}
           />

@@ -12,6 +12,8 @@ import { seedNodePoolState } from './labNodePools.js';
 const LONG_NAME =
   'Greenwarden Herbalism of the Seven Valleys, the Mistfen Marches and the Long Northern Reach';
 
+// What a new system's failed attempt spends.
+const NEW_COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: false });
 /** Each flag value as the stored mode, the check switch, and the system name it sets. */
 const UNREADABLE_FORMULA = '1d20 + @skills.missing.level';
 const SEEDS = Object.freeze({
@@ -74,6 +76,36 @@ const SEEDS = Object.freeze({
     d100: { failureRule: 'threshold', failureBelow: 15 },
   },
   'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
+  // On failure in each mode, stamina and nodes on, with a new system's failure costs.
+  'd100-on-failure': { mode: 'd100', check: true, limits: true, failureCosts: NEW_COSTS },
+  'routed-on-failure': { mode: 'routed', check: true, limits: true, failureCosts: NEW_COSTS },
+  'simple-on-failure': {
+    mode: 'simple',
+    check: true,
+    rollSimple: true,
+    policy: 'never',
+    limits: true,
+    failureCosts: NEW_COSTS,
+  },
+  'progressive-on-failure': {
+    mode: 'progressive',
+    check: true,
+    limits: true,
+    failureCosts: NEW_COSTS,
+  },
+  // Half the stamina spent and the node still depleted on a failed attempt.
+  'routed-failure-half': {
+    mode: 'routed',
+    check: true,
+    limits: true,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: true },
+  },
+  // The same values kept while stamina and resource nodes are off.
+  'routed-failure-half-off': {
+    mode: 'routed',
+    check: true,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: true },
+  },
   // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.
   'd100-idle': { mode: 'd100', check: true, idle: true },
   // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
@@ -284,6 +316,7 @@ function seededCheck(check, seed) {
     }),
     ...(seed.policy && { failureResultPolicy: seed.policy }),
     ...(seed.d100 && { d100: seed.d100 }),
+    ...seed.failureCosts,
   };
 }
 
@@ -353,6 +386,9 @@ export function seedGatheringSystemMode(content, flag) {
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);
   if (seed.economy) exhaustForage(content, slice);
+  if (seed.limits) {
+    slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };
+  }
   if (seed.blindBlocked) exhaustThicket(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
   if (seed.rules) {

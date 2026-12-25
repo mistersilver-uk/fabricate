@@ -461,10 +461,12 @@ function createSectionHandlers(inputs) {
   const offeredTab = (tabId) =>
     gathering.visibleGatheringNavItems.some((tab) => tab.id === tabId) ? tabId : 'environments';
 
-  function openGatheringSection(tabId = 'environments') {
+  // `settingsTab`, when a string, is the Gathering settings tab to open; anything else keeps it.
+  function openGatheringSection(tabId = 'environments', settingsTab = null) {
     if (!canShowEnvironments()) return;
     const nextTab = offeredTab(tabId);
     inputs.afterTruthyResult(inputs.confirmRouteExit('environments'), () => {
+      if (typeof settingsTab === 'string') gathering.systemSnapshot?.settings?.select(settingsTab);
       openSection(nextTab, 'environments');
     });
   }

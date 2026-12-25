@@ -5,6 +5,8 @@
  */
 import { get } from 'svelte/store';
 
+import { failureCostFields } from '../../../systems/gatheringFailureCosts.js';
+
 export function createGatheringCheckActions({ services, selectedSystemId, refresh }) {
   async function saveGatheringCheckPatch(patch) {
     const systemManager = services.getCraftingSystemManager();
@@ -26,6 +28,9 @@ export function createGatheringCheckActions({ services, selectedSystemId, refres
   // d100's failure rule block, `{ failureRule, failureBelow }`.
   const saveGatheringCheckD100 = (d100) => saveGatheringCheckPatch({ d100 });
   const saveGatheringCheckSimple = (simple) => saveGatheringCheckPatch({ simple });
+  // What a failed attempt spends: only the valid `failureStamina` and `failureDepletesNode`.
+  const saveGatheringCheckFailureCosts = (costs) =>
+    saveGatheringCheckPatch(failureCostFields(costs));
 
   return {
     saveGatheringCheckActive,
@@ -33,5 +38,6 @@ export function createGatheringCheckActions({ services, selectedSystemId, refres
     saveGatheringCheckRouted,
     saveGatheringCheckD100,
     saveGatheringCheckSimple,
+    saveGatheringCheckFailureCosts,
   };
 }

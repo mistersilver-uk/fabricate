@@ -129,6 +129,7 @@ function createDraftSlot(clone, source) {
   let draft = $state(clone(source));
   let baseline = $state(clone(source));
   let saving = $state(false);
+  let seeds = 0;
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(baseline));
   return {
     get draft() {
@@ -147,11 +148,23 @@ function createDraftSlot(clone, source) {
       return dirty;
     },
     reseed(next) {
+      seeds += 1;
       draft = clone(next);
       baseline = clone(next);
     },
-    rebaseline() {
-      baseline = clone(draft);
+    /**
+     * The detached draft a save sends, and `landed()` for when it does. That baselines to what was
+     * sent, so a later edit stays staged, and does nothing once the slot was reseeded.
+     */
+    send() {
+      const sent = $state.snapshot(draft);
+      const seed = seeds;
+      return {
+        sent,
+        landed() {
+          if (seed === seeds) baseline = clone(sent);
+        },
+      };
     },
     // A clean slot takes a stored value that moved elsewhere; a staged edit is left as it is.
     follow(next) {
@@ -175,8 +188,9 @@ function createCheckDrafts(system, inputs) {
 async function persistSlot(slot, save) {
   slot.saving = true;
   try {
-    if ((await save(slot.draft)) === false) return false;
-    slot.rebaseline();
+    const { sent, landed } = slot.send();
+    if ((await save(sent)) === false) return false;
+    landed();
     return true;
   } catch (error) {
     console.error('Failed to save check draft', error);

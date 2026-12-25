@@ -189,6 +189,9 @@ Dice that cannot be rolled are marked on the field, and the task can still be sa
 A node pool never refills past its **Node count**.
 An optional **Depleted marker** image swaps in on a placed canvas marker while the pool is empty.
 
+How much of the stamina cost a failed attempt still spends, and whether it still uses up a node taken **On start**, is set for the whole system on the gathering check's **On failure**.
+See [What a failed attempt spends]({% link checks/gathering.md %}#what-a-failed-attempt-spends).
+
 Each environment tracks its own remaining nodes for the task.
 See [Environments]({% link gathering/environments.md %}#composition).
 
