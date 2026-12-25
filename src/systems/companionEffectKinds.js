@@ -7,6 +7,7 @@ import { placeComponentAward, probeComponentAward } from './companionComponentAw
 import { normalizeGrantedBy } from './companionContract.js';
 import { createCurrencyCreditKind } from './companionCurrencyEffect.js';
 import {
+  actorItems,
   effectFailureOf,
   exactObject,
   nonblank,
@@ -16,12 +17,6 @@ import {
 import { grantRecipeKnowledgeEntry, probeRecipeKnowledgeGrant } from './companionKnowledgeGrant.js';
 import { createPooledHoldingsConsumeKind } from './companionPooledConsumeEffect.js';
 import { itemStackQuantityPath } from './itemStackQuantity.js';
-
-function actorItems(actor) {
-  const items = actor?.items;
-  if (!items) return [];
-  return Array.isArray(items.contents) ? items.contents : [...items];
-}
 
 function validAward(award) {
   return (

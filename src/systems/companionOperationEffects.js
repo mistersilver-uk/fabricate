@@ -15,6 +15,7 @@ import { canonicalJson } from '../utils/canonicalJson.js';
 
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
 import { effectFailureOf } from './companionEffectSupport.js';
+import { createCompanionOperationInspection } from './companionOperationInspection.js';
 import { hasReplayableCompanionMacro } from './companionOperationRecord.js';
 import { createCompanionOperationStore } from './companionOperationStore.js';
 
@@ -121,7 +122,7 @@ class EffectRun {
   }
 
   async complete() {
-    if (this.record.effectStates.some(({ phase }) => phase !== 'applied')) {
+    if (this.record.effectStates.some(({ phase }) => phase !== 'applied' && phase !== 'waived')) {
       return stopped('effectNotApplied', {});
     }
     if (!(await this.claimHeld())) return stopped('claimLost', {});
@@ -323,7 +324,8 @@ function storeFor(createStore, heldClaim, clock) {
  * Create the executor, `async ({ record, heldClaim }) => summary`, where the summary is
  * `{ status: 'completed'|'stopped', reason, effectId, subwriteId, recoveryRequired }`.
  * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt or
- * `uncertain` for an applying subwrite; a recovery pass calls it.
+ * `uncertain` for an applying subwrite; a recovery pass calls it. `executor.inspect` is the
+ * stored-intent inspection (`companionOperationInspection.js`).
  */
 export function createCompanionOperationEffectExecutor(seams = {}) {
   const { createStore = createCompanionOperationStore, clock = Date.now } = seams;
@@ -354,5 +356,6 @@ export function createCompanionOperationEffectExecutor(seams = {}) {
   }
 
   execute.probe = probe;
+  execute.inspect = createCompanionOperationInspection(seams);
   return Object.freeze(execute);
 }

@@ -3,6 +3,8 @@ import { forcedReplacementEntry } from '../config/flags.js';
 import {
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
+  commandCompanionOperationRecord,
+  companionCommandRefusal,
   completeCompanionOperationRecord,
   createCompanionOperationRecord,
   observeCompanionOperationId,
@@ -177,16 +179,26 @@ class CompanionOperationStore {
     return this.writeTransition(operationId, input, transitionCompanionOperationEffect);
   }
 
-  /** Persist completion of a record whose every effect is applied; input `{ expectedRevision }`. */
+  /** Persist completion of a record whose effects are applied or waived; input `{ expectedRevision }`. */
   async complete(operationId, input) {
     return this.writeTransition(operationId, input, completeCompanionOperationRecord);
   }
 
   /**
-   * Read authoritatively, refuse a moved revision as `stale`, then replace the record flag
-   * wholesale. Read-then-write, not compare-and-set: the held run claim serializes writers.
+   * Persist one GM command; input is the command rule's input without `at`. Its duplicate,
+   * revision and refusal rules run on the same read before the write, and a record error once
+   * they pass is `invalidTransition` with nothing written.
    */
-  async writeTransition(operationId, input, transition) {
+  async applyCommand(operationId, input) {
+    return this.writeTransition(operationId, input, commandCompanionOperationRecord, commandAnswer);
+  }
+
+  /**
+   * Read authoritatively, answer `precheck`'s early result or refuse a moved revision as `stale`,
+   * then replace the record flag wholesale. Read-then-write, not compare-and-set: the held run
+   * claim serializes writers.
+   */
+  async writeTransition(operationId, input, transition, precheck = () => null) {
     let id;
     let at;
     try {
@@ -200,6 +212,8 @@ class CompanionOperationStore {
     if (stored.kind === 'absent') return { status: 'notFound' };
     if (stored.kind === 'invalid') return { status: 'invalidStored' };
     if (stored.kind !== 'found') return { status: 'unavailable' };
+    const early = precheck(stored.record, input);
+    if (early) return early;
     const { expectedRevision } = input;
     if (stored.record.revision !== expectedRevision) return result('stale', stored.record);
 
@@ -225,6 +239,20 @@ class CompanionOperationStore {
     if (returned && recordsEqual(returned, next)) return result('updated', returned);
     return reconcile();
   }
+}
+
+/** A command that may not write: `duplicate` and `stale` with the record, else its code. */
+function commandAnswer(record, input) {
+  let refusal;
+  try {
+    refusal = companionCommandRefusal(record, input);
+  } catch {
+    return { status: 'invalidInput' };
+  }
+  if (refusal === null) return null;
+  if (refusal === 'duplicate' || refusal === 'stale') return result(refusal, record);
+  if (refusal === 'request-already-applied') return { status: 'unavailable', reason: refusal };
+  return { ...result('refused', record), reason: refusal };
 }
 
 function operationPageSource(record) {

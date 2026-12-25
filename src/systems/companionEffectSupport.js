@@ -15,6 +15,13 @@ export function exactObject(value, keys) {
   return actual.length === keys.length && keys.every((key) => actual.includes(key)) ? value : null;
 }
 
+/** An actor's embedded items as a plain array. */
+export function actorItems(actor) {
+  const items = actor?.items;
+  if (!items) return [];
+  return Array.isArray(items.contents) ? items.contents : [...items];
+}
+
 export function nonblank(value) {
   return typeof value === 'string' && value.trim() !== '';
 }

@@ -6,6 +6,8 @@
 import { canonicalJson } from '../utils/canonicalJson.js';
 import { isPlainObject } from '../utils/scalars.js';
 
+import { nonblank } from './companionEffectSupport.js';
+
 /** The closed replay-class set a v1 evidence object names. */
 export const COMPANION_REPLAY_CLASSES = Object.freeze([
   'structuredMarker',
@@ -203,8 +205,29 @@ function assertEvidenceShape(evidence, kind, code) {
       fail('Subwrite fields contradict its phase', code);
     }
     assertReplays(subwrite, evidence.replayClass, kind, code);
+    assertAttestations(subwrite, code);
     for (const field of ['target', 'intent', 'receipt', 'failure', 'replays']) {
       assertStorableKeys(subwrite[field], code);
+    }
+  }
+}
+
+/** A GM's receipt or `attestedNotApplied` detail is exactly `{ attestation, prior }`. */
+function assertAttestations({ receipt, failure }, code) {
+  const attested = [];
+  if (isPlainObject(receipt) && Object.hasOwn(receipt, 'attestation')) attested.push(receipt);
+  if (failure?.reason === 'attestedNotApplied') attested.push(failure.detail);
+  for (const value of attested) {
+    exactKeys(value, ['attestation', 'prior'], 'attested evidence', code);
+    exactKeys(value.attestation, ['userId', 'at', 'reason'], 'attestation', code);
+    const { userId, at, reason } = value.attestation;
+    if (
+      !nonblank(userId) ||
+      !Number.isFinite(at) ||
+      !nonblank(reason) ||
+      !isPlainObject(value.prior)
+    ) {
+      fail('An attestation requires its stamp and prior failure', code);
     }
   }
 }
