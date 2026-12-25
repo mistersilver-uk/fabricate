@@ -2490,7 +2490,8 @@
             "StaminaBlocked": "Not enough stamina",
             "Location": "Not available in this realm",
             "NoRealm": "No party realm set",
-            "NotUpgraded": "World upgrade pending"
+            "NotUpgraded": "World upgrade pending",
+            "NothingToGather": "Nothing to gather"
           },
           "Chip": {
             "MissingTools": "Missing tools",

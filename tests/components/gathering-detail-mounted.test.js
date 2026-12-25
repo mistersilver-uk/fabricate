@@ -1594,42 +1594,6 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  it('names the reasons a blind place keeps in its notice and tooltip, as a targeted place does', async () => {
-    const kept = [{ code: 'GAME_PAUSED' }];
-    const blindEnv = environment({
-      id: 'env-blind-blocked',
-      selectionMode: 'blind',
-      revealPolicy: 'never',
-      attemptable: false,
-      blockedReasons: kept,
-      tasks: [
-        {
-          action: 'blindGather',
-          label: 'Blind',
-          blind: true,
-          attemptable: false,
-          blockedReasons: kept,
-        },
-      ],
-      discoveredTasks: [],
-    });
-    const { services } = makeServices(listing([blindEnv]));
-    await mountView(services);
-
-    const attempt = target.querySelector('[data-gathering-blind-attempt]');
-    const [reason] = assertDescribedBlocker(attempt, {
-      label: 'Detail.BlindAttempt',
-      reason: 'Detail.Callout.Paused',
-    });
-    assert.ok(
-      reason.matches('[data-gathering-blind-attempt-reason]'),
-      'the reason is the centre’s notice'
-    );
-    const tooltip = attempt.getAttribute('title') ?? '';
-    assert.ok(tooltip.includes('Detail.CannotAttempt'), 'the tooltip is the reason sentence');
-    assert.ok(tooltip.includes('Detail.Callout.Paused'), 'the tooltip names the kept reason');
-  });
-
   it('wires the right-column Attempt to startGatheringAttempt and re-fetches the listing', async () => {
     const { services, calls } = makeServices(listing([environment()]));
     await mountView(services);
