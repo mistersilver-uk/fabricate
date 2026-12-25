@@ -235,7 +235,7 @@ test('paired worlds send a player identical blind start responses', async () => 
 
 test('a blind start response names no task secret but the cost the player paid', async () => {
   for (const mode of STARTABLE_MODES) {
-    const world = await playerWorld({ mode, tasks: [sentinelTask()] });
+    const world = await playerWorld({ mode, tasks: [sentinelTask({ timeRequirement: null })] });
     const started = await startResponse(world);
     assert.equal(started.accepted, true, `${mode}: ${JSON.stringify(started.blockedReasons)}`);
     const text = JSON.stringify(started);
