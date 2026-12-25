@@ -5,8 +5,13 @@
   `onChange(patch)` with the pool keys it changes; the caller merges and stores them.
 
   Props: `text`, `nodes` (the pool, read as stored), `onChange`, `onClearCount` (given, the count
-  may be cleared and calls it; absent, the count stays at least 1) and `poolExtra` (a snippet drawn
-  at the foot of the Pool group).
+  may be cleared, and leaving it empty calls it; absent, the count stays at least 1), `notes` (the
+  note under the Respawn group, by policy), `countId` (the count input's id) and `poolExtra` (a
+  snippet drawn at the foot of the Pool group).
+
+  The caller holds `nodes` in a local copy it updates synchronously from each `onChange`: every
+  respawn edit is built from the `nodes` it was given, so a stale copy loses the earlier edit.
+  Focusing and leaving a field writes nothing unless the GM changed its value.
 -->
 <script>
   import Caption from '../../../components/Caption.svelte';
@@ -24,7 +29,15 @@
     respawnPolicyOptions,
   } from '../gatheringTaskSelectOptions.js';
 
-  let { text, nodes, onChange = () => {}, onClearCount = null, poolExtra = undefined } = $props();
+  let {
+    text,
+    nodes,
+    onChange = () => {},
+    onClearCount = null,
+    notes = {},
+    countId = undefined,
+    poolExtra = undefined,
+  } = $props();
 
   const instanceId = $props.id();
   const ids = {
@@ -33,6 +46,7 @@
     gainMode: `${instanceId}-gain-mode`,
     dice: `${instanceId}-dice`,
     diceHint: `${instanceId}-dice-hint`,
+    intervalHint: `${instanceId}-interval-hint`,
   };
   const RESPAWN_UNITS = { minutes: 60, hours: 3600, days: 86400, weeks: 604800 };
   const NEW_INTERVAL = { intervalUnit: 'days', intervalAmount: 1 };
@@ -41,7 +55,8 @@
   const respawn = $derived(nodes?.respawn || { policy: 'manual' });
   const overTime = $derived(respawn.policy === 'overTime');
   const gainMode = $derived(respawn.gainMode || 'guaranteed');
-  // A legacy interval in seconds shows as its largest whole unit; a stored 0 shows as 0.
+  // A legacy interval in seconds shows as its largest whole unit, and one no unit divides as
+  // exact minutes, such as 1.5; a stored 0 shows as 0.
   const interval = $derived(
     (() => {
       if (respawn.intervalUnit)
@@ -51,7 +66,7 @@
         if (seconds > 0 && seconds % RESPAWN_UNITS[unit] === 0)
           return { value: seconds / RESPAWN_UNITS[unit], unit };
       }
-      return { value: seconds ? seconds / RESPAWN_UNITS.hours : 0, unit: 'hours' };
+      return { value: seconds / RESPAWN_UNITS.minutes, unit: 'minutes' };
     })()
   );
   // A cleared count stands for no pool where the caller may clear it, and for 1 where it may not.
@@ -59,6 +74,15 @@
     onClearCount ? (nodes?.max > 0 ? nodes.max : null) : Math.max(1, Number(nodes?.max) || 1)
   );
   const hasInterval = $derived(interval.value >= 1);
+  // The engine never respawns a pool whose interval is 0.
+  const intervalError = $derived(
+    interval.value > 0
+      ? ''
+      : text(
+          'FABRICATE.Admin.Manager.Economy.NodePool.IntervalError',
+          "Enter 1 or more. Nodes don't come back at 0."
+        )
+  );
   const dice = $derived(String(respawn.amountExpression ?? ''));
   const diceError = $derived(
     hasRollDataPath(dice)
@@ -73,32 +97,31 @@
           )
         : ''
   );
-  const NOTES = {
-    overTime: [
-      'FABRICATE.Admin.Manager.Economy.NodePool.NoteOverTime',
-      'Nodes come back on their own as world time advances.',
-    ],
-    manual: [
-      'FABRICATE.Admin.Manager.Economy.NodePool.NoteManual',
-      'Nodes only come back when you restock them by hand.',
-    ],
-    nonRegenerating: [
-      'FABRICATE.Admin.Manager.Economy.NodePool.NoteNever',
-      'Once every node is gone, this task can never be gathered here again.',
-    ],
-  };
-  const note = $derived(NOTES[respawn.policy] ?? NOTES.manual);
+  const note = $derived(notes[respawn.policy] ?? '');
 
   function updateRespawn(patch) {
     onChange({ respawn: { ...respawn, ...patch } });
   }
+  // Emptying the count to type another number keeps the pool: an empty count removes it only once
+  // the GM leaves the field, or presses Enter, with it still empty. A 0 removes it at once.
+  let clearPending = false;
   function setCount(value) {
-    if (onClearCount && (value === null || value === undefined || value <= 0)) {
+    if (onClearCount && (value === null || value === undefined)) {
+      clearPending = true;
+      return;
+    }
+    clearPending = false;
+    if (onClearCount && value <= 0) {
       onClearCount();
       return;
     }
     const max = Math.max(1, Math.floor(Number(value) || 1));
     onChange({ max, current: max });
+  }
+  function settleCount(event) {
+    if (!clearPending || event.currentTarget.contains(event.relatedTarget ?? null)) return;
+    clearPending = false;
+    onClearCount?.();
   }
   function setPolicy(policy) {
     if (policy !== 'overTime') {
@@ -127,10 +150,20 @@
 </script>
 
 <div class="manager-node-pool-fields" data-node-pool-fields>
-  <Well label={text('FABRICATE.Admin.Manager.Economy.NodePool.PoolGroup', 'Pool')}>
+  <Well
+    class="manager-node-pool-well"
+    label={text('FABRICATE.Admin.Manager.Economy.NodePool.PoolGroup', 'Pool')}
+    aria-label={text('FABRICATE.Admin.Manager.Economy.NodePool.PoolSettings', 'Pool settings')}
+  >
     <div class="manager-node-pool-row">
-      <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. -->
-      <Field as="div">
+      <!-- `<div>`, not `<label>`: see the NAMING contract in `Stepper.svelte`. The field, not the
+           Stepper, settles a pending clear, so the Stepper's own commit path stays whole. -->
+      <Field
+        as="div"
+        onfocusout={settleCount}
+        onkeydown={(event) =>
+          event.key === 'Enter' && settleCount({ currentTarget: event.currentTarget })}
+      >
         <span>{text('FABRICATE.Admin.Manager.Economy.TaskNodeCount', 'Node count')}</span>
         <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskNodesCard -->
         <Stepper
@@ -142,7 +175,7 @@
           density="comfortable"
           placeholder="—"
           {...stepperLabels(text('FABRICATE.Admin.Manager.Economy.TaskNodeCount', 'Node count'))}
-          inputProps={{ 'data-gathering-task-node-count': '' }}
+          inputProps={{ id: countId, 'data-gathering-task-node-count': '' }}
           onChange={setCount}
         />
       </Field>
@@ -164,7 +197,14 @@
     {@render poolExtra?.()}
   </Well>
 
-  <Well label={text('FABRICATE.Admin.Manager.Economy.NodePool.RespawnGroup', 'Respawn')}>
+  <Well
+    class="manager-node-pool-well"
+    label={text('FABRICATE.Admin.Manager.Economy.NodePool.RespawnGroup', 'Respawn')}
+    aria-label={text(
+      'FABRICATE.Admin.Manager.Economy.NodePool.RespawnSettings',
+      'Respawn settings'
+    )}
+  >
     <div class="manager-node-pool-row">
       <Field as="div">
         <span id={ids.respawn}
@@ -186,18 +226,23 @@
           <span>{text('FABRICATE.Admin.Manager.Economy.RespawnEvery', 'Every')}</span>
           <div class="manager-task-node-interval-row">
             <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskNodesCard -->
+            <!-- `min` is 1 only over a stored interval of 1 or more: below it, a blur would clamp
+                 an interval the GM never edited. -->
             <Stepper
               value={interval.value}
-              min={1}
+              min={hasInterval ? 1 : 0}
               step={1}
               fill
               density="comfortable"
               {...stepperLabels(text('FABRICATE.Admin.Manager.Economy.RespawnEvery', 'Every'))}
-              inputProps={{ 'data-gathering-task-node-interval': '' }}
+              inputProps={{
+                'data-gathering-task-node-interval': '',
+                'aria-invalid': intervalError ? 'true' : undefined,
+                'aria-describedby': intervalError ? ids.intervalHint : undefined,
+              }}
               onChange={(next) => setInterval(next, interval.unit)}
             />
             <Select
-              size="inline"
               value={interval.unit}
               options={respawnIntervalUnitOptions(text)}
               showTick={false}
@@ -209,6 +254,14 @@
               onChange={(next) => setInterval(interval.value, next)}
             />
           </div>
+          {#if intervalError}
+            <Caption
+              id={ids.intervalHint}
+              tone="danger"
+              text={intervalError}
+              data-gathering-task-node-interval-error=""
+            />
+          {/if}
         </Field>
       {/if}
     </div>
@@ -294,7 +347,9 @@
         {/if}
       </div>
     {/if}
-    <Caption text={text(...note)} data-gathering-task-node-note={respawn.policy} />
+    {#if note}
+      <Caption text={note} data-gathering-task-node-note={respawn.policy} />
+    {/if}
   </Well>
 </div>
 
@@ -306,7 +361,8 @@
     align-items: stretch;
   }
 
-  .manager-node-pool-fields :global(.fab-well) {
+  /* The Well's own `class` prop: each group stacks its rows at one gap. */
+  .manager-node-pool-fields > :global(.manager-node-pool-well) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);

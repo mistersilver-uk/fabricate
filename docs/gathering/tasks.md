@@ -175,11 +175,13 @@ See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitatio
 **Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 A task with no pool never runs dry.
-**Add node pool** gives it one, copied from the system's node pool defaults; changing the defaults later changes no task that already has a pool.
+**Add node pool** gives it one: 1 node, used up on start and restocked by hand, unless the system stores other node pool defaults.
+Changing the defaults later changes no task that already has a pool.
 Under **Pool**, set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success only**).
-Clearing the **Node count** removes the pool.
+Leaving the **Node count** empty removes the pool.
 Under **Respawn**, choose **Over world time**, **Manual restock** or **Never**.
 Over world time, choose how often under **Every**, then what **Each interval** does.
+An interval of 0 is marked on the field, because nodes never come back at 0.
 **Add nodes** adds the **Nodes added**, **Refill to full** fills the pool, **Dice expression** adds what plain dice such as 1d3 roll, and **Chance to add one** adds one with the **Chance** you set.
 Dice that cannot be rolled are marked on the field, and the task can still be saved.
 A node pool never refills past its **Node count**.

@@ -3367,7 +3367,9 @@
           "RemoveModifier": "Remove",
           "NodePool": {
             "PoolGroup": "Pool",
+            "PoolSettings": "Pool settings",
             "RespawnGroup": "Respawn",
+            "RespawnSettings": "Respawn settings",
             "DepleteOnSuccessOnly": "On success only",
             "RespawnManualRestock": "Manual restock",
             "RespawnNever": "Never",
@@ -3375,16 +3377,17 @@
             "GainRefill": "Refill to full",
             "GainDice": "Dice expression",
             "NodesAdded": "Nodes added",
+            "IntervalError": "Enter 1 or more. Nodes don't come back at 0.",
             "DiceHelp": "Plain dice only, such as 1d3.",
             "DiceError": "Enter dice that can be rolled, such as 1d3.",
             "DiceErrorData": "Dice can't use character data. Use plain dice such as 1d3.",
             "NoteOverTime": "Nodes come back on their own as world time advances.",
             "NoteManual": "Nodes only come back when you restock them by hand.",
-            "NoteNever": "Once every node is gone, this task can never be gathered here again.",
+            "NoteNever": "Once the nodes are gone, players can't gather this task here again.",
             "TaskNoPool": "This task never runs dry.",
             "AddPool": "Add node pool",
-            "TaskNodesOff": "Resource nodes are off for this system.",
-            "TaskNodesOffKept": "Resource nodes are off for this system. This task's pool is kept."
+            "TaskNodesOff": "Resource nodes are off for this system. Turn them on in the system's Economy settings.",
+            "TaskNodesOffKept": "Resource nodes are off for this system, and this task's pool is kept. Turn them on in the system's Economy settings."
           }
         },
         "StartupPending": "Fabricate is still loading. The crafting system manager will open when startup finishes.",

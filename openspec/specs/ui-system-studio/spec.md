@@ -1679,7 +1679,7 @@ Current GM editor behavior:
 - Conditions authoring shows which task availability, yield, risk, stamina, or difficulty modifiers are active.
 - Tasks / Nodes authoring exposes task identity, enabled state, current node count, max node count, depletion timing, respawn policy, next respawn evidence, and manual restock controls when node economy is enabled.
 - A gathering task with no node pool is unlimited, and its Resource node card says so and offers Add node pool, which copies the system's Node Pool Defaults into the task by value; a later change to the defaults changes no task.
-  The card draws its pool fields only for a task with a pool, a stored `max` of 0 included, and clearing the node count removes the pool; no other field creates one.
+  The card draws its pool fields only for a task with a pool, a stored `max` of 0 included, and a node count left empty removes the pool; no other field creates one.
   While resource nodes are off the card draws no fields and says so, and that a stored pool is kept.
   A respawn dice expression that cannot be rolled, or that reads character data, marks its field invalid and replaces its help with the error, and the task still saves.
 - Manual restock controls are GM-only and show whether they affect current count, max count, or both.

@@ -112,8 +112,8 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
 
 /** Clear a field the way a user does, firing the real `input` event the commit path listens on. */
 function clear(input) {
-  input.value = '';
-  input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+  input.value = ''; // emptied, then left: the node count removes its pool only once it is left empty
+  for (const type of ['input', 'focusout']) input.dispatchEvent(new globalThis.Event(type, { bubbles: true }));
 }
 
 /** The value the last recorded patch wrote at `path`, or `undefined` when no patch touched it. */

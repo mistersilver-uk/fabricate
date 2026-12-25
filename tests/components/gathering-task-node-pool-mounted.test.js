@@ -105,7 +105,8 @@ describe('the Resource node card states', () => {
     assert.deepEqual([view.updates.at(-1).nodes.max, view.updates.at(-1).nodes.current], [3, 3]);
     count.value = '';
     count.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    assert.deepEqual(view.updates.at(-1), { nodes: null }, 'clearing it removes the pool');
+    count.dispatchEvent(new globalThis.FocusEvent('focusout', { bubbles: true }));
+    assert.deepEqual(view.updates.at(-1), { nodes: null }, 'leaving it empty removes the pool');
   });
 });
 
@@ -196,4 +197,158 @@ describe('the dice expression field', () => {
       assert.equal(view.updates.length, 0, 'an unrollable formula is kept as stored');
     });
   }
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+function type(input, value) {
+  input.value = value;
+  input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+}
+
+describe('focus across adding and removing the pool', () => {
+  it('moves focus to Node count after Add node pool, and back to it once the pool is gone', async () => {
+    const view = await mountCard();
+    view.$('[data-gathering-task-node-add]').focus();
+    view.$('[data-gathering-task-node-add]').click();
+    await view.sync();
+    await settle();
+    const count = view.$('[data-gathering-task-node-count]');
+    assert.ok(globalThis.document.activeElement === count, 'the count takes focus');
+    type(count, '');
+    count.blur();
+    assert.deepEqual(view.updates.at(-1), { nodes: null }, 'leaving it empty removes the pool');
+    await view.sync();
+    await settle();
+    const add = view.$('[data-gathering-task-node-add]');
+    assert.ok(globalThis.document.activeElement === add, 'Add node pool takes focus');
+  });
+});
+
+describe('emptying the Node count', () => {
+  const stored = () =>
+    pool(overTime({ intervalAmount: 3 }), { depletedBehavior: { swapImage: 'icons/dug.webp' } });
+
+  it('keeps the pool while the GM types a new number', async () => {
+    const view = await mountCard({ nodes: stored() });
+    const count = view.$('[data-gathering-task-node-count]');
+    count.focus();
+    type(count, '');
+    type(count, '5');
+    assert.ok(
+      view.updates.every((patch) => patch.nodes !== null),
+      'the pool is never removed'
+    );
+    const { nodes } = view.updates.at(-1);
+    assert.deepEqual(
+      [nodes.max, nodes.respawn, nodes.depletedBehavior],
+      [5, stored().respawn, stored().depletedBehavior]
+    );
+  });
+
+  it('removes the pool when it is left empty, or Enter is pressed on it empty', async () => {
+    for (const settleBy of ['blur', 'Enter']) {
+      const view = await mountCard({ nodes: stored() });
+      const count = view.$('[data-gathering-task-node-count]');
+      count.focus();
+      type(count, '');
+      assert.equal(view.updates.length, 0, `${settleBy}: nothing is written while it is empty`);
+      if (settleBy === 'blur') count.blur();
+      else
+        count.dispatchEvent(
+          new globalThis.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+        );
+      assert.deepEqual(view.updates, [{ nodes: null }], `${settleBy}: the pool is removed`);
+      harness.remount();
+    }
+  });
+});
+
+describe('a legacy interval in seconds', () => {
+  const unitTrigger = '[data-gathering-task-node-interval-unit]';
+  const CASES = [
+    [7200, '2', 'hours'],
+    [604_800, '1', 'weeks'],
+    [90, '1.5', 'minutes'],
+  ];
+  for (const [seconds, shown, unit] of CASES) {
+    it(`shows ${seconds} seconds as ${shown} of its unit, and writes nothing`, async () => {
+      const view = await mountCard({
+        nodes: pool({ policy: 'overTime', gainMode: 'guaranteed', intervalSeconds: seconds }),
+      });
+      assert.equal(view.$('[data-gathering-task-node-interval]').value, shown);
+      assert.equal(selectTriggerText(view.root, unitTrigger), localized(`${ECONOMY}.Unit.${unit}`));
+      assert.equal(view.updates.length, 0);
+    });
+  }
+});
+
+describe('focusing and leaving each field', () => {
+  const STORED = [
+    ['an interval of 0', overTime({ intervalAmount: 0 })],
+    [
+      '90 legacy seconds',
+      { policy: 'overTime', gainMode: 'chance', chance: 0.25, intervalSeconds: 90 },
+    ],
+    ['a dice rule', overTime({ gainMode: 'expression', amountExpression: '1d3' })],
+  ];
+  for (const [name, respawn] of STORED) {
+    it(`writes nothing over ${name}`, async () => {
+      const view = await mountCard({ nodes: pool(respawn) });
+      const inputs = view.root.querySelectorAll(':scope [data-node-pool-fields] input');
+      assert.ok(inputs.length >= 3, 'the count, the interval and the award');
+      for (const input of inputs) {
+        input.focus();
+        input.blur();
+        await settle();
+      }
+      assert.deepEqual(view.updates, [], 'the task stays clean');
+    });
+  }
+
+  it('marks a stored interval of 0 invalid, saying nodes do not come back at 0', async () => {
+    const view = await mountCard({ nodes: pool(overTime({ intervalAmount: 0 })) });
+    const input = view.$('[data-gathering-task-node-interval]');
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    const described = view.root.querySelector(`[id="${input.getAttribute('aria-describedby')}"]`);
+    assert.equal(described.textContent.trim(), localized(`${POOL}.IntervalError`));
+    harness.remount();
+    const valid = await mountCard({ nodes: pool(overTime()) });
+    assert.equal(
+      valid.$('[data-gathering-task-node-interval]').hasAttribute('aria-invalid'),
+      false
+    );
+  });
+});
+
+describe('the card around the fields', () => {
+  it('names its groups apart from the fields inside them, and leaves Save the one primary', async () => {
+    let view = await mountCard();
+    assert.equal(view.$('[data-gathering-task-node-add]').classList.contains('is-primary'), false);
+    harness.remount();
+    view = await mountCard({ nodes: pool(overTime()) });
+    const names = [
+      ...view.root.querySelectorAll(':scope [data-node-pool-fields] > [role="group"]'),
+    ].map((group) => group.getAttribute('aria-label'));
+    assert.deepEqual(names, [
+      localized(`${POOL}.PoolSettings`),
+      localized(`${POOL}.RespawnSettings`),
+    ]);
+  });
+
+  it('carries stored marker art into a pool added over it', async () => {
+    const depletedBehavior = { swapImage: 'icons/dug.webp' };
+    const view = await mountCard({ nodes: { depletedBehavior } });
+    assert.equal(hint(view), 'no-pool', 'marker art alone is no pool');
+    view.$('[data-gathering-task-node-add]').click();
+    assert.deepEqual(view.updates.at(-1).nodes, { ...newPoolFromDefaults(null), depletedBehavior });
+  });
+
+  it('still writes an edit to another field while the dice formula is invalid', async () => {
+    const view = await mountCard({
+      nodes: pool(overTime({ gainMode: 'expression', amountExpression: 'two dice' })),
+    });
+    type(view.$('[data-gathering-task-node-count]'), '6');
+    const { nodes } = view.updates.at(-1);
+    assert.deepEqual([nodes.max, nodes.respawn.amountExpression], [6, 'two dice']);
+  });
 });

@@ -4,9 +4,10 @@
  * its copy when the defaults then change. The row restores Wildwood's slice after it is recorded.
  */
 
-import { OVERVIEW, restoring, seeded, shown, taskEditor } from './gatheringNav.mjs';
+import { OVERVIEW, restoring, seeded, shown, taskEditor, TASK_EDITOR } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
 import { storedSlice, storeGatheringSlices } from './gatheringWrites.mjs';
+import { leaveEditors } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
 const ROOT = 'parity-gather-root';
@@ -19,6 +20,7 @@ const DEFAULTS = Object.freeze({
   depletionTiming: 'onSuccess',
   respawn: { policy: 'overTime', gainMode: 'refill', intervalUnit: 'hours', intervalAmount: 12 },
 });
+const BACK = `${TASK_EDITOR} [data-gathering-task-back]`;
 const CHANGED = Object.freeze({
   max: 1,
   depletionTiming: 'onStart',
@@ -31,6 +33,15 @@ export async function storeNodeDefaults({ systemId, defaults }) {
     systemId,
     patch: { nodes: { enabled: true, defaults } },
   });
+}
+
+/** Leave the task editor, discarding a draft a failed step left unsaved. */
+async function leaveTaskEditor(page) {
+  const back = page.locator(BACK).first();
+  if (await back.isVisible().catch(() => false)) {
+    await back.click({ timeout: 2000 }).catch(() => {});
+    await leaveEditors(page);
+  }
 }
 
 /** In-page: the stored pool of `taskId` in `systemId`, or null. */
@@ -46,7 +57,10 @@ const addNodePoolRow = {
   async drive(c) {
     const { systemId } = await seeded(c);
     const previous = await c.gm.evaluate(storedSlice, { systemId });
-    const after = () => c.gm.evaluate(storeGatheringSlices, { slices: { [systemId]: previous } });
+    const after = async () => {
+      await leaveTaskEditor(c.gm);
+      await c.gm.evaluate(storeGatheringSlices, { slices: { [systemId]: previous } });
+    };
     return restoring(c, after, async () => {
       await c.gm.evaluate(storeNodeDefaults, { systemId, defaults: DEFAULTS });
       await taskEditor(c, { id: systemId, name: GATHERING_SYSTEM }, ROOT);

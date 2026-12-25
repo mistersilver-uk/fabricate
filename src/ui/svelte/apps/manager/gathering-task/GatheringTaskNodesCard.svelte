@@ -9,6 +9,7 @@
   import ArtPicker from '../../../components/ArtPicker.svelte';
   import Button from '../../../components/Button.svelte';
   import Caption from '../../../components/Caption.svelte';
+  import { tick } from 'svelte';
   import {
     newPoolFromDefaults,
     normalizeNodeConfig,
@@ -33,13 +34,46 @@
   function updateNodes(patch) {
     onUpdateTask({ nodes: { ...nodes, enabled: true, ...patch } });
   }
+  const uid = $props.id();
+  const countId = `${uid}-count`;
+  const addId = `${uid}-add`;
+  // Adding or removing the pool swaps the fields for the button: focus follows to what replaced
+  // the focused control once it is drawn.
+  let focusNext = $state(null);
+  $effect(() => {
+    const target =
+      focusNext === 'count' && hasPool ? countId : focusNext === 'add' && !hasPool ? addId : null;
+    if (!target) return;
+    focusNext = null;
+    tick().then(() => globalThis.document?.getElementById(target)?.focus());
+  });
+
   function clearPool() {
+    focusNext = 'add';
     onUpdateTask({ nodes: null });
   }
-  // Copied by value, so editing the draft never changes the defaults.
+  // Copied by value, so editing the draft never changes the defaults. Marker art stored without a
+  // count is carried into the new pool.
   function addPool() {
-    onUpdateTask({ nodes: newPoolFromDefaults(nodeEconomy?.defaults ?? null) });
+    const pool = newPoolFromDefaults(nodeEconomy?.defaults ?? null);
+    if (nodes?.depletedBehavior) pool.depletedBehavior = structuredClone(nodes.depletedBehavior);
+    focusNext = 'count';
+    onUpdateTask({ nodes: pool });
   }
+  const NOTES = $derived({
+    overTime: text(
+      'FABRICATE.Admin.Manager.Economy.NodePool.NoteOverTime',
+      'Nodes come back on their own as world time advances.'
+    ),
+    manual: text(
+      'FABRICATE.Admin.Manager.Economy.NodePool.NoteManual',
+      'Nodes only come back when you restock them by hand.'
+    ),
+    nonRegenerating: text(
+      'FABRICATE.Admin.Manager.Economy.NodePool.NoteNever',
+      "Once the nodes are gone, players can't gather this task here again."
+    ),
+  });
 
   // A placed interactable's linked Tile marker shows `swapImage` while this task's node is
   // depleted, and flips back on respawn. A Tile has no nameplate, so no postfix mode is offered.
@@ -84,7 +118,14 @@
     )}
     data-gathering-task-nodes
   >
-    <NodePoolFields {text} {nodes} onChange={updateNodes} onClearCount={clearPool}>
+    <NodePoolFields
+      {text}
+      {nodes}
+      notes={NOTES}
+      {countId}
+      onChange={updateNodes}
+      onClearCount={clearPool}
+    >
       {#snippet poolExtra()}
         <div class="manager-task-depleted-behavior" data-gathering-task-depleted-behavior>
           <div class="manager-task-depleted-row">
@@ -140,15 +181,15 @@
           : hasPool
             ? text(
                 'FABRICATE.Admin.Manager.Economy.NodePool.TaskNodesOffKept',
-                "Resource nodes are off for this system. This task's pool is kept."
+                "Resource nodes are off for this system, and this task's pool is kept. Turn them on in the system's Economy settings."
               )
             : text(
                 'FABRICATE.Admin.Manager.Economy.NodePool.TaskNodesOff',
-                'Resource nodes are off for this system.'
+                "Resource nodes are off for this system. Turn them on in the system's Economy settings."
               )}
       />
       {#if nodesEnabled}
-        <Button role="primary" icon="fas fa-plus" data-gathering-task-node-add onclick={addPool}
+        <Button id={addId} icon="fas fa-plus" data-gathering-task-node-add onclick={addPool}
           >{text('FABRICATE.Admin.Manager.Economy.NodePool.AddPool', 'Add node pool')}</Button
         >
       {/if}
