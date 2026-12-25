@@ -601,6 +601,7 @@ export default [
       'scripts/foundry/create-mythwright-dnd5e.js',
       // The operations check's page bodies: sessions, world preparation, server reads, scenarios.
       'scripts/lib/foundrySessions.js',
+      'scripts/foundry-operations/serverReads.mjs',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...foundryGlobals },
