@@ -440,7 +440,8 @@ function quotedName(name, text) {
 
 /**
  * What a `freeTextCountingFormula` row adds about its Convert: a kept macro read as
- * the successes needed, the records overriding only the DC, or the count that falls outside 0–20.
+ * the successes needed, the records overriding only the DC (apart from tasks that read a tier), or
+ * the count that falls outside 0–20.
  */
 function conversionNotes(data, text) {
   const notes = [];
@@ -459,6 +460,14 @@ function conversionNotes(data, text) {
       { names: data.overrides }
     );
     notes.push(interpolate(sentence, { names: data.overrides }));
+  }
+  if (data?.tierOverrides) {
+    const sentence = text(
+      'FABRICATE.Admin.Manager.Checks.Count.Convert.TierOverridesNote',
+      "{names} override the DC but not the successes needed, so after converting they use their difficulty tier's successes needed.",
+      { names: data.tierOverrides }
+    );
+    notes.push(interpolate(sentence, { names: data.tierOverrides }));
   }
   if (Number.isFinite(data?.outOfRange)) {
     const value = formatSigned(data.outOfRange);

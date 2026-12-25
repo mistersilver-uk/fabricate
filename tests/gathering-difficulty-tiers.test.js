@@ -22,6 +22,12 @@ import {
   projectRuntimeTask,
 } from '../src/systems/gatheringTaskNormalizer.js';
 import { routedOutcomeBand, taskCountRequired } from '../src/systems/runJournalOutcomeBands.js';
+import { gatheringOverrideEntries } from '../src/ui/svelte/apps/manager/checks/checkOverrideReadiness.js';
+import { checkIssueSentence } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
+import {
+  convertCountingFormula,
+  planCountConversion,
+} from '../src/ui/svelte/apps/manager/checks/countFormulaConversion.js';
 
 import { countEvaluation } from './helpers/countFixtures.js';
 import {
@@ -120,6 +126,13 @@ describe('the stored checkTierId', () => {
     assert.equal(projectRuntimeTask(library, (row) => row).checkTierId, HARD.id);
   });
 
+  it('keeps a mixed-case id as written, so it still names its tier', () => {
+    const store = normalizeStoreTask({ id: 'a', checkTierId: 'Tier-Hard' }, () => 'x', helpers);
+    assert.equal(store.checkTierId, 'Tier-Hard');
+    const check = { tiers: [{ ...HARD, id: 'Tier-Hard' }] };
+    assert.equal(gatheringTaskTier(check, store)?.name, HARD.name);
+  });
+
   it('is absent when blank, so a task without a tier keeps its stored shape', () => {
     for (const checkTierId of [undefined, null, '', '  ', 7]) {
       const store = normalizeStoreTask({ id: 'a', checkTierId }, () => 'x', helpers);
@@ -199,23 +212,80 @@ describe('an attempt on a task with a difficulty tier', () => {
     });
   }
 
-  it('keeps the tier a timed run started with when the tier is retuned or deleted', async () => {
-    const edits = {
-      retuned: (tiers) => Object.assign(tiers[1], { dc: 5 }),
-      deleted: (tiers) => tiers.splice(1, 1),
-    };
-    for (const [name, edit] of Object.entries(edits)) {
-      const fixture = world('routed', HARD.id, { minutes: 1 });
-      const result = await attempt(fixture, {
-        worldTime: 100,
-        matureWorldTime: 200,
-        beforeMature: () => edit(fixture.system.gatheringCraftingCheck.routed.tiers),
-      });
-      assert.deepEqual(
-        [result.record.status, result.record.checkResult.data.dc],
-        ['failed', 19],
-        name
-      );
+  for (const mode of ['routed', 'simple']) {
+    it(`${mode}: keeps the tier a timed run started with when the tier is retuned or deleted`, async () => {
+      const edits = {
+        retuned: (tiers) => Object.assign(tiers[1], { dc: 5 }),
+        deleted: (tiers) => tiers.splice(1, 1),
+      };
+      for (const [name, edit] of Object.entries(edits)) {
+        const fixture = world(mode, HARD.id, { minutes: 1 });
+        const result = await attempt(fixture, {
+          worldTime: 100,
+          matureWorldTime: 200,
+          beforeMature: () => edit(fixture.system.gatheringCraftingCheck[mode].tiers),
+        });
+        assert.deepEqual(
+          [result.record.status, result.record.checkResult.data.dc],
+          ['failed', 19],
+          name
+        );
+      }
+    });
+  }
+});
+
+describe('a task on a tier when its check converts to counting successes', () => {
+  const summed = {
+    rollFormula: '4d10cs>=8',
+    dc: 12,
+    thresholdMode: 'meet',
+    evaluation: { product: 'sum', direction: 'over', target: { source: 'fixed' } },
+    tiers: [{ ...HARD, successes: null }],
+  };
+  const task = (id, fields) => ({ id, name: id, resolutionMode: 'routed', ...fields });
+  const plan = (tasks) =>
+    planCountConversion(summed, {
+      mode: 'routed',
+      activity: 'gathering',
+      records: { gatheringTasks: tasks },
+    });
+
+  it('names a task that overrides the DC alone by what it reads after: its tier, else the check', () => {
+    const tasks = [
+      task('Own', { dcOverride: 9 }),
+      task('Own on a tier', { dcOverride: 9, checkTierId: HARD.id }),
+      task('Own on a deleted tier', { dcOverride: 9, checkTierId: 'tier-deleted' }),
+      task('Tier alone', { checkTierId: HARD.id }),
+    ];
+    assert.deepEqual(plan(tasks), {
+      convertible: true,
+      overrides: 'Own, Own on a deleted tier',
+      tierOverrides: 'Own on a tier',
+    });
+    const notes = checkIssueSentence('freeTextCountingFormula', plan(tasks), (key) => key);
+    for (const key of ['OverridesNote', 'TierOverridesNote']) {
+      assert.ok(notes.includes(`FABRICATE.Admin.Manager.Checks.Count.Convert.${key}`), key);
     }
+  });
+
+  it('gives a task on a tier no DC of its own the count Convert copies onto that tier', () => {
+    const converted = convertCountingFormula(summed);
+    assert.equal(converted.tiers[0].successes, HARD.dc);
+    const onTier = task('Tier alone', { checkTierId: HARD.id });
+    assert.equal(gatheringRequiredCount(converted, onTier), HARD.dc);
+    assert.equal(plan([onTier]).tierOverrides, undefined, 'it is named nowhere');
+  });
+
+  it('grades only a task’s own adjustment, since the check grades its tiers’ on their rows', () => {
+    const check = { tiers: [{ ...HARD, adjustment: -1 }] };
+    const entries = gatheringOverrideEntries(
+      [task('Tier alone', { checkTierId: HARD.id }), task('Own', { adjustmentOverride: 2 })],
+      check
+    );
+    assert.deepEqual(entries, [
+      { name: 'Tier alone', adjustment: null },
+      { name: 'Own', adjustment: 2 },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 <!--
-  A Routed or Simple gathering task's check override card. One field, picked by the check's
+  A Routed or Simple gathering task's difficulty card ("Task DC"). One field, picked by the check's
   evaluation: `dcOverride` under a fixed target, `adjustmentOverride` under a
   character value, `successesOverride` under a count; null reads the task's difficulty tier, else
   the system's. Above it, the tier select (`GatheringTaskCheckTier`) while the check has tiers or
@@ -25,9 +25,14 @@
   } from '../checks/checkAdjustmentLabel.js';
   import OverridePlayerSees from '../component/OverridePlayerSees.svelte';
   import { checkOverrideField, overrideInvalidForKind } from '../component/overridePlayerSees.js';
-  import { taskKeptNotices, taskOverrideCopy } from '../component/taskOverrideCopy.js';
+  import {
+    taskDifficultySubject,
+    taskKeptNotices,
+    taskOverrideCopy,
+  } from '../component/taskOverrideCopy.js';
   import GatheringTaskCard from './GatheringTaskCard.svelte';
   import GatheringTaskCheckTier from './GatheringTaskCheckTier.svelte';
+  import { drawsTaskTierSelect } from './gatheringTaskReadiness.js';
 
   let {
     text,
@@ -80,11 +85,11 @@
     {
       fixed: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredFixed',
-        'This check routes on fixed roll bands, so it ignores this override. It stays stored on the task.'
+        'This check routes on fixed roll bands, so it ignores this task’s own difficulty. It stays stored on the task.'
       ),
       system: text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideIgnoredSystem',
-        'This check uses one DC for every attempt, so it ignores this override. It stays stored on the task.'
+        'This check uses one DC for every attempt, so it ignores this task’s own difficulty. It stays stored on the task.'
       ),
     }[ignoredBy] ?? ''
   );
@@ -95,15 +100,12 @@
       ? text('FABRICATE.Admin.Manager.Gathering.TaskOverridePlaceholderTier', 'Tier default')
       : text('FABRICATE.Admin.Manager.Gathering.TaskDcOverridePlaceholder', 'System default')
   );
-  const offersTiers = $derived(
-    ignoredBy !== 'fixed' &&
-      ((Array.isArray(checkConfig?.tiers) && checkConfig.tiers.length > 0) ||
-        Boolean(task?.checkTierId))
-  );
+  // The one predicate the Validation tab's tier row also reads, so a row never points at nothing.
+  const offersTiers = $derived(drawsTaskTierSelect(checkConfig, task));
   const formatOverride = (value) => formatCheckAdjustment(overrideKind, value);
   const parseOverride = (value) => parseCheckAdjustment(overrideKind, value);
   const overrideCopy = $derived(
-    taskOverrideCopy(checkEvaluation, checkConfig?.thresholdMode, text)
+    taskOverrideCopy(checkEvaluation, checkConfig?.thresholdMode, text, { tiered: offersTiers })
   );
   const keptOverrideNotices = $derived(
     taskKeptNotices({ evaluation: checkEvaluation, task }, text)
@@ -141,6 +143,7 @@
       {task}
       {checkConfig}
       {overrideField}
+      subject={taskDifficultySubject(checkEvaluation)}
       ignoredNoteId={ignoredNote ? ignoredNoteId : ''}
       {onUpdateTask}
     />
@@ -219,7 +222,7 @@
       <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
       {text(
         'FABRICATE.Admin.Manager.Gathering.TaskOverrideInvalidForKind',
-        'This override does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
+        'This adjustment does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
       )}
     </p>
   {/if}

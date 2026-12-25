@@ -166,12 +166,12 @@ export function bulkCheckTierCopy(evaluation, text) {
 }
 
 /** @returns {Array<{value: string, label: string}>} The default row, then the ranked tiers. */
-export function buildCheckTierOptions(tiers, text, evaluation = null, label = {}) {
+export function buildCheckTierOptions(tiers, text, evaluation = null, format = {}) {
   return [
     { value: '', label: checkTierDefaultLabel(evaluation, text) },
     ...tiers.map((tier) => ({
       value: tier.id,
-      label: checkTierLabel(tier, evaluation, text, label),
+      label: checkTierLabel(tier, evaluation, text, format),
     })),
   ];
 }

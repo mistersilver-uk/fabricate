@@ -9,6 +9,9 @@ import {
   readDcScope,
 } from '../../../../../systems/gatheringCheckTarget.js';
 import { resolvesWithoutRoll } from '../../../../../systems/gatheringTaskModes.js';
+import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { checkOverrideField } from '../component/overridePlayerSees.js';
+import { deletedTierRow, taskDifficultySubject } from '../component/taskOverrideCopy.js';
 
 /** The groups, in the editor's tab order. */
 const GROUPS = [
@@ -70,12 +73,33 @@ function messages(list) {
     .filter(Boolean);
 }
 
-/** The Requirements row for a task that names a difficulty tier its mode's check reads. */
+/**
+ * Whether the task's difficulty card draws its tier select: a check is there to pick from, it
+ * grades against a target (not fixed bands), and it holds a tier or the task still names one.
+ */
+export function drawsTaskTierSelect(checkConfig, task) {
+  if (!checkConfig || checkConfig.type === 'fixed') return false;
+  return (
+    (Array.isArray(checkConfig.tiers) && checkConfig.tiers.length > 0) || Boolean(task?.checkTierId)
+  );
+}
+
+/**
+ * The Requirements row for a task that names a difficulty tier its mode's check reads, drawn only
+ * beside the select it points at. A deleted tier's row says what the task reads in its place.
+ */
 function checkTierRow(task, mode, checkConfig) {
-  if (!task?.checkTierId || !TIER_MODES.has(mode) || readDcScope(checkConfig) === 'system')
+  if (!task?.checkTierId || !TIER_MODES.has(mode) || !drawsTaskTierSelect(checkConfig, task)) {
     return [];
-  const missing = gatheringTaskTierMissing(checkConfig, task);
-  return [{ id: 'checkTier', group: 'requirements', status: missing ? 'warn' : 'pass' }];
+  }
+  if (readDcScope(checkConfig) === 'system') return [];
+  if (!gatheringTaskTierMissing(checkConfig, task)) {
+    return [{ id: 'checkTier', group: 'requirements', status: 'pass' }];
+  }
+  const evaluation = normalizeCheckEvaluation(checkConfig.evaluation);
+  const subject = taskDifficultySubject(evaluation);
+  const own = task[checkOverrideField(evaluation)] != null;
+  return [{ id: 'checkTier', group: 'requirements', status: 'warn', subject, own }];
 }
 
 /**
@@ -183,15 +207,13 @@ function copyFor(text, mode) {
         'Switch it on in Task identity once its saved results fit this system’s mode.'
       ),
     ],
+    // A deleted tier's sentence names what the task reads instead: see `gatheringTaskValidation`.
     checkTier: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CheckTierPass',
         'Its difficulty tier exists'
       ),
-      text(
-        'FABRICATE.Admin.Manager.Environment.Tasks.Validation.CheckTierMissing',
-        'Its difficulty tier was deleted, so the check no longer reads it. Choose another tier.'
-      ),
+      '',
     ],
     rewardRule: [
       text(
@@ -290,7 +312,8 @@ export function gatheringTaskValidation(context, text) {
   const { rows, counts } = gatheringTaskReadiness(context);
   const copy = copyFor(text, context?.mode);
   const presented = rows.map((row) => {
-    const [pass, fail] = copy[row.id.startsWith('result-') ? 'results' : row.id];
+    const [pass, rowFail] = copy[row.id.startsWith('result-') ? 'results' : row.id];
+    const fail = row.subject ? deletedTierRow(row.subject, row.own, text) : rowFail;
     return {
       id: row.id,
       group: row.group,

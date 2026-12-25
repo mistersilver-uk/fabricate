@@ -4,7 +4,10 @@
  * Foundry V13.351 and V14.367 die modifiers whose count this Studio reproduces exactly.
  */
 import { countFacePredicates, extremeFace } from '../../../../../systems/countEvaluation.js';
-import { gatheringTaskOverrides } from '../../../../../systems/gatheringCheckTarget.js';
+import {
+  gatheringTaskOverrides,
+  gatheringTaskTier,
+} from '../../../../../systems/gatheringCheckTarget.js';
 import { runtimeTaskMode } from '../../../../../systems/gatheringResolutionMode.js';
 import {
   normalizeCheckEvaluation,
@@ -138,20 +141,29 @@ const keepsOnlyDc = (record) =>
   ![null, undefined, ''].includes(record?.dcOverride) &&
   normalizeNullableSuccesses(record?.successesOverride) === null;
 
-/** Components or tasks overriding the DC alone, which then take the check's successes needed. */
+/**
+ * Components or tasks overriding the DC alone: `overrides` then take the check's successes needed,
+ * and `tierOverrides`, tasks whose difficulty tier the check reads, take that tier's, which Convert
+ * copies from its DC when none is authored.
+ */
 function dcOnlyOverrides(activity, { components, gatheringTasks }, check) {
   const list = (records) => (Array.isArray(records) ? records : []);
   if (activity === 'salvage') {
-    return list(components)
+    const overrides = list(components)
       .filter((component) => component?.salvage?.enabled === true)
       .filter((component) => keepsOnlyDc(component.salvage))
       .map(nameOf);
+    return { overrides, tierOverrides: [] };
   }
-  if (activity !== 'gathering') return [];
-  return list(gatheringTasks)
+  if (activity !== 'gathering') return { overrides: [], tierOverrides: [] };
+  const tasks = list(gatheringTasks)
     .filter((task) => runtimeTaskMode(task) === 'routed')
-    .filter((task) => keepsOnlyDc(gatheringTaskOverrides(check, task)))
-    .map(nameOf);
+    .filter((task) => keepsOnlyDc(gatheringTaskOverrides(check, task)));
+  const tiered = (task) => gatheringTaskTier(check, task) !== null;
+  return {
+    overrides: tasks.filter((task) => !tiered(task)).map(nameOf),
+    tierOverrides: tasks.filter(tiered).map(nameOf),
+  };
 }
 
 /**
@@ -171,12 +183,15 @@ export function planCountConversion(check, { mode, activity = '', records = {} }
   }
   const outOfRange = copiedCounts(check, exceed).find((count) => !inRange(count));
   if (outOfRange !== undefined) return { convertible: false, outOfRange };
-  const overrides = dcOnlyOverrides(activity, records, check).join(', ');
+  const named = dcOnlyOverrides(activity, records, check);
+  const overrides = named.overrides.join(', ');
+  const tierOverrides = named.tierOverrides.join(', ');
   return {
     convertible: true,
     ...(exceed && { exceed }),
     ...(dynamic && { dynamic }),
     ...(overrides && { overrides }),
+    ...(tierOverrides && { tierOverrides }),
   };
 }
 

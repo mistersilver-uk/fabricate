@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
+import { fixedOver } from '../helpers/gatheringTaskOverrideCopy.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   chooseSelectOption,
@@ -66,6 +67,9 @@ async function mountTask(task, { mode = 'routed', checkConfig, gatheringCheck, t
       root.querySelector('[data-gathering-task-check-tier-missing]')?.textContent.trim() ?? '',
     placeholder: () =>
       root.querySelector('[data-gathering-task-dc-override]')?.getAttribute('placeholder') ?? '',
+    card: (selector) =>
+      root.querySelector(`[data-gathering-task-dc] ${selector}`)?.textContent.trim() ?? '',
+    trigger: () => root.querySelector(TRIGGER),
     sync: () => harness.setProps({ task: current }),
   };
 }
@@ -92,9 +96,39 @@ describe('the task’s difficulty tier select', () => {
     assert.equal(view.placeholder(), localized(`${GATHERING}.TaskOverridePlaceholderTier`));
   });
 
-  it('says the task’s own override is read instead of its tier', async () => {
+  it('says the task’s own DC is read instead of its tier', async () => {
     const view = await mountTask({ checkTierId: HARD.id, dcOverride: 12 }, { checkConfig: TIERED });
-    assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierOverridden`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierOwnDc`));
+  });
+
+  it('titles the card Task DC and names the field its own DC only beside the select', async () => {
+    const card = (view) => [
+      view.card('h3'),
+      view.card('.fab-card-note'),
+      view.card('.manager-task-dc-field > span'),
+    ];
+    const tiered = await mountTask({}, { checkConfig: TIERED });
+    assert.deepEqual(card(tiered), [
+      localized(`${GATHERING}.TaskDcOverrideTitle`),
+      localized(`${GATHERING}.TaskDcOverrideHintTiered`),
+      localized(`${GATHERING}.TaskDcOverrideOwnLabel`),
+    ]);
+    harness.remount();
+    const bare = await mountTask({}, { checkConfig: { dc: 15, tiers: [] } });
+    assert.deepEqual(card(bare), [
+      localized(`${GATHERING}.TaskDcOverrideTitle`),
+      localized(`${GATHERING}.TaskDcOverrideHint`),
+      localized(`${GATHERING}.TaskDcOverride`),
+    ]);
+  });
+
+  it('shows the player the tier’s DC while the task has none of its own', async () => {
+    const sees = '[data-override-player-sees-line]';
+    const view = await mountTask({ checkTierId: HARD.id }, { checkConfig: TIERED });
+    assert.equal(view.card(sees), fixedOver('Mine', HARD.dc));
+    harness.remount();
+    const own = await mountTask({ checkTierId: HARD.id, dcOverride: 12 }, { checkConfig: TIERED });
+    assert.equal(own.card(sees), fixedOver('Mine', 12));
   });
 
   it('clears the tier through the default row', async () => {
@@ -105,13 +139,25 @@ describe('the task’s difficulty tier select', () => {
     assert.deepEqual(view.updates.at(-1), { checkTierId: null });
   });
 
-  it('keeps a deleted tier selected and warns that the check no longer reads it', async () => {
+  it('keeps a deleted tier selected, marked invalid and described by its warning', async () => {
     const view = await mountTask({ checkTierId: 'tier-gone' }, { checkConfig: TIERED });
     assert.equal(view.state(), 'missing');
     assert.ok(selectOptionValues(view.root, TRIGGER).includes('tier-gone'));
     closeSelectPanel(view.root, TRIGGER);
     assert.equal(view.missing(), localized(`${GATHERING}.TaskCheckTierMissing`));
     assert.equal(view.placeholder(), localized(`${GATHERING}.TaskDcOverridePlaceholder`));
+    const callout = view.root.querySelector('[data-gathering-task-check-tier-missing]');
+    assert.equal(view.trigger().getAttribute('aria-describedby'), callout.id);
+    assert.equal(view.trigger().getAttribute('aria-invalid'), 'true');
+  });
+
+  it('claims no system DC for a deleted tier while the task’s own DC is read', async () => {
+    const view = await mountTask(
+      { checkTierId: 'tier-gone', dcOverride: 12 },
+      { checkConfig: TIERED }
+    );
+    assert.equal(view.missing(), localized(`${GATHERING}.TaskCheckTierMissingOwn`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskCheckTierOwnDc`));
   });
 
   it('draws no select for a check without tiers and a task without one', async () => {
