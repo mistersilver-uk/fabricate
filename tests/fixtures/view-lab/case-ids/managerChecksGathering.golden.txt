@@ -14,6 +14,9 @@ manager-checks-gathering-d100-roll-threshold
 manager-checks-gathering-d100-roll-threshold-clamped
 manager-checks-gathering-d100-roll-narrow
 manager-checks-gathering-routed-roll
+manager-checks-gathering-routed-dc-system
+manager-checks-gathering-simple-dc-system
+manager-checks-gathering-routed-fixed
 manager-checks-gathering-routed-outcomes
 manager-checks-gathering-routed-no-tiers
 manager-checks-gathering-routed-off

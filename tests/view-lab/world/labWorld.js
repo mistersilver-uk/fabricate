@@ -711,14 +711,15 @@ export function seedRuneworkCheckMode(content, mode) {
  * Smithing's salvage and routed gathering checks read `evaluation`, and the Longsword and the
  * Prospect task carry the overrides each state shows, with the other field kept dormant.
  */
+const FIXED_OVER = Object.freeze({
+  direction: 'over',
+  source: 'fixed',
+  kind: 'add',
+  salvage: [15, null],
+  task: [12, null],
+});
 const CHECK_OVERRIDE_STATES = Object.freeze({
-  'fixed-over': {
-    direction: 'over',
-    source: 'fixed',
-    kind: 'add',
-    salvage: [15, null],
-    task: [12, null],
-  },
+  'fixed-over': FIXED_OVER,
   'fixed-under': { source: 'fixed', kind: 'add', salvage: [15, null], task: [12, null] },
   add: { source: 'attribute', kind: 'add', salvage: [15, -2], task: [15, 0] },
   multiply: { source: 'attribute', kind: 'multiply', salvage: [15, 0.5], task: [15, 0.5] },
@@ -735,6 +736,9 @@ const CHECK_OVERRIDE_STATES = Object.freeze({
   'count-custom': { count: true, salvage: [15, null, 6], task: [12, null, null] },
   'count-default': { count: true, salvage: [15, null, null], task: [12, null, null] },
   count: { count: true, salvage: [15, null, null], task: [12, null, null] },
+  // The gathering check reads no task override: one DC for every attempt, and fixed roll bands.
+  'dc-system': { ...FIXED_OVER, gathering: { dcScope: 'system' } },
+  'fixed-bands': { ...FIXED_OVER, gathering: { type: 'fixed', fixedOutcomes: [] } },
 });
 
 /** The counting evaluation the count override states read: d10s, success on 8 or more. */
@@ -863,7 +867,7 @@ function seedCheckOverride(content, state) {
     ...(spec.routed && { routed: routedCheck(evaluation) }),
   };
   if (spec.routed) system.salvageResolutionMode = 'routed';
-  system.gatheringCraftingCheck = { routed: routedCheck(evaluation) };
+  system.gatheringCraftingCheck = { routed: { ...routedCheck(evaluation), ...spec.gathering } };
   const overrides = ([dcOverride, adjustmentOverride, successesOverride = null]) => ({
     dcOverride,
     adjustmentOverride,

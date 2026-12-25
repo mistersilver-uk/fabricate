@@ -19,6 +19,9 @@ const SEEDS = Object.freeze({
   'routed-tiers': { mode: 'routed', check: true, tiers: true },
   // The five tiers, and a failure result the Rules tab's Map failure tiers reads as on.
   'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
+  // One DC for every attempt, and a fixed-type check routing on its roll bands.
+  'routed-dc-system': { mode: 'routed', check: true, tiers: true, dcScope: 'system' },
+  'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
   // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
   'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
   // The same, with results on failure off, with no formula, and with one that cannot evaluate.
@@ -27,6 +30,7 @@ const SEEDS = Object.freeze({
   'simple-bad-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '1d20 +' },
   // An older task holding two success sets beside its Failure set.
   'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
+  'simple-dc-system': { mode: 'simple', check: true, rollSimple: true, dcScope: 'system' },
   progressive: { mode: 'progressive', check: true },
   // The award cards: the highest step only under Must beat, and a partial award.
   'progressive-highest': {
@@ -76,6 +80,10 @@ const SEEDS = Object.freeze({
 });
 
 const tier = (id, name, dc, success) => ({ id: `hb-tier-${id}`, name, dc, success });
+const FIXED_BANDS = Object.freeze([
+  { id: 'hb-band-miss', name: 'Missed', start: 1, end: 9, success: false },
+  { id: 'hb-band-found', name: 'Found', start: 10, end: 20, success: true },
+]);
 const ROUTED_TIERS = Object.freeze([
   tier('barren', 'Barren', -10, false),
   tier('meagre', 'Meagre', -5, true),
@@ -211,6 +219,11 @@ function seededCheck(check, seed) {
     routed: {
       rollFormula: '1d20 + @skills.nat.total',
       ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+      ...(seed.fixedBands && {
+        type: 'fixed',
+        fixedOutcomes: FIXED_BANDS.map((band) => ({ ...band })),
+      }),
+      ...(seed.dcScope && { dcScope: seed.dcScope }),
     },
     ...(seed.mode === 'progressive' && {
       progressive: { rollFormula: '1d20 + @skills.nat.total', ...seed.award },
@@ -227,8 +240,12 @@ const SLOWBLOOM = 'hb-task-slowbloom';
  * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
  * task up as the routed one, so `labCaseMode` keeps that lookup: the run reads as Simple.
  */
-function rollSimpleTask(content, system, { simpleFormula: rollFormula = '1d20', secondSuccess }) {
-  system.gatheringCraftingCheck.simple = { rollFormula, dc: 15, thresholdMode: 'meet' };
+function rollSimpleTask(
+  content,
+  system,
+  { simpleFormula: rollFormula = '1d20', secondSuccess, dcScope = 'task' }
+) {
+  system.gatheringCraftingCheck.simple = { rollFormula, dc: 15, thresholdMode: 'meet', dcScope };
   const failure = {
     id: 'lab-gathering-failure',
     name: 'Failure',
