@@ -1266,7 +1266,8 @@ GatheringNodeConfig = {
   depletionTiming?: "onStart" | "onSuccess",
   respawn?: {
     policy: "manual" | "overTime" | "nonRegenerating",
-    gainMode: "guaranteed" | "chance" | "expression", // when policy is overTime
+    gainMode: "guaranteed" | "chance" | "expression" | "refill", // when policy is overTime
+    gainAmount?: number,        // whole, above 1, used only by gainMode "guaranteed"; absent means 1
     intervalUnit: "minutes" | "hours" | "days" | "weeks", // day/week lengths are calendar-derived at runtime
     intervalAmount: number,
     chance?: number,            // 0..1, for gainMode "chance"
@@ -1295,12 +1296,18 @@ A timed run commits twice — once when the wait starts and once when it matures
 9. GM users can inspect and manually adjust node availability.
 10. A respawn policy may be `manual`, `overTime`, or `nonRegenerating`. `manual` means only a GM restock action changes available node count; `overTime` restores nodes once per elapsed world-time interval; `nonRegenerating` is a permanently depletable pool that never regrows over world time AND cannot be restocked, so once its `current` reaches 0 it is permanently exhausted (model a larger starting reserve with a bigger authored `max`, since `current` seeds to `max`).
 Legacy pre-0.4.0 auto-respawn policies (`elapsedTime`, `probability`, `manualAndElapsedTime`) are mapped to `overTime` at read time (matching the 0.4.0 migration), so a world whose node data was never migrated still respawns instead of silently degrading to `manual`; the legacy `none` token and any unknown policy remain `manual` (NOT `nonRegenerating`).
-11. An `overTime` policy selects a `gainMode` per interval: `guaranteed` (+1), `chance` (a configured 0..1 probability of +1, persisted as a roll), or `expression` (roll a dice expression and add the rolled total).
+11. An `overTime` policy selects one of four rules by `gainMode`, named for the GM Add nodes, Refill to full, Dice expression and Chance to add one.
+`guaranteed` adds `gainAmount` nodes per elapsed interval, capped at `max`, and an amount above `max` fills the pool.
+`refill` fills the pool to `max` once at least one whole interval has elapsed.
+Neither rolls anything nor changes the persisted roll.
+`expression` rolls a dice expression per elapsed interval, up to the pool's room, and adds the rolled totals; `chance` adds one node per interval whose roll hits a configured 0..1 probability, persisted as a roll.
+`gainAmount` is read as a whole number of at least 1, fractions rounded down and anything unreadable read as 1, and is stored only above 1.
+It is kept when another rule is chosen, as `chance` and `amountExpression` are, and only `guaranteed` reads it.
 12. The respawn interval is authored as `intervalUnit` (`minutes` | `hours` | `days` | `weeks`) + `intervalAmount`.
 A unit of `days` or `weeks` resolves its length from the active Foundry world calendar (`game.time.calendar`) at runtime so it tracks custom calendars; `minutes`/`hours` are fixed (60s/3600s); with no calendar the lengths fall back to 86400s/604800s.
 Nodes authored before this schema may persist a raw `intervalSeconds`, which the runtime honours until a migration rewrites it to unit+amount.
 13. `chance`-mode respawn persists the evaluated roll/outcome so repeated listing refreshes do not reroll the same interval.
-14. Respawn advances its `lastEvaluatedWorldTime` anchor by exactly the consumed intervals, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
+14. Respawn advances its `lastEvaluatedWorldTime` anchor by every whole elapsed interval under each rule, `refill` included, even when fewer were needed to fill the pool, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
 That anchor is an accrual anchor (see "World-Time Anchors and Rewind Policy") and is monotonic non-decreasing: a backward world-time delta leaves it untouched and writes no node state at all, so a rewind neither reduces a node count nor re-anchors the pool, and the anchor may legitimately sit ahead of the current world time.
 Because the backward branch performs no write, the library-config reconciliation that rides along on a write — including the clamp of a stored `current` down to the library `max` — does not run on a rewind either.
 This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic.
@@ -1315,7 +1322,7 @@ The respawn CONFIG (policy, gain mode, interval, depletion timing) is sourced fr
 When `nodes.enabled` is false, per-task node configuration is inert and node pools are neither enforced nor respawned, regardless of per-task `nodes` data.
 The per-task node mechanics above are otherwise unchanged.
 21. A `nonRegenerating` pool is skipped by the world-time respawn pass exactly like `manual` (the pass only advances `overTime` pools), so it never regrows over world time; and a GM restock action is a no-op for it — the restock API returns the pool unchanged without writing state or firing the restock event — so an exhausted `nonRegenerating` pool stays at 0 permanently.
-A `nonRegenerating` node config normalizes to a bare `{ policy: "nonRegenerating" }`: the respawn-timing/gain fields (`gainMode`, `intervalUnit`/`intervalAmount`/`intervalSeconds`, `chance`, `amountExpression`, and the `lastEvaluatedWorldTime`/`nextEvaluationWorldTime`/`lastRoll` timing fields) are never persisted for it, since a pool that never regrows needs none of them.
+A `nonRegenerating` node config normalizes to a bare `{ policy: "nonRegenerating" }`: the respawn-timing/gain fields (`gainMode`, `gainAmount`, `intervalUnit`/`intervalAmount`/`intervalSeconds`, `chance`, `amountExpression`, and the `lastEvaluatedWorldTime`/`nextEvaluationWorldTime`/`lastRoll` timing fields) are never persisted for it, since a pool that never regrows needs none of them.
 22. A permanently-exhausted `nonRegenerating` pool (`current <= 0`) blocks non-GM start attempts like any depleted pool, but surfaces a distinct *exhausted* state (a derived player-safe flag and a dedicated blocked reason/copy) rather than the "depleted — replenishes over time" copy, since it will never come back.
 23. Because a `nonRegenerating` pool can never be restocked, the GM admin UI REMOVES (does not merely disable) the restock/step controls for it and shows a read-only `current / max` count with a permanence hint; the regenerating policies keep the step controls.
 24. Environment node runtime state is world-scoped shared state that a non-GM client cannot write, so an accepted depletion from a player is applied by the active GM rather than by the acting client.
@@ -1334,6 +1341,10 @@ A depletion that writes nothing reports no units consumed, and its count is not 
 The respawn, restock and condition hooks fire after the write, and a condition change for an environment that is gone writes nothing and fires no hook.
 Two clients are not ordered by these queues.
 A player's depletion of an interactable's own pool, which only the older unversioned start still runs on a player's client, is written by the GM outside the GM's queue, so its count is not authoritative.
+26. The `refill` rule and a stored `gainAmount` are lossless forward and lossy backward.
+An older build turns `refill` into one node per interval and drops `gainAmount` and `nodes.defaults` the next time it saves gathering config, the Economy tab or a canvas pool, and a return to this build does not restore them.
+An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
+While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
 
 ## Gathering Attempt Limits (removed)
 
