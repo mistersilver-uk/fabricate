@@ -63,7 +63,7 @@ const LIST_ROW = Object.freeze({
   undrawn: new Set(['fabricate-list-row-children']),
 });
 
-/** The 54 rules that draw a published row, every one in its sheet. */
+/** The 55 rules that draw a published row, every one in its sheet. */
 const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row',
   '.fabricate-list-row .fabricate-list-row-name',
@@ -88,6 +88,7 @@ const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row .fabricate-list-row-trailing',
   '.fabricate-list-row > .fabricate-list-row-trailing',
   '.fabricate-list-row.is-form:not(.is-card) > .fabricate-list-row-trailing',
+  '.fabricate-list-row.is-form.is-truncated:not(.is-card) > .fabricate-list-row-body',
   '.fabricate-list-row > .fabricate-list-row-aside',
   '.fabricate-list-row:not(.is-truncated) .fabricate-list-row-head > .fabricate-list-row-name',
   '.fabricate-list-row.is-danger',
@@ -155,9 +156,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 54 of the 64 selectors that name its root', () => {
+  it('reaches a published row through 55 of the 65 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 64, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 65, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),

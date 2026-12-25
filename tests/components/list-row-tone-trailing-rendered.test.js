@@ -4,7 +4,8 @@
  * seam draws under the core and module sheets: the controls sit on one line at the row's gap, 8px
  * dense, in a card and on the bare row and 12px at the default density, never shrinking while the
  * name narrows and wraps down to no width, and beneath a card's content; controls wider than a selectable row take a line of their own beneath it
- * and run past its edge, and on a bare row the name keeps no width and they run past it too; Tab
+ * and run past its edge, and on a bare row the name keeps no width and they run past it too; a
+ * truncated name ellipsizes beside its mark and controls down to 12ch; Tab
  * reaches the row's button and then each control in order; each control is named by its own label
  * and the row's button holds none of them; a press between two controls presses nothing and one on
  * the inset beyond the last presses the row; a disabled row dims its enabled controls; the accent,
@@ -74,6 +75,8 @@ const CASES = Object.freeze([
   ['bare-words', 200, { name: LONG }, WORDS],
   ['reading', 200, { name: LONG, density: 'default' }, STEPS.slice(0, 2)],
   ['reading-wide', 360, { name: NAME, density: 'default' }, STEPS.slice(0, 2)],
+  ['truncated', 260, { name: LONG, density: 'default', truncateName: true }, STEPS.slice(0, 2)],
+  ['truncated-tight', 150, { name: LONG, density: 'default', truncateName: true }, STEPS],
   ['disabled', 360, { name: NAME, onOpen: noop, disabled: true }, STEPS.slice(0, 2)],
   [
     'accent',
@@ -119,6 +122,7 @@ const readCase = (id) => {
   const box = (node) => node.getBoundingClientRect().toJSON();
   return {
     row: box(row),
+    mark: box(row.querySelector('.fab-medallion')),
     name: box(row.querySelector('.fabricate-list-row-name')),
     controls: [...row.querySelectorAll(':scope [data-control] button')].map(box),
     opacity: globalThis.getComputedStyle(row).opacity,
@@ -238,6 +242,24 @@ describe('the published ListRow’s trailing controls in Chromium', () => {
     );
     const inset = ({ row, controls }) => row.right - controls.at(-1).right;
     assert.equal(inset(narrow), inset(wide), 'the same distance from the row’s end');
+  });
+
+  it('ellipsizes a truncated read-only row’s name beside its mark and controls', async () => {
+    const { mark, name, controls } = await tab.evaluate(readCase, 'truncated');
+    const { name: short } = await tab.evaluate(readCase, 'reading-wide');
+    assert.ok(Math.abs(name.height - short.height) < 0.5, `one line: ${name.height}px`);
+    assert.ok(mark.right < name.left && mark.bottom > name.top, 'the mark beside the name');
+    for (const { left, top, bottom } of controls) {
+      assert.ok(left > name.right, 'each control after the name');
+      assert.ok(top < name.bottom && bottom > name.top, 'on the name’s line');
+    }
+  });
+
+  it('wraps a truncated read-only row’s controls once its text would narrow past 12ch', async () => {
+    const { row, mark, name, controls } = await tab.evaluate(readCase, 'truncated-tight');
+    assert.ok(mark.right < name.left && mark.bottom > name.top, 'the mark stays beside the name');
+    assert.ok(controls[0].top >= name.bottom, 'the controls beneath it');
+    assert.ok(controls.at(-1).right <= row.right, 'inside the row');
   });
 
   it('collapses the name to no width and runs the controls past the edge of a bare row too narrow for them', async () => {

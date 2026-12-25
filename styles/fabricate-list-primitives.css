@@ -735,6 +735,11 @@
   min-width: 0;
 }
 
+/* A truncated row's text asks for 12ch rather than its whole width, so it ellipsizes beside its mark and controls before either takes a line of its own. */
+.fabricate-list-row.is-form.is-truncated:not(.is-card) > .fabricate-list-row-body {
+  flex: 1 1 12ch;
+}
+
 /* `bodyBasis="fill"`: the body claims the free space rather than its text's width, so a reading set under the name wraps inside it and the row stays one flex line. */
 .fabricate-list-row.is-body-fill .fabricate-list-row-body {
   flex: 1 1 0;
