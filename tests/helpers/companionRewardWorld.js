@@ -207,7 +207,7 @@ export function rewardWorld() {
 
   function realm(
     userId,
-    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger, releaseFails = () => false, emit = () => {}, timeoutMs } = {}
+    { executor = null, createStore = createCompanionOperationStore, readLocalLedger = () => ledger, releaseFails = () => false, emit = () => {}, timeoutMs, queueWaitMs } = {}
   ) {
     const currentUser = () => users.get(userId);
     const activeGM = () => users.get(elected) ?? null;
@@ -252,6 +252,7 @@ export function rewardWorld() {
       reconstructExecutions: async () => ({ success: true }),
       randomId: () => `${userId}-claim-${++ids}`,
       now: () => authorityNow,
+      queueWaitMs,
     });
     const companion = createCompanionOperationAuthority({
       authority,

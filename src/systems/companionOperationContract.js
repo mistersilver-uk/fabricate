@@ -76,6 +76,7 @@ export const COMPANION_OPERATION_REASONS = Object.freeze({
     'decisions-unsupported',
     'unstorable-key',
     'payload-too-deep',
+    'data-too-large',
     'reserved-operation-id',
     'invalid-input',
   ]),

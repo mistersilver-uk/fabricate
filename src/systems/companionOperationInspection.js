@@ -8,6 +8,11 @@
 import { sourceCarriesCompanionEffectMarker } from '../config/flags.js';
 
 import { probeComponentAward } from './companionComponentAward.js';
+import {
+  CONSUMER_EFFECT_KIND,
+  probeConsumerHandler,
+  readConsumerPayload,
+} from './companionConsumerEffects.js';
 import { normalizeGrantedBy } from './companionContract.js';
 import { actorItems, sourceCarries } from './companionEffectSupport.js';
 import { probeRecipeKnowledgeGrant } from './companionKnowledgeGrant.js';
@@ -19,29 +24,38 @@ const AWARD_SUBWRITE = /^r(\d+)\.a(\d+)$/u;
 const answer = (status, receipt = null) => ({ status, receipt });
 const markedOr = (marked) => answer(marked ? 'marked' : 'unproven');
 
-/** `seams.resolveActor(actorId)` is the effect kinds' own world-actor seam. */
-export function createCompanionOperationInspection({ resolveActor } = {}) {
+/**
+ * `seams.resolveActor(actorId)` is the effect kinds' own world-actor seam; a consumer effect is
+ * judged by its registered handler's probe in `seams.consumerHandlers`.
+ */
+export function createCompanionOperationInspection({ resolveActor, consumerHandlers } = {}) {
   return async function inspect(where) {
     try {
-      return await inspectSubwrite(resolveActor, where);
+      return await inspectSubwrite({ resolveActor, consumerHandlers }, where);
     } catch {
       return answer('unavailable');
     }
   };
 }
 
-async function inspectSubwrite(resolveActor, { record, effectId, subwriteId }) {
+async function inspectSubwrite(
+  { resolveActor, consumerHandlers },
+  { record, effectId, subwriteId }
+) {
   const index = record.plan.effects.findIndex((effect) => effect.effectId === effectId);
   const effect = record.plan.effects[index];
   const subwrites = record.effectStates[index]?.evidence?.subwrites ?? [];
   const subwrite = subwrites.find((entry) => entry.subwriteId === subwriteId);
   if (!effect || !subwrite?.intent) return answer('unavailable');
+  const marker = { operationId: record.operationId, effectId, subwriteId };
+  if (effect.kind === CONSUMER_EFFECT_KIND) {
+    return inspectConsumer(consumerHandlers, effect, marker);
+  }
   const inspector = Object.hasOwn(INSPECTORS, effect.kind) ? INSPECTORS[effect.kind] : null;
   const credit = effect.kind === 'currencyCredit';
   if (!inspector || (credit && subwrite.intent.strategy !== 'actorProperty')) return answer('none');
   const actor = storedActor(resolveActor, subwrite.target.actorUuid);
   if (!actor) return answer('unavailable');
-  const marker = { operationId: record.operationId, effectId, subwriteId };
   return inspector({ actor, effect, subwrite, marker });
 }
 
@@ -92,6 +106,15 @@ function inspectGrant({ actor, effect, subwrite }) {
   const { recipeId } = subwrite.target;
   const probed = probeRecipeKnowledgeGrant(actor, { recipeId, grantedBy: label.value });
   return probed.status === 'applied' ? answer('landed', probed.receipt) : answer('unproven');
+}
+
+/** The handler's probe on a copy: `landed` with a receipt within the rules, else `unproven`. */
+async function inspectConsumer(handlers, { payload }, marker) {
+  const read = readConsumerPayload(payload);
+  const handler = read ? (handlers?.get(read.triple) ?? null) : null;
+  if (!handler) return answer('unavailable');
+  const receipt = await probeConsumerHandler(handler, read.json, marker);
+  return receipt ? answer('landed', receipt) : answer('unproven');
 }
 
 const INSPECTORS = Object.freeze({

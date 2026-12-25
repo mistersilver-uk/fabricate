@@ -9,10 +9,15 @@
  * the stored evidence already guards. A lost claim after a recorded intent, an intent hook that
  * threw, an intent that may have been stored, and a settlement the store did not record once the
  * intent was stored ask for recovery. A review-required effect resumes only for a due macro
- * replay (`hasReplayableCompanionMacro`).
+ * replay (`hasReplayableCompanionMacro`). A consumer effect with no handler registered here stops
+ * the walk with nothing written, as `awaitingHandler`.
  */
 import { canonicalJson } from '../utils/canonicalJson.js';
 
+import {
+  createConsumerEffectRegistry,
+  unregisteredConsumerEffects,
+} from './companionConsumerEffects.js';
 import { createCompanionEffectKinds } from './companionEffectKinds.js';
 import { effectFailureOf } from './companionEffectSupport.js';
 import { createCompanionOperationInspection } from './companionOperationInspection.js';
@@ -138,6 +143,8 @@ class EffectRun {
     const where = { effectId: effect.effectId };
     const { phase, evidence } = effectState(this.record, effect.effectId);
     const planned = await planEffect(this.kinds, effect, evidence);
+    // A consumer effect whose handler is not registered here waits, with nothing written.
+    if (planned.awaitingHandler === true) return stopped('awaitingHandler', where);
     if (planned.threw && evidence !== null) return stopped('planThrew', where);
     if (planned.failure && evidence === null) {
       return (
@@ -275,12 +282,12 @@ function settledStop(result, answer, where, intentStored) {
  * The effect's fresh plan, or `{ failure }`. A world seam that throws while planning is
  * `planThrew` with `threw: true`, so a resumed effect can stop without settling anything.
  */
-async function planEffect(kinds, effect, evidence) {
+async function planEffect(kinds, effect, evidence, options = {}) {
   if (!Object.hasOwn(kinds, effect.kind)) {
     return { failure: effectFailureOf('unknownKind', effect.kind) };
   }
   try {
-    return await kinds[effect.kind].plan(effect.payload, evidence);
+    return await kinds[effect.kind].plan(effect.payload, evidence, options);
   } catch (error) {
     return { failure: effectFailureOf('planThrew', error?.message ?? String(error)), threw: true };
   }
@@ -323,13 +330,16 @@ function storeFor(createStore, heldClaim, clock) {
 /**
  * Create the executor, `async ({ record, heldClaim }) => summary`, where the summary is
  * `{ status: 'completed'|'stopped', reason, effectId, subwriteId, recoveryRequired }`.
- * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt or
- * `uncertain` for an applying subwrite; a recovery pass calls it. `executor.inspect` is the
- * stored-intent inspection (`companionOperationInspection.js`).
+ * `executor.probe({ record, effectId, subwriteId })` answers `applied` with a receipt,
+ * `uncertain`, or `awaitingHandler` while a consumer effect's handler is missing here; a recovery
+ * pass calls it. `executor.inspect` is the
+ * stored-intent inspection (`companionOperationInspection.js`). `executor.unregistered(record)`
+ * names the record's consumer effects whose handler `seams.consumerHandlers` does not hold.
  */
 export function createCompanionOperationEffectExecutor(seams = {}) {
   const { createStore = createCompanionOperationStore, clock = Date.now } = seams;
-  const kinds = createCompanionEffectKinds(seams);
+  const consumerHandlers = seams.consumerHandlers ?? createConsumerEffectRegistry();
+  const kinds = createCompanionEffectKinds({ ...seams, consumerHandlers });
 
   async function execute({ record, heldClaim }) {
     const store = storeFor(createStore, heldClaim, clock);
@@ -344,7 +354,8 @@ export function createCompanionOperationEffectExecutor(seams = {}) {
       (entry) => entry.subwriteId === subwriteId
     );
     if (!effect || !subwrite?.intent) return uncertain;
-    const planned = await planEffect(kinds, effect, null);
+    const planned = await planEffect(kinds, effect, null, { probing: true });
+    if (planned.awaitingHandler === true) return { status: 'awaitingHandler', receipt: null };
     const unit = planned.units?.find((entry) => entry.subwriteId === subwriteId);
     if (!unit) return uncertain;
     const marker = { operationId: record.operationId, effectId, subwriteId };
@@ -356,6 +367,7 @@ export function createCompanionOperationEffectExecutor(seams = {}) {
   }
 
   execute.probe = probe;
-  execute.inspect = createCompanionOperationInspection(seams);
+  execute.inspect = createCompanionOperationInspection({ ...seams, consumerHandlers });
+  execute.unregistered = (record) => unregisteredConsumerEffects(record, consumerHandlers);
   return Object.freeze(execute);
 }

@@ -87,9 +87,13 @@ test('features.operations names what a plan and a command may use, frozen', () =
     'decisions',
   ]);
   assert.deepEqual(operations.planSchemaVersions, [1]);
+  // The consumer kind is advertised only once a module can register a handler for it.
+  const registered = Object.keys(createCompanionEffectKinds()).filter(
+    (kind) => kind !== 'consumerEffect'
+  );
   assert.deepEqual(
     [...operations.effectKinds].sort(byText),
-    Object.keys(createCompanionEffectKinds()).sort(byText),
+    registered.sort(byText),
     'the advertised kinds are exactly the kinds the executor registers'
   );
   assert.deepEqual(operations.commands, ['retry', 'attest', 'waive']);
@@ -300,6 +304,7 @@ test('each renamed internal code answers its own public reason', () => {
     'decisions-unsupported',
     'unstorable-key',
     'payload-too-deep',
+    'data-too-large',
     'reserved-operation-id',
     'invalid-input',
   ]);

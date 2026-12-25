@@ -279,12 +279,15 @@ export const COMPANION_PAYLOAD_DEPTH_MAX = 16;
  * Why Foundry could not store `value` as given, or `null`. `unstorable-key`: a key that is empty,
  * holds `.` or starts `-=` or `==`, which every document write drops, expands or applies.
  * `payload-too-deep`: more than `COMPANION_PAYLOAD_DEPTH_MAX` levels of arrays and objects, which
- * an update cannot expand. Iterative, so no depth overflows it.
+ * an update cannot expand. `data-too-large`: more than `budget` nodes. Iterative, so no depth
+ * overflows it.
  */
-export function storableRefusal(value) {
+export function storableRefusal(value, budget = Infinity) {
   const pending = [[value, 1]];
+  let left = budget;
   while (pending.length > 0) {
     const [current, depth] = pending.pop();
+    if ((left -= 1) < 0) return 'data-too-large';
     const array = Array.isArray(current);
     if (!array && !isPlainObject(current)) continue;
     if (depth > COMPANION_PAYLOAD_DEPTH_MAX) return 'payload-too-deep';
