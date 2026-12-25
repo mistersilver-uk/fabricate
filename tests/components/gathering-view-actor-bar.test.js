@@ -13,6 +13,7 @@ import {
   ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   CHECK_TARGET_RAW_MODULES,
   GATHERING_DROPS_COMPILED_MODULES,
+  OUTCOME_LADDER_RAW_MODULES,
   PLAYER_APP_COMPILED_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
@@ -169,6 +170,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     // The drop-rate ramp the chance bar's `BandedBar` reads its fills from.
     for (const rawModule of [
       ...SEARCHABLE_POPOVER_RAW_MODULES,
+      ...OUTCOME_LADDER_RAW_MODULES,
       ...LOCALIZE_OR_RAW_MODULES,
       'src/ui/svelte/util/rollPromptOrigin.js',
       'src/ui/svelte/util/dropRateTier.js',

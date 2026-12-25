@@ -678,6 +678,14 @@ export const GATHERING_DROPS_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/apps/gathering/GatheringDropModifiers.svelte',
   'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',
+  // A Simple task's outcomes in the drops section, and its check card in the chance bar's slot.
+  'src/ui/svelte/components/OutcomeLadder.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
+  'src/ui/svelte/components/Medallion.svelte',
+  'src/ui/svelte/components/InfoStrip.svelte',
+  'src/ui/svelte/components/Notice.svelte',
+  'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte',
+  'src/ui/svelte/apps/gathering/GatheringTaskCheckCard.svelte',
 ]);
 
 // The raw `.js` modules the player Crafting tab tree needs in a mounted test.
