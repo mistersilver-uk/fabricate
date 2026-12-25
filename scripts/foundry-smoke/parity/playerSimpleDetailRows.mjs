@@ -1,7 +1,7 @@
 /**
  * A Simple task's inspector on the real player page. GA73: the check on, the Gathering check card
- * naming its DC and the outcomes as a pass tier and a fail tier, the fail tier awarding nothing
- * because the task has no Failure set. GA74: the check off, one sentence saying no roll is needed
+ * naming its DC and how the roll compares with it, with no Required badge, and the outcomes as a
+ * pass tier and a fail tier, the fail tier awarding nothing because the task has no Failure set. GA74: the check off, one sentence saying no roll is needed
  * and one tier for every attempt. Neither draws a chance. Each row writes the system and puts it
  * back after it is recorded.
  */
@@ -16,9 +16,9 @@ const DETAIL = `${PLAYER_APP} [data-gathering-task-detail][data-detail-task-id="
 const CHECK = { enabled: true, simple: { rollFormula: '1d20', dc: 12, thresholdMode: 'meet' } };
 
 /**
- * In-page: the Simple inspector at `detail`, as `{ card, dc, note, outcomes, tiers, empty,
- * chance, labels }`: which check card it draws, the DC it names, its no-roll sentence, the ladder's
- * state, each tier's heading, the empty tiers' words, whether any chance is drawn, and `keys` in
+ * In-page: the Simple inspector at `detail`, as `{ card, dc, badge, note, outcomes, tiers, empty,
+ * chance, labels }`: which check card it draws, the DC it names, the badge beside its title, its
+ * no-roll sentence, the ladder's state, each tier's heading, the empty tiers' words, whether any chance is drawn, and `keys` in
  * the page's own language.
  */
 export function simpleDetailFacts({ detail, keys }) {
@@ -29,6 +29,12 @@ export function simpleDetailFacts({ detail, keys }) {
   return {
     card: card?.dataset.gatheringCheckCard ?? null,
     dc: text(card?.querySelector('[data-check-dc]')),
+    badge: (() => {
+      const head = card?.querySelector('.fabricate-info-strip-head');
+      return text(head)
+        .replace(text(head?.querySelector('[id]')), '')
+        .trim();
+    })(),
     note: card?.dataset.gatheringCheckCard === 'no-roll' ? text(card) : '',
     outcomes: root?.querySelector('[data-gathering-outcomes]')?.dataset.gatheringOutcomes ?? null,
     tiers: tiers.map((tier) => text(tier.querySelector('header'))),
@@ -56,13 +62,16 @@ const simpleCheckOnRow = modeFactRow('GA73', {
   write: { mode: 'simple', check: CHECK },
   async read(c) {
     await openSimpleTask(c);
-    const keys = [`${KEY}OutcomePass`, `${KEY}OutcomeFail`, `${KEY}OutcomeEmpty`];
+    const meet = 'FABRICATE.App.Crafting.Check.MeetOrBeat';
+    const keys = [`${KEY}OutcomePass`, `${KEY}OutcomeFail`, `${KEY}OutcomeEmpty`, meet];
     const facts = await c.player.evaluate(simpleDetailFacts, { detail: DETAIL, keys });
-    const [pass, fail, empty] = facts.labels;
+    const [pass, fail, empty, meetOrBeat] = facts.labels;
     return expectFacts(
       facts,
       {
-        'the check card names the DC': facts.card === 'rolls' && facts.dc.includes('12'),
+        'the check card names the DC and how the roll compares':
+          facts.card === 'rolls' && facts.dc.includes('12') && facts.dc.includes(meetOrBeat),
+        'the check card draws no Required badge': facts.badge === '',
         'the outcomes are a pass tier and a fail tier':
           facts.outcomes === 'rolls' &&
           facts.tiers.length === 2 &&

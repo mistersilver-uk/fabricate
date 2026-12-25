@@ -8,11 +8,12 @@ import { describe, it } from 'node:test';
 import { answering, context, rowsOf, scriptedPage, world } from './helpers/parityUpgrade.js';
 
 const made = { systemId: 'wild', previousCheck: { enabled: true }, previousMode: 'd100' };
-const ON_LABELS = ['On a pass', 'On a fail', 'Awards nothing.'];
+const ON_LABELS = ['On a pass', 'On a fail', 'Awards nothing.', 'meet or beat'];
 const OFF_LABELS = ['This task needs no roll.', 'Every attempt'];
 const onFacts = (over = {}) => ({
   card: 'rolls',
-  dc: 'DC 12',
+  dc: 'DC 12 · meet or beat',
+  badge: '',
   note: '',
   outcomes: 'rolls',
   tiers: ['On a pass', 'On a fail'],
@@ -24,6 +25,7 @@ const onFacts = (over = {}) => ({
 const offFacts = (over = {}) => ({
   card: 'no-roll',
   dc: '',
+  badge: '',
   note: 'Gathering check This task needs no roll.',
   outcomes: 'no-roll',
   tiers: ['Every attempt'],
@@ -60,7 +62,9 @@ describe('the player Simple inspector rows', () => {
 
   it('GA73 fails, restoring the system, when a fact is missing', async () => {
     for (const [over, name] of [
-      [{ dc: '' }, 'the check card names the DC'],
+      [{ dc: '' }, 'the check card names the DC and how the roll compares'],
+      [{ dc: 'DC 12' }, 'the check card names the DC and how the roll compares'],
+      [{ badge: 'Required' }, 'the check card draws no Required badge'],
       [{ tiers: ['On a pass'] }, 'the outcomes are a pass tier and a fail tier'],
       [{ empty: ['', ''] }, 'the fail tier awards nothing'],
       [{ chance: true }, 'no chance is drawn'],
