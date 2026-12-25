@@ -10,9 +10,10 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { CannotCheck, createHarness } from './foundry-operations/harness.mjs';
+import { CannotCheck, RESET_ALLOWED_ERRORS, createHarness } from './foundry-operations/harness.mjs';
 import { SCENARIO_IDS, selectScenarios } from './foundry-operations/registry.mjs';
 import {
+  armVersionProblem,
   createRunSummary,
   formatSummary,
   interruptedScenario,
@@ -29,16 +30,20 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SUMMARY_DIR = join(ROOT, 'test-results', 'foundry-operations');
 
 /** One scenario's result, judged after its console window closed at the end of its reset. */
-function resultOf(scenario, outcome, errors, durationMs) {
+function resultOf(scenario, outcome, { errors, resetErrors = [], resetAllowed = [] }, durationMs) {
   if (outcome.error) return interruptedScenario(scenario.id, outcome.error, { durationMs });
   const { failures, witness, observations, declaredErrors = [] } = outcome.value ?? {};
+  const duringReset = undeclaredErrors(resetErrors, resetAllowed).map((error) => ({
+    ...error,
+    during: 'the reset',
+  }));
   return judgeScenario({
     id: scenario.id,
     failures,
     witness,
     observations,
     durationMs,
-    undeclaredErrors: undeclaredErrors(errors, declaredErrors),
+    undeclaredErrors: [...undeclaredErrors(errors, declaredErrors), ...duringReset],
   });
 }
 
@@ -47,7 +52,8 @@ function resultOf(scenario, outcome, errors, durationMs) {
  * preparation or reset leaves every unfinished scenario `notRun`; a scenario that failed before a
  * reset failed keeps its result, so the run exits 1. `prepare` starts the browser, so the SIGTERM
  * handler is in place before anything is launched. A promise rejected after its scenario gave up
- * on it is logged, never allowed to end the run with another exit code.
+ * on it is counted in the summary and logged; unless a scenario that threw accounts for it, the run
+ * cannot check. Console errors during the reset after a scenario are judged by `resetAllowed`.
  */
 export async function runOperations({
   scenarios,
@@ -56,6 +62,7 @@ export async function runOperations({
   runScenario,
   reset,
   consoleWindow,
+  resetAllowed = [],
   writeSummary,
   signals = process,
   exit = (code) => process.exit(code),
@@ -66,7 +73,11 @@ export async function runOperations({
     await writeSummary(summary);
     exit(summary.exitCode());
   };
+  // A stray is accounted for when the scenario running, or the one before it, threw.
+  const threw = { current: false, previous: false };
   const onStray = (reason) => {
+    const explained = threw.current || threw.previous;
+    summary.stray(String(reason?.message ?? reason).slice(0, 300), { explained });
     process.stderr.write(
       `A page call failed after its scenario moved on: ${reason?.message ?? reason}\n`
     );
@@ -82,11 +93,16 @@ export async function runOperations({
         (value) => ({ value }),
         (error) => ({ error })
       );
+      threw.current = Boolean(outcome.error);
+      const errors = window.close();
+      const resetWindow = consoleWindow();
       const resetError = await reset(scenario, { threw: Boolean(outcome.error) }).then(
         () => null,
         (error) => error
       );
-      summary.record(resultOf(scenario, outcome, window.close(), now() - started));
+      const judged = { errors, resetErrors: resetWindow.close(), resetAllowed };
+      summary.record(resultOf(scenario, outcome, judged, now() - started));
+      Object.assign(threw, { previous: threw.current, current: false });
       if (resetError) {
         summary.abort(`the reset after ${scenario.id} failed: ${resetError.message}`);
         break;
@@ -112,6 +128,20 @@ function preflight(args) {
     args,
     knownIds: SCENARIO_IDS,
   });
+}
+
+/** Keep every frame the run saw, one line each, beside the summary; a failed write is reported. */
+async function writeWireLog(arm, harness) {
+  if (!harness) return;
+  const file = join(SUMMARY_DIR, `wire-${arm}.jsonl`);
+  try {
+    const lines = harness.wireLog().map((line) => JSON.stringify(line));
+    await mkdir(SUMMARY_DIR, { recursive: true });
+    await writeFile(file, `${lines.join('\n')}\n`);
+    process.stdout.write(`Wire log: ${file}\n`);
+  } catch (error) {
+    process.stderr.write(`The wire log was not written: ${error?.message ?? error}\n`);
+  }
 }
 
 const summaryFile = (arm) => join(SUMMARY_DIR, `summary-${arm}.json`);
@@ -140,6 +170,7 @@ async function main() {
   const arm = resolveSmokeArmFromEnv();
   // A crashed run must not leave the last run's verdict beside its own exit code.
   await rm(summaryFile(arm.id), { force: true });
+  await rm(join(SUMMARY_DIR, `wire-${arm.id}.jsonl`), { force: true });
   const scenarios = selectScenarios(args.only);
   const fabricate = JSON.parse(readFileSync(join(ROOT, 'dist', 'module.json'), 'utf8'));
   const modules = [{ id: fabricate.id, version: fabricate.version }];
@@ -175,10 +206,10 @@ async function main() {
       const started = Date.now();
       await launch();
       await harness.prepare();
-      summary.set({
-        foundryVersion: await harness.foundryVersion(),
-        preparationMs: Date.now() - started,
-      });
+      const foundryVersion = await harness.foundryVersion();
+      summary.set({ foundryVersion, preparationMs: Date.now() - started });
+      const mismatch = armVersionProblem(arm, foundryVersion);
+      if (mismatch) throw new Error(mismatch);
     },
     runScenario: (scenario) => {
       process.stdout.write(`--- ${scenario.id}\n`);
@@ -189,8 +220,10 @@ async function main() {
       const from = harness.consoleCursor();
       return { close: () => harness.consoleErrorsSince(from) };
     },
+    resetAllowed: RESET_ALLOWED_ERRORS,
     writeSummary,
   });
+  await writeWireLog(arm.id, harness);
   await browser?.close().catch(() => {});
   process.exit(code);
 }

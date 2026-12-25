@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  armVersionProblem,
   OPERATIONS_EXIT,
   createRunSummary,
   exitCodeFor,
@@ -50,7 +51,9 @@ test('console declarations cover errors by text and, when named, by page', () =>
     { label: 'A1', text: 'id FabRunAuthority1 exists' },
     { label: 'B', text: 'other' },
   ];
-  assert.deepEqual(undeclaredErrors(errors, [{ includes: 'FabRunAuthority1' }]), [errors[2]]);
+  assert.deepEqual(undeclaredErrors(errors, [{ includes: 'FabRunAuthority1', max: 2 }]), [
+    errors[2],
+  ]);
   assert.deepEqual(undeclaredErrors(errors, [{ label: 'A2', includes: 'FabRunAuthority1' }]), [
     errors[1],
     errors[2],
@@ -133,4 +136,42 @@ test('a result that arrives after the run stopped does not replace its notRun', 
       ['b', 'notRun'],
     ]
   );
+});
+
+test('page calls that failed after their scenario moved on are counted and printed', () => {
+  const summary = createRunSummary({ required: ['a'] });
+  summary.record({ id: 'a', status: 'passed' });
+  for (let i = 0; i < 7; i += 1) summary.stray(`closed ${i}`, { explained: true });
+  const json = summary.toJSON();
+  assert.equal(json.strayRejections.count, 7);
+  assert.equal(json.strayRejections.first.length, 5);
+  assert.match(
+    formatSummary(json),
+    /7 page call\(s\) failed after their scenario moved on, first: closed 0/
+  );
+  assert.equal(summary.exitCode(), 0);
+  summary.stray('closed late');
+  assert.equal(summary.exitCode(), 2, 'a stray no thrown scenario accounts for cannot pass');
+  assert.match(formatSummary(summary.toJSON()), /1 of them followed no scenario that threw/);
+});
+
+test('a running Foundry of another generation than the arm is refused', () => {
+  const v13 = { id: 'v13', generation: 13 };
+  assert.equal(armVersionProblem(v13, '13.351'), null);
+  assert.match(armVersionProblem(v13, '14.365'), /14\.365, not arm v13/);
+  assert.match(armVersionProblem(v13, null), /unknown/);
+});
+
+test('a declaration covers at most its max, one by default, and only inside its window', () => {
+  const notice = (label, seq) => ({ label, seq, text: 'FabRunAuthority1 exists' });
+  const errors = [notice('A1', 0), notice('A2', 1), notice('A1', 5)];
+  const any = { includes: 'FabRunAuthority1' };
+  assert.deepEqual(undeclaredErrors(errors, [any]), [errors[1], errors[2]]);
+  assert.deepEqual(undeclaredErrors(errors, [{ ...any, label: ['A1', 'A2'], max: 2 }]), [
+    errors[2],
+  ]);
+  assert.deepEqual(undeclaredErrors(errors, [{ ...any, max: 3, from: 1, to: 5 }]), [
+    errors[0],
+    errors[2],
+  ]);
 });

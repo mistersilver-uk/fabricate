@@ -223,12 +223,121 @@ export async function submitFromPage(page, input, { pollMs = SUBMISSION_POLL_MS 
       );
     }, input);
     for (;;) {
-      const state = await heldSubmission(page, input.operationId);
-      if (!state) return { lost: true };
+      const state = await heldSubmission(page, input.operationId).catch((error) => {
+        // A read that straddles a reconnect or a reload is read again, so a reload reads `lost`.
+        if (/context was destroyed|navigat/i.test(String(error?.message))) return 'retry';
+        throw error;
+      });
+      if (state === null) return { lost: true };
+      if (state === 'retry') {
+        await new Promise((resolve) => setTimeout(resolve, pollMs));
+        continue;
+      }
       if (state.settled) return state.answer;
       await new Promise((resolve) => setTimeout(resolve, pollMs));
     }
   } catch (error) {
     return { thrown: String(error?.message ?? error) };
   }
+}
+
+/**
+ * What the server copy of one actor holds for `operationId`, read raw on `session`'s socket so no
+ * Actor is built or prepared there: the effect markers, and every item with its quantity. The
+ * check's actors start empty, so every item on one came from the operation.
+ */
+export async function serverAward(session, { actorId, operationId }) {
+  const items = await session.page.evaluate(async (id) => {
+    const answer = await new Promise((resolve) => {
+      const request = { type: 'Actor', action: 'get', operation: { query: { _id: id } } };
+      game.socket.emit('modifyDocument', request, resolve);
+    });
+    if (answer?.error) throw new Error(String(answer.error.message ?? answer.error));
+    const [actor] = answer?.result ?? [];
+    return actor?.items ?? [];
+  }, actorId);
+  return {
+    markers: items
+      .flatMap((item) => markersOf(item))
+      .filter((marker) => marker.operationId === operationId),
+    items: items.map((item) => ({ id: item._id, quantity: item.system?.quantity ?? null })),
+  };
+}
+
+/**
+ * What an unidle ledger holds, for the reset's report: the claim and who created it as the
+ * observer's wire saw it, and every request still `processing`. `names` maps user ids to labels.
+ */
+export function leftBehind(ledger, { wire, names = {} }) {
+  const claimId = ledger.claim?.claimId ?? null;
+  const creates = wire.select(
+    ({ direction, frame }) =>
+      direction === 'in' &&
+      frame.kind === 'broadcast' &&
+      frame.documentType === 'JournalEntryPage' &&
+      frame.action === 'create' &&
+      frame.ids.includes(CLAIM_PAGE_ID)
+  );
+  const created = creates.findLast((entry) =>
+    entry.frame.entries.some((page) => page?.flags?.fabricate?.journalRunClaimId === claimId)
+  );
+  const nameOf = (id) => names[id] ?? id;
+  const request = ledger.claim ? (ledger.requests[ledger.claim.requestId] ?? null) : null;
+  const processing = Object.entries(ledger.requests)
+    .filter(([, entry]) => entry.status === 'processing')
+    .map(([requestId, entry]) => ({ requestId, operationId: entry.operationId }));
+  return {
+    claim: ledger.claim && {
+      ...ledger.claim,
+      createdBy: created ? nameOf(created.frame.userId) : null,
+      createdAt: created?.at ?? null,
+      request,
+    },
+    processing,
+  };
+}
+
+/** One wire entry without its raw text or document bodies, for the kept wire log. */
+export function wireLogLine(entry) {
+  const { frame } = entry;
+  const line = {
+    label: entry.label,
+    seq: entry.seq,
+    socket: entry.socketId,
+    dir: entry.direction,
+    at: entry.at,
+    kind: frame.kind,
+  };
+  for (const key of ['documentType', 'action', 'parentUuid', 'ids', 'flagKeys', 'userId']) {
+    if (frame[key] !== undefined) line[key] = frame[key];
+  }
+  for (const key of ['ackId', 'error', 'errorMessage', 'messageKind', 'senderId', 'event']) {
+    if (frame[key] !== undefined) line[key] = frame[key];
+  }
+  if (entry.request) line.answers = entry.request.seq;
+  if (frame.entries) {
+    line.claimIds = frame.entries
+      .map((page) => page?.flags?.fabricate?.journalRunClaimId)
+      .filter((id) => typeof id === 'string');
+  }
+  return line;
+}
+
+/**
+ * What is wrong with `award`, the actor's server copy, for an operation that should have paid
+ * `times` units: the check's actors start empty, so every item came from the operation, and a
+ * second payment can land as a doubled stack under the one marker.
+ */
+export function awardProblems(award, { times = 1 } = {}) {
+  const problems = [];
+  if (award.markers.length !== times) {
+    problems.push(`the server holds ${award.markers.length} markers, not ${times}`);
+  }
+  const quantity = award.items.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
+  if (award.items.length !== times || quantity !== times) {
+    problems.push(
+      `the actor holds ${award.items.length} items with ${quantity} in all, not ${times}`
+    );
+  }
+  return problems;
 }

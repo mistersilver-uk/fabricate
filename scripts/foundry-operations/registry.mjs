@@ -4,9 +4,9 @@
  * documents `ctx`.
  */
 
-import { twoTabsOneClaim } from './scenarios/claimAndRelay.mjs';
+import { relayTwoGms, twoTabsOneClaim } from './scenarios/claimAndRelay.mjs';
 
-export const SCENARIOS = Object.freeze([twoTabsOneClaim]);
+export const SCENARIOS = Object.freeze([twoTabsOneClaim, relayTwoGms]);
 
 export const SCENARIO_IDS = Object.freeze(SCENARIOS.map((scenario) => scenario.id));
 
