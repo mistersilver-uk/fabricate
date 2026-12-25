@@ -17,6 +17,8 @@ import {
   pruneJournalRunAuthorityState,
 } from '../src/systems/journalRunLedgerRetention.js';
 
+import { bareScope } from './helpers/sharedAuthorityWorld.js';
+
 const ORIGIN = { origin: 'companionRecovery' };
 
 /**
@@ -167,7 +169,7 @@ describe('a companion recovery release through reconciliation', () => {
     const { claimId } = ledger.claim;
 
     await authority.reconcile({ claimId, disposition: 'reconciled' }, ORIGIN);
-    const scoped = scopes.filter(({ orphaned }) => !orphaned);
+    const scoped = scopes.filter(({ orphaned }) => !orphaned).map(bareScope);
     assert.deepEqual(scoped, [
       { operationId: 'request-1', orphaned: false },
       { operationId: 'request-1', orphaned: false },
