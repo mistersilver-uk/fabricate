@@ -1148,6 +1148,7 @@ Under `d100`, `routed` and `progressive` a Failure set is kept and never read: r
 3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
 A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, or, outside Progressive, its target.
 An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
+A Progressive setting no roll can satisfy, a summed roll-under check or a count whose die or explode is invalid, is refused at the start with the code and message a misconfigured task gets, `TASK_MISCONFIGURED`, before anything is spent or a run is made.
 A timed run whose check becomes unreadable after its start matures as it did before, and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
 An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
 A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
@@ -1987,7 +1988,8 @@ threshold/outcome-tier configuration) drives resolution:
    (see `resolution-modes/spec.md` § Check Target Resolution).
    A target refusal answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID` and the
    check result's `data.targetRefusal`, before any roll, so it resolves nothing
-   (a start whose check cannot be worked out is refused earlier; see Simple outcome rules item 3).
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
    A fixed-range routed check reads no target, so its target source is inert, and no task override decides its outcome.
 2. The roll yields a named outcome tier and a success disposition.
    With **relative** outcome tiers, a total that meets no threshold routes to the
@@ -2024,7 +2026,8 @@ threshold/outcome-tier configuration) drives resolution:
    A count refusal — an unresolved pool, an invalid die, explode, cancel, or the settled pool
    itself — answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID`, exactly as a sum
    target refusal does, before any roll
-   (a start whose check cannot be worked out is refused earlier; see Simple outcome rules item 3).
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
    Gathering's progressive mode supports `product: 'count'` the same way, through the
    shared progressive runner; the d100 drop roll is unaffected either way.
 
@@ -2164,7 +2167,7 @@ The check is formula-only — there is no provider discriminator and no macro su
 Value-only check results are neutral and remain eligible for progressive award evaluation.
 They do not force a terminal success or failure status.
 Diagnostics from the check evaluator (missing formula or a malformed numeric result) abort resolution as misconfiguration/evaluation errors; they do not create failed gathering history, failure feedback, tool usage, or result items.
-A summed roll-under progressive check refuses before any roll through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
+A summed roll-under progressive check refuses before any roll, and a start refuses it before anything is spent as a misconfigured task, `TASK_MISCONFIGURED`; a run that reaches its roll answers through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
 The shared d100 drop roll is never graded by a check evaluation.
 
 ### Validation
