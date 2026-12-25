@@ -1477,7 +1477,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 
 It names what goes wrong, how severe it is, whether the player is told, which activities it applies to, the conditions that fire it, and two optional effects: a dice expression rolled to chat and a script Macro.
 It is persisted TOP-LEVEL on the component beside `difficulty` and deliberately NOT under `salvage`, because the concern spans all three activities and `salvage` is one activity's sub-record — and because `salvage` is only valid when the salvage feature is on, which a crafting-output complication must not depend on.
-Its conditions read the five stage buckets a progressive award produces (`full`, `partial`, `halted`, `unreached`, `skipped`), it fires AT MOST ONCE per component per resolution, and it is strictly DOWNSTREAM of the award: it never influences what was granted.
+Its conditions read the six stage buckets a progressive award produces (`full`, `partial`, `met`, `halted`, `unreached`, `skipped`), it fires AT MOST ONCE per component per resolution, and it is strictly DOWNSTREAM of the award: it never influences what was granted.
+`met` is a step that gathering's "highest step only" covered but did not grant, and no condition reads it.
 `visibility: 'gmOnly'` is a **disclosure** guarantee across every Fabricate surface and NOT a confidentiality one — `craftingSystems` is a world setting and replicates unfiltered, and the GM-only chat card does not narrow that: Foundry broadcasts a whispered `ChatMessage` in full to every client and `visible` is presentational only, exactly as it is for core's own Private GM Roll.
 So a GM authoring a secret must understand the limit.
 **`Complication.severity` (`minor` | `major` | `severe`) is a NARRATIVE-GRAVITY axis and is distinct from the two existing `severity` fields**: the System Validation report's `critical` | `warning` | `info` authoring diagnostics, and the startup notice channel's `warn` | `info`.

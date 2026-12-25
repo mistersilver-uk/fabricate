@@ -492,6 +492,16 @@ describe('checkOdds: pass/fail and progressive bucketing', () => {
     assert.ok(!rows.some((row) => row.awarded === 0), 'a count no face reaches is omitted');
   });
 
+  it("counts one step granted under gathering's highest step only, however many it covers", () => {
+    const rows = enumerateProgressiveOdds({
+      outcomes: spaceOf('1d20 + 4').outcomes,
+      difficulties: [5, 5, 5, 5],
+      awardMode: 'equal',
+      awardStages: 'highest',
+    });
+    assert.deepEqual(rows.map((row) => [row.awarded, row.count]), [[1, 20]]);
+  });
+
   it('lists an award of NOTHING when it is reachable, because that is a real outcome', () => {
     const rows = enumerateProgressiveOdds({
       outcomes: spaceOf('1d20').outcomes,

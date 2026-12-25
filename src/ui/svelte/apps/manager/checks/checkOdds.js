@@ -24,6 +24,7 @@ import {
 import { effectiveTarget, routedOutcomeOrder } from '../../../../../systems/checkRouting.js';
 import { isFixedSumOver } from '../../../../../systems/checkTarget.js';
 import { COUNT_ODDS_REASONS, MAX_PRE_ROLL_OUTCOMES } from '../../../../../systems/countOdds.js';
+import { grantedSteps } from '../../../../../systems/gatheringProgressiveStages.js';
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
 import { reduceRollExpression } from '../../../../../utils/rollExpressionAverage.js';
 
@@ -448,10 +449,16 @@ export function enumeratePassFailOdds({ outcomes, args }) {
  * @param {Array<{total: number, diceGroups: Array<object>}>} params.outcomes The outcome space.
  * @param {Array<number>} params.difficulties The record's ordered result difficulties.
  * @param {'equal'|'exceed'|'partial'} [params.awardMode] The check's award mode.
+ * @param {'all'|'highest'} [params.awardStages] Gathering's step rule: `highest` grants one step.
  * @returns {Array<{id: string, awarded: number, of: number, count: number, percent: number}>}
  *   One bucket per reachable award count, ascending.
  */
-export function enumerateProgressiveOdds({ outcomes, difficulties, awardMode = 'equal' }) {
+export function enumerateProgressiveOdds({
+  outcomes,
+  difficulties,
+  awardMode = 'equal',
+  awardStages = 'all',
+}) {
   const results = (Array.isArray(difficulties) ? difficulties : []).map((difficulty, index) => ({
     index,
     difficulty,
@@ -466,7 +473,8 @@ export function enumerateProgressiveOdds({ outcomes, difficulties, awardMode = '
       awardMode,
       invalidCost: 'skip',
     });
-    tally.set(awarded.length, (tally.get(awarded.length) ?? 0) + 1);
+    const { granted } = grantedSteps(awarded, awardStages);
+    tally.set(granted.length, (tally.get(granted.length) ?? 0) + 1);
   }
   return [...tally]
     .toSorted(([left], [right]) => left - right)

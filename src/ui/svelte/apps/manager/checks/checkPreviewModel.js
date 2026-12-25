@@ -132,11 +132,13 @@ export function previewTrack(enumeration) {
   return { min: Math.min(...totals), max: Math.max(...totals) };
 }
 
-function progressiveOdds({ outcomes, faces, combinations }, { difficulties, awardMode }, text) {
+function progressiveOdds({ outcomes, faces, combinations }, sandbox, text) {
+  const { difficulties, awardMode, awardStages } = sandbox;
   if (difficulties.length === 0) {
     return { kind: 'progressive', enumerable: false, reason: SANDBOX_ABSENT };
   }
-  const rows = enumerateProgressiveOdds({ outcomes, difficulties, awardMode }).map((row) => ({
+  const odds = enumerateProgressiveOdds({ outcomes, difficulties, awardMode, awardStages });
+  const rows = odds.map((row) => ({
     id: row.id,
     label: text('FABRICATE.Admin.Manager.Checks.Odds.AwardCount', '{awarded} of {of}')
       .replace('{awarded}', String(row.awarded))

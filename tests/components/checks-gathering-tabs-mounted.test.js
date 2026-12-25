@@ -219,7 +219,7 @@ describe('Checks › Gathering tabs', () => {
       'progressive',
       {
         roll: '[data-check-roll-formula]',
-        outcomes: '[data-award-mode]',
+        outcomes: '[data-gathering-award-mode]',
         triggers: '[data-check-triggers]',
         modifiers: '[data-crafting-modifier-catalogue]',
         'on-failure': '[data-failure-result-policy]',

@@ -1,9 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Checks › Gathering's editor, one branch per gathering mode, every one of the five tabs with a
-  body. Routed, Progressive and Simple edit their drafts in the shared editors; d100 has no
-  formula, so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every
-  other tab is a `GatheringD100Callout`.
+  body. Routed, Progressive and Simple edit their drafts in the shared editors, Progressive's award
+  cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
+  so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every other tab is a
+  `GatheringD100Callout`.
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
@@ -20,6 +21,8 @@
   import CraftingCheckEditor from '../CraftingCheckEditor.svelte';
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
+  import GatheringAwardComparison from './GatheringAwardComparison.svelte';
+  import GatheringAwardMode from './GatheringAwardMode.svelte';
   import GatheringD100Callout from './GatheringD100Callout.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
 
@@ -82,6 +85,8 @@
   <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...rest}>
     {#if !drawsEditor}
       <!-- The section's own card below is its body. -->
+    {:else if mode === 'progressive' && section === 'outcomes'}
+      <GatheringAwardMode value={drafts.progressive} onChange={update.progressive} />
     {:else if mode === 'progressive'}
       <ProgressiveCraftingCheckEditor
         {...shared}
@@ -90,6 +95,9 @@
         {section}
         onChange={update.progressive}
       />
+      {#if section === 'roll'}
+        <GatheringAwardComparison value={drafts.progressive} onChange={update.progressive} />
+      {/if}
     {:else if mode === 'simple'}
       <SimpleCraftingCheckEditor
         {...shared}

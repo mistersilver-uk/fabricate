@@ -522,6 +522,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'author',
   'awardCount',
   'awardMode',
+  'awardStages',
   'awardStrategy',
   'biomeModifierAggregation',
   'blindCandidateGate',

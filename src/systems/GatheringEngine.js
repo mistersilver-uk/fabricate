@@ -94,6 +94,7 @@ import {
   evaluateLocationAvailability,
 } from './gatheringLocation.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
+import { grantedSteps, readAwardRule } from './gatheringProgressiveStages.js';
 import { getDiscoveredRealmIds } from './gatheringRealmDiscovery.js';
 import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.js';
 import {
@@ -401,6 +402,7 @@ export class GatheringEngine {
           partialResult: meta.partialResultId ?? null,
           haltedResult: meta.haltedResultId ?? null,
           skippedResults: iterableToArray(meta.skippedResultIds),
+          metResults: iterableToArray(meta.metResultIds),
         },
         ...resolveCheckTriggerMatches(
           system?.gatheringCraftingCheck?.progressive?.checkBreakage,
@@ -5100,11 +5102,7 @@ function resolveProgressiveAward({ system, task, checkResult }) {
     });
   }
 
-  // Award mode comes from the system-level gathering check, defaulting to 'equal'.
-  const requestedAwardMode = system?.gatheringCraftingCheck?.progressive?.awardMode ?? 'equal';
-  const awardMode = ['partial', 'equal', 'exceed'].includes(requestedAwardMode)
-    ? requestedAwardMode
-    : 'equal';
+  const { awardMode, awardStages } = readAwardRule(system?.gatheringCraftingCheck?.progressive);
 
   // Gathering validated `value` above and clamps it at zero before the shared loop.
   // `invalidCost: 'fail'` short-circuits with `invalidResultId`, raised here as a
@@ -5128,20 +5126,22 @@ function resolveProgressiveAward({ system, task, checkResult }) {
       checkResult,
     });
   }
+  const { granted, metIds } = grantedSteps(awarded, awardStages);
 
   return {
     status: awarded.length > 0 || checkResult?.status === 'success' ? 'succeeded' : 'failed',
-    resultGroups: [{ ...group, results: awarded }],
+    resultGroups: [{ ...group, results: granted }],
     checkResult: {
       ...checkResult,
       // The same five flat keys `ResolutionModeService._resolveProgressiveResultGroups` publishes,
       // one shape across all three activities.
       resolutionMeta: {
-        awardedResultIds: awarded.map((result) => result.id),
+        awardedResultIds: granted.map((result) => result.id),
         remaining,
         partialResultId: partialResult?.id ?? null,
         haltedResultId: haltedResult?.id ?? null,
         skippedResultIds: skippedResults.map((result) => result.id),
+        ...(metIds.length > 0 && { metResultIds: metIds }),
       },
     },
   };

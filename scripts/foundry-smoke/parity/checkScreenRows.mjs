@@ -115,3 +115,20 @@ export const SIMPLE_CHECK_ROWS = Object.freeze([
     what: "a Simple task's Success and Failure sets",
   }),
 ]);
+
+/** Progressive's step comparison and award cards, walked after Simple's rows. */
+export const PROGRESSIVE_AWARD_ROWS = Object.freeze([
+  checkTabRow('GA53', {
+    mode: 'progressive',
+    tab: 'roll',
+    expect: '[data-progressive-check-editor] ~ [data-gathering-award-comparison="equal"]',
+    what: "Progressive's step comparison after the formula",
+  }),
+  checkTabRow('GA54', {
+    mode: 'progressive',
+    tab: 'outcomes',
+    expect:
+      '[data-gathering-award-mode="all"] [data-gathering-award-example] ~ [data-gathering-award-footer]',
+    what: "Progressive's award cards, worked example and footer",
+  }),
+]);

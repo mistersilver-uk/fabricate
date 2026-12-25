@@ -147,6 +147,7 @@ CraftingSystem = {
     simple: SimpleCheck,               // default rollFormula ""; Simple rolls only once it is active
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
+      awardStages: "all" | "highest",   // gathering only; absent reads "all"; "partial" reads "all"
       thresholdMode: "meet" | "exceed", // default "meet"; read only as a count evaluation's per-die test
       rollFormula: string,
       evaluation: CheckEvaluation,

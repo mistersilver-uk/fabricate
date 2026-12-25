@@ -225,7 +225,8 @@ Saving the task in the editor keeps it.
 ## Progressive tasks
 
 In a **Progressive** system, an attempt rolls the system's gathering check, and the task contributes only its steps.
-The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops.
+The check's value is spent down the steps in order, and the award mode on the check decides where awarding stops and which of the steps it covers are granted.
+See [Progressive award mode]({% link checks/gathering.md %}#progressive-award-mode).
 On **Results**, the steps are numbered, and you can reorder them or add an item with **Add item**.
 Each step costs its component's DC, which is read only there, so select **Edit** on a step to change the DC on the component.
 A step also lists the gathering complications its component can fire.

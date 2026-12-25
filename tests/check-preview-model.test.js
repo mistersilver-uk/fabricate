@@ -613,3 +613,16 @@ describe('the Preview’s additional dice reach the simulated roll only', () => 
     }
   });
 });
+
+describe("a progressive sandbox under gathering's highest step only", () => {
+  it('counts one step granted, however many the total covers', () => {
+    const previewPlan = plan({ draft: { rollFormula: '1d4 + 10' }, actor: null, mode: 'progressive' });
+    const enumeration = previewEnumeration(previewPlan, null, { Roll: LAB_ROLL });
+    const sandbox = { difficulties: [2, 2, 2], awardMode: 'equal' };
+    const ids = (extra) =>
+      buildOddsModel({ plan: previewPlan, enumeration, sandbox: { ...sandbox, ...extra } }, keyedText)
+        .rows.map((row) => row.id);
+    assert.deepEqual(ids({}), ['award-3']);
+    assert.deepEqual(ids({ awardStages: 'highest' }), ['award-1']);
+  });
+});

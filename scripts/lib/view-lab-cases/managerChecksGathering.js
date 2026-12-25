@@ -4,7 +4,8 @@
  * with the button that opens where its subject is set; Routed draws its formula and outcome
  * tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
- * window; a Simple task's Results tab; Progressive's Triggers, Modifiers and On failure tabs.
+ * window; a Simple task's Results tab; Progressive's The roll with its step comparison, its award
+ * cards on Outcomes, and its Triggers, Modifiers and On failure tabs.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -24,7 +25,7 @@ const PANEL = '.fabricate-manager [role="tabpanel"]';
 const CALLOUT = (mode) => `[data-checks-mode-callout="gathering:${mode}"]`;
 
 /** One tab of Checks › Gathering under the stored `seed`, opened through the section strip. */
-function gatheringCheckCase({ id, seed, section = 'roll', label, expect, ...rest }) {
+function gatheringCheckCase({ id, seed, section = 'roll', label, expect, scrollTo, ...rest }) {
   return managerCase({
     id,
     label: `Manager — Checks gathering, ${label}`,
@@ -36,6 +37,7 @@ function gatheringCheckCase({ id, seed, section = 'roll', label, expect, ...rest
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
       ...(section === 'roll' ? [] : [{ selector: `#checks-section-${section}` }]),
+      ...(scrollTo ? [{ selector: scrollTo, scroll: true }] : []),
     ],
     expectView: 'checks-gathering',
     expectSelector: `${PANEL}:has(${CALLOUT(seed.split('-', 1)[0])}) ${expect}`,
@@ -76,6 +78,17 @@ const progressiveTab = (section, expect) =>
     section,
     label: `Progressive ${section}`,
     expect,
+  });
+
+/** Progressive's Outcomes under `seed`: the chosen award card, its worked example and footer. */
+const progressiveAward = (card, seed, label, rest = {}) =>
+  gatheringCheckCase({
+    id: `manager-checks-gathering-progressive-outcomes-${card}`,
+    seed,
+    section: 'outcomes',
+    label: `Progressive outcomes: ${label}`,
+    ...rest,
+    expect: `[data-gathering-award-mode="${card}"]:has([data-gathering-award-example] ~ [data-gathering-award-footer])`,
   });
 
 export const CASES = Object.freeze([
@@ -224,6 +237,35 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-progressive-roll',
+    seed: 'progressive',
+    label: 'Progressive roll: the formula and the step comparison',
+    scrollTo: '[data-gathering-award-comparison]',
+    expect: '[data-progressive-check-editor] ~ [data-gathering-award-comparison="equal"]',
+  }),
+  progressiveAward('all', 'progressive', 'every step met, Meets or beats'),
+  // Scrolled to the footer, under the worked example whose cheaper steps read Skipped.
+  progressiveAward('highest', 'progressive-highest', 'the highest step only, Must beat', {
+    scrollTo: '[data-gathering-award-footer]',
+  }),
+  progressiveAward('partial', 'progressive-partial', 'a partial award'),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-progressive-roll-partial',
+    seed: 'progressive-partial',
+    label: 'Progressive roll under a partial award: the comparison unavailable, with its reason',
+    scrollTo: '[data-gathering-award-comparison]',
+    expect: '[data-gathering-award-comparison="partial"] [data-gathering-award-comparison-reason]',
+  }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-progressive-outcomes-narrow',
+    seed: 'progressive-highest',
+    section: 'outcomes',
+    label: 'Progressive outcomes at 1000x720: the award cards and the worked example',
+    position: NARROW,
+    scrollTo: '[data-gathering-award-mode]',
+    expect: '[data-gathering-award-mode="highest"] [data-gathering-award-example]',
+  }),
   progressiveTab('triggers', '[data-progressive-check-editor]'),
   progressiveTab('modifiers', '[data-crafting-modifier-catalogue="gathering"]'),
   progressiveTab('on-failure', '[data-failure-result-policy="gathering"]'),

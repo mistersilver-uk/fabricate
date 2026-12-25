@@ -317,6 +317,16 @@ describe('count odds', () => {
     assert.equal(odds.rows[0].percent, 12.2);
   });
 
+  it("buckets a progressive count by the steps granted under gathering's highest step only", () => {
+    const draft = { ...FORAGING, evaluation: SMITHING.evaluation, awardMode: 'equal' };
+    const odds = oddsFor(plan({ draft, mode: 'progressive' }), IDRIN, {
+      difficulties: [1, 1, 2],
+      awardMode: 'equal',
+      awardStages: 'highest',
+    });
+    assert.deepEqual(odds.rows.map((row) => row.id), ['botch', 'award-0', 'award-1']);
+  });
+
   it('enumerates an any-die face trigger jointly with the net', () => {
     // 2d6 at 5 or better, both needed: 4 of 36 pass; a six on either die forces a success, so
     // 11 of 36 show a six and (5, 5) passes without one, 12 of 36 in all.

@@ -6,6 +6,7 @@
  * that `follows` is reseeded from it whenever it is clean and its stored value moves.
  */
 import { normalizeD100Rule } from '../../../../../../systems/gatheringD100Rule.js';
+import { withAwardStages } from '../../../../../../systems/gatheringProgressiveStages.js';
 import {
   cloneProgressiveCheck,
   cloneRoutedCheck,
@@ -57,7 +58,7 @@ export const GATHERING_DRAFT_SLOTS = Object.freeze([
     activity: 'gathering',
     slot: 'progressive',
     save: 'saveGatheringCheckProgressive',
-    clone: cloneProgressiveCheck,
+    clone: (progressive) => withAwardStages(cloneProgressiveCheck(progressive), progressive),
     read: (system) => system?.gatheringCraftingCheck?.progressive,
   },
   {

@@ -64,7 +64,8 @@
   // DC, and the system's award mode decides where the spend stops.
   const PROGRESSIVE_ORDER_HINT =
     'The check’s value is spent down these steps in order. Each step costs its component’s DC, ' +
-    'set on the component, and the award mode on the Checks tab decides where awarding stops.';
+    'set on the component, and the award mode on the Checks tab decides where awarding stops and ' +
+    'which covered steps are granted.';
 
   const resultGroups = $derived(Array.isArray(task?.resultGroups) ? task.resultGroups : []);
   const groupKeys = $derived(uniqueRowKeys(resultGroups));

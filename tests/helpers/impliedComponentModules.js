@@ -425,9 +425,18 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
       [
-        ...['GatheringCheckEditor', 'GatheringD100Callout', 'GatheringD100Roll'].map(
-          (name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`
-        ),
+        ...[
+          'GatheringCheckEditor',
+          'GatheringD100Callout',
+          'GatheringD100Roll',
+          'GatheringAwardMode',
+          'GatheringAwardComparison',
+        ].map((name) => `src/ui/svelte/apps/manager/checks/gathering/${name}.svelte`),
+        // Progressive's award cards: the worked example's model, its rows and its kicker.
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
+        'src/utils/progressiveStageThresholds.js',
+        `${COMPONENTS}/ListRow.svelte`,
+        KICKER_HEADING_MODULE,
         'src/ui/svelte/apps/manager/checks/gathering/GatheringFailureFeedback.svelte',
         // d100's The roll: its failure rule's stepper and the Rules tab's Modifier mode copy.
         ...['Stepper.svelte', 'stepperLabels.js', 'Caption.svelte'].map(
@@ -443,6 +452,8 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/ui/svelte/apps/manager/checks/gathering/gatheringDraftSlots.js',
         // The d100 slot reads its rule block through the engine's own normalizer.
         'src/systems/gatheringD100Rule.js',
+        // The Progressive slot keeps `awardStages` through the engine's own award rule.
+        'src/systems/gatheringProgressiveStages.js',
       ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.

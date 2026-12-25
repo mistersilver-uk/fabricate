@@ -163,6 +163,8 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/checkModifierRolls.js',
   'src/systems/bulkChatVisibility.js',
   'src/utils/progressiveAward.js',
+  // Gathering's highest step only, which the odds, the readout and the count preview apply.
+  'src/systems/gatheringProgressiveStages.js',
   // The progressive preview sandbox derivation.
   'src/systems/progressiveCheckSandbox.js',
   // `checkRoll.js` evaluates a trigger's condition through the shared breakage evaluator, and that

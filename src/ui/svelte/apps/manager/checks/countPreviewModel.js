@@ -20,6 +20,7 @@ import {
   projectCountResults,
 } from '../../../../../systems/countEvaluation.js';
 import { countOdds } from '../../../../../systems/countOdds.js';
+import { grantedSteps } from '../../../../../systems/gatheringProgressiveStages.js';
 import { evaluateCheckBreakageCondition } from '../../../../../toolBreakageRuntime.js';
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
 import { tileModel } from '../../../../presenters/countDiceTiles.js';
@@ -199,16 +200,19 @@ function gradeOutcome(plan, outcome, triggers) {
 }
 
 /** The bucket a graded outcome lands in, with its label and whether it counts as a success. */
-function bucketOf(plan, graded, { difficulties, awardMode }, text) {
+function bucketOf(plan, graded, { difficulties, awardMode, awardStages }, text) {
   if (plan.kind === 'progressive') {
     const results = difficulties.map((difficulty, index) => ({ index, difficulty }));
-    const { awarded } = resolveProgressiveAward({
-      results,
-      initialRemaining: graded.value,
-      costFor: (result) => Number(result.difficulty),
-      awardMode,
-      invalidCost: 'skip',
-    });
+    const { granted: awarded } = grantedSteps(
+      resolveProgressiveAward({
+        results,
+        initialRemaining: graded.value,
+        costFor: (result) => Number(result.difficulty),
+        awardMode,
+        invalidCost: 'skip',
+      }).awarded,
+      awardStages
+    );
     const copy = text('FABRICATE.Admin.Manager.Checks.Odds.AwardCount', '{awarded} of {of}');
     const label = interpolate(copy, { awarded: awarded.length, of: results.length });
     return { id: `award-${awarded.length}`, label, success: awarded.length > 0 };
