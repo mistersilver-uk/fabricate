@@ -999,10 +999,7 @@ The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below 
 The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
-A gathering pool effect is the exception (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys).
-A pool effect carries a Pool Write Key, written in the same document update as its value, and its plan records the pool's write sequence beforehand.
-Recovery re-reads the pool: a matching key proves the effect applied, an unchanged sequence proves it did not and permits it once, and anything else stays `recoveryRequired`.
-Recovery applies a refund or restore only because it was planned; uncertainty never creates one, and reconciliation still releases only the claim.
+A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (see §Gathering Failure Settlement and Pool Write Keys, requirement 12), and applies a refund or restore only because it was planned, since uncertainty never creates one.
 Recovery MUST retain blind-task redaction and expose only permitted receipt evidence, never the private task snapshot or arbitrary journal payloads.
 A retained global authority claim can also block unrelated versioned runs until the active GM records its manual disposition; releasing that claim does not replay the old attempt.
 - Versioned cancellation forfeits elapsed time and retains costs already incurred and awards already delivered.
@@ -1511,7 +1508,7 @@ Two clients are not ordered by this queue, and a write from a second client can 
 
 ### Purpose
 
-Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed, and recovery settles each of those writes exactly once after a crash.
+Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed, and recovery settles each of those writes exactly once after a crash where its pool proves it.
 Every other effect a crash interrupts still needs the GM.
 
 ### Properties
@@ -1569,7 +1566,7 @@ Awards, tool wear, macros and chat have no keyed write, so a crash during them s
 12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before either run manager marks a journal, in the same operation or orphan scope.
 For each current-contract run whose journal stopped with an effect applying, it settles `economy`, `refund` and `nodeRestore` from that effect on, in order, each under its own key and planned amount, and records each receipt.
 An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
-When only these effects remained it commits the run with `recovered: true`, so a recovered start can still be collected.
+When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
 When any other effect remains, such as `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
 Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
 
