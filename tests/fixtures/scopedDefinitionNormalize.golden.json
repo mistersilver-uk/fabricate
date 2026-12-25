@@ -517,6 +517,7 @@
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
+        "awardStages": "all",
         "thresholdMode": "meet",
         "rollFormula": "",
         "evaluation": {
@@ -1543,6 +1544,7 @@
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
+        "awardStages": "all",
         "thresholdMode": "meet",
         "rollFormula": "",
         "evaluation": {
@@ -2292,6 +2294,7 @@
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
+        "awardStages": "all",
         "thresholdMode": "meet",
         "rollFormula": "",
         "evaluation": {
@@ -3233,6 +3236,7 @@
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
+        "awardStages": "all",
         "thresholdMode": "meet",
         "rollFormula": "",
         "evaluation": {
@@ -4185,6 +4189,7 @@
       "failureResultPolicy": "perRecord",
       "progressive": {
         "awardMode": "equal",
+        "awardStages": "all",
         "thresholdMode": "meet",
         "rollFormula": "",
         "evaluation": {
