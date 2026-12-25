@@ -650,7 +650,8 @@ function staminaPools(world, systemId, enabled) {
 function createSnapshotSource(
   { store, viewState, selectedSystem, selectedSystemId },
   library,
-  resolution
+  resolution,
+  tabs
 ) {
   const settings = createGatheringSettingsTab(selectedSystemId);
   const systemSnapshot = $derived.by(() => {
@@ -676,6 +677,8 @@ function createSnapshotSource(
       rules: library.selectedGatheringRules,
       failurePolicy: selectedSystem?.()?.gatheringCraftingCheck?.failureResultPolicy,
       checkOn: selectedSystem?.()?.gatheringCraftingCheck?.enabled === true,
+      // The Economy tab's Go to environments: this workspace's own Environments tab.
+      openEnvironments: () => (tabs.activeGatheringTab = 'environments'),
       settings,
     };
   });
@@ -726,7 +729,7 @@ export function createGatheringRouteModel(inputs = {}) {
     environments,
     createPresenters(inputs, { library, environments }),
     resolution,
-    createSnapshotSource(inputs, library, resolution),
+    createSnapshotSource(inputs, library, resolution, tabs),
     {
       get gatheringTaskResultGroupMode() {
         return gatheringTaskResultGroupMode;

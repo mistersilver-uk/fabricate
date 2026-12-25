@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS } from './labContent.js';
 import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
+import { seedNodeEconomy } from './labNodeEconomy.js';
 import { seedNodePoolState } from './labNodePools.js';
 
 const LONG_NAME =
@@ -331,7 +332,7 @@ function rollSimpleTask(content, system, seed) {
 }
 
 export function seedGatheringSystemMode(content, flag) {
-  if (seedNodePoolState(content, flag)) return;
+  if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
   const detail = SIMPLE_DETAIL_SEEDS[flag];
   if (detail) {
     seedGatheringSystemMode(content, detail.base);

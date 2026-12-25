@@ -1879,6 +1879,7 @@ Each group states the accepted values of every key that entry publishes.
     An item with no `icon` releases the glyph column, so its text starts left of its glyph-led siblings', so the companion gives every item of a list an `icon`, or none.
   - `actions` is a content slot whose element is a `<span>`, drawn inside the strip after the body, so a note and the control that answers it are one object.
     At the default placement its host is a row that spaces the content slot's children by `gap`, centres them on one line and never shrinks; unlike a `Notice`'s action it never drops beneath the body, so the body narrows to make room, a long label squeezes it, and the companion keeps what it draws there short.
+    Beside the body, the glyph, the body's first line and the label of a `Button` in the host share one baseline, so a one-line note sits centred on its button and a longer one reads down from it.
   - `actionsPlacement` is `'inline'` or `'below'` and defaults to `'inline'`, the row above.
     `'below'` draws the host as a column beneath the glyph and the body, as wide as the strip's content box, which stacks the content slot's children by `gap` and stretches each to that width, for a call to action under its note.
     Any other value draws `'inline'`.

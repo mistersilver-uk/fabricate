@@ -2,8 +2,10 @@
  * GA77, the task's Resource node card: with resource nodes on and node pool defaults stored,
  * Dig Bitterroot has no pool, Add node pool copies the defaults into it, and the saved task keeps
  * its copy when the defaults then change. The row restores Wildwood's slice after it is recorded.
+ * The Economy tab's rows walk around it: GA75 and GA76 before, GA78 after.
  */
 
+import { ECONOMY_ROWS } from './economyRows.mjs';
 import { OVERVIEW, restoring, seeded, shown, taskEditor, TASK_EDITOR } from './gatheringNav.mjs';
 import { GATHERING_SYSTEM } from './gatheringSeed.mjs';
 import { storedSlice, storeGatheringSlices } from './gatheringWrites.mjs';
@@ -91,4 +93,5 @@ const addNodePoolRow = {
   },
 };
 
-export const NODE_POOL_ROWS = Object.freeze([addNodePoolRow]);
+const { refillRow, diceRow, worldTimeRow } = ECONOMY_ROWS;
+export const NODE_POOL_ROWS = Object.freeze([refillRow, diceRow, addNodePoolRow, worldTimeRow]);

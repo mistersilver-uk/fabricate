@@ -91,7 +91,18 @@ const GATHERING_SETTINGS_MODULES = Object.freeze([
     'GatheringModeRules.svelte',
     'GatheringModeToggleCard.svelte',
     'gatheringModeToggles.js',
+    'nodeEconomyCopy.js',
+    'GatheringNodeEconomyCard.svelte',
   ].map((name) => `${GATHERING_SETTINGS_DIR}/${name}`),
+  // The Resource nodes card's defaults: the task card's shared pool fields and their closure.
+  'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
+  'src/utils/scalars.js',
+  'src/utils/rollFormulaRollability.js',
+  'src/ui/svelte/util/announceAfterFocus.js',
+  'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
+  `${COMPONENTS}/RollDataExpressionInput.svelte`,
+  'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
   'src/utils/failureResultPolicy.js',
   `${COMPONENTS}/StatusToggle.svelte`,
   'src/systems/gatheringRules.js',
@@ -427,7 +438,7 @@ export const IMPLIED_MODULES = Object.freeze(
     // The economy's own buttons and labelled fields.
     [
       'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
-      [`${COMPONENTS}/Button.svelte`, `${COMPONENTS}/Field.svelte`, `${COMPONENTS}/Caption.svelte`],
+      ['Button', 'Field', 'Caption', 'StatusToggle'].map((name) => `${COMPONENTS}/${name}.svelte`),
     ],
     // The title bar's mode words and its gathering counts.
     [

@@ -1,13 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Gathering settings' Economy tab: the limitation economy, two independent toggle pills
-  (Stamina / Resource nodes), both of which can be on at once and neither of which on means no
-  limit; the stamina regeneration config above a paginated list of player characters with editable
-  stamina pools; and, for resource nodes, a note pointing at the per-task node config.
+  Gathering settings' Stamina card: its switch in the head, and while it is on the stamina
+  regeneration config above a paginated list of player characters with editable stamina pools.
+  Resource nodes are their own card, `GatheringNodeEconomyCard`.
 
-  The economy persists through the GM-only `game.fabricate` endpoints on the injected `services`
-  bag (`getGatheringEconomy` / `setGatheringEconomy`, `getGatheringStaminaState` /
-  `setGatheringStamina`).
+  The card writes only the stamina half, as `patch: { stamina }`, through the GM-only
+  `game.fabricate` endpoints on the injected `services` bag (`getGatheringEconomy` /
+  `setGatheringEconomy`, `getGatheringStaminaState` / `setGatheringStamina`).
 -->
 <script>
   import Field from '../../components/Field.svelte';
@@ -21,6 +20,8 @@
   import { stepperLabels } from '../../components/stepperLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Select from '../../components/Select.svelte';
+  import Caption from '../../components/Caption.svelte';
+  import StatusToggle from '../../components/StatusToggle.svelte';
 
   let { services = null, systemId = '' } = $props();
 
@@ -63,7 +64,6 @@
         start: '',
         regen: { policy: 'none', unit: 'hours', amount: '' },
       },
-      nodes: { enabled: false },
     };
   }
 
@@ -99,21 +99,16 @@
     if (actorPageIndex > maxIndex) actorPageIndex = maxIndex;
   });
 
-  // Mirror of the service `normalizeGatheringEconomy()` read-compat mapping: "new flags present"
-  // means the `enabled` KEY exists, not merely that it is truthy. Only when neither key exists do
-  // we fall back to a legacy `mode`, so a stale `mode` can never resurrect a disabled limitation.
+  // The stamina half of the read, which the service has already normalised; a block still
+  // carrying a legacy `mode` and no flag reads that mode, so a stale one never turns stamina on.
   function normalizeEconomy(raw) {
     const base = defaultEconomy();
     if (!raw || typeof raw !== 'object') return base;
     const regen = raw.stamina?.regen || {};
-    const hasStaminaFlag =
-      raw.stamina != null && Object.prototype.hasOwnProperty.call(raw.stamina, 'enabled');
-    const hasNodesFlag =
-      raw.nodes != null && Object.prototype.hasOwnProperty.call(raw.nodes, 'enabled');
-    const legacyMode = ['none', 'stamina', 'nodes'].includes(raw.mode) ? raw.mode : 'none';
+    const hasStaminaFlag = raw.stamina != null && Object.hasOwn(raw.stamina, 'enabled');
     return {
       stamina: {
-        enabled: hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina',
+        enabled: hasStaminaFlag ? raw.stamina.enabled === true : raw.mode === 'stamina',
         max: raw.stamina?.max == null ? '' : String(raw.stamina.max),
         start: raw.stamina?.start == null ? '' : String(raw.stamina.start),
         regen: {
@@ -126,7 +121,6 @@
           amount: regen.amount == null ? '' : String(regen.amount),
         },
       },
-      nodes: { enabled: hasNodesFlag ? raw.nodes.enabled === true : legacyMode === 'nodes' },
     };
   }
 
@@ -144,16 +138,12 @@
 
   async function persistEconomy() {
     if (!services || !systemId) return;
-    await services.setGatheringEconomy?.({ systemId, economy: $state.snapshot(economy) });
+    const stamina = $state.snapshot(economy.stamina);
+    await services.setGatheringEconomy?.({ systemId, patch: { stamina } });
   }
 
   function setStamina(enabled) {
     economy.stamina = { ...economy.stamina, enabled };
-    void persistEconomy();
-  }
-
-  function setNodes(enabled) {
-    economy.nodes = { ...economy.nodes, enabled };
     void persistEconomy();
   }
 
@@ -200,72 +190,48 @@
     actorPageIndex = 0;
   }
 
-  // Two independent toggle pills. `enabled` reads its flag off the live economy and `toggle` flips
-  // it; both can be active at once, and neither active means no limit.
-  const TOGGLE_OPTIONS = [
-    {
-      id: 'stamina',
-      icon: 'fas fa-bolt',
-      labelKey: 'FABRICATE.Admin.Manager.Economy.Mode.Stamina',
-      labelFallback: 'Stamina',
-      enabled: () => economy.stamina.enabled === true,
-      toggle: () => setStamina(economy.stamina.enabled !== true),
-    },
-    {
-      id: 'nodes',
-      icon: 'fas fa-mountain',
-      labelKey: 'FABRICATE.Admin.Manager.Economy.Mode.Nodes',
-      labelFallback: 'Resource nodes',
-      enabled: () => economy.nodes.enabled === true,
-      toggle: () => setNodes(economy.nodes.enabled !== true),
-    },
-  ];
-
-  const anyLimitEnabled = $derived(
-    economy.stamina.enabled === true || economy.nodes.enabled === true
-  );
+  const uid = $props.id();
+  const switchId = `${uid}-stamina`;
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
   <InspectorCard class="manager-economy-card" data-economy-mode-card="">
     {#snippet title()}
-      <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
-        >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
+      <span id={`${switchId}-title`}
+        ><i class="fas fa-bolt manager-economy-title-icon" aria-hidden="true"></i>{text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Title',
+          'Stamina'
+        )}</span
       >
     {/snippet}
     {#snippet note()}
-      {text(
-        'FABRICATE.Admin.Manager.Economy.ModeHint',
-        'How this system limits how often tasks can be attempted.'
-      )}
+      <span id={`${switchId}-help`}
+        >{text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Help',
+          'Each character has a pool that attempts spend from.'
+        )}</span
+      >
+    {/snippet}
+    {#snippet trailing()}
+      <StatusToggle
+        id={switchId}
+        on={economy.stamina.enabled === true}
+        semantics="switch"
+        aria-labelledby={`${switchId}-title`}
+        aria-describedby={`${switchId}-help`}
+        data-economy-mode-option="stamina"
+        onclick={() => setStamina(economy.stamina.enabled !== true)}
+      />
     {/snippet}
 
-    <div
-      class="manager-economy-mode-options"
-      role="group"
-      aria-label={text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}
-    >
-      {#each TOGGLE_OPTIONS as option (option.id)}
-        <button
-          type="button"
-          class={`manager-economy-mode-option ${option.enabled() ? 'is-active' : ''}`}
-          aria-pressed={option.enabled()}
-          data-economy-mode-option={option.id}
-          onclick={option.toggle}
-        >
-          <i class={option.icon} aria-hidden="true"></i>
-          <span>{text(option.labelKey, option.labelFallback)}</span>
-        </button>
-      {/each}
-    </div>
-
-    {#if !anyLimitEnabled}
-      <p class="manager-economy-card-hint manager-muted" data-economy-no-limit-hint>
-        {text(
-          'FABRICATE.Admin.Manager.Economy.Mode.None',
-          'No limit — tasks can be attempted freely.'
+    {#if !economy.stamina.enabled}
+      <Caption
+        text={text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Off',
+          'Attempts cost no stamina. Your settings and pools are kept.'
         )}
-      </p>
+        data-economy-stamina-off=""
+      />
     {/if}
 
     {#if economy.stamina.enabled}
@@ -502,22 +468,6 @@
         {/if}
       </div>
     {/if}
-
-    {#if economy.nodes.enabled}
-      <div class="manager-economy-subsection" data-economy-nodes-note>
-        <h4 class="manager-economy-subtitle">
-          <i class="fas fa-mountain" aria-hidden="true"></i><span
-            >{text('FABRICATE.Admin.Manager.Economy.Mode.Nodes', 'Resource nodes')}</span
-          >
-        </h4>
-        <p class="manager-economy-card-hint">
-          {text(
-            'FABRICATE.Admin.Manager.Economy.NodesNote',
-            'Set each task’s node count and respawn on the environment’s task inspector.'
-          )}
-        </p>
-      </div>
-    {/if}
   </InspectorCard>
 </div>
 
@@ -559,33 +509,6 @@
     color: var(--fab-text-muted);
     font-size: 0.78rem;
     line-height: 1.35;
-  }
-
-  .manager-economy-mode-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fab-space-2);
-  }
-
-  .manager-economy-mode-option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-4);
-    border-radius: 7px;
-    border: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
-    color: var(--fab-text);
-    cursor: pointer;
-    font-weight: 600;
-  }
-
-  /* The chosen mode is the selected face: the active surface behind the accent edge, neutral
-     rather than an accent tint. */
-  .manager-economy-mode-option.is-active {
-    border-color: var(--fab-accent);
-    background: var(--fab-surface-active);
-    color: var(--fab-text);
   }
 
   .manager-economy-subsection {
@@ -761,7 +684,7 @@
   }
 
   /* Emphasise the dice button on characters that have not been rolled yet. The fill is a NEUTRAL
-     overlay for the reason `.manager-economy-mode-option.is-active` records above. */
+     overlay, neutral rather than an accent tint. */
   :global(.fabricate-icon-button.manager-economy-actor-roll.is-roll-needed) {
     color: var(--fab-accent);
     border-color: var(--fab-accent);

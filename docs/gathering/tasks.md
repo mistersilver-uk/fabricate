@@ -175,7 +175,9 @@ See [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitatio
 **Add modifier** under **Per-actor cost modifiers** raises or lowers that cost for a particular actor, using a modifier from the library, an operator and optional minimum and maximum bounds.
 - **Resource node** on **Overview** gives the task a finite pool in each environment that uses it.
 A task with no pool never runs dry.
-**Add node pool** gives it one: 1 node, used up on start and restocked by hand, unless the system stores other node pool defaults.
+**Add node pool** gives it one, copied from the **Defaults for a new pool** on the **Resource nodes** card of the system's **Economy** tab.
+Without stored defaults, a new pool has 1 node, used up on start and restocked by hand.
+See [Set up resource nodes]({% link gathering/settings.md %}#set-up-resource-nodes).
 Changing the defaults later changes no task that already has a pool.
 Under **Pool**, set the **Node count**, then choose when a node is used up under **Deplete** (**On start** or **On success only**).
 Leaving the **Node count** empty removes the pool.

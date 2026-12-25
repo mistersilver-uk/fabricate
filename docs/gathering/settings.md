@@ -16,7 +16,7 @@ Settings has four tabs, **Readiness**, **Rules**, **Economy** and **Conditions**
 
 - **Readiness** holds the **Resolution mode** cards, then the findings that say what stops or weakens gathering.
 - **Rules** holds the gathering rules, which decide how attempts turn out.
-- **Economy** holds the **Limitation mode** card, stamina and the actor stamina pools.
+- **Economy** holds the **Stamina** card with the actor stamina pools, and the **Resource nodes** card with the defaults for a new node pool.
 - **Conditions** holds the system's times of day, weather and biomes.
 
 The system snapshot on the right shows whether players can attempt anything.
@@ -84,7 +84,8 @@ The **Readiness** tab shows a mark while it waits.
 
 ## Gathering Limitations
 
-Two limits can slow gathering down, and you turn each one on or off on its own in the **Limitation mode** card on the **Economy** tab.
+Two limits can slow gathering down, and you turn each one on or off on its own with the switch on its card on the **Economy** tab.
+The two are independent: use either, both or neither.
 
 - **Stamina** gives each character a pool that every attempt spends from, and the pool refills over time.
 - **Resource nodes** give each task a finite number of uses in each environment, and attempts use them up, either when they start or when they succeed, as each task chooses.
@@ -100,7 +101,8 @@ GMs are held to the same limits as players.
 
 ### Set up stamina
 
-1. On the **Economy** tab, in the **Limitation mode** card, turn on **Stamina**.
+1. On the **Economy** tab, turn on the switch on the **Stamina** card.
+Turning it off keeps your settings and the characters' pools.
 2. Under **Stamina regeneration**, enter **Maximum stamina** as a number or a formula, such as `4 * @abilities.con.mod`.
 Leave it blank and no one has a stamina pool, so stamina never blocks an attempt.
 See [Expressions]({% link expressions.md %}).
@@ -127,14 +129,27 @@ Reset also refills **Current** to **Starting stamina** and removes any **Max (ov
 
 ### Set up resource nodes
 
-1. On the **Economy** tab, in the **Limitation mode** card, turn on **Resource nodes**.
-2. Open each task that should run out and set up its **Resource node** card.
+1. On the **Economy** tab, turn on the switch on the **Resource nodes** card.
+2. Optionally set the **Defaults for a new pool**: the **Node count**, **Deplete** (when a node is used up) and **Respawn** (how nodes come back).
+The summary under them says what a new pool does.
+Under the defaults, the card counts the tasks that have a node pool and how many of them are empty in at least one environment, and **Go to environments** opens the environments.
+3. Open each task that should run out and add its node pool on its **Resource node** card.
 See [Set stamina and nodes]({% link gathering/tasks.md %}#set-stamina-and-nodes).
+
+The defaults are copied once, when you add a pool to a task.
+Changing them never changes a pool a task already has.
+The switch and the defaults apply to the whole system.
+Each change is saved at once, except a dice expression, which is saved when you press Enter or leave the field, and only if the dice can be rolled.
+If a change cannot be saved, the card goes back to the stored value and says so.
 
 Only a task with a node count is limited.
 Once its nodes are used up, the task is blocked in that environment until they come back.
 How they come back is set on the task's **Respawn** field, and you can also restock them by hand for one environment from its **Available nodes** field.
 See [Adjust a record for one environment]({% link gathering/environments.md %}#adjust-a-record-for-one-environment).
+
+Turning resource nodes off keeps the defaults and every pool.
+While they are off, pools do not come back over world time.
+When you turn them on again, the next time world time passes each pool that comes back over world time gets what it would have regained while they were off, up to its **Node count**.
 
 ## Gathering Conditions
 
