@@ -601,8 +601,9 @@ describe('companion operation authority', () => {
     const calls = [];
     const { companion } = world.realm('gm', { executor: async () => calls.push('ran') });
     const result = await companion.submit({ operationId: OPERATION_ID, plan: decided });
-    assert.equal(result.record.state, 'awaitingDecision');
-    assert.equal(result.continued, false);
+    assert.deepEqual([result.status, result.reason], ['invalidInput', 'decisions-unsupported']);
+    await companion.recover();
+    assert.equal(world.record().state, 'awaitingDecision');
     assert.deepEqual(calls, []);
   });
 

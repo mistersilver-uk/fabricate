@@ -31,7 +31,7 @@ import {
   waive,
 } from './helpers/companionCommandWorld.js';
 import { evidenceOf } from './helpers/companionEffectEvidence.js';
-import { CLAIM, OPERATION_ID, giveItem } from './helpers/companionRewardWorld.js';
+import { CLAIM, OPERATION_ID, giveItem, rewardPlan } from './helpers/companionRewardWorld.js';
 
 before(() => mock.method(console, 'error', () => {}));
 after(() => mock.restoreAll());
@@ -320,7 +320,12 @@ describe('waive', () => {
       award('resumable'),
       award('gated', { decisions: ['d1'] }),
     ];
-    const gm = await submitted(fixture, effects, ['d1']);
+    // A plan declaring a decision is refused at submission, so this one is staged as stored.
+    const plan = rewardPlan(effects, ['d1']);
+    await world.store().accept({ operationId: OPERATION_ID, plan });
+    const { record: accepted } = await world.store().read(OPERATION_ID);
+    await fixture.executor({ record: accepted, heldClaim: world.heldClaim() });
+    const gm = fixture.tab('gm');
     rewrite(world, (record) => {
       const evidence = evidenceOf(['applied', 'pending']);
       record.effectStates[1] = { effectId: 'resumable', phase: 'applying', evidence, waiver: null };

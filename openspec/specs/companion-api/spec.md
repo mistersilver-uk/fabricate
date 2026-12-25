@@ -975,7 +975,7 @@ Any other key, `command` and `callSite` included, SHALL answer `invalidOperation
 A member SHALL answer `invalidOperation`, before any read, relay or write:
 
 - `invalid-input` when a command's fields break § Companion Operation Commands' input rules, or a submission's `operationId` or plan breaks § Companion Operation Submission Foundation, by the same rules the authority applies again;
-- `decisions-unsupported` when the plan declares a decision;
+- `decisions-unsupported` when the plan declares a decision, which the authority also refuses for a relayed submission;
 - `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
 - `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels.
 
