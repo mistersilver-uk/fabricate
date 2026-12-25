@@ -27,7 +27,7 @@ const { normalizeGatheringResultGroups } = await import(
 );
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte';
+const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte';
 
 const SEARCH_DROPS = localized(`${TASK_TABS}.SearchDrops`);
 
@@ -76,7 +76,7 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
     task,
     activeTab,
     staminaEnabled: true,
-    nodesEnabled: true,
+    nodeEconomy: { enabled: true },
     // `routed`: the DC override card renders only under a routed check (`dcOverrideEnabled`).
     resolutionMode,
     characterModifierLibrary: [
@@ -381,7 +381,7 @@ describe('Gathering task editor steppers', () => {
     tab: 'overview',
       trigger: '[data-gathering-task-node-respawn]',
       name: localized(`${ECONOMY}.TaskNodeRespawn`),
-      offers: ['manual', 'overTime', 'nonRegenerating'],
+      offers: ['overTime', 'manual', 'nonRegenerating'],
       choose: 'nonRegenerating',
       read: (patch) => patch.nodes?.respawn?.policy,
       expected: 'nonRegenerating',
@@ -401,7 +401,7 @@ describe('Gathering task editor steppers', () => {
     tab: 'overview',
       trigger: '[data-gathering-task-node-gain-mode]',
       name: localized(`${ECONOMY}.RespawnGainMode`),
-      offers: ['guaranteed', 'chance', 'expression'],
+      offers: ['guaranteed', 'refill', 'expression', 'chance'],
       choose: 'expression',
       read: (patch) => patch.nodes?.respawn?.gainMode,
       expected: 'expression',
@@ -543,7 +543,7 @@ describe('the depleted-marker art picker', () => {
     const nodes = swapImage ? { ...fixture.nodes, depletedBehavior: { swapImage } } : fixture.nodes;
     const root = await harness.mount({
       task: { ...fixture, nodes },
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       onPickImagePath: async () => pickedPath,
       onUpdateTask: (patch) => {
         updates.push(patch);
@@ -607,7 +607,7 @@ describe('the task identity art picker', () => {
   });
 
   it('disables the identity art and the depleted marker when the host has no file picker', async () => {
-    const root = await harness.mount({ task: taskFixture(), nodesEnabled: true });
+    const root = await harness.mount({ task: taskFixture(), nodeEconomy: { enabled: true } });
     const identity = root.querySelector(':scope .manager-task-core-grid .fab-art-picker-tile');
     const depleted = root.querySelector(':scope [data-gathering-task-depleted-image]');
     assert.equal(identity.disabled, true, 'the identity art cannot open a picker');
@@ -636,7 +636,7 @@ describe('the task editor`s four tabs', () => {
       task: taskFixture(),
       resolutionMode: 'routed',
       staminaEnabled: true,
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       gatheringModifierPolicy: 'bySubject',
       onTabChange: (tab) => {
         chosen.push(tab);
@@ -1226,7 +1226,7 @@ describe('the Results tab`s notices and authoring', () => {
     const respawn = { ...fixture.nodes.respawn, gainMode: 'expression' };
     const view = await mountControlled({
       task: { ...fixture, nodes: { ...fixture.nodes, respawn } },
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       staminaEnabled: true,
       characterModifierLibrary: [{ id: 'mod-a', label: 'Herbalism' }],
     });

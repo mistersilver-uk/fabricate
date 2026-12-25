@@ -31,13 +31,13 @@ export function defaultEnvironmentOptions(environments, text) {
 /** When an attempt takes a node out of the pool. */
 export function depletionTimingOptions(text) {
   return [
-    {
-      value: 'onStart',
-      label: text('FABRICATE.Admin.Manager.Economy.DepleteOnStart', 'On start'),
-    },
+    { value: 'onStart', label: text('FABRICATE.Admin.Manager.Economy.DepleteOnStart', 'On start') },
     {
       value: 'onSuccess',
-      label: text('FABRICATE.Admin.Manager.Economy.DepleteOnSuccess', 'On success'),
+      label: text(
+        'FABRICATE.Admin.Manager.Economy.NodePool.DepleteOnSuccessOnly',
+        'On success only'
+      ),
     },
   ];
 }
@@ -45,14 +45,20 @@ export function depletionTimingOptions(text) {
 /** How a depleted pool comes back. */
 export function respawnPolicyOptions(text) {
   return [
-    { value: 'manual', label: text('FABRICATE.Admin.Manager.Economy.RespawnManual', 'Manual') },
     {
       value: 'overTime',
       label: text('FABRICATE.Admin.Manager.Economy.RespawnOverTime', 'Over world time'),
     },
     {
+      value: 'manual',
+      label: text(
+        'FABRICATE.Admin.Manager.Economy.NodePool.RespawnManualRestock',
+        'Manual restock'
+      ),
+    },
+    {
       value: 'nonRegenerating',
-      label: text('FABRICATE.Admin.Manager.Economy.RespawnNone', 'Does not regenerate'),
+      label: text('FABRICATE.Admin.Manager.Economy.NodePool.RespawnNever', 'Never'),
     },
   ];
 }
@@ -74,15 +80,19 @@ export function respawnGainModeOptions(text) {
   return [
     {
       value: 'guaranteed',
-      label: text('FABRICATE.Admin.Manager.Economy.GainGuaranteed', 'Add one node'),
+      label: text('FABRICATE.Admin.Manager.Economy.NodePool.GainAdd', 'Add nodes'),
+    },
+    {
+      value: 'refill',
+      label: text('FABRICATE.Admin.Manager.Economy.NodePool.GainRefill', 'Refill to full'),
+    },
+    {
+      value: 'expression',
+      label: text('FABRICATE.Admin.Manager.Economy.NodePool.GainDice', 'Dice expression'),
     },
     {
       value: 'chance',
       label: text('FABRICATE.Admin.Manager.Economy.GainChance', 'Chance to add one'),
-    },
-    {
-      value: 'expression',
-      label: text('FABRICATE.Admin.Manager.Economy.GainExpression', 'Roll an amount'),
     },
   ];
 }

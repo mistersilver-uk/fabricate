@@ -1752,6 +1752,15 @@
   font: inherit;
 }
 
+/* A field the Field primitive marks invalid keeps its danger edge and fill over the baseline above. */
+.fabricate-manager
+  .manager-gathering-task-edit-view
+  .fabricate-field.is-invalid
+  input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]) {
+  border-color: var(--fab-danger-border);
+  background: var(--fab-danger-soft);
+}
+
 /* `[type="search"]` is excluded so the compact search's own 34px inline padding, below, clears its glyph. */
 .fabricate-manager
   .manager-gathering-task-edit-view
