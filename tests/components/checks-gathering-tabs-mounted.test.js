@@ -391,14 +391,21 @@ describe("Checks › Gathering's difficulty", () => {
   }
 
   it('draws a fixed-band Routed roll with the note alone, and the note on no other tab', async () => {
+    // Rolled under, so a relative check draws the formula's target chip.
+    const under = { ...routed, evaluation: { product: 'sum', direction: 'under' } };
+    const HOOKS = [CARD, '[data-check-formula-target]'];
+    const relative = await mountMode('routed', { gatheringCheckRouted: under });
+    for (const hook of HOOKS) assert.ok(relative.root.querySelector(hook), `relative: ${hook}`);
+    harness.remount();
     const fixed = {
-      ...routed,
+      ...under,
       type: 'fixed',
       fixedOutcomes: [{ id: 'f', name: 'Pass', start: 1, end: 20, success: true }],
     };
     const { root, open } = await mountMode('routed', { gatheringCheckRouted: fixed });
     assert.ok(root.querySelector(FIXED_BANDS), 'the note naming the bands');
-    for (const hook of [CARD, '[data-routed-tiers]', '[data-preview-against]']) {
+    // Gathering has no tier list or tier preview in either type; the fixed roll draws none.
+    for (const hook of [...HOOKS, '[data-routed-tiers]', '[data-preview-against]']) {
       assert.ok(!root.querySelector(hook), `no ${hook}`);
     }
     for (const section of SECTIONS.slice(1)) {
