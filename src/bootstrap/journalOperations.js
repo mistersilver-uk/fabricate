@@ -9,6 +9,10 @@ import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import {
+  createGatheringEffectRecovery,
+  withGatheringEffectRecovery,
+} from '../systems/gatheringEffectRecovery.js';
 import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
 import { JOURNAL_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
@@ -680,10 +684,16 @@ export function createJournalCommandsForFabricate(
  * instance, so both queue on one local chain and contend on one claim page.
  */
 export function createJournalAuthorityForFabricate(fabricate) {
+  const recoverGatheringEffects = createGatheringEffectRecovery({
+    getRunManager: () => fabricate.gatheringRunManager,
+    getRichState: () => fabricate.gatheringRichStateService,
+    getBlindStore: () => fabricate.gatheringBlindRunStore,
+  });
   return createFoundryJournalRunAuthority({
     reconstructExecutions: createJournalExecutionReconstructor({
       getCraftingRunManager: () => fabricate.craftingRunManager,
-      getGatheringRunManager: () => fabricate.gatheringRunManager,
+      getGatheringRunManager: () =>
+        withGatheringEffectRecovery(fabricate.gatheringRunManager, recoverGatheringEffects),
     }),
     // A refusal that has LIFTED invalidates every surface that captured it, the Journal having read
     // availability when it built its listing. Broadcast the lift, never the
