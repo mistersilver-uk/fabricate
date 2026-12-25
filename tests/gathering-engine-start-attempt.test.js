@@ -362,8 +362,8 @@ test('startAttempt creates one waitingTime run for a fully guarded timed task', 
   assert.equal(waitingRunData.craftingSystemId, 'system-a');
   assert.equal(waitingRunData.environmentId, 'env-a');
   assert.equal(waitingRunData.taskId, 'timed-task');
-  // Load-bearing: a waiting run is the only run a relayed blind start creates, and it
-  // is created on the elected GM's client.
+  // Load-bearing: a player's start creates its run on the elected GM's client, so the run
+  // must name the requester, not the ambient GM.
   assert.equal(waitingRunData.userId, viewer.id);
   // All non-blind timed tasks carry their start-time runtime contract so later live
   // authoring edits cannot change the mode or yields at maturity.

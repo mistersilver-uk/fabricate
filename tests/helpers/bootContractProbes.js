@@ -384,6 +384,7 @@ export function probeSocketRoutes(facade, listener) {
     } catch {
       depletionThrowContained = false;
     }
+    // The action is retired: nothing applies it, and its sender is warned about once a window.
     for (let index = 0; index < 30; index += 1) deplete(`task-${index}`);
     complication('resolution-0');
     const appliedOnce = count('actorUuid');
@@ -392,8 +393,8 @@ export function probeSocketRoutes(facade, listener) {
     for (let index = 1; index <= 100; index += 1) complication(`resolution-${index}`);
     return {
       depletionThrowContained,
-      depletionsApplied: depleted.length,
-      depletionRateLimitRefusals: count('senderId', 'taskId'),
+      retiredDepletionsApplied: depleted.length,
+      retiredActionWarnings: count('action', 'senderId'),
       complicationDuplicateDropped: appliedOnce === 1 && afterDuplicate === 1,
       complicationActorRefusals: count('actorUuid'),
       complicationRateLimitRefusals: count('senderId', 'craftingSystemId'),

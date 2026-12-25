@@ -22,7 +22,7 @@ import {
   routeInteractableActivationGranted,
   routeInteractableActivationDenied
 } from '../../src/canvas/interactableSocket.js';
-import { mayApplyNonGmBehaviorUpdate } from '../../src/canvas/regions/interactableRegionFlags.js';
+import { createRetiredActionWarningLimiter } from '../../src/systems/retiredGatheringSocket.js';
 
 const NODE_UPDATE = { system: { node: { current: 1 } } };
 
@@ -126,51 +126,21 @@ test('behaviour router applies an inbound update only on the active GM', () => {
   const applied = [];
   assert.equal(routeInteractableBehaviorMessage(
     { action: INTERACTABLE_BEHAVIOR_UPDATE, sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE },
-    { isActiveGM: () => true, applyUpdate: (a) => applied.push(a) }
+    { isActiveGM: () => true, senderIsGM: true, applyUpdate: (a) => applied.push(a) }
   ), true);
   assert.deepEqual(applied, [{ sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE }]);
 
   const ignored = [];
   assert.equal(routeInteractableBehaviorMessage(
     { action: INTERACTABLE_BEHAVIOR_UPDATE, sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE },
-    { isActiveGM: () => false, applyUpdate: (a) => ignored.push(a) }
+    { isActiveGM: () => false, senderIsGM: true, applyUpdate: (a) => ignored.push(a) }
   ), false);
   assert.equal(ignored.length, 0);
 });
 
-// --- sender-auth: non-GM behaviour-update allowlist -------------
+// --- sender-auth: behaviour updates are GM-only -------------
 
-test('mayApplyNonGmBehaviorUpdate permits ONLY system.node writes (nested + dot-notation)', () => {
-  // Legitimate player scoped-pool decrement.
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { node: { current: 3 } } }), true);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ 'system.node.current': 3 }), true);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { node: { current: 3, respawn: { at: 1 } } } }), true);
-});
-
-test('mayApplyNonGmBehaviorUpdate refuses every non-node write (fail-closed)', () => {
-  // The forward-link forge.
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { linkedVisual: { uuid: 'Scene.s1.Tile.t1' } } }), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { state: { enabled: false } } }), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { state: { locked: true } } }), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ presentation: { hidden: true } }), false);
-  // A dot-notation-smuggled foreign key alongside a node key rejects the whole write.
-  assert.equal(mayApplyNonGmBehaviorUpdate({ 'system.node.current': 1, 'system.linkedVisual.uuid': 'x' }), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ system: { node: { current: 1 }, state: { enabled: false } } }), false);
-  // Empty / malformed updates fail closed.
-  assert.equal(mayApplyNonGmBehaviorUpdate({}), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate(null), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate([{ system: { node: {} } }]), false);
-  // Prototype-pollution vector: a socket payload arrives via JSON, so an own `__proto__` key is
-  // real (JSON.parse defines it as an own property).
-  assert.equal(mayApplyNonGmBehaviorUpdate(JSON.parse('{"__proto__": {"polluted": true}}')), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate(JSON.parse('{"system": {"__proto__": {"polluted": true}}}')), false);
-  // Dot-notation `-=` deletion key targeting a FOREIGN field (unset system.linkedVisual)
-  // is not a system.node path → refused.
-  assert.equal(mayApplyNonGmBehaviorUpdate({ 'system.-=linkedVisual': null }), false);
-  assert.equal(mayApplyNonGmBehaviorUpdate({ 'system.state.-=enabled': null }), false);
-});
-
-test('behaviour router refuses a NON-GM sender writing system.linkedVisual (forge), applies a node-only write', () => {
+test('behaviour router refuses every NON-GM sender, the forge and a node-only write alike', () => {
   silenceWarnings();
   try {
     const forged = [];
@@ -185,16 +155,18 @@ test('behaviour router refuses a NON-GM sender writing system.linkedVisual (forg
     assert.equal(forged.length, 0, 'no forge write reaches the behaviour');
     assert.equal(capturedWarnings.length, 1, 'the refused forge is logged');
 
-    // Non-GM sender writing only system.node → applied (gather decrement).
+    // A node-only write, which only an older tab's unversioned start sends, is refused too: it
+    // carries that client's copy of the pool, and could set back its count and Pool Write Key.
     const applied = [];
     assert.equal(
       routeInteractableBehaviorMessage(
         { action: INTERACTABLE_BEHAVIOR_UPDATE, sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE },
         { isActiveGM: () => true, senderIsGM: false, applyUpdate: (a) => applied.push(a) }
       ),
-      true
+      false
     );
-    assert.deepEqual(applied, [{ sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE }]);
+    assert.deepEqual(applied, [], 'a player node write reaches no behaviour');
+    assert.equal(capturedWarnings.length, 2, 'and is logged');
   } finally {
     restoreWarnings();
   }
@@ -210,6 +182,33 @@ test('behaviour router lets a GM sender write ANY field (state, linkedVisual)', 
     true
   );
   assert.equal(applied.length, 1);
+});
+
+test('a non-GM sender is warned about once per window', () => {
+  silenceWarnings();
+  try {
+    const allowWarning = createRetiredActionWarningLimiter({ now: () => 0 });
+    const send = (senderId) => routeInteractableBehaviorMessage(
+      { action: INTERACTABLE_BEHAVIOR_UPDATE, sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE },
+      { isActiveGM: () => true, senderIsGM: false, senderId, allowWarning, applyUpdate: () => assert.fail('applied') }
+    );
+    assert.deepEqual([send('p1'), send('p1'), send('p2')], [false, false, false]);
+    assert.deepEqual(capturedWarnings.map(([, details]) => details.senderId), ['p1', 'p2']);
+  } finally {
+    restoreWarnings();
+  }
+});
+
+test("a second GM's node edit still lands on the active GM", () => {
+  const applied = [];
+  assert.equal(
+    routeInteractableBehaviorMessage(
+      { action: INTERACTABLE_BEHAVIOR_UPDATE, sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE },
+      { isActiveGM: () => true, senderIsGM: true, senderId: 'gm-assistant', applyUpdate: (a) => { applied.push(a); } }
+    ),
+    true
+  );
+  assert.deepEqual(applied, [{ sceneId: 's1', regionId: 'r1', behaviorId: 'b1', update: NODE_UPDATE }]);
 });
 
 test('behaviour router refuses a NON-GM write mixing system.node with a foreign field', () => {

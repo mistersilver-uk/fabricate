@@ -65,7 +65,6 @@ const COMPOSED_FIELDS = Object.freeze([
   'gatheringNodeDepletionWriter',
   'gatheringRichStateService',
   'gatheringBlindRunStore',
-  'gatheringBlindStartWriter',
   'complicationDeliveryWriter',
   'ready',
 ]);
@@ -650,14 +649,14 @@ test('the boot contract golden is not vacuous', () => {
   assert.equal(golden.hookEventsAtYield.length, 15);
   assert.equal(golden.hookEventsAfterReady.length, 45);
   assert.equal(golden.socketListenerCount, 1);
-  assert.equal(golden.instanceProperties.length, 50);
+  assert.equal(golden.instanceProperties.length, 49);
   assert.equal(golden.prototypeProperties.length, 164);
   assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
-    50,
+    49,
     'every own property is a plain assignment'
   );
   assert.equal(
@@ -762,7 +761,9 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
+  assert.equal(golden.socketRoutes.retiredDepletionsApplied, 0, 'a retired action applies nothing');
+  assert.equal(golden.socketRoutes.retiredActionWarnings, 1, 'one warning per sender per window');
+  assert.ok(golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

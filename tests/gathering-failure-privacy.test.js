@@ -92,10 +92,11 @@ const WORLDS = [
     cost: 4,
     depletionTiming: 'onSuccess',
   },
+  // At maturity the first world takes its reserved unit and this one releases it.
+  { policy: { failureStamina: 'none', failureDepletesNode: false }, cost: 4 },
 ];
 
-test('a player receives the same from worlds that differ only in policy, cost and timing', async () => {
-  const [first, second] = [await playerView(WORLDS[0]), await playerView(WORLDS[1])];
+function assertSameView(first, second) {
   for (const stage of ['before', 'after']) {
     const [a, b] = [first[stage], second[stage]];
     assert.deepEqual(a.journal, b.journal, `${stage}: Journal rows`);
@@ -105,6 +106,16 @@ test('a player receives the same from worlds that differ only in policy, cost an
     }
     assert.deepEqual(a.chat.map(maskNetStamina), b.chat.map(maskNetStamina), `${stage}: chat`);
   }
+}
+
+test('a player receives the same from worlds that differ only in policy, cost and timing', async () => {
+  const [first, second] = [await playerView(WORLDS[0]), await playerView(WORLDS[1])];
+  assertSameView(first, second);
   assert.equal(first.after.chat.length, 1, 'each failed run posted its card');
   assert.notEqual(first.after.chat[0], second.after.chat[0], 'the net stamina does differ');
+});
+
+test('a player cannot tell a unit taken at maturity from a reservation released', async () => {
+  const [taken, released] = [await playerView(WORLDS[0]), await playerView(WORLDS[2])];
+  assertSameView(taken, released);
 });

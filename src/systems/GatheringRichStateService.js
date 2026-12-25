@@ -145,8 +145,8 @@ export class GatheringRichStateService {
     // Interactable-scoped node seams; absent, every node uses the environment scope.
     resolveRegionBehavior = null,
     writeInteractableBehavior = null,
-    // A player's node decrement goes to the active GM (`gatheringNodeSocket.js`), since only a GM
-    // may update `gatheringEnvironments`; absent, the write applies in place, as on a GM client.
+    // The node decrement writer (`gatheringNodeSocket.js`): only the active GM may update
+    // `gatheringEnvironments`; absent, the write applies in place, as on a GM client.
     depleteEnvironmentNode = null,
     // Extracted collaborators, default-constructed from this service's seams.
     staminaService = null,

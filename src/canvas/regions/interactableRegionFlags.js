@@ -480,26 +480,3 @@ export function mayApplyInteractableVisualUpdate(doc, update, behavior) {
 export function mayDeleteInteractableVisual(doc, behavior) {
   return visualLinkRoundTrips(doc, behavior);
 }
-
-// The only behaviour-update leaf paths a non-GM socket sender may write: the interactable's own
-// scoped node pool, i.e. the player-side decrement.
-const NON_GM_BEHAVIOR_UPDATE_ROOT = 'system.node';
-
-/**
- * NON-GM sender guard (requirement 5). Fail-closed over flattened leaf paths: at least one leaf,
- * and every one `system.node` or a `system.node.*` subpath.
- */
-export function mayApplyNonGmBehaviorUpdate(update) {
-  if (!update || typeof update !== 'object' || Array.isArray(update)) return false;
-  const entries = flattenUpdatePaths(update);
-  if (entries.length === 0) return false;
-  for (const [path] of entries) {
-    if (
-      path !== NON_GM_BEHAVIOR_UPDATE_ROOT &&
-      !path.startsWith(`${NON_GM_BEHAVIOR_UPDATE_ROOT}.`)
-    ) {
-      return false;
-    }
-  }
-  return true;
-}

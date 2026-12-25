@@ -2682,7 +2682,7 @@ export class CraftingEngine {
   }
 
   /** Install the complication delivery writer, a post-construction seam like
-   * `GatheringEngine#installBlindRunRelay`. Without it the writer falls back to
+   * `GatheringEngine#installBlindRunStore`. Without it the writer falls back to
    * `game.fabricate.complicationDeliveryWriter`; with neither, GM requests are dropped. */
   installComplicationDelivery({ writer = null } = {}) {
     this.complicationDeliveryWriter = writer;
