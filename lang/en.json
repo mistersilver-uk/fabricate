@@ -6311,9 +6311,6 @@
             "AnyBiome": "Any biome",
             "AnyConditions": "Any conditions",
             "Tags": "Tags",
-            "Column": {
-              "Task": "Gathering task"
-            },
             "Table": "Gathering tasks table",
             "TableShort": "Gathering tasks",
             "Drops": "Drops",

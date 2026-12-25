@@ -152,8 +152,6 @@
 }
 
 .fabricate-manager .manager-gathering-tasks-table {
-  --fab-manager-gathering-task-grid: minmax(180px, 0.8fr) minmax(260px, 1.6fr) 72px 116px;
-
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-2);
@@ -1246,21 +1244,9 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-gathering-task-table-head,
-.fabricate-manager .manager-gathering-task-row {
-  display: grid;
-  grid-template-columns: var(--fab-manager-gathering-task-grid);
-  gap: var(--fab-space-2);
-  align-items: center;
-  align-content: center;
-  min-width: 0;
-}
-
 .fabricate-manager .manager-component-row > *,
 .fabricate-manager .manager-environment-table-head > *,
-.fabricate-manager .manager-environment-row > *,
-.fabricate-manager .manager-gathering-task-table-head > *,
-.fabricate-manager .manager-gathering-task-row > * {
+.fabricate-manager .manager-environment-row > * {
   min-width: 0;
 }
 
@@ -1276,8 +1262,7 @@
 }
 
 .fabricate-manager .manager-system-row .manager-status-cell,
-.fabricate-manager .manager-environment-row .manager-status-cell,
-.fabricate-manager .manager-gathering-task-row .manager-status-cell {
+.fabricate-manager .manager-environment-row .manager-status-cell {
   justify-self: start;
 }
 
@@ -1539,7 +1524,6 @@
 .fabricate-manager .manager-recipe-row,
 .fabricate-manager .manager-component-row,
 .fabricate-manager .manager-environment-row,
-.fabricate-manager .manager-gathering-task-row,
 .fabricate-manager .manager-gathering-event-row,
 .fabricate-manager .manager-essence-row {
   border: 1px solid var(--fab-border);
@@ -1549,7 +1533,6 @@
 
 /* The shared row-card geometry — size only; the skin is the joined rule above. */
 .fabricate-manager .manager-environment-row,
-.fabricate-manager .manager-gathering-task-row,
 .fabricate-manager .manager-essence-row {
   width: 100%;
   min-height: 76px;
@@ -1565,7 +1548,6 @@
 .fabricate-manager .manager-recipe-row:hover,
 .fabricate-manager .manager-component-row:hover,
 .fabricate-manager .manager-environment-row:hover,
-.fabricate-manager .manager-gathering-task-row:hover,
 .fabricate-manager .manager-essence-row:hover {
   border-color: var(--fab-border-strong);
   background: var(--fab-surface-raised);
@@ -1575,7 +1557,6 @@
 .fabricate-manager .manager-recipe-row.is-selected,
 .fabricate-manager .manager-component-row.is-selected,
 .fabricate-manager .manager-environment-row.is-selected,
-.fabricate-manager .manager-gathering-task-row.is-selected,
 .fabricate-manager .manager-essence-row.is-selected {
   border-color: var(--fab-accent-border);
   background: var(--fab-surface-active);
@@ -1799,66 +1780,10 @@
   min-height: 64px;
 }
 
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-identity {
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: var(--fab-space-3);
-  align-items: center;
-  align-self: center;
-  min-height: 64px;
-}
-
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-identity .manager-gathering-task-thumb {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-}
-
 /* Keep the identity text block no taller than the 64px thumbnail so the image drives the row height and image + text stay vertically centered together. */
 .fabricate-manager .manager-environment-identity .manager-system-name,
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-identity .manager-system-name,
 .fabricate-manager .manager-gathering-events-table .manager-gathering-event-identity .manager-system-name {
   -webkit-line-clamp: 1;
-}
-
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-identity .manager-system-description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-identity .manager-system-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2xs);
-  align-self: center;
-  min-width: 0;
-}
-
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-row .manager-status-cell,
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-row .manager-action-group {
-  align-self: center;
-}
-
-/* Keep the action buttons on a single row (like the environments browser) so the row height is driven by the 64px thumbnail, not a wrapped second button row. */
-.fabricate-manager .manager-gathering-tasks-table .manager-gathering-task-row .manager-action-group {
-  flex-wrap: nowrap;
-  gap: var(--fab-space-1);
-}
-
-.fabricate-manager .manager-gathering-task-tags-cell {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fab-space-chip);
-  align-content: flex-start;
-  align-items: flex-start;
-  align-self: flex-start;
-  min-width: 0;
-
-  /* Fill the row height set by the 64px thumbnail; excess tags scroll. */
-  height: 64px;
-  overflow-y: auto;
-  padding-right: var(--fab-space-1);
 }
 
 /* A check modifier, and the pill family's one surviving facet. */

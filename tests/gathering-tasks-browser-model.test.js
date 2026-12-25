@@ -18,7 +18,6 @@ import { normalizeTimeRequirement } from '../src/utils/timeRequirement.js';
 
 import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
-const ROW = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.';
 const sets = (...sizes) =>
   sizes.map((size, index) => ({ id: `g${index}`, results: Array.from({ length: size }) }));
 const TASK = {
@@ -52,32 +51,56 @@ describe('gathering task browser row model', () => {
   after(() => restore?.());
 
   const MODES = [
-    ['d100', 3, 'DropRuleMany', 'DropRuleOne'],
-    ['simple', 2, 'ResultSetMany', 'ResultSetOne'],
-    ['routed', 2, 'ResultSetMany', 'ResultSetOne'],
-    ['progressive', 3, 'AwardStepMany', 'AwardStepOne'],
-    [null, 3, 'DropRuleMany', 'DropRuleOne'],
+    [
+      'd100',
+      3,
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleMany',
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleOne',
+    ],
+    [
+      'simple',
+      2,
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany',
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne',
+    ],
+    [
+      'routed',
+      2,
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany',
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne',
+    ],
+    [
+      'progressive',
+      3,
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepMany',
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepOne',
+    ],
+    [
+      null,
+      3,
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleMany',
+      'FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleOne',
+    ],
   ];
   for (const [mode, count, many, one] of MODES) {
     it(`counts ${mode ?? 'a world not yet upgraded'} with its own noun and singular`, () => {
       assert.equal(taskModeCount(TASK, mode), count);
-      assert.equal(
-        factText(TASK, studio(mode), 'mode'),
-        rendered(`${ROW}${many}`, { count: String(count) })
-      );
-      assert.equal(factText(ONES, studio(mode), 'mode'), rendered(`${ROW}${one}`, { count: '1' }));
+      assert.equal(factText(TASK, studio(mode), 'mode'), rendered(many, { count: String(count) }));
+      assert.equal(factText(ONES, studio(mode), 'mode'), rendered(one, { count: '1' }));
     });
   }
 
   it('counts the active environments, singular for one', () => {
     assert.equal(
       factText(TASK, studio('d100'), 'environments'),
-      rendered(`${ROW}ActiveEnvironmentMany`, { count: '2' })
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.ActiveEnvironmentMany', {
+        count: '2',
+      })
     );
     const single = studio('d100', { environments: ENVIRONMENTS.slice(0, 1) });
     assert.equal(
       factText(TASK, single, 'environments'),
-      rendered(`${ROW}ActiveEnvironmentOne`, { count: '1' })
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.ActiveEnvironmentOne', { count: '1' })
     );
   });
 
@@ -88,7 +111,9 @@ describe('gathering task browser row model', () => {
     );
     assert.equal(
       factText(TASK, studio('d100'), 'stamina'),
-      rendered(`${ROW}Stamina`, { count: String(TASK.staminaCost) })
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.Stamina', {
+        count: String(TASK.staminaCost),
+      })
     );
     assert.deepEqual(
       taskRowMeta(TASK, studio('d100', { staminaOn: false })).map((fact) => fact.id),
@@ -114,7 +139,12 @@ describe('gathering task browser row model', () => {
       assert.equal(label, expected);
       const chip = taskDurationChip({ timeRequirement: stored });
       assert.equal(chip.timed, timed);
-      assert.equal(chip.label, timed ? rendered(`${ROW}Timed`, { duration: label }) : label);
+      assert.equal(
+        chip.label,
+        timed
+          ? rendered('FABRICATE.Admin.Manager.Environment.Tasks.Row.Timed', { duration: label })
+          : label
+      );
     });
   }
 

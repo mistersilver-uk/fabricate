@@ -278,8 +278,55 @@ const D100_ODDS_MODULES = [
     'gatheringEventVisibility',
   ].map((name) => `src/systems/${name}.js`),
 ];
+// A gathering task browser row: its row model, the one environments reader and its composition
+// closure, the duration reader, and the primitives the row draws.
+const MANAGER_DIR = 'src/ui/svelte/apps/manager';
+const GATHERING_TASK_ROW_MODULES = Object.freeze([
+  ...['ActionMenu', 'Chip', 'IconButton', 'Kicker', 'ListRow', 'Medallion', 'StatusToggle'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  CHIP_FRAME_MODULE,
+  FOCUS_TOOLTIP_MODULE,
+  `${MANAGER_DIR}/gathering-task/GatheringTaskStatusCell.svelte`,
+  `${MANAGER_DIR}/gatheringTasksBrowserModel.js`,
+  `${MANAGER_DIR}/gatheringModeOptions.js`,
+  `${MANAGER_DIR}/gathering-settings/gatheringModeChangeWarning.js`,
+  ...['gatheringSwitchOffCopy', 'gatheringTaskDurationModel'].map(
+    (name) => `${MANAGER_DIR}/gathering-task/${name}.js`
+  ),
+  ...['environmentComposition', 'environmentValidation', 'gatheringTaskEnvironments'].map(
+    (name) => `src/ui/model/${name}.js`
+  ),
+  ...[
+    'gatheringComposition',
+    'gatheringEffectRunner',
+    'gatheringEngineInternals',
+    'gatheringFailureSettlement',
+    'gatheringMatch',
+    'gatheringPoolWriteKey',
+    'gatheringRichStateInternals',
+    'gatheringTaskModes',
+    'journalEffectSequence',
+    'runExecutionJournal',
+    'runLifecycleState',
+  ].map((name) => `src/systems/${name}.js`),
+  ...['fillPlaceholders', 'scalars', 'timeRequirement'].map((name) => `src/utils/${name}.js`),
+  ...['gatheringFormat', 'localizeOr', 'localizeOrWith', 'recipeDuration'].map(
+    (name) => `src/ui/svelte/util/${name}.js`
+  ),
+  'src/gatheringImageDefaults.js',
+]);
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
+    [
+      `${MANAGER_DIR}/GatheringTasksBrowserView.svelte`,
+      [`${MANAGER_DIR}/GatheringTaskBrowserRow.svelte`, ...GATHERING_TASK_ROW_MODULES],
+    ],
+    [`${MANAGER_DIR}/GatheringTaskBrowserRow.svelte`, GATHERING_TASK_ROW_MODULES],
+    [
+      `${MANAGER_DIR}/gatheringDraftHandlers.svelte.js`,
+      [`${MANAGER_DIR}/gathering-task/taskStudioSource.js`],
+    ],
     ...['Button', 'IconButton', 'Notice', 'Stepper'].map((name) => [
       `${COMPONENTS}/${name}.svelte`,
       [FOCUS_TOOLTIP_MODULE],

@@ -51,12 +51,7 @@
     selectedEventId = '',
     managedItemOptions = [],
     onSelectGatheringTab = () => {},
-    onSelectGatheringTask = () => {},
-    onCreateGatheringTask = () => {},
-    onEditGatheringTask = () => {},
-    onDuplicateGatheringTask = () => {},
-    onDeleteGatheringTask = () => {},
-    onToggleGatheringTaskEnabled = () => {},
+    taskStudio = null,
     onSelectGatheringEvent = () => {},
     onCreateGatheringEvent = () => {},
     onEditGatheringEvent = () => {},
@@ -850,12 +845,7 @@
       {gatheringConfig}
       {managedItemOptions}
       labelledBy="manager-gathering-nav-tasks"
-      onSelectTask={onSelectGatheringTask}
-      onCreateTask={onCreateGatheringTask}
-      onEditTask={onEditGatheringTask}
-      onDuplicateTask={onDuplicateGatheringTask}
-      onDeleteTask={onDeleteGatheringTask}
-      onToggleTaskEnabled={onToggleGatheringTaskEnabled}
+      {taskStudio}
       switchOffOf={(task) => store?.gatheringTaskSwitchOff?.(selectedSystemId, task) ?? null}
       bind:browserState={gatheringTasksBrowserState}
     />

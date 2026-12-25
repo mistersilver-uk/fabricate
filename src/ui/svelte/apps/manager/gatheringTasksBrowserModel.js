@@ -10,36 +10,41 @@ import { localizeOr } from '../../util/localizeOr.js';
 import { readTaskDuration } from './gathering-task/gatheringTaskDurationModel.js';
 import { gatheringModeOptions } from './gatheringModeOptions.js';
 
-const ROW = 'FABRICATE.Admin.Manager.Environment.Tasks.Row.';
 /** Each mode's count, its singular and plural keys, and the English fallbacks. */
 const MODE_COUNTS = Object.freeze({
   d100: {
-    one: [`${ROW}DropRuleOne`, '{count} drop rule'],
-    many: [`${ROW}DropRuleMany`, '{count} drop rules'],
+    one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleOne', '{count} drop rule'],
+    many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.DropRuleMany', '{count} drop rules'],
     count: (task) => iterableToArray(task?.dropRows).length,
   },
   simple: {
-    one: [`${ROW}ResultSetOne`, '{count} result set'],
-    many: [`${ROW}ResultSetMany`, '{count} result sets'],
+    one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
+    many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
     count: (task) => iterableToArray(task?.resultGroups).length,
   },
   routed: {
-    one: [`${ROW}ResultSetOne`, '{count} result set'],
-    many: [`${ROW}ResultSetMany`, '{count} result sets'],
+    one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetOne', '{count} result set'],
+    many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.ResultSetMany', '{count} result sets'],
     count: (task) => iterableToArray(task?.resultGroups).length,
   },
   progressive: {
-    one: [`${ROW}AwardStepOne`, '{count} award step'],
-    many: [`${ROW}AwardStepMany`, '{count} award steps'],
+    one: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepOne', '{count} award step'],
+    many: ['FABRICATE.Admin.Manager.Environment.Tasks.Row.AwardStepMany', '{count} award steps'],
     count: (task) => iterableToArray(iterableToArray(task?.resultGroups)[0]?.results).length,
   },
 });
 const ENVIRONMENTS = Object.freeze({
-  one: [`${ROW}ActiveEnvironmentOne`, '{count} active environment'],
-  many: [`${ROW}ActiveEnvironmentMany`, '{count} active environments'],
+  one: [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Row.ActiveEnvironmentOne',
+    '{count} active environment',
+  ],
+  many: [
+    'FABRICATE.Admin.Manager.Environment.Tasks.Row.ActiveEnvironmentMany',
+    '{count} active environments',
+  ],
 });
-const STAMINA = [`${ROW}Stamina`, '{count} stamina'];
-const TIMED = [`${ROW}Timed`, 'Timed · {duration}'];
+const STAMINA = ['FABRICATE.Admin.Manager.Environment.Tasks.Row.Stamina', '{count} stamina'];
+const TIMED = ['FABRICATE.Admin.Manager.Environment.Tasks.Row.Timed', 'Timed · {duration}'];
 const DEFAULT_ICONS = Object.freeze({
   biome: 'fas fa-tree',
   weather: 'fas fa-cloud-sun',
