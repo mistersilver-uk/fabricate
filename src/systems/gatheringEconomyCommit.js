@@ -49,7 +49,8 @@ function planNode(richState, { systemId, environment, task, outcome, interactabl
 
 async function planStamina(richState, args) {
   const { actor, system, environment, task, viewer, systemId, startCommit, cost = null } = args;
-  if (startCommit?.stamina !== undefined) return null;
+  // A later commit never charges: its start commit did, or recorded that it charged nothing.
+  if (startCommit && typeof startCommit === 'object') return null;
   const staminaService = richState.staminaService;
   const base = Number(task?.staminaCost || 0);
   if (staminaService.getSystemEconomy(systemId).stamina?.enabled !== true || base <= 0) {

@@ -783,6 +783,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     `CraftingSystemManager._normalizeFailureResultPolicy` is a thin delegate to that same derivation, retained for the `DOMAIN.md` **Failure Result Policy** code anchor and called from nowhere under `src/`.
     A newly-created system defaults to `perRecord`, and an absent or unrecognized value normalizes to `perRecord` on read (the `toolBreakage.authority` precedent, requirement 21).
     An UPGRADED world never reaches that default: the `1.25.0` migration seeds `never` onto every check block already on disk (`destructive-changes-and-migrations`), so no existing world changes behaviour.
+    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged` (`gathering-and-harvesting` §Gathering Pool Write Keys).
 
 36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (the blanket form is RETIRED).
     They are `components`, `essenceDefinitions`, `tools`, `componentCategories`, `itemTags`, `categories`, `componentCategoryIcons` and `categoryIcons`.

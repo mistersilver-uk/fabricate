@@ -6,68 +6,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { applyFaithfulWrite } from './helpers/forcedDeletion.js';
+import { SETTING_KEYS } from '../src/config/settings.js';
+
+import { BLIND_ENVIRONMENT_ID, BLIND_SYSTEM_ID } from './helpers/gathering-blind-runs.js';
 import {
-  BLIND_ENVIRONMENT_ID,
-  BLIND_SYSTEM_ID,
-  blindActor,
-  blindLibraryTask,
-  makeBlindWorld,
-} from './helpers/gathering-blind-runs.js';
-import { playerViewer } from './helpers/gatheringAttemptHarness.js';
+  COST,
+  economyWorld as baseWorld,
+  EXECUTE_OP,
+  START_OP,
+  TASK_ID,
+} from './helpers/gatheringEconomyWorld.js';
 
-const TASK_ID = 'task-silver';
-const START_OP = 'start-operation';
-const EXECUTE_OP = 'execute-operation';
-
-/** An actor whose flag writes merge as Foundry merges them, holding a full stamina pool. */
-function mergingActor() {
-  const actor = blindActor();
-  actor.flags.fabricate.gatheringState = {
-    stamina: { [BLIND_SYSTEM_ID]: { current: 10, max: 10 } },
-  };
-  actor.setFlag = async function setFlag(namespace, key, value) {
-    applyFaithfulWrite(this.flags, `${namespace}.${key}`, structuredClone(value));
-    return this;
-  };
-  return actor;
-}
-
-function economyWorld({ selectionMode = 'targeted', depletionTiming = 'onStart' } = {}) {
-  const task = { ...blindLibraryTask({ minutes: null, depletionTiming }), staminaCost: 3 };
-  const world = makeBlindWorld({
-    tasks: [task],
-    actor: mergingActor(),
-    slice: { economy: { nodes: { enabled: true }, stamina: { enabled: true, max: '10' } } },
-  });
-  world.environments[0].selectionMode = selectionMode;
-  world.engine.installVersionedRunAuthority({
-    consumeExecutionGrant: async (_grant, context) => ({
-      operationId: context.operation === 'start' ? START_OP : EXECUTE_OP,
-    }),
-  });
-  const start = () =>
-    world.engine.startVersionedRun({
-      viewer: playerViewer,
-      actor: world.actor,
-      environmentId: BLIND_ENVIRONMENT_ID,
-      taskId: selectionMode === 'blind' ? null : TASK_ID,
-      executionGrant: { token: 'start' },
-      requestId: 'request-start',
-    });
-  const execute = (started) =>
-    world.engine.executeVersionedStage({
-      actor: world.actor,
-      runId: started.runId,
-      expectedRevision: started.run.runRevision,
-      executionGrant: { token: 'execute' },
-      requestId: 'request-execute',
-    });
-  const stamina = () => world.actor.flags.fabricate.gatheringState.stamina[BLIND_SYSTEM_ID];
-  const node = () => world.environments[0].nodeRuntime[TASK_ID];
+function economyWorld(options = {}) {
   const economyEffect = (run) =>
     run.executionJournal.effects.find((effect) => effect.effectId === 'economy');
-  return { world, start, execute, stamina, node, economyEffect };
+  return { ...baseWorld(options), economyEffect };
 }
 
 test('a versioned start plans its cost and node with their sequences, then writes them keyed', async () => {
@@ -164,4 +117,39 @@ test('two runs of one blind task use unrelated node keys', async () => {
     keys.push(node().poolWriteKey);
   }
   assert.notEqual(keys[0], keys[1]);
+});
+
+test('a later commit whose start recorded no economy charges nothing', async () => {
+  const { world } = economyWorld();
+  const task = world.settings.get(SETTING_KEYS.GATHERING_CONFIG).systems[BLIND_SYSTEM_ID].tasks[0];
+  const plan = (startCommit) =>
+    world.richState.planAcceptedAttempt({
+      actor: world.actor,
+      system: world.systems[0],
+      environment: world.environments[0],
+      task,
+      cost: COST,
+      phase: 'timedMaturity',
+      outcome: { status: 'succeeded' },
+      startCommit,
+    });
+  assert.equal((await plan({})).stamina, null);
+  assert.equal((await plan(null)).stamina?.cost, COST, 'a commit with no start does charge');
+});
+
+test('a blind record from before node keys gets one, which its node write lands under', async () => {
+  const { world, start, execute, node } = economyWorld({ selectionMode: 'blind' });
+  const started = await start();
+  const records = world.settings.get(SETTING_KEYS.GATHERING_BLIND_RUNS);
+  delete records[started.runId].nodeWriteKey;
+  const planNode = world.blindStore.planNode.bind(world.blindStore);
+  const stored = [];
+  world.blindStore.planNode = async (runId, plan) => {
+    const record = await planNode(runId, plan);
+    stored.push(structuredClone(world.blindStore.get(runId)));
+    return record;
+  };
+  await execute(started);
+  assert.match(stored[0]?.nodeWriteKey ?? '', /^blind-node:/);
+  assert.equal(node().poolWriteKey, stored[0].nodeWriteKey);
 });

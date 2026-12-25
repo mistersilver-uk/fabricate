@@ -172,7 +172,9 @@ export class GatheringBlindRunStore {
     const stored = this._stored();
     const record = normalizeRecord(id, stored[id]);
     if (!record) return null;
-    const next = { ...record, nodePlan: plainObject(nodePlan) };
+    // A record from before node keys gets one here, so its node write is still recognisable.
+    const nodeWriteKey = record.nodeWriteKey ?? newNodeWriteKey();
+    const next = { ...record, nodeWriteKey, nodePlan: plainObject(nodePlan) };
     await this.setSetting?.(this.settingKey, { ...stored, [id]: next });
     return next;
   }

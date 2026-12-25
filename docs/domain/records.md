@@ -122,6 +122,9 @@ Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/data-mode
 
 It contains one or more Environment Tasks.
 
+Each `nodeRuntime` pool, like each actor stamina pool and an unlinked interactable's own node, may carry the **Pool Write Key** fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, written with the value by a versioned run's keyed write so a reread tells a landed write from one that never ran.
+Every other writer keeps them as stored, and an export never carries them.
+
 Canonical mapping: Registered world setting `fabricate.gatheringEnvironments`.
 Normalized and validated by `GatheringEnvironmentStore`.
 Listed for players through viewer-enforcing `game.fabricate.listGatheringForActor()` backed by an internally constructed `GatheringEngine`.
