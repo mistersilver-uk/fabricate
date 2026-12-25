@@ -245,6 +245,27 @@ describe('checksRouteModel', () => {
     ]);
   });
 
+  it('leaves the next system clean when a save lands after a system switch', async () => {
+    let land;
+    const { model, live, store } = openModel();
+    store.saveCraftingCheckSimple = () => new Promise((resolve) => (land = resolve));
+    model.onUpdateCraftingCheckSimple(withFormula(model.checkSimpleDraft, '1d20 + 2'));
+    flushSync();
+    const saving = model.saveChecks();
+    flushSync();
+    switchSystem(live, model, {
+      id: 'smithing',
+      craftingCheck: { simple: { rollFormula: '3d6' } },
+    });
+    land(undefined);
+    await saving;
+    flushSync();
+    assert.deepEqual(model.checksDirtyActivities, []);
+    model.discardChecksDrafts();
+    flushSync();
+    assert.equal(model.checkSimpleDraft.rollFormula, '3d6', 'discard keeps the open system');
+  });
+
   it('answers false and keeps the draft dirty when a store save refuses', async () => {
     const { model } = openModel({ results: { saveSalvageCheckSimple: false } });
     model.onUpdateSalvageCheckSimple(withFormula(model.salvageSimpleDraft, '1d12 + 4'));
