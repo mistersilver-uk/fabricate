@@ -56,4 +56,5 @@ export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/systems/gatheringTaskModes.js',
   // Add node pool's copy of the system's node pool defaults.
   'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
 ]);

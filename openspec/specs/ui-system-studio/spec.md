@@ -1682,6 +1682,7 @@ Current GM editor behavior:
   The card draws its pool fields only for a task with a pool, a stored `max` of 0 included, and a node count left empty removes the pool; no other field creates one.
   While resource nodes are off the card draws no fields and says so, and that a stored pool is kept.
   A respawn dice expression that cannot be rolled, or that reads character data, marks its field invalid and replaces its help with the error, and the task still saves.
+  An interval of 0 marks its field the same way, since nodes never come back at 0.
 - Manual restock controls are GM-only and show whether they affect current count, max count, or both.
 - Economy authoring shows the selected gathering economy mode and exposes only relevant controls as primary: time requirement for `time`, node controls for `nodes`, stamina cost/regeneration for `stamina`, and combined controls for `hybrid`.
 - Economy authoring SHALL expose no resolution control.

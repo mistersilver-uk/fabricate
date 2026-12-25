@@ -118,10 +118,15 @@
     const max = Math.max(1, Math.floor(Number(value) || 1));
     onChange({ max, current: max });
   }
+  // The Stepper shows the stored count again when focus moves to its own buttons, so the pending
+  // clear ends there. Safari never focuses a clicked button, hence the pointer handler.
+  function keepCount(event) {
+    if (event.target.closest('button')) clearPending = false;
+  }
   function settleCount(event) {
-    if (!clearPending || event.currentTarget.contains(event.relatedTarget ?? null)) return;
+    if (!clearPending) return;
     clearPending = false;
-    onClearCount?.();
+    if (!event.currentTarget.contains(event.relatedTarget)) onClearCount?.(event.relatedTarget);
   }
   function setPolicy(policy) {
     if (policy !== 'overTime') {
@@ -160,9 +165,13 @@
            Stepper, settles a pending clear, so the Stepper's own commit path stays whole. -->
       <Field
         as="div"
+        onpointerdown={keepCount}
         onfocusout={settleCount}
-        onkeydown={(event) =>
-          event.key === 'Enter' && settleCount({ currentTarget: event.currentTarget })}
+        onkeydown={(event) => {
+          if (event.key !== 'Enter' || event.target.id !== countId || !clearPending) return;
+          clearPending = false;
+          onClearCount?.();
+        }}
       >
         <span>{text('FABRICATE.Admin.Manager.Economy.TaskNodeCount', 'Node count')}</span>
         <!-- ratchet-exempt(design-system): the spread is `stepperLabels`, the Stepper names the shared derivation requires, moved from GatheringTaskNodesCard -->

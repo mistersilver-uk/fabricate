@@ -48,8 +48,9 @@
     tick().then(() => globalThis.document?.getElementById(target)?.focus());
   });
 
-  function clearPool() {
-    focusNext = 'add';
+  /** @param {Element|null} [focusTo] Where focus is going: a control outside the card keeps it. */
+  function clearPool(focusTo = null) {
+    if (!focusTo || focusTo.closest('.manager-task-nodes-card')) focusNext = 'add';
     onUpdateTask({ nodes: null });
   }
   // Copied by value, so editing the draft never changes the defaults. Marker art stored without a

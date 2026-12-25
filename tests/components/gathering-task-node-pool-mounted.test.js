@@ -234,6 +234,7 @@ describe('emptying the Node count', () => {
     count.focus();
     type(count, '');
     type(count, '5');
+    count.blur();
     assert.ok(
       view.updates.every((patch) => patch.nodes !== null),
       'the pool is never removed'
@@ -260,6 +261,53 @@ describe('emptying the Node count', () => {
       assert.deepEqual(view.updates, [{ nodes: null }], `${settleBy}: the pool is removed`);
       harness.remount();
     }
+  });
+
+  /** The Stepper's own + button, beside the count. */
+  const plusOf = (count) => count.closest('.fab-stepper').querySelectorAll('button')[1];
+
+  it('keeps the pool when focus moves to its own buttons, which show the count again', async () => {
+    const view = await mountCard({ nodes: stored() });
+    const count = view.$('[data-gathering-task-node-count]');
+    count.focus();
+    type(count, '');
+    plusOf(count).focus();
+    await settle();
+    assert.equal(count.value, '4', 'the field shows the stored count');
+    plusOf(count).dispatchEvent(
+      new globalThis.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+    );
+    plusOf(count).blur();
+    assert.deepEqual(view.updates, [], 'neither Enter on the button nor leaving removes it');
+  });
+
+  it('keeps the pool when a button is pressed without taking focus, as Safari does', async () => {
+    const view = await mountCard({ nodes: stored() });
+    const count = view.$('[data-gathering-task-node-count]');
+    count.focus();
+    type(count, '');
+    plusOf(count).dispatchEvent(new globalThis.Event('pointerdown', { bubbles: true }));
+    count.blur();
+    await settle();
+    plusOf(count).click();
+    assert.deepEqual(
+      view.updates.map(({ nodes }) => nodes?.max),
+      [5]
+    );
+  });
+
+  it('leaves focus on a control outside the card that the GM moved to', async () => {
+    const view = await mountCard({ nodes: stored() });
+    const outside = globalThis.document.createElement('button');
+    view.root.append(outside);
+    const count = view.$('[data-gathering-task-node-count]');
+    count.focus();
+    type(count, '');
+    outside.focus();
+    assert.deepEqual(view.updates, [{ nodes: null }]);
+    await view.sync();
+    await settle();
+    assert.ok(globalThis.document.activeElement === outside, 'focus stays where it went');
   });
 });
 
@@ -304,6 +352,11 @@ describe('focusing and leaving each field', () => {
       assert.deepEqual(view.updates, [], 'the task stays clean');
     });
   }
+
+  it('floors the interval stepper at 1 once an interval is stored', async () => {
+    const view = await mountCard({ nodes: pool(overTime({ intervalAmount: 3 })) });
+    assert.equal(view.$('[data-gathering-task-node-interval]').min, '1');
+  });
 
   it('marks a stored interval of 0 invalid, saying nodes do not come back at 0', async () => {
     const view = await mountCard({ nodes: pool(overTime({ intervalAmount: 0 })) });

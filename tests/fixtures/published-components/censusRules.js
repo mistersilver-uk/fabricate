@@ -243,7 +243,7 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
     'styles/fabricate-manager-rail-gathering.css: .fabricate-manager\n' +
       '  .manager-gathering-task-edit-view\n' +
       '  :is(\n' +
-      '    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]),\n' +
+      '    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input),\n' +
       '    textarea:not([aria-invalid="true"])\n' +
       '  )',
     STEPS_ASIDE_REASON,

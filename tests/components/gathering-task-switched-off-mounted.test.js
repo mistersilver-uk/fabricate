@@ -40,6 +40,7 @@ const raw = [
   'src/gatheringImageDefaults.js',
   'src/systems/gatheringTaskModes.js',
   'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
   'src/utils/scalars.js',
   'src/utils/rollFormulaRollability.js',
   'src/ui/svelte/util/announceAfterFocus.js',
