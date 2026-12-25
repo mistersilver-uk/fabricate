@@ -59,6 +59,7 @@
     "deleteJournalEntryPage",
     "updateUser",
     "userConnected",
+    "updateJournalEntryPage",
     "canvasReady"
   ],
   "callAllLog": [
@@ -68,11 +69,11 @@
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 43
+      "registrationsBefore": 44
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 43
+      "registrationsBefore": 44
     }
   ],
   "socketListenerCount": 1,
