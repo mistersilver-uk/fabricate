@@ -12,7 +12,7 @@ import {
   resolveInteractableConfigTarget,
   shouldOfferInteractableConfigEntry,
 } from '../canvas/regions/interactableConfigSheet.js';
-import { PUBLICATION_HOOKS } from '../config/hooks.js';
+import { COMPANION_HOOKS, PUBLICATION_HOOKS } from '../config/hooks.js';
 import { notifyUnresolvedItemDescriptions } from '../config/repairItemData.js';
 import {
   createGatheringModeTracker,
@@ -27,7 +27,7 @@ import {
   probeStackQuantityPath,
   stackQuantityAdvisory,
 } from '../systems/itemStackQuantity.js';
-import { isRunLedger } from '../systems/journalRunAuthority.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID, isRunLedger } from '../systems/journalRunAuthority.js';
 import { runContainersChanged } from '../systems/runFlagInvalidation.js';
 import {
   getFabricateAppClass,
@@ -436,9 +436,20 @@ function carriesOperationRecord(changes) {
 }
 
 /**
- * The Journal authority refresh registrations, the canvas marker sync and its eager call, and the
- * companion recovery check: at ready, on each Run Authority ledger change, after the bootstrap
- * closure settles either way, and on an operation record update. None is awaited or can throw.
+ * Tell this GM client that an operation changed: a run-ledger page other than the claim page
+ * whose create or update carries a record. A player never hears it.
+ */
+function announceOperationChange(page, changes) {
+  if (game.user?.isGM !== true || !isRunLedger(page?.parent)) return;
+  if (page.id === JOURNAL_RUN_CLAIM_PAGE_ID || !carriesOperationRecord(changes)) return;
+  Hooks.callAll(COMPANION_HOOKS.OPERATION_CHANGED, { operationId: page.id });
+}
+
+/**
+ * The Journal authority refresh registrations, the canvas marker sync and its eager call, the
+ * operation change hook, and the companion recovery check: at ready, on each Run Authority ledger
+ * change, after the bootstrap closure settles either way, on an operation record update, and on a
+ * handler registration once the ready check is issued. None is awaited or can throw.
  */
 function registerJournalAuthorityHooks(io) {
   const { fabricate } = io;
@@ -466,15 +477,19 @@ function registerJournalAuthorityHooks(io) {
   Hooks.on('deleteJournalEntryPage', refreshJournalRunAuthorityAvailability);
   Hooks.on('updateUser', bootstrapJournalRunAuthority);
   Hooks.on('userConnected', bootstrapJournalRunAuthority);
-  Hooks.on('updateJournalEntryPage', (_page, changes) => {
+  Hooks.on('createJournalEntryPage', (page) => announceOperationChange(page, page));
+  Hooks.on('updateJournalEntryPage', (page, changes) => {
+    announceOperationChange(page, changes);
     if (carriesOperationRecord(changes)) checkCompanionRecovery();
   });
   Hooks.on('canvasReady', () => {
     void io.runInteractableMarkerSync();
   });
   void io.runInteractableMarkerSync();
-  // The ready check: after the stamp and remap passes; it seeds the election latch.
+  // The ready check: after the stamp and remap passes; it seeds the election latch. Before it, a
+  // registration needs no wake, because this check sees the registry.
   checkCompanionRecovery();
+  fabricate.companionRecoveryWake = checkCompanionRecovery;
 }
 
 /**

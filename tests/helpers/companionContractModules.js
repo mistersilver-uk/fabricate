@@ -5,6 +5,7 @@
 export const COMPANION_CONTRACT_MODULES = Object.freeze([
   'src/config/flags.js',
   'src/systems/companionCheckEvaluation.js',
+  'src/systems/companionConsumerEffects.js',
   'src/systems/companionContract.js',
   'src/systems/companionEffectSupport.js',
   'src/systems/companionOperationContract.js',

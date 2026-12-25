@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 import { companionOperationFacade } from '../src/bootstrap/companionOperationFacade.js';
+import { COMPANION_OPERATION_FEATURES } from '../src/systems/companionOperationContract.js';
 import { createCompanionOperationRecord } from '../src/systems/companionOperationRecord.js';
 
 import { rewardPlan } from './helpers/companionRewardWorld.js';
 import { HOSTILE_THROWS, isThrownText } from './helpers/hostileThrows.js';
 
 const OPERATION_ID = 'FacadeOperatio01';
-const MEMBERS = Object.keys(companionOperationFacade);
+const MEMBERS = Object.keys(companionOperationFacade).filter((name) => name.endsWith('Operation'));
 const KEYS = ['success', 'outcome', 'message', 'messageData', 'operationId', 'reason', 'operation'];
 const plan = () => rewardPlan([['learn', 'recipeKnowledgeGrant', { grantedBy: 'Quest' }]]);
 
@@ -212,4 +213,26 @@ test('the gates echo a string id, and the view carries the recovery status', asy
     plan: plan(),
   });
   assert.equal(answer.operation.recovery.retained, true);
+});
+
+test('a plan over either published cap is refused data-too-large, with nothing sent', async () => {
+  const { planEffects, planCharacters } = COMPANION_OPERATION_FEATURES.limits;
+  const grants = (count) =>
+    Array.from({ length: count }, (_, index) => [`e${index}`, 'recipeKnowledgeGrant', {}]);
+  const filler = (length) => [['big', 'recipeKnowledgeGrant', { text: 'x'.repeat(length) }]];
+  const size = (effects) => JSON.stringify(rewardPlan(effects)).length;
+  const fits = filler(planCharacters - size(filler(0)));
+  const over = filler(planCharacters - size(filler(0)) + 1);
+  for (const [effects, refused] of [
+    [grants(planEffects), false],
+    [grants(planEffects + 1), true],
+    [fits, false],
+    [over, true],
+  ]) {
+    const fabricate = fabricateOf();
+    const plan = rewardPlan(effects);
+    const answer = await fabricate.submitCompanionOperation({ operationId: OPERATION_ID, plan });
+    assert.equal(answer.reason === 'data-too-large', refused, `${effects.length} effects`);
+    assert.equal(fabricate.sent.length, refused ? 0 : 1);
+  }
 });

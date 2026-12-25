@@ -74,8 +74,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['getActorInventoryCoinSpender', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine().findComponentItems', 'craftingEngine', 'handle', 'method'],
-  // APPENDED, never interleaved: four sites name `getCraftingEngine().findComponentItems` "the
-  // eighth member", so a row inserted above it would falsify all four with nothing failing.
+  // APPENDED only: four sites call the row above "the eighth member"; never insert above it.
   ['rollActorCheck', 'facade', 'stable', 'method'],
   ['resolveBulkCheckDecision', 'facade', 'stable', 'method'],
   ['awardComponents', 'facade', 'stable', 'method'],
@@ -88,7 +87,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['readPartyHoldings', 'facade', 'stable', 'method'],
   ['formatCurrencyAmounts', 'facade', 'stable', 'method'],
   ['advanceCraftingRunTime', 'facade', 'stable', 'method'],
-  ...ops.COMPANION_OPERATION_MEMBER_NAMES.map((name) => [name, 'facade', 'stable', 'method']),
+  ...ops.COMPANION_OPERATION_CONTRACT.memberNames.map((n) => [n, 'facade', 'stable', 'method']),
 ]);
 
 /** Every outcome token declared for this `schemaVersion`, closed by enumeration. */
@@ -166,7 +165,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   // readPartyHoldings, then the time and operation members', each pinned in its own suite.
   'partyNotFound',
   ...Object.keys(RUN_TIME_ADVANCE_OUTCOMES),
-  ...Object.keys(ops.COMPANION_OPERATION_OUTCOMES),
+  ...Object.keys(ops.COMPANION_OPERATION_CONTRACT.outcomes),
 ]);
 
 /** Every `stable` member's key table, the SHARED gate outcomes it answers, and its family. */
@@ -194,6 +193,7 @@ const MEMBER_KEY_TABLES = Object.freeze([
   ...ops.COMPANION_OPERATION_MEMBER_NAMES.map((name) =>
     keyTable(name, ops.COMPANION_OPERATION_MESSAGE_KEYS, ['gmOnly', 'notReady'], 'operations')
   ),
+  keyTable('registerConsumerEffectHandler', ops.COMPANION_REGISTRATION_MESSAGE_KEYS, []),
 ]);
 
 /** The two grant outcomes that answer `success: true`. */
@@ -297,8 +297,8 @@ test('the member table is exactly the declared set at its declared promise tiers
 test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
-    25,
-    'ten members, then the award, credit, pooled, validator, check, party, time and operation rows'
+    26,
+    'ten members, then each later family appended in its release order'
   );
   assert.deepEqual(
     [COMPANION_MEMBERS[10].name, COMPANION_MEMBERS[11].name],

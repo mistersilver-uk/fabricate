@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 import { forcedReplacementEntry } from '../../src/config/flags.js';
 import { COMPANION_OPERATION_RECORD_FLAG } from '../../src/systems/companionOperationStore.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from '../../src/systems/journalRunAuthority.js';
 import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
 import { installForcedReplacement } from '../helpers/forcedDeletion.js';
 import { expandObject } from '../helpers/foundryExpandObject.js';
@@ -101,6 +102,53 @@ test(
         commands.bootstrapJournalRunAuthority = bootstrap;
         if (composed) Object.defineProperty(fabricate, 'companionOperations', composed);
       }
+    });
+  }
+);
+
+test(
+  'a registration wakes one check only after the ready check, and GM clients hear each record change',
+  { timeout: 300_000 },
+  async (t) => {
+    await withFabricateLifecycleReplay(async ({ world, init, ready }) => {
+      await init();
+      const { fabricate } = world;
+      assert.equal(fabricate.companionRecoveryWake, null, 'no wake before the ready check');
+      await ready();
+      let checks = 0;
+      const recover = async () => {
+        checks += 1;
+      };
+      const field = { configurable: true, writable: true, value: { recover } };
+      Object.defineProperty(fabricate, 'companionOperations', field);
+      t.mock.method(globalThis.game.modules, 'get', () => ({ active: true }));
+      const entry = { module: 'woken', handler: 'h', version: 1 };
+      const handler = { ...entry, validate: () => true, apply: () => null, probe: () => null };
+      await fabricate.registerConsumerEffectHandler(handler);
+      await nextTask();
+      assert.equal(checks, 1, 'one check per new registration');
+
+      const heard = [];
+      t.mock.method(globalThis.Hooks, 'callAll', (name, payload) => {
+        if (name === 'fabricate.companion.operationChanged') heard.push(payload.operationId);
+      });
+      const ledger = { getFlag: (_scope, key) => key === 'journalRunAuthorityLedger' };
+      const page = (id, parent = ledger) => ({ id, parent });
+      const [onCreate] = handlers('createJournalEntryPage').slice(-1);
+      const [onUpdate] = handlers('updateJournalEntryPage').slice(-1);
+      const record = expandObject({ [COMPANION_OPERATION_RECORD_FLAG]: {} });
+      onCreate({ ...page('CreatedOperatio1'), ...record });
+      for (const changes of [replacementChanges(false), replacementChanges(true)]) {
+        onUpdate(page('UpdatedOperatio1'), changes, {}, 'another-gm');
+      }
+      onUpdate(page(JOURNAL_RUN_CLAIM_PAGE_ID), record);
+      onUpdate(page('RenamedOperatio1'), { name: 'renamed' });
+      onUpdate(page('ElsewhereOpera01', {}), record);
+      const { user } = globalThis.game;
+      globalThis.game.user = { ...user, isGM: false };
+      onUpdate(page('PlayerOperation1'), record);
+      globalThis.game.user = user;
+      assert.deepEqual(heard, ['CreatedOperatio1', 'UpdatedOperatio1', 'UpdatedOperatio1']);
     });
   }
 );

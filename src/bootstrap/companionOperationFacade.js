@@ -1,15 +1,20 @@
 /**
- * The companion operation half of the contract on `game.fabricate`: submit, read, and the three
- * GM commands, over the composed operation authority. Method shorthand, for the reason
- * `./gatheringFacade.js` states.
+ * The companion operation half of the contract on `game.fabricate`: submit, read, the three GM
+ * commands over the composed operation authority, and the consumer handler registration. Method
+ * shorthand, for the reason `./gatheringFacade.js` states.
  */
 
+import {
+  consumerEffectRegistry,
+  readConsumerHandler,
+} from '../systems/companionConsumerEffects.js';
 import { thrownText } from '../systems/companionEffectSupport.js';
 import { readCompanionCommand } from '../systems/companionOperationCommands.js';
 import {
   COMPANION_OPERATION_OUTCOMES,
   companionOperationAnswer,
   companionOperationResult,
+  companionRegistrationResult,
 } from '../systems/companionOperationContract.js';
 import {
   companionPlanRefusal,
@@ -119,6 +124,27 @@ async function operationMember(fabricate, kind, input) {
   }
 }
 
+function moduleActive(id) {
+  try {
+    return game.modules?.get?.(id)?.active === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Keep one handler in this page's registry, first registration of a triple winning, then wake
+ * one recovery check once `fabricate.companionRecoveryWake` is set, after the ready check.
+ */
+function registerHandler(fabricate, input) {
+  const { entry, key } = readConsumerHandler(input);
+  if (!entry) return companionRegistrationResult('invalidHandler', { key });
+  if (!moduleActive(entry.module)) return companionRegistrationResult('moduleInactive');
+  if (!consumerEffectRegistry.add(entry)) return companionRegistrationResult('alreadyRegistered');
+  fabricate.companionRecoveryWake?.();
+  return companionRegistrationResult('registered');
+}
+
 export const companionOperationFacade = {
   /** GM-only; companion-api § Companion Operation Members. Submit one whole plan. */
   async submitCompanionOperation(input) {
@@ -143,5 +169,10 @@ export const companionOperationFacade = {
   /** GM-only. Give up the named effects, completing the record with omissions. */
   async waiveCompanionOperation(input) {
     return operationMember(this, 'waive', input);
+  },
+
+  /** Ungated and supported from `setup`; companion-api § Companion Consumer Effects. */
+  async registerConsumerEffectHandler(input) {
+    return registerHandler(this, input);
   },
 };

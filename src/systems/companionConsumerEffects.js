@@ -78,6 +78,42 @@ export function createConsumerEffectRegistry() {
 /** This page's registry. */
 export const consumerEffectRegistry = createConsumerEffectRegistry();
 
+const isFunction = (value) => typeof value === 'function';
+/** Each registration key's rule; `replay` is the only optional one. */
+const HANDLER_RULES = Object.freeze({
+  module: named,
+  handler: named,
+  version: (value) => Number.isSafeInteger(value) && value > 0,
+  validate: isFunction,
+  apply: isFunction,
+  probe: isFunction,
+  replay: (value) => value === undefined || value === 'onceOnThrow',
+});
+
+/**
+ * A registration's fields, each read once, as `{ entry }`, or `{ key }` naming the first key that
+ * is extra, missing or malformed; `key: null` for an input that is no plain object. Never throws.
+ */
+export function readConsumerHandler(input) {
+  try {
+    if (!isPlainObject(input)) return { key: null };
+    const extra = Object.keys(input).find((key) => !Object.hasOwn(HANDLER_RULES, key));
+    if (extra !== undefined) return { key: extra };
+    const entry = {};
+    for (const [key, valid] of Object.entries(HANDLER_RULES)) {
+      try {
+        entry[key] = input[key];
+      } catch {
+        return { key };
+      }
+      if (!valid(entry[key])) return { key };
+    }
+    return { entry };
+  } catch {
+    return { key: null };
+  }
+}
+
 /** The payload's triple and canonical `data` text, or `null` for a payload outside the rules. */
 export function readConsumerPayload(payload) {
   if (!exactObject(payload, ['data', 'handler', 'module', 'version'])) return null;

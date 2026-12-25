@@ -59,6 +59,7 @@
     "deleteJournalEntryPage",
     "updateUser",
     "userConnected",
+    "createJournalEntryPage",
     "updateJournalEntryPage",
     "canvasReady"
   ],
@@ -69,11 +70,11 @@
     },
     {
       "name": "fabricate.registerPublications",
-      "registrationsBefore": 44
+      "registrationsBefore": 45
     },
     {
       "name": "fabricate.ready",
-      "registrationsBefore": 44
+      "registrationsBefore": 45
     }
   ],
   "socketListenerCount": 1,
@@ -200,6 +201,14 @@
       "configurable": true,
       "accessor": false,
       "length": null
+    },
+    {
+      "name": "companionRecoveryWake",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
     },
     {
       "name": "compendiumImporter",
@@ -1468,6 +1477,14 @@
       "length": 1
     },
     {
+      "name": "registerConsumerEffectHandler",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "registerSettings",
       "enumerable": false,
       "writable": true,
@@ -2129,6 +2146,7 @@
     }
   ],
   "publicHookNames": [
+    "fabricate.companion.operationChanged",
     "fabricate.crafting.runCompleted",
     "fabricate.gathering.attemptCompleted",
     "fabricate.gathering.eventTriggered",
