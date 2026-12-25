@@ -227,10 +227,11 @@ The gathering switch's sentence follows the mode:
 | --- | --- | --- |
 | Simple | "Every attempt rolls this check." | "Attempts award the Success set with no roll." |
 | Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
-| d100 | "Every attempt rolls a d100; its odds by task are on Outcomes." | "No task can be attempted until this check is on." |
+| d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
 A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
+Its odds by task are on Outcomes, not in the rail.
 A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
 A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
 With the check off, the page is the off pane, stating that no roll is made and that an attempt meeting its requirements awards the task's Success set, and offering to turn the check on; every gathering off pane keeps the mode callout above it, whose Simple facts read the check off.

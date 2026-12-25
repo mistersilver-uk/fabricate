@@ -8769,7 +8769,7 @@
               "FailureNothing": "The roll misses the DC, and nothing is awarded. Results on failure are off in Gathering settings › Rules."
             },
             "SwitchOn": "Every attempt rolls this check.",
-            "SwitchOnD100": "Every attempt rolls a d100; its odds by task are on Outcomes.",
+            "SwitchOnD100": "Every attempt rolls a d100.",
             "SwitchOffSimple": "Attempts award the Success set with no roll.",
             "SwitchOffBlocked": "No task can be attempted until this check is on.",
             "D100": {

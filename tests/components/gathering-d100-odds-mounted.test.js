@@ -87,8 +87,14 @@ describe("d100's Outcomes", () => {
         task('bare', []),
         task('thin', [drop('herb', 40), drop('moss', 40, { enabled: false })]),
       ],
-      components: [{ id: 'gem', name: 'Gem' }],
+      components: [{ id: 'gem', name: 'Gem', img: 'icons/gem.webp' }],
     });
+    const sure = root.querySelector('[data-gathering-odds-task="sure"]');
+    assert.equal(
+      sure.querySelector('.fab-medallion-img').getAttribute('src'),
+      'icons/gem.webp',
+      "the rarest drop's own art"
+    );
     assert.deepEqual(rowsOf(root), [
       ['bare', '', '100%', '0.0', '—', '—'],
       ['thin', '', '60%', '0.4', 'herb', '40%'],

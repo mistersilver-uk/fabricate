@@ -21,6 +21,7 @@
   import DataTable from '../../../../components/DataTable.svelte';
   import FillBar from '../../../../components/FillBar.svelte';
   import InspectorCard from '../../../../components/InspectorCard.svelte';
+  import Medallion from '../../../../components/Medallion.svelte';
   import { dropRateRampKey } from '../../../../util/dropRateTier.js';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { d100OddsByTask } from '../../../../../../systems/gatheringD100Odds.js';
@@ -80,6 +81,7 @@
         rarest: rarest
           ? rarest.name || componentOf(rarest)?.name || rarest.componentId || rarest.id
           : '',
+        rarestArt: rarest?.img || componentOf(rarest)?.img || '',
         chance: entry.rarest ? percent(entry.rarest.chance) : '',
         data: { 'data-gathering-odds-task': entry.task.id },
       };
@@ -179,6 +181,10 @@
     {@render dash()}<span class="visually-hidden" data-gathering-odds-no-rules
       >{localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.NoRules')}</span
     >
+  {:else if column.key === 'rarest'}
+    <span class="gathering-odds-rarest" data-gathering-odds-rarest>
+      <Medallion art={row.rarestArt} alt="" icon="fas fa-cube" size={28} />{row.rarest}
+    </span>
   {:else if column.key === 'chance' && !row.chance}
     {@render dash()}
   {:else}
@@ -229,3 +235,12 @@
     </InspectorCard>
   {/if}
 </div>
+
+<style>
+  .gathering-odds-rarest {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+    vertical-align: middle;
+  }
+</style>
