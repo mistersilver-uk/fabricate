@@ -1277,11 +1277,11 @@ export function registerChecksCases() {
     const panel = target.querySelector('[data-checks-panel="gathering"]');
     const editor = panel.querySelector('[data-crafting-check-editor]');
     assert.ok(editor, 'routed gathering shows the crafting check editor');
-    // Routed gathering reuses the crafting editor with recipe tiers hidden
-    // (showTiers={false}), like routed salvage.
+    // Routed gathering reuses the crafting editor; reading each task's own difficulty, it draws
+    // the tier list a task picks from.
     assert.ok(
-      editor.querySelector('[data-routed-tiers]') === null,
-      'routed gathering hides the recipe tiers card'
+      editor.querySelector(':scope [data-routed-tiers] [data-add-tier]'),
+      'routed gathering draws the task difficulty tiers card'
     );
     assert.equal(panel.querySelector('[data-check-roll-formula]').value, '2d6');
 

@@ -7,7 +7,8 @@
   task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`. Simple's and
   Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`), names its number
   by it, and has no number source, since gathering runs no DC macro; Routed's fixed bands read no
-  DC, so its The roll draws a note in place of the card.
+  DC, so its The roll draws a note in place of the card. While each task's own difficulty is read,
+  both draw the tier list a task picks from (`gatheringTierListCopy`).
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
@@ -23,7 +24,7 @@
   import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { permitsFailureResults } from '../../../../../../utils/failureResultPolicy.js';
-  import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
+  import { readDcScope, withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
   import CraftingCheckEditor from '../CraftingCheckEditor.svelte';
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
@@ -33,6 +34,7 @@
   import GatheringD100Odds from './GatheringD100Odds.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
   import GatheringDcScope from './GatheringDcScope.svelte';
+  import { gatheringTierListCopy } from './gatheringTierListCopy.js';
 
   let {
     mode = 'd100',
@@ -66,6 +68,11 @@
   const scoped = $derived({
     simple: drafts.simple && withDcScope(drafts.simple, drafts.simple),
     routed: drafts.routed && withDcScope(drafts.routed, drafts.routed),
+  });
+  // A task picks a tier only while the check reads each task's own difficulty.
+  const tiersShown = $derived({
+    simple: readDcScope(drafts.simple) === 'task',
+    routed: readDcScope(drafts.routed) === 'task',
   });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
@@ -130,6 +137,8 @@
         value={scoped.simple}
         difficultySource={simpleSource}
         showDcSource={false}
+        showTiers={tiersShown.simple}
+        tierListCopy={gatheringTierListCopy(drafts.simple)}
         strictTrack
         outcomeCopy={simpleOutcomeCopy}
         {section}
@@ -142,7 +151,8 @@
         value={scoped.routed}
         difficultySource={routedSource}
         resolutionMode="routedByCheck"
-        showTiers={false}
+        showTiers={tiersShown.routed}
+        tierListCopy={gatheringTierListCopy(drafts.routed)}
         {section}
         onChange={update.routed}
       />

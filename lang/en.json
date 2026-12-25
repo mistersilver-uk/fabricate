@@ -8890,12 +8890,19 @@
             "DcScope": {
               "Legend": "Difficulty source",
               "Task": "From the task’s difficulty",
-              "TaskDesc": "A task can set its own difficulty. The check reads it, else the one set here.",
+              "TaskDesc": "A task picks a difficulty tier or sets its own difficulty. The check reads it, else the one set here.",
               "System": "One DC for every attempt",
               "SystemDesc": "A single number for the whole system. Task difficulty is ignored.",
               "SystemDc": "System DC",
               "DefaultDc": "Default DC",
               "FixedBands": "This check routes on fixed roll bands, so there is no difficulty to set here. The bands on Outcomes own the numbers, and no task’s own difficulty is read."
+            },
+            "Tiers": {
+              "Title": "Task difficulty tiers",
+              "Lead": "A task picks one of these, or writes its own DC instead.",
+              "LeadAttribute": "A task picks one of these, or writes its own adjustment instead.",
+              "LeadCount": "A task picks one of these, or writes its own successes needed instead.",
+              "Empty": "No tiers yet. Add a named tier for a task to pick."
             }
           },
           "Validation": {

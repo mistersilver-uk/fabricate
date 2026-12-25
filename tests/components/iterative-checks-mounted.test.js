@@ -251,7 +251,8 @@ const PRESENT = Object.freeze({
   'progressive:roll': ['callout', 'sections', 'panel', 'help'],
   'progressive:outcomes': ['sections', 'panel', 'help'],
   'salvageOn:roll': ON_REGIONS,
-  'gatheringOn:roll': ON_REGIONS,
+  // A gathering task picks one of its check's difficulty tiers.
+  'gatheringOn:roll': ['callout', 'sections', 'tiers', 'difficulty', 'panel', 'activation', 'help'],
   'simpleOff:roll': OFF_REGIONS,
   'ingredientsOff:roll': OFF_REGIONS,
   'alchemyOff:roll': ['sections', 'panel', 'off', 'help'],
@@ -282,7 +283,7 @@ const ROLES = Object.freeze({
   'progressive:roll': { ...ROLL_ROLES, radiogroup: 3 },
   'progressive:outcomes': { tablist: 1, tab: 5 },
   'salvageOn:roll': ROLL_ROLES,
-  'gatheringOn:roll': ROLL_ROLES,
+  'gatheringOn:roll': { ...ROLL_ROLES, list: 1 },
   'simpleOff:roll': OFF_ROLES,
   'ingredientsOff:roll': OFF_ROLES,
   'alchemyOff:roll': OFF_ROLES,

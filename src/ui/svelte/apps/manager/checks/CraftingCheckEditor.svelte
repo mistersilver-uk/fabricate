@@ -49,9 +49,9 @@
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
 
-  // `showTiers` (default true) renders the per-recipe tier table, relative type only; salvage and
-  // gathering turn it off, having no records to pick a tier from. `showName` draws the crafting-only
-  // Name card. `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`.
+  // `showTiers` (default true) renders the per-record tier table, relative type only, titled by
+  // `tierListCopy` (`{ title, lead, emptyText }`) where given; salvage turns it off. `showName`
+  // draws the crafting-only Name card. `breakageAuthority` gates break-tools pills on `checkDriven`.
   // `resolutionMode` scopes the fixed-type DC hiding to `routedByCheck + fixed`; crafting and
   // gathering pass it. `section` selects which cards render, so the studio's strip hosts the SAME
   // editor. `previewLabel` names the record the bands are drawn against, the route's one selection.
@@ -68,8 +68,7 @@
     // The activity's own word for what a check is rolled for, so gathering never says recipe.
     recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
-    // The check modifiers this check APPLIES and the rule combining them, from the same
-    // derivation the Modifiers section counts from rather than a second opinion.
+    // The check modifiers this check APPLIES and their rule, as the Modifiers section counts them.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
     // The PREVIEW AGAINST binding: the route's own record list, the same one the rail's
@@ -88,6 +87,7 @@
     countPreview = null,
     // An iterative check's copy: `{ tiers, difficultyLead, formulaLead }`.
     tierCopy = null,
+    tierListCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -465,7 +465,7 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
-        {...tierCopy?.tiers}
+        {...tierListCopy ?? tierCopy?.tiers}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>

@@ -294,7 +294,7 @@
         )}
         legendVisible
         options={localizeOptions(
-          offersTiers
+          offersTiers && !scope
             ? SOURCE_OPTIONS
             : scope === 'system'
               ? SYSTEM_SOURCE_OPTIONS
