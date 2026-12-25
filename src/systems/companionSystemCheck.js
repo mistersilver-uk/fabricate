@@ -16,6 +16,7 @@ import {
   resolveActiveGatheringCheckFormula,
   resolveActiveSalvageCheckFormula,
   resolveEligibleModifierIds,
+  resolveHighestModifierCount,
   resolveMaxModifierPicks,
   resolveModifierBounds,
   resolveModifierPolicy,
@@ -245,6 +246,7 @@ export function describeSystemCheck(request, seams) {
       pool: slotPool(slot, seams.isGm),
       modifierPolicy: resolveModifierPolicy(context),
       maxModifierPicks: Number.isFinite(maxPicks) ? maxPicks : null,
+      highestModifierCount: resolveHighestModifierCount(context),
       defaultModifierIds: selectedModifierIds(context, seams.actor ?? null),
       modifiers: resolveEligibleModifierIds(context).map((id) =>
         modifierRow(id, byId.get(id), seams.isGm)

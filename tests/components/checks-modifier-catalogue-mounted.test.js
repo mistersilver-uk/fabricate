@@ -81,11 +81,11 @@ async function mountChecks(props = {}) {
     features: { salvage: true, gathering: true },
     activation: {},
     modifiers: CATALOGUE,
-    craftingDefaultModifierPolicy: 'addAll',
+    craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
     craftingDefaultModifierIds: ['med'],
-    salvageDefaultModifierPolicy: 'addAll',
+    salvageModifierSelection: { defaultModifierPolicy: 'addAll' },
     salvageDefaultModifierIds: ['inverted'],
-    gatheringDefaultModifierPolicy: 'addAll',
+    gatheringModifierSelection: { defaultModifierPolicy: 'addAll' },
     gatheringDefaultModifierIds: ['huge'],
     ...props,
   });
@@ -243,7 +243,9 @@ describe('the check-modifier catalogue card (mounted)', () => {
       ],
     ]) {
       harness.remount();
-      const target = await mountChecks({ craftingDefaultModifierPolicy: policy });
+      const target = await mountChecks({
+        craftingModifierSelection: { defaultModifierPolicy: policy },
+      });
       const card = target.querySelector('[data-crafting-modifier-catalogue="crafting"]');
       const selected = card
         .querySelector('[data-crafting-modifier-eligibility="med"]')
@@ -444,14 +446,18 @@ describe('the check-modifier catalogue card (mounted)', () => {
   });
 
   it('keeps the pick cap with the rules it bounds, under a selecting rule only', async () => {
-    const target = await mountChecks({ craftingDefaultModifierPolicy: 'playerPicks' });
+    const target = await mountChecks({
+      craftingModifierSelection: { defaultModifierPolicy: 'playerPicks' },
+    });
     const cap = target.querySelector('[data-crafting-modifier-max-picks]');
     assert.ok(
       Boolean(cap?.closest('[data-crafting-modifier-policy-card]')),
       'the cap bounds the two deferring rules, so it sits in the card that chooses them'
     );
     harness.remount();
-    const nonSelecting = await mountChecks({ craftingDefaultModifierPolicy: 'addAll' });
+    const nonSelecting = await mountChecks({
+      craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
+    });
     assert.ok(
       !nonSelecting.querySelector('[data-crafting-modifier-max-picks]'),
       'and is absent under a rule where nobody selects — a cap on no selection is a control ' +

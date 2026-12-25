@@ -71,8 +71,8 @@
     // The check modifiers this check APPLIES and their rule, as the Modifiers section counts them.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
-    // The PREVIEW AGAINST binding: the route's own record list, the same one the rail's
-    // simulator previews against, plus its DC and name.
+    highestModifierCount = 1,
+    // The PREVIEW AGAINST binding: the records, DC and name the rail's simulator previews against.
     previewRecords = [],
     previewRecordId = '',
     previewDcOverride = null,
@@ -231,9 +231,8 @@
   const previewTier = $derived(
     routeOwnsPreview ? null : recipeTiers.find((tier) => tier.id === localPreviewRecordId) || null
   );
-  // The DC the relative bands resolve against: the PREVIEWED RECORD's, falling back to the
-  // check's own. A relative band's absolute position is a function of that number, which is
-  // why the strip announces both readings.
+  // The DC relative bands resolve against: the previewed record's, else the check's own; a band's
+  // absolute position follows that number, which is why the strip announces both readings.
   const previewDc = $derived.by(() => {
     const supplied = Number(previewDcOverride);
     if (routeOwnsPreview && Number.isFinite(supplied)) return supplied;
@@ -402,6 +401,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           placeholder="1d20"
           {foundrySystemId}

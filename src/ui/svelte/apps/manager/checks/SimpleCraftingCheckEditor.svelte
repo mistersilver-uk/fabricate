@@ -71,6 +71,7 @@
     // the Modifiers section counts from rather than a second opinion.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
+    highestModifierCount = 1,
     // The PREVIEW AGAINST binding, and the third `ThresholdBandStrip` binding. A simple check's
     // single boundary IS the DC, so the handle writes the Difficulty card's own field, and the
     // track bounds scale it to the reachable total range.
@@ -271,6 +272,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           {foundrySystemId}
           {evaluation}

@@ -233,7 +233,8 @@ CraftingSystem = {
     // The COMBINATION RULE, owned by the SYSTEM alone. It states BOTH how
     // the eligible values reduce to one number AND who selects them:
     //   addAll      — sum this activity's own default set. Nobody selects.
-    //   highest     — max(...) of this activity's own default set. Nobody selects.
+    //   highest     — the `highestModifierCount` largest of this activity's own default set
+    //                 (one when absent). Nobody selects.
     //   bySubject   — the record being resolved selects, at authoring time: the recipe on
     //                 crafting, the component on salvage, the gathering task on gathering.
     //                 Rendered "By recipe" / "By component" / "By gathering task".
@@ -257,6 +258,11 @@ CraftingSystem = {
     // silently acquire a bound that truncates subject picks already on disk. See
     // resolution-modes/spec.md §Check Source and the `1.20.0` migration below.
     maxModifierPicks?: number,  // positive integer; default: key absent = unlimited
+    // How many best-ranked entries `highest` keeps. Stored only as a whole number of at least
+    // 2, so a check at the single-winner default keeps its shape; absent or invalid reads as 1
+    // at `resolveHighestModifierCount`. Never read by a selecting rule, and stored regardless
+    // of the current rule so switching rule keeps it.
+    highestModifierCount?: number,  // integer >= 2; default: key absent = 1
   },
 
   // Shared check sub-object shapes, reused by craftingCheck / salvageCraftingCheck /

@@ -419,6 +419,7 @@ test('buildCheckModifierContext projects the SYSTEM catalogue and the activity s
       defaultModifierIds: ['med'],
       subjectModifierIds: ['alch'],
       maxModifierPicks: 2,
+      highestModifierCount: undefined,
     }
   );
 });
@@ -432,6 +433,7 @@ test('buildCheckModifierContext reads a DIFFERENT selection triple per activity'
       defaultModifierPolicy: 'highest',
       defaultModifierIds: ['alch'],
       maxModifierPicks: 1,
+      highestModifierCount: 2,
     },
     gatheringCraftingCheck: { defaultModifierPolicy: 'bySubject', defaultModifierIds: ['herb'] },
   };
@@ -444,6 +446,7 @@ test('buildCheckModifierContext reads a DIFFERENT selection triple per activity'
       defaultModifierIds: ['alch'],
       subjectModifierIds: null,
       maxModifierPicks: 1,
+      highestModifierCount: 2,
     },
     'salvage reads salvageCraftingCheck, never craftingCheck'
   );
@@ -456,6 +459,7 @@ test('buildCheckModifierContext reads a DIFFERENT selection triple per activity'
       defaultModifierIds: ['herb'],
       subjectModifierIds: null,
       maxModifierPicks: undefined,
+      highestModifierCount: undefined,
     },
     'gathering reads gatheringCraftingCheck'
   );
@@ -520,22 +524,13 @@ test('buildCheckModifierContext keeps the cap key present but undefined when unb
 // `catalogue` is an array rather than `undefined`: the builder resolves the world
 // library through `resolveModifierLibrary`, which always answers with a list.
 test('buildCheckModifierContext tolerates a null system, an unknown activity and a null subject', () => {
-  assert.deepEqual(buildCheckModifierContext(null, 'crafting', null), {
-    activity: 'crafting',
-    catalogue: [],
-    systemPolicy: undefined,
-    defaultModifierIds: undefined,
-    subjectModifierIds: null,
-    maxModifierPicks: undefined,
-  });
-  assert.deepEqual(buildCheckModifierContext({ modifiers: CATALOGUE }, 'bogus', {}), {
-    activity: 'bogus',
-    catalogue: CATALOGUE,
-    systemPolicy: undefined,
-    defaultModifierIds: undefined,
-    subjectModifierIds: null,
-    maxModifierPicks: undefined,
-  });
+  const ids = { defaultModifierIds: undefined, subjectModifierIds: null };
+  const unset = { ...ids, systemPolicy: undefined, maxModifierPicks: undefined };
+  const uncounted = { ...unset, highestModifierCount: undefined };
+  const context = (activity, catalogue) => ({ activity, catalogue, ...uncounted });
+  assert.deepEqual(buildCheckModifierContext(null, 'crafting', null), context('crafting', []));
+  const bogus = buildCheckModifierContext({ modifiers: CATALOGUE }, 'bogus', {});
+  assert.deepEqual(bogus, context('bogus', CATALOGUE));
 });
 
 // ── scalar reduction truth table ─────────────────────────────────────────────

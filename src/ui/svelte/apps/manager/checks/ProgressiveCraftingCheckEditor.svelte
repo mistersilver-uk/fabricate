@@ -31,6 +31,7 @@
     // The resolved applied-modifier set and its rule, for the formula card's inset.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
+    highestModifierCount = 1,
     recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The Preview-as actor and the preview's `{ placement, odds }` a counting Formula card reads.
     previewCharacter = null,
@@ -81,6 +82,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           {foundrySystemId}
           evaluation={value?.evaluation ?? null}

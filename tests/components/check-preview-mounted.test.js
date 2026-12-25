@@ -473,7 +473,7 @@ describe('the evaluation reaches the stack, the editors and the preview', () => 
 
   const KIT = {
     modifiers: [{ id: 'mod-kit', label: 'Kit', expression: '2' }],
-    craftingDefaultModifierPolicy: 'addAll',
+    craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
     craftingDefaultModifierIds: ['mod-kit'],
   };
 
@@ -758,7 +758,7 @@ describe('the modifier context reaches the derivations that DESCRIBE the roll', 
     harness.remount();
     const withCatalogue = await percents({
       modifiers: [{ id: 'mod-kit', label: 'Kit', expression: '2' }],
-      craftingDefaultModifierPolicy: 'addAll',
+      craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
       craftingDefaultModifierIds: ['mod-kit'],
     });
     assert.ok(without.length > 0, 'the histogram draws in both arms');
@@ -1046,7 +1046,7 @@ describe('roll-under preview, odds and readiness', () => {
         evaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } },
       },
       modifiers: [{ id: 'mod-knack', label: 'Knack', expression: '1d4' }],
-      craftingDefaultModifierPolicy: 'addAll',
+      craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
       craftingDefaultModifierIds: ['mod-knack'],
     });
     await choosePreviewActor(root, 'sera');

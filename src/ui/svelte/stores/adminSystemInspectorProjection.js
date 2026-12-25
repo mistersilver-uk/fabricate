@@ -307,6 +307,7 @@ function _buildCheckModifierRuleView(system, activity) {
   return {
     modifierFormulaInertCause: _checkModifierInertCause(formula),
     maxModifierPicks: check?.maxModifierPicks,
+    highestModifierCount: check?.highestModifierCount,
   };
 }
 

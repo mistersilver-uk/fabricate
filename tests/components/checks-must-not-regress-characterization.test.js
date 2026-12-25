@@ -243,8 +243,7 @@ describe('must-not-regress — the states the prototype never depicts', () => {
     const target = await mountChecks(
       {
         checkModifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: null,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: null },
       },
       'modifiers'
     );

@@ -2160,7 +2160,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'highest',
+        craftingModifierSelection: { defaultModifierPolicy: 'highest' },
         craftingDefaultModifierIds: ['med'],
         onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
       },
@@ -2305,7 +2305,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'bySubject',
+        craftingModifierSelection: { defaultModifierPolicy: 'bySubject' },
       },
       'modifiers'
     );
@@ -2354,26 +2354,19 @@ export function registerChecksCases() {
       modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
     };
     // A cap on a selection nobody makes is a control with no effect.
-    for (const craftingDefaultModifierPolicy of ['addAll', 'highest']) {
-      mountChecksView(
-        { ...props, craftingDefaultModifierPolicy, craftingMaxModifierPicks: 2 },
-        'modifiers'
-      );
+    for (const defaultModifierPolicy of ['addAll', 'highest']) {
+      const craftingModifierSelection = { defaultModifierPolicy, maxModifierPicks: 2 };
+      mountChecksView({ ...props, craftingModifierSelection }, 'modifiers');
       assert.ok(
         !target.querySelector('[data-crafting-modifier-max-picks]'),
-        `${craftingDefaultModifierPolicy} selects nothing, so it shows no cap field`
+        `${defaultModifierPolicy} selects nothing, so it shows no cap field`
       );
     }
-    for (const craftingDefaultModifierPolicy of ['bySubject', 'playerPicks']) {
-      mountChecksView(
-        { ...props, craftingDefaultModifierPolicy, craftingMaxModifierPicks: null },
-        'modifiers'
-      );
+    for (const defaultModifierPolicy of ['bySubject', 'playerPicks']) {
+      const craftingModifierSelection = { defaultModifierPolicy, maxModifierPicks: null };
+      mountChecksView({ ...props, craftingModifierSelection }, 'modifiers');
       const field = target.querySelector('[data-crafting-modifier-max-picks]');
-      assert.ok(
-        Boolean(field),
-        `${craftingDefaultModifierPolicy} defers the selection, so it caps`
-      );
+      assert.ok(Boolean(field), `${defaultModifierPolicy} defers the selection, so it caps`);
       assert.equal(
         field.getAttribute('data-crafting-modifier-max-picks'),
         'unlimited',
@@ -2398,8 +2391,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: 3,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: 3 },
         onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
       },
       'modifiers'
@@ -2423,8 +2415,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: 1,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: 1 },
       },
       'modifiers'
     );
@@ -2440,8 +2431,10 @@ export function registerChecksCases() {
           resolutionMode: 'simple',
           craftingCheckSimple: { rollFormula: '1d20 + 4' },
           modifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
-          craftingDefaultModifierPolicy: 'playerPicks',
-          craftingMaxModifierPicks: junk,
+          craftingModifierSelection: {
+            defaultModifierPolicy: 'playerPicks',
+            maxModifierPicks: junk,
+          },
         },
         'modifiers'
       );
@@ -2608,7 +2601,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        // No `craftingDefaultModifierPolicy` at all — the never-authored state.
+        // No `craftingModifierSelection` at all — the never-authored state.
       },
       'modifiers'
     );
@@ -2626,13 +2619,13 @@ export function registerChecksCases() {
   // What marking an entry MEANS depends on the rule.
   it('checks view: the default-set intro follows the combination rule', () => {
     useKeyedCopy();
-    const introText = (craftingDefaultModifierPolicy) => {
+    const introText = (defaultModifierPolicy) => {
       mountChecksView(
         {
           resolutionMode: 'simple',
           craftingCheckSimple: { rollFormula: '1d20 + 4' },
           modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-          craftingDefaultModifierPolicy,
+          craftingModifierSelection: { defaultModifierPolicy },
         },
         'modifiers'
       );

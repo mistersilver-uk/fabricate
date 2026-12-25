@@ -3,6 +3,7 @@ import {
   classifyModifierExpression,
   modifierExpressionResolves,
   resolveEligibleModifierIds,
+  resolveHighestModifierCount,
   resolveMaxModifierPicks,
   resolveModifierBounds,
   resolveModifierPolicy,
@@ -351,11 +352,14 @@ function namesOf(faulted) {
   return faulted.map(({ entry }) => entry.label || entry.id).join(', ');
 }
 
-/** Whether ranking leaves an entry out: `highest` over two or more, or a `playerPicks` cap below
- *  the eligible count (an absent cap is `Infinity`, so it never is). */
+/** Whether ranking leaves an entry out: a `highest` count or a `playerPicks` cap below the
+ *  eligible count (an absent cap is `Infinity`, so it never is). */
 function modifiersCompete(modifierContext, eligibleCount) {
   const policy = resolveModifierPolicy(modifierContext);
-  const places = policy === 'highest' ? 1 : resolveMaxModifierPicks(modifierContext);
+  const places =
+    policy === 'highest'
+      ? resolveHighestModifierCount(modifierContext)
+      : resolveMaxModifierPicks(modifierContext);
   return (policy === 'highest' || policy === 'playerPicks') && places < eligibleCount;
 }
 

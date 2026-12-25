@@ -137,6 +137,7 @@
   import { createRecipeStepHandlers } from './recipe/recipeStepHandlers.js';
   import { recipeEditSubtitle as composeRecipeEditSubtitle } from './recipe/recipeEditSubtitle.js';
   import { craftingEffect } from './crafting/craftingVisibility.js';
+  import { checkModifierSelection } from '../../../../systems/checkModifierResolver.js';
   import { isLearnedKnowledgeObservable } from '../../../../systems/learnedKnowledgeObservability.js';
   import SystemBrowserInspector from './SystemBrowserInspector.svelte';
   import SystemEditView from './SystemEditView.svelte';
@@ -4320,21 +4321,16 @@
             salvageFailureResultPolicy={selectedSystem?.salvageCraftingCheck?.failureResultPolicy ||
               'perRecord'}
             modifiers={selectedSystemModifiers}
-            craftingDefaultModifierPolicy={selectedSystem?.craftingCheck?.defaultModifierPolicy ||
-              'addAll'}
+            craftingModifierSelection={checkModifierSelection(selectedSystem?.craftingCheck)}
             craftingDefaultModifierIds={selectedSystem?.craftingCheck?.defaultModifierIds || []}
-            craftingMaxModifierPicks={selectedSystem?.craftingCheck?.maxModifierPicks ?? null}
-            salvageDefaultModifierPolicy={selectedSystem?.salvageCraftingCheck
-              ?.defaultModifierPolicy || 'addAll'}
+            salvageModifierSelection={checkModifierSelection(selectedSystem?.salvageCraftingCheck)}
             salvageDefaultModifierIds={selectedSystem?.salvageCraftingCheck?.defaultModifierIds ||
               []}
-            salvageMaxModifierPicks={selectedSystem?.salvageCraftingCheck?.maxModifierPicks ?? null}
-            gatheringDefaultModifierPolicy={selectedSystem?.gatheringCraftingCheck
-              ?.defaultModifierPolicy || 'addAll'}
+            gatheringModifierSelection={checkModifierSelection(
+              selectedSystem?.gatheringCraftingCheck
+            )}
             gatheringDefaultModifierIds={selectedSystem?.gatheringCraftingCheck
               ?.defaultModifierIds || []}
-            gatheringMaxModifierPicks={selectedSystem?.gatheringCraftingCheck?.maxModifierPicks ??
-              null}
             alchemyLearnOnCraft={selectedSystem?.alchemy?.learnOnCraft === true}
             alchemyConsumeOnFail={selectedSystem?.alchemy?.consumeOnFail !== false}
             alchemyShowAttemptHistory={selectedSystem?.alchemy?.showAttemptHistoryToPlayers !==

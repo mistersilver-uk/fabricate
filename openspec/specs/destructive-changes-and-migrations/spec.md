@@ -669,6 +669,7 @@ The `1.20.0` settings-data migration (`src/migration/migrateMaxModifierPicks.js`
 7. **Mutated setting key:** `craftingSystems`, and only it.
 8. **Lossless downgrade.** `downgradeTo: '1.19.0'` is lossless: `maxModifierPicks` is a key the pre-change build never knew, and its `_normalizeCheckModifierConfig` is an allowlist literal that never spreads its source, so it silently drops the key on read — and that build's `playerPicks` already means "pick one", which is exactly what the dropped cap encoded.
    No other field is touched, so a downgraded world lands on that release's own schema and behaviour with no data loss.
+   The later `highestModifierCount` needs no migration of its own: an older build drops it the same way, so a downgraded world reads every `highest` check as applying one modifier.
 
 **Mirrored on import.** `migrateExportPayload` applies the identical per-system transform (`applyMaxModifierPicks`, shared with the settings-data migration, not a second implementation of it) to an imported bundle, branch-independently — it runs whether or not the payload's envelope `schemaVersion` needed upcasting, because the cap is a new field on an OLD schema version and its absence is orthogonal to the envelope version.
 An export bundle carries exactly one system, so the shared per-system transform is applied directly with no grouping.

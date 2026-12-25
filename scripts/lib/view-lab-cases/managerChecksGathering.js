@@ -9,7 +9,8 @@
  * difficulty tiers on Routed and Simple, at 1000px, and stored but hidden under one DC; a Simple task's
  * Results tab; Progressive's The roll with its step comparison, its award cards on Outcomes, and
  * its Triggers and Modifiers tabs. On failure in d100, Simple and Progressive, stamina and nodes on;
- * half the stamina spent with the node switch on; and both limitations off, each a strip.
+ * half the stamina spent with the node switch on; and both limitations off, each a strip. Simple's Modifiers
+ * under Highest keeping two.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -454,5 +455,32 @@ export const CASES = Object.freeze([
     'at 1000x820, stamina and nodes off, each strip naming the value it keeps',
     '[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off]:has([data-gathering-failure-open-economy])',
     { position: ON_FAILURE_NARROW }
+  ),
+  // Highest keeping two: the count row under the rule grid, and the rule and intro naming it, at
+  // the GM window and at 1000px, where the row's hint wraps beside the stepper.
+  ...[
+    ['', null],
+    ['-narrow', NARROW],
+  ].map(([suffix, position]) =>
+    gatheringCheckCase({
+      id: `manager-checks-gathering-modifiers-highest-n${suffix}`,
+      seed: 'simple-check-on',
+      label: `Simple modifiers: Highest with How many apply at 2${position ? ' at 1000x720' : ''}`,
+      sourceMatches: [
+        ...SIMPLE_SOURCES,
+        /^src\/ui\/svelte\/apps\/manager\/checks\/(?:CraftingModifierCatalogueCard\.svelte|modifierPolicyCopy\.js)$/,
+      ],
+      steps: [
+        'Checks',
+        { selector: '#manager-checks-nav-gathering' },
+        { selector: '#checks-section-modifiers' },
+        { selector: '[data-crafting-modifier-policy-option="highest"] input' },
+        { selector: '[data-crafting-modifier-highest-count-input]', fill: '2' },
+        { selector: '[data-crafting-modifier-highest-count-block]', scroll: true },
+      ],
+      expect:
+        '[data-crafting-modifier-policy-card]:has([data-crafting-modifier-highest-count="2"])',
+      ...(position && { position }),
+    })
   ),
 ]);

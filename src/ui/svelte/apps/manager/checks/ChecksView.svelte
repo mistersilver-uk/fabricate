@@ -58,6 +58,7 @@
     makeRollDataExpressionResolver,
     resolveCheckModifierContribution,
     resolveEligibleModifierIds,
+    resolveHighestModifierCount,
     resolveModifierPolicy,
   } from '../../../../../systems/checkModifierResolver.js';
   import {
@@ -112,19 +113,14 @@
     onOpenGatheringTask = () => {},
     // The ONE system-level modifier library, READ-ONLY here; Checks owns only the SELECTION.
     modifiers = [],
-    // Crafting's SELECTION, rendered even where the catalogue reaches no roll, per `inertCause`.
-    craftingDefaultModifierPolicy = 'addAll',
+    // Each activity's stored `{defaultModifierPolicy, maxModifierPicks, highestModifierCount}`,
+    // never defaulted, and its eligible ids; rendered even where the library reaches no roll.
+    craftingModifierSelection = {},
     craftingDefaultModifierIds = [],
-    // The pick cap. `null`, NOT a number: absence is "unlimited", and a numeric default would
-    // impose a bound nobody authored.
-    craftingMaxModifierPicks = null,
-    // The same triple for salvage and for gathering.
-    salvageDefaultModifierPolicy = 'addAll',
+    salvageModifierSelection = {},
     salvageDefaultModifierIds = [],
-    salvageMaxModifierPicks = null,
-    gatheringDefaultModifierPolicy = 'addAll',
+    gatheringModifierSelection = {},
     gatheringDefaultModifierIds = [],
-    gatheringMaxModifierPicks = null,
     // The three system-level alchemy flags the engine honours, as live-persisting toggles.
     alchemyLearnOnCraft = true,
     alchemyConsumeOnFail = true,
@@ -291,19 +287,16 @@
   const draftSystem = $derived({
     modifiers,
     craftingCheck: {
-      defaultModifierPolicy: craftingDefaultModifierPolicy,
+      ...craftingModifierSelection,
       defaultModifierIds: craftingDefaultModifierIds,
-      maxModifierPicks: craftingMaxModifierPicks,
     },
     salvageCraftingCheck: {
-      defaultModifierPolicy: salvageDefaultModifierPolicy,
+      ...salvageModifierSelection,
       defaultModifierIds: salvageDefaultModifierIds,
-      maxModifierPicks: salvageMaxModifierPicks,
     },
     gatheringCraftingCheck: {
-      defaultModifierPolicy: gatheringDefaultModifierPolicy,
+      ...gatheringModifierSelection,
       defaultModifierIds: gatheringDefaultModifierIds,
-      maxModifierPicks: gatheringMaxModifierPicks,
     },
   });
 
@@ -708,6 +701,7 @@
   const appliedModifierPolicy = $derived(
     activeActivity ? resolveModifierPolicy(activeActivity.modifierContext) : 'addAll'
   );
+  const highestCount = $derived(resolveHighestModifierCount(activeActivity?.modifierContext));
 
   // The activity's own words, from `checksActivityCopy.js`.
   const recordNoun = $derived(recordNounFor(activity, text, { iterative }));
@@ -1012,6 +1006,7 @@
   const gatheringEditorProps = $derived({
     appliedModifiers,
     modifierPolicy: appliedModifierPolicy,
+    highestModifierCount: highestCount,
     recordNoun,
     foundrySystemId,
     breakageAuthority: gatheringBreakageAuthority,
@@ -1030,9 +1025,8 @@
   <CraftingModifierCatalogueCard
     activity="crafting"
     {modifiers}
-    defaultModifierPolicy={craftingDefaultModifierPolicy}
+    selection={craftingModifierSelection}
     defaultModifierIds={craftingDefaultModifierIds}
-    maxModifierPicks={craftingMaxModifierPicks}
     inertCause={craftingModifierInertCause}
     onEditLibrary={onOpenModifierLibrary}
     onChange={onUpdateCraftingCheckModifiers}
@@ -1045,9 +1039,8 @@
   <CraftingModifierCatalogueCard
     activity="salvage"
     {modifiers}
-    defaultModifierPolicy={salvageDefaultModifierPolicy}
+    selection={salvageModifierSelection}
     defaultModifierIds={salvageDefaultModifierIds}
-    maxModifierPicks={salvageMaxModifierPicks}
     inertCause={salvageModifierInertCause}
     onEditLibrary={onOpenModifierLibrary}
     onChange={onUpdateSalvageCheckModifiers}
@@ -1305,6 +1298,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
@@ -1319,6 +1313,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={craftingCheckSimple}
               section={activeSection}
@@ -1341,6 +1336,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
@@ -1357,6 +1353,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={craftingCheckSimple}
               section={activeSection}
@@ -1372,6 +1369,7 @@
               {recordNoun}
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               value={craftingCheckProgressive}
               section={activeSection}
               {foundrySystemId}
@@ -1450,6 +1448,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={salvageCheckRouted}
@@ -1467,6 +1466,7 @@
               {recordNoun}
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               value={salvageCheckProgressive}
               section={activeSection}
               {foundrySystemId}
@@ -1477,6 +1477,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={salvageCheckSimple}
               showDcSource={false}
@@ -1560,9 +1561,8 @@
             <CraftingModifierCatalogueCard
               activity="gathering"
               {modifiers}
-              defaultModifierPolicy={gatheringDefaultModifierPolicy}
+              selection={gatheringModifierSelection}
               defaultModifierIds={gatheringDefaultModifierIds}
-              maxModifierPicks={gatheringMaxModifierPicks}
               inertCause={gatheringModifierInertCause}
               onEditLibrary={onOpenModifierLibrary}
               onChange={onUpdateGatheringCheckModifiers}
