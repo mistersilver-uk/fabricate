@@ -30,6 +30,7 @@ import {
   withStoredSliceMode,
 } from './gatheringResolutionMode.js';
 import {
+  clampDropRate,
   cloneJson,
   dropThreshold,
   nonNegativeInteger,
@@ -2295,12 +2296,6 @@ function normalizeVocabularyOptions(kind, value) {
 function normalizeConditionIdList(value) {
   const values = Array.isArray(value) ? value : value ? [value] : [];
   return [...new Set(values.map(normalizeConditionId).filter(Boolean))];
-}
-
-function clampDropRate(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return 1;
-  return Math.min(100, Math.max(0, Math.floor(number)));
 }
 
 function stringOrFallback(value, fallback) {

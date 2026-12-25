@@ -27,6 +27,13 @@ export function nonNegativeInteger(value, fallback = 0) {
   return Number.isInteger(number) && number >= 0 ? number : Number(fallback || 0);
 }
 
+/** An authored drop chance as a whole 0–100 percentage; an unreadable one reads as 1. */
+export function clampDropRate(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 1;
+  return Math.min(100, Math.max(0, Math.floor(number)));
+}
+
 /** The least effective d100 roll a row with this final chance drops on; the preview states it too. */
 export function dropThreshold(finalDropRate) {
   return 101 - finalDropRate;
