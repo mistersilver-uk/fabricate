@@ -1635,7 +1635,8 @@ A per-attempt DC shift applied **only where a DC is used** — i.e. the simple a
 
 #### Dormant Override
 
-A component's or task's `dcOverride`, `adjustmentOverride`, or `successesOverride` that the check's active target source or product does not currently read: kept verbatim across a target-source or product switch, never rewritten, and named in a plain callout rather than offered for editing.
+A component's or task's `dcOverride`, `adjustmentOverride` or `successesOverride` that the check's active target source or product does not read: kept verbatim across a switch and named in a plain callout, not offered for editing.
+A check whose `dcScope` is `system` leaves every task's override ignored rather than dormant: it stays stored and editable, and a callout says the check ignores it.
 
 [Notes](docs/domain/terms.md#dormant-override)
 
@@ -1853,7 +1854,7 @@ Gathering Environment
    |- visibility gate
    |- timeRequirement
    |- check (LEGACY per-task formula; no longer consulted at runtime — the system-level gatheringCraftingCheck is authoritative; 1.5.0 migration seeds the system check from the first per-task check.formula)
-   |- dcOverride (per-task DC shift; applies only to simple/routed; ignored by progressive and under the check's dcScope "system", one DC for every attempt)
+   |- dcOverride (per-task DC shift; applies only to simple/routed; ignored by progressive)
    |- adjustmentOverride / successesOverride (Check Evaluation siblings of dcOverride; read only under a character-value target and a count check respectively)
    |- resultGroups (routed: matched by name to the system routed-check outcome tier; no per-task resultSelection provider as of 1.6.0)
    |- progressive config
@@ -2256,7 +2257,7 @@ The gathering implementation checkpoints are in [the domain history](docs/domain
 - Time-gated gathering attempts and backend world-time completion/resume for matured `waitingTime` runs
 - Active timed run and recent terminal history listing for the selected actor, including UI-safe rows when browsing is empty or blocked
 - Active, terminal, cancelled, and misconfiguration-cleared gathering run management
-- Routed/progressive gathering result resolution via the shared **Check** engine against the system-level `gatheringCraftingCheck` singleton; routed maps the final (post-step) tier NAME onto a result group by name (case-insensitive), a per-task `dcOverride` shifts the routed/simple DC unless that check's `dcScope` is `system` (one DC for every attempt, read by `gatheringCheckTarget.js`), and the per-task `check` formula is no longer consulted at runtime (1.5.0 `migrateGatheringChecksToSystem` seeded the system check from the first per-task `check.formula`)
+- Routed/progressive gathering result resolution via the shared **Check** engine against the system-level `gatheringCraftingCheck` singleton; routed maps the final (post-step) tier NAME onto a result group by name (case-insensitive), a per-task `dcOverride` shifts the routed/simple DC unless that check's `dcScope` is `system`, and the per-task `check` formula is no longer consulted at runtime (1.5.0 `migrateGatheringChecksToSystem` seeded the system check from the first per-task `check.formula`)
 - D100 resolution applies selected-system Gathering Rules over legacy task/environment selection fields once rules are authored
 - Current-realm resolution per selected actor's enabled party and system (`manualOverride` precedence; live `travelActor` sensing fall-through, Phase 3 shipped; `unresolved` fallback), feeding location-availability evaluation in both listing and the start-attempt guard (`LOCATION_BLOCKED` / `NO_CURRENT_REALM`)
 - Redaction-safe realm disclosure and travel guidance: secret undiscovered realm ids/names never leak to non-GM viewers through labels, `title`, `aria-label`, filter options, or `data-*`

@@ -136,7 +136,7 @@ The **Requirements** tab shows one card for this, with a field you leave empty t
 - **Successes needed override** when the check counts successes.
 
 When the check uses **One DC for every attempt**, or routes on fixed roll bands, the card says the check ignores the override.
-The override stays stored on the task, and the check reads it again once each task's own difficulty is chosen.
+The override stays stored on the task, and you can still edit it; the check reads it again once each task's own difficulty is chosen.
 See [One DC for every attempt]({% link checks/gathering.md %}#one-dc-for-every-attempt).
 
 See [Salvage and gathering task overrides]({% link checks/crafting.md %}#salvage-and-gathering-task-overrides) and [Successes-needed overrides]({% link checks/crafting.md %}#successes-needed-overrides) for the full guide.

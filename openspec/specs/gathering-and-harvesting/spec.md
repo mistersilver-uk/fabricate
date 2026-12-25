@@ -1128,6 +1128,7 @@ A run recorded as `straight` keeps that mode.
 
 1. A task in a `simple` system whose stamped check is on rolls Simple's own check, `gatheringCraftingCheck.simple`, through the shared pass/fail runner, against the task's DC override or else the check's own target.
 Under Simple's `dcScope` `system`, one DC for every attempt, it reads no task override and keeps each one stored.
+A stored run reads `dcScope` from its start snapshot with the rest of the check, so switching it never changes a timed run already started.
 The outcome reads the roll's `success` alone, a forced outcome included, and records `{ kind: 'check', mode: 'simple' }` with no tier.
 2. A pass awards the success set.
 A failure awards the task's Failure set only when the gathering check's failure-result policy permits it, and awards nothing otherwise or when the task has no Failure set.
@@ -1939,7 +1940,7 @@ threshold/outcome-tier configuration) drives resolution:
    (see `resolution-modes/spec.md` § Check Target Resolution).
    A target refusal answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID` and the
    check result's `data.targetRefusal`, before any roll, so it resolves nothing.
-   A fixed-range routed check reads no target, so its target source is inert.
+   A fixed-range routed check reads no target, so its target source is inert, and no task override decides its outcome.
 2. The roll yields a named outcome tier and a success disposition.
    With **relative** outcome tiers, a total that meets no threshold routes to the
    Otherwise tier of an attribute/multiply check, else clamps to the least demanding

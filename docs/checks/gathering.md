@@ -91,7 +91,7 @@ To write your own check, choose **Simple**, **Routed by check** or **Progressive
 
 In a **Simple** system the check is optional.
 Turn it on with the switch at the top of the right rail, then set its formula on **The roll**.
-The roll is measured against the check's DC, which a task's DC override replaces.
+The roll is measured against the check's DC, which a task's DC override replaces unless the system uses **One DC for every attempt**.
 **Outcomes** shows the two results: a pass awards the task's **Success** set, and a failure awards its **Failure** set while results on failure are on.
 Results on failure are set on **On failure**, or by **Award gathering results on failure?** under **Gathering** > **Settings** > **Rules**.
 Each task's **Results** tab then shows a **Success** set and, while results on failure are on, a **Failure** set.
@@ -111,14 +111,15 @@ See [Success-counting checks]({% link checks/crafting.md %}#success-counting-che
 ## One DC for every attempt
 
 A **Simple** or **Routed by check** system chooses where its difficulty comes from, at the top of the **Difficulty** card on **The roll**.
+Gathering has no **How the number is set** choice, because no macro sets a gathering DC: the number is the one you type.
 
 - **From the task’s difficulty** is the default.
-  A task's own override replaces the check's DC, target, adjustment or successes needed.
-- **One DC for every attempt** uses the check's own number for every task.
+  A task's own override replaces the check's DC, target, adjustment or successes needed, and the check's own number is the **Default DC** for a task without one.
+- **One DC for every attempt** uses the check's own number, the **System DC**, for every task.
   The check ignores each task's override, and keeps it stored on the task, so choosing **From the task’s difficulty** again brings it back.
 
 In a **Routed by check** system a task's **Requirements** tab still shows its override, with a note that the check ignores it.
-A **Routed by check** system whose check type is **Fixed** routes on its fixed roll bands, so it has no difficulty to set and reads no task's override.
+A **Routed by check** system whose check type is **Fixed** routes on its fixed roll bands, so it has no difficulty to set and no task's override decides the outcome.
 A timed run keeps the choice it started under.
 
 ## Progressive award mode

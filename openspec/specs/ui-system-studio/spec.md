@@ -167,7 +167,9 @@ While a mode's check is off, its route keeps The roll alone, whose body is the o
 
 Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
 Simple's and Routed's Difficulty card opens with a `RadioCardGroup` over `dcScope`: From the task’s difficulty, the default, and One DC for every attempt, which says task difficulty is ignored.
-A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers.
+Gathering's card draws no "How the number is set" group in either scope, because the gathering engine reads no `dcMode` or `macroUuid`; a stored value of either stays untouched, and Crafting and Salvage keep the group.
+Its fixed number is labelled `Default DC` under the task's difficulty and `System DC` under one DC for every attempt; Crafting and Salvage keep `Base DC`.
+A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers and no task override decides the outcome.
 Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
 One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
 Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Skipped, Partial or Not reached.
@@ -472,7 +474,7 @@ For a path the actor lacks it reads `{actor} has no value at {path}. The check c
 A resolved value draws no line, so the actor is named by the Preview-as picker and not beside the value.
 The reading describes the field, and is spoken once typing settles, never because the Preview-as actor changed.
 A stored document path, as the additional-dice path source is, is not an expression: it is read from the actor's stored data and not its roll data, and with an actor chosen the field's reading for a path that is set is the stored number where one is stored and no active effect overrides it, and `Unresolved` otherwise.
-The Difficulty card's static value is labelled `Base DC`, `Target` or `Base adjustment` by source and direction, its adjustment source group reads "How the adjustment is set" with a static base adjustment or a macro that returns the target to reach or to roll under, and its `Difficulty adjustment` is `Add a number` or `Multiply, rounded down`.
+The Difficulty card's static value is labelled `Base DC` (gathering's by its difficulty source, as above), `Target` or `Base adjustment` by source and direction, its adjustment source group reads "How the adjustment is set" with a static base adjustment or a macro that returns the target to reach or to roll under, and its `Difficulty adjustment` is `Add a number` or `Multiply, rounded down`.
 The Comparison reads `At or under` / `Strictly under` under a roll-under check.
 Numeric and fractional values edit through the formatted `Stepper` (`ui-visual-style/spec.md` § Numeric entry), so a multiplier reads `×½` and stays directly typeable, including an off-list `×0.7`.
 
@@ -1654,7 +1656,7 @@ Current GM editor behavior:
   Under a fixed target it edits `task.dcOverride`, labelled `Target override` for a roll-under check (hint `Replaces the system target for this task. The total must stay {cmp} it.`); under a character value it edits `task.adjustmentOverride` as `Difficulty adjustment override`, formatted for the adjustment kind and never truncating a multiplier; a roll-high fixed check keeps its DC override unchanged.
   Clearing it restores the system default by nulling only the active field, and a dormant DC or adjustment override survives with its own notice.
   Under a counting check it is labelled `Successes needed override` and edits `task.successesOverride` (0–20); a kept DC or adjustment override survives, is never rewritten and is named in its own dormant notice.
-  When the routed check uses one DC for every attempt, or routes on fixed bands, a `Callout` on the card says the check ignores this override and that it stays stored; the Stepper stays editable and Player sees reads the system's own value.
+  When the routed check uses one DC for every attempt, or routes on fixed bands, a `Callout` on the card says the check ignores this override and that it stays stored, and the card's hint reads `Used when the system reads each task’s own difficulty.`; the Stepper stays editable, is described by the callout, and Player sees reads the system's own value.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
 - The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
   The inspector projection is an explicit allowlist, so neither library may be projected off the crafting system any more: a field omitted there is invisible to the UI, and one projected from the system would show a stale copy the corpus no longer carries.

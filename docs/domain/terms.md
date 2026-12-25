@@ -2862,7 +2862,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 ## System Gathering Check
 
-A per-task `dcOverride` shifts the resolved DC.
+A per-task `dcOverride` shifts the resolved DC unless the check's `dcScope` is `system`.
 **Routed → result-group routing differs by activity:** crafting and salvage use an explicit `outcomeRouting` map (outcome name → group id), but gathering matches the final (post-step) tier NAME against the task **result-group name** (case-insensitive) — so a routed gathering task's result groups are addressed BY NAME.
 The engine consults the system progressive/routed formula only when one is configured.
 Its `d100` block is the **d100 failure rule**: `failureRule` is `none`, `natural1` or `threshold`, and `failureBelow` is a whole number from 2 to 99, read as 5 otherwise.
@@ -2875,7 +2875,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 
 ## Check DC Override
 
-A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite.
+A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite, unless the check's `dcScope` is `system`.
 Progressive checks have **no DC**, so an override is irrelevant to (and ignored by) progressive salvage and progressive gathering: it is not a universal knob.
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.
@@ -2892,6 +2892,7 @@ Switching **Fixed difficulty** ↔ **Character value** never rewrites the dorman
 A kind switch (`add` ↔ `multiply`) can leave a kept `adjustmentOverride` invalid for the new kind (a multiplier at or below zero, say); `overrideInvalidForKind` flags that on the ACTIVE field alone, without touching the dormant one (issue 2078).
 An action's `difficulty` and a recipe's `actionDifficulty` override keep the same principle: a pick rewrites only the active field or tier and leaves every value the check ignores in place.
 Converting a summed check to counting keeps the same principle in the other direction: the record's `dcOverride`/`adjustmentOverride` survives unread while `successesOverride` takes over, and switching back to a summed product restores it exactly as authored.
+A check whose `dcScope` is `system` leaves every task's override ignored rather than dormant: it stays stored and editable, and a callout says the check ignores it.
 
 Canonical mapping: `checkOverrideField`/`keptOverrides`/`overrideInvalidForKind` in `src/ui/svelte/apps/manager/component/overridePlayerSees.js`; `CheckOverrideField.svelte`; `taskOverrideCopy.js`; **Check DC Override**
 
