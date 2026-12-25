@@ -599,6 +599,8 @@ export default [
       // Not a `page.evaluate` user: a GM world script, pasted into Foundry and run there, so the
       // whole file is in-page code rather than a body inside it. Same globals, same reason.
       'scripts/foundry/create-mythwright-dnd5e.js',
+      // The operations check's page bodies: sessions, world preparation, server reads, scenarios.
+      'scripts/lib/foundrySessions.js',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...foundryGlobals },
