@@ -137,6 +137,7 @@ function gatheringCheck(mode, d100) {
  * @param {Function} [options.toolCheck] The tool availability check.
  * @param {object} [options.runManager] A run manager in place of the helper's fake.
  * @param {object} [options.d100] The system's d100 failure rule, in place of the default.
+ * @param {object} [options.economy] The system's economy block, in place of both switches on.
  */
 export async function playerWorld({
   mode = 'd100',
@@ -153,12 +154,13 @@ export async function playerWorld({
   rolls = [90, 90, 90, 90, 90, 90],
   runManager = null,
   d100 = null,
+  economy = { stamina: { enabled: true }, nodes: { enabled: true } },
 } = {}) {
   const config = {
     systems: {
       [SYSTEM_ID]: {
         resolutionMode: modeSlice(mode),
-        economy: { stamina: { enabled: true }, nodes: { enabled: true } },
+        economy,
         rules: { eventVisibility: tier, revealPolicy: 'onAttempt', revealScope: 'actor', ...rules },
         tasks,
         events,
