@@ -25,6 +25,7 @@ export const SENTINEL = Object.freeze({
   tool: 'sentinel-tool',
   modifier: 'sentinel-modifier',
   provider: 'sentinel-provider',
+  minutes: 3907,
 });
 
 const STAMINA = { current: 9000, max: 9000 };
@@ -44,6 +45,7 @@ export function sentinelTask(overrides = {}) {
       respawn: { policy: 'nonRegenerating' },
     },
     toolIds: ['tool-axe'],
+    timeRequirement: { minutes: SENTINEL.minutes },
     // Drop rows on a non-d100 task and result sets on a d100 task are inactive-mode data.
     dropRows: [
       {

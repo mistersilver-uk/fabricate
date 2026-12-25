@@ -10,7 +10,9 @@ import {
   stringOrNull,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
-import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+import { runtimeResolutionBranch, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+
+import { durationToSeconds } from './runJournalActions.js';
 
 /** Reason codes about the world, the place, the system or the player's own state, which an
  *  opaque row keeps; every other code collapses to `BLIND_NO_CANDIDATE`. */
@@ -115,7 +117,7 @@ export function projectOpaqueTask({
  * @param {{gm: boolean}} args.view From `blindView`.
  * @param {object} args.visibility The visibility gate's answer.
  * @param {object[]} args.blockedReasons The task's raw reasons.
- * @param {boolean} args.timed Whether the task takes time.
+ * @param {?object} args.time The task's normalised time requirement, null when it takes none.
  * @param {?number} args.successChance
  * @param {object[]} args.tools
  * @param {object} args.rich
@@ -126,11 +128,12 @@ export function projectClearTask({
   view,
   visibility,
   blockedReasons,
-  timed,
+  time,
   successChance,
   tools,
   rich,
 }) {
+  const mode = runtimeTaskMode(task);
   return {
     id: stringOrNull(task.id),
     name: stringOrEmpty(task.name),
@@ -146,8 +149,10 @@ export function projectClearTask({
       description: stringOrEmpty(visibility?.description),
       diagnostic: view.gm ? (visibility?.diagnostic ?? null) : null,
     },
-    resolutionMode: runtimeTaskMode(task),
-    hasTimeRequirement: timed === true,
+    resolutionMode: mode,
+    hasTimeRequirement: Boolean(time),
+    duration: time ? { seconds: durationToSeconds(time) } : null,
+    ...(mode === 'simple' && { check: { rolls: runtimeResolutionBranch(task) === 'simple' } }),
     successChance,
     tools: Array.isArray(tools) ? tools : [],
     rich,
