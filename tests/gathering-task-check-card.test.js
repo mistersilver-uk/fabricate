@@ -43,6 +43,23 @@ test("one DC for every attempt shows the check's DC, never the task's override",
   assert.equal(own.row.check.dc, OVERRIDE, "the control: each task's own DC shows its override");
 });
 
+const TIER = Object.freeze({ id: 'sentinel-tier-id', name: 'sentinel-tier-name', dc: 6271 });
+
+test("a tiered task shows its tier's DC, else the system's, and never the tier itself", async () => {
+  const tiered = (check) => sentinelRow({ task: { checkTierId: TIER.id }, check });
+  const own = await tiered({ tiers: [{ ...TIER }] });
+  assert.equal(own.row.check.dc, TIER.dc, "each task's own DC reads its tier");
+  const deleted = await tiered({ tiers: [] });
+  assert.equal(deleted.row.check.dc, SENTINEL.dc, 'a deleted tier falls back to the system DC');
+  const one = await tiered({ tiers: [{ ...TIER }], dcScope: 'system' });
+  assert.equal(one.row.check.dc, SENTINEL.dc, 'one DC for every attempt reads no tier');
+  assert.equal(holds(one.text, TIER.dc), false, "the tier's DC is not sent");
+  for (const [label, { text }] of Object.entries({ own, deleted, one })) {
+    assert.equal(holds(text, TIER.name), false, `${label}: no tier name`);
+    assert.equal(holds(text, TIER.id), false, `${label}: no tier id`);
+  }
+});
+
 test('a task that needs no roll sends that fact alone, and its Success set', async () => {
   const { row } = await sentinelRow({ mode: 'simple-off' });
   assert.deepEqual(row.check, { rolls: false });
