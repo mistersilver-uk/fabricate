@@ -1442,6 +1442,10 @@ Straight or Simple, d100 and routed resolution execute through distinct result s
 27. A stamina pool persists a `lastRegenWorldTime` accrual anchor (see "World-Time Anchors and Rewind Policy") recording the instant up to which regeneration has already been granted.
 A backward world-time delta leaves that anchor untouched and writes no actor state at all, so rewinding refunds no spent stamina, grants no regeneration, and mints none on the way forward again.
 A pool materialized without an anchor — for example by a GM `setGatheringStamina` on an actor with no prior pool, which persists no `lastRegenWorldTime` key — is seeded at the current world time on its first evaluation and regenerates normally thereafter.
+28. Every change to an actor's `gatheringState` on one client — a stamina seed, set, adjustment, spend or regeneration, and a task reveal or its removal — is one partial flag update in that actor's write queue.
+The turn reads the state inside itself and writes only the pool or reveal it changes, deleting a retired pool key (`maxOverride` when cleared, the legacy `provider`) in the same update, and rebuilding `history` from fresh state as one whole list.
+A system id containing a dot, which Foundry splits into nested keys, is written as before without the deletion, and logs one warning per id.
+Two clients are not ordered by this queue, and a write from a second client can still replace a pool, though it no longer replaces the whole flag.
 
 ## World-Time Anchors and Rewind Policy
 

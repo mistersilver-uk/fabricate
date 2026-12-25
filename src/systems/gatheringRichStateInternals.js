@@ -3,7 +3,7 @@
  * `GatheringNodeService` and the Journal's d100 preview, defined once so they cannot drift.
  */
 
-import { cloneJson } from '../utils/scalars.js';
+import { arrayOrEmpty, cloneJson } from '../utils/scalars.js';
 
 /** Foundry flag namespace + key the actor-scoped gathering state persists under. */
 export const FLAG_NAMESPACE = 'fabricate';
@@ -63,8 +63,9 @@ export function readState(actor) {
   }
 }
 
-export async function writeState(actor, state) {
-  return actor?.setFlag?.(FLAG_NAMESPACE, STATE_FLAG_KEY, cloneJson(state));
+/** `history` with `event` prepended, capped at its 50 most recent entries. */
+export function withHistory(state, event) {
+  return [event, ...arrayOrEmpty(state?.history)].slice(0, 50);
 }
 
 /** Whole units to seconds through the calendar-aware `secondsPerUnit` seam; never negative. */

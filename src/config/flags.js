@@ -127,6 +127,21 @@ export function forcedReplacementEntry(parentPath, key, value) {
  */
 export function markForcedDeletion(node, key) {
   if (!isDeletableKey(key)) return null;
+  return markDeletion(node, key);
+}
+
+/**
+ * {@link markForcedDeletion} for a map key that is not a flag-key segment but holds no dot, which
+ * is all a deletion needs, such as a blind reveal key's colons. Throws a `TypeError` otherwise.
+ */
+export function markDotlessForcedDeletion(node, key) {
+  if (PROTOTYPE_SEGMENTS.has(key) || !key || String(key).includes('.')) {
+    throw new TypeError(`Fabricate | a forced deletion needs a key with no dot: ${key}`);
+  }
+  return markDeletion(node, key);
+}
+
+function markDeletion(node, key) {
   const Operator = forcedDeletionOperator();
   if (Operator) node[key] = new Operator();
   else node[`-=${key}`] = null;

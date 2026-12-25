@@ -267,6 +267,7 @@ For non-GM blind or missing-environment rows, the runtime redacts task IDs, resu
 A non-GM viewer of a blind environment receives one opaque `blindGather` row in `tasks` for its unrevealed tasks, built from an allowlist: it names no task and carries no stamina cost, time requirement, tool, drop, event or check data, and no node state beyond the depletion of the place's own active node.
 Its `blockedReasons` keep only the reasons about the world, the environment, the system or the player's own selection, and any other block reads as one `BLIND_NO_CANDIDATE`.
 Discovered tasks arrive as transparent rows in `discoveredTasks`.
+The GM-only `clearGatheringTaskReveal({ actor, environmentId, taskId, scope })` removes a reveal that `revealGatheringTask` stored, so that task is undiscovered again for that scope.
 A transparent row carries `duration`, `{ seconds }` for the wait its time requirement takes, or `null` when it takes none.
 A transparent Simple row also carries `check: { rolls }`, which says whether the attempt rolls the system's Simple check, and no other mode carries `check`.
 `getGatheringDropBreakdown` answers a d100 task with `failureRule`, `{ rule, below }` where a face below `below` fails the attempt, or `null` when no face fails.
