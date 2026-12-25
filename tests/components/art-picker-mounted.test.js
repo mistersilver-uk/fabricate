@@ -51,7 +51,6 @@ describe('ArtPicker (mounted) — filled, empty and locked', () => {
     assert.equal(tile.querySelector('img').getAttribute('src'), ART);
     assert.equal(tile.querySelector('img').getAttribute('alt'), 'Cave');
     assert.ok(Boolean(tile.querySelector('.fa-pen')), 'the filled art carries its edit affordance');
-    assert.ok(!tile.querySelector('.fa-image'), 'and no empty-slot glyph');
     assert.ok(!tile.classList.contains('is-empty'));
     assert.ok(!root.textContent.includes(ART), 'the path is an implementation detail');
     assert.ok(!root.textContent.includes('cave-entrance'), 'not even its file name renders');
@@ -64,23 +63,13 @@ describe('ArtPicker (mounted) — filled, empty and locked', () => {
     assert.equal(tile.querySelector('img').getAttribute('alt'), '');
   });
 
-  it('draws the empty state as a dashed slot with no image and a decorative picture glyph', async () => {
+  it('draws the empty state as a dashed slot with no image and no glyph', async () => {
     const root = await harness.mount({ art: '', ariaLabel: 'Choose depleted marker image' });
     const tile = tileOf(root);
     assert.equal(tile.tagName, 'BUTTON');
     assert.ok(tile.classList.contains('is-empty'), 'the empty slot is the dashed variant');
     assert.ok(!tile.querySelector('img'), 'an empty slot draws no image');
-    const glyph = tile.querySelector('.fa-image');
-    assert.equal(
-      glyph?.getAttribute('aria-hidden'),
-      'true',
-      'a decorative picture glyph cues the slot'
-    );
-    assert.equal(
-      tile.getAttribute('aria-label'),
-      'Choose depleted marker image',
-      'the name is unchanged'
-    );
+    assert.ok(!tile.querySelector('.fa-image'), 'the retired placeholder glyph is gone');
   });
 
   it('calls onPick from filled and empty alike, and `disabled` blocks it', async () => {

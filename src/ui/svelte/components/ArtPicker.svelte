@@ -1,6 +1,6 @@
 <!--
-  Identity art picked as a picture: the art with a pencil, an empty dashed slot with a muted picture
-  glyph, or the art locked under a padlock, and never the stored path. The caller's `onPick` opens Foundry's picker.
+  Identity art picked as a picture: the art with a pencil, an empty dashed slot, or the art locked
+  under a padlock, and never the stored path. The caller's `onPick` opens Foundry's picker.
 
   Props:
   | prop | values | default | contract |
@@ -68,9 +68,6 @@
       {#if art}
         <img src={art} alt={ariaLabel ? alt : ''} />
         <i class="fas fa-pen" aria-hidden="true"></i>
-      {:else}
-        <!-- Decorative: the button's own name says what the slot is for. -->
-        <i class="fas fa-image fab-art-picker-empty-glyph" aria-hidden="true"></i>
       {/if}
     </button>
     {#if showClear}
@@ -115,12 +112,6 @@
   .fab-art-picker-tile.is-empty {
     border-style: dashed;
     border-color: var(--fab-border-strong);
-  }
-
-  /* The empty slot's cue, in the muted ink every theme keeps at 3:1 or more on its grounds. */
-  .fab-art-picker-empty-glyph {
-    color: var(--fab-text-muted);
-    font-size: 1.5rem;
   }
 
   .fab-art-picker-tile img {
