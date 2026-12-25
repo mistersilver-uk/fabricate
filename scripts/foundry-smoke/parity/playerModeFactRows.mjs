@@ -10,9 +10,9 @@ import { restoring, seeded, SPEC } from './gatheringNav.mjs';
 import { closeApplication, openPlayerApp, PLAYER_APP, PLAYER_SIZE } from './nav.mjs';
 import { expectFacts, expectState } from './rowState.mjs';
 
-const KEY = 'FABRICATE.App.Gathering.Detail.';
+export const KEY = 'FABRICATE.App.Gathering.Detail.';
 const CARD = `${PLAYER_APP} .gathering-env-card[data-environment-id="${SPEC.environmentId}"]`;
-const ROW = (taskId) => `${PLAYER_APP} .gathering-task-row[data-task-id="${taskId}"]`;
+export const ROW = (taskId) => `${PLAYER_APP} .gathering-task-row[data-task-id="${taskId}"]`;
 const DETAIL = `${PLAYER_APP} [data-gathering-task-detail][data-detail-task-id="${SPEC.timedTaskId}"]`;
 const RULE_HINT = `${DETAIL} [data-gathering-drops-hints] [data-gathering-failure-rule]`;
 
@@ -85,7 +85,7 @@ export function localizedLabels({ keys }) {
 }
 
 /** Reopen the player app on the seeded place, so its listing reads the system as just written. */
-async function reopenOnPlace(c) {
+export async function reopenOnPlace(c) {
   await c.player.evaluate(closeApplication, { id: PLAYER_APP.slice(1) });
   await openPlayerApp(c.player, c.ids.actorId, 'gathering');
   await expectState(c.player, CARD, 'the seeded place');
@@ -94,7 +94,7 @@ async function reopenOnPlace(c) {
 }
 
 /** One row that writes the system with `write`, reads the page with `read`, then puts it back. */
-function modeFactRow(id, { write, read }) {
+export function modeFactRow(id, { write, read }) {
   return {
     id,
     app: 'player',
