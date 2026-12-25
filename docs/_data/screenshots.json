@@ -387,7 +387,7 @@
     },
     {
       "case": "manager-gathering-settings-economy",
-      "alt": "The Economy tab of the gathering Settings page, showing the Limitation mode card with Stamina and Resource nodes both turned off, beside the system snapshot.",
+      "alt": "The Economy tab of the gathering Settings page, showing a note that the two limits are independent above the Stamina and Resource nodes cards, both switched off, beside the system snapshot.",
       "sha256": "97f407a3ab9535be0c8505b1dde441a539ca83af4da7d68a488eb5ae85b46697"
     },
     {
