@@ -1,6 +1,6 @@
 /**
  * The Checks › Gathering rows: one tab of the check in each mode that has one, for the system the
- * mode cards use, d100's The roll and On failure, and a Simple task's Results tab. A row in a mode
+ * mode cards use, d100's The roll, On failure and Outcomes, and a Simple task's Results tab. A row in a mode
  * other than d100 stores it first, with its check off where the row says so, and d100, check on,
  * again once recorded.
  */
@@ -130,5 +130,15 @@ export const PROGRESSIVE_AWARD_ROWS = Object.freeze([
     expect:
       '[data-gathering-award-mode="all"] [data-gathering-award-example] ~ [data-gathering-award-footer]',
     what: "Progressive's award cards, worked example and footer",
+  }),
+]);
+
+/** d100's odds table, walked after Progressive's rows. */
+export const D100_ODDS_ROWS = Object.freeze([
+  checkTabRow('GA55', {
+    mode: 'd100',
+    tab: 'outcomes',
+    expect: '[data-gathering-odds] tr[data-gathering-odds-task="parity-gather-root"]',
+    what: "d100's odds table, with Dig Bitterroot's row",
   }),
 ]);

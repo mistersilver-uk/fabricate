@@ -158,7 +158,7 @@ Checks › Gathering keeps all five sections in every gathering mode while its c
 | Section | Simple (check on) | d100 | Routed | Progressive |
 | --- | --- | --- | --- | --- |
 | The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
-| Outcomes | the two-outcome statement | callout | check type, outcome tiers | award mode, worked example |
+| Outcomes | the two-outcome statement | odds by task | check type, outcome tiers | award mode, worked example |
 | Triggers | trigger editor | callout | trigger editor | trigger editor |
 | Modifiers | modifier card | callout | modifier card | modifier card |
 | On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
@@ -185,9 +185,21 @@ d100's The roll leads with the shared `Callout` saying there is no formula and n
 
 Both stage under the route's Save: the rule saves with the gathering check, and Modifier mode saves through the system's gathering rules.
 A clean Modifier mode follows a change saved on the Rules tab; a staged one is kept until it is saved or discarded.
-Each d100 callout is the shared `Callout`; where the subject is set elsewhere it carries one `Button` that opens it:
+d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, Nothing, Drops, Rarest and Its chance.
+The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule (the Rewards setting), by settling each of the 100 faces of the attempt's one d100 as an attempt does, the task's own flat `gatheringModifier` included and the failure rule read on the raw face; the table's hint says that conditions and character modifiers are not included, and that Drops is the average for one attempt.
+Nothing is the share of faces that award nothing, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule, the first authored on a tie, and Its chance the share of faces on which that rule drops, so a 100% rule under Natural 1 reads 99%.
+With no `gatheringModifier` on the task that share is the rule's listed chance; a task's own `gatheringModifier` is counted in all four figures as an attempt counts it, moving the roll and never the listed chance, and the page does not mention it because the manager has no control for it.
+A task with no enabled drop rule draws a dash in Rarest and Its chance, with the hidden text "No drop rules" once in the row.
+Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology, beside hidden text stating both figures; it is not DataTable's progress cell, which would print its own label and percentage.
+Rows sort by Nothing, highest first, then by the smallest haul; every figure is text in a real table row.
+Eight rows show per page, the pager states its range, and after a turn of page a polite live region states the range shown, cleared once one page holds the list; a list that shrinks shows its last page.
+Below 640px of table Rarest and Its chance are hidden, and below 480px Expected haul.
+With no enabled task the table draws its empty state, whose button opens the gathering tasks.
+Below the table a chance spread `InspectorCard` draws a `BandedBar` of the tasks' enabled drop rules in the drop-rate ramp's six bands above 0%, each rule read at the chance set on it, before the failure rule; each band names its range and its count of rules, and its share of them as its percentage.
+A drop rule set to 0% is not counted.
 
-- Outcomes: each drop rule is read against the attempt's one d100, and its chance is set on the task; the button opens the gathering tasks.
+Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
+
 - Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button opens The roll, where the failure rule is set.
 - Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
@@ -220,6 +232,7 @@ The gathering switch's sentence follows the mode:
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
 A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
+Its odds by task are on Outcomes, not in the rail.
 A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
 A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
 With the check off, the page is the off pane, stating that no roll is made and that an attempt meeting its requirements awards the task's Success set, and offering to turn the check on; every gathering off pane keeps the mode callout above it, whose Simple facts read the check off.

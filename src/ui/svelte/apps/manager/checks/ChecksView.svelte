@@ -137,10 +137,9 @@
     gatheringResolutionMode = 'd100',
     gatheringCheckProgressive = null,
     gatheringCheckRouted = null,
-    // Later gathering slots: `{ drafts, update }`, each keyed by slot.
+    // Later gathering slots `{ drafts, update }` keyed by slot, and d100's `odds` inputs.
     gatheringCheck = { drafts: {}, update: {} },
-    // The raw records overrides live on, outside any check draft: every managed
-    // component (read for salvage) and every gathering task (read for gathering).
+    // The raw records overrides live on: every component (salvage) and gathering task.
     components = [],
     gatheringTasks = [],
     // Tool-breakage authority: `checkDriven` adds the per-trigger break-tools toggle.
@@ -1552,6 +1551,7 @@
           drafts={gatheringDrafts}
           update={gatheringUpdate}
           editorProps={gatheringEditorProps}
+          odds={gatheringCheck?.odds}
           failurePolicy={gatheringFailureResultPolicy}
           failureCard={gatheringFailureCard}
           onOpenSection={(section) => (activeSection = section)}

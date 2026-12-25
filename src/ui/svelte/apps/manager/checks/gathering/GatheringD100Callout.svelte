@@ -1,24 +1,18 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  What a d100 gathering check's Outcomes, Triggers, Modifiers or On failure tab says: one shared
-  `Callout` stating what the tab means for a roll with no formula, and the button that opens where
-  its subject is set: the tasks for Outcomes, The roll's failure rule and Modifier mode for the
-  rest. Modifiers also says how many selected check modifiers are kept.
+  What a d100 gathering check's Triggers, Modifiers or On failure tab says: one shared `Callout`
+  stating what the tab means for a roll with no formula, and the button that opens The roll, where
+  the failure rule and Modifier mode are set. Modifiers also says how many selected check modifiers
+  are kept.
 
-  Props: `section`, `keptModifiers` (the count of selected check modifiers), `onOpenRoll`,
-  `onOpenTasks`.
+  Props: `section`, `keptModifiers` (the count of selected check modifiers), `onOpenRoll`.
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
   import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
 
-  let {
-    section = 'outcomes',
-    keptModifiers = 0,
-    onOpenRoll = () => {},
-    onOpenTasks = () => {},
-  } = $props();
+  let { section = 'triggers', keptModifiers = 0, onOpenRoll = () => {} } = $props();
 
   const roll = {
     label: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenRoll',
@@ -26,14 +20,6 @@
     target: 'roll',
   };
   const TABS = {
-    outcomes: {
-      text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Outcomes',
-      action: {
-        label: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenTasks',
-        name: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.OpenTasksLabel',
-        target: 'tasks',
-      },
-    },
     triggers: { text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Triggers', action: roll },
     modifiers: {
       text: 'FABRICATE.Admin.Manager.Checks.Gathering.D100.Modifiers',
@@ -62,7 +48,7 @@
   <Button
     ariaLabel={localizeOr(action.name)}
     data-gathering-percentile-open={action.target}
-    onclick={() => (action.target === 'tasks' ? onOpenTasks() : onOpenRoll())}
+    onclick={onOpenRoll}
   >
     <span>{localizeOr(action.label)}</span>
     <i class="fas fa-arrow-right" aria-hidden="true"></i>

@@ -58,9 +58,22 @@ There is no formula and no DC, and each drop rule's chance is set on its task.
 - **Modifier mode** sets the units a drop rule's character modifier shifts its chance in.
   It is the same setting as **Modifier mode** under **Gathering** > **Settings** > **Rules**, and a change on either page shows on the other.
 
-Each of the other four sections says what it means for a d100 roll:
+**Outcomes** lists each task's odds at the chances set on its drop rules, under the failure rule and the system's **Rewards** setting.
+Conditions and character modifiers are not included.
+A task from an older world or an import can carry its own flat bonus or penalty to the roll, and the odds include it.
 
-- **Outcomes** opens the gathering tasks, where each drop rule's chance is set.
+- **Nothing** is the chance an attempt finds nothing, and the task likeliest to find nothing comes first.
+- **Drops** is how many drop rules one attempt awards on average, not how many items, and **Expected haul** draws it against the best task.
+- **Rarest** names the task's least likely drop rule, the first one on a tie.
+- **Its chance** is how often that rule drops, so a 100% drop rule under **Natural 1** reads 99%.
+
+A task with no drop rules shows a dash in **Rarest** and **Its chance**.
+**Chance spread** counts each rule at the chance set on it, before the failure rule.
+A drop rule set to 0% is not counted.
+With no gathering task yet, the table opens the gathering tasks instead.
+
+Each of the other three sections says what it means for a d100 roll:
+
 - **Triggers** read a formula's dice, so no trigger applies to a d100 roll; the failure rule is set on **The roll**.
 - **Modifiers** do not apply to a d100 roll, which has no formula.
   A drop rule's character modifier, set on its task, shifts that rule's chance, in the units **Modifier mode** sets on **The roll**.

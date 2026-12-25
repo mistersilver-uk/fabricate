@@ -30,9 +30,11 @@ import {
   withStoredSliceMode,
 } from './gatheringResolutionMode.js';
 import {
+  clampDropRate,
   cloneJson,
   dropThreshold,
   nonNegativeInteger,
+  numericModifier,
   arrayOrEmpty,
   numberOrNull,
   readState,
@@ -1905,19 +1907,6 @@ function normalizeModifierProvider(provider = null) {
   };
 }
 
-function numericModifier(provider = null, fallback = 0) {
-  if (provider && typeof provider === 'object') {
-    for (const value of [provider.value, provider.formula]) {
-      const number = Number(value);
-      if (Number.isFinite(number)) return number;
-    }
-  }
-  const direct = Number(provider);
-  if (Number.isFinite(direct)) return direct;
-  const fallbackNumber = Number(fallback);
-  return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
-}
-
 /**
  * Aggregate resolved drop-modifier contributions (character and condition) onto a base rate:
  * sum the additive deltas first, multiply by the product of the multiplicative factors
@@ -2295,12 +2284,6 @@ function normalizeVocabularyOptions(kind, value) {
 function normalizeConditionIdList(value) {
   const values = Array.isArray(value) ? value : value ? [value] : [];
   return [...new Set(values.map(normalizeConditionId).filter(Boolean))];
-}
-
-function clampDropRate(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return 1;
-  return Math.min(100, Math.max(0, Math.floor(number)));
 }
 
 function stringOrFallback(value, fallback) {

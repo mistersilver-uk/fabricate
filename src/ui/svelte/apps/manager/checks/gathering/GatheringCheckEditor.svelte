@@ -3,12 +3,13 @@
   Checks › Gathering's editor, one branch per gathering mode, every one of the five tabs with a
   body. Routed, Progressive and Simple edit their drafts in the shared editors, Progressive's award
   cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
-  so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`) and every other tab is a
-  `GatheringD100Callout`.
+  so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`), Outcomes reads each
+  task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`.
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
-  `editorProps` (the editors' shared props, each slot's own under its key); `failurePolicy`, which
+  `editorProps` (the editors' shared props, each slot's own under its key); `odds` (d100's tasks,
+  components and gathering rules, for `GatheringD100Odds`); `failurePolicy`, which
   Simple's failed outcome reads; the `modifierCard` and `failureCard` snippets; `onOpenSection(section)`,
   `onOpenTasks`.
 
@@ -24,6 +25,7 @@
   import GatheringAwardComparison from './GatheringAwardComparison.svelte';
   import GatheringAwardMode from './GatheringAwardMode.svelte';
   import GatheringD100Callout from './GatheringD100Callout.svelte';
+  import GatheringD100Odds from './GatheringD100Odds.svelte';
   import GatheringD100Roll from './GatheringD100Roll.svelte';
 
   let {
@@ -33,6 +35,7 @@
     drafts = {},
     update = {},
     editorProps = {},
+    odds = {},
     failurePolicy = undefined,
     modifierCard,
     failureCard,
@@ -72,13 +75,16 @@
         onRule={update.d100}
         onModifierMode={update.dropModifierMode}
       />
-    {:else}
-      <GatheringD100Callout
-        {section}
-        {keptModifiers}
-        onOpenRoll={() => onOpenSection('roll')}
+    {:else if section === 'outcomes'}
+      <GatheringD100Odds
+        rule={drafts.d100}
+        tasks={odds.tasks}
+        components={odds.components}
+        rules={odds.rules}
         {onOpenTasks}
       />
+    {:else}
+      <GatheringD100Callout {section} {keptModifiers} onOpenRoll={() => onOpenSection('roll')} />
     {/if}
   </div>
 {:else}
