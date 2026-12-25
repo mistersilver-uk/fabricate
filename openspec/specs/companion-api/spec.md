@@ -1444,6 +1444,10 @@ The contract is specified in `ui-extension-points/spec.md` § Canvas Interactabl
 `game.fabricate.getGatheringEconomy({ systemId })` and the `fabricate.gathering.economyUpdated` hook carry the per-system limitation block, `{ stamina, nodes }`, and no `resolutionMode`.
 The published block never listed the field, and a gathering mode now belongs to the system, so the field is omitted rather than answered from the resolver.
 A caller that needs the mode reads the system's Gathering Resolution Mode; an `economy.resolutionMode` passed to `setGatheringEconomy` is ignored, and every economy write drops a stored one.
+The block's `nodes` may carry `defaults`, the system's Node Pool Defaults `{ max, depletionTiming, respawn }`, absent when none are stored.
+`setGatheringEconomy({ systemId, patch: { nodes } })` changes only the `nodes` keys it names, merged into the block as stored when the write runs, and replaces `defaults` whole; a patch that changes nothing writes nothing and fires no hook.
+Every economy write, a whole `economy` block included, keeps stored `defaults` unless it names them, and an explicit `defaults: null` clears them.
+The hook and the return value carry the merged block as written.
 
 ## The Compatibility Promise
 

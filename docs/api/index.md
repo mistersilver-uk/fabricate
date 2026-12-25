@@ -90,6 +90,7 @@ game.fabricate.revealGatheringRealmForActor({ actor, systemId, realmId }) // GM-
 game.fabricate.hideGatheringRealmForActor({ actor, systemId, realmId }) // GM-only discovery hide
 game.fabricate.getGatheringEconomy({ systemId }) // Gathering economy block
 game.fabricate.setGatheringEconomy({ systemId, economy }) // GM-only economy update
+game.fabricate.setGatheringEconomy({ systemId, patch: { nodes } }) // GM-only node settings update
 game.fabricate.getRecipeVisibilityService() // Visibility and knowledge
 game.fabricate.resetActorKnowledge({ actorId, systemId, freeLearnBudget }) // GM-only reset of one actor's learned recipes (one system, or all systems when systemId is null)
 game.fabricate.grantRecipeKnowledge({ actorId, recipeId, grantedBy }) // GM-only recipe-knowledge grant, no owned book required (companion contract)
@@ -554,6 +555,38 @@ Hooks.once('fabricate.ready', async () => {
 The flags map onto the rich-state service accessors `staminaEnabled(systemId)` and `nodesEnabled(systemId)` (the single read used by enforcement, world-time regen/respawn drivers, and every UI surface).
 The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
 A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
+
+A system may also store **Node Pool Defaults** in `nodes.defaults`: the pool size, depletion timing and respawn rule copied into a task when a GM adds its node pool.
+The read carries them only when they are stored, each missing or unreadable field read as its built-in value.
+Pass `patch: { nodes }` in place of `economy` to change only the `nodes` keys you name; `defaults` is replaced whole.
+Every economy write keeps stored defaults unless it names them, and `defaults: null` clears them.
+The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the merged block as written; a patch that changes nothing writes nothing and fires no hook.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const systemId = game.fabricate.listCraftingSystems()[0]?.id;
+
+  // New pools start with 6 nodes, used on success, refilled after 12 hours.
+  const economy = await game.fabricate.setGatheringEconomy({
+    systemId,
+    patch: {
+      nodes: {
+        defaults: {
+          max: 6,
+          depletionTiming: 'onSuccess',
+          respawn: { policy: 'overTime', gainMode: 'refill', intervalUnit: 'hours', intervalAmount: 12 }
+        }
+      }
+    }
+  });
+  // economy.stamina is unchanged; economy.nodes.defaults holds the stored defaults.
+
+  // Clear them: new pools then take 1 node, used on start, restocked by the GM.
+  await game.fabricate.setGatheringEconomy({ systemId, patch: { nodes: { defaults: null } } });
+});
+```
+
+Changing the defaults never changes a task or a pool that already exists.
 
 ### Realms, Parties, And Location
 

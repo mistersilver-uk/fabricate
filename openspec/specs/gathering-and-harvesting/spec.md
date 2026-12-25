@@ -1323,6 +1323,7 @@ When `nodes.enabled` is false, per-task node configuration is inert and node poo
 The per-task node mechanics above are otherwise unchanged.
 21. A `nonRegenerating` pool is skipped by the world-time respawn pass exactly like `manual` (the pass only advances `overTime` pools), so it never regrows over world time; and a GM restock action is a no-op for it — the restock API returns the pool unchanged without writing state or firing the restock event — so an exhausted `nonRegenerating` pool stays at 0 permanently.
 A `nonRegenerating` node config normalizes to a bare `{ policy: "nonRegenerating" }`: the respawn-timing/gain fields (`gainMode`, `gainAmount`, `intervalUnit`/`intervalAmount`/`intervalSeconds`, `chance`, `amountExpression`, and the `lastEvaluatedWorldTime`/`nextEvaluationWorldTime`/`lastRoll` timing fields) are never persisted for it, since a pool that never regrows needs none of them.
+A `nonRegenerating` Node Pool Default is bare in the same way.
 22. A permanently-exhausted `nonRegenerating` pool (`current <= 0`) blocks non-GM start attempts like any depleted pool, but surfaces a distinct *exhausted* state (a derived player-safe flag and a dedicated blocked reason/copy) rather than the "depleted — replenishes over time" copy, since it will never come back.
 23. Because a `nonRegenerating` pool can never be restocked, the GM admin UI REMOVES (does not merely disable) the restock/step controls for it and shows a read-only `current / max` count with a permanence hint; the regenerating policies keep the step controls.
 24. Environment node runtime state is world-scoped shared state that a non-GM client cannot write, so an accepted depletion from a player is applied by the active GM rather than by the acting client.
@@ -1345,6 +1346,8 @@ A player's depletion of an interactable's own pool, which only the older unversi
 An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
 An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
 While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
+A system's Node Pool Defaults are copied into a task once, when a GM adds the task's pool, so changing them changes no task and no pool, while a task's own respawn rule reaches every environment pool live.
+A future migration of respawn data must also cover `economy.nodes.defaults` and canvas pools, which `respawnTraversal.js` walks neither of.
 
 ## Gathering Attempt Limits (removed)
 
@@ -1417,6 +1420,11 @@ GatheringEconomyConfig = {
   },
   nodes: {
     enabled: boolean,                   // resource-node limitation toggle
+    defaults?: {                        // Node Pool Defaults, copied into a task's new pool
+      max: number,                      // whole, at least 1
+      depletionTiming: "onStart" | "onSuccess",
+      respawn: GatheringNodeConfig.respawn, // authoring fields only; no anchor or roll
+    },
   },
 }
 ```
@@ -1424,6 +1432,7 @@ GatheringEconomyConfig = {
 ### Requirements
 
 1. The stamina and resource-node limitations are each toggled independently per crafting system via `stamina.enabled` and `nodes.enabled`; there is no single mutually-exclusive limitation mode.
+A system may also store Node Pool Defaults in `nodes.defaults`, which every economy write keeps unless it names them, `null` clearing them, and which are read with each missing or unreadable field taking its built-in value of 1 node, used on start, restocked by the GM.
 2. When neither toggle is enabled, no limitation applies (legacy behaviour); timed attempts via `timeRequirement` remain available regardless of either toggle and are orthogonal to the limitation toggles.
 3. Task availability/depletion/respawn is the resource-node limitation model; node enforcement applies only when `nodes.enabled` is set.
 4. Actor stamina spend/regeneration is the stamina limitation model; stamina enforcement applies only when `stamina.enabled` is set.
