@@ -49,7 +49,7 @@ test('the box’s dashed adder rests in the secondary ink, because the role’s 
   );
   const adder = token(
     SHEET,
-    '.fabricate-button.fabricate-button.fabricate-button.is-dashed.manager-recipe-kind-adder-on-tint:not( :disabled, .is-unavailable, :hover )',
+    '.fabricate-button.fabricate-button.fabricate-button.manager-recipe-kind-adder-on-tint:not( :disabled, .is-unavailable )',
     'color'
   );
   assert.equal(role, '--fab-text-muted');
