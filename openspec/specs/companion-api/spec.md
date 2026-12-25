@@ -910,6 +910,7 @@ A pass SHALL release only a claim whose request settled `recoveryRequired` and n
 The browser that issued that request (`issuerInstanceId`), or a browser of another GM than `issuerGMId`, SHALL release it at once; another browser of that GM, a second tab or the same GM after a reload, SHALL release it only once the claim's live window has passed.
 The reconciliation step itself SHALL refuse an earlier release as `claim-held`, writing nothing; the pass then ends unmemoized and arms one wake-up for that claim, a check once a whole live window has passed, cleared when the claim is gone or the election is lost.
 A pass's release SHALL NOT delete the claim page unless the server answered the claim read; a GM's release keeps its behaviour.
+In one browser, at most one release of a claim on a ledger SHALL be in flight, up to `JOURNAL_RUN_RELEASE_WAIT_MS` (5 s): a later release of it SHALL wait for the earlier one until it settles or that time passes, because a socket call never times out, then read the server claim again before it deletes, so it never deletes a newer claim on the older one's behalf.
 Any other release refused before it writes SHALL end the pass unmemoized, so the next check retries it; with no trigger, it waits for the next start or a GM.
 A release refused as `claim-release-failed` (its log entry written), `claim-mismatch` or `invalid-disposition` SHALL NOT be retried for that claim id.
 A `reconstruction-failed` refusal is retried; when its state write did land, the retry is refused as `claim-mismatch`, so no second entry is written.
