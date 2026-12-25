@@ -7,7 +7,7 @@ import {
 } from '../utils/scalars.js';
 
 import { resolveModifierLibrary } from './characterLibraries.js';
-import { blindIgnoringReveals } from './gatheringBlindView.js';
+import { blindIgnoringReveals, blindListingEvents } from './gatheringBlindView.js';
 import {
   conditionSettingsToCurrent,
   environmentComposesRecord,
@@ -16,7 +16,6 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
-import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import {
   depleteNodeOnce,
@@ -132,19 +131,6 @@ const BLOCKED_REASON_KEYS = Object.freeze({
  * counts, actor stamina, attempt counters and blind reveal evidence, kept side-effect explicit so
  * GatheringEngine can keep history-before-effects ordering.
  */
-/**
- * A task's events. A listing read of a blind place sends a non-GM none, for a discovered task too,
- * as the place itself does; an evidence read keeps one `matched` placeholder per event.
- */
-function listingEvents({ environment, viewer, view, opaqueBlind }) {
-  if (view) {
-    const blind = !view.gm && environment?.selectionMode === 'blind';
-    return blind ? [] : visibleEvents(environment, viewer);
-  }
-  if (!opaqueBlind) return visibleEvents(environment, viewer);
-  return arrayOrEmpty(environment?.events).map(() => ({ matched: true }));
-}
-
 export class GatheringRichStateService {
   /**
    * @param {Function} [options.rollD100] D100 roller (test seam).
@@ -1018,7 +1004,7 @@ export class GatheringRichStateService {
       conditions: conditionSettingsToCurrent(
         resolveSystemConditionSettings(this._config(), environment?.craftingSystemId)
       ),
-      events: listingEvents({ environment, viewer, view, opaqueBlind }),
+      events: blindListingEvents({ environment, viewer, view, opaqueBlind }),
     };
   }
 
