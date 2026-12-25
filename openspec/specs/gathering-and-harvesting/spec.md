@@ -695,6 +695,7 @@ GatheringTaskDefinition = {
   dcOverride: number | null,        // default null; per-task override of the system-level gatheringCraftingCheck default DC at gather time; kept but unread under dcScope "system"
   adjustmentOverride: number | null, // default null; per-task adjustment for an attribute target, else the evaluation's baseAdjustment
   successesOverride: number | null,  // default null; retained per-task required count, clamped 0–20
+  checkTierId: string | null, // default null; names one of the gathering check's tiers, read after the task's own override; kept but unread under dcScope "system"; a deleted id reads as the check's own number
 }
 ```
 

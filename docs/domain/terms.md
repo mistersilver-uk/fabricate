@@ -1736,6 +1736,7 @@ None of those four is the same fact as the system having no usable crafting chec
 A bulk write REJECTS a tier id this system does not author, before it mutates anything; the single-recipe editor write tolerates a dangling id and falls back to the default DC at resolution time, because one recipe is a smaller blast radius than a whole selection.
 Under a counting check (issue 2006), a tier names no `dc` at all: the same tier instead names `successes` (0 to 20), and a recipe's picked tier then supplies the successes needed in place of the check's own, exactly as a DC tier replaces the check's own DC (see **Count Check**, **Extra Successes**).
 A Simple or Routed gathering check authors the same tiers for its tasks (issue 3676), and a **Gathering Task** picks one by its own `checkTierId`.
+Gathering names the same tier a task difficulty tier.
 The task's own override is read before its tier, a tier since deleted reads as the check's own number and raises a readiness warning, and under one DC for every attempt neither is read.
 
 Canonical mapping: `Recipe.checkTierId`; `craftingCheck` slot `tiers[]`/`tiers[].successes`; gathering task `checkTierId` and `gatheringTaskDifficulty` in `src/systems/gatheringCheckTarget.js`; `resolveRecipeCheckTierOptions` in `src/utils/routedOutcomeKeywords.js`; `describeRecipeCheckTierAxis` in `src/ui/model/recipeBulkEditModel.js`; `resolveBulkCheckTierId` in `src/systems/manager/bulkEdits.js`; `RecipeOverviewTab.svelte`; `CheckRecipeTiers.svelte`
@@ -2891,7 +2892,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 
 ## Check DC Override
 
-A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite, unless the check's `dcScope` is `system`.
+A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite, unless the check's `dcScope` is `system`; a gathering task's `checkTierId` supplies it when it has no override.
 Progressive checks have **no DC**, so an override is irrelevant to (and ignored by) progressive salvage and progressive gathering: it is not a universal knob.
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.

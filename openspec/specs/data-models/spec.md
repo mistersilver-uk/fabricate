@@ -268,7 +268,7 @@ CraftingSystem = {
   //     dc: number,                                // default 15; the default DC
   //     thresholdMode: "meet" | "exceed",          // default "meet"
   //     dcMode: "static" | "dynamic",              // default "static" (crafting only)
-  //     tiers: { id, name, dc, adjustment, successes }[], // recipe-DC overrides (crafting only)
+  //     tiers: { id, name, dc, adjustment, successes }[], // named difficulty tiers (a recipe picks one in crafting, a gathering task in a Simple or Routed gathering check)
   //     macroUuid: string | null,                  // dynamic-DC macro (crafting only)
   //     checkBreakage: CheckBreakage,              // unified per-check trigger list
   //   }
@@ -279,7 +279,7 @@ CraftingSystem = {
   //     rollFormula: string, dc: number, thresholdMode: "meet" | "exceed",
   //     dcMode: "static" | "dynamic",              // default "static" (crafting only)
   //     macroUuid: string | null,                  // dynamic-DC macro (crafting only)
-  //     tiers: { id, name, dc, adjustment, successes }[], // recipe-DC overrides (crafting only)
+  //     tiers: { id, name, dc, adjustment, successes }[], // named difficulty tiers (a recipe picks one in crafting, a gathering task in a Simple or Routed gathering check)
   //     relativeOutcomes: { id, name, success, breakTools, dc, adjustment }[],
   //     fixedOutcomes: { id, name, success, breakTools, start, end }[],
   //     checkBreakage: CheckBreakage,              // unified per-check trigger list
@@ -5249,7 +5249,7 @@ The dynamic DC macro is a **crafting-check** mechanism, and within crafting it r
 Those are `craftingCheck.simple` — the shared pass/fail slot backing the `simple` and `routedByIngredients` modes and the alchemy `simple` check mode — and `craftingCheck.routed`, backing `routedByCheck` and the alchemy `tiered` check mode.
 Both resolve their target through `resolveCraftingCheckTarget` (`src/systems/craftingCheckRefusal.js`), which calls `craftingCheckAnchorDc` for the fixed anchor, and then through `CraftingEngine._resolveSimpleCheckDc`, the sole dynamic-DC caller of the shared macro executor.
 No other check reaches either symbol; the player listing's `craftingCheckRefuses` reads the same pre-roll resolution to decide `checkUnrollable` and never runs the macro.
-The crafting `progressive` check has no DC at all, and salvage and gathering resolve theirs arithmetically through `CraftingEngine._resolveSalvageDc` and `gatheringBaseDc` — a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15` — consulting no `checkTierId`, no `tiers`, and no macro; under a gathering check's `dcScope` of `system` it reads the slot's `dc` alone.
+The crafting `progressive` check has no DC at all — salvage resolves its DC through `CraftingEngine._resolveSalvageDc`, a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15`, and gathering through `gatheringBaseDc`, a task's finite `dcOverride`, else the DC of the tier its `checkTierId` names in the check's `tiers`, else the slot's static `dc`, else `15`; neither consults a macro, and under a gathering check's `dcScope` of `system` gathering reads the slot's `dc` alone.
 Their targets resolve through `CraftingEngine._resolveSalvageTarget` and `gatheringCheckTarget`, which delegate a fixed target to those DC resolvers and run no macro.
 Salvage and gathering nonetheless persist `dcMode`, `macroUuid`, and `tiers`, because they reuse the `SimpleCheck` and `RoutedCheck` shapes so the Checks-tab editors can be shared.
 No DC-resolution path outside the crafting check reads any of the three.
