@@ -6,7 +6,7 @@
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
-import { managerCase } from './caseFactories.js';
+import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
   GATHERING_ROUTE_MODEL_PATTERN,
@@ -94,6 +94,24 @@ export const CASES = Object.freeze([
     flag: 'nodes-interval-zero',
     end: [scrollTo('[data-gathering-task-nodes]')],
     expectSelector: `${CARD} [data-gathering-task-node-interval]`,
+  }),
+  // Manual restock and Never are chosen in the Respawn list, as a GM does: the lab's boot migration
+  // reads a seeded never-regenerating pool as manual. Both hide Every and Each interval.
+  ...[
+    ['manual', 'Manual restock'],
+    ['never', 'Never'],
+  ].map(([state, label]) => {
+    const policy = state === 'never' ? 'nonRegenerating' : state;
+    return nodeCase({
+      id: `manager-gathering-task-nodes-${state}`,
+      label: `${label} chosen`,
+      flag: 'nodes-fixed',
+      end: [
+        ...chooseSelectOption('[data-gathering-task-node-respawn]', policy),
+        scrollTo('[data-gathering-task-nodes]'),
+      ],
+      expectSelector: `${CARD}:not(:has([data-gathering-task-node-interval])) [data-gathering-task-node-note="${policy}"]`,
+    });
   }),
   nodeCase({
     id: 'manager-gathering-task-nodes-off',
