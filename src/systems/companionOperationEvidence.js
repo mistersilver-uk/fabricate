@@ -29,6 +29,12 @@ const SUBWRITE_PHASES = new Set(COMPANION_SUBWRITE_PHASES);
 const EVIDENCE_KEYS = ['evidenceVersion', 'failure', 'replayClass', 'subwrites'];
 const SUBWRITE_KEYS = ['failure', 'intent', 'phase', 'receipt', 'replays', 'subwriteId', 'target'];
 const REPLAYED_PHASES = new Set(['applying', 'applied', 'uncertain']);
+/** The kinds an `opaqueMacro` subwrite may replay once, by the failure reason that allows it. */
+const REPLAY_REASONS = Object.freeze({
+  currencyCredit: 'macroThrew',
+  consumerEffect: 'handlerThrew',
+});
+const replayReason = (kind) => (Object.hasOwn(REPLAY_REASONS, kind) ? REPLAY_REASONS[kind] : null);
 export const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
 export const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
 export const STALE = 'COMPANION_OPERATION_STALE_REVISION';
@@ -54,8 +60,8 @@ export class CompanionOperationRecordError extends Error {
 
 /**
  * Validate every effect's non-null evidence against v1, its phase and its plan kind (`kinds`, in
- * slot order), and that at most one subwrite in the record is applying. A waived effect's
- * evidence is checked for shape only.
+ * slot order), and that at most one subwrite is applying, not counting the single `apply` of a
+ * waived consumer effect. A waived effect's evidence is checked for shape only.
  */
 export function assertCompanionEffectEvidence(effectStates, kinds, code) {
   let applying = 0;
@@ -65,7 +71,10 @@ export function assertCompanionEffectEvidence(effectStates, kinds, code) {
     if (effect.phase !== 'waived' && deriveCompanionEffectPhase(effect.evidence) !== effect.phase) {
       fail('Effect phase contradicts its evidence', code);
     }
-    applying += effect.evidence.subwrites.filter(({ phase }) => phase === 'applying').length;
+    const subwrites = effect.evidence.subwrites.filter(({ phase }) => phase === 'applying');
+    // A waived consumer effect never runs again, so the one apply it left is not in flight.
+    const left = kinds[index] === 'consumerEffect' && subwrites[0]?.subwriteId === 'apply';
+    if (effect.phase !== 'waived' || subwrites.length !== 1 || !left) applying += subwrites.length;
   }
   if (applying > 1) fail('At most one subwrite may be applying', code);
 }
@@ -115,16 +124,19 @@ export function hasReplayableCompanionMacro(record) {
   });
 }
 
-/** The one uncertain subwrite of a thrown macro credit not yet replayed and with no failed sibling. */
+/**
+ * The one uncertain subwrite of a thrown macro credit or `onceOnThrow` handler, not yet replayed
+ * and with no failed sibling.
+ */
 function replayDueSubwrite(record, index, evidence) {
-  const kind = record.plan.effects[index].kind;
-  if (kind !== 'currencyCredit' || evidence?.replayClass !== 'opaqueMacro') return null;
+  const reason = replayReason(record.plan.effects[index].kind);
+  if (!reason || evidence?.replayClass !== 'opaqueMacro') return null;
   const uncertain = evidence.subwrites.filter(({ phase }) => phase === 'uncertain');
   const [subwrite] = uncertain;
   const due =
     uncertain.length === 1 &&
     evidence.subwrites.every(({ phase }) => phase !== 'knownFailure') &&
-    subwrite.failure.reason === 'macroThrew' &&
+    subwrite.failure.reason === reason &&
     subwrite.replays.length === 0;
   return due ? subwrite : null;
 }
@@ -153,7 +165,7 @@ export function nextEffectTransition(current, input) {
 /**
  * The completed record, before re-observation, once every effect of an observed record is applied
  * or waived: `completedWithOmissions` when one is waived, whose outcome entry adds `waiver` and
- * its `uncertain` subwrites to the applied ones.
+ * its `uncertain` and `applying` subwrites, as `uncertain`, to the applied ones.
  */
 export function nextCompletedRecord(current, input) {
   const { at } = revisionInput(current, input, ['expectedRevision']);
@@ -179,8 +191,9 @@ function outcomeEntry(effectId, kind, { phase, evidence, waiver }) {
     .filter((subwrite) => subwrite.phase === 'applied')
     .map(({ subwriteId, receipt }) => ({ subwriteId, receipt }));
   if (phase !== 'waived') return { effectId, kind, subwrites: receipts };
+  // A waived consumer subwrite whose handler is gone stays `applying`, with no failure.
   const uncertain = subwrites
-    .filter((subwrite) => subwrite.phase === 'uncertain')
+    .filter((subwrite) => subwrite.phase === 'uncertain' || subwrite.phase === 'applying')
     .map(({ subwriteId, failure }) => ({ subwriteId, failure }));
   return { effectId, kind, subwrites: receipts, waiver, uncertain };
 }
@@ -209,7 +222,7 @@ function assertEvidenceShape(evidence, kind, code) {
     ids.add(subwrite.subwriteId);
     objectValue(subwrite.target, 'subwrite target', code);
     if (!SUBWRITE_PHASES.has(subwrite.phase)) fail('Unknown companion subwrite phase', code);
-    if (!pairingHolds(subwrite, evidence.replayClass)) {
+    if (!pairingHolds(subwrite, kind, evidence.replayClass)) {
       fail('Subwrite fields contradict its phase', code);
     }
     assertReplays(subwrite, evidence.replayClass, kind, code);
@@ -240,7 +253,7 @@ function assertAttestations({ receipt, failure }, code) {
   }
 }
 
-/** `replays` is `[{ failure, at }]`, non-empty only for a thrown macro credit replayed once. */
+/** `replays` is `[{ failure, at }]`, non-empty only for a thrown macro or handler replayed once. */
 function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
   if (!Array.isArray(replays)) fail('Subwrite replays must be an array', code);
   for (const entry of replays) {
@@ -250,13 +263,13 @@ function assertReplays({ replays, phase, intent }, replayClass, kind, code) {
   }
   if (replays.length === 0) return;
   const valid =
-    kind === 'currencyCredit' &&
+    replayReason(kind) !== null &&
     replayClass === 'opaqueMacro' &&
     REPLAYED_PHASES.has(phase) &&
     isPlainObject(intent) &&
     replays.length === 1 &&
-    replays[0].failure.reason === 'macroThrew';
-  if (!valid) fail('Only a thrown macro credit may be replayed, once', code);
+    replays[0].failure.reason === replayReason(kind);
+  if (!valid) fail('Only a thrown macro or handler may be replayed, once', code);
 }
 
 /** How deeply one stored payload or receipt may nest; Foundry stops expanding an update at 32. */
@@ -292,7 +305,7 @@ export function assertStorableKeys(value, code) {
   if (refusal) fail(`Stored data may not be stored as given: ${refusal}`, code);
 }
 
-function pairingHolds({ phase, intent, receipt, failure }, replayClass) {
+function pairingHolds({ phase, intent, receipt, failure }, kind, replayClass) {
   const set = isPlainObject;
   const intentValid = intent === null || set(intent);
   if (!intentValid || (receipt !== null && !set(receipt)) || (failure !== null && !set(failure))) {
@@ -303,7 +316,7 @@ function pairingHolds({ phase, intent, receipt, failure }, replayClass) {
   if (phase === 'knownFailure') return set(failure) && receipt === null;
   if (phase === 'uncertain') return set(intent) && set(failure) && receipt === null;
   if (!set(receipt) || failure !== null) return false;
-  return set(intent) || (replayClass === 'idempotentKey' && receipt.result === 'alreadyKnown');
+  return set(intent) || alreadyKnown(kind, replayClass, receipt);
 }
 
 function transitionInput(current, input) {
@@ -354,14 +367,14 @@ function subwriteEvidence(current, index, subwriteId, change, at) {
   const nextSubwrite =
     change.type === 'replay'
       ? replayedSubwrite(current, index, subwrite, change, at)
-      : subwriteChange(current, evidence, subwrite, change);
+      : subwriteChange(current, current.plan.effects[index].kind, evidence, subwrite, change);
   const subwrites = evidence.subwrites.map((entry, index) =>
     index === position ? nextSubwrite : entry
   );
   return { ...evidence, subwrites };
 }
 
-function subwriteChange(current, evidence, subwrite, change) {
+function subwriteChange(current, kind, evidence, subwrite, change) {
   const { phase } = subwrite;
   switch (change.type) {
     case 'applying': {
@@ -370,7 +383,7 @@ function subwriteChange(current, evidence, subwrite, change) {
     }
     case 'applied': {
       if (phase === 'applying') return { ...subwrite, phase: 'applied', receipt: change.receipt };
-      if (phase === 'pending' && alreadyKnown(evidence, change.receipt)) {
+      if (phase === 'pending' && alreadyKnown(kind, evidence.replayClass, change.receipt)) {
         return { ...subwrite, phase: 'applied', receipt: change.receipt };
       }
       break;
@@ -400,8 +413,13 @@ function replayedSubwrite(current, index, subwrite, change, at) {
   return { ...subwrite, phase: 'applying', failure: null, replays };
 }
 
-function alreadyKnown(evidence, receipt) {
-  return evidence.replayClass === 'idempotentKey' && receipt?.result === 'alreadyKnown';
+/** A known recipe settles with no write, so it alone is applied without an intent. */
+function alreadyKnown(kind, replayClass, receipt) {
+  return (
+    kind === 'recipeKnowledgeGrant' &&
+    replayClass === 'idempotentKey' &&
+    receipt?.result === 'alreadyKnown'
+  );
 }
 
 function skeletonEvidence(skeleton) {

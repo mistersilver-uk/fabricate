@@ -27,6 +27,7 @@ import {
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 const TRANSITION = 'INVALID_COMPANION_EFFECT_TRANSITION';
+const GRANT = 'recipeKnowledgeGrant';
 const SKELETON = {
   replayClass: 'structuredMarker',
   subwrites: ['r0.a0', 'r0.a1', 'r0.a2'].map((subwriteId) => ({ subwriteId, target: TARGET })),
@@ -105,7 +106,8 @@ test('the replay-class set is closed and each v1 subwrite phase has one valid pa
     intent: null,
     receipt: { result: 'alreadyKnown' },
   });
-  observeCompanionOperationRecord(withEvidence(knownWithoutIntent));
+  observeCompanionOperationRecord(withEvidence(knownWithoutIntent, { kind: GRANT }));
+  invalidRecord(withEvidence(knownWithoutIntent, { kind: 'consumerEffect' }));
   const refusedBeforeIntent = evidenceOf(['knownFailure']);
   refusedBeforeIntent.subwrites[0].intent = null;
   observeCompanionOperationRecord(withEvidence(refusedBeforeIntent));
@@ -480,7 +482,8 @@ test('a moved revision is stale, and a terminal record cannot transition', () =>
 test('an already-known grant is applied from pending with no intent, only for an idempotent key', () => {
   const skeleton = { replayClass: 'idempotentKey', subwrites: [{ subwriteId: 'r0.k0', target: TARGET }] };
   const known = { type: 'applied', receipt: { result: 'alreadyKnown' }, skeleton };
-  const record = step(accepted(), known, { subwriteId: 'r0.k0' });
+  const record = step(accepted({ kind: GRANT }), known, { subwriteId: 'r0.k0' });
+  refuses(() => step(accepted({ kind: 'consumerEffect' }), known, { subwriteId: 'r0.k0' }));
   assert.equal(record.effectStates[0].phase, 'applied');
   assert.deepEqual(record.effectStates[0].evidence.subwrites[0], {
     failure: null,
@@ -493,12 +496,12 @@ test('an already-known grant is applied from pending with no intent, only for an
   });
 
   refuses(() =>
-    step(accepted(), { ...known, skeleton: { ...skeleton, replayClass: 'structuredMarker' } }, {
+    step(accepted({ kind: GRANT }), { ...known, skeleton: { ...skeleton, replayClass: 'structuredMarker' } }, {
       subwriteId: 'r0.k0',
     })
   );
   refuses(() =>
-    step(accepted(), { ...known, receipt: { result: 'granted' } }, { subwriteId: 'r0.k0' })
+    step(accepted({ kind: GRANT }), { ...known, receipt: { result: 'granted' } }, { subwriteId: 'r0.k0' })
   );
 });
 
@@ -677,3 +680,22 @@ test('a record may resume past review only when every review is a due macro repl
 function input(record, subwriteId = 'r0.a0') {
   return { effectId: 'award', subwriteId, expectedRevision: record.revision, at: 300 };
 }
+
+test('only a waived consumer effect may leave its one apply applying beside a live one', () => {
+  const waiver = { userId: 'gm-1', at: 150, reason: 'Paid by hand' };
+  const recordOf = (kind, phases) => {
+    const record = accepted({ effects: ['left', 'live'], kind });
+    const left = evidenceOf(phases);
+    left.subwrites[0].subwriteId = 'apply';
+    Object.assign(record, { revision: 2, updatedAt: 150, state: 'pending' });
+    record.audit = [waiveEntry(['left'], 2)];
+    record.effectStates = [
+      { effectId: 'left', phase: 'waived', evidence: left, waiver },
+      { effectId: 'live', phase: 'applying', evidence: evidenceOf(['applying']), waiver: null },
+    ];
+    return record;
+  };
+  observeCompanionOperationRecord(recordOf('consumerEffect', ['applying']));
+  invalidRecord(recordOf('componentAward', ['applying']));
+  invalidRecord(recordOf('consumerEffect', ['applying', 'applying']));
+});

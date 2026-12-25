@@ -5845,7 +5845,7 @@ A subwrite's `failure` carries the detail of that subwrite's `knownFailure` or `
 | --- | --- | --- | --- |
 | `pending` | null | null | null |
 | `applying` | set | null | null |
-| `applied` | set; null only for an `idempotentKey` receipt `{ result: 'alreadyKnown' }` | set | null |
+| `applied` | set; null only for a `recipeKnowledgeGrant` receipt `{ result: 'alreadyKnown' }` | set | null |
 | `knownFailure` | optional | null | set |
 | `uncertain` | set | null | set |
 
@@ -5854,27 +5854,27 @@ A subwrite's `failure` carries the detail of that subwrite's `knownFailure` or `
 The effect phase is derived from its evidence and a stored phase that disagrees is invalid; a waived effect's evidence is checked for shape only.
 Highest precedence first: an effect-level failure gives `knownFailure`; any `uncertain` subwrite gives `reviewRequired`; any `pending` or `applying` subwrite gives `applying`; any `knownFailure` subwrite gives `knownFailure`; otherwise every subwrite is applied and the effect is `applied`.
 A subwrite failing while siblings are still pending therefore leaves the record `pending`, and an uncertain subwrite rolls up to a review-required effect and record.
-At most one subwrite in the whole record is `applying`.
+At most one subwrite in the whole record is `applying`, not counting the single `apply` subwrite of a waived `consumerEffect`.
 A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise pending subwrites may be resumed, and an uncertain subwrite only by `replay`.
 A recovery pass settles an applying subwrite `uncertain` with `{ reason: 'recoveryUnproven', detail: null }`, whatever the kind.
 `listCompanionOperationPages` reads one ledger document's pages, writes nothing and is advisory.
 
 A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.
 Validation receives each effect's plan kind.
-A non-empty `replays` requires kind `currencyCredit`, replay class `opaqueMacro`, phase `applying`, `applied` or `uncertain`, a non-null intent, at most one entry, and that entry's failure reason `macroThrew`; any other fails closed as an invalid record.
+A non-empty `replays` requires kind `currencyCredit` or `consumerEffect`, replay class `opaqueMacro`, phase `applying`, `applied` or `uncertain`, a non-null intent, at most one entry, and that entry's failure reason `macroThrew` (`currencyCredit`) or `handlerThrew` (`consumerEffect`); any other fails closed as an invalid record.
 A stored subwrite without `replays` therefore reads as invalid, so its record is kept as stored and never run.
 
 One effect change is one transition, applied to one subwrite named by effect and subwrite id, and it advances the revision by one and sets `updatedAt`:
 
 - `applying { intent }` from a pending subwrite, only while nothing is in flight;
-- `applied { receipt }` from an applying subwrite, or directly from a pending subwrite of an `idempotentKey` effect whose receipt is `{ result: 'alreadyKnown' }`, with intent left null;
+- `applied { receipt }` from an applying subwrite, or directly from a pending subwrite of a `recipeKnowledgeGrant` effect whose receipt is `{ result: 'alreadyKnown' }`, with intent left null;
 - `knownFailure { failure }` from a pending or applying subwrite;
 - `uncertain { failure }` from an applying subwrite;
 - `effectFailure { failure }` from a pending effect, naming no subwrite;
 - `replay { intent }` from an uncertain subwrite, as below.
 
 `replay` is the one effect change a `reviewRequired` effect accepts.
-The effect is a `currencyCredit` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
+The effect is a `currencyCredit` or a `consumerEffect` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` (`currencyCredit`) or `handlerThrew` (`consumerEffect`) and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
 The subwrite becomes `applying` with `failure: null`, and `{ failure, at }` is appended to its `replays`.
 A replayed `applying` subwrite may settle `applied` or `uncertain`, and `knownFailure` is refused, because the replayed macro may already have paid.
 
@@ -5884,13 +5884,14 @@ A change on a terminal record, on an effect whose phase is neither pending nor a
 A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied, and one whose every effect is applied or waived, at least one waived, completes `completedWithOmissions`.
 A completed-with-omissions outcome lists every effect.
 A waived effect's entry also carries `waiver` and `uncertain: [{ subwriteId, failure }]`, and its `subwrites` lists only the applied ones.
+A waived entry's `uncertain` list names an `applying` subwrite with `failure: null`.
 
 A GM command is one transition that advances the revision once, sets `updatedAt` and appends one audit entry; it never changes the plan or an applied subwrite:
 
 - `retry` from a known-failure effect returns it to pending with null evidence when none of its subwrites is applied, and otherwise returns its known-failure subwrites to pending with intent and failure null;
 - `attest applied` from an uncertain subwrite of a review-required effect settles it `applied`, with an inspection receipt or `{ attestation: { userId, at, reason }, prior }`;
 - `attest notApplied` from the same settles it `knownFailure` `{ reason: 'attestedNotApplied', detail: { attestation, prior } }`;
-- `waive` from an effect that is not applied, waived or in flight sets the phase `waived` and the waiver, and keeps the evidence as stored.
+- `waive` from an effect that is not applied, waived or in flight, except as companion-api § Companion Operation Commands states for an unregistered `consumerEffect`, sets the phase `waived` and the waiver, and keeps the evidence as stored.
 
 `prior` is the uncertain subwrite's stored failure.
 A receipt carrying `attestation` is attested by a GM and has no kind fields, so readers check for it first.
