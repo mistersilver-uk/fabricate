@@ -247,6 +247,42 @@ test('every non-keyed node writer keeps the fields and unknown fields as stored'
   );
 });
 
+// A respawn is a non-keyed writer, so the sequence the replayed write planned (3) stays behind it.
+for (const [rule, gain] of [
+  ['fixed(2)', { gainMode: 'guaranteed', gainAmount: '2' }],
+  ['refill', { gainMode: 'refill' }],
+]) {
+  test(`a ${rule} respawn keeps the fields, and the keyed write it follows stays applied`, async () => {
+    const respawn = { policy: 'overTime', intervalSeconds: HOUR, ...gain };
+    const nodes = { ...manual, respawn };
+    const landed = { poolWriteSeq: 4, poolWriteKey: NODE_KEY, poolWriteChange: -2 };
+    const stored = {
+      ...STORED_NODE,
+      ...landed,
+      current: 1,
+      respawn: { ...respawn, lastEvaluatedWorldTime: 0 },
+    };
+    const { world, store, service, node, keyed, settingWrites } = nodeWorld({
+      nodeRuntime: { 'task-a': stored },
+      nodes,
+    });
+    await world.settle(service.respawnNodes({ environment: store.get('env-1'), worldTime: HOUR }));
+    assert.deepEqual(
+      [
+        node().current,
+        node().extra,
+        node().poolWriteSeq,
+        node().poolWriteKey,
+        node().poolWriteChange,
+      ],
+      [3, 'kept', 4, NODE_KEY, -2]
+    );
+    const writes = settingWrites().length;
+    const [replayed] = await world.settle(keyed(-2, NODE_KEY, 3));
+    assert.deepEqual([replayed.change, node().current, settingWrites().length], [-2, 3, writes]);
+  });
+}
+
 test('a stale whole-list save keeps the stored fields', async () => {
   const { world, store, node, keyed } = nodeWorld({ nodeRuntime: { 'task-a': STORED_NODE } });
   const stale = store.list();

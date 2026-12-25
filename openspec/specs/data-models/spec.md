@@ -777,13 +777,14 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     A world satisfying the two-rebuild reading exactly can therefore still have `bySubject` wholly broken on gathering.
 
 35. **Failure-result policy.** `failureResultPolicy` (`'never' | 'perRecord' | 'always'`) is present on ALL THREE activity checks — `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` — and answers exactly one question: may a FAILED check produce a result at all.
-    It is the ORTHOGONAL axis to failure CONSUMPTION (`recipes-and-steps` §Failure Consumption Policy), which answers what a failed attempt costs; gathering carries the produce axis and no consume axis.
+    It is the ORTHOGONAL axis to failure CONSUMPTION (`recipes-and-steps` §Failure Consumption Policy), which answers what a failed attempt costs; gathering carries that cost as what a failed attempt spends, below.
     It **SELECTS an authored failure output and never fabricates one**, so `always` on a record authoring none produces nothing — which is why `perRecord` and `always` share ONE runtime predicate and differ as declarations of intent rather than as a second branch.
     All three normalizers emit it through ONE shared derivation, `normalizeFailureResultPolicy` in `src/utils/failureResultPolicy.js`; because each is a whitelist rebuild, omitting it from any one drops it from that activity on the next save.
     `CraftingSystemManager._normalizeFailureResultPolicy` is a thin delegate to that same derivation, retained for the `DOMAIN.md` **Failure Result Policy** code anchor and called from nowhere under `src/`.
     A newly-created system defaults to `perRecord`, and an absent or unrecognized value normalizes to `perRecord` on read (the `toolBreakage.authority` precedent, requirement 21).
     An UPGRADED world never reaches that default: the `1.25.0` migration seeds `never` onto every check block already on disk (`destructive-changes-and-migrations`), so no existing world changes behaviour.
-    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged` (`gathering-and-harvesting` §Gathering Pool Write Keys).
+    `gatheringCraftingCheck` also carries what a failed attempt SPENDS: `failureStamina` (`'full' | 'half' | 'none'`) and `failureDepletesNode` (boolean), each kept only when valid and otherwise absent, which reads as `full` and `true` (`gathering-and-harvesting` §Gathering Economy and Stamina, requirement 15).
+    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged` and `refundedAmount` (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys).
 
 36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (the blanket form is RETIRED).
     They are `components`, `essenceDefinitions`, `tools`, `componentCategories`, `itemTags`, `categories`, `componentCategoryIcons` and `categoryIcons`.

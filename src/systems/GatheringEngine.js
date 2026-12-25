@@ -93,6 +93,7 @@ import {
   stripRuntimeSnapshotFromRun,
   successSets,
 } from './gatheringEngineInternals.js';
+import * as failureSettlement from './gatheringFailureSettlement.js';
 import {
   buildRealmDisclosure,
   buildTravelGuidance,
@@ -3266,11 +3267,8 @@ export class GatheringEngine {
   }
 
   /**
-   * @param {'immediate'|'waitingStart'|'timedMaturity'} [args.phase='immediate'] A timed run
-   *   commits at start and maturity; the rich state consumes the node once per run.
-   * @param {object|null} [args.activeRun] The run this terminal commit settles; its start commit
-   *   already spent the stamina. Absent for a start or a single-commit attempt.
-   * @param {object|null} [args.planned] Planned amounts, written under `operationId`'s keys.
+   * A timed run commits at start and maturity (`args.phase`); a terminal commit's `activeRun`
+   * start already spent the stamina. `planned` amounts (`_planRichAttempt`) use `operationId`.
    */
   async _commitRichAttempt({ activeRun = null, planned = null, operationId = null, ...commit }) {
     if (typeof this.richState?.commitAcceptedAttempt !== 'function') return null;
@@ -3279,7 +3277,6 @@ export class GatheringEngine {
     return this.richState.commitAcceptedAttempt({ ...commit, startCommit, planned, keys });
   }
 
-  /** The amounts `_commitRichAttempt` will move, or `null` when the rich state cannot plan. */
   async _planRichAttempt({ activeRun: run = null, ...commit }) {
     if (typeof this.richState?.planAcceptedAttempt !== 'function') return null;
     return this.richState.planAcceptedAttempt({ ...commit, startCommit: runStartCommit(run) });
@@ -3347,10 +3344,12 @@ export class GatheringEngine {
   /** The terminal plan; an opaque-blind node's goes to its GM-only record, never the journal. */
   async _planTerminalEconomy(context, opaqueBlind) {
     const planned = await this._planRichAttempt(context);
-    if (!opaqueBlind || !planned?.node) return { planned, journal: planned };
-    const record = await this.blindRunStore?.planNode?.(context.activeRun?.id, planned.node);
+    const economy = failureSettlement.planFailureSettlement(this.richState, planned, context);
+    const node = economy.planned?.node;
+    if (!opaqueBlind || !node) return economy;
+    const record = await this.blindRunStore?.planNode?.(context.activeRun?.id, node);
     const nodeWriteKey = record?.nodeWriteKey ?? newNodeWriteKey();
-    return { planned, journal: { ...planned, node: null }, nodeWriteKey };
+    return { ...economy, journal: { ...economy.planned, node: null }, nodeWriteKey };
   }
 
   /** The terminal Tool effect, applied under the station its plan was made with. */
@@ -3385,6 +3384,7 @@ export class GatheringEngine {
       this._economyEffect(context, state.economy, state, (evidence) =>
         opaqueBlind ? { applied: true } : (cloneJson(evidence) ?? null)
       ),
+      ...failureSettlement.failureSettlementEffects(this.richState, context),
       versionedEffect(
         'results',
         'createGatheredResults',
@@ -4365,7 +4365,7 @@ export class GatheringEngine {
           events,
           brokenTools,
           complications: complicationRows,
-          staminaSpent: run?.economyEvidence?.stamina?.spent ?? null,
+          staminaSpent: failureSettlement.netStaminaSpent(run?.economyEvidence?.stamina),
           // A chat message is permanent, so a node count this client only guessed (a depletion
           // relayed to the GM) is omitted. The in-memory run holds unredacted evidence, so a
           // hidden-identity blind card must not publish the drawn task's node count either.

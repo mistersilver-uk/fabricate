@@ -10,6 +10,7 @@ import {
   stringOrNull,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
+import { publicPoolPlans } from '../../systems/gatheringFailureSettlement.js';
 import { runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
 import { durationToSeconds } from '../../utils/timeRequirementSeconds.js';
 
@@ -192,14 +193,19 @@ export function opaqueRunEvidence(evidence, { environment = null, ownNode = fals
   return redacted;
 }
 
-/** An opaque run's execution journal, each economy receipt reduced as its evidence is. */
+/**
+ * An opaque run's execution journal: each economy receipt reduced as its evidence is, each pool
+ * plan without its pool, and no node restore, since a returned unit is never stated.
+ */
 function opaqueExecutionJournal(journal, scope) {
-  const effects = iterableToArray(journal?.effects).map((effect) =>
-    effect?.kind === 'commitGatheringEconomy' && effect.receipt
-      ? { ...effect, receipt: opaqueRunEvidence(effect.receipt, scope) }
-      : effect
-  );
-  return { ...journal, effects };
+  const effects = iterableToArray(journal?.effects)
+    .filter((effect) => effect?.kind !== 'restoreGatheringNode')
+    .map((effect) =>
+      effect?.kind === 'commitGatheringEconomy' && effect.receipt
+        ? { ...effect, receipt: opaqueRunEvidence(effect.receipt, scope) }
+        : effect
+    );
+  return publicPoolPlans({ ...journal, effects });
 }
 
 /**

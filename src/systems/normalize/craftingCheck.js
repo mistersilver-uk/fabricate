@@ -8,6 +8,7 @@ import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheck
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
 import { normalizeModifierPolicy, resolveMaxModifierPicks } from '../checkModifierResolver.js';
 import { normalizeD100Rule } from '../gatheringD100Rule.js';
+import { failureCostFields } from '../gatheringFailureSettlement.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
 
 import { normalizeCheckAdvantage } from './checkAdvantage.js';
@@ -468,6 +469,8 @@ export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = 
     // The orthogonal produce/do-not-produce axis. Gathering has no consumption
     // block, so this is its only failure axis, and the path it governs ships dormant.
     failureResultPolicy: normalizeFailureResultPolicy(source.failureResultPolicy),
+    // What a failed attempt still spends; an absent or invalid field stays absent.
+    ...failureCostFields(source),
     ...normalizeGatheringSlots(source, {
       progressive: normalizeProgressiveCraftingCheck,
       routed: normalizeRoutedCraftingCheck,
