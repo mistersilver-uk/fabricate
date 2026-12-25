@@ -25,6 +25,7 @@ import {
   resolveEnvironmentDangerLevel,
 } from './gatheringMatch.js';
 import { normalizeNodeRuntime } from './gatheringNodeConfig.js';
+import { carryNodePoolWriteFields } from './gatheringPoolWriteKey.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 import { SettingsBackedStore } from './SettingsBackedStore.js';
 import { validationIssue } from './validationIssue.js';
@@ -165,15 +166,17 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   /**
    * One change in this store's queue: synchronous `compute(list)` reads the list as persisted
    * after every earlier turn, and answers `null` for no write or `{ list, baselineById, answer }`.
-   * The turn resolves to `answer(persisted)`, or the persisted list.
+   * The turn resolves to `answer(persisted)`, or the persisted list. Only a `keyed` turn may
+   * move a pool's Pool Write Key fields.
    */
-  _turn(compute) {
+  _turn(compute, { keyed = false } = {}) {
     const run = this._tail.then(async () => {
       this._ensureLoaded();
       const change = compute(cloneJson(this.environments));
       refuseAwaitingChange(change);
       if (!change) return null;
-      const persisted = await this._persistEnvironmentList(change.list, change);
+      const list = keyed ? change.list : carryNodePoolWriteFields(this.environments, change.list);
+      const persisted = await this._persistEnvironmentList(list, change);
       return change.answer ? change.answer(persisted) : persisted;
     });
     this._tail = run.catch(() => {});
@@ -253,19 +256,26 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   /**
    * Replace one environment's `nodeRuntime` with `change(runtimeCopy, environmentCopy)`, which
    * answers the next map or `null` for no write. Resolves to the persisted environment or `null`.
+   * `keyed` marks a Pool Write Key write (`GatheringNodeService#applyKeyedNodeChange`).
    */
-  async patchNodeRuntime(environmentId, change) {
-    return this._turn((list) => {
-      const index = list.findIndex((env) => env.id === environmentId);
-      if (index === -1) return null;
-      const nodeRuntime = change(cloneJson(list[index].nodeRuntime ?? {}), cloneJson(list[index]));
-      refuseAwaitingChange(nodeRuntime);
-      if (!nodeRuntime) return null;
-      return {
-        list: replaceAt(list, index, { ...list[index], nodeRuntime }),
-        answer: (persisted) => persisted.find((env) => env.id === environmentId) ?? null,
-      };
-    });
+  async patchNodeRuntime(environmentId, change, { keyed = false } = {}) {
+    return this._turn(
+      (list) => {
+        const index = list.findIndex((env) => env.id === environmentId);
+        if (index === -1) return null;
+        const nodeRuntime = change(
+          cloneJson(list[index].nodeRuntime ?? {}),
+          cloneJson(list[index])
+        );
+        refuseAwaitingChange(nodeRuntime);
+        if (!nodeRuntime) return null;
+        return {
+          list: replaceAt(list, index, { ...list[index], nodeRuntime }),
+          answer: (persisted) => persisted.find((env) => env.id === environmentId) ?? null,
+        };
+      },
+      { keyed }
+    );
   }
 
   /** Write `change(listCopy)`, or nothing for `null`; resolves to the persisted list or `null`. */

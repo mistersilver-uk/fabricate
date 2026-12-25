@@ -94,6 +94,17 @@ export async function applyInteractableBehaviorUpdate({
   }
 }
 
+/**
+ * The strict edge for a Pool Write Key write: it updates a resolved `fabricate.interactable`
+ * behaviour and rejects on any failure, so the caller can tell a lost write from a landed one.
+ */
+export async function updateInteractableBehaviorStrict(behavior, update) {
+  if (!behavior?.update || !isInteractableRegionBehavior(behavior)) {
+    throw new Error('Fabricate | The interactable behaviour for a keyed write is missing');
+  }
+  await behavior.update(update);
+}
+
 /** Resolve a linked visual by uuid, else by scene plus docId and documentName. */
 function resolveLinkedVisualDoc({ sceneId, visualUuid, docId, documentName } = {}) {
   if (visualUuid) {

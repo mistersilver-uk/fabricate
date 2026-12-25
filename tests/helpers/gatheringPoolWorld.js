@@ -133,8 +133,8 @@ export function poolServices(world, { environments, config, realms = [], evaluat
 /** Let every store turn start at once, each reading the list as last published. */
 export function bypassStoreQueue(store) {
   const turn = GatheringEnvironmentStore.prototype._turn;
-  store._turn = (compute) => {
+  store._turn = (compute, options) => {
     store._tail = Promise.resolve();
-    return turn.call(store, compute);
+    return turn.call(store, compute, options);
   };
 }
