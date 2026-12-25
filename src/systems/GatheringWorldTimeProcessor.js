@@ -158,15 +158,14 @@ export class GatheringWorldTimeProcessor {
             const ref = identifyRegionBehaviorRef(behavior);
             if (!ref) continue;
 
+            // Re-read and written in the pool's queue turn, so a depletion is never written over.
             const result = await this.richState.respawnInteractableNode({
               node: view.node,
               worldTime: now,
+              ref,
+              write: (node) => this.applyInteractableBehaviorUpdate(ref, { system: { node } }),
             });
             if (!result?.changed) continue;
-
-            await this.applyInteractableBehaviorUpdate(ref, {
-              system: { node: result.node },
-            });
             this._callRespawnHook(ref, view, result.node);
             changed.push(ref);
           } catch (error) {

@@ -15,6 +15,7 @@ import {
   installGatheringJournalRunAuthority
 } from '../src/systems/journalRunCommands.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
 import { routedRoll, routedSystemCheck, UPGRADED_WORLD } from './helpers/gathering.js';
 
 const viewer = { id: 'user-1', isGM: false };
@@ -216,7 +217,6 @@ function nodesLibraryTask(overrides = {}) {
 // Build a real GatheringRichStateService in nodes economy mode, backed by the supplied environments
 // so its node-state writes mutate the same env objects the engine reads at maturity.
 function makeNodesRichState(environments, { tasks = [nodesLibraryTask()], events = [], rules = null, rollD100 = () => 1 } = {}) {
-  const byId = new Map(environments.map(env => [env.id, env]));
   const system = { economy: { mode: 'nodes' }, tasks, events };
   if (rules) system.rules = rules;
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { 'system-a': system } }], UPGRADED_WORLD]);
@@ -224,11 +224,7 @@ function makeNodesRichState(environments, { tasks = [nodesLibraryTask()], events
     getSetting: key => settings.get(key),
     setSetting: async (key, value) => { settings.set(key, value); return value; },
     settingKey: SETTING_KEYS.GATHERING_CONFIG,
-    environmentStore: {
-      get: id => byId.get(id) ?? environments[0],
-      list: () => environments,
-      update: async (id, patch) => { Object.assign(byId.get(id), patch); return byId.get(id); }
-    },
+    environmentStore: fakeEnvironmentStore(environments),
     rollD100,
     hooks: { callAll: () => {} }
   });

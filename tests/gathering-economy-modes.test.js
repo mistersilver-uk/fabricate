@@ -5,6 +5,7 @@ import { gatheringBaseDc } from '../src/systems/gatheringCheckTarget.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
 import { makeRichState, makeFakeActor, environment, DEFAULT_TEST_SYSTEM, UPGRADED_WORLD } from './helpers/gathering.js';
 
 const SYSTEM = 'system-test';
@@ -267,11 +268,7 @@ describe('gathering economy — node respawn over world time', () => {
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: () => env,
-        list: () => [env],
-        update: async (id, patch) => { Object.assign(env, patch); return env; }
-      },
+      environmentStore: fakeEnvironmentStore(env),
       rollD100: () => queue.shift() ?? 100,
       ...(evaluate ? { evaluateExpression: evaluate } : {}),
       ...(amountQueue ? { evaluateExpression: async (payload) => { onEvaluate?.(payload); return amountQueue.length ? amountQueue.shift() : 0; } } : {}),
@@ -416,7 +413,6 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
 
   function libService({ mode = 'nodes', task = LIB_TASK(), nodeRuntime = {}, envs = null, rolls = [] } = {}) {
     const environments = envs || [environment({ id: 'env-1', tasks: [], nodeRuntime })];
-    const byId = new Map(environments.map(e => [e.id, e]));
     const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode), tasks: [task] } } }], UPGRADED_WORLD]);
     const queue = [...rolls];
     const hookCalls = [];
@@ -424,11 +420,7 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: id => byId.get(id) ?? environments[0],
-        list: () => environments,
-        update: async (id, patch) => { Object.assign(byId.get(id), patch); return byId.get(id); }
-      },
+      environmentStore: fakeEnvironmentStore(environments),
       rollD100: () => queue.shift() ?? 100,
       hooks: { callAll: (name, payload) => { hookCalls.push({ name, payload }); } }
     });
@@ -685,11 +677,14 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     };
   }
   // Both stamina and resource nodes enabled at once (the anti-dogpiling combination).
+  // The library task carries the node config the stored pool is taken from.
   function bothConfig() {
+    const nodes = { enabled: true, max: 3, current: 3, depletionTiming: 'onStart', respawn: { policy: 'manual' } };
     return {
       systems: {
         [SYSTEM]: {
-          economy: { stamina: { enabled: true }, nodes: { enabled: true } }
+          economy: { stamina: { enabled: true }, nodes: { enabled: true } },
+          tasks: [{ id: 'task-1', name: 'Mine', nodes }]
         }
       }
     };
@@ -705,11 +700,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: () => env,
-        list: () => [env],
-        update: async (id, patch) => { Object.assign(env, patch); return env; }
-      },
+      environmentStore: fakeEnvironmentStore(env),
       evaluateExpression: async () => 0,
       hooks: { callAll: () => {} }
     });
@@ -826,7 +817,9 @@ describe('gathering economy — cost modifiers and flag gating', () => {
   });
 
   it('nodes-only: getActorStamina is untouched even when the task carries a staminaCost', async () => {
-    const { service, env } = wiredService(costConfig('nodes'));
+    // The stored pool is taken from the library task, as in the both-enabled case below.
+    const library = bothConfig().systems[SYSTEM];
+    const { service, env } = wiredService({ systems: { [SYSTEM]: { ...library, economy: economyForMode('nodes') } } });
     const actor = makeFakeActor();
     await service.setActorStamina(actor, { systemId: SYSTEM, current: 7, max: 10 });
 
@@ -835,6 +828,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     });
     // Node depleted, stamina untouched.
     assert.equal(evidence.node.remaining, 2);
+    assert.equal(env.nodeRuntime['task-1'].current, 2, 'the depletion is stored');
     assert.equal(evidence.stamina, null);
     assert.equal(service.getActorStamina(actor, SYSTEM).current, 7);
   });

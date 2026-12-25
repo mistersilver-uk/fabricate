@@ -242,7 +242,7 @@ The entire location-availability evaluation is additionally gated by `gatheringR
 `includedRealmIds`/`excludedRealmIds` are validated against the WORLD realm library, and only at save boundaries; load paths never throw on, and never prune, stale ids.
 A save boundary is every write that persists the environment list and not only an authoring save: a runtime `nodeRuntime` write from node depletion, restock or respawn and a runtime `conditions` write go through the same store write, and so prune, warn once, and return the record as persisted on exactly the terms that follow.
 Every environment write on one client is one turn in the environment store's queue, which reads the list as persisted after every earlier turn, so overlapping writes in one tab all land.
-This covers authoring saves, the enable toggle, realm membership, a realm delete's strip, import and condition changes.
+This covers authoring saves, the enable toggle, realm membership, a realm delete's strip, import, condition changes and node state.
 Two clients are not ordered by this queue, and the last whole-list write wins.
 `update` merges a partial patch onto the stored record.
 The enable toggle, the realm membership control and a biome removal send only the fields they change.
@@ -1325,6 +1325,15 @@ Where no GM is connected to apply it, the depletion is reported as unapplied rat
 The player-facing detail UI surfaces a permanence line ("This resource will not replenish.") for a `nonRegenerating` pool BEFORE exhaustion (scarcity messaging while `current > 0`), and the exhausted permanence copy ("Exhausted — this resource will not replenish.") at `current <= 0`, kept visually distinct from the regenerating "depleted — replenishes over time" treatment and carrying no respawn ETA.
 Neither line repeats the node count, which is already shown on the available-nodes line.
 The rich-state listing payload exposes a player-safe `nonRegenerating` policy flag (no extra counts beyond the existing current/max) to drive this copy.
+25. Every node-state write on one client — depletion, restock, respawn and a GM edit of an interactable's own pool — is one turn in the queue of the document that holds the pool: the environment store's single queue for an environment pool, and one queue per behaviour for an unlinked interactable's own pool.
+The turn reads the pool as stored inside itself and writes the change in one document update.
+A respawn rolls its amounts before its turn, one per elapsed interval up to the pool's room, then applies them to the pool as stored, so a depletion that lands during the roll is kept.
+If that depletion left the pool more room, the shortfall is rolled outside the turn and the turn runs once more; a full pool rolls nothing.
+A depletion reports the remaining count and units consumed as stored, so two overlapping depletions report distinct counts.
+A depletion that writes nothing reports no units consumed, and its count is not authoritative.
+The respawn, restock and condition hooks fire after the write, and a condition change for an environment that is gone writes nothing and fires no hook.
+Two clients are not ordered by these queues.
+A player's depletion of an interactable's own pool, which only the older unversioned start still runs on a player's client, is written by the GM outside the GM's queue, so its count is not authoritative.
 
 ## Gathering Attempt Limits (removed)
 

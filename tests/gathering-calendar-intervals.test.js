@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
 import { makeRichState, makeFakeActor, environment } from './helpers/gathering.js';
 
 const SYSTEM = 'system-test';
@@ -27,11 +28,7 @@ function nodeService({ respawn, current = 0, max = 4, secondsPerUnit = null } = 
     getSetting: key => settings.get(key),
     setSetting: async (key, value) => { settings.set(key, value); return value; },
     settingKey: SETTING_KEYS.GATHERING_CONFIG,
-    environmentStore: {
-      get: () => env,
-      list: () => [env],
-      update: async (id, patch) => { Object.assign(env, patch); return env; }
-    },
+    environmentStore: fakeEnvironmentStore(env),
     hooks: { callAll: () => {} },
     secondsPerUnit
   });

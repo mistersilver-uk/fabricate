@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { buildInteractableBehaviorSystem } from '../src/canvas/regions/interactableRegionFlags.js';
 import { GatheringNodeService } from '../src/systems/GatheringNodeService.js';
 
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
+
 const HOUR = 3600;
 const SYS = 'sys-node';
 
@@ -29,19 +31,6 @@ function libraryTask(overrides = {}) {
   };
 }
 
-function fakeEnvironmentStore(record) {
-  let env = record;
-  return {
-    get: (id) => (id === env?.id ? env : null),
-    update: async (id, patch) => {
-      if (id !== env?.id) return null;
-      env = { ...env, ...patch };
-      return env;
-    },
-    _peek: () => env
-  };
-}
-
 function makeService({
   store = null,
   config = { systems: { [SYS]: { tasks: [libraryTask()] } } },
@@ -58,12 +47,17 @@ function makeService({
     secondsPerUnit: () => HOUR,
     rollD100: () => rolls[rollIdx++] ?? 1,
     evaluateExpression: evaluate ? async (p) => evaluate(p) : null,
-    callHook: (name, payload) => hooks.push({ name, payload }),
+    callHook: (name, payload) => hooks.push({ name, payload, writesSoFar: store?.writes.length }),
     nowWorldTime: () => 0,
     resolveRegionBehavior,
     writeInteractableBehavior
   });
   return { service, hooks };
+}
+
+/** One unwritten environment-pool respawn step, as `respawnNodes` takes it per pool. */
+async function respawnOnce(service, node, now) {
+  return service._respawnWithRolls(node, now, await service._prerollRespawn(node, now));
 }
 
 // --- _currentNodeState -----------------------------------------------------
@@ -163,30 +157,33 @@ test('respawnNodes returns null when nothing changed', async () => {
   assert.equal(await service.respawnNodes({ environment: env, worldTime: 10 * HOUR }), null);
 });
 
-// --- _respawnNode (chance gain + hook) -------------------------------------
+// --- environment respawn step (chance gain + hook) -------------------------------------
 
-test('_respawnNode adds chance-mode gains, persists rolls, and fires the respawn hook', async () => {
-  const { service, hooks } = makeService({ rolls: [30, 80, 10] }); // hit, miss, hit → +2
-  const node = { current: 0, max: 5, enabled: true, respawn: { policy: 'overTime', gainMode: 'chance', intervalUnit: 'hours', intervalAmount: 1, chance: 0.5, lastEvaluatedWorldTime: 0 } };
-  const { changed, node: next } = await service._respawnNode(node, { now: 3 * HOUR, environmentId: 'env-1', taskId: 'lib-1' });
-  assert.equal(changed, true);
-  assert.equal(next.current, 2);
+test('respawnNodes adds chance-mode gains, persists rolls, and fires the hook after its write', async () => {
+  const respawn = { policy: 'overTime', gainMode: 'chance', intervalUnit: 'hours', intervalAmount: 1, chance: 0.5 };
+  const config = { systems: { [SYS]: { tasks: [libraryTask({ max: 5, respawn })] } } };
+  const env = { id: 'env-1', craftingSystemId: SYS, nodeRuntime: { 'lib-1': { enabled: true, max: 5, current: 0, respawn: { ...respawn, lastEvaluatedWorldTime: 0 } } } };
+  const store = fakeEnvironmentStore(env);
+  const { service, hooks } = makeService({ store, config, rolls: [30, 80, 10] }); // hit, miss, hit → +2
+  const updated = await service.respawnNodes({ environment: env, worldTime: 3 * HOUR });
+  assert.equal(updated.nodeRuntime['lib-1'].current, 2);
   const hook = hooks.find((h) => h.name === 'fabricate.gathering.nodeRespawned');
   assert.equal(hook.payload.amount, 2);
+  assert.equal(hook.writesSoFar, 1, 'the hook follows the write');
 });
 
-test('_respawnNode short-circuits for a non-overTime policy', async () => {
+test('environment respawn step short-circuits for a non-overTime policy', async () => {
   const { service } = makeService();
   const node = { current: 1, max: 5, respawn: { policy: 'manual' } };
-  const result = await service._respawnNode(node, { now: 5 * HOUR, environmentId: 'e', taskId: 't' });
+  const result = await respawnOnce(service, node, 5 * HOUR);
   assert.equal(result.changed, false);
   assert.equal(result.node, node);
 });
 
-test('_respawnNode (expression) pre-rolls per interval via the evaluator', async () => {
+test('environment respawn step (expression) pre-rolls per interval via the evaluator', async () => {
   const { service } = makeService({ evaluate: () => 2 });
   const node = { current: 0, max: 10, enabled: true, respawn: { policy: 'overTime', gainMode: 'expression', amountExpression: '2', intervalUnit: 'hours', intervalAmount: 1, lastEvaluatedWorldTime: 0 } };
-  const { node: next } = await service._respawnNode(node, { now: 2 * HOUR, environment: null, environmentId: 'e', taskId: 't' });
+  const { node: next } = await respawnOnce(service, node, 2 * HOUR);
   assert.equal(next.current, 4, '2 intervals × rolled 2');
 });
 
@@ -228,15 +225,10 @@ function countingEvaluatorService() {
 // is correct either way (the math's seed branch consumes none of the pre-rolls), so the
 // evaluation count is the only signal.
 
-test('_respawnNode: a null-anchored expression pool pre-rolls nothing on its seeding tick', async () => {
+test('environment respawn step: a null-anchored expression pool pre-rolls nothing on its seeding tick', async () => {
   const { service, evaluations } = countingEvaluatorService();
-  const { node: next } = await service._respawnNode(nullAnchoredExpressionPool(), {
-    now: 500 * HOUR,
-    environment: null,
-    environmentId: 'e',
-    taskId: 't'
-  });
-  assert.equal(evaluations(), 0, '_respawnNode must roll no expression amounts on the seeding tick');
+  const { node: next } = await respawnOnce(service, nullAnchoredExpressionPool(), 500 * HOUR);
+  assert.equal(evaluations(), 0, 'environment respawn step must roll no expression amounts on the seeding tick');
   assert.equal(next.respawn.lastEvaluatedWorldTime, 500 * HOUR, 'the tick seeds the anchor at now');
 });
 
@@ -272,8 +264,8 @@ test('a legacy zero-interval expression pool pre-rolls nothing at either site', 
     };
   };
   const env = countingEvaluatorService();
-  await env.service._respawnNode(zeroInterval(), { now: 5 * HOUR, environment: null, environmentId: 'e', taskId: 't' });
-  assert.equal(env.evaluations(), 0, '_respawnNode: no resolvable interval → the pre-roll block is skipped');
+  await respawnOnce(env.service, zeroInterval(), 5 * HOUR);
+  assert.equal(env.evaluations(), 0, 'environment respawn step: no resolvable interval → the pre-roll block is skipped');
 
   const scoped = countingEvaluatorService();
   await scoped.service.respawnInteractableNode({ node: zeroInterval(), worldTime: 5 * HOUR });
@@ -312,9 +304,19 @@ test('_resolveNodeSource resolves an unlinked interactable scoped pool and route
   });
   assert.equal(source.kind, 'interactable');
   assert.equal(source.read().max, 4, 'self-authoritative scoped pool, no library merge');
-  await source.write({ current: 3 });
+  const receipt = await source.deplete();
   assert.equal(writes.length, 1);
-  assert.deepEqual(writes[0].patch, { node: { current: 3 } });
+  // The whole depleted pool is written, so no field of it can come from a stale read elsewhere.
+  assert.deepEqual(writes[0].patch, {
+    node: {
+      enabled: true, max: 4, current: 3, depletionTiming: 'onStart',
+      respawn: {
+        policy: 'manual', gainMode: 'guaranteed', chance: 0, amountExpression: '', intervalSeconds: 0,
+        lastEvaluatedWorldTime: null, nextEvaluationWorldTime: null, lastRoll: null
+      }
+    }
+  });
+  assert.deepEqual([receipt.node.current, receipt.consumed], [3, 1]);
 });
 
 test('_resolveNodeSource falls back to the environment pool when the behaviour is gone', () => {
@@ -344,4 +346,94 @@ test('respawnInteractableNode is a no-op for manual / nonRegenerating policies',
     const result = await service.respawnInteractableNode({ node, worldTime: 5 * HOUR });
     assert.equal(result.changed, false);
   }
+});
+
+// --- commit evidence (who wrote the count) -----------------------------------
+
+function scopedSource({ writeAnswer } = {}) {
+  let behavior = {
+    type: 'fabricate.interactable',
+    system: buildInteractableBehaviorSystem({
+      interactableType: 'gatheringTask',
+      sourceUuid: 'Item.task-1',
+      taskNodeLink: 'unlinked',
+      node: { enabled: true, max: 4, current: 4, respawn: { policy: 'manual' } }
+    })
+  };
+  const { service } = makeService({
+    resolveRegionBehavior: () => behavior,
+    writeInteractableBehavior: async () => writeAnswer
+  });
+  const source = service._resolveNodeSource({
+    environment: { id: 'env-1' },
+    task: { id: 'lib-1', nodes: { current: 1, max: 1 } },
+    interactableRef: { sceneId: 's', regionId: 'r', behaviorId: 'b' }
+  });
+  return { service, source, remove: () => { behavior = null; } };
+}
+
+test('an interactable depletion written on the GM is authoritative evidence', async () => {
+  const { service, source } = scopedSource();
+  const evidence = await service.depleteForCommit(source, 'lib-1');
+  assert.deepEqual(evidence, { taskId: 'lib-1', scope: 'interactable', consumed: 1, remaining: 3, authoritative: true });
+});
+
+test('an interactable depletion a player relays to the GM is not authoritative', async () => {
+  const { service, source } = scopedSource({ writeAnswer: { relayed: true } });
+  const evidence = await service.depleteForCommit(source, 'lib-1');
+  assert.equal(evidence.authoritative, false, 'the GM writes the relayed node outside its queue');
+  assert.equal(evidence.remaining, 3);
+});
+
+test('a local depletion with no receipt reports nothing consumed, not authoritatively', async () => {
+  const { service, source, remove } = scopedSource();
+  remove(); // the behaviour is deleted between the attempt's read and its write
+  const evidence = await service.depleteForCommit(source, 'lib-1');
+  assert.deepEqual(evidence, { taskId: 'lib-1', scope: 'interactable', consumed: 0, remaining: 4, authoritative: false });
+});
+
+// --- expression respawn rolls are bounded by the pool's room ------------------
+
+const expressionRespawn = { policy: 'overTime', gainMode: 'expression', intervalSeconds: HOUR, amountExpression: '2' };
+
+function countingRespawnPool(storedCurrent) {
+  const config = { systems: { [SYS]: { tasks: [libraryTask({ respawn: expressionRespawn })] } } };
+  const stored = { enabled: true, max: 3, current: storedCurrent, respawn: { ...expressionRespawn, lastEvaluatedWorldTime: 0 } };
+  const store = fakeEnvironmentStore({ id: 'env-1', craftingSystemId: SYS, nodeRuntime: { 'lib-1': stored } });
+  let evaluations = 0;
+  const { service } = makeService({ store, config, evaluate: () => { evaluations += 1; return 2; } });
+  const snapshot = (current) => ({ ...store.get('env-1'), nodeRuntime: { 'lib-1': { ...stored, current } } });
+  return { service, store, snapshot, evaluations: () => evaluations };
+}
+
+test('a full pool rolls no expression amount', async () => {
+  const pool = countingRespawnPool(3);
+  await pool.service.respawnNodes({ environment: pool.snapshot(3), worldTime: 2 * HOUR });
+  assert.equal(pool.evaluations(), 0);
+});
+
+test('a pool emptied since the snapshot rolls its shortfall and still regains', async () => {
+  const pool = countingRespawnPool(1);
+  await pool.service.respawnNodes({ environment: pool.snapshot(3), worldTime: 2 * HOUR });
+  assert.equal(pool.evaluations(), 2, 'one roll per elapsed interval, up to the stored room of 2');
+  assert.equal(pool.store.get('env-1').nodeRuntime['lib-1'].current, 3);
+});
+
+test('an interactable pool emptied since the snapshot rolls its shortfall and still regains', async () => {
+  const visible = { interactableType: 'gatheringTask', taskNodeLink: 'unlinked', node: { enabled: true, max: 3, current: 1, respawn: { ...expressionRespawn, lastEvaluatedWorldTime: 0 } } };
+  let evaluations = 0;
+  const { service } = makeService({
+    evaluate: () => { evaluations += 1; return 2; },
+    resolveRegionBehavior: () => ({ type: 'fabricate.interactable', system: structuredClone(visible) })
+  });
+  const written = [];
+  const result = await service.respawnInteractableNode({
+    node: { ...visible.node, current: 3 },
+    worldTime: 2 * HOUR,
+    ref: { sceneId: 's', regionId: 'r', behaviorId: 'b' },
+    write: async (node) => { written.push(node); }
+  });
+  assert.equal(evaluations, 2);
+  assert.equal(result.node.current, 3);
+  assert.equal(written.length, 1);
 });

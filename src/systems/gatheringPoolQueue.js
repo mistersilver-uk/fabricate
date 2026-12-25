@@ -1,8 +1,9 @@
 /**
- * This client's write queues for gathering pools, one per document key. Each turn starts after the
- * last turn on its key settled, so a turn that reads inside itself never writes over another's
- * change; a rejected turn does not block the next. Two clients are not ordered. A turn awaiting a
- * later turn on its own key never settles.
+ * This client's write queues for gathering pools, one per document key. A turn starts once the
+ * last on its key settled, rejected or not, so a turn reading inside itself keeps every change.
+ * Two clients are not ordered: a player's interactable depletion, which only the older unversioned
+ * start runs, sends its node to the GM outside the GM's queue. A turn awaiting a later turn on its
+ * own key never settles.
  */
 import { refuseAwaitingChange } from './gatheringConfigWriteQueue.js';
 import { FLAG_NAMESPACE, readState, STATE_FLAG_KEY } from './gatheringRichStateInternals.js';
@@ -35,8 +36,7 @@ export function interactablePoolKey(ref) {
 
 /**
  * One `gatheringState` change in this actor's queue: synchronous `compute(freshState)` answers
- * `{ patch, result }` or `null`, and `patch` holds only what changes. Foundry deep-merges it,
- * replaces arrays whole and shows it only once the server answers, hence the queue.
+ * `{ patch, result }` or `null`; `patch` holds only what changes, which Foundry deep-merges.
  */
 export function updateActorState(actor, compute) {
   return queuePoolWrite(actorPoolKey(actor), async () => {

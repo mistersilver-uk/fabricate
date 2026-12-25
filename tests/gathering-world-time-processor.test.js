@@ -101,7 +101,12 @@ describe('GatheringWorldTimeProcessor', () => {
     const writes = [];
     const richState = {
       nodesEnabled: (id) => id === SYS,
-      respawnInteractableNode: async () => ({ changed: true, node: { current: 2, max: 3 } }),
+      // The service writes inside its queue turn, through the writer it is handed.
+      respawnInteractableNode: async ({ write }) => {
+        const node = { current: 2, max: 3 };
+        await write(node);
+        return { changed: true, node };
+      },
     };
     const processor = new GatheringWorldTimeProcessor({
       richState,
