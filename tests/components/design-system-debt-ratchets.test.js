@@ -1059,7 +1059,7 @@ const HAIRLINE_EDGES = Object.freeze([
     MODULE_SHEET,
     '.fabricate-manager .manager-gathering-task-edit-view :is( input:not([type="checkbox"])' +
       ':not([type="radio"]):not([type="range"]):not([data-recipe-option-formula])' +
-      ':not([data-recipe-option-search]), textarea )',
+      ':not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input), textarea:not([aria-invalid="true"]) )',
     'input',
   ],
   [
