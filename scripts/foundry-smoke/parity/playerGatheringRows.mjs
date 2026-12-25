@@ -1,9 +1,10 @@
 /**
  * The player's gathering listing rows: an environment card drawn locked because the party is not
- * in the realm it requires, which no other row draws. The environment and its realm are written
+ * in the realm it requires, which no other row draws, then GA70's blind place. The environment and its realm are written
  * by the row and removed after it is recorded, so no GM row sees them.
  */
 
+import { blindPlaceRow } from './blindGatheringRow.mjs';
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
 import { createRealmLockedEnvironment, removeRealmLockedEnvironment } from './gatheringWrites.mjs';
 import { closeApplication, openPlayerApp, PLAYER_APP, PLAYER_SIZE } from './nav.mjs';
@@ -84,4 +85,4 @@ const realmLockedCardRow = {
   },
 };
 
-export const PLAYER_GATHERING_ROWS = Object.freeze([realmLockedCardRow]);
+export const PLAYER_GATHERING_ROWS = Object.freeze([realmLockedCardRow, blindPlaceRow]);

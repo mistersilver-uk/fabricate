@@ -89,6 +89,12 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', localize).tone, 'neutral');
   });
 
+  it("a blind place's generic answer reads its own sentence", () => {
+    assert.deepEqual(localizeBlockedReasons([{ code: 'BLIND_NO_CANDIDATE', message: 'raw' }], localize), [
+      'FABRICATE.Gathering.Blocked.BlindNoCandidate'
+    ]);
+  });
+
   it('calloutFor gives any other code a generic chip', () => {
     assert.deepEqual(calloutFor('RUN_CREATION_FAILED', localize), {
       code: 'RUN_CREATION_FAILED',

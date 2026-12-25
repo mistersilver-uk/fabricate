@@ -116,6 +116,8 @@ function blindEnvironment(id) {
  * hard-codes `isGM: false` and cannot see a mis-stamped owner.
  * @param {object} [options.slice] Fields merged onto the system's gathering slice, e.g. its mode.
  * @param {string} [options.migrationVersion] The world's migration version, upgraded by default.
+ * @param {Function|null} [options.evaluateExpression] How a character modifier's expression is
+ *   evaluated; absent, a modifier cannot evaluate and its task is misconfigured.
  */
 export function makeBlindWorld({
   tasks = [blindLibraryTask()],
@@ -133,6 +135,7 @@ export function makeBlindWorld({
   systemOverrides = {},
   slice = {},
   migrationVersion = GATHERING_SYSTEM_MODE_VERSION,
+  evaluateExpression = null,
 } = {}) {
   const clock = { worldTime: 1000 };
   const environments = environmentIds.map((id) => blindEnvironment(id));
@@ -180,6 +183,7 @@ export function makeBlindWorld({
     rollD100: () => rollQueue.shift() ?? 1,
     nowWorldTime: () => clock.worldTime,
     hooks: { callAll: () => {} },
+    evaluateExpression,
   });
 
   const actor = suppliedActor ?? blindActor();

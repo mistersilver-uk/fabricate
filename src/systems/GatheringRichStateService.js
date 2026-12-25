@@ -7,6 +7,7 @@ import {
 } from '../utils/scalars.js';
 
 import { resolveModifierLibrary } from './characterLibraries.js';
+import { blindIgnoringReveals, blindListingEvents } from './gatheringBlindView.js';
 import {
   conditionSettingsToCurrent,
   environmentComposesRecord,
@@ -15,7 +16,6 @@ import {
 import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { d100Rule } from './gatheringD100Rule.js';
 import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
-import { visibleEvents } from './gatheringEventVisibility.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
 import {
   depleteNodeOnce,
@@ -965,29 +965,28 @@ export class GatheringRichStateService {
     return this.nodeService.interactableRefFor(payload);
   }
 
-  buildListingMetadata({ environment, task, actor, viewer, interactableRef = null }) {
-    const opaqueBlind = environment?.selectionMode === 'blind' && viewer?.isGM !== true;
+  /** A listing read passes its row's `blindView`; an evidence read passes none, keeping its shape. */
+  buildListingMetadata({ environment, task, actor, viewer, interactableRef = null, view = null }) {
+    const opaqueBlind = view ? view.opaque : blindIgnoringReveals({ environment, viewer });
     const staminaEnabled = this.staminaEnabled(environment?.craftingSystemId);
     const nodesEnabled = this.nodesEnabled(environment?.craftingSystemId);
-    const displayNode = this.nodeService
-      ._resolveNodeSource({ environment, task, interactableRef })
-      .read();
-    const showNodeCounts =
-      displayNode?.showCountsToPlayers === true || viewer?.isGM === true || !opaqueBlind;
+    const source = this.nodeService._resolveNodeSource({ environment, task, interactableRef });
+    // An opaque row reads only the place's own active node, never an opaque task's pool.
+    const displayNode = view?.opaque && source.kind !== 'interactable' ? null : source.read();
+    const showNodeCounts = displayNode?.showCountsToPlayers === true || !opaqueBlind;
+    const current = Number(displayNode?.current || 0);
     const nodes =
       nodesEnabled && displayNode
         ? {
             enabled: true,
-            available: Number(displayNode.current || 0) > 0,
-            depleted: Number(displayNode.current || 0) <= 0,
+            available: current > 0,
+            depleted: current <= 0,
             // Player-safe: a depleted `nonRegenerating` pool is exhausted for good; only this
             // flag reaches players, never the respawn block.
-            permanentlyExhausted:
-              Number(displayNode.current || 0) <= 0 &&
-              displayNode.respawn?.policy === 'nonRegenerating',
+            permanentlyExhausted: current <= 0 && displayNode.respawn?.policy === 'nonRegenerating',
             // Player-safe policy flag for "will not replenish" copy; no counts beyond current/max.
             nonRegenerating: displayNode.respawn?.policy === 'nonRegenerating',
-            current: showNodeCounts ? Number(displayNode.current || 0) : null,
+            current: showNodeCounts ? current : null,
             max: showNodeCounts ? Number(displayNode.max || 0) : null,
           }
         : null;
@@ -1005,9 +1004,7 @@ export class GatheringRichStateService {
       conditions: conditionSettingsToCurrent(
         resolveSystemConditionSettings(this._config(), environment?.craftingSystemId)
       ),
-      events: opaqueBlind
-        ? arrayOrEmpty(environment?.events).map(() => ({ matched: true }))
-        : visibleEvents(environment, viewer),
+      events: blindListingEvents({ environment, viewer, view, opaqueBlind }),
     };
   }
 
@@ -1099,12 +1096,6 @@ export class GatheringRichStateService {
     if (state.reveals) delete state.reveals[key];
     await writeState(actor, state);
     return true;
-  }
-
-  /** How many distinct task ids an actor revealed for an environment at a scope: the length of
-   * {@link GatheringRichStateService#listRevealedTaskIds}. `0` on missing state; never throws. */
-  countRevealedTasks({ actor, environmentId, scope = 'actor' } = {}) {
-    return this.listRevealedTaskIds({ actor, environmentId, scope }).length;
   }
 
   /**

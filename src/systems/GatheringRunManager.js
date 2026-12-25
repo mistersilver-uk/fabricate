@@ -118,7 +118,7 @@ export class GatheringRunManager {
    * relayed blind start on the ELECTED GM's client, so the ambient user there is the GM
    * and the run would be stamped as the GM's. That is not a cosmetic mis-attribution —
    * `getGatheringRunViewer` resolves this field back into the viewer that matures the run,
-   * and a GM viewer makes `_isOpaqueBlindTask` false, which writes the drawn task's real
+   * and a GM viewer makes `blindIgnoringReveals` false, which writes the drawn task's real
    * id into the player-readable actor flag, which must not carry it.
    */
   async createRun(actor, runData = {}, options = {}) {

@@ -1,3 +1,4 @@
+import { blindIgnoringReveals, blindView } from '../../systems/gatheringBlindView.js';
 import {
   actorToOption,
   callMaybe,
@@ -8,19 +9,20 @@ import {
   normalizeStringList,
   laxNumberOrNull,
   plainObjectOrNull,
-  redactRichEvidence,
   stringOrEmpty,
   stringOrNull,
   stripRuntimeSnapshotFromRun,
   uniqueReasons,
 } from '../../systems/gatheringEngineInternals.js';
 import {
-  resolveEventVisibility,
   withVisibleEventModifiers,
   withVisibleEvents,
 } from '../../systems/gatheringEventVisibility.js';
 import { isGatheringRealmsEnabled } from '../../systems/gatheringRealms.js';
 import { isD100Task, runtimeTaskMode } from '../../systems/gatheringResolutionMode.js';
+
+import { environmentEventChance, gatheringEventModel } from './gatheringEventModel.js';
+import { clearReason, opaqueRunEvidence, opaqueRunRisk } from './gatheringTaskProjection.js';
 
 const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
@@ -77,7 +79,6 @@ export class GatheringListingBuilder {
    * @param {Function} deps.taskBlockedReasons - Engine `_taskBlockedReasons`.
    * @param {Function} deps.visibleTaskListings - Engine `_visibleTaskListings`.
    * @param {Function} deps.environmentBlockedReasons - Engine `_environmentBlockedReasons`.
-   * @param {Function} deps.isOpaqueBlindTask - Engine `_isOpaqueBlindTask`.
    * @param {Function} deps.resolveRevealPolicy - Engine `_resolveRevealPolicy`.
    * @param {Function} deps.blockedReason - Engine `_blockedReason`.
    */
@@ -106,7 +107,6 @@ export class GatheringListingBuilder {
     taskBlockedReasons = null,
     visibleTaskListings = null,
     environmentBlockedReasons = null,
-    isOpaqueBlindTask = null,
     resolveRevealPolicy = null,
     blockedReason = null,
   } = {}) {
@@ -137,7 +137,6 @@ export class GatheringListingBuilder {
     this._taskBlockedReasons = taskBlockedReasons;
     this._visibleTaskListings = visibleTaskListings;
     this._environmentBlockedReasons = environmentBlockedReasons;
-    this._isOpaqueBlindTask = isOpaqueBlindTask;
     this._resolveRevealPolicy = resolveRevealPolicy;
     this._blockedReason = blockedReason;
   }
@@ -442,7 +441,10 @@ export class GatheringListingBuilder {
     if (timeGate) model.timeGate = timeGate;
     if (run.economyEvidence && typeof run.economyEvidence === 'object') {
       model.economyEvidence = opaqueBlind
-        ? redactRichEvidence(run.economyEvidence)
+        ? opaqueRunEvidence(run.economyEvidence, {
+            environment,
+            ownNode: Boolean(run.interactableRef),
+          })
         : withVisibleEvents(
             stripRuntimeSnapshotFromRun({ economyEvidence: run.economyEvidence }).economyEvidence,
             environment,
@@ -452,9 +454,8 @@ export class GatheringListingBuilder {
     if (run.conditionSnapshot && typeof run.conditionSnapshot === 'object') {
       model.conditions = cloneJson(run.conditionSnapshot);
     }
-    if (run.riskLevel) {
-      model.risk = stringOrNull(run.riskLevel);
-    }
+    if (opaqueBlind && environment) model.risk = opaqueRunRisk(environment);
+    else if (run.riskLevel && !opaqueBlind) model.risk = stringOrNull(run.riskLevel);
     if (!opaqueBlind && Array.isArray(run.chatMessageIds)) {
       model.chatMessageIds = cloneJson(run.chatMessageIds);
     }
@@ -572,106 +573,28 @@ export class GatheringListingBuilder {
       actor,
       realmContextCache,
     });
-    // Stash each visible task's blocked reasons so both the player task models
-    // and the blind "discovered tasks" list draw from one computation — no
-    // extra visibility pass that could surface unrevealed tasks.
-    const taskEntries = [];
-    for (const visibleTask of visibleTasks) {
-      const taskBlockedReasons = [
-        ...environmentBlockedReasons,
-        ...(await this._taskBlockedReasons({
-          environment,
-          system,
-          task: visibleTask.task,
-          actor,
-          viewer,
-          presentTools,
-          interactableRef,
-        })),
-      ];
-      taskEntries.push({
-        task: visibleTask.task,
-        visibility: visibleTask.visibility,
-        blockedReasons: taskBlockedReasons,
-      });
-    }
-    const taskModels = taskEntries.map((entry) =>
-      this._taskModel({
-        ...entry,
-        environment,
-        actor,
-        viewer,
-        interactableRef,
-        system,
-        tools: this._resolveTaskToolStates({
-          actor,
-          system,
-          environment,
-          task: entry.task,
-          presentTools,
-        }),
-      })
-    );
-    // Refine the displayed stamina cost to the viewing character's effective
-    // cost (base + per-actor modifiers); the sync model carries the base.
-    for (const [i, taskModel] of taskModels.entries()) {
-      await this._applyListingStaminaCost(taskModel, {
-        system,
-        environment,
-        actor,
-        viewer,
-        task: taskEntries[i].task,
-      });
-    }
+    const rows = await this._environmentTaskRows({
+      environment,
+      system,
+      viewer,
+      actor,
+      visibleTasks,
+      environmentBlockedReasons,
+      presentTools,
+      interactableRef,
+    });
+    const { attemptable, blockedReasons, tasks: listedTasks, discoveredTasks } = rows;
 
-    const attemptable = taskModels.some((task) => task.attemptable);
-    const blockedReasons =
-      environmentBlockedReasons.length > 0
-        ? environmentBlockedReasons
-        : attemptable
-          ? []
-          : uniqueReasons(taskModels.flatMap((task) => task.blockedReasons));
-
-    // A non-GM viewer of a blind environment sees one opaque "Attempt gathering"
-    // action (the collapsed task list) plus the transparent rows for tasks they
-    // have already discovered. Targeted environments and GM viewers expose the
-    // full task list and no separate discovered list.
-    const blindForViewer = environment.selectionMode === 'blind' && viewer?.isGM !== true;
-    const listedTasks = blindForViewer
-      ? taskModels.length > 0
-        ? [taskModels[0]]
-        : []
-      : taskModels;
-    const discoveredTasks = blindForViewer
-      ? await this._discoveredTaskModels({
-          environment,
-          system,
-          viewer,
-          actor,
-          taskEntries,
-          environmentBlockedReasons,
-          presentTools,
-          interactableRef,
-        })
-      : [];
-
-    // The GM-configured event visibility tier further restricts what a non-GM
-    // viewer sees, independent of the blind/targeted redaction above: only
-    // 'full' exposes individual events, and 'dangerLevelOnly' also hides the
-    // environment encounter-chance bar (signalled by a null eventChance). A GM
-    // always resolves to 'full'.
-    const eventVisibility = resolveEventVisibility(environment, viewer);
-
-    // Individual events are read-only player-facing models. They are redacted
-    // for a non-GM viewer of a blind environment (mirroring the collapsed task
-    // list) or whenever the visibility tier is not 'full', and surfaced in full
-    // for targeted environments and GM viewers.
+    // The viewer's event tier: only 'full' names events, and 'dangerLevelOnly' also hides the
+    // encounter-chance bar (a null eventChance). An opaque place names none.
+    const view = blindView({ environment, viewer });
+    const resolveBiomeTags = (biomes) => this._resolveBiomeTagList(biomes, environment);
     const listedEvents =
-      blindForViewer || eventVisibility !== 'full'
+      view.opaque || view.eventTier !== 'full'
         ? []
         : iterableToArray(environment.events)
             .filter((event) => event?.enabled !== false)
-            .map((event) => this._eventModel(event, environment));
+            .map((event) => gatheringEventModel(event, resolveBiomeTags));
 
     const biomes = normalizeStringList(environment.biomes ?? environment.biome);
     const dangerTags = normalizeStringList(environment.dangerTags ?? environment.risk);
@@ -704,15 +627,75 @@ export class GatheringListingBuilder {
       visible: true,
       attemptable,
       eventChance:
-        eventVisibility === 'dangerLevelOnly' ? null : this._environmentEventChance(environment),
+        view.eventTier === 'dangerLevelOnly' ? null : environmentEventChance(environment),
       events: listedEvents,
-      eventVisibility,
+      eventVisibility: view.eventTier,
       blockedReasons,
       location,
       tasks: listedTasks,
       discoveredTasks,
-      ...this._playerListingFields({ environment, actor, locked: false }),
+      ...this._playerListingFields({ environment, actor, locked: false, counted: rows.counted }),
     };
+  }
+
+  /**
+   * A place's rows and aggregate. Each task's attemptability comes from its raw reasons, then the
+   * place's aggregate, then the opaque row, which takes the aggregate and collapses its reasons
+   * last. `counted` is the tasks the viewer's visibility gate lets through, every task for a GM.
+   */
+  async _environmentTaskRows({ visibleTasks, environmentBlockedReasons, ...scope }) {
+    const { environment, viewer, actor, system, presentTools } = scope;
+    const taskEntries = [];
+    for (const { task, visibility } of visibleTasks) {
+      const own = await this._taskBlockedReasons({ ...scope, task });
+      taskEntries.push({
+        task,
+        visibility,
+        blockedReasons: [...environmentBlockedReasons, ...own],
+      });
+    }
+    const attemptable = taskEntries.some((entry) => entry.blockedReasons.length === 0);
+    const aggregate =
+      environmentBlockedReasons.length > 0
+        ? environmentBlockedReasons
+        : attemptable
+          ? []
+          : uniqueReasons(taskEntries.flatMap((entry) => entry.blockedReasons));
+    const counted =
+      viewer?.isGM === true
+        ? iterableToArray(environment.tasks)
+        : visibleTasks.map((entry) => entry.task);
+    const base = { environment, actor, viewer, system, interactableRef: scope.interactableRef };
+    if (!blindIgnoringReveals({ environment, viewer })) {
+      const tasks = [];
+      for (const entry of taskEntries) {
+        const tools = this._resolveTaskToolStates({ ...base, task: entry.task, presentTools });
+        tasks.push(await this._listedTaskModel({ ...base, ...entry, tools }));
+      }
+      // A GM keeps the provider's records; any other viewer receives tool ids alone.
+      const blockedReasons = viewer?.isGM === true ? aggregate : aggregate.map(clearReason);
+      return { attemptable, blockedReasons, tasks, discoveredTasks: [], counted };
+    }
+    const opaque = this._taskModel({
+      ...base,
+      ...taskEntries[0],
+      attemptable,
+      blockedReasons: aggregate,
+    });
+    const discoveredTasks = await this._discoveredTaskModels({
+      ...scope,
+      taskEntries,
+      environmentBlockedReasons,
+    });
+    const { blockedReasons } = opaque;
+    return { attemptable, blockedReasons, tasks: [opaque], discoveredTasks, counted };
+  }
+
+  /** A clear row, its stamina cost refined to the viewing character's effective cost. */
+  async _listedTaskModel(args) {
+    const model = this._taskModel(args);
+    await this._applyListingStaminaCost(model, args);
+    return model;
   }
 
   /**
@@ -757,42 +740,17 @@ export class GatheringListingBuilder {
     const discovered = [];
     for (const entry of taskEntries) {
       if (!revealedIds.has(stringOrNull(entry.task.id))) continue;
-      const blockedReasons = [
-        ...environmentBlockedReasons,
-        ...(await this._taskBlockedReasons({
-          environment,
-          system,
-          task: entry.task,
-          actor,
-          viewer,
-          transparent: true,
-          presentTools,
-          interactableRef,
-        })),
-      ];
-      const model = this._taskModel({
+      const scope = { environment, system, actor, viewer, presentTools, interactableRef };
+      const task = entry.task;
+      const own = await this._taskBlockedReasons({ ...scope, task, transparent: true });
+      const blockedReasons = [...environmentBlockedReasons, ...own];
+      const tools = this._resolveTaskToolStates({ ...scope, task });
+      const model = await this._listedTaskModel({
+        ...scope,
         ...entry,
-        environment,
-        actor,
-        viewer,
         blockedReasons,
-        forceVisible: true,
-        interactableRef,
-        system,
-        tools: this._resolveTaskToolStates({
-          actor,
-          system,
-          environment,
-          task: entry.task,
-          presentTools,
-        }),
-      });
-      await this._applyListingStaminaCost(model, {
-        system,
-        environment,
-        actor,
-        viewer,
-        task: entry.task,
+        revealed: true,
+        tools,
       });
       discovered.push({ ...model, discovered: true });
     }
@@ -885,35 +843,26 @@ export class GatheringListingBuilder {
   }
 
   /**
-   * The shared player-listing fields added to both locked and normal listings:
-   * `locked`, the effective system-level `revealPolicy`, the composed task pool
-   * size (`composedTaskCount`, the blind-reveal denominator), the actor's
-   * `discoveredTaskCount` at the same effective reveal scope, and resolved
-   * `biomeTags` display metadata.
+   * The shared player-listing fields added to both locked and normal listings: `locked`, the
+   * effective system-level `revealPolicy`, `composedTaskCount` (the `counted` tasks, which the
+   * viewer's visibility gate lets through, every composed task for a GM; the blind-reveal
+   * denominator), `discoveredTaskCount` (the revealed ids among them at the effective reveal
+   * scope), and resolved `biomeTags` display metadata.
    */
-  _playerListingFields({ environment, actor, locked }) {
+  _playerListingFields({ environment, actor, locked, counted = [] }) {
     const { policy: revealPolicy, scope } = this._resolveRevealPolicy(environment);
-    const composedTaskCount = locked ? 0 : iterableToArray(environment.tasks).length;
-    const discoveredTaskCount =
-      locked || revealPolicy === 'never'
-        ? 0
-        : this._countRevealedTasks({ actor, environmentId: environment.id, scope });
+    const ids = new Set(counted.map((task) => stringOrNull(task?.id)));
+    const revealed =
+      revealPolicy === 'never'
+        ? []
+        : this._listRevealedTaskIds({ actor, environmentId: environment.id, scope });
     return {
       locked: locked === true,
       revealPolicy,
-      composedTaskCount,
-      discoveredTaskCount,
+      composedTaskCount: ids.size,
+      discoveredTaskCount: new Set(revealed.filter((id) => ids.has(stringOrNull(id)))).size,
       biomeTags: this._resolveBiomeTags(environment),
     };
-  }
-
-  _countRevealedTasks({ actor, environmentId, scope }) {
-    if (typeof this.richState?.countRevealedTasks !== 'function') return 0;
-    try {
-      return this.richState.countRevealedTasks({ actor, environmentId, scope }) || 0;
-    } catch {
-      return 0;
-    }
   }
 
   /**
@@ -929,69 +878,6 @@ export class GatheringListingBuilder {
     } catch {
       return [];
     }
-  }
-
-  /**
-   * Static "chance of encountering an event" for an environment: the probability
-   * that at least one eligible event triggers on an attempt, derived from the
-   * composed events' `dropRate`s as `1 - ∏(1 - dropRate/100)`.
-   *
-   * Ignores actor/condition/character modifiers and event selection-mode/limit
-   * (those only affect which triggered events are applied, not whether any
-   * trigger). Returns `0` when the environment has no enabled events, so the
-   * player UI can show the "safe" hint instead of a bar.
-   *
-   * @param {object} environment A composed gathering environment.
-   * @returns {number} A 0–1 fraction (0 when there are no events).
-   */
-  _environmentEventChance(environment) {
-    const events = iterableToArray(environment?.events).filter((event) => event?.enabled !== false);
-    if (events.length === 0) return 0;
-    const missAll = events.reduce((product, event) => {
-      const rate = Math.min(100, Math.max(0, Number(event?.dropRate) || 0));
-      return product * (1 - rate / 100);
-    }, 1);
-    return 1 - missAll;
-  }
-
-  /**
-   * A read-only, player-safe model for a single composed event, used to render
-   * the center column's events list and the right-column event inspector.
-   * Carries identity (`id`/`name`/`description`/`img`), the event's danger tags
-   * + a derived `risk` tier (the first tag, or `safe`), a static `chance`
-   * (`dropRate/100`, clamped to 0–1) so the UI can reuse the event-chance bar,
-   * and the event's matching criteria (`weather`/`timeOfDay`/`biomes`, each an
-   * empty array meaning "any"; region is no longer a composition axis) plus an
-   * optional `linkedSceneUuid` for the details view. Modifier internals
-   * (eventModifier/conditionModifiers/characterModifiers) are intentionally NOT
-   * surfaced. Like `_environmentEventChance`, `chance` ignores actor/condition/
-   * character modifiers — it is the static per-event trigger rate, not a
-   * resolved roll.
-   *
-   * @param {object} event A composed/normalized gathering event.
-   * @param {object} [environment] The owning environment (for biome-tag resolution).
-   * @returns {object} The player-facing event model.
-   */
-  _eventModel(event, environment = null) {
-    const dangerTags = normalizeStringList(event?.dangerTags);
-    const biomes = normalizeStringList(event?.biomes);
-    return {
-      id: stringOrNull(event?.id),
-      name: stringOrEmpty(event?.name),
-      description: stringOrEmpty(event?.description),
-      img: stringOrNull(event?.img),
-      dangerTags,
-      risk: dangerTags[0] || 'safe',
-      chance: Math.min(1, Math.max(0, (Number(event?.dropRate) || 0) / 100)),
-      weather: normalizeStringList(event?.weather),
-      timeOfDay: normalizeStringList(event?.timeOfDay),
-      biomes,
-      // Resolved biome display metadata ({ id, label, icon, colorToken,
-      // customColor }) so event biome chips render with icons/colours like the
-      // environment's biome pips. Empty when richState can't resolve them.
-      biomeTags: this._resolveBiomeTagList(biomes, environment),
-      linkedSceneUuid: stringOrNull(event?.linkedSceneUuid),
-    };
   }
 
   _resolveBiomeTags(environment) {

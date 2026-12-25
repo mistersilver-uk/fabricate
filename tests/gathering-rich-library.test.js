@@ -1051,7 +1051,7 @@ test('blind player listing redacts matched event identity and drop rates', async
   const blindTask = listing.environments[0].tasks[0];
   const serialized = JSON.stringify(blindTask.rich);
 
-  assert.deepEqual(blindTask.rich.events, [{ matched: true }]);
+  assert.deepEqual(blindTask.rich.events, []);
   assert.equal(serialized.includes('event-secret-snake'), false);
   assert.equal(serialized.includes('Secret Snakebite'), false);
   assert.equal(serialized.includes('75'), false);

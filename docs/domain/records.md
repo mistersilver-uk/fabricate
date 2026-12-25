@@ -429,6 +429,7 @@ A party drives current-realm resolution for the actors associated with it.
 It carries `enabled` (default `false`), `memberActorUuids`, `travelActorUuid`, and one `currentRealmOverride`, because a party is in one place whichever crafting system reads it.
 The store migrates the older per-system `currentRealmOverrides` key to that single override on read.
 Parties are **excluded from crafting-system import/export** (they reference world-local actors).
+The Parties page is a navigation destination, not an aggregate boundary.
 A newly created party defaults to disabled; enabling does **not** require a travel actor, because a party without one resolves to no current realm and so leaves its members exactly where an actor in no party stands.
 **Composite uniqueness invariant:** an actor may be associated with at most one _enabled_ party in total — as a member, as the travel actor, or both (when both, the same party) — so a selected actor's current realm is unambiguous; membership in disabled parties does not count.
 

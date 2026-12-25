@@ -84,7 +84,7 @@ test('a reveal survives a dotted task id', async () => {
   );
 });
 
-test('countRevealedTasks counts distinct actor-scoped reveals for one environment', async () => {
+test('listRevealedTaskIds lists distinct actor-scoped reveals for one environment', async () => {
   const { service } = makeService();
   const actor = makeActor();
 
@@ -95,51 +95,42 @@ test('countRevealedTasks counts distinct actor-scoped reveals for one environmen
   // A different environment must not leak into the count.
   await service.revealTask(actor, { environmentId: 'env-b', taskId: 'task-9', scope: 'actor' });
 
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'actor' }), 2);
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-b', scope: 'actor' }), 1);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'actor' }).length, 2);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-b', scope: 'actor' }).length, 1);
 });
 
-test('countRevealedTasks counts user-scoped reveals separately from actor-scoped', async () => {
+test('listRevealedTaskIds lists user-scoped reveals separately from actor-scoped', async () => {
   const { service } = makeService({ userId: 'user-7' });
   const actor = makeActor();
 
   await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-1', scope: 'user' });
   await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-2', scope: 'user' });
 
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'user' }), 2);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'user' }).length, 2);
   // Actor scope sees none of the user-keyed reveals.
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'actor' }), 0);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'actor' }).length, 0);
 });
 
-test('countRevealedTasks counts global-scoped reveals', async () => {
+test('listRevealedTaskIds lists global-scoped reveals', async () => {
   const { service } = makeService();
   const actor = makeActor();
 
   await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-1', scope: 'global' });
 
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'global' }), 1);
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'actor' }), 0);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'global' }).length, 1);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'actor' }).length, 0);
 });
 
-test('countRevealedTasks counts party-scoped reveals via the actor key', async () => {
+test('listRevealedTaskIds lists party-scoped reveals via the actor key', async () => {
   const { service } = makeService();
   const actor = makeActor();
 
   // party has no dedicated key today; it collapses onto the actor: key.
   await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-1', scope: 'party' });
 
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'party' }), 1);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'party' }).length, 1);
   // Counting at actor scope sees the same reveal, since they share the key.
-  assert.equal(service.countRevealedTasks({ actor, environmentId: 'env-a', scope: 'actor' }), 1);
-});
-
-test('countRevealedTasks returns 0 for empty or missing state without throwing', () => {
-  const { service } = makeService();
-  const emptyActor = makeActor();
-
-  assert.equal(service.countRevealedTasks({ actor: emptyActor, environmentId: 'env-a', scope: 'actor' }), 0);
-  assert.equal(service.countRevealedTasks({ actor: null, environmentId: 'env-a', scope: 'actor' }), 0);
-  assert.equal(service.countRevealedTasks({ actor: emptyActor, environmentId: '', scope: 'actor' }), 0);
+  assert.equal(service.listRevealedTaskIds({ actor, environmentId: 'env-a', scope: 'actor' }).length, 1);
 });
 
 test('listRevealedTaskIds returns the distinct revealed task ids per scope', async () => {
@@ -180,17 +171,6 @@ test('listRevealedTaskIds returns [] for empty or missing state without throwing
   assert.deepEqual(service.listRevealedTaskIds({ actor: emptyActor, environmentId: 'env-a', scope: 'actor' }), []);
   assert.deepEqual(service.listRevealedTaskIds({ actor: null, environmentId: 'env-a', scope: 'actor' }), []);
   assert.deepEqual(service.listRevealedTaskIds({ actor: emptyActor, environmentId: '', scope: 'actor' }), []);
-});
-
-test('countRevealedTasks equals listRevealedTaskIds length (shared implementation)', async () => {
-  const { service } = makeService();
-  const actor = makeActor();
-
-  await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-1', scope: 'actor' });
-  await service.revealTask(actor, { environmentId: 'env-a', taskId: 'task-2', scope: 'actor' });
-
-  const args = { actor, environmentId: 'env-a', scope: 'actor' };
-  assert.equal(service.countRevealedTasks(args), service.listRevealedTaskIds(args).length);
 });
 
 test('resolveBiomeTags lets a per-system vocabulary override win over defaults', () => {

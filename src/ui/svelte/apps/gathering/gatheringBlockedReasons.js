@@ -26,6 +26,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
   NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
+  BLIND_NO_CANDIDATE: 'FABRICATE.Gathering.Blocked.BlindNoCandidate',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';

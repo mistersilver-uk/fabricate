@@ -56,6 +56,8 @@ const SEEDS = Object.freeze({
   'd100-idle': { mode: 'd100', check: true, idle: true },
   // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
   'd100-economy': { mode: 'd100', check: true, economy: true },
+  // Nodes on, and both of Shadow Thicket's undiscovered tasks run dry there, so the blind place is blocked.
+  'd100-blind-blocked': { mode: 'd100', check: true, blindBlocked: true },
   // Rewards and Events both keep the two rarest hits, so both limit steppers show.
   'd100-limited-rarest': { mode: 'd100', check: true, rules: 'limitedRarestDrops' },
   // Herbalism takes part in realms and travel, so the snapshot shows the party realm.
@@ -140,6 +142,21 @@ function exhaustForage(content, slice) {
     if (!['hb-env-grove', 'hb-env-thicket'].includes(environment.id)) continue;
     environment.nodeRuntime = { ...environment.nodeRuntime, [FORAGE]: { current: 0 } };
   }
+}
+
+/** Nodes on, and every task Shadow Thicket draws from emptied there, so no blind attempt can run. */
+function exhaustThicket(content, slice) {
+  slice.economy = { ...slice.economy, nodes: { enabled: true } };
+  const drawn = new Set(['hb-task-forage', 'hb-task-fungi']);
+  const nodes = {
+    enabled: true,
+    max: 3,
+    depletionTiming: 'onSuccess',
+    respawn: { policy: 'manual' },
+  };
+  slice.tasks = slice.tasks.map((task) => (drawn.has(task.id) ? { ...task, nodes } : task));
+  const thicket = content.environments.find((environment) => environment.id === 'hb-env-thicket');
+  thicket.nodeRuntime = Object.fromEntries([...drawn].map((id) => [id, { current: 0 }]));
 }
 
 /**
@@ -289,6 +306,7 @@ export function seedGatheringSystemMode(content, flag) {
   if (seed.name) system.name = seed.name;
   if (seed.rollSimple) rollSimpleTask(content, system, seed);
   if (seed.economy) exhaustForage(content, slice);
+  if (seed.blindBlocked) exhaustThicket(content, slice);
   if (seed.realms) system.gatheringRealmSettings = { enabled: true };
   if (seed.rules) {
     const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
