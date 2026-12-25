@@ -71,7 +71,15 @@ const TIERS = [
   { id: 'tier-hard', name: 'Hard', dc: 19, adjustment: 3, successes: 2 },
 ];
 
-function world({ mode, variant, withOverrides, type = 'relative', dcScope = null, tiers = false }) {
+function world({
+  mode,
+  variant,
+  withOverrides,
+  type = 'relative',
+  dcScope = null,
+  tiers = false,
+  tierId = null,
+}) {
   const routed = mode === 'routed';
   const fixture = gatheringFixture({
     mode,
@@ -98,6 +106,7 @@ function world({ mode, variant, withOverrides, type = 'relative', dcScope = null
   if (withOverrides) Object.assign(fixture.task, OVERRIDES);
   if (dcScope) check[mode].dcScope = dcScope;
   if (tiers) check[mode].tiers = structuredClone(TIERS);
+  if (tierId) fixture.task.checkTierId = tierId;
   return fixture;
 }
 
@@ -223,6 +232,23 @@ test('one DC for every attempt rolls each variant as a task with no override doe
       const { record: _record, history: _history, ...read } = JSON.parse(JSON.stringify(actual));
       const { record: _r, history: _h, ...none } = expected[`${name}-none`];
       assert.deepEqual(read, none, `${name} ${withOverrides ? 'with' : 'without'} overrides`);
+    }
+  }
+});
+
+test('a task picking a tier rolls each variant as one overriding with the tier’s own numbers', async () => {
+  const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
+  for (const mode of ['routed', 'simple']) {
+    for (const variant of Object.keys(VARIANTS)) {
+      const spec = { mode, variant, withOverrides: false, tiers: true, tierId: 'tier-hard' };
+      // The record and history also carry the task's `checkTierId` in place of its overrides.
+      const {
+        record: _record,
+        history: _history,
+        ...read
+      } = JSON.parse(JSON.stringify(await attempt(spec)));
+      const { record: _r, history: _h, ...overridden } = expected[`${mode}-${variant}-override`];
+      assert.deepEqual(read, overridden, `${mode}-${variant}`);
     }
   }
 });
