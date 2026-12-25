@@ -23,6 +23,16 @@ export const d100Rule = Object.freeze({
     if (rule.failureRule === 'natural1') return 1;
     return rule.failureRule === 'threshold' ? rule.failureBelow - 1 : 0;
   },
+  /** The rule a player reads among the finds, `{ rule, below }` with the bar it applies, or null
+   *  when no face fails. */
+  playerRule(system) {
+    const failing = this.failingFaces(system);
+    if (failing <= 0) return null;
+    return {
+      rule: normalizeD100Rule(system?.gatheringCraftingCheck?.d100).failureRule,
+      below: failing + 1,
+    };
+  },
   /** A 0–100 chance capped at the faces the rule lets through. */
   listedRate: (rate, failingFaces = 0) => Math.min(rate, 100 - (Number(failingFaces) || 0)),
   /** A face below the bar drops no row and records why; a null face never fails. */

@@ -25,6 +25,7 @@ export const SENTINEL = Object.freeze({
   tool: 'sentinel-tool',
   modifier: 'sentinel-modifier',
   provider: 'sentinel-provider',
+  minutes: 3907,
 });
 
 const STAMINA = { current: 9000, max: 9000 };
@@ -44,6 +45,7 @@ export function sentinelTask(overrides = {}) {
       respawn: { policy: 'nonRegenerating' },
     },
     toolIds: ['tool-axe'],
+    timeRequirement: { minutes: SENTINEL.minutes },
     // Drop rows on a non-d100 task and result sets on a d100 task are inactive-mode data.
     dropRows: [
       {
@@ -95,13 +97,13 @@ function modeSlice(mode) {
   return mode;
 }
 
-function gatheringCheck(mode) {
+function gatheringCheck(mode, d100) {
   return {
     enabled: true,
     // An unreadable formula, as a GM can store one.
     simple: mode === 'simple-off' ? {} : { rollFormula: '1d20 + @@unreadable', dc: SENTINEL.dc },
     // A stored threshold outside 2 to 99 reads as the default bar.
-    d100: { failureRule: 'threshold', failureBelow: 150 },
+    d100: d100 ?? { failureRule: 'threshold', failureBelow: 150 },
     routed: {
       rollFormula: '1d20',
       dc: SENTINEL.dc,
@@ -124,6 +126,8 @@ function gatheringCheck(mode) {
  * @param {object} [options.rules] Extra slice rules.
  * @param {object} [options.env] Environment overrides.
  * @param {Function} [options.toolCheck] The tool availability check.
+ * @param {object} [options.runManager] A run manager in place of the helper's fake.
+ * @param {object} [options.d100] The system's d100 failure rule, in place of the default.
  */
 export async function playerWorld({
   mode = 'd100',
@@ -138,6 +142,8 @@ export async function playerWorld({
   env = {},
   toolCheck = () => ({ available: true, missing: [], failedRequirements: [] }),
   rolls = [90, 90, 90, 90, 90, 90],
+  runManager = null,
+  d100 = null,
 } = {}) {
   const config = {
     systems: {
@@ -155,7 +161,7 @@ export async function playerWorld({
   const system = {
     ...rich.system,
     tools: [{ id: 'tool-axe', name: SENTINEL.tool, componentId: 'herb', enabled: true }],
-    gatheringCraftingCheck: gatheringCheck(mode),
+    gatheringCraftingCheck: gatheringCheck(mode, d100),
   };
   const actor = makeFakeActor();
   await actor.setFlag('fabricate', 'gatheringState', { stamina: { [SYSTEM_ID]: STAMINA } });
@@ -166,6 +172,7 @@ export async function playerWorld({
     system,
     actingActor: actor,
     calls,
+    runManager,
   });
   engine.toolAvailability = { check: toolCheck };
   return { engine, actor, service: rich.service, calls, system };

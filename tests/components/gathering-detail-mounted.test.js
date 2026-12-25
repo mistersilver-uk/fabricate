@@ -1594,44 +1594,6 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  it('names a generic blocker for a blind gather that cannot run, never a task-derived one', async () => {
-    const toolBlocked = [{ code: 'TOOL_BLOCKED', message: 'Needs the Glass Alembic', data: {} }];
-    const blindEnv = environment({
-      id: 'env-blind-blocked',
-      selectionMode: 'blind',
-      revealPolicy: 'never',
-      attemptable: false,
-      blockedReasons: toolBlocked,
-      tasks: [
-        {
-          action: 'blindGather',
-          label: 'Blind',
-          blind: true,
-          attemptable: false,
-          blockedReasons: toolBlocked,
-        },
-      ],
-      discoveredTasks: [],
-    });
-    const { services } = makeServices(listing([blindEnv]));
-    await mountView(services);
-
-    const attempt = target.querySelector('[data-gathering-blind-attempt]');
-    const [reason] = assertDescribedBlocker(attempt, {
-      label: 'Detail.BlindAttempt',
-      reason: 'Detail.Blocked',
-    });
-    assert.ok(
-      reason.matches('[data-gathering-blind-attempt-reason]'),
-      'the reason is the centre’s notice'
-    );
-    const centre = target.querySelector('[data-gathering-detail-state="selected"]');
-    assert.ok(
-      !/MissingTools|Glass Alembic/u.test(centre.textContent),
-      'no task-derived blocker reaches the blind pane'
-    );
-  });
-
   it('wires the right-column Attempt to startGatheringAttempt and re-fetches the listing', async () => {
     const { services, calls } = makeServices(listing([environment()]));
     await mountView(services);

@@ -26,7 +26,7 @@ export const BLOCK_LABEL_KEYS = Object.freeze({
   LOCATION_BLOCKED: 'FABRICATE.App.Gathering.Detail.Callout.Location',
   NO_CURRENT_REALM: 'FABRICATE.App.Gathering.Detail.Callout.NoRealm',
   GATHERING_NOT_UPGRADED: 'FABRICATE.App.Gathering.Detail.Callout.NotUpgraded',
-  BLIND_NO_CANDIDATE: 'FABRICATE.Gathering.Blocked.BlindNoCandidate',
+  BLIND_NO_CANDIDATE: 'FABRICATE.App.Gathering.Detail.Callout.NothingToGather',
 });
 
 const GENERIC_BLOCKED_KEY = 'FABRICATE.App.Gathering.Detail.Blocked';
@@ -146,6 +146,28 @@ export function calloutFor(code, localize) {
     ? CALLOUT_PRESENTATION[code]
     : GENERIC_CALLOUT;
   return { code, icon, tone, label: localize(key) };
+}
+
+/**
+ * The sentence each distinct reason states, its own message, else its message key localized with
+ * its data: the second line under a notice that names the reasons by their short labels.
+ *
+ * @param {Array<{code?: string, messageKey?: string, message?: string, data?: object}>} reasons
+ * @param {(key: string, data?: object) => string} localize
+ * @returns {string} The sentences, space-separated, or an empty string.
+ */
+export function blockedReasonSentences(reasons, localize) {
+  const seen = new Set();
+  const sentences = [];
+  for (const reason of Array.isArray(reasons) ? reasons : []) {
+    if (!reason?.code || seen.has(reason.code)) continue;
+    seen.add(reason.code);
+    const sentence =
+      reason.message ||
+      (reason.messageKey ? localize(reason.messageKey, reason.data ?? undefined) : '');
+    if (typeof sentence === 'string' && sentence !== '') sentences.push(sentence);
+  }
+  return sentences.join(' ');
 }
 
 /**

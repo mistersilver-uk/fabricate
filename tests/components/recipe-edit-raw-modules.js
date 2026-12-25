@@ -303,6 +303,7 @@ export const RECIPE_RAW = [
   'src/ui/presenters/iterative/iterativeLabels.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
   'src/ui/presenters/runJournalActions.js',
+  'src/utils/timeRequirementSeconds.js',
   'src/ui/presenters/resultKindGlyphs.js',
   'src/ui/presenters/resultOutputRows.js',
   'src/ui/svelte/apps/crafting/rollPrompt.js',

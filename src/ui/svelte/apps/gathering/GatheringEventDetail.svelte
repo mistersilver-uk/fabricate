@@ -8,7 +8,7 @@
    - no events (or redacted for a blind site) -> "No events" hint
    - an event selected -> the identity header (tile, name, danger tags, no primary),
      description, the per-event event-chance bar, and a details card listing the
-     event's matching criteria (weather / time of day / biomes / regions) and any
+     event's matching criteria (weather / time of day / biomes) and any
      linked scene (reusing LinkedScene).
 -->
 <script>
@@ -53,7 +53,7 @@
   // Weather and time-of-day chips reuse the shared condition icon/label helpers
   // (capitalized labels via the ActorBar i18n keys) so they match the rest of the
   // player app; biome chips use the resolved biomeTags (icon + colour + label)
-  // like the environment's biome pips; regions are free-form text chips.
+  // like the environment's biome pips.
   const weatherChips = $derived(
     (Array.isArray(event?.weather) ? event.weather : []).map((id) => ({
       id,
@@ -69,13 +69,11 @@
     }))
   );
   const biomeChips = $derived(Array.isArray(event?.biomeTags) ? event.biomeTags : []);
-  const regions = $derived(Array.isArray(event?.regions) ? event.regions : []);
 
   const hasDetails = $derived(
     weatherChips.length > 0 ||
       timeOfDayChips.length > 0 ||
       biomeChips.length > 0 ||
-      regions.length > 0 ||
       sceneUuid !== ''
   );
 </script>
@@ -176,20 +174,6 @@
                   style={biomeChipStyle(tag)}
                   icon={tag.icon}>{tag.label}</Chip
                 >
-              {/each}
-            </span>
-          </div>
-        {/if}
-
-        {#if regions.length > 0}
-          <div class="gathering-event-detail-group" data-gathering-event-match="regions">
-            <span class="gathering-event-detail-group-label">
-              <i class="fas fa-map-location-dot" aria-hidden="true"></i>
-              {localize('FABRICATE.App.Gathering.Detail.EventRegions')}
-            </span>
-            <span class="gathering-event-detail-group-values">
-              {#each regions as region (region)}
-                <Chip class="gathering-event-detail-chip" density="inspector">{region}</Chip>
               {/each}
             </span>
           </div>

@@ -52,6 +52,7 @@ import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldT
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
+import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
 import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDetails.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
@@ -186,6 +187,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
   caseFile('playerGatheringChips', playerGatheringChipsCases),
+  caseFile('playerGatheringModes', playerGatheringModesCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),

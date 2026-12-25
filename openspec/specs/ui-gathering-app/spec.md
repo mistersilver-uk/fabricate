@@ -141,7 +141,7 @@ If the environment is `targeted`:
   - image
   - name
   - description
-  - time requirement summary if present
+  - time requirement summary if present: the task inspector states the wait in the words the Journal states a run's required time in, beside the stamina and node lines, and states none for a task that takes no time
   - catalyst summary
   - stamina cost if stamina is enabled
   - node availability state if nodes are enabled
@@ -149,6 +149,8 @@ If the environment is `targeted`:
   - availability state
   - start/select action
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
+- the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere, and a routed or progressive task draws no strip
+- the strip's words are part of the row's accessible name
 
 If the environment is `blind`:
 
@@ -175,6 +177,9 @@ A selected visible d100 task's inspector previews its drop rows under "What you 
 - Beneath its name each row states the effective roll its find needs, the engine's own `threshold` (`101 − finalDropRate` for that same modifier-adjusted chance), as "Effective roll N or higher" in the words the Journal's d100 preview uses; the task's gathering modifier and any situational bonus move the roll, never this figure, so no chance is stated as certain.
 - A drop row authored without a name takes its component's name.
 - The reward-selection hint and the event hint stay above the scale.
+  Where the system's d100 failure rule can fail the attempt, a hint after the reward-selection hint and before the event hint says which bare d100 faces fail whatever the modifiers, that the attempt then awards nothing, and that the chances below count it, with the bar the shared d100 rule applies, never the raw stored setting.
+  For a natural 1 it reads "A natural 1 on the d100 fails the attempt and awards nothing, whatever your modifiers.", and for a bar of N "A d100 showing less than N fails the attempt and awards nothing, whatever your modifiers."; either then adds "The chances below count this."
+  The event hint for `successWithEvent` then reads "Events can occur whether or not you succeed.", because the gather no longer always succeeds; the `failureWithEvent` hint does not change.
   The reward-selection hint for `highestRankedDrop` and `limitedDrops` says the list is in priority order and the first successful find, or first N, on it is awarded.
   The hint for `rarestDrop` and `limitedRarestDrops` says the rarest successful find, or the N rarest, is awarded, the first on the list winning a tie.
 - The scale carries no control.
@@ -201,8 +206,9 @@ Start actions must surface blocking reasons for missing stamina, depleted nodes,
 A blocked Attempt stays a disabled primary with its visible label, in the pane's identity header.
 An Attempt in flight, the task inspector's and a blind environment's alike, is busy rather than disabled: the pressed button keeps focus, announces `aria-busy`, reads "Attempting…" and ignores a second press.
 Its reason is a visible warning notice directly under the header, "Can't attempt — {reason}", which the Attempt references by `aria-describedby`.
-A blind environment's header Attempt says only that the place is unavailable, because its blockers may be derived from tasks the player cannot see.
-The listing still sends the reasons it keeps about the world, the environment, the system and the player's own selection, which `gathering-and-harvesting/spec.md` §Player Environment Listing lists, and its notice does not yet name them.
+A blind environment's header Attempt names in its notice the reasons the listing keeps for the environment, which are about the world, the environment, the system and the player's own selection and are listed in `gathering-and-harvesting/spec.md` §Player Environment Listing.
+The notice's first line names each reason by its short label, "Can't attempt — {label}", and its second line states each reason's sentence; the Attempt carries no tooltip that repeats them, as it references the notice by `aria-describedby`.
+Any other blocker may be derived from a task the player cannot see, so the listing sends it as the generic `BLIND_NO_CANDIDATE`, which the notice states as "Can't attempt — Nothing to gather" over "There is nothing you can gather here right now."
 A GM's refused Attempt whose reason is `TASK_MISCONFIGURED` also names what needs fixing in its notification: the start-path `data.errors` strings, or the resolution-path diagnostics when no errors are present.
 The notification lists at most the first two distinct entries and states how many more there are.
 The gathering view then keeps that refusal for the GM's task inspector, in its own window alone, for the actor, environment and task it was refused on.

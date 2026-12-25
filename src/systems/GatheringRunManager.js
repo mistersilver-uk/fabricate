@@ -1,6 +1,7 @@
 // ratchet-exempt(file-size): a run keeps the realms its attempt began in, which costs one more name in the list of stored run fields.
 import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
+import { durationToSeconds } from '../utils/timeRequirementSeconds.js';
 
 import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCoherence.js';
 import {
@@ -802,23 +803,6 @@ function normalizeStatus(status, terminal) {
     return isTerminalRunStatus(status) ? status : null;
   }
   return ACTIVE_STATUSES.has(status) ? status : 'inProgress';
-}
-
-function durationToSeconds(timeRequirement = {}) {
-  const minutes = Number(timeRequirement.minutes || 0);
-  const hours = Number(timeRequirement.hours || 0);
-  const days = Number(timeRequirement.days || 0);
-  const months = Number(timeRequirement.months || 0);
-  const years = Number(timeRequirement.years || 0);
-  const daySeconds = 24 * 60 * 60;
-  const total =
-    minutes * 60 +
-    hours * 60 * 60 +
-    days * daySeconds +
-    months * 30 * daySeconds +
-    years * 365 * daySeconds;
-
-  return Number.isFinite(total) ? Math.max(0, total) : 0;
 }
 
 function compareNewestFirst(a, b) {

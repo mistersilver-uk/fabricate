@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 
 import {
   BLOCK_LABEL_KEYS,
+  blockedReasonSentences,
   localizeBlockedReasons,
   describeBlockedReasons,
   misconfigurationDetail,
@@ -89,10 +90,24 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', localize).tone, 'neutral');
   });
 
-  it("a blind place's generic answer reads its own sentence", () => {
+  it("a blind place's generic answer is labelled nothing to gather", () => {
     assert.deepEqual(localizeBlockedReasons([{ code: 'BLIND_NO_CANDIDATE', message: 'raw' }], localize), [
-      'FABRICATE.Gathering.Blocked.BlindNoCandidate'
+      'FABRICATE.App.Gathering.Detail.Callout.NothingToGather'
     ]);
+  });
+
+  it('states each distinct reason once, its own message before its localized key', () => {
+    const reasons = [
+      { code: 'GAME_PAUSED', messageKey: 'FABRICATE.Gathering.Blocked.GamePaused', message: 'Paused now.' },
+      { code: 'GAME_PAUSED', message: 'Again.' },
+      { code: 'BLIND_NO_CANDIDATE', messageKey: 'FABRICATE.Gathering.Blocked.BlindNoCandidate' },
+      { code: 'SILENT' },
+    ];
+    assert.equal(
+      blockedReasonSentences(reasons, localize),
+      'Paused now. FABRICATE.Gathering.Blocked.BlindNoCandidate'
+    );
+    assert.equal(blockedReasonSentences(null, localize), '');
   });
 
   it('calloutFor gives any other code a generic chip', () => {

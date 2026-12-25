@@ -2106,8 +2106,8 @@ export class GatheringEngine {
       typeof this.richState?.taskSuccessChance === 'function'
         ? this.richState.taskSuccessChance(task, environment, system)
         : this._taskSuccessChance(task);
-    const timed = hasTimeRequirement(task);
-    const facts = { task, environment, view, visibility, blockedReasons, tools, rich, timed };
+    const time = normalizeTimeRequirement(task.timeRequirement);
+    const facts = { task, environment, view, visibility, blockedReasons, tools, rich, time };
     return projectClearTask({ ...facts, successChance });
   }
 

@@ -1,0 +1,5 @@
+player-gathering-simple-check-on
+player-gathering-simple-check-off
+player-gathering-d100-natural1
+player-gathering-d100-threshold
+player-gathering-modes-narrow

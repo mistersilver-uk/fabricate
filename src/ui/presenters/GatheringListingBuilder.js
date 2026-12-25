@@ -1,4 +1,5 @@
 import { blindIgnoringReveals, blindView } from '../../systems/gatheringBlindView.js';
+import { d100Rule } from '../../systems/gatheringD100Rule.js';
 import {
   actorToOption,
   callMaybe,
@@ -28,10 +29,9 @@ const BLIND_TASK_LABEL_KEY = 'FABRICATE.Gathering.BlindTaskLabel';
 const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
 
 /**
- * Player-facing listing / view-model construction for the gathering engine.
- * Owns `listForActor` and `getTaskDropBreakdown` plus the
- * environment/run/history/task/event model builders that feed the UI services
- * bag. The engine keeps thin public delegators (`listForActor` /
+ * Player-facing listing / view-model construction for the gathering engine. Owns `listForActor`
+ * and `getTaskDropBreakdown` plus the environment/run/history/task/event model builders that feed
+ * the UI services bag. The engine keeps thin public delegators (`listForActor` /
  * `getTaskDropBreakdown`) that forward to this collaborator, so external callers
  * that dispatch by method name on the engine are unaffected.
  *
@@ -41,8 +41,7 @@ const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
  * path also consumes (selection, environment resolution, system accessors,
  * task/event blocked-reason and tool resolution, blind/realm redaction) STAY on
  * the engine and are injected as bound callbacks so there is no dependency cycle
- * and no duplicated definition. Output shapes are byte-identical to the previous
- * in-engine implementation for both GM and player viewers.
+ * and no duplicated definition.
  */
 export class GatheringListingBuilder {
   /**
@@ -345,6 +344,7 @@ export class GatheringListingBuilder {
       awardMode: stringOrNull(preview?.awardMode),
       awardLimit: Number(preview?.awardLimit ?? 1),
       eventPolicy: stringOrNull(preview?.eventPolicy),
+      failureRule: d100Rule.playerRule(system),
       drops,
     };
   }

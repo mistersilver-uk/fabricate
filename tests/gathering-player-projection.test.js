@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { d100Rule } from '../src/systems/gatheringD100Rule.js';
+
 import {
   ENVIRONMENT_ID,
   GM,
@@ -34,6 +36,7 @@ const TASK_SECRETS = [
   SENTINEL.nodeMax,
   SENTINEL.tool,
   SENTINEL.drop,
+  SENTINEL.minutes * 60,
 ];
 // Secrets no B1 payload carries for anyone; the control is the world the engine reads.
 const WORLD_SECRETS = [SENTINEL.dc, SENTINEL.failure, SENTINEL.modifier];
@@ -108,6 +111,13 @@ test('an opaque row has exactly the allowed keys, at any depth', async () => {
   }
 });
 
+// The d100 failure rules a system may store: none, a natural 1, and a bar.
+const FAILURE_RULES = [
+  { failureRule: 'none', failureBelow: 12 },
+  { failureRule: 'natural1', failureBelow: 40 },
+  { failureRule: 'threshold', failureBelow: 12 },
+];
+
 // Each pair differs only in an opaque task's facts that leave every task attemptable.
 const PAIRS = {
   'event count': [
@@ -181,6 +191,8 @@ const PAIRS = {
     { tasks: [plainTask('plain-task')] },
     { tasks: [plainTask('plain-task', { timeRequirement: { minutes: 30 } })] },
   ],
+  'simple check': [{ mode: 'simple-off' }, { mode: 'simple-on' }],
+  'failure rule': FAILURE_RULES.slice(0, 2).map((d100) => ({ d100 })),
 };
 
 /** A world's blind start response with its run id cleared, so two worlds compare. */
@@ -233,7 +245,7 @@ test('paired worlds send a player identical blind start responses', async () => 
 
 test('a blind start response names no task secret but the cost the player paid', async () => {
   for (const mode of STARTABLE_MODES) {
-    const world = await playerWorld({ mode, tasks: [sentinelTask()] });
+    const world = await playerWorld({ mode, tasks: [sentinelTask({ timeRequirement: null })] });
     const started = await startResponse(world);
     assert.equal(started.accepted, true, `${mode}: ${JSON.stringify(started.blockedReasons)}`);
     const text = JSON.stringify(started);
@@ -438,4 +450,111 @@ test('an opaque history entry sends no character modifier contribution and no ev
     2,
     'GM control'
   );
+});
+
+const rowOf = (payload, id) => place(payload).tasks.find((task) => task.id === id);
+
+test('a clear row says whether a Simple task rolls, and only a Simple task', async () => {
+  const expected = { 'simple-on': true, 'simple-off': false };
+  for (const mode of MODES) {
+    const world = await playerWorld({ mode, selectionMode: 'targeted' });
+    const payload = await playerPayload(world);
+    const row = rowOf(payload, SENTINEL.task);
+    if (mode in expected) {
+      assert.deepEqual(row.check, { rolls: expected[mode] }, mode);
+    } else {
+      assert.equal('check' in row, false, `${mode} sends no check`);
+    }
+    if (mode.startsWith('simple')) {
+      assert.equal(row.successChance, null, `${mode}: no chance on the row`);
+      assert.equal(holds(JSON.stringify(payload), 'successChance":0'), false, mode);
+      for (const breakdown of payload.breakdowns) {
+        assert.equal(breakdown.successChance ?? null, null, `${mode}: no chance in the breakdown`);
+      }
+    }
+  }
+});
+
+test('a clear row names the seconds its wait takes, and null when it takes no time', async () => {
+  const world = await playerWorld({ selectionMode: 'targeted' });
+  const payload = await playerPayload(world);
+  assert.deepEqual(rowOf(payload, SENTINEL.task).duration, { seconds: SENTINEL.minutes * 60 });
+  assert.equal(rowOf(payload, SENTINEL.task).hasTimeRequirement, true);
+  assert.equal(rowOf(payload, 'plain-task').duration, null);
+  assert.equal(rowOf(payload, 'plain-task').hasTimeRequirement, false);
+});
+
+test('a discovered task names its duration, as a targeted task does', async () => {
+  const world = await playerWorld({ tier: 'full' });
+  await world.service.revealTask(world.actor, {
+    environmentId: ENVIRONMENT_ID,
+    taskId: SENTINEL.task,
+  });
+  const [row] = place(await playerPayload(world)).discoveredTasks;
+  assert.deepEqual(row.duration, { seconds: SENTINEL.minutes * 60 });
+});
+
+const breakdownOf = (payload, index = 0) => payload.breakdowns[index];
+
+test('a d100 breakdown carries the normalised failure rule, and no other mode carries one', async () => {
+  for (const mode of MODES) {
+    const world = await playerWorld({ mode, selectionMode: 'targeted' });
+    const breakdown = breakdownOf(await playerPayload(world));
+    if (mode === 'd100') {
+      // The stored bar of 150 is outside 2 to 99, so the rule reads the default bar.
+      assert.deepEqual(breakdown.failureRule, { rule: 'threshold', below: 5 });
+    } else {
+      assert.equal('failureRule' in breakdown, false, `${mode} sends no failure rule`);
+    }
+  }
+});
+
+test("an undiscovered task's breakdown carries no failure rule at any setting", async () => {
+  for (const d100 of FAILURE_RULES) {
+    const payload = await playerPayload(await playerWorld({ d100 }));
+    for (const breakdown of payload.breakdowns) {
+      assert.equal('failureRule' in breakdown, false, `${d100.failureRule}: no failure rule`);
+    }
+    const gm = await playerPayload(await playerWorld({ d100 }), GM);
+    assert.equal('failureRule' in breakdownOf(gm), true, `${d100.failureRule}: the GM control`);
+  }
+});
+
+test('a d100 breakdown names a natural 1, and sends null when the rule is none', async () => {
+  for (const [d100, expected] of [
+    [
+      { failureRule: 'natural1', failureBelow: 40 },
+      { rule: 'natural1', below: 2 },
+    ],
+    [
+      { failureRule: 'threshold', failureBelow: 12 },
+      { rule: 'threshold', below: 12 },
+    ],
+    [{ failureRule: 'none', failureBelow: 12 }, null],
+  ]) {
+    const world = await playerWorld({ selectionMode: 'targeted' });
+    world.system.gatheringCraftingCheck.d100 = d100;
+    assert.deepEqual(
+      breakdownOf(await playerPayload(world)).failureRule,
+      expected,
+      d100.failureRule
+    );
+  }
+});
+
+test("a find's listed chance counts the rule's failing faces, and a task modifier moves it not", async () => {
+  for (const d100 of FAILURE_RULES.slice(1)) {
+    for (const gatheringModifier of [0, 30]) {
+      const label = `${d100.failureRule} with a modifier of ${gatheringModifier}`;
+      const dropRows = [{ id: 'row', componentId: 'herb', quantity: 1, dropRate: 100 }];
+      const tasks = [plainTask('plain-task', { dropRows, gatheringModifier })];
+      const world = await playerWorld({ selectionMode: 'targeted', d100, tasks });
+      const payload = await playerPayload(world, PLAYER, ['plain-task']);
+      const faces = d100Rule.failingFaces(world.system);
+      const listed = d100Rule.listedRate(100, faces) / 100;
+      assert.ok(listed < 1, `${label}: the rule caps the find`);
+      assert.equal(breakdownOf(payload).drops[0].finalChance, listed, label);
+      assert.equal(place(payload).tasks[0].successChance, listed, `${label}: the row's chance`);
+    }
+  }
 });
