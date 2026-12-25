@@ -49,6 +49,18 @@ describe("a gathering system's Simple slot", () => {
     assert.equal(described.target.value, 12);
   });
 
+  it('describes and rolls against its own DC under either difficulty source', async () => {
+    installClient();
+    installRoll(12);
+    for (const dcScope of ['task', 'system']) {
+      const bag = simpleSeams({ rollFormula: '1d20', dc: 13, dcScope });
+      const described = describeSystemCheck({ systemId: 'sys-1', ...request }, bag.seams);
+      assert.equal(described.target.value, 13, dcScope);
+      const rolled = await roll(request, bag);
+      assert.deepEqual([rolled.outcome, rolled.evaluation.target], [O.checkFailed, 13], dcScope);
+    }
+  });
+
   it('refuses before any roll with no formula, or with its check switched off', async () => {
     for (const bag of [
       simpleSeams({ rollFormula: '' }),
