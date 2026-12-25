@@ -266,7 +266,7 @@ Those run lists are retained even when no environment/task rows are currently br
 For non-GM blind or missing-environment rows, the runtime redacts task IDs, result details, tool details, diagnostics, and check internals.
 A non-GM viewer of a blind environment receives one opaque `blindGather` row in `tasks` for its unrevealed tasks, built from an allowlist: it names no task and carries no stamina cost, time requirement, node state, tool, drop, event or check data.
 Its `blockedReasons` keep only the reasons about the world, the environment, the system or the player's own selection, and any other block reads as one `BLIND_NO_CANDIDATE`.
-Discovered tasks arrive as clear rows in `discoveredTasks`.
+Discovered tasks arrive as transparent rows in `discoveredTasks`.
 
 When `rememberedActorId` is omitted from `listGatheringForActor` options, it defaults to the persisted last-gathering selection (`getSelectedGatheringActorId()`), so a fresh listing honors the remembered actor.
 Passing an explicit `rememberedActorId` always overrides that default.

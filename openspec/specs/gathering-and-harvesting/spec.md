@@ -1814,7 +1814,7 @@ A blocked one keeps, in their existing order, the reasons about the world, the e
 Every other code collapses, `CONDITIONS_BLOCKED`, `TASK_HIDDEN`, `MISSING_REFERENCE`, `TASK_MISCONFIGURED`, `TOOL_BLOCKED`, `STAMINA_BLOCKED` and a hidden task's `NODE_*` included, so a new code collapses by default.
 The collapsed reasons become at most one `BLIND_NO_CANDIDATE`, sent only when no kept code explains the block.
 The environment's `blockedReasons` are its opaque row's.
-A transparent row's `TOOL_BLOCKED` data names the tool ids only, never the provider's records.
+A transparent row's `TOOL_BLOCKED` data carries the task id and the missing and disabled tool ids only, never the provider's records.
 15. An opaque run or history entry sends one summed modifier contribution and no per-row or per-event array.
 The listing's run models, and the start, terminal and complete responses a player's client receives, use that same sanitiser; the stored records do not change.
 This boundary is integrity, not secrecy: a player with a console can still read what Foundry sends their client (see *Blind Run Secret State*).

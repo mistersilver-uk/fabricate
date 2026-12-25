@@ -166,6 +166,7 @@ The two may legitimately diverge — `discoveredTasks.length` can be
 smaller than `discoveredTaskCount` when a revealed task is currently invisible or disabled. `discoveredTasks` is always
 empty for targeted environments, locked entries, GM viewers (who already get the full transparent `tasks`), and when the
 effective `revealPolicy === 'never'`.
+Since #3677 `discoveredTaskCount` counts the same revealed visible tasks, so the two agree for a non-GM viewer.
 
 ## Gathering Lifecycle (legacy)
 

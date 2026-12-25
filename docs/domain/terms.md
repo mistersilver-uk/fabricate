@@ -1757,14 +1757,14 @@ Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/recipe-vi
 ## Player Gathering Projection
 
 `gatheringTaskProjection.js` builds every task row the gathering listing sends, from one of two allowlist branches that never spread each other, so a field added to a task reaches no viewer until the projection names it.
-`blindView()` in `gatheringBlindView.js` chooses the branch: a task is opaque when it is an unrevealed task of a blind environment seen by a non-GM, and a discovered task takes the clear branch.
+`blindView()` in `gatheringBlindView.js` chooses the branch: a task is opaque when it is an unrevealed task of a blind environment seen by a non-GM, and a discovered task takes the transparent branch.
 `blindIgnoringReveals()` beside it ignores reveals, and the start, run and history paths read it, because a reveal never names the task a blind attempt draws.
 An opaque row carries no task's stamina cost, time, node state, tool, drop or event data, and keeps only the blocked reasons about the world, the environment, the system or the player's own selection, the rest collapsing to one `BLIND_NO_CANDIDATE`.
 The same module sanitises an opaque run's evidence to one summed modifier contribution with no per-row or per-event array, at the listing's run models and the start, terminal and complete responses; stored records keep their shape.
 The boundary is integrity, not secrecy (see `openspec/specs/gathering-and-harvesting/spec.md` §Player Environment Listing).
 Distinguish from the **Player Crafting Projection**, which serves the Crafting tab.
 
-Canonical mapping: `gatheringTaskProjection.js` (`projectOpaqueTask`, `projectClearTask`, `opaqueReasons`, `opaqueRunEvidence`); `blindView`, `blindIgnoringReveals` in `gatheringBlindView.js`
+Canonical mapping: `gatheringTaskProjection.js` (`projectOpaqueTask`, `projectClearTask` for the transparent branch, `opaqueReasons`, `opaqueRunEvidence`); `blindView`, `blindIgnoringReveals` in `gatheringBlindView.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-gathering-app/spec.md
 

@@ -1077,7 +1077,7 @@ The redaction-safe read-side projection backing the player Crafting tab.
 
 #### Player Gathering Projection
 
-The one allowlist projection that decides what a viewer's browser receives about a gathering task, opaque or clear.
+The one allowlist projection that decides what a viewer's browser receives about a gathering task, opaque or transparent.
 
 [Notes](docs/domain/terms.md#player-gathering-projection)
 
