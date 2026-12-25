@@ -5832,8 +5832,12 @@ A credit intent's `macroUuid` is the trimmed `increment` macro uuid under the `m
 
 - `structuredMarker`: the write carries the effect marker, so the target document itself proves it;
 - `structuredObserved`: the write cannot carry the marker, and only what was observed during the write proves it: a measured delta or, for a pooled consume, the write's own answers;
-- `idempotentKey`: the target's own key (a learned-recipe entry) proves it, and no marker is written;
-- `opaqueMacro`: nothing proves it, so an interrupted run needs review, except a `currencyCredit` subwrite whose macro threw, which is replayed once (companion-api § Companion Macro Replay).
+- `idempotentKey`: the target's own key (a learned-recipe entry, or for a `consumerEffect` the handler's marker-keyed probe) proves it, and Fabricate writes no marker;
+- `opaqueMacro`: nothing proves it, so an interrupted run needs review, except a `currencyCredit` subwrite whose macro threw, or a `consumerEffect` subwrite registered `onceOnThrow` whose handler threw, which is replayed once (companion-api § Companion Macro Replay).
+
+A `consumerEffect` under `opaqueMacro` keeps its handler probe, so recovery can still settle it `applied`; the class decides only replay.
+A `consumerEffect` has one subwrite `apply`, target and intent `{ module, handler, version }`, and stores its receipt as `{ handlerReceipt }`.
+Its uncertain reasons are `handlerThrew`, `handlerIndeterminate` and `receiptInvalid`.
 
 Two `failure` fields mean different things.
 The effect-level `failure` is set only by an `effectFailure` change, which refuses a pending effect as a whole before any subwrite exists: it forces `replayClass: null` and `subwrites: []`, and it is the only evidence with no subwrites.
@@ -5856,7 +5860,7 @@ Highest precedence first: an effect-level failure gives `knownFailure`; any `unc
 A subwrite failing while siblings are still pending therefore leaves the record `pending`, and an uncertain subwrite rolls up to a review-required effect and record.
 At most one subwrite in the whole record is `applying`, not counting the single `apply` subwrite of a waived `consumerEffect`.
 A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise pending subwrites may be resumed, and an uncertain subwrite only by `replay`.
-A recovery pass settles an applying subwrite `uncertain` with `{ reason: 'recoveryUnproven', detail: null }`, whatever the kind.
+A recovery pass settles an applying subwrite `uncertain` with `{ reason: 'recoveryUnproven', detail: null }`, whatever the kind, except a `consumerEffect` whose handler is not registered in that browser, which stays `applying`.
 `listCompanionOperationPages` reads one ledger document's pages, writes nothing and is advisory.
 
 A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.

@@ -1,3 +1,4 @@
+import { consumerDataRefusal } from './companionConsumerEffects.js';
 import {
   COMPANION_COMMAND_AUDIT_MAX,
   nextCommandRecord,
@@ -166,8 +167,8 @@ export function isExecutableCompanionRecord(record) {
 
 /**
  * Why Foundry could not store a plan's payloads (`storableRefusal`'s `unstorable-key` or
- * `payload-too-deep`), or `null`, also for a plan that is otherwise invalid. Only acceptance
- * refuses one: reading a stored record never applies this check.
+ * `payload-too-deep`), or a consumer effect's `data-too-large`, or `null`, also for a plan that
+ * is otherwise invalid. Only acceptance refuses one: reading a stored record never applies it.
  */
 export function companionStorableRefusal(plan, otherwise = null) {
   try {
@@ -185,7 +186,9 @@ function payloadRefusal({ decisions, effects }) {
     const refusal = storableRefusal(payload);
     if (refusal) return refusal;
   }
-  return null;
+  return (
+    effects.map(({ kind, payload }) => consumerDataRefusal(kind, payload)).find(Boolean) ?? null
+  );
 }
 
 function assertStorablePayloads(plan) {

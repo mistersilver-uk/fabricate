@@ -3,7 +3,8 @@
  * of the Run Authority ledger for a releasable claim and actionable operations. It first releases
  * a companion operation's claim whose run returned `recoveryRequired`, then takes each operation
  * under its own claim: it rereads the record, settles a subwrite left `applying` from its kind's
- * probe, and continues the record as an equal resubmission would.
+ * probe, and continues the record as an equal resubmission would. A record waiting for a consumer
+ * effect handler this browser has not registered is only listed, under no claim.
  */
 import { isPlainObject } from '../utils/scalars.js';
 
@@ -143,7 +144,14 @@ async function recoverUnderClaim(args) {
 }
 
 function report(status, fields = {}) {
-  const lists = { released: [], operations: [], invalidStored: [], replayed: [], stuck: [] };
+  const lists = {
+    released: [],
+    operations: [],
+    invalidStored: [],
+    replayed: [],
+    stuck: [],
+    awaitingHandler: [],
+  };
   return { status, ...lists, more: false, refusedRelease: null, ...fields };
 }
 
@@ -164,11 +172,22 @@ function releasableClaim(ledger) {
   return { ...claim, operationId: state.requests[claim.requestId].operationId };
 }
 
+/** Whether the first effect not yet applied or waived is a consumer effect with no handler here. */
+function awaitsHandler(record, unregistered) {
+  const first = record.effectStates.find(({ phase }) => phase !== 'applied' && phase !== 'waived');
+  if (first?.phase !== 'pending' && first?.phase !== 'applying') return false;
+  try {
+    return unregistered(structuredClone(record))?.includes(first.effectId) === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * This browser's local work: a claim to release, invalid and in-flight records to report, and the
- * records to attempt. Nothing in `memo` is work.
+ * This browser's local work: a claim to release, invalid, in-flight and waiting records to report,
+ * and the records to attempt. Nothing in `memo` is work.
  */
-function findWork(readLocalLedger, memo) {
+function findWork({ readLocalLedger, unregistered }, memo) {
   let pages;
   let release = null;
   try {
@@ -182,12 +201,19 @@ function findWork(readLocalLedger, memo) {
   const inFlight = records.filter(
     (record) => ACTIONABLE_STATES.has(record.state) && inFlightWithoutEvidence(record)
   );
+  const waiting = records.filter(
+    (record) => ACTIONABLE_STATES.has(record.state) && awaitsHandler(record, unregistered)
+  );
   return {
     release: release && !memo.claims.has(release.claimId) ? release : null,
     invalidStored: pages.filter(({ record }) => !record).map(({ operationId }) => operationId),
     inFlight: inFlight.map(({ operationId }) => operationId),
+    awaitingHandler: waiting.map(({ operationId }) => operationId),
     candidates: records
-      .filter((record) => !memo.revisions.has(memoKey(record)) && actionable(record))
+      .filter(
+        (record) =>
+          !waiting.includes(record) && !memo.revisions.has(memoKey(record)) && actionable(record)
+      )
       .sort(byAge),
   };
 }
@@ -287,17 +313,20 @@ function remember(memo, record, answer) {
  * attempted once without progress until `forget()`, and the last refused release is kept with
  * its claim and operation until a release succeeds, reported only while that claim is retained.
  */
-function createRecoveryPass({ authority, readLocalLedger, warn, runOne, recover, onRetained }) {
+function createRecoveryPass(deps) {
+  const { authority, readLocalLedger, warn, runOne, recover, onRetained } = deps;
+  const unregistered = deps.unregistered ?? (() => []);
   const memo = { revisions: new Set(), claims: new Set(), retried: new Set() };
   const warned = new Set();
   const waker = createWaker();
   let refused = null;
 
   async function pass() {
-    const work = findWork(readLocalLedger, memo);
+    const work = findWork({ readLocalLedger, unregistered }, memo);
     waker.keep(work.release?.claimId);
     const more = work.candidates.length > COMPANION_RECOVERY_PASS_MAX;
-    const result = report('idle', { invalidStored: work.invalidStored, more });
+    const { invalidStored, awaitingHandler } = work;
+    const result = report('idle', { invalidStored, awaitingHandler, more });
     const going = await releaseInto({ authority, memo, waker, recover }, work, result);
     if (work.release) {
       const { claimId, operationId } = work.release;
@@ -391,6 +420,7 @@ export function createCompanionOperationRecovery({
     runOne,
     recover,
     onRetained,
+    unregistered: (record) => executor?.unregistered?.(record) ?? [],
   });
 
   async function drain() {

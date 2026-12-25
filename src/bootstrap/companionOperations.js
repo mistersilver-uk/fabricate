@@ -4,6 +4,7 @@
  * the ledger for its recovery pass. `./companionOperationFacade.js` publishes it; nothing here submits.
  */
 
+import { consumerEffectRegistry } from '../systems/companionConsumerEffects.js';
 import { createCompanionOperationAuthority } from '../systems/companionOperationAuthority.js';
 import { createCompanionOperationEffectExecutor } from '../systems/companionOperationEffects.js';
 import { createCompanionOperationStore } from '../systems/companionOperationStore.js';
@@ -17,6 +18,7 @@ import { knowledgeGrantSeams } from './companionFacade.js';
  * The effect kinds' world seams, from the bags the public credit, award and grant members use.
  * `resolveActor` answers world actors by id; the grant's two recipe seams are renamed as
  * `createCompanionEffectKinds` names them, since `resolveSystem` there takes a system id.
+ * Consumer effects run through this page's handler registry.
  */
 function companionEffectSeamsFor(fabricate) {
   const knowledge = knowledgeGrantSeams(fabricate);
@@ -29,6 +31,7 @@ function companionEffectSeamsFor(fabricate) {
     isKnowledgeObservable: knowledge.isObservable,
     readFlag: knowledge.readFlag,
     writeFlag: knowledge.writeFlag,
+    consumerHandlers: consumerEffectRegistry,
   };
 }
 
@@ -42,6 +45,7 @@ export function createDeferredEffectExecutor(fabricate) {
   const execute = (run) => current()(run);
   execute.probe = (query) => current().probe(query);
   execute.inspect = (query) => current().inspect(query);
+  execute.unregistered = (record) => current().unregistered(record);
   return Object.freeze(execute);
 }
 

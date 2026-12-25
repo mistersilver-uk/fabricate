@@ -646,7 +646,7 @@ The version-1 plan contains one consumer-owned source identity, ordered decision
 Source, decision, effect and kind identifiers are nonblank; decision ids and effect ids are unique in their respective lists.
 
 Plan payloads contain strict JSON values only, no empty key and no key holding `.` or starting `-=` or `==`, and nest at most `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels of arrays and objects, because a Foundry update cannot expand deeper.
-A submission holding such a key at any depth of any payload is refused `unstorable-key`, and one nested deeper is refused `payload-too-deep`, before the claim is taken, so nothing is written.
+A submission holding such a key at any depth of any payload is refused `unstorable-key`, one nested deeper is refused `payload-too-deep`, and a consumer effect whose `data` passes its cap is refused `data-too-large` (§ Companion Consumer Effects), before the claim is taken, so nothing is written.
 Reading a stored record does not apply this check.
 Validation rejects unsupported values, accessors, sparse arrays, cycles, class instances, unknown structural fields and unsafe object keys without invoking caller code or mutating caller data.
 Canonicalization sorts object keys recursively while preserving values and array order, so key insertion order does not change identity while reordered decisions or effects do.
@@ -712,13 +712,14 @@ An effect that resolves its crafting system, component, recipe, knowledge visibi
 An absent crafting engine finds no held stack, so an award creates a new item rather than failing.
 It stops at the first effect whose declared decision is still pending, leaving that effect and every later one untouched.
 It validates an effect only when the walk reaches it: an unknown kind, an invalid payload, an empty recipient list, a recipient with an empty award or recipe list, or an actor that does not resolve to a world actor fails that effect whole before any write, and the walk stops.
+A `consumerEffect` whose handler is not registered is not an unknown kind: it waits (§ Companion Consumer Effects).
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
 A world seam that throws while an effect is planned never throws out of the executor: a pending effect fails whole as `planThrew`, and a resumed effect stops with nothing written, leaving its pending subwrites pending.
 A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them, while an effect due a replay that no longer plans, or has drifted, writes nothing.
 Targets compare whole as canonical JSON: object key order is ignored and array order is kept.
 A pooled consume's one take is never resumed, because its evidence is first stored with the take `applying`.
 
-Three reward kinds exist, and § Companion Pooled Consume Effect adds the cost kind.
+Three reward kinds exist, § Companion Pooled Consume Effect adds the cost kind, and § Companion Consumer Effects the consumer kind.
 Each reward kind names its subwrites by plan position:
 
 - `componentAward` `{ systemId, recipients: [{ actorId, awards: [{ componentId, quantity }] }] }`, one subwrite `r<i>.a<j>` per award, replay class `structuredMarker`;
@@ -752,7 +753,7 @@ These proofs have stated limits:
 
 ## Companion Macro Replay
 
-A `currencyCredit` subwrite under the `macro` strategy (`opaqueMacro`) that settled uncertain with reason `macroThrew` SHALL be run once more automatically when a later run of the same record reaches it, and never more than once.
+A `currencyCredit` subwrite under the `macro` strategy that settled uncertain `macroThrew`, or a `consumerEffect` subwrite registered `onceOnThrow` that settled uncertain `handlerThrew` (both `opaqueMacro`), SHALL be run once more automatically when a later run of the same record reaches it, and never more than once.
 Its evidence and the `replay` transition are data-models § Companion Effect Evidence, and the store guards are stated there.
 
 - A subwrite settled `macroIndeterminate` SHALL NOT replay: its macro finished, and it has probably paid.
@@ -803,6 +804,73 @@ These guarantees have stated limits:
 - a check cannot preempt a batch already in flight, and one currency cost can debit several payers with no check between them;
 - Foundry's socket dispatch has no timeout, so a write that never settles holds the claim and leaves the take `applying`.
 
+## Companion Consumer Effects
+
+A consumer-owned effect SHALL be of kind `consumerEffect`, run through a handler its module registers in this page's handler registry.
+The registry has no public registration member yet, and `features.operations.effectKinds` does not list the kind until it does.
+Its payload is `{ module, handler, version, data }`:
+
+- `module` and `handler` are nonblank strings of at most 64 characters;
+- `version` is a positive safe integer;
+- `data` is at most `COMPANION_CONSUMER_DATA_MAX` (16,384) characters of canonical JSON.
+  A larger payload answers `invalidOperation` `data-too-large` at submission, and fails `invalidPayload` at the walk.
+
+The operation SHALL complete only after the effect is acknowledged.
+The handler is looked up by the exact `{ module, handler, version }` triple, with no fallback to another version.
+The first registration of a triple wins, and a record stores the triple and the data, never a callback.
+
+Missing handler:
+
+- An effect whose triple is not registered on this browser SHALL stop the walk with nothing written, and no later effect SHALL run.
+  The record stays `accepted` or `pending`, never fails as `unknownKind` and never completes.
+- A recovery pass SHALL skip it as § Companion Operation Recovery states.
+- A subwrite of such an effect left `applying` SHALL stay `applying` until the handler is registered or a GM waives the effect.
+
+Evidence:
+
+- The effect has one subwrite, `apply`, with target and intent `{ module, handler, version }`.
+- The replay class is `opaqueMacro` for a handler registered with `replay: 'onceOnThrow'`, and `idempotentKey` otherwise.
+  It is stored before the first `apply` and read from the evidence afterwards, so a later registration cannot change it.
+
+The handler:
+
+- **`validate(data)`** must answer `true`.
+  Any other answer fails the effect `invalidPayload`, and a throw is `planThrew`.
+- **`apply({ data, marker, claimHeld })`** is awaited after the intent is stored, and never when the intent was not stored.
+  - `{ status: 'applied', receipt }` settles applied, with `{ handlerReceipt: receipt }` stored.
+  - `{ status: 'knownFailure', reason, detail }`, with a nonblank `reason` and the failure within the receipt rules, settles a known failure.
+  - A throw is uncertain `handlerThrew`.
+  - A receipt that fails the receipt rules is uncertain `receiptInvalid`.
+  - Any other answer is uncertain `handlerIndeterminate`.
+  - A claim lost by the time `apply` answers persists the answer and reports recovery required.
+- **`probe({ data, marker })`** is awaited.
+  A `{ status: 'applied', receipt }` within the receipt rules proves the subwrite applied; anything else is unproven at recovery (`recoveryUnproven`) and at inspection (`unproven`); a throw is `recoveryUnproven` at recovery and `unavailable` at inspection, as is a missing handler at inspection.
+- Each call gets its own detached copy of `data` and of the marker.
+
+Receipt rules: a receipt is a plain object with no `attestation` key, storable keys and depth (`storableRefusal`), and at most `COMPANION_CONSUMER_RECEIPT_MAX` (4,096) characters of canonical JSON.
+The same check SHALL apply to `apply`, to the recovery probe and to the `attest` inspection; a `knownFailure`'s `{ reason, detail }` takes the same key, depth and size rules.
+
+Handler duties:
+
+- A handler SHALL NOT write value Fabricate owns: placed components, currency, learned recipes, `flags.fabricate` or the Run Authority ledger.
+  It places such value only through Core kinds in the same plan.
+- It MAY write other world data, including Active Effects and actor data outside Fabricate's flags.
+- It SHALL key every write on its marker, so a repeat writes nothing new.
+- It SHALL use world- or user-scope settings only, never client scope.
+- It SHALL check its write permission first (`SETTINGS_MODIFY` or the document's permission) and answer `knownFailure` when that check fails.
+- When `claimHeld()` answers `false`, it SHALL write nothing further.
+  It answers `knownFailure` only if nothing was written, and throws otherwise.
+- It SHALL NOT submit an operation, send a command or call a legacy writer.
+
+These guarantees have stated limits:
+
+- A handler's receipt and its `knownFailure` are trusted.
+- Registration is per browser.
+- A handler that submits an operation or sends a command and waits for it stalls for the queue's wait, then gets `operationUnavailable`.
+  Its own effect still settles once.
+- A handler that never settles holds the shared claim, blocking every Journal run and operation in the world.
+  The remedy is to reload the elected GM's page, after which recovery probes the subwrite.
+
 ## Companion Operation Recovery
 
 A recovery pass SHALL run only in a browser of the elected GM User, read from Foundry's `activeGM`, one pass at a time per browser.
@@ -828,14 +896,15 @@ A pass SHALL take at most `COMPANION_RECOVERY_PASS_MAX` (16) actionable operatio
 Terminal, `failed`, `awaitingDecision` and non-replayable review-required records SHALL be left unchanged.
 Invalid stored evidence SHALL be reported, never run, written or claimed.
 An `applying` effect with null evidence SHALL be left unchanged.
-A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist.
+A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist, except a `consumerEffect` subwrite whose handler is not registered in this browser, which stays `applying`.
+A pass SHALL skip, with no claim and no warning, a record whose first effect not applied or waived is a `pending` or `applying` consumer effect with no handler registered in this browser, and SHALL list it under `awaitingHandler`; it is never remembered, so a later pass runs it once the handler is registered.
 No subwrite whose intent was stored SHALL be treated as unapplied by Fabricate; only a GM's `attest notApplied` records one.
 A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.
 It is attempted again on a reload, when the browser regains the election, or when its revision moves.
 After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
 An unexpected throw outside the executor SHALL release the claim, since the record holds the uncertainty.
-A pass SHALL report the claim it released or the release refused, what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence and a remainder over the bound.
+A pass SHALL report the claim it released or the release refused, what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence, the records awaiting a handler and a remainder over the bound.
 
 These guarantees have stated limits:
 
@@ -843,7 +912,7 @@ These guarantees have stated limits:
 - a claim a GM releases by hand while its browser may still write gives up the guarantee: a late settlement can overwrite a later revision, and a later run could repeat a subwrite;
 - a crashed browser that is still connected can stay elected for about 10 minutes (`pingTimeout`);
 - probes read this browser's copy, so they err towards unproven;
-- an unknown kind still fails `unknownKind`;
+- an unknown kind still fails `unknownKind`, and an unregistered consumer effect waits;
 - more than 16 stuck records can still delay another interrupted record until a later check;
 - two tabs of one GM can collide on the claim only at its hand-over while both hold work, never while it is held: one waits, nothing runs twice, and the losing tab shows one Foundry error notice, measured at about one per operation started while a second tab of the elected GM is open;
 - two browsers allowed to release one claim at once, both tabs of a new GM right after a hand-over or two browsers of one GM once the live window has passed, can still race (#1961): a whole-state write from a stale copy can drop a log entry, restore pruned requests or make a consumed prepare token active again, a delete by the fixed page id can remove a claim the other has just taken, and Foundry can show a "does not exist" notice;
@@ -978,7 +1047,8 @@ A member SHALL answer `invalidOperation`, before any read, relay or write:
 - `invalid-input` when a command's fields break § Companion Operation Commands' input rules, or a submission's `operationId` or plan breaks § Companion Operation Submission Foundation, by the same rules the authority applies again;
 - `decisions-unsupported` when the plan declares a decision, which the authority also refuses for a relayed submission;
 - `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
-- `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels.
+- `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels;
+- `data-too-large` when a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`.
 
 Every answer SHALL be `{ success, outcome, message, messageData, operationId, reason, operation }`, with every key present, and no member SHALL throw.
 The operation members share one message-key table, keyed by outcome, because they answer about one shared record; this is a declared exception to the rule that each member answers in its own words.
@@ -999,7 +1069,7 @@ The successful outcomes are `operationAccepted`, `operationDuplicate`, `read`, `
 
 `reason` SHALL be a stable kebab-case code or `null`, open by declaration and closed by enumeration:
 
-- `invalidOperation`: `unknown-key`, `decisions-unsupported`, `unstorable-key`, `payload-too-deep`, `reserved-operation-id`, `invalid-input`;
+- `invalidOperation`: `unknown-key`, `decisions-unsupported`, `unstorable-key`, `payload-too-deep`, `data-too-large`, `reserved-operation-id`, `invalid-input`;
 - `operationUnavailable`: `service-unavailable`, `ledger-unavailable`, `active-gm-missing`, `active-gm-required`, `claim-held`, `claim-lost`, `recovery-pending`, `recovery-required`, `store-unavailable`, `record-unavailable`, `random-id-unavailable`, `authority-unavailable`;
 - `commandRefused`: the refusal codes of § Companion Operation Commands, and `invalid-transition`;
 - `outcomeUnknown`: `timeout`.
