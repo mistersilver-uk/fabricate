@@ -1448,7 +1448,7 @@ A system may also store Node Pool Defaults in `nodes.defaults`, which every econ
 4. Actor stamina spend/regeneration is the stamina limitation model; stamina enforcement applies only when `stamina.enabled` is set.
 5. A task's stamina cost may be adjusted per actor by character-modifier references resolved against the per-system character modifier library, floored at zero.
 Character-modifier stamina adjustments are always applied additively (the signed contribution is summed onto the base cost) regardless of the system `rules.dropModifierMode`; multiplicative mode applies only to drop and event rates.
-6. The two toggles independently show or hide their own GM authoring sub-blocks: the stamina sub-config renders when `stamina.enabled`, and the resource-node note/config renders when `nodes.enabled`; both sub-blocks render simultaneously when both toggles are on, and neither renders when both are off.
+6. The two toggles independently show or hide their own GM authoring controls: each limit has a card on the Economy tab with its own switch, and the card's settings show only while its switch is on; both cards' settings show together when both are on, and neither shows when both are off, when each card says what the limit does while off and keeps its settings and pools.
 No single "selected mode" decides which controls are primary or hidden.
 7. When both toggles are enabled, both limitations apply simultaneously: at start both gates are evaluated, and one accepted attempt both depletes the node pool and spends the actor's stamina (in that order).
 This is the anti-dogpiling combination — finite resource nodes cap total pulls regardless of how much collective stamina the party has, until the nodes respawn over world time.
