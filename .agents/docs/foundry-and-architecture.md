@@ -85,6 +85,11 @@ Getting this backwards is silent in both directions — an `isGM` broadcast gate
 - **The server does not check the election.** A write sent before a disconnect can still land after the elected GM changed.
 - **A role change also logs the re-roled user's own browser out**, because `User#_onUpdate` calls `game.logOut()` for a changed `role` on `isSelf` (`client/documents/user.mjs`, V14.365).
 - **A crashed browser stays active, and elected, for about 10 minutes.** The server's socket.io `pingTimeout` is `6e5` (`dist/server/express.mjs`, V14.365), so only a clean close of the last tab hands the election off at once.
+- **A module socket message reaches every socket of each recipient User.** `handleCustomSocket` loops over `user.sockets` for each id in `recipients`, and stamps the sender's id from the socket's own User as the third argument, never from the payload (`dist/server/sockets.mjs`, V13.351 and V14.365).
+- **An acknowledgement is lost with its connection.** A socket.io ack belongs to the socket the request went out on, so a write whose ack is cut off by a disconnect stays unsettled even after the page reconnects, because `SocketInterface.dispatch` has no timeout.
+- **The server runs one write at a time per database.** Each document operation waits its turn on that database's `semaphore` (`dist/database/backend`, V14.365), so two creates of one `_id` are judged in the order they arrive.
+- **Loading the join page logs the shared login out of the world.** A second tab of a joined login opens `/game` directly.
+- **A role change leaves the User's open sockets with the role they connected with**, while the client clones the User as inactive, so a scenario moves the election by connecting and closing GMs, never by changing a role.
 - **A write buffered in the client's socket after a dropped connection can land seconds late, after the election moved.**
   That browser can also miss broadcasts while it is away.
   This follows from socket.io's send buffer, which was not read in Foundry's bundle.
