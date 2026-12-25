@@ -423,7 +423,7 @@
          `PREVIEW AGAINST` read. -->
     {#if !bandsAreAbsolute}
       <CheckDifficultyCard
-        showDcSource
+        showDcSource={!value?.dcScope}
         dc={value?.dc ?? 15}
         thresholdMode={value?.thresholdMode || 'meet'}
         dcMode={value?.dcMode || 'static'}
@@ -434,7 +434,7 @@
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
         description={tierCopy?.difficultyLead}
         source={difficultySource}
-        recordOverrides={value?.dcScope !== 'system'}
+        scope={value?.dcScope ?? null}
         onChange={emit}
       />
     {/if}
@@ -471,7 +471,7 @@
     </InspectorCard>
   {/if}
 
-  {#if !bandsAreAbsolute && shows('roll') && value?.dcMode === 'dynamic'}
+  {#if !bandsAreAbsolute && shows('roll') && !value?.dcScope && value?.dcMode === 'dynamic'}
     <CheckDcMacroCard macroUuid={value?.macroUuid ?? null} {evaluation} onChange={emit} />
   {/if}
 

@@ -5,8 +5,9 @@
   cards and comparison in `GatheringAwardMode` and `GatheringAwardComparison`; d100 has no formula,
   so The roll sets its failure rule and Modifier mode (`GatheringD100Roll`), Outcomes reads each
   task's odds (`GatheringD100Odds`) and every other tab is a `GatheringD100Callout`. Simple's and
-  Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`); Routed's fixed
-  bands read no DC, so its The roll draws a note in place of the card.
+  Routed's Difficulty card opens with the difficulty source (`GatheringDcScope`), names its number
+  by it, and has no number source, since gathering runs no DC macro; Routed's fixed bands read no
+  DC, so its The roll draws a note in place of the card.
 
   Props: `mode`, `section`, `keptModifiers` (the selected check modifiers' count); `drafts` and
   `update` keyed by slot (`routed`, `progressive`, `simple`, `d100`, `dropModifierMode`);
@@ -22,6 +23,7 @@
   import Callout from '../../../../components/Callout.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { permitsFailureResults } from '../../../../../../utils/failureResultPolicy.js';
+  import { withDcScope } from '../../../../../../systems/gatheringCheckTarget.js';
   import CraftingCheckEditor from '../CraftingCheckEditor.svelte';
   import ProgressiveCraftingCheckEditor from '../ProgressiveCraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from '../SimpleCraftingCheckEditor.svelte';
@@ -58,6 +60,12 @@
     failure: permitsFailureResults(failurePolicy)
       ? localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureAwarded')
       : localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.SimpleOutcome.FailureNothing'),
+  });
+  // Simple's and Routed's slots with `dcScope` read in, which tells the shared editors they are
+  // gathering's: they name the number by it and draw no number-source group.
+  const scoped = $derived({
+    simple: drafts.simple && withDcScope(drafts.simple, drafts.simple),
+    routed: drafts.routed && withDcScope(drafts.routed, drafts.routed),
   });
   // The editors draw nothing on Modifiers or On failure; mounting them there added a stack gap.
   const drawsEditor = $derived(
@@ -119,7 +127,7 @@
       <SimpleCraftingCheckEditor
         {...shared}
         {...editorProps.simple}
-        value={drafts.simple}
+        value={scoped.simple}
         difficultySource={simpleSource}
         showDcSource={false}
         strictTrack
@@ -131,7 +139,7 @@
       <CraftingCheckEditor
         {...shared}
         {...editorProps.routed}
-        value={drafts.routed}
+        value={scoped.routed}
         difficultySource={routedSource}
         resolutionMode="routedByCheck"
         showTiers={false}

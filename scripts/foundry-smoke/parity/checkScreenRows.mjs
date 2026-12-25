@@ -152,8 +152,9 @@ export const DC_SCOPE_ROWS = Object.freeze(
     checkTabRow(id, {
       mode,
       tab: 'roll',
-      expect: `${editor} [data-check-difficulty-card] [data-gathering-dc-scope="task"]`,
-      what: `${name}'s difficulty source, each task's own by default`,
+      // Gathering reads no DC macro, so the card draws no number source beside the choice.
+      expect: `${editor} [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="task"]`,
+      what: `${name}'s difficulty source, each task's own by default, and no number source`,
     })
   )
 );

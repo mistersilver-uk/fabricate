@@ -8852,6 +8852,8 @@
               "TaskDesc": "A task can set its own difficulty. The check reads it, else the one set here.",
               "System": "One DC for every attempt",
               "SystemDesc": "A single number for the whole system. Task difficulty is ignored.",
+              "SystemDc": "System DC",
+              "DefaultDc": "Default DC",
               "FixedBands": "This check routes on fixed roll bands, so there is no difficulty to set here. The bands on Outcomes own the numbers, and no task’s own difficulty is read."
             }
           },

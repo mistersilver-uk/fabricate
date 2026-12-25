@@ -162,7 +162,8 @@ function dcOnlyOverrides(activity, { components, gatheringTasks }, check) {
 export function planCountConversion(check, { mode, activity = '', records = {} } = {}) {
   const evaluation = normalizeCheckEvaluation(check?.evaluation);
   const exceed = check?.thresholdMode === 'exceed';
-  const dynamic = check?.dcMode === 'dynamic';
+  // Gathering runs no DC macro, so a kept `dcMode` is not one Convert leaves behind.
+  const dynamic = activity !== 'gathering' && check?.dcMode === 'dynamic';
   const graded = mode === 'simple' || mode === 'routed';
   const summedOver = evaluation.direction === 'over' && evaluation.target.source === 'fixed';
   if (!graded || !summedOver || (dynamic && exceed) || !parseCountingFormula(check?.rollFormula)) {

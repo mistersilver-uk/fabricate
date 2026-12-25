@@ -52,8 +52,8 @@
     countTiers = null,
     // Whether the screen offers a tier table; without one, a record overrides the number itself.
     offersTiers = true,
-    // False under one DC for every attempt, where no record overrides the number.
-    recordOverrides = true,
+    // Gathering's `dcScope`, else null: it names the number; `system` admits no record override.
+    scope = null,
     // A caller's own lead, which replaces the evaluation's, and its own choice drawn first.
     description = '',
     source = null,
@@ -231,9 +231,12 @@
     if (attribute) {
       return text('FABRICATE.Admin.Manager.Checks.Evaluation.BaseAdjustment', 'Base adjustment');
     }
-    return under
-      ? text('FABRICATE.Admin.Manager.Checks.Evaluation.Target', 'Target')
-      : text('FABRICATE.Admin.Manager.Checks.Crafting.BaseDc', 'Base DC');
+    if (under) return text('FABRICATE.Admin.Manager.Checks.Evaluation.Target', 'Target');
+    const [key, fallback] = {
+      system: ['FABRICATE.Admin.Manager.Checks.Gathering.DcScope.SystemDc', 'System DC'],
+      task: ['FABRICATE.Admin.Manager.Checks.Gathering.DcScope.DefaultDc', 'Default DC'],
+    }[scope] ?? ['FABRICATE.Admin.Manager.Checks.Crafting.BaseDc', 'Base DC'];
+    return text(key, fallback);
   });
 
   const COMPARISON_OVER = [
@@ -293,9 +296,9 @@
         options={localizeOptions(
           offersTiers
             ? SOURCE_OPTIONS
-            : recordOverrides
-              ? UNTIERED_SOURCE_OPTIONS
-              : SYSTEM_SOURCE_OPTIONS
+            : scope === 'system'
+              ? SYSTEM_SOURCE_OPTIONS
+              : UNTIERED_SOURCE_OPTIONS
         ).map((option) => ({
           ...option,
           description: interpolate(option.description, { owner: recordNoun, record: recordNoun }),

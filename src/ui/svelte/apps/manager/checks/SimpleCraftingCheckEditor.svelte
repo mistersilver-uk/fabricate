@@ -295,7 +295,7 @@
       character={previewCharacter}
       countTiers={showDcSource ? (value?.tiers ?? []) : []}
       source={difficultySource}
-      recordOverrides={value?.dcScope !== 'system'}
+      scope={value?.dcScope ?? null}
       onChange={emit}
     />
   {/if}

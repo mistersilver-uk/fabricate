@@ -340,3 +340,70 @@ describe('Checks › Gathering tabs', () => {
     assert.ok(Boolean(root.querySelector('[data-checks-docs-link]')), 'the documentation');
   });
 });
+
+describe("Checks › Gathering's difficulty", () => {
+  const CARD = '[data-check-difficulty-card]';
+  const FIXED_BANDS = '[data-gathering-fixed-bands]';
+  const legends = (card) =>
+    [...card.querySelectorAll('fieldset > legend')].map((legend) => legend.textContent.trim());
+  const fixedCopy = (card) =>
+    card.querySelector('[data-check-target-source-option="fixed"]').textContent;
+  const dcLabel = (card) => card.querySelector('[data-check-dc]').getAttribute('aria-label');
+  const SCOPED = {
+    task: [`${CHECKS}.Gathering.DcScope.DefaultDc`, `${CHECKS}.Evaluation.SourceFixedDescOverride`],
+    system: [`${CHECKS}.Gathering.DcScope.SystemDc`, `${CHECKS}.Evaluation.SourceFixedDescSystem`],
+  };
+  // A stored dynamic DC and macro, which gathering never reads.
+  const dynamic = { dcMode: 'dynamic', macroUuid: 'Macro.kept' };
+
+  for (const dcScope of ['task', 'system']) {
+    it(`draws Routed's and Simple's card under ${dcScope} with two groups and no macro`, async () => {
+      for (const mode of ['routed', 'simple']) {
+        const { root } = await mountMode(mode, {
+          gatheringCheckRouted: { ...routed, ...dynamic, dcScope },
+          gatheringCheck: { drafts: { simple: { ...simple, ...dynamic, dcScope } }, update: {} },
+        });
+        const card = root.querySelector(CARD);
+        assert.ok(card, `${mode} draws the Difficulty card`);
+        assert.equal(
+          card.querySelector('[data-gathering-dc-scope]').dataset.gatheringDcScope,
+          dcScope
+        );
+        assert.deepEqual(
+          legends(card),
+          [
+            localized(`${CHECKS}.Gathering.DcScope.Legend`),
+            localized(`${CHECKS}.Evaluation.SourceTitle`),
+          ],
+          `${mode}: the difficulty source and the target, never how the number is set`
+        );
+        assert.ok(
+          !root.querySelector('[data-dc-mode-option], [data-dynamic-dc]'),
+          `${mode}: no macro`
+        );
+        const [label, copy] = SCOPED[dcScope];
+        assert.ok(dcLabel(card).includes(localized(label)), `${mode}: the number's name`);
+        assert.ok(fixedCopy(card).includes(`${copy} `), `${mode}: the fixed copy`);
+        assert.ok(!root.querySelector(FIXED_BANDS), `${mode}: no fixed-bands note`);
+        harness.remount();
+      }
+    });
+  }
+
+  it('draws a fixed-band Routed roll with the note alone, and the note on no other tab', async () => {
+    const fixed = {
+      ...routed,
+      type: 'fixed',
+      fixedOutcomes: [{ id: 'f', name: 'Pass', start: 1, end: 20, success: true }],
+    };
+    const { root, open } = await mountMode('routed', { gatheringCheckRouted: fixed });
+    assert.ok(root.querySelector(FIXED_BANDS), 'the note naming the bands');
+    for (const hook of [CARD, '[data-routed-tiers]', '[data-preview-against]']) {
+      assert.ok(!root.querySelector(hook), `no ${hook}`);
+    }
+    for (const section of SECTIONS.slice(1)) {
+      await open(section);
+      assert.ok(!root.querySelector(FIXED_BANDS), `no note on ${section}`);
+    }
+  });
+});

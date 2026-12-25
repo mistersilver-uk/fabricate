@@ -195,6 +195,14 @@ export const CASES = Object.freeze([
     label: 'Routed roll: the formula and the difficulty',
     expect: '[data-crafting-check-editor] [data-check-roll-formula]',
   }),
+  gatheringCheckCase({
+    id: 'manager-checks-gathering-routed-difficulty',
+    seed: 'routed-tiers',
+    label: 'Routed roll scrolled to its Difficulty card, each task’s own difficulty',
+    scrollTo: '[data-check-difficulty-card]',
+    expect:
+      '[data-crafting-check-editor] [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="task"]',
+  }),
   // One DC for every attempt, chosen at the top of the Difficulty card.
   ...[
     ['routed-dc-system', '[data-crafting-check-editor]', 'Routed'],
@@ -206,7 +214,7 @@ export const CASES = Object.freeze([
       label: `${mode} roll: one DC for every attempt`,
       ...(mode === 'Simple' && { sourceMatches: SIMPLE_SOURCES }),
       scrollTo: '[data-check-difficulty-card]',
-      expect: `${editor} [data-check-difficulty-card] [data-gathering-dc-scope="system"]`,
+      expect: `${editor} [data-check-difficulty-card]:not(:has([data-dc-mode-option])) [data-gathering-dc-scope="system"]`,
     })
   ),
   gatheringCheckCase({
