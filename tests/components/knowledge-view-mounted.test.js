@@ -11,6 +11,7 @@ import {
   projectKnowledgeSnapshot,
   projectLearnedRecipeRow,
 } from '../../src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js';
+import { COMPANION_CONTRACT_MODULES } from '../helpers/companionContractModules.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
@@ -47,9 +48,7 @@ const harness = createMountedComponentHarness({
     // It is an import-free leaf, so this one entry suffices — but omitting
     // it HANGS this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/util/craftingImageDefaults.js',
-    // The companion contract.
-    'src/systems/companionContract.js',
-    'src/systems/companionCheckEvaluation.js',
+    ...COMPANION_CONTRACT_MODULES,
     'src/systems/normalize/checkEvaluation.js',
   ],
   // Both lists are inlined here, following the tool-studio-mounted precedent. A `.svelte` the tree

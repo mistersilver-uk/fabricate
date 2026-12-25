@@ -422,30 +422,26 @@ export function registerEnvironmentsCases() {
     }
   });
 
-  /** Mount the manager on Gathering > Settings and return the Gathering Rules card. */
+  /** Mount the manager on Gathering > Settings > Rules and return the Rules tab. */
   async function mountRulesCard(calls, store = createStore(calls)) {
     await mountOnGathering(store);
-    target.querySelector('#manager-gathering-nav-settings').click();
+    flushSync(() => target.querySelector('#manager-gathering-nav-settings').click());
+    target.querySelector('#manager-gathering-settings-tab-rules').click();
     await tick();
     flushSync();
-    const card = target.querySelector('.manager-inspector [data-gathering-inspector-rules]');
-    assert.ok(Boolean(card), 'the settings tab renders the Gathering Rules card in the inspector');
+    const card = target.querySelector('[data-gathering-rules-tab]');
+    assert.ok(Boolean(card), 'Gathering settings draws the Rules tab');
     return card;
   }
 
-  // The rules leaf's own controls. Every one of the ten selects and both
-  // steppers write through one `onUpdate` prop, so dropping the prop renders the whole column
-  // inert; this case changes each one. Each trigger's name is the caption that labelled its
-  // native `<select>`, title then description.
+  // The whole route's rules: a system that stores no mode keeps all ten, Rewards first, and every
+  // select and both steppers write through the store for the selected system. Each trigger is
+  // named by its card's title and described by its help.
   it('persists every Gathering Rules select, and the stepper the chosen mode reveals', async () => {
     const calls = [];
     useKeyedCopy();
     const card = await mountRulesCard(calls);
     assert.equal(card.querySelectorAll('select').length, 0, 'no native select is left');
-    assert.ok(
-      Boolean(card.querySelector('.manager-rule-copy')),
-      'each rule row stacks its description beside the icon'
-    );
     const rows = [
       ['rewards', 'rewardSelectionMode', 'limitedDrops', 'Rewards', 'Rewards'],
       ['drop-modifier-mode', 'dropModifierMode', 'multiplicative', 'DropModifierMode'],
@@ -467,11 +463,9 @@ export function registerEnvironmentsCases() {
     assert.equal(card.querySelectorAll('.fabricate-select-trigger').length, rows.length);
     for (const [id, field, value, title, description = title] of rows) {
       const trigger = `#manager-gathering-rule-${id}`;
-      assert.equal(
-        assertSelectHasResolvedName(target, trigger),
-        [title, `${description}Description`].map((key) => rendered(`${RULES}.${key}`)).join(' '),
-        `${field} keeps the name its native select's label gave it`
-      );
+      assert.equal(assertSelectHasResolvedName(target, trigger), rendered(`${RULES}.${title}`));
+      const help = target.querySelector(`#manager-gathering-rule-${id}-help`);
+      assert.equal(help?.textContent.trim(), rendered(`${RULES}.${description}Description`), id);
       assert.equal(
         assertSelectPanelNamedByTrigger(target, trigger),
         `manager-gathering-rule-${id}-caption`,
@@ -500,9 +494,9 @@ export function registerEnvironmentsCases() {
     );
   });
 
-  // An unset field shows its default, the trigger's title carries the whole chosen label the
-  // trigger may ellipsise, and the caption's click focuses the trigger without opening it.
-  it('shows each Gathering Rules value, titles it in full, and focuses it from its caption', async () => {
+  // An unset field shows its default, and the trigger's title carries the whole chosen label the
+  // trigger may ellipsise.
+  it('shows each Gathering Rules value and titles it in full', async () => {
     useKeyedCopy();
     await mountRulesCard([]);
     for (const [id, shown] of [
@@ -522,11 +516,6 @@ export function registerEnvironmentsCases() {
     }
     const rewards = target.querySelector('#manager-gathering-rule-rewards');
     assert.equal(rewards.getAttribute('title'), rendered(`${RULES}.HighestRankedDrop`));
-
-    target.querySelector('#manager-gathering-rule-rewards-caption').click();
-    flushSync();
-    assert.ok(rewards.ownerDocument.activeElement === rewards, 'the caption focuses its trigger');
-    assert.equal(rewards.getAttribute('aria-expanded'), 'false', 'and opens nothing');
   });
 
   // Each list is read open and shut again, so the next one opened is the only panel.
@@ -534,9 +523,21 @@ export function registerEnvironmentsCases() {
     useKeyedCopy();
     await mountRulesCard([]);
     for (const [id, keys] of [
-      ['rewards', ['HighestRankedDrop', 'AllDrops', 'LimitedDrops']],
+      [
+        'rewards',
+        ['AllDrops', 'HighestRankedDrop', 'RarestDrop', 'LimitedDrops', 'LimitedRarestDrops'],
+      ],
       // The event wording, never the drop wording.
-      ['events', ['EventHighestRankedDrop', 'EventAllDrops', 'EventLimitedDrops']],
+      [
+        'events',
+        [
+          'EventAllDrops',
+          'EventHighestRankedDrop',
+          'EventRarestDrop',
+          'EventLimitedDrops',
+          'EventLimitedRarestDrops',
+        ],
+      ],
       ['drop-modifier-mode', ['DropModifierModeAdditive', 'DropModifierModeMultiplicative']],
       [
         'event-visibility',
@@ -550,23 +551,28 @@ export function registerEnvironmentsCases() {
     }
   });
 
-  it('reads and writes each Gathering Rules limit through its own field', async () => {
+  it('shows the new system’s rules after a system switch, and writes to it', async () => {
     const calls = [];
-    const store = createStore(calls);
+    useKeyedCopy();
+    const store = createStore(calls, { smithingFeatures: { gathering: true } });
     await mountRulesCard(calls, store);
-    chooseSelectOption(target, '#manager-gathering-rule-rewards', 'limitedDrops');
-    chooseSelectOption(target, '#manager-gathering-rule-events', 'limitedDrops');
-    store.updateGatheringRules('alchemy', { rewardLimit: 4, eventLimit: 7 });
+    store.viewState.update((state) => {
+      const systems = {
+        ...state.gatheringConfig.systems,
+        smithing: { rules: { revealScope: 'party' } },
+      };
+      return { ...state, gatheringConfig: { ...state.gatheringConfig, systems } };
+    });
+    // A system switch leaves Gathering settings, so Settings and Rules are opened once more.
+    flushSync(() => store.selectSystem('smithing'));
+    flushSync(() => target.querySelector('#manager-gathering-nav-settings').click());
+    target.querySelector('#manager-gathering-settings-tab-rules').click();
     await tick();
     flushSync();
-    const stepper = (rule) =>
-      target.querySelector(`.manager-inspector [data-gathering-rule-stepper="${rule}"]`);
-    assert.equal(stepper('rewardLimit').querySelector('[data-stepper-input]').value, '4');
-    assert.equal(stepper('eventLimit').querySelector('[data-stepper-input]').value, '7');
-    stepper('eventLimit').querySelector('[data-stepper-increment]').click();
-    await tick();
-    flushSync();
-    assert.deepEqual(calls.at(-1), ['updateGatheringRules', 'alchemy', { eventLimit: 8 }]);
+    const scope = '#manager-gathering-rule-reveal-scope';
+    assert.equal(selectTriggerText(target, scope), rendered(`${RULES}.RevealScopeParty`));
+    chooseSelectOption(target, scope, 'global');
+    assert.deepEqual(calls.at(-1), ['updateGatheringRules', 'smithing', { revealScope: 'global' }]);
   });
 
   it('picks a Gathering Rules select from the keyboard and hands focus back to its trigger', async () => {
@@ -693,13 +699,13 @@ export function registerEnvironmentsCases() {
       gatheringToggle().getAttribute('aria-label'),
       rendered(`${nav}.CollapseGathering`)
     );
-    target.querySelector('#manager-gathering-nav-settings').click();
+    flushSync(() => target.querySelector('#manager-gathering-nav-settings').click());
+    target.querySelector('#manager-gathering-settings-tab-conditions').click();
     await tick();
-    flushSync();
     // The page hint is the rail record's, as the browse view has no section header of its own.
     assert.equal(
       target.querySelector(':scope .manager-header .manager-subtitle').textContent.trim(),
-      rendered('FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsPlaceholderHint')
+      rendered('FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsModeHint')
     );
     const panelCopy = (panel) => [
       target.querySelector(panel).getAttribute('aria-label'),
@@ -1772,9 +1778,9 @@ export function registerEnvironmentsCases() {
       false
     );
 
-    gatheringSubitem('Settings').click();
+    flushSync(() => gatheringSubitem('Settings').click());
+    target.querySelector('#manager-gathering-settings-tab-conditions').click();
     await tick();
-    flushSync();
     assert.equal(gatheringSubitem('Settings').getAttribute('aria-current'), 'page');
     assert.ok(target.querySelector('.fabricate-filter-bar') === null);
     assert.ok(target.querySelector('.manager-environments-table') === null);
@@ -2071,27 +2077,11 @@ export function registerEnvironmentsCases() {
     biomeColorTrigger.getBoundingClientRect = originalBiomeTriggerRect;
     assert.ok(target.querySelector('.manager-gathering-settings-summary') === null);
     assert.ok(target.querySelector('[data-gathering-rule-fact]') === null);
-    // The rule rows' captions and values are read by key in the Gathering Rules cases.
-    assert.ok(target.querySelector('.manager-inspector [data-gathering-inspector-rules]'));
-    assert.equal(
-      target
-        .querySelector('.manager-inspector [data-gathering-inspector-rules] h2')
-        .textContent.trim(),
-      'Rules'
+    // The rules are the Rules tab's, read by key in the Gathering Rules cases.
+    assert.ok(
+      !target.querySelector(':scope .manager-inspector [data-gathering-rule]'),
+      'no rail rules'
     );
-    assert.equal(
-      target.querySelectorAll(
-        ':scope .manager-inspector [data-gathering-inspector-rules] .fabricate-select-trigger'
-      ).length,
-      10
-    );
-    assert.deepEqual(
-      selectOptionValues(target, '#manager-gathering-rule-drop-modifier-mode'),
-      ['additive', 'multiplicative'],
-      'drop modifier mode select renders in the rules inspector'
-    );
-    closeSelectPanel(target, '#manager-gathering-rule-drop-modifier-mode');
-    assert.ok(target.querySelector('.manager-inspector [data-gathering-rule-stepper]') === null);
     assert.equal(
       target.querySelector('.manager-inspector').textContent.includes('Selected environment'),
       false
@@ -3847,7 +3837,7 @@ export function registerEnvironmentsCases() {
         ...shell.props,
         editing: true,
         task: { id: 'task-1' },
-        editingTask: { resolutionMode: 'd100' },
+        taskResolutionMode: 'd100',
         selectedDrop: { id: 'drop-1', dropRate: 40, quantity: 2 },
         gatheringDropRateValue: (drop) => drop.dropRate,
         gatheringDropCountValue: (drop) => drop.quantity,
@@ -3884,7 +3874,7 @@ export function registerEnvironmentsCases() {
         ...shell.props,
         editing: true,
         task: { id: 'task-1' },
-        editingTask: { resolutionMode: 'd100' },
+        taskResolutionMode: 'd100',
         selectedDrop: { id: 'drop-1' },
         // Forwarded on to the panel via `bind:`; a leaf-level bindable with no fallback of its
         // own needs an entry value, or the panel's own `$bindable('')` fallback throws.

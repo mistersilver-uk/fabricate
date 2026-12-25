@@ -45,6 +45,9 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
     '<Medallion': 1,
   },
+  'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte': {
     '<script': 1,
   },
@@ -113,6 +116,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/checks/CheckOptionGroup.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/manager/checks/ProgressiveCraftingCheckEditor.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/manager/checks/SimpleCraftingCheckEditor.svelte': { '<script': 1 },
   'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte': {
     '<Button': 1,
   },
@@ -124,6 +130,10 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte': {
     '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/ModeChangePanel.svelte': {
+    '<script': 1,
+    '<InspectorCard': 1,
   },
   'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': {
     '<script': 1,
@@ -140,14 +150,21 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/essences/EssenceIdentityTab.svelte': {
     '<Medallion': 1,
   },
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringSnapshotHeadline.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCard.svelte': {
     '<InspectorCard': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte': {
     '<Stepper': 3,
   },
-  'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte': {
-    '<Stepper': 3,
+  'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte': {
+    '<Stepper': 4,
+    '<script': 1,
   },
   'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStaminaCard.svelte': {
     '<Stepper': 3,
@@ -241,11 +258,17 @@ const ALLOWLIST = Object.freeze({
     ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-info-border)': 1,
     ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell:first-child::before ) background: var(--fab-danger-border)': 1,
   },
+  'src/ui/svelte/components/DataTableChips.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/components/EditorTabs.svelte': {
     '.manager-editor-tab-button.is-active, .manager-environment-tab-button.is-active, .manager-editor-tab-button.is-danger.is-active, .manager-environment-tab-button.is-danger.is-active padding-bottom: calc(var(--fab-space-3) - 2px)': 1,
   },
   'src/ui/svelte/components/EmptyState.svelte': {
     '.manager-empty.is-compact > div > i height: 32px': 1,
+  },
+  'src/ui/svelte/components/KickerHeading.svelte': {
+    '<Kicker': 1,
   },
   'src/ui/svelte/components/ListState.svelte': {
     '<Notice': 1,
@@ -319,6 +342,10 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-webkit-slider-thumb border: 2px solid var(--fab-bg-1)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb border: 2px solid var(--fab-bg-1)': 1,
+    // A selected danger row's start bar beside its selected ring, left to right and right to left:
+    // two allowed edges in one declaration, whose value Prettier wraps off the property's line.
+    'box-shadow:': 2,
+    '.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl) box-shadow: inset -3px 0 0 var(--fab-accent)': 1,
   },
 });
 

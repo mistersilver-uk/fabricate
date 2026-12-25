@@ -100,12 +100,25 @@ test('a task already in the stored mode resolves as the legacy world did, stampe
 });
 
 for (const resolutionMode of ['straight', 'bogus', null]) {
-  test(`a slice storing ${resolutionMode} is legacy: the check flag is ignored`, async () => {
-    const legacy = goldenAttempt('uniform routed', 0);
-    const result = await attempt('uniform routed', 0, {
-      slice: { resolutionMode },
-      check: { enabled: false },
+  for (const enabled of [true, false]) {
+    test(`below the upgrade, a slice storing ${resolutionMode} refuses every start, check ${enabled ? 'on' : 'off'}`, async () => {
+      for (const label of ['uniform routed', 'uniform d100']) {
+        const result = await attempt(label, 0, { slice: { resolutionMode }, check: { enabled } });
+        assert.equal(result.state, 'GATHERING_NOT_UPGRADED', label);
+        assertNothingSpent(result);
+      }
     });
-    assert.deepEqual(result, legacy);
-  });
+  }
 }
+
+test('a run task with no mode fails closed: the check descriptor refuses, never d100', async () => {
+  const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
+  const engine = Object.create(GatheringEngine.prototype);
+  for (const resolutionMode of [null, undefined, '']) {
+    assert.throws(
+      () => engine._versionedCheckDescriptor({ run: { taskId: 't' }, task: { resolutionMode } }),
+      (error) => error.code === 'GATHERING_NOT_UPGRADED',
+      String(resolutionMode)
+    );
+  }
+});

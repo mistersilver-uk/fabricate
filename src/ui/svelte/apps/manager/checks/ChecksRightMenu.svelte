@@ -90,33 +90,27 @@
     'FABRICATE.Admin.Manager.Checks.Active.OptionalHint',
     'Turn this check on to require a roll for the activity, or off to resolve it without one.'
   );
-  // The gathering active toggle is mode-aware and inverted from the generic `optional` flag:
-  // d100 is the fixed roll with no toggle.
-  const gatheringD100 = $derived(activeTab === 'gathering' && activation?.mode === 'd100');
+  // Gathering's switch is its mode's: d100 locks it on and Simple off, with no toggle.
+  const gatheringLocked = $derived(activeTab === 'gathering' ? (activation?.locked ?? null) : null);
   const showActiveToggle = $derived(
-    activeTab === 'gathering' ? !gatheringD100 : activation?.optional === true
+    activeTab === 'gathering' ? !gatheringLocked : activation?.optional === true
   );
-  // THE LOCKED TOGGLE ALWAYS READS ON, with no exception, every mode that hides the switch
-  // running its check (`openspec/specs/ui-system-studio/spec.md` → "GM Checks Studio"). Alchemy
-  // `checkMode: 'none'` is not one: it reports `optional: true` with `enabled: false` and
-  // renders the LIVE switch off, a GM looking at an off check needing the control to turn it
-  // on. Reading this from the MODE rather than `activation.enabled` is deliberate, a mandatory
-  // check running whatever the flag says, so there is no `lockedOn` flag and no off branch,
-  // and `onLabel` is the single source both slots read.
+  // A locked toggle reads its mode, never `activation.enabled` ("GM Checks Studio"): on for a mode
+  // that runs its check, off for gathering Simple. Alchemy `none` keeps its live switch.
+  const lockedOn = $derived(gatheringLocked !== 'off');
   const lockedLabel = $derived(
-    `${onLabel} — ${text('FABRICATE.Admin.Manager.Checks.Active.LockedSuffix', 'locked by the resolution mode')}`
+    `${lockedOn ? onLabel : offLabel} — ${text('FABRICATE.Admin.Manager.Checks.Active.LockedSuffix', 'locked by the resolution mode')}`
   );
+  // Gathering's activation states its own sentence for every mode, locked or live.
   const requiredHint = $derived(
-    activeTab === 'gathering'
-      ? text(
-          'FABRICATE.Admin.Manager.Checks.Active.GatheringHint',
-          'In d100 mode the gathering check is the fixed d100 roll and cannot be turned off here.'
-        )
-      : text(
-          'FABRICATE.Admin.Manager.Checks.Active.RequiredHint',
-          'The current resolution mode requires this check, so it cannot be turned off here.'
-        )
+    activation?.hint ??
+      text(
+        'FABRICATE.Admin.Manager.Checks.Active.RequiredHint',
+        'The current resolution mode requires this check, so it cannot be turned off here.'
+      )
   );
+  // d100 has nothing to preview, so its rail holds the switch and the documentation alone.
+  const previews = $derived(activation?.previews !== false);
 
   const previewRecordOptions = $derived(previewRecordSelectOptions(previewRecords));
 
@@ -124,10 +118,9 @@
   const docsLabel = text('FABRICATE.Admin.Manager.Checks.Documentation', 'Documentation');
   const quickstartLabel = text('FABRICATE.Admin.Manager.Checks.Quickstart', 'Quickstart');
 
-  // The digest's status chip. THREE states, not interchangeable: `OFF` is a GM's own choice,
-  // where `OK` claims the check is complete.
+  // The digest's chip: `OFF` is a GM's choice or a mode's lock, `OK` claims the check complete.
   const digestStatus = $derived.by(() => {
-    if (checkOff)
+    if (checkOff || gatheringLocked === 'off')
       return { tone: 'neutral', label: text('FABRICATE.Admin.Manager.StatusOff', 'Off') };
     if (issueCount > 0) {
       return {
@@ -199,15 +192,17 @@
    * declared once and every row is provably the same shape.
    */
   const digestRows = $derived.by(() => {
-    if (checkOff) {
+    if (checkOff || gatheringLocked === 'off') {
       return [
         {
           id: 'off',
           icon: 'fas fa-ban',
-          title: text(
-            'FABRICATE.Admin.Manager.Checks.Digest.Off',
-            'This activity resolves without a roll while the check is off.'
-          ),
+          title:
+            activation?.offDigest ??
+            text(
+              'FABRICATE.Admin.Manager.Checks.Digest.Off',
+              'This activity resolves without a roll while the check is off.'
+            ),
           target: null,
           tone: 'absent',
           wrap: true,
@@ -374,15 +369,14 @@
             />
           {/if}
         {:else}
-          <!-- A LOCKED toggle, not a bare sentence: removing the control removes the STATE with it,
-                         and "the mode requires this check" does not say which way the switch is set. An
-                         INDICATOR rather than a disabled control, announced as one labelled image. -->
+          <!-- A LOCKED toggle, not a bare sentence: removing the control removes the STATE, and the
+               mode's reason does not say which way it is set. An INDICATOR, one labelled image. -->
           <StatusToggle
             as="indicator"
-            on
-            label={onLabel}
+            on={lockedOn}
+            label={lockedOn ? onLabel : offLabel}
             ariaLabel={lockedLabel}
-            data-checks-active-locked="on"
+            data-checks-active-locked={lockedOn ? 'on' : 'off'}
           >
             {#snippet trailing()}
               <i class="fas fa-lock manager-checks-active-lock" aria-hidden="true"></i>
@@ -393,7 +387,7 @@
       </InspectorCard>
     {/if}
 
-    {#if !checkOff}
+    {#if !checkOff && previews}
       <!-- THE ACTOR LIST IS FILTERED to player characters and SEARCHABLE: the question is who a
            check is previewed AGAINST. The control is `PreviewAsPicker`, shared with the salvage and
            task overrides; "No actor" is explicit, so every `@` key resolves to 0 and warns. -->
@@ -490,20 +484,22 @@
       </InspectorCard>
     {/if}
 
-    <div class="manager-checks-rail-head">
-      {@render railHead(
-        'fas fa-clipboard-check',
-        text('FABRICATE.Admin.Manager.Checks.Digest.Title', 'This check')
-      )}
-      <Chip tone={digestStatus.tone}>{digestStatus.label}</Chip>
-    </div>
-    <InspectorCard flush data-checks-digest="">
-      <div class="manager-checks-rail-list">
-        {#each digestRows as row (row.id)}
-          {@render railRow(row, 'data-checks-digest-row')}
-        {/each}
+    {#if activation?.digest !== false}
+      <div class="manager-checks-rail-head">
+        {@render railHead(
+          'fas fa-clipboard-check',
+          text('FABRICATE.Admin.Manager.Checks.Digest.Title', 'This check')
+        )}
+        <Chip tone={digestStatus.tone}>{digestStatus.label}</Chip>
       </div>
-    </InspectorCard>
+      <InspectorCard flush data-checks-digest="">
+        <div class="manager-checks-rail-list">
+          {#each digestRows as row (row.id)}
+            {@render railRow(row, 'data-checks-digest-row')}
+          {/each}
+        </div>
+      </InspectorCard>
+    {/if}
   {/if}
 </aside>
 

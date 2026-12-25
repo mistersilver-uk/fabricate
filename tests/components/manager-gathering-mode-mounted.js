@@ -1,7 +1,7 @@
 /**
  * The task inspector reads the editing task's resolved mode, not its own authored one: a d100 task
- * in a routed system shows no drop inspector, and a direct mount with no resolved mode falls back
- * to the task's own.
+ * in a routed system shows no drop inspector, and with no resolved mode, before the world is
+ * upgraded, it shows none whatever the task authored.
  */
 import assert from 'node:assert/strict';
 import { afterEach, before, it } from 'node:test';
@@ -24,6 +24,7 @@ function showsDropInspector(authored, resolved) {
     props: {
       editing: true,
       task: { id: 'task-1' },
+      // The inspector no longer takes the editing task; an old prop it ignores.
       editingTask: { id: 'task-1', resolutionMode: authored },
       taskResolutionMode: resolved,
       characterModifierSearchTerm: '',
@@ -54,7 +55,8 @@ export function registerGatheringModeCases() {
     ['d100', 'd100', true],
     ['d100', 'routed', false],
     ['straight', 'd100', true],
-    ['d100', null, true],
+    // No resolved mode is a world not yet upgraded: the task's own mode is never read.
+    ['d100', null, false],
     ['routed', null, false],
   ];
   for (const [authored, resolved, shown] of CASES) {

@@ -49,9 +49,11 @@ const SPECIMENED_ELSEWHERE = new Set([
   'WorldClockChip',
   'FilterBar',
   'TreeTable',
+  'PageHeader',
+  'KickerHeading',
 ]);
 
-test('the leaves specimen mounts every published component but TierTrack, StatusToggle, Stepper, SearchField, Select, StageBars, Field, Well, Callout, IconButton, EditorTabs, RadioCardGroup, SegmentedControl, Pagination, IconPicker, ActionMenu, Modal, ToggleCard, SelectionCheckbox, Disclosure, Typeahead, Popover and TintSwatches, PickerRow, KindAdder, RollDataExpressionInput, ChoiceGroup, DurationField, EditorValidationSurface, DataTable, SetPicker, ArmedDangerButton, LogList, WorldClockChip, FilterBar and TreeTable and checks the containment of each mount, nested ones included', () => {
+test('the leaves specimen mounts every published component but TierTrack, StatusToggle, Stepper, SearchField, Select, StageBars, Field, Well, Callout, IconButton, EditorTabs, RadioCardGroup, SegmentedControl, Pagination, IconPicker, ActionMenu, Modal, ToggleCard, SelectionCheckbox, Disclosure, Typeahead, Popover and TintSwatches, PickerRow, KindAdder, RollDataExpressionInput, ChoiceGroup, DurationField, EditorValidationSurface, DataTable, SetPicker, ArmedDangerButton, LogList, WorldClockChip, FilterBar, TreeTable, PageHeader and KickerHeading and checks the containment of each mount, nested ones included', () => {
   const { instance } = componentAstOf('tests/view-lab/fixtures/PublishedLeaves.svelte');
   const mounts = instance.content.body
     .flatMap((node) => node.declarations ?? [])

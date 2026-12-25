@@ -38,7 +38,9 @@ An environment defines what can be gathered there and how gathering attempts are
 To avoid collision with `CraftingSystem.resolutionMode` from `resolution-modes/spec.md`, this spec uses:
 
 - **Environment selection mode** for `targeted` vs `blind`
-- **Task resolution mode** for `straight`, `d100`, `routed`, or legacy `progressive`
+- **Gathering Resolution Mode** for a crafting system's one gathering mode, `simple`, `d100`, `routed` or `progressive` (§ Gathering Resolution Mode)
+- **Task resolution mode**, retired, for the `straight`, `d100`, `routed` or `progressive` mode a task authored for itself before the `1.38.0` election; only the election reads it, and a snapshotless run started before the upgrade
+- **Switched-off Task** for a task the gathering mode election, in a world or on import, switched off because it was authored for another mode; it keeps everything authored on it and carries a `modeSwitchOff` marker until the GM switches it back on
 
 ## Scope
 
@@ -239,6 +241,12 @@ An environment with none of the location fields (or only empty-after-normalizati
 The entire location-availability evaluation is additionally gated by `gatheringRealmSettings.enabled`: when the subsystem is disabled (the default), every environment is treated as ungated regardless of these fields.
 `includedRealmIds`/`excludedRealmIds` are validated against the WORLD realm library, and only at save boundaries; load paths never throw on, and never prune, stale ids.
 A save boundary is every write that persists the environment list and not only an authoring save: a runtime `nodeRuntime` write from node depletion, restock or respawn and a runtime `conditions` write go through the same store write, and so prune, warn once, and return the record as persisted on exactly the terms that follow.
+Every environment write on one client is one turn in the environment store's queue, which reads the list as persisted after every earlier turn, so overlapping writes in one tab all land.
+This covers authoring saves, the enable toggle, realm membership, a realm delete's strip, import, condition changes and node state.
+Two clients are not ordered by this queue, and the last whole-list write wins.
+`update` merges a partial patch onto the stored record.
+The enable toggle, the realm membership control and a biome removal send only the fields they change.
+An authoring save sends its draft without the node pools, and sends a pool's count only when the GM changed it, so a stale draft cannot undo a depletion.
 A save rejects a realm id that names no realm only when that write introduces it.
 The baseline a write is measured against is the record as persisted under the same id (for `duplicate`, the persisted source record); `create`, and a list-level save of a record with no persisted counterpart, own every id on the record.
 A stale id the baseline already carried — in whichever of the two lists carried it — is PRUNED instead of rejected, even when the write re-sends it; because environments persist as one world list, a successful environment save prunes every persisted environment's stale ids in the same write and logs, once, the environments and ids it dropped.
@@ -489,15 +497,16 @@ When implemented, modifiers must adjust gathering behavior only and must not rew
 
 ### Purpose
 
-Represent selected-system d100 reward and event behavior for all gathering environments in that crafting system.
+Represent the selected crafting system's gathering rules for reward and event selection, event outcome and visibility, biome modifiers, blind reveal, and progressive component complications.
+These rules apply to every gathering environment in that crafting system.
 
 ### Properties
 
 ```js
 GatheringRules = {
-  rewardSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops",
+  rewardSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops" | "rarestDrop" | "limitedRarestDrops",
   rewardLimit: number,
-  eventSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops",
+  eventSelectionMode: "highestRankedDrop" | "allDrops" | "limitedDrops" | "rarestDrop" | "limitedRarestDrops",
   eventLimit: number,
   eventPolicy: "successWithEvent" | "failureWithEvent",
   toolBreakagePolicy: "failureOnBreak" | "successDespiteBreak",
@@ -507,6 +516,7 @@ GatheringRules = {
   revealScope: "actor" | "user" | "party" | "global",
   dropModifierMode: "additive" | "multiplicative",
   eventVisibility: "dangerLevelOnly" | "encounterChance" | "full",
+  progressiveComplications?: boolean,
 }
 ```
 
@@ -514,19 +524,34 @@ GatheringRules = {
 
 1. Rules are stored under `gatheringConfig.systems[systemId].rules`.
 2. Missing rules normalize to reward mode `highestRankedDrop`, reward limit `1`, event mode `allDrops`, event limit `1`, event policy `successWithEvent`, tool breakage policy `failureOnBreak`, biome aggregation `strongestOfEach`, blind candidate gate `attemptableOnly`, reveal policy `never`, reveal scope `actor`, drop modifier mode `additive`, and event visibility `encounterChance`.
-2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
-Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
-Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
-Task metadata and run evidence name a targeted environment's events only at the effective tier `full` and otherwise carry an empty list; a blind environment keeps its opaque `matched` placeholders at every tier.
-Below `full`, a listed run also omits its per-event modifier contributions, which identify events that did not fire.
-A run's evidence is recorded at the tier of the viewer who started it, as a blind run's is, so it lists no candidate events to a GM when a player started it below `full`; this is the one exception to a GM always reading `full`.
-An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
-The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
+Missing `progressiveComplications` reads as `true`, which is the behaviour before the switch existed, and normalization stores the key only when it is `false`.
+Only a literal `false` switches complications off.
+A system with no authored rules keeps complications on.
+An older Fabricate ignores `progressiveComplications` and reads `rarestDrop` and `limitedRarestDrops` as its default mode; its next save of gathering settings writes those defaults and drops the switch.
+The manager and the runtime read rules through one normalizer, which reads the legacy `hazardSelectionMode`, `hazardLimit`, `hazardPolicy` and `hazardVisibility` keys where their `event*` key is absent, and maps the legacy `successWithHazard` and `failureWithHazard` policies onto their event names.
 2a. `dropModifierMode` is the single global application mode for ALL drop-chance modifiers — character modifiers AND condition modifiers (weather, time of day, biome).
 It is applied uniformly and cannot be overridden per modifier.
 It is one of `additive` or `multiplicative` and an unknown value normalizes to `additive`.
 On read, the new `dropModifierMode` key is honored first, then the legacy `characterModifierMode` key (read-time backwards compatibility), then the default; normalization emits only `dropModifierMode` and never re-emits the legacy key.
 See the d100 Resolution and Per-System Character Modifier Library sections for how additive and multiplicative contributions are resolved and aggregated.
+2b. `eventVisibility` is a three-tier player-facing redaction rule (`dangerLevelOnly` | `encounterChance` | `full`) whose stored default is `encounterChance`.
+Its effective value is resolved per viewer: a GM viewer always sees the effective tier `full`; a non-GM viewer sees the stored tier, defaulting to `encounterChance` when unset or unknown (`resolveEventVisibility` in `src/systems/gatheringEventVisibility.js`).
+Except for events that fired, the tier governs every payload that names an event to a player: the environment listing, each task's metadata, and the evidence of listed runs, including runs recorded before the tier applied to them.
+Task metadata and run evidence name a targeted environment's events only at the effective tier `full` and otherwise carry an empty list.
+What a non-GM receives of a blind environment carries an empty list at every tier, for a discovered task too; only a blind run's stored record keeps one `matched` placeholder per event, and no player exit sends it.
+Below `full`, a listed run also omits its per-event modifier contributions, which identify events that did not fire.
+A run's evidence is recorded at the tier of the viewer who started it, as a blind run's is, so it lists no candidate events to a GM when a player started it below `full`; this is the one exception to a GM always reading `full`.
+An event that fired is an outcome of the attempt, so the check result and the gathering chat card name it at every tier.
+The legacy `hazardVisibility` key is read as a fallback for `eventVisibility` (a rename migration converted authored data); normalization emits only `eventVisibility`.
+2c. `rarestDrop` and `limitedRarestDrops` select among the rows or events that dropped in this attempt by effective chance, the lowest first.
+Effective chance is the real chance this attempt: `finalDropRate` or `finalEventRate`, after condition, character and environment modifiers, plus the whole part (the floor) of the roll modifier recorded on the hit, clamped to `0..100`.
+The d100 face is a whole number, so a fractional modifier moves the real chance only by its floor.
+A row's roll modifier is the task's gathering modifier and the shared roll bonus, and an event's is its own event modifier and the shared roll bonus.
+A non-finite rate counts as the commonest.
+Ties go to the lower authored rank.
+`rarestDrop` keeps one hit, and `limitedRarestDrops` keeps the `rewardLimit` or `eventLimit` rarest hits, returned in authored rank order.
+`limitedDrops` and `limitedRarestDrops` share the one stored limit, and a limit at or above the number of hits keeps them all.
+The legacy `task.itemSelectionMode` and `environment.eventSelectionMode` never take a rarest value.
 3. Unknown selection modes normalize to their defaults.
 4. Unknown event policies normalize to `successWithEvent`.
 5. Unknown tool breakage policies normalize to `failureOnBreak`.
@@ -673,9 +698,10 @@ GatheringTaskDefinition = {
   itemSelectionMode: "highestRankedDrop" | "allDrops", // legacy compatibility-read only
   staminaCost?: number,
   gatheringModifier?: ModifierProvider,
-  dcOverride: number | null,        // default null; per-task override of the system-level gatheringCraftingCheck default DC at gather time
+  dcOverride: number | null,        // default null; per-task override of the system-level gatheringCraftingCheck default DC at gather time; kept but unread under dcScope "system"
   adjustmentOverride: number | null, // default null; per-task adjustment for an attribute target, else the evaluation's baseAdjustment
   successesOverride: number | null,  // default null; retained per-task required count, clamped 0–20
+  checkTierId: string | null, // default null; names one of the gathering check's tiers, read after the task's own override; kept but unread under dcScope "system"; a deleted id reads as the check's own number
 }
 ```
 
@@ -699,7 +725,8 @@ Biome modifiers are aggregated by the system biome aggregation (`strongestOfEach
 Gathering modifiers affect the d100 roll instead.
 8. `itemSelectionMode` is a legacy compatibility field.
 New Manager authoring and d100 runtime behavior use system Gathering Rules once they are authored.
-9. Row order is authoritative for `highestRankedDrop` and `limitedDrops`.
+9. Row order decides which rows `highestRankedDrop` and `limitedDrops` keep.
+In `rarestDrop` and `limitedRarestDrops` it only breaks ties between equal effective chances.
 10. Drop rows may reference per-system character modifiers.
 Character modifiers adjust the threshold side of d100 resolution and do not replace task visibility, pass/fail gates, stamina gates, node gates, or tool gates.
 11. A Gathering Task may declare stamina cost, node availability, risk overrides, encounter hooks, and condition or roll modifier providers where the selected gathering economy uses them.
@@ -746,7 +773,7 @@ The LIBRARY is one per world rather than one per crafting system, for the same r
 
 **What remains distinct is how each CONSUMER reads an entry, and that distinction is real.**
 A **gathering drop-row or event reference** (§Gathering Character Modifiers below) applies to the **d100** path only, is authored per drop row and per event, and contributes a percentage-point delta or a multiplicative factor of the drop chance.
-A **check-modifier selection**, made by `gatheringCraftingCheck`'s own `{defaultModifierPolicy, defaultModifierIds, maxModifierPicks?}` triple over the same library, applies to the **formula-rolled** modes and contributes additive `[Modifiers]` terms on the roll — one flat `+ N` term and one `+ (…)` term per rolling entry; it is inert in `d100` and reports the cause `noModifierSupport` — that mode's check IS the d100 rolled against each drop's chance, and the inert cause names the absent modifier seam rather than claiming the mode rolls nothing.
+A **check-modifier selection**, made by `gatheringCraftingCheck`'s own `{defaultModifierPolicy, defaultModifierIds, maxModifierPicks?}` triple over the same library, applies to the **formula-rolled** modes and contributes additive `[Modifiers]` terms on the roll — one flat `+ N` term and one `+ (…)` term per rolling entry; it does not apply in `d100`, whose check IS the d100 rolled against each drop's chance and has no formula; a selection kept there is harmless, raises no issue, and applies again in a formula-rolled mode.
 The two arithmetics stay incompatible — unifying the LIBRARY does not unify them — so an entry is a shared definition, never a shared application.
 
 **A ROLL-SHAPED expression is legal for BOTH consumers**.
@@ -757,12 +784,11 @@ The blocking `modifierRollExpression` readiness issue is retired; the two BOUNDS
 **The disambiguation is now a naming requirement about SECTIONS, not libraries.**
 The GM-facing section label on a Checks route is **"Check modifiers"** because what that route authors is a selection; the drop-row and event sections keep **"Character modifiers"** because what they author is a reference with its own arithmetic; and the one authoring surface is labelled simply **"Modifiers"**, because it is neither — it is the library both read.
 
-The check-modifier seam applies to task-owned formula modes (`routed` and legacy `progressive`).
+The check-modifier seam applies to the formula modes, `routed` and `progressive`, when a task resolves in one as its system's Gathering Resolution Mode.
 These formula checks use the shared modifier placement plan, placed by the check's own evaluation: sum/over still appends the selected library terms to the check roll, and sum/under moves the target instead.
 The separate drop-row and event chance references, the `d100` situational-bonus path, and gathering's absence of numeric Tool bonuses retain their own behavior.
-Both library normalizers preserve `GatheringTask.checkModifierIds`, `resolutionMode` and `resultGroups`, and `_libraryTaskToRuntimeTask` forwards them to the engine.
-An absent task mode defaults to `d100`; the economy's compatibility mode never overrides it.
-Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
+Both library normalizers preserve `GatheringTask.checkModifierIds` and `resultGroups`, and a task's own `resolutionMode` only on a slice that stores no system mode, as the election's input; `_libraryTaskToRuntimeTask` forwards them to the engine.
+A task resolves in its system's Gathering Resolution Mode, and nothing but the election reads a task's own.
 
 ## Gathering Character Modifiers
 
@@ -880,7 +906,8 @@ GatheringTask = {
   img?: string,  // default is 'icons/containers/bags/pouch-leather-brown-green.webp'
   enabled: boolean,
 
-  resolutionMode: "straight" | "d100" | "routed" | "progressive", // absence defaults to d100
+  resolutionMode?: "straight" | "d100" | "routed" | "progressive", // retired: the 1.38.0 election reads it, then deletes it
+  modeSwitchOff?: { mode: string, reason: string }, // a Switched-off Task's marker (§ Gathering Resolution Mode)
 
   toolIds: string[],  // references the system-owned Tools library (system.tools[].id, the craftingSystems setting); legacy tasks default to []
   defaultEnvironmentId?: string | null,  // NEW optional field; drop-time env-resolution middle tier (placement hint only; see data-models Canvas Interactables)
@@ -915,9 +942,9 @@ GatheringTask = {
 
 ### Requirements
 
-1. Task-level `resolutionMode` governs `"straight"`, gathering-native `"d100"`, `"routed"`, or legacy `"progressive"` resolution.
-Absence defaults to `"d100"`; the economy mode is inert compatibility data.
-Both task-library normalization paths and runtime composition preserve the mode and canonical `ResultGroup` / `Result` data across save, reload, export and import.
+1. A task resolves in its system's Gathering Resolution Mode whenever the resolver answers the system with the `system` source (§ Gathering Resolution Mode), and has no mode while it answers with the `none` source.
+A task-level `resolutionMode` governs no resolution, and nothing reads an economy block's mode.
+Both task-library normalization paths and runtime composition preserve canonical `ResultGroup` / `Result` data across save, reload, export and import, and keep a task's own `resolutionMode` only on a slice that stores no system mode.
 Only the active mode's source produces awards: `dropRows` for d100 and authored `resultGroups` for the other modes.
 Inactive source data may remain stored.
 2. Gathering tasks have no ingredients.
@@ -947,6 +974,8 @@ Eligible waiting stages may retain world-time completion, but player checks rema
 Manual collection and automatic completion enter the same authoritative, revision-guarded operation.
 Every versioned start and mutation requires the active GM and the world’s single private authority ledger, which the active GM provisions automatically as specified in `data-models/spec.md`.
 The run records the attested initiating user rather than the executing GM as its owner.
+- A start that names no lifecycle version is refused with `LIFECYCLE_VERSION_REQUIRED` and writes nothing, so every start runs on the active GM under the world-wide claim.
+`startGatheringAttempt` always names version 1.
 - Pause freezes remaining world time and retains the run's choices; resume reanchors readiness.
 Paused runs do not advance through world-time processing.
 - Stamina spending, node depletion and reservations, start-time runtime/economy snapshots, independent hazards, blind storage and Tool timing remain at their established lifecycle points.
@@ -957,6 +986,8 @@ The run's check prompt, its validation at completion and its outcome all read th
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
 A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+A run with no snapshot whose task carries a `modeSwitchOff` marker resolves that task from the system's library, which composition no longer offers, in the marker's mode with the check read as on; the Journal names its mode the same way.
+In a world below `1.38.0` whose slice stores no mode, a run with no snapshot resolves its library task in the task's own authored mode with the check read as on, so a run a released build started before the upgrade still finishes as it would have.
 The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
 - The terminal history record, including its planned execution journal, is persisted before terminal side effects.
 Applying phases and actual receipts are updated in that same history record by run ID.
@@ -964,13 +995,16 @@ Versioned Journal history MUST prefer the applied createGatheredResults receipt 
 Recorded d100 roll, threshold and cleared/missed evidence remains usable when individual awarded quantities cannot be attributed; the Journal retains unknown per-row amounts and shows the unattributed actual receipt once.
 Native d100 item rows clear when `effectiveRoll >= 101 - finalDropRate`; historical presentation MUST honor recorded outcomes rather than reinterpret them as a low-roll check.
 The drop preview MUST carry each row's `threshold` from the same expression the roll evaluation uses, so the preview and the roll cannot disagree.
-The d100 resolver's status is independent of item hits: it returns failed when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
+The drop breakdown of a visible d100 task carries `failureRule`: `{ rule, below }`, the normalised rule (`natural1` or `threshold`) and the bar below which a face fails, read through the shared d100 rule, or `null` when the rule is `none`; no other mode's breakdown carries it.
+The d100 resolver's status is independent of item hits: it returns failed when the d100 failure rule fails the shared roll (requirement 2a) or when selected events exist under `failureWithEvent`, otherwise succeeded, including an all-miss item result.
 Subsequent engine failure rules still apply; the Journal MUST use the recorded terminal status rather than derive success or failure from item quantities.
 Stale, duplicate or ambiguous operations cannot repeat spending or awards; uncertain writes require recovery.
+A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (see §Gathering Failure Settlement and Pool Write Keys, requirement 12), and applies a refund or restore only because it was planned, since uncertainty never creates one.
 Recovery MUST retain blind-task redaction and expose only permitted receipt evidence, never the private task snapshot or arbitrary journal payloads.
 A retained global authority claim can also block unrelated versioned runs until the active GM records its manual disposition; releasing that claim does not replay the old attempt.
 - Versioned cancellation forfeits elapsed time and retains costs already incurred and awards already delivered.
 It releases applicable reservations without refunding sunk costs or touching unconsumed materials.
+A cancellation is not a failure, so it returns no stamina and no node unit; only a final `failed` status settles a failure refund (Gathering Failure Settlement and Pool Write Keys).
 
 ## Native Gathering History Settlement
 
@@ -1009,34 +1043,126 @@ Each invocation owns immutable receipts captured at the write, including repeate
 One resolver returns a system's mode, whether its gathering check is on, and the source of both.
 2. A slice that stores a valid mode is the `system` source.
 Every task of that system resolves in that mode, whatever mode the task itself authors.
-The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`, and `simple` always resolves with the check off.
-A normalized crafting system stores `enabled: false` when the flag was never set, so its check reads as off.
-3. A slice with no valid stored mode, in a world whose `migrationVersion` is below the gathering-mode migration version, is the `legacy` source.
-Each task then resolves in its own authored mode, an absent or unknown one reading as `d100`, and `gatheringCraftingCheck.enabled` is ignored.
-While no gathering-mode migration is registered, every world is below it.
-4. In a world at or above the gathering-mode migration version, a slice with no valid stored mode is the `system` source in `d100`.
+The check is on only when the crafting system's `gatheringCraftingCheck.enabled` is not `false`.
+Under `simple` it is on only when Simple's own check is also active: a count check, or a roll formula that is not blank once the retired modifier placeholder is stripped.
+A `simple` check that is switched on with no formula resolves with the check off.
+A normalized crafting system stores `enabled: true` when the flag was never set, so an absent flag reads as on everywhere.
+3. A slice with no valid stored mode, in a world whose `migrationVersion` is below `1.38.0`, the gathering mode election (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election), is the `none` source, with no mode and the check off.
+It never falls back to `d100`, and no task's own mode stands in for it.
+The listing blocks each of its tasks with `GATHERING_NOT_UPGRADED`, whose reason says gathering is unavailable until the GM opens the world and finishes upgrading it to the new Fabricate version, and the start gate refuses each start with it before anything is spent.
+The listing's chip reads "Pending", and it is that row's only chip, because no other reason can be acted on before the upgrade; the task detail's callout reads "World upgrade pending" and its requirements give the whole reason.
+4. In a world at or above `1.38.0`, a slice with no valid stored mode is the `system` source in `d100`.
+A crafting system created in the manager stores `d100` on its slice, its check switch on, and the `natural1` d100 failure rule (§ D100 Gathering Resolution, requirement 2a).
+A creation whose mode write fails still selects the made system and tells the GM that its mode was not saved; the system reads as `d100` and the next GM startup stores it (`destructive-changes-and-migrations/spec.md` § Gathering Resolution Mode Election, rule 7a).
 5. Both gathering config allowlists carry a valid stored mode through unchanged, drop an invalid one, and never write a default.
-6. Composition stamps a `system`-source mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both.
-A legacy runtime task carries neither stamp, and an absent `checkEnabled` reads as on.
+6. Composition stamps the resolved mode and check onto each runtime task as `resolutionMode` and `checkEnabled`, so the start snapshot captures both; a `none`-source task is stamped with a null mode and the check off.
+An absent `checkEnabled` reads as on.
 7. A task whose mode is `d100`, `routed` or `progressive` while its stamped check is off is refused with `GATHERING_CHECK_OFF`.
 The start gate refuses it before anything is spent, and the listing shows the same reason in place of a Start action, with the reason data a blind listing gives its other task blocks.
 8. The companion System Check reports a switched-off gathering check as `enabled: false` and refuses to roll it.
-9. In the Checks studio, a `simple` system's gathering check reads as off, and its Active switch stages nothing.
+9. The Checks studio reads a `simple` system's gathering check from its switch and its own `simple` slot, and its Active switch stages the check's `enabled` flag.
 10. A task may store a switch-off marker `modeSwitchOff: { mode, reason }`, both nonempty strings.
 While the marker is present, the store and library projections keep it and read the task as `enabled: false`.
+11. For a system the resolver answers with the `system` source, Gathering settings opens with the four mode cards, the resolved mode badged Current.
+For any other system Gathering settings shows no mode cards, and nothing writes a mode to its slice.
+In their place the mode section draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
+12. Pressing a card stages a mode and writes nothing.
+A staged mode other than the saved one shows a confirmation, and only its Save writes.
+13. The confirmation counts every task of the system, and grades each enabled task without a switch-off marker by what the start gate does after the save.
+A task is ready only when it holds results for the staged mode, passes the engine's task validation, can land its awards, and the start gate under the saved check switch would let it start.
+Routed awards land only through a success tier with exactly one matching result set; a Progressive result needs a difficulty.
+A task with no results for the staged mode needs results; any other failing task needs changes, named with a pointer to Validation.
+When the system check has no roll formula for a Routed or Progressive mode, the confirmation shows one row naming the formula and blames no task for it.
+When the check stays off and the staged mode needs it, no task is called ready.
+A marked task is named, as one that can be switched on again, only when it would be ready but for the check.
+Runs in progress for the system are counted across every world actor: a run with a start snapshot keeps its mode, and a run started before snapshots existed is counted apart, as finishing in the staged mode.
+14. Saving writes only the slice's `resolutionMode`, into the setting as it stands at the write, so switching to another mode and back leaves every task deep-equal.
+15. Saving also sets the system's gathering check switch: choosing `simple` turns it off unless Simple's own check is active, which keeps the switch, choosing `d100` or leaving `simple` turns it on, and a change between `routed` and `progressive` keeps it.
+The switch is turned on before the mode is written and turned off after it, so a save that fails part-way never leaves a mode that needs the check with the check off.
+A failed check-off puts the old mode back, so the same save can be repeated.
+A failed write is notified, and a refused or failed save keeps the confirmation open while the saved mode is unchanged.
+Only a GM may save, and every refused save tells the GM why.
+The cards and the save read one predicate, so a system the cards show for can be saved.
+16. Every writer of the `gatheringConfig` setting on a client runs in one queue: the mode save, the economy writes, the Gathering settings and library edits, the world conditions, the removal of a deleted system and a system import.
+Each writer reads the setting inside its turn and applies its change to that read, so no writer loses another's change.
+A turn holds no user wait: a delete asks before its turn, and its turn removes the record from the setting as it stands then, keeping any edit made while it asked.
+Deleting a vocabulary value prunes it from the environments before its turn, so a refused or failed prune leaves the library holding the value for a retry.
+A change that asks for another write only queues it, so nesting never deadlocks.
+A failed write reaches its caller as before, and the writes queued behind it still run.
+A write that never settles holds every later write on that client.
+The startup migration writes outside the queue, since it runs before any other writer exists on the client.
+The save reads the saved mode, and writes the check and the mode, in the same turn.
+Two GMs saving on two clients at once are not serialised; the last write wins.
+17. The task editor draws no per-task mode picker, and the Gathering settings subtitle names the system's resolution mode.
+Until the world is upgraded, a system with no mode shows no mode cards, and its tasks' Results tab draws no result editor; each draws the same callout as rule 11, so a failed upgrade is never a blank page.
+18. Staging a mode scrolls the confirmation into view, without smooth motion under reduced motion, and announces its title without moving focus; Crafting settings' confirmation does the same.
+19. A change to the world `gatheringConfig` setting announces `resolution-config` only for the crafting systems whose stored mode changed since that client last read the setting.
+A world with no stored mode never announces, and stamina, node, condition, rule and task writes announce nothing.
+The announcement reloads open gathering listings and the Journal, and refreshes open mode cards on every other client.
+20. A task carrying a well-formed switch-off marker (a nonempty `mode` and `reason`) in a system the resolver answers with the `system` source shows a "Switched off" chip beside its name in the task library and in its inspector.
+Its library and editor switches stay off and unavailable until the saved task validates under the system's mode, graded by the same post-switch grading the mode change confirmation uses.
+The library switch is described by the reason and shows it on hover; pressing it while unavailable does nothing.
+A marked task in a system with no mode shows nothing new, and a malformed marker is ignored by the screens, validation and the switch-on alike.
+21. The task library shows a notice counting the marked tasks, whose action ("Show it" for one, "Show them" for many) sets the Status filter to "Switched off", an option offered only while a task is marked; once none is left, the filter reads "All".
+22. The task editor's Overview tab opens with a warning callout for a marked task that names no elected mode: it says the task was switched off when gathering moved to one mode for the whole system and which mode the system uses now.
+While the task does not validate, the callout gives the reason (`otherMode`, `limitedRewards`, `gatheringModifier`, `choiceGroup`, `unsupportedResult`, `emptyResults` or `severalResultSets`) and a next step that fixes it; it calls the old results kept and unused only when the mode pair keeps separate results, as the confirmation does.
+Once the task validates, it says the saved results now fit the mode and to switch it on in Task Identity.
+The switch is described by its short hint only, and the Validation tab lists the marked task as a warning that opens the switch.
+23. Switching a marked task on, from its library row or its editor, is one store action with no dialog, run as one turn of the `gatheringConfig` write queue that reads the setting inside that turn.
+It refuses a non-GM, a missing task, an unmarked task, a system with no mode and a task that does not validate, each with a notice.
+Otherwise it removes the marker and enables the task, and the write reaches open listings as any enable of a task does.
+The editor runs its Save and the switch-on one after the other and drops the marker from its draft once switched on, so a Save cannot restore the marker.
+Two GMs switching on or saving on two clients at once are not serialised; the last write wins.
+24. Duplicating a marked task copies its marker.
+25. System validation lists each marked task as a warning that opens its editor, and a gathering check that is off while the system's mode needs it as a blocking issue that opens Checks › Gathering; a system with no mode raises neither.
+A `simple` system whose check is switched on with no active check is listed as a warning, `simpleCheckNoFormula`, that opens Checks › Gathering, because its attempts award with no roll.
+26. In the Checks studio a `simple` system's check is optional: with it on, the page edits Simple's own check, and with it off the page states that an attempt awards the Success set with no roll and offers to turn the check on.
+A Simple task whose system's check is on draws a reserved Success set on its Results tab, and a reserved Failure set while the failure result policy permits it; with the check off it draws its one result set as before.
+For a system the resolver answers with the `system` source, the roll section's mode callout offers a "Resolution mode" action that opens Gathering settings.
+27. For a system the resolver answers with the `system` source in a mode needing the gathering check, `d100` included, an off check's page states that no gathering task can be attempted and offers to turn it on, and the rail's switch hint and digest say the same.
 
 ## Straight Gathering Resolution
 
 ### Requirements
 
-1. A straight task requires exactly one nonempty authored result group.
+1. A straight task requires exactly one nonempty authored result group, and at most one Failure set beside it: a result set with `role: 'failure'`.
 Invalid cardinality or an empty group blocks start before spending or awards.
+A Failure set is exempt from the reserved failure names, and is never awarded by a task that does not roll.
 2. Immediate and matured-waiting attempts award all Results in that group through the existing award pipeline without a yield or check roll.
 `Result` has no enabled field; inactive d100 rows never contribute awards.
 3. Stamina, node reservations, hazards, tools, blind storage, terminal-history ordering, chat and hooks retain their existing timing.
 Straight resolution does not introduce lifecycle version fields or change legacy automatic completion.
-4. A task in a `simple` system, which resolves with its check off, resolves exactly as a straight task does and records `simple` as its resolution mode.
+4. A task in a `simple` system that resolves with its check off resolves exactly as a straight task does and records `simple` as its resolution mode.
 A run recorded as `straight` keeps that mode.
+
+## Simple Gathering Check
+
+### Requirements
+
+1. A task in a `simple` system whose stamped check is on rolls Simple's own check, `gatheringCraftingCheck.simple`, through the shared pass/fail runner, against the task's DC override, else its difficulty tier, else the check's own target.
+A task's difficulty tier is the check's `tiers` entry its `checkTierId` names; a tier since deleted reads as the check's own target.
+Under Simple's `dcScope` `system`, one DC for every attempt, it reads no task override or tier and keeps each one stored.
+A stored run reads `dcScope` from its start snapshot with the rest of the check, so switching it never changes a timed run already started.
+The outcome reads the roll's `success` alone, a forced outcome included, and records `{ kind: 'check', mode: 'simple' }` with no tier.
+2. A pass awards the success set.
+A failure awards the task's Failure set only when the gathering check's failure-result policy permits it, and awards nothing otherwise or when the task has no Failure set.
+An attempt that a broken tool voids awards nothing.
+A roll that throws leaves no roll evidence: the attempt fails, starts and spends as a Routed attempt whose roll throws does, and awards nothing under any failure policy.
+Under `d100`, `routed` and `progressive` a Failure set is kept and never read: routed tiers match, and progressive counts, only the success sets.
+3. A rolling `simple`, `routed` or `progressive` task whose check formula Foundry cannot read is refused with `TASK_MISCONFIGURED` before anything is spent, and so is a Simple task stamped to roll whose system has no active Simple check when the attempt starts.
+A start is also refused with `CHECK_UNAVAILABLE` before anything is spent or a run is made, on every start path, when the check it rolls cannot be worked out for the acting character: its formula, read as the player's check card reads it with the attempt's modifiers, or, outside Progressive, its target.
+An undiscovered blind place is refused with a `TASK_MISCONFIGURED` that carries no data, so the cause never reaches it.
+A Progressive setting no roll can satisfy, a summed roll-under check or a count whose die or explode is invalid, is refused at the start with the code and message a misconfigured task gets, `TASK_MISCONFIGURED`, before anything is spent or a run is made.
+A timed run whose check becomes unreadable after its start matures as it did before, and a target refused at its roll still answers `CHECK_TARGET_INVALID`.
+An unreadable formula still reads as on, because the switch reads only whether a formula is authored.
+A formula is unreadable when its maximized roll throws or has no finite total, both with every character reference at 0 and with each distinct reference at its own non-zero value, so dividing by a character value, or by the difference of two, is not refused.
+A count check rolls its pool, so a formula it still stores is never read.
+A ready run in any of those modes whose formula can no longer be read is refused at its describe with that blocked reason, so its prompt is not skipped.
+4. A timed Simple run that rolls waits for its player and rolls at its execution, as a routed run does, and its events roll on a pass and on a failure.
+5. A stored run rolls only when its own start snapshot's task carries `checkEnabled: true`.
+A run with no start snapshot, or whose snapshot task carries no stamp, resolves with no roll, whatever the live check says.
+6. A hidden task's prompt and chat flavor name no DC, formula or task, and its Journal entry shows no mode or check.
+A hidden run whose task can no longer start describes no check, whatever its mode, and its execution clears the run and awards nothing.
 
 ## D100 Gathering Resolution
 
@@ -1057,6 +1183,17 @@ That is what makes a gathering attempt one reportable check; per-row draws could
 The roll is drawn only when the task has at least one enabled item row, except that a prompted attempt's `1d100` is drawn and posted when its answer is evaluated (requirement 21) and is the item-row roll only when an item row reads it.
 `environmentDropRateAdjustment` is zero when the selected environment disables task drop-rate adjustments for that task.
 An additive system mode yields `multiplicativeFactor === 1` and is byte-identical to the prior flat sum.
+2a. `gatheringCraftingCheck.d100 = {failureRule, failureBelow}`, the system's d100 failure rule, can fail the attempt on its shared roll before any item row is read.
+`failureRule` is `none`, `natural1` or `threshold`; an absent or unknown rule reads as `none`.
+`failureBelow` is a whole number from 2 to 99, and any other value reads as `5`.
+`none` fails no face, `natural1` fails a face of 1 exactly as `threshold` with `failureBelow` 2 does, and `threshold` fails every face below `failureBelow`.
+The rule reads the raw face before the situational bonus or any roll-side modifier is added, so no bonus rescues a failing face.
+A task with no enabled drop rule rolls no d100 for its rows, so no face can fail it.
+A failed attempt's status is `failed`; every item row is recorded as not dropped and no reward is selected or awarded; events still roll and are selected as in requirements 3 and 8.
+The run record keeps `failedBy = {rule, below, face}`, except for an opaque blind run, whose record keeps only its status.
+A row's listed chance is `min(finalDropRate, 100 - failingFaces)`, and its threshold is unchanged; the task's "at least one find" chance reads the listed chances.
+A Tool that breaks on its own still breaks, and the attempt hands no check breakage to Tools, as before.
+A crafting system created in the manager stores `natural1`; any other new or imported system stores none and reads `none`.
 3. For every enabled composed event in the environment whose runtime condition gates are satisfied, resolve event character modifier references and matching condition modifiers, calculate `finalEventRate = round(clamp((foldedBase + additiveTotal) * multiplicativeFactor, 0, 100))` where `foldedBase = clamp(dropRate + environmentDropRateAdjustment, 0, 100)` is folded at compose time, using the same two-clamp additive-then-multiplicative-then-round aggregation (over both character and condition modifiers) as item rows, roll `d100`, add the event modifier, and drop the event when `effectiveRoll >= 101 - finalEventRate`.
 Each event rolls its OWN `d100`, independent of every other event and of the attempt's item-row roll.
 Events are environment hazards rather than part of the gathering check, and one shared roll would fire every matched event together on a high roll and none at all on a low one.
@@ -1064,10 +1201,15 @@ Events are environment hazards rather than part of the gathering check, and one 
 5. Reward `highestRankedDrop` awards the first dropped item row in authored row order.
 6. Reward `allDrops` awards every dropped item row.
 7. Reward `limitedDrops` awards the first `rewardLimit` dropped item rows in authored row order.
+7a. `rarestDrop` for rewards awards the dropped item row with the lowest effective chance, the lower authored row order winning a tie.
+7b. `limitedRarestDrops` for rewards awards the `rewardLimit` dropped item rows with the lowest effective chance, in authored row order.
 8. System Gathering Rules select events after events roll once rules are authored.
 9. Event `highestRankedDrop` keeps the first dropped event in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
 10. Event `allDrops` keeps every dropped event.
 11. Event `limitedDrops` keeps the first `eventLimit` dropped events in composed event order after applying `eventOrder`; condition-blocked events are skipped before event rolling and selection.
+11a. `rarestDrop` for events keeps the dropped event with the lowest effective chance, the lower composed event order winning a tie.
+11b. `limitedRarestDrops` for events keeps the `eventLimit` dropped events with the lowest effective chance, in composed event order.
+Condition-blocked events are skipped before event rolling and selection in every mode.
 12. Event policy `successWithEvent` reports a successful gathering outcome with event evidence when events drop.
 13. Event policy `failureWithEvent` reports a failed gathering outcome with event evidence when events drop and must not award selected reward rows.
 14. Legacy `task.itemSelectionMode`, `environment.eventSelectionMode`, and `environment.eventPolicy` fields may be read only when a system has no authored `rules` object; authored system rules override them.
@@ -1076,11 +1218,11 @@ Events are environment hazards rather than part of the gathering check, and one 
 17. D100 resolution must write roll, roll-side modifier, threshold-side modifier, selected item rows, selected events, condition snapshot, character modifier evidence, and event policy evidence where safe to reveal.
 18. Timed d100 runs must snapshot the start-time task, events, conditions, character modifier library evidence, rules, mode, and gathering check so later configuration changes do not alter completion.
 19. D100 resolution must preserve history-before-side-effects ordering.
-20. Existing routed and progressive task resolution modes remain valid compatibility behavior.
+20. Routed and Progressive remain valid Gathering Resolution Modes.
 21. An interactive immediate d100 attempt — one whose run started with no time requirement — opens the roll prompt before its stage resolves.
 The prompt is a versioned player check (`resolution-modes/spec.md` § Versioned Check Entitlement): it names the task, states the `1d100` it rolls, and offers the situational bonus and the roll mode.
 It shows no target and no modifier, because every item row and every event is graded against its own threshold with its own roll-side modifier.
-d100 has no authored check configuration, so its prompt always offers and permits the situational bonus.
+d100's check has no formula and no bonus setting, so its prompt always offers and permits the situational bonus.
 When the answer is evaluated the active GM rolls the attempt's `1d100` and resolves the bonus once to a number: a plain number as typed, any other entry rolled against the actor's roll data, and a malformed entry `0`.
 The stage then resolves with that face as the shared item-row roll, and adds that flat bonus to the item-row roll and to every event's own roll, so a positive bonus makes each event likelier as well as each item row.
 The evaluation grades nothing itself: requirements 2 and 3 grade every row and event, and requirement 17 records the bonus inside the roll-side modifier.
@@ -1128,7 +1270,8 @@ GatheringNodeConfig = {
   depletionTiming?: "onStart" | "onSuccess",
   respawn?: {
     policy: "manual" | "overTime" | "nonRegenerating",
-    gainMode: "guaranteed" | "chance" | "expression", // when policy is overTime
+    gainMode: "guaranteed" | "chance" | "expression" | "refill", // when policy is overTime
+    gainAmount?: number,        // whole, above 1, used only by gainMode "guaranteed"; absent means 1
     intervalUnit: "minutes" | "hours" | "days" | "weeks", // day/week lengths are calendar-derived at runtime
     intervalAmount: number,
     chance?: number,            // 0..1, for gainMode "chance"
@@ -1153,19 +1296,25 @@ GatheringNodeConfig = {
 7. Supported depletion timing includes at least `onStart` and `onSuccess`.
 Depletion timing selects WHEN in a run the single unit is consumed, not how many are consumed: a run consumes at most one unit regardless of how many times its outcome is committed.
 A timed run commits twice — once when the wait starts and once when it matures — so `onStart` consumes at the start commit and `onSuccess` at the maturity commit; an immediate attempt has one commit and consumes there.
-8. If a task is blind, node count display to non-GM users uses generic availability copy unless revealing the count is explicitly safe for that environment.
+8. A non-GM sees no node count for an undiscovered blind task, only the environment's own active node's depletion, and sees the counts of a discovered task as a targeted task shows them.
 9. GM users can inspect and manually adjust node availability.
 10. A respawn policy may be `manual`, `overTime`, or `nonRegenerating`. `manual` means only a GM restock action changes available node count; `overTime` restores nodes once per elapsed world-time interval; `nonRegenerating` is a permanently depletable pool that never regrows over world time AND cannot be restocked, so once its `current` reaches 0 it is permanently exhausted (model a larger starting reserve with a bigger authored `max`, since `current` seeds to `max`).
 Legacy pre-0.4.0 auto-respawn policies (`elapsedTime`, `probability`, `manualAndElapsedTime`) are mapped to `overTime` at read time (matching the 0.4.0 migration), so a world whose node data was never migrated still respawns instead of silently degrading to `manual`; the legacy `none` token and any unknown policy remain `manual` (NOT `nonRegenerating`).
-11. An `overTime` policy selects a `gainMode` per interval: `guaranteed` (+1), `chance` (a configured 0..1 probability of +1, persisted as a roll), or `expression` (roll a dice expression and add the rolled total).
+11. An `overTime` policy selects one of four rules by `gainMode`, which the GM sees as Add nodes (`guaranteed`), Refill to full (`refill`), Dice expression (`expression`) and Chance to add one (`chance`).
+`guaranteed` adds `gainAmount` nodes per elapsed interval, capped at `max`, and an amount above `max` fills the pool.
+`refill` fills the pool to `max` once at least one whole interval has elapsed.
+Neither rolls anything nor changes the persisted roll.
+`expression` rolls a dice expression per elapsed interval, up to the pool's room, and adds the rolled totals; `chance` adds one node per interval whose roll hits a configured 0..1 probability, persisted as a roll.
+`gainAmount` is read as a whole number of at least 1, fractions rounded down and anything unreadable read as 1, and is stored only above 1.
+It is kept when another rule is chosen, as `chance` and `amountExpression` are, and only `guaranteed` reads it.
 12. The respawn interval is authored as `intervalUnit` (`minutes` | `hours` | `days` | `weeks`) + `intervalAmount`.
 A unit of `days` or `weeks` resolves its length from the active Foundry world calendar (`game.time.calendar`) at runtime so it tracks custom calendars; `minutes`/`hours` are fixed (60s/3600s); with no calendar the lengths fall back to 86400s/604800s.
 Nodes authored before this schema may persist a raw `intervalSeconds`, which the runtime honours until a migration rewrites it to unit+amount.
 13. `chance`-mode respawn persists the evaluated roll/outcome so repeated listing refreshes do not reroll the same interval.
-14. Respawn advances its `lastEvaluatedWorldTime` anchor by exactly the consumed intervals, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
+14. Respawn advances its `lastEvaluatedWorldTime` anchor by every whole elapsed interval under each rule, `refill` included, even when fewer were needed to fill the pool, so a same-tick refresh never re-applies and the fractional remainder accrues toward the next interval.
 That anchor is an accrual anchor (see "World-Time Anchors and Rewind Policy") and is monotonic non-decreasing: a backward world-time delta leaves it untouched and writes no node state at all, so a rewind neither reduces a node count nor re-anchors the pool, and the anchor may legitimately sit ahead of the current world time.
 Because the backward branch performs no write, the library-config reconciliation that rides along on a write — including the clamp of a stored `current` down to the library `max` — does not run on a rewind either.
-This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic.
+This applies identically to a per-environment pool and to an interactable's OWN independent pool, which share the same respawn arithmetic, apart from the two rules item 26 names.
 A pool carrying no anchor — a missing value or a persisted `null` — is seeded at the current world time on its first evaluation, granting no backlog, and accrues normally from that instant.
 15. Respawn evaluation is deterministic from persisted state once evaluated.
 16. Respawn must not exceed the task's configured maximum node count unless a GM override explicitly changes the maximum or applies an overstock action.
@@ -1177,7 +1326,8 @@ The respawn CONFIG (policy, gain mode, interval, depletion timing) is sourced fr
 When `nodes.enabled` is false, per-task node configuration is inert and node pools are neither enforced nor respawned, regardless of per-task `nodes` data.
 The per-task node mechanics above are otherwise unchanged.
 21. A `nonRegenerating` pool is skipped by the world-time respawn pass exactly like `manual` (the pass only advances `overTime` pools), so it never regrows over world time; and a GM restock action is a no-op for it — the restock API returns the pool unchanged without writing state or firing the restock event — so an exhausted `nonRegenerating` pool stays at 0 permanently.
-A `nonRegenerating` node config normalizes to a bare `{ policy: "nonRegenerating" }`: the respawn-timing/gain fields (`gainMode`, `intervalUnit`/`intervalAmount`/`intervalSeconds`, `chance`, `amountExpression`, and the `lastEvaluatedWorldTime`/`nextEvaluationWorldTime`/`lastRoll` timing fields) are never persisted for it, since a pool that never regrows needs none of them.
+A `nonRegenerating` node config normalizes to a bare `{ policy: "nonRegenerating" }`: the respawn-timing/gain fields (`gainMode`, `gainAmount`, `intervalUnit`/`intervalAmount`/`intervalSeconds`, `chance`, `amountExpression`, and the `lastEvaluatedWorldTime`/`nextEvaluationWorldTime`/`lastRoll` timing fields) are never persisted for it, since a pool that never regrows needs none of them.
+A `nonRegenerating` Node Pool Default is bare in the same way.
 22. A permanently-exhausted `nonRegenerating` pool (`current <= 0`) blocks non-GM start attempts like any depleted pool, but surfaces a distinct *exhausted* state (a derived player-safe flag and a dedicated blocked reason/copy) rather than the "depleted — replenishes over time" copy, since it will never come back.
 23. Because a `nonRegenerating` pool can never be restocked, the GM admin UI REMOVES (does not merely disable) the restock/step controls for it and shows a read-only `current / max` count with a permanence hint; the regenerating policies keep the step controls.
 24. Environment node runtime state is world-scoped shared state that a non-GM client cannot write, so an accepted depletion from a player is applied by the active GM rather than by the acting client.
@@ -1187,6 +1337,27 @@ Where no GM is connected to apply it, the depletion is reported as unapplied rat
 The player-facing detail UI surfaces a permanence line ("This resource will not replenish.") for a `nonRegenerating` pool BEFORE exhaustion (scarcity messaging while `current > 0`), and the exhausted permanence copy ("Exhausted — this resource will not replenish.") at `current <= 0`, kept visually distinct from the regenerating "depleted — replenishes over time" treatment and carrying no respawn ETA.
 Neither line repeats the node count, which is already shown on the available-nodes line.
 The rich-state listing payload exposes a player-safe `nonRegenerating` policy flag (no extra counts beyond the existing current/max) to drive this copy.
+25. Every node-state write on one client — depletion, restock, respawn and a GM edit of an interactable's own pool — is one turn in the queue of the document that holds the pool: the environment store's single queue for an environment pool, and one queue per behaviour for an unlinked interactable's own pool.
+The turn reads the pool as stored inside itself and writes the change in one document update.
+A respawn rolls its amounts before its turn, one per elapsed interval up to the pool's room, then applies them to the pool as stored, so a depletion that lands during the roll is kept.
+If that depletion left the pool more room, the shortfall is rolled outside the turn and the turn runs once more; a full pool rolls nothing.
+A depletion reports the remaining count and units consumed as stored, so two overlapping depletions report distinct counts.
+A depletion that writes nothing reports no units consumed, and its count is not authoritative.
+The respawn, restock and condition hooks fire after the write, and a condition change for an environment that is gone writes nothing and fires no hook.
+Two clients are not ordered by these queues.
+Only the active GM depletes a pool, so the `gatheringNodeDeplete` socket action is retired: the active GM applies none and warns about each sender at most once a minute.
+An interactable behaviour update from a non-GM sender, which only an older tab's start sends, is refused the same way, so no player's copy of a pool can set back its count or Pool Write Key.
+26. The `refill` rule and a stored `gainAmount` are lossless forward and lossy backward.
+An older build turns `refill` into one node per interval and drops `gainAmount` the next time it saves gathering config or a canvas pool, and a return to this build does not restore them.
+An interactable's own pool takes neither new rule: it reads `refill` as one node per interval and ignores `gainAmount`, and every canvas reader and writer stores it that way.
+While `nodes.enabled` is false the world-time pass skips the system and its anchors stay where they were, so the first tick after nodes are switched on again grants every interval that elapsed while they were off.
+A system's Node Pool Defaults are copied into a task once, when a GM adds the task's pool, so changing them changes no task and no pool, while a task's own respawn rule reaches every environment pool live.
+A future migration of respawn data must also cover `economy.nodes.defaults` and canvas pools, which `respawnTraversal.js` walks neither of.
+27. A failed attempt's node use follows its system's `failureDepletesNode` (Gathering Economy and Stamina, Requirement 15).
+With it on, an `onStart` task keeps the unit it took at start, and a blind `onStart` task takes its unit at maturity.
+With it off, an `onStart` task gets its start unit back, and a blind `onStart` task takes none and releases its reservation.
+An `onSuccess` task never takes a unit for a failed attempt.
+A returned unit never lifts the pool above its current maximum.
 
 ## Gathering Attempt Limits (removed)
 
@@ -1245,7 +1416,7 @@ Allow crafting systems with gathering enabled to independently toggle two pacing
 // Two independent boolean toggles select the limitation models; there is no
 // single mutually-exclusive `mode` field.
 GatheringEconomyConfig = {
-  resolutionMode: "d100" | "progressive" | "routed", // inert compatibility data; default "d100"
+  resolutionMode?: "d100" | "progressive" | "routed", // retired: the 1.38.0 election and every economy write delete it
   stamina: {
     enabled: boolean,                   // actor stamina limitation toggle
     max: string,                        // expression template (number or formula), blank ⇒ start full at max
@@ -1259,6 +1430,11 @@ GatheringEconomyConfig = {
   },
   nodes: {
     enabled: boolean,                   // resource-node limitation toggle
+    defaults?: {                        // Node Pool Defaults, copied into a task's new pool
+      max: number,                      // whole, at least 1
+      depletionTiming: "onStart" | "onSuccess",
+      respawn: GatheringNodeConfig.respawn, // authoring fields only; no anchor or roll
+    },
   },
 }
 ```
@@ -1266,12 +1442,13 @@ GatheringEconomyConfig = {
 ### Requirements
 
 1. The stamina and resource-node limitations are each toggled independently per crafting system via `stamina.enabled` and `nodes.enabled`; there is no single mutually-exclusive limitation mode.
+A system may also store Node Pool Defaults in `nodes.defaults`, which every economy write keeps unless it names them, `null` clearing them, and which are read with each missing or unreadable field taking its built-in value of 1 node, used on start, restocked by the GM.
 2. When neither toggle is enabled, no limitation applies (legacy behaviour); timed attempts via `timeRequirement` remain available regardless of either toggle and are orthogonal to the limitation toggles.
 3. Task availability/depletion/respawn is the resource-node limitation model; node enforcement applies only when `nodes.enabled` is set.
 4. Actor stamina spend/regeneration is the stamina limitation model; stamina enforcement applies only when `stamina.enabled` is set.
 5. A task's stamina cost may be adjusted per actor by character-modifier references resolved against the per-system character modifier library, floored at zero.
 Character-modifier stamina adjustments are always applied additively (the signed contribution is summed onto the base cost) regardless of the system `rules.dropModifierMode`; multiplicative mode applies only to drop and event rates.
-6. The two toggles independently show or hide their own GM authoring sub-blocks: the stamina sub-config renders when `stamina.enabled`, and the resource-node note/config renders when `nodes.enabled`; both sub-blocks render simultaneously when both toggles are on, and neither renders when both are off.
+6. The two toggles independently show or hide their own GM authoring controls: each limit has a card on the Economy tab with its own switch, and the card's settings show only while its switch is on; both cards' settings show together when both are on, and neither shows when both are off, when each card says what the limit does while off and keeps its settings and pools.
 No single "selected mode" decides which controls are primary or hidden.
 7. When both toggles are enabled, both limitations apply simultaneously: at start both gates are evaluated, and one accepted attempt both depletes the node pool and spends the actor's stamina (in that order).
 This is the anti-dogpiling combination — finite resource nodes cap total pulls regardless of how much collective stamina the party has, until the nodes respawn over world time.
@@ -1289,7 +1466,14 @@ Existing gathering systems without either toggle behave as no-limit.
 14. Stamina spend occurs only after start guards pass.
 An accepted gathering attempt spends its stamina cost exactly once, at its start commit.
 A later commit of the same run, at maturity or at terminal resolution, spends none, and the run keeps the start commit's stamina evidence.
-15. Stamina spend, refund, and rollback semantics must be explicit in implementation design before production code changes.
+A failed attempt may then get part of that charge back, by Requirement 15.
+15. What a failed attempt still spends is set on the system's gathering check and read from the check its run started with: `failureStamina` (`full`, `half` or `none`) and `failureDepletesNode` (a boolean).
+An absent or invalid field reads as its default, `full` and `true`, so a run started before the fields existed keeps its charge and its node loss.
+The policy reaches every attempt whose final status is `failed`, whether a roll, an event or a breaking tool ended it, and never a success, a cancellation, invalid-run cleanup, a misconfigured task or a legacy run.
+`full` returns nothing, `half` returns the charge less its larger half (`charged − ceil(charged / 2)`), and `none` returns the whole charge.
+The charge is what left the pool at start (`charged`), which a short pool can make less than the task's cost (`spent`).
+A refund goes back to the pool that was charged and never lifts it above its current maximum.
+`failureResultPolicy` decides what a failed attempt produces; these two fields decide what it spends.
 16. A crafting system lets the GM choose whether stamina regenerates over time, regenerates from explicit rest/provider events, is manual-only, or uses a hybrid of manual and automatic regeneration.
 17. Manual-only stamina means stamina changes only through explicit GM adjustment, approved API calls, or provider events configured by the GM.
 18. Automatic over-world-time regeneration (`regen.policy: "overTime"`) defines an interval and amount, or a provider expression/macro that calculates amount from actor and world-time context. `overTime` is the single term naming "advance one step per elapsed world-time interval" across both economy features — it matches the resource-node respawn policy of the same name (Resource Node section, Requirement 10).
@@ -1308,14 +1492,88 @@ A legacy pool persisted under the former `provider: "external"` value reads back
 23. Actor stamina state may be stored in Fabricate actor flags when no external provider owns stamina.
 24. Actor stamina display includes current and maximum values when known.
 25. Stamina history should record enough evidence for players and GMs to understand spend, manual adjustment, and regeneration events.
-26. The economy block carries a system-level `resolutionMode` (`"d100" | "progressive" | "routed"`, default `"d100"`) normalized on both the read and persist paths;
-an absent, invalid, or wrong-shape value (including a stray `"simple"`) falls back to `"d100"`.
-It is GM configuration and is not part of the player gathering listing payload.
-This field is inert compatibility data and never overrides task-level `resolutionMode`.
-Task-owned straight, d100 and routed resolution execute through distinct result sources; progressive retains its separate accumulated-budget runtime contract.
+26. The economy block's `resolutionMode` is retired: the `1.38.0` election deletes it, the economy read and the `economyUpdated` hook never report it, and every economy write drops it.
+It is not part of the player gathering listing payload and nothing reads it.
+Straight or Simple, d100 and routed resolution execute through distinct result sources; progressive retains its separate accumulated-budget runtime contract.
 27. A stamina pool persists a `lastRegenWorldTime` accrual anchor (see "World-Time Anchors and Rewind Policy") recording the instant up to which regeneration has already been granted.
 A backward world-time delta leaves that anchor untouched and writes no actor state at all, so rewinding refunds no spent stamina, grants no regeneration, and mints none on the way forward again.
+A rewind never settles a failure refund either, which only a final `failed` status does.
 A pool materialized without an anchor — for example by a GM `setGatheringStamina` on an actor with no prior pool, which persists no `lastRegenWorldTime` key — is seeded at the current world time on its first evaluation and regenerates normally thereafter.
+28. Every change to an actor's `gatheringState` on one client — a stamina seed, set, adjustment, spend or regeneration, and a task reveal or its removal — is one partial flag update in that actor's write queue.
+The turn reads the state inside itself and writes only the pool or reveal it changes, deleting a retired pool key (`maxOverride` when cleared, the legacy `provider`) in the same update, and rebuilding `history` from fresh state as one whole list.
+A system id containing a dot, which Foundry splits into nested keys, is written as before without the deletion, and logs one warning per id.
+Two clients are not ordered by this queue, and a write from a second client can still replace a pool, though it no longer replaces the whole flag.
+
+## Gathering Failure Settlement and Pool Write Keys
+
+### Purpose
+
+Make the stamina and node a versioned gathering attempt spends one keyed write each, so a reread of the pool tells whether that write landed, and recovery settles each of those writes exactly once after a crash where its pool proves it.
+Every other effect a crash interrupts still needs the GM.
+
+### Properties
+
+```js
+// On each stamina pool (flags.fabricate.gatheringState.stamina[systemId]) and each node pool
+// (environment.nodeRuntime[taskId], or an unlinked interactable's own node).
+PoolWriteKeyFields = {
+  poolWriteSeq?: number,    // count of keyed writes the pool has taken; absent reads as 0
+  poolWriteKey?: string,    // the latest keyed write's key
+  poolWriteChange?: number, // the signed amount that write really moved
+}
+
+// The planned value of a versioned run's `economy` effect.
+EconomyPlan = {
+  phase: "immediate" | "waitingStart" | "timedMaturity",
+  stamina: { systemId: string, cost: number, base: number, seq: number } | null,
+  node: { scope: "environment" | "interactable", environmentId, taskId, interactableRef, units: 1, seq: number } | null,
+  startStamina?: { spent: number, base: number, charged: number } | null, // a clear terminal: the stamina its start charged
+}
+```
+
+### Requirements
+
+1. A versioned start runs `blind` when opaque, then `economy`, which takes the node and then the stamina.
+A versioned terminal runs `economy`, `refund` (seam `refundGatheringStamina`), `nodeRestore` (seam `restoreGatheringNode`) and then `results` and the effects after it.
+`refund` and `nodeRestore` are planned only when their amount is above zero.
+An immediate run settles its failure at its terminal commit, and a timed run at maturity.
+2. The stamina cost and node unit are resolved before the run's journal is written and recorded in the `economy` effect's `planned`, with the write sequence each pool held then.
+The start charges the cost its gate already checked, so a rolled modifier cannot check one cost and charge another.
+A refund plans `{ systemId, amount, seq }` and a node restore plans the pool, its `units` and its `seq`, both from the run's start receipt and the policy in its start snapshot.
+3. A keyed write moves a pool by its planned amount and writes `poolWriteSeq` one higher, its key as `poolWriteKey` and what it moved as `poolWriteChange`, in the same document update as the value.
+A keyed environment write needs a GM who may change world settings; an assistant GM without that right gets a rejected effect, not a lost one.
+4. A pool answers for a keyed write by its three fields: its key equal to ours means applied, with `poolWriteChange` as the receipt; its sequence unchanged since the plan means not applied; anything else, or a pool that is gone, is undetermined.
+On the live path only a rejected keyed write to an interactable's own pool is re-read (requirement 6); an effect a crash interrupts is settled by recovery (requirement 12), and an undetermined one stays recovery-required.
+An environment with no stored pool for the task holds an unwritten pool at sequence 0, which a keyed write starts from the library config.
+5. Every other writer leaves the three fields as stored: regeneration, seeding including a forced reset, a GM set or adjust, respawn, restock, a scoped-node edit, a draft count save, a condition change and an import over an existing environment.
+They only move the value, and a keyed write applies its change to the value it reads in its own turn, so the sequence answers one question: has any keyed write landed since the plan.
+The environment store carries each pool's stored fields onto every write that is not a keyed patch, so a stale whole-list save keeps them with the value it restores.
+Unknown fields of a stored node pool also survive every writer that keeps the pool.
+6. A keyed write to an unlinked interactable's own pool goes through a strict behaviour update that rejects on any failure.
+A rejected keyed write re-reads its pool once: our key there means it landed, and anything else leaves the effect for recovery, with no automatic retry.
+7. An opaque-blind run's node is taken at maturity under a random `nodeWriteKey` held in its GM-only blind record, with the planned move recorded there just before the terminal record is written, so the actor-readable journal never names the pool and no setting holds the operation id beside a task id.
+8. Run responses and presenters never hand a player a pool's key fields or a planned pool.
+The actor's own flags still reach its owner as Foundry syncs them, with its stamina pool's key fields and a clear run's stored plan; neither is secret, and an opaque-blind run's stored journal names no node.
+Run responses keep only each pool plan's amount, and an opaque run's journal also drops the node restore, since a returned unit is never stated.
+Chat shows the net stamina an attempt cost, `charged − refundedAmount`, or `spent` on older evidence, including 0.
+9. The economy receipt's stamina evidence keeps `spent`, the task's cost, and adds `charged`, what left the pool; the refund's receipt is `{ refundedAmount }`, what came back.
+A clear run's terminal plan records its start's stamina evidence as `startStamina`, since the terminal journal replaces the start's, so a recovered terminal receipt equals the live one.
+10. Correctness rests on the world-wide claim, which runs one command at a time, and on the key landing with its value; it never rests on the active-GM election or on a client's write queue.
+`activeGM` is each client's own view, and two tabs of one GM both count.
+Two tabs can both regenerate or respawn a pool, which can lose an update but never doubles a keyed effect.
+A GM change made from another client can overwrite a concurrent pool change, since changes from a second client are not queued behind pool effects.
+A player's listing can seed a stamina pool before the GM's charge reads it, and a charge on a pool that does not yet exist starts from the seeded one.
+Awards, tool wear, macros and chat have no keyed write, so a crash during them still needs the GM, and invalid-run cleanup keeps its behaviour, which departs from the epic's "settles through the same journal".
+11. Pool Write Key fields are never exported: an export empties `nodeRuntime`, and stamina lives on actors.
+12. Recovery runs on the GM holding the run claim, at boot reconstruction and when a retained claim is reconciled, before the gathering run manager marks a journal, in the same operation or orphan scope.
+Boot reconstruction is a load that finds no claim held, since a retained claim waits for the GM's release.
+Recovery checks the claim is still held before each pool write and each journal write, and once it is lost writes nothing more for that run or any later one, and the gathering run manager marks no journal in that pass.
+For each current-contract run whose journal stopped with an effect applying, it settles `economy`, `refund` and `nodeRestore` from that effect on, in order, each under its own key and planned amount, and records each receipt.
+An applied key writes nothing, an unchanged sequence applies the planned move once, and anything else leaves the run `recoveryRequired`, as does a pool that is gone or an opaque run whose blind record is gone.
+When only these effects remained it commits the run with `recovered: true`, so the run carries on as an ordinary committed one.
+When any other effect remains, such as `blind`, `results`, tool wear, macros or chat, it writes `recoveryRequired` and never runs that effect.
+Recovery never replays the original request, and an opaque run's recovered receipts name no task and no node.
+A run that recovery cannot settle, or a recovery that fails before its runs, logs a console warning with the run id and error code, and the run manager still marks what remains.
 
 ## World-Time Anchors and Rewind Policy
 
@@ -1526,6 +1784,8 @@ In `blind` mode:
 - on start, the engine builds a candidate pool from the environment's visible, enabled tasks, then applies the system `blindCandidateGate`: under `attemptableOnly` (default) tasks the character cannot currently attempt are excluded so the generic gather never resolves to a task that would immediately fail; under `allMatching` the full matching set remains eligible
 - the candidate is selected from that pool by a weighted random draw over the environment's `blindSelection.weights` (per-task value, default `1`, non-positive excludes); this is the only selection algorithm
 - if the gated pool is empty, the attempt is blocked with an opaque "nothing you can gather here" reason (`BLIND_NO_CANDIDATE`) and no task identity is leaked
+- the start path is the same under both gate settings; under `allMatching` a refusal names the drawn task's own reason, because the player has then made the attempt, and it carries that reason's code but not its data
+- one projection decides what a non-GM viewer receives about each task of a blind environment, and an unrevealed task seen by a non-GM is opaque (see *Player Environment Listing*)
 - revealed blind tasks may become visible as named task rows for the configured reveal scope, while unrevealed tasks remain hidden
 - blind task active runs, history, chat messages, and duplicate blockers use generic labels until the task is revealed for that viewer or the viewer is a GM
 
@@ -1547,16 +1807,18 @@ It carries no task identity, no start-time runtime snapshot, and the **environme
 4. The task is resolved **at start**, not at maturity, and is recorded with the start snapshot every stored run takes (see Versioned Gathering Run Lifecycle).
 A matured blind run resolves against that snapshot, so a task edited or deleted mid-run still completes as it was when the attempt began.
 5. A blind run **reserves** its resource node at start rather than decrementing the pool.
+Its record also holds a random `nodeWriteKey`, minted at start, and the node move its terminal commit will make (`nodePlan`), written just before the terminal record.
 The reservation is provisional: it never mutates `nodeRuntime`, so no "reserved but not consumed" limbo state appears in the pool, and a run that is cancelled, cleared, or orphaned releases it with nothing to give back.
 At maturity the reservation is converted into the single real decrement the run is owed, subject to the task's ordinary `onStart`/`onSuccess` depletion rule.
 6. Start-time node availability counts outstanding reservations against the pool, so a party can never hold more in-flight blind runs than the pool can pay out.
 A candidate whose pool is fully reserved is excluded from the blind candidate draw.
-7. Because only a GM may write world-scoped state, and because the draw must not run on a client the acting player controls, a player's blind start that would create a waiting run is routed to the active GM.
-The GM re-runs the whole attempt with the requesting user as the viewer — re-evaluating actor authorization, scene, visibility, tool, stamina, and reservation-aware node availability against that user — then resolves the task, takes the reservation, and writes both records.
+7. Because only a GM may write world-scoped state, and because the draw must not run on a client the acting player controls, a player's blind start runs as a versioned start on the active GM.
+The GM runs the whole attempt with the requesting user as the viewer — evaluating actor authorization, scene, visibility, tool, stamina, and reservation-aware node availability against that user — then resolves the task, takes the reservation, and writes both records.
 The requesting user is the server-attested socket sender, never a value carried in the request.
+The older `gatheringBlindStart` socket action is retired: the active GM starts nothing from it and warns about each sender at most once a minute.
 Every one of those gates must be answered about the **requesting user's own document permissions**, never about the applying client's ambient identity: a GM holds owner permission on every document in the world, so a gate that consults the applying client is satisfied for a requester who owns nothing and authorizes nothing at all.
-The run the relay creates is owned by the **requesting user** rather than by the GM that applied it, because a matured run resolves its viewer from the run's owning user — and a GM viewer would write the drawn task's identity into the player-readable actor record this whole rule exists to keep it out of.
-8. Where no GM is connected the start is reported as blocked rather than silently dropped.
+The run is owned by the **requesting user** rather than by the GM that ran it, because a matured run resolves its viewer from the run's owning user — and a GM viewer would write the drawn task's identity into the player-readable actor record this whole rule exists to keep it out of.
+8. Where no GM is connected the start is refused before anything is written, rather than silently dropped.
 9. A GM's run listing shows the real task behind an in-flight blind run, explicitly marked as a secret preview the acting player cannot see.
 Player-facing listings continue to show the generic blind label and no task identity.
 10. Runs persisted with a real task id and their own runtime snapshot — those written before this rule — keep resolving from their own record, need no world-scoped record, and are not charged a second node at maturity.
@@ -1643,22 +1905,29 @@ Disabled environments are surfaced as locked identity-only listings to all viewe
 A locked entry is `attemptable: false`, carries an `ENVIRONMENT_DISABLED` blocked reason, exposes no `tasks` and no composition internals (weights, drop data, hidden task identity), and is non-interactive for the player.
 3. `revealPolicy` is the **effective system-level** reveal policy (`never` | `onSuccess` | `onAttempt`) resolved from the system Gathering Rules.
 It is system-level only; environments never override it (see *System Gathering Rules* requirement 10).
-4. `composedTaskCount` is the size of the environment's total composed task pool — the denominator (`y`) for a blind `(x/y)` discovery display.
-It is a pool size and is distinct from any GM-runtime "available right now" count, which additionally excludes condition-blocked records.
+4. `composedTaskCount` is the number of the environment's composed tasks that the requesting viewer's visibility gate lets through (every composed task for a GM), and is the denominator (`y`) for a blind `(x/y)` discovery display.
+It is distinct from any GM-runtime "available right now" count.
 A locked entry reports `0`.
-5. `discoveredTaskCount` is the count of tasks the requesting actor has revealed at the effective reveal scope — the numerator (`x`).
+5. `discoveredTaskCount` is the number of those tasks the requesting actor has revealed at the effective reveal scope — the numerator (`x`), so it never exceeds `composedTaskCount`.
 It is `0` when the entry is locked or when the effective `revealPolicy === 'never'`.
 6. `discoveredTasks` is an array of transparent, individually-attemptable task models for the tasks a non-GM viewer has revealed in a `blind` environment, restricted to the intersection of revealed tasks with the entry's currently-visible tasks.
 Each model carries `discovered: true` and the same player-facing fields and localized `blockedReasons` as a normal targeted task row (real `requiredTimeOfDay` / `requiredWeather` / missing-tool data, not the redacted opaque form).
 It is always `[]` when the effective `revealPolicy === 'never'`, for targeted environments, for locked entries, and for GM viewers (who already receive the full transparent `tasks` list).
 It is built only from the already-computed visible-task set intersected with the revealed-id set, never from a fresh visibility pass, so it can never leak the identity of an unrevealed or hidden task.
-Because the intersection excludes revealed-but-currently-invisible tasks, `discoveredTasks.length` may legitimately be less than `discoveredTaskCount` (which counts all reveals at the effective scope).
+`discoveredTaskCount` counts the same revealed visible tasks, so for a non-GM viewer of a `blind` environment it equals `discoveredTasks.length`.
 For a non-GM viewer of a `blind` environment the `tasks` array collapses to a single opaque `blindGather` action entry; the individually-attemptable revealed rows live only in `discoveredTasks`.
 7. Each transparent task model carries `successChance`: a `0`–`1` fraction OR `null`.
-It is a STATIC drop-rate approximation, `1 − ∏(1 − dropRate_i/100)` over the task's enabled drop rows, and is meaningful only for `resolutionMode === 'd100'`.
-It is `null` for progressive/routed resolution modes and when there are no enabled drop rows (so the UI hides the success-chance bar).
-It represents "chance at least one drop row rolls" — the chance the attempt finds something — and is NOT whole-attempt success: it ignores the d100 success threshold, condition/character modifiers, attempt/node/stamina/tool gates, and event policy.
+It is a STATIC approximation, meaningful only for `resolutionMode === 'd100'`, and `null` for progressive/routed resolution modes and when there are no enabled drop rows (so the UI hides the success-chance bar).
+It is the chance the attempt finds something, which is the highest listed chance among the task's enabled drop rows, because every row reads the attempt's one shared d100 roll and a roll that drops any row drops the likeliest one; each listed chance is already capped by the system's d100 failure rule, so a failing face is never counted as a find.
+It still ignores condition and character modifiers, attempt, node, stamina and tool gates, and event policy.
 It is absent from the opaque `blindGather` entry, which must not leak any aggregate drop information.
+7a. `duration` and `check`: each transparent task model also carries `duration`: `{ seconds }`, the wait its normalised `timeRequirement` takes, reading a month as 30 days and a year as 365 as the run manager does, or `null` when it takes no time.
+A transparent task model whose `resolutionMode` is `simple` carries `check: { rolls }`, `true` exactly when its stamped check switch rolls the system's Simple check; no other mode carries `check`.
+When `rolls` is `true`, `check` also carries the crafting check card's facts: `dc` for a fixed check, `target` for a check against a character value, or `successesNeeded` for a count check, each read through the one gathering check target, so under a `dcScope` of `system` no task override or task difficulty tier is sent; a fixed check's `dc` comes with `comparison`, the words the roll prompt compares the roll with, such as "meet or beat" or "beat"; then `rollFormula`, `resolvedFormula` and `formulaResolved`, read with the modifier context the attempt rolls with, and `skill`, `mandatory`, `optional` and `usable`.
+When the formula or the target of the check a transparent Simple, Routed or Progressive task rolls cannot be worked out for the acting character, the row also carries the reason `CHECK_UNAVAILABLE` and `attemptable` is `false`, so the listing offers no attempt the engine would refuse because the character lacks a value; a Routed or Progressive row carries the reason alone, with no `check`.
+It is added to the transparent row alone, so it never reaches an opaque row or its place.
+A transparent Simple task model also carries `outcomes`: `success`, its Success set's results, and `failure`, its Failure set's results, sent only when the check rolls, the gathering failure policy permits failure results and the task has a Failure set; each result is a yield with its component's name and art and its amount, a rolled amount as its expression.
+No other mode carries `outcomes`, and an opaque row carries neither `check` nor `outcomes`.
 8. `biomeTags` carries resolved biome display metadata (id, label, icon, and color token/custom color) so player biome chips render consistently with GM authoring.
 The per-system biome vocabulary supplies authored display metadata and takes precedence; the global vocabulary contributes biome *membership* only (its entries are ids), so metadata for a biome not overridden per system is derived from the defaults.
 9. These listing fields are additive and redaction-safe: they must not leak hidden task identity, hidden result details, weights, provider diagnostics, or GM-only notes.
@@ -1677,6 +1946,24 @@ Event models are informational only: they carry no attempt action and no provide
 12. A task row's `rich.conditions` (`{ weather, timeOfDay }`) is the owning crafting system's current condition — `systems[systemId].conditions[kind].current`, falling back to the global current only when the system has no persisted `conditions` block — the same value the runtime gate and the environment-level `conditions` read, never the global value alone.
 It names no task, weight or drop data and is emitted unchanged on an opaque blind row.
 The same value is recorded as `economyEvidence.conditions` for a new attempt.
+13. One projection decides what a viewer receives about a task, and each of its two branches is an allowlist that builds its own object, so a field added to a task reaches no viewer until the projection names it.
+A task is opaque when it is an unrevealed task of a `blind` environment seen by a non-GM; a discovered task, and every task a GM sees, takes the transparent branch.
+The opaque `blindGather` row carries exactly `action`, `name` (`null`), `label`, `description` (empty), `blind`, `visible`, `attemptable`, `blockedReasons`, `visibility` (`reasonCode` and `diagnostic` `null`, `description` empty) and `rich` with `risk` (the environment's), `conditions` and `events` (`[]` at every event tier).
+`rich.nodes` appears only when the pool is the environment's own active node (an interactable), and then as a depleted flag with no counts.
+It carries no task's stamina cost, time requirement, node state, tool, drop, result, event or check data, so the generic attempt says nothing about stamina or time.
+Its `attemptable` is the environment's: each task's is computed from its own reasons, the environment's follows, and the opaque row takes it.
+14. An opaque row that is attemptable carries no `blockedReasons`.
+A blocked one keeps, in their existing order, the reasons about the world, the environment, the system or the player's own selection: `GAME_PAUSED`, `SCENE_TOKEN_BLOCKED`, `LOCATION_BLOCKED`, `NO_CURRENT_REALM`, `ENVIRONMENT_DISABLED`, `SYSTEM_DISABLED`, `GATHERING_NOT_UPGRADED`, `GATHERING_CHECK_OFF`, `DUPLICATE_ACTIVE_RUN`, `NO_SELECTABLE_ACTORS`, `ACTOR_NOT_SELECTABLE`, `INVALID_REMEMBERED_ACTOR`, `NO_VISIBLE_TARGETED_TASKS`, and the generic `BLIND_SOLE_TASK_HIDDEN` and `BLIND_NO_CANDIDATE`.
+`NODE_DEPLETED` and `NODE_EXHAUSTED` are kept only when the pool is the environment's own active node.
+Every other code collapses, `CONDITIONS_BLOCKED`, `TASK_HIDDEN`, `MISSING_REFERENCE`, `TASK_MISCONFIGURED`, `TOOL_BLOCKED`, `STAMINA_BLOCKED` and an opaque task's `NODE_*` included, so a new code collapses by default.
+The collapsed reasons become at most one `BLIND_NO_CANDIDATE`, sent only when no kept code explains the block.
+The environment's `blockedReasons` are its opaque row's.
+A non-GM's transparent row's `TOOL_BLOCKED` data carries the task id and the missing and disabled tool ids only, never the provider's records, which a GM keeps.
+15. An opaque run, history entry or response carries no character modifier contribution at all, neither its rows, its events nor a sum, because a sum still tells how many rows and events the drawn task has.
+Its evidence carries no event, the environment's `risk` in place of the drawn task's, and `nodes` only as the environment's own active node's depleted flag, else none; the run's `riskLevel` and the completion hook's `riskLevel` are the environment's too.
+`stamina` stays: after an attempt the player sees what it cost them, so the cost may appear in the response and history of the actor who paid it, and nowhere before an attempt.
+The listing's run models and the start, waiting, ready, terminal, timed completion and cancellation responses all use that same sanitiser; the stored records do not change.
+This boundary is integrity, not secrecy: a player with a console can still read what Foundry sends their client (see *Blind Run Secret State*).
 
 ## Tool Usage Semantics
 
@@ -1697,7 +1984,7 @@ A presence-only match is spared from usage/breakage and recorded as skipped, and
 - Under `CraftingSystem.toolBreakage.authority === "checkDriven"`, the active gathering check's `checkBreakage` triggers decide whether **all required Tools with `checkBreakable !== false`** break for the attempt via the single shared evaluator (`evaluateCheckBreakage`), reaching parity with crafting and salvage; each Tool's own `breakage.mode` is ignored.
 This is orthogonal to the realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`), which still governs whether a broken tool fails the gather outcome and is applied independently.
 Crafting and gathering route the same trigger + roll through the same evaluator, so the break decision cannot drift between surfaces.
-- **Acknowledged limit:** `d100` gathering resolution has no check sub-object, so `checkDriven` `checkBreakage` triggers cannot fire for `d100` gathering attempts; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
+- **Acknowledged limit:** `d100` has no Check shape (its `d100` block holds only the failure rule), so `checkDriven` triggers cannot fire for it; only `progressive`/`routed` gathering checks (which run through the shared Check engine) carry a `checkBreakage` block.
 A `d100` task's required tools therefore never force-break under `checkDriven`, and because each tool's own mode is also bypassed under that authority, no per-attempt force-break occurs.
 
 ## Gathering Task Tools
@@ -1807,16 +2094,23 @@ The system routed gathering check
 (`system.gatheringCraftingCheck.routed.rollFormula`, with the routed check's
 threshold/outcome-tier configuration) drives resolution:
 
-1. Resolve the routed target through `GatheringEngine._resolveGatheringRoutedTarget`,
+1. Resolve the routed target through `gatheringCheckTarget` (`src/systems/gatheringCheckTarget.js`),
    then roll the routed `rollFormula` against it in the check's direction (over or under).
    A fixed target is the effective DC — the task's `dcOverride` when finite, otherwise the
+   DC of the difficulty tier its `checkTierId` names in the routed check's `tiers`, otherwise the
    routed check's own `dc` (default 15).
+   A tier also supplies the adjustment and the successes needed that the task does not override,
+   and a tier since deleted reads as the check's own number.
+   When the routed check's `dcScope` is `system`, one DC for every attempt, the check reads none
+   of the task's `dcOverride`, `adjustmentOverride`, `successesOverride` or `checkTierId`, and keeps them stored.
    An attribute target reads the gathering actor's character value and applies the task's
    non-null `adjustmentOverride`, else the evaluation's `target.baseAdjustment`, with no macro
    (see `resolution-modes/spec.md` § Check Target Resolution).
    A target refusal answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID` and the
-   check result's `data.targetRefusal`, before any roll, so it resolves nothing.
-   A fixed-range routed check reads no target, so its target source is inert.
+   check result's `data.targetRefusal`, before any roll, so it resolves nothing
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
+   A fixed-range routed check reads no target, so its target source is inert, and no task override decides its outcome.
 2. The roll yields a named outcome tier and a success disposition.
    With **relative** outcome tiers, a total that meets no threshold routes to the
    Otherwise tier of an attribute/multiply check, else clamps to the least demanding
@@ -1851,16 +2145,27 @@ threshold/outcome-tier configuration) drives resolution:
    and grades its required count from the task's non-null `successesOverride`, else `pool.required`.
    A count refusal — an unresolved pool, an invalid die, explode, cancel, or the settled pool
    itself — answers `misconfiguredOutcome` with code `CHECK_TARGET_INVALID`, exactly as a sum
-   target refusal does, before any roll.
-   Gathering's legacy progressive mode supports `product: 'count'` the same way, through the
+   target refusal does, before any roll
+   (a start whose check cannot be worked out, or whose Progressive setting no roll can satisfy,
+   is refused earlier; see Simple outcome rules item 3).
+   Gathering's progressive mode supports `product: 'count'` the same way, through the
    shared progressive runner; the d100 drop roll is unaffected either way.
 
 ### Failure-Result Path
+
+What a failed attempt spends is a separate setting (Gathering Economy and Stamina, Requirement 15); this path decides only what it produces.
 
 `gatheringCraftingCheck.failureResultPolicy` governs whether a failed gathering check may
 produce a result, and gathering has the path that makes it meaningful:
 `_resolveRoutedFormulaOutcome` carries a matched FAILURE tier's result group through
 instead of returning bare.
+
+The policy applies in Routed by check, and in Simple when its check rolls.
+Checks › Gathering's failure result card and Gathering Settings › Rules both write it, through the
+same store method: Rules' Map failure tiers in a Routed system, and its Award gathering results on
+failure in a Simple system, unavailable until then (`ui-system-studio`).
+Turning either off writes `never`; turning it on writes `perRecord` from `never` and keeps
+`always`.
 
 **The award gate is MIRRORED, and BOTH halves are policy-gated together.**
 `_terminalSideEffectPlan` carries an `outcome.status === 'succeeded'` gate around result
@@ -1879,9 +2184,8 @@ and the chat card all report as zero — a state an item-count-only assertion ca
    There is no tier, so there is no authored failure output to select.
 3. A `ROUTED_TIER_UNROUTED` misconfigured outcome (item 6 above).
 4. Every `d100` outcome.
-   The d100 resolver's `failureWithEvent` policy returns a failed outcome that still
-   carries its matched drop rows, so only the routed failure seam's own opt-in marker —
-   never the presence of groups — admits an outcome to this path.
+   A d100 failure, whether from the failure rule (requirement 2a) or from a `failureWithEvent` policy, awards nothing and carries no failure result group, so only the routed failure seam's own opt-in marker, never the presence of groups or a failed status, admits an outcome to this path.
+   Task failure feedback still runs on a failed d100 outcome.
 
 Gathering has no consumption block and gains none; `task.failureOutcome` dispatches
 through `_applyFailureFeedback` exactly as before and **is emitted by ALL THREE
@@ -1889,7 +2193,7 @@ gathering-task rebuilds** — both library whitelist rebuilds AND the engine-fac
 task builder — where it was emitted by none, so the field was unpersisted AND unread at
 roll time.
 The Checks Studio's gathering On-failure section cross-references it read-only.
-The `d100` branch is untouched.
+The `d100` branch awards no failure result.
 
 Task normalization and composition preserve routed mode and authored result groups, so this path executes for routed tasks.
 A policy-permitted failure result requires exactly one normalized-name match.
@@ -1953,6 +2257,22 @@ Progressive gathering reuses the award semantics from `resolution-modes/spec.md`
 There is no player-reorder step in gathering.
 Task-defined result order is authoritative.
 
+Gathering alone adds `gatheringCraftingCheck.progressive.awardStages`, `all` or `highest`, which decides which of the steps the value covered are granted.
+`all` grants every awarded step, as the award loop reports them, and is what an absent or unknown value reads as.
+`highest` grants only the last step of the awarded prefix; the earlier steps still spend the value, and the run's award report lists them as `metResultIds`.
+`partial` with `highest` reads as `all`, because a partial award grants every step it reaches.
+A value that covers no step grants nothing under either.
+The award report carries `metResultIds` only when a step was met and not granted, so a system that stores no `awardStages` records every run exactly as before.
+A timed or blind run reads `awardStages` from its start snapshot, as it reads the rest of the check.
+
+| Checks card | `awardMode` | `awardStages` |
+| --- | --- | --- |
+| Award every step met | `equal` or `exceed` | `all` |
+| Award the highest step only | `equal` or `exceed` | `highest` |
+| Allow a partial award | `partial` | `all` |
+
+Leaving the Partial card for another card restores `equal`, the comparison The roll shows as Meets or beats; moving between the other two keeps the comparison.
+
 ### Check Contract
 
 A formula-only progressive check resolves to a numeric result, optionally carrying a terminal status:
@@ -1969,7 +2289,7 @@ The check is formula-only — there is no provider discriminator and no macro su
 Value-only check results are neutral and remain eligible for progressive award evaluation.
 They do not force a terminal success or failure status.
 Diagnostics from the check evaluator (missing formula or a malformed numeric result) abort resolution as misconfiguration/evaluation errors; they do not create failed gathering history, failure feedback, tool usage, or result items.
-A summed roll-under progressive check refuses before any roll through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
+A summed roll-under progressive check refuses before any roll, and a start refuses it before anything is spent as a misconfigured task, `TASK_MISCONFIGURED`; a run that reaches its roll answers through the same diagnostic path, with `reasonCode` and diagnostic code `CHECK_TARGET_INVALID` and the check result's `data.targetRefusal` (`progressive-under`); a progressive target source is otherwise inert.
 The shared d100 drop roll is never graded by a check evaluation.
 
 ### Validation
@@ -1983,7 +2303,7 @@ The shared d100 drop roll is never graded by a check evaluation.
 
 ### Component Complications
 
-A progressive gathering attempt fires the component complications its committed award earned, on the contract `resolution-modes/spec.md` § Component Complications defines for all three activities.
+A progressive gathering attempt fires the component complications its committed award earned, on the contract `resolution-modes/spec.md` § Component Complications defines, unless the system's `rules.progressiveComplications` is `false`.
 
 1. The firing point is inside the terminal side-effect commit, WITHIN the guard that decides whether the outcome awards results at all, and immediately AFTER the award.
    An outcome that guard refuses awarded nothing, so its stages never happened and it fires nothing.
@@ -1994,10 +2314,12 @@ A progressive gathering attempt fires the component complications its committed 
    That is the same rule the crafting misconfiguration gate states, and for the same reason: a GM authoring gap is not a narrative outcome.
 4. **The macro contract is CROSS-ACTIVITY and is defined in `recipes-and-steps/spec.md` § Complication Macros**, which this domain references rather than restates.
    Everything there applies unchanged to a gathering-fired complication: GM-authoritative execution, the addressing-only relay payload, the attested-sender and actor re-authorization rules, the drop when no GM is connected, and the tolerate-running-twice rule.
-5. Progressive gathering remains a legacy runtime path with no new authoring option.
-   Task normalization and composition preserve an existing progressive mode; straight and routed never substitute for its accumulated-budget resolution.
-   Its tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
-   No player-facing progressive gathering surface is built, because none is reachable.
+5. `rules.progressiveComplications` is the gathering-only switch for this contract, and crafting and salvage have no such switch.
+   When it is `false` the attempt fires nothing and runs no complication macro, whatever the award earned.
+   The value is read from the rules the attempt resolves against, which for a run with a start snapshot is the snapshot's, so editing it mid-run does not change that run.
+   Gathering Settings › Rules sets it as Component complications, the component complications of a progressive attempt, in a Progressive system (`ui-system-studio`).
+   Task normalization and composition preserve the progressive mode; straight and routed never substitute for its accumulated-budget resolution.
+   Progressive gathering's tests MUST drive the progressive outcome resolution and the terminal commit DIRECTLY: an end-to-end gathering test of this passes VACUOUSLY, asserting that nothing fires on a d100 attempt, which is true whether or not any of it works.
 
 ## Execution Lifecycle
 
@@ -2032,7 +2354,7 @@ There is no multi-step gathering state in this phase.
 - do not create gathered result items when the outcome is `failed`,
 - apply tool usage/breakage for the terminal attempt after the outcome is known, terminal history persists, and only against the selected actor,
 - apply configured or default failure feedback on failed outcomes after terminal history persists,
-- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; where the depletion is applied by the active GM on the acting client's behalf, "persisted enough" is satisfied by the terminal history write, and the relayed depletion is not awaited for the attempt to complete,
+- apply accepted node depletion and encounter reporting only after the relevant state transition is persisted enough to avoid duplicate or uncommitted output; the command that takes a unit runs on the active GM and writes it there, so no depletion is relayed,
 - for non-GM blind attempts, redact task identity, result details, tool details, provider diagnostics, check internals, and sensitive encounter details from player-facing responses and persisted terminal history.
 
 1. If `task.timeRequirement` is present after all start guards and task validation pass:
@@ -2179,6 +2501,40 @@ The payload exposes a public projection of gathered items and used tools and doe
 Under `checkDriven` authority a tool-breakage entry may carry a human-readable `reason` (e.g. "1d20 group rolled 1"); the `reason` is public-safe and may surface in run/chat output, but `evidence` and `mode` stay stripped from the public projection.
 9. Publication occurs on the client that resolved the attempt: immediate attempts publish on the acting client, while matured timed runs publish exactly once, on the primary GM client, to avoid multi-client duplication.
 Matured runs are themselves resolved only on the primary GM (see "Completion Flow"), so this is defence in depth rather than the sole guard.
+
+## Party Change Signals
+
+### Purpose
+
+Fabricate publishes two Foundry hooks that tell a companion when to read a gathering party again, so it need not poll the party store or the realm resolution.
+They carry identifiers only, never anything the reader could not already read.
+
+### Properties
+
+- `fabricate.gathering.partyMembershipChanged` carries `{ partyIds: string[], actorUuids: string[] }`.
+- `fabricate.gathering.partyRealmsChanged` carries `{ partyId: string }`.
+- Both names are exposed on `game.fabricate.api.HOOKS.gathering` as `PARTY_MEMBERSHIP_CHANGED` and `PARTY_REALMS_CHANGED`, and both payloads are frozen.
+
+### Requirements
+
+1. Both hooks SHALL fire with `Hooks.callAll` on every connected client after ready, each client computing its own payload for what its user may read; no socket message carries them.
+2. A GM's client SHALL hear about every party, and a player's client only about a party with a member that player owns.
+A player SHALL NOT be told that a party they have no character in changed, moved or exists, and a party they left is named only in the change that removed their character.
+3. `partyMembershipChanged` SHALL fire once per replicated change to the `gatheringParties` setting that moves any actor between enabled parties, after that client's party store has reloaded.
+Membership counts enabled parties only, so disabling or enabling a party with members moves them, and a party's travel actor is not a member.
+`partyIds` names the touched parties the user may read before or after the change, in party order, and `actorUuids` names the actors who joined or left those parties.
+A change that moves no actor, such as a rename, fires nothing.
+4. `partyRealmsChanged` SHALL fire once per party whose realms, as this user reads them through `getGatheringPartyCurrentRealms`, or whose members' discoveries readable by this user, have changed.
+It is compared after a party change, a change to `travelConfig` or `craftingSystems`, a settled move of the party's travel actor, a member actor's creation or deletion, and an update to a member's discovery flag or ownership in any update form (set, replace `==` or delete `-=`), or a replace or delete of `flags`, `flags.fabricate` or `flags.fabricate.fabricate`.
+A Scene Region created, edited or deleted in a world with a travel marker is compared once, `REGION_SETTLE_MS` (250 ms) after the last edit of a burst, because a region edit cannot cheaply be traced to the markers under it.
+A token that is no party's travel marker is tested before its move is awaited, and is never compared.
+The comparison alone decides whether the hook fires: a change that leaves the user's reading the same, such as a marker moving within one realm, fires nothing.
+5. `partyRealmsChanged` SHALL NOT carry realm ids or names, so a payload never reveals a secret realm; a reader reads the realms again and is answered what it may see.
+6. Every client SHALL reload its party store from the replicated `gatheringParties` setting, so the realms and party reads on a player's client follow the GM's edits.
+7. A signal SHALL never throw into Foundry's hook dispatch or the setting bridge; a failure is caught and logged.
+
+- Scenario: a GM moves a character from party A to party B, and every GM client fires `partyMembershipChanged` with `{ partyIds: ['A', 'B'], actorUuids: [<the character>] }`; a player owning a character in B alone hears `{ partyIds: ['B'], ... }`, and a player in neither hears nothing.
+- Scenario: a party's travel marker settles in a secret realm, and its member's player hears `partyRealmsChanged` with only the party id.
 
 ## Gathering Chat Messages
 

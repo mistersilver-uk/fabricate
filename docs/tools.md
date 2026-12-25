@@ -118,7 +118,7 @@ It is off by default.
 In an Alchemy system the matching setting is **Break tools on a failed brew**.
 A Tool supplied by a [Tool station]({% link canvas-interactables.md %}#virtual-present-station-tools) is borrowed, so it never wears out or breaks.
 
-Gathering has one more setting, **Tool breakage outcome** under **Gathering Rules**.
+Gathering has one more setting, **Tool breakage** on the **Rules** tab of gathering **Settings**.
 It decides whether a broken Tool makes the attempt fail (**Attempt fails on break**) or lets it keep its success (**Attempt succeeds despite break**).
 See [Gathering tasks]({% link gathering/tasks.md %}#tools).
 

@@ -297,9 +297,10 @@ function gatheringSummary(run, localize) {
   }
   const mode = run?.gatheringYield?.mode;
   if (run?.runType === 'gathering') {
-    if (['simple', 'straight'].includes(mode))
+    const rolled = run.gatheringYield?.rolled === true;
+    if (['simple', 'straight'].includes(mode) && !rolled)
       return { kind: 'none', value: localize(`${prefix}NoRoll`) };
-    if (['routed', 'progressive'].includes(mode))
+    if (['routed', 'progressive'].includes(mode) || rolled)
       return {
         kind: 'check',
         value: checkText(run.gatheringYield.check, localize) || localize(`${prefix}NotRecorded`),
@@ -397,6 +398,14 @@ function historyTools(stages, localize) {
   return cards;
 }
 
+/** Why the d100 failure rule failed the attempt, from what its record names; '' for no such
+ * record, which a run withheld from this viewer never has. */
+function d100FailureText(failedBy, localize) {
+  if (!failedBy) return '';
+  const key = failedBy.rule === 'natural1' ? 'D100FailedNatural1' : 'D100FailedBelow';
+  return localize(`${prefix}${key}`, { face: failedBy.face, below: failedBy.below });
+}
+
 /** Choose the terminal composition from typed receipts, never from translated mode labels. */
 export function presentHistory(run, localize) {
   const stages = run?.redacted
@@ -435,6 +444,7 @@ export function presentHistory(run, localize) {
       run?.failureReason === 'checkFailed'
         ? localize(`${prefix}CheckFailed`)
         : run?.failureReason ||
+          d100FailureText(run?.gatheringYield?.failedBy, localize) ||
           stages.find((entry) => entry.status === 'failed')?.detail?.failureText ||
           localize(`${prefix}FailureReason`),
     rewards,

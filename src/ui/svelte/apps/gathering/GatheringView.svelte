@@ -19,7 +19,7 @@
     subscribeGatheringDataChange,
   } from '../../util/foundryBridge.js';
   import { INVALIDATION_STORES, STORE_DOMAINS } from '../../../../systems/invalidationDomains.js';
-  import { describeBlockedReasons, logMisconfiguration } from './gatheringBlockedReasons.js';
+  import { describeBlockedReasons, reportRefusal } from './gatheringBlockedReasons.js';
   import { journalRefusalMessage } from '../../../presenters/journalRunReasons.js';
   import { offerReleaseForRefusal } from '../journal/runRecovery.js';
   import { notifyAdditionalDice } from '../../../presenters/additionalDicePrompt.js';
@@ -33,6 +33,7 @@
     visibleTasksFor,
     resolveDefaultEventSelection,
     visibleEventsFor,
+    resolveConditionVisibility,
   } from './selectionDefault.js';
   import { resolveScopedGatheringSelection } from './scopedSelection.js';
   import PlayerViewState from '../PlayerViewState.svelte';
@@ -77,6 +78,13 @@
       : null;
   // The starting task and its environment, for the lists of one draw to turn to and scroll to.
   let revealed = $state.raw(null);
+  // A GM's refusal of a misconfigured task, kept per window for the actor, environment and task it
+  // was refused on; another selection, Attempt or configuration drops it, and a late result too.
+  let refused = $state.raw(null);
+  const refusalKey = $derived(`${listing?.selectedActorId}|${selectedId}|${selectedTaskId}`);
+  $effect(() => {
+    if (refused && refused.key !== refusalKey) refused = null;
+  });
 
   // A listing is "populated" only when an actor is selected and at least one
   // environment is present. Missing listing / no selected actor / no
@@ -245,6 +253,8 @@
   async function attempt({ environmentId, taskId = null }) {
     if (busy || !environmentId) return;
     busy = true;
+    const key = `${listing?.selectedActorId}|${environmentId}|${taskId}`;
+    refused = { key, reasons: null };
     try {
       // Thread the live bar selection so the attempt resolves the actor the listing was
       // computed for; the first-owned-actor fallback can differ and fail gating.
@@ -259,9 +269,8 @@
       notifyAdditionalDice(result, { notify: notifyWarn, localize }, store?.selectedActor?.name);
       if (result?.cancelled === true) return await load();
       if (result && result.accepted === false) {
-        const gm = isGameMaster();
-        if (gm) logMisconfiguration(result.blockedReasons);
-        notifyWarn(describeBlockedReasons(result.blockedReasons, localize, { includeDetail: gm }));
+        const reasons = reportRefusal(result.blockedReasons, localize, notifyWarn, isGameMaster());
+        if (reasons && refused?.key === key) refused = { key, reasons };
       } else if (result && result.success === false && !result.additionalDiceRefusal) {
         // A versioned start's refusal is `{success:false, reason}` with no `accepted` or `message`.
         notifyWarn(journalRefusalMessage(result, localize, describeBlockedReasons(null, localize)));
@@ -298,10 +307,10 @@
   // A party's current Fabricate realm is derived live from its travel-marker
   // token position. When a travel marker moves, re-fetch (quietly) so the current
   // realm and any realm-gated availability update without reopening the app.
-  // Filtered to actual travel markers so ordinary token moves don't re-fetch.
+  // Filtered to travel markers BEFORE the move settles: other tokens never wait on animation.
   $effect(() =>
-    subscribeTravelMarkerMove((actorUuid) => {
-      if (services?.isTravelMarkerActor?.(actorUuid)) load(true);
+    subscribeTravelMarkerMove(() => load(true), {
+      isMarker: (actorUuid) => Boolean(services?.isTravelMarkerActor?.(actorUuid)),
     })
   );
 
@@ -331,7 +340,7 @@
   // the item subscription above is scoped to the SELECTED actor, which is narrower and correct,
   // and adding the domain would double-subscribe this view to every item change.
   $effect(() =>
-    subscribeCraftingDataChange(() => load(true), {
+    subscribeCraftingDataChange(() => ((refused = null), load(true)), {
       domains: STORE_DOMAINS[INVALIDATION_STORES.GATHERING],
     })
   );
@@ -351,16 +360,6 @@
     store?.setStaminaPool(selectedEnvironment?.staminaPool ?? null);
   });
 
-  // Resolve a single condition dimension's header visibility from the selected
-  // environment when one is selected, else from the listing's environments
-  // (shown if any enables it), else shown (no system context).
-  function resolveConditionVisibility(flag) {
-    if (selectedEnvironment) return selectedEnvironment[flag] !== false;
-    if (environments.length > 0)
-      return environments.some((environment) => environment?.[flag] !== false);
-    return true;
-  }
-
   // Report whether weather / time-of-day are enabled for the active gathering
   // system so the header bar can hide the chip for a disabled condition.
   // The selected environment's flags drive it when one is selected. When none
@@ -371,8 +370,8 @@
   // at least one listed environment's system enables it; with no environments
   // at all there is no system context, so it defaults to shown.
   const headerConditionVisibility = $derived({
-    weather: resolveConditionVisibility('weatherEnabled'),
-    timeOfDay: resolveConditionVisibility('timeOfDayEnabled'),
+    weather: resolveConditionVisibility(selectedEnvironment, environments, 'weatherEnabled'),
+    timeOfDay: resolveConditionVisibility(selectedEnvironment, environments, 'timeOfDayEnabled'),
   });
   $effect(() => {
     store?.setConditionVisibility(headerConditionVisibility);
@@ -441,6 +440,7 @@
             {busy}
             {services}
             rememberedActorId={store?.selectedActorId ?? null}
+            refusedReasons={refused?.key === refusalKey ? refused.reasons : null}
           />
         {/if}
       </section>

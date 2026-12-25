@@ -324,6 +324,13 @@
     border-style: dashed;
   }
 
+  /* The tone's ink alone. The edge turns transparent rather than going, so the chip keeps each
+     density's height; written after the tones, the tint and `struck`, so its paint wins the tie. */
+  .manager-chip.is-plain {
+    border-color: transparent;
+    background: none;
+  }
+
   /* Every solid ground is an opaque token, written after each tone so its paint wins the tie. */
   .manager-chip.is-solid {
     color: var(--fab-text);

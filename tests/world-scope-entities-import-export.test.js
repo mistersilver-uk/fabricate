@@ -1858,7 +1858,7 @@ test('a bundle with nothing to merge is untouched, and grows no key it did not c
   assert.deepEqual(migrated.system.essenceDefinitions, [{ id: 'iron', name: 'Iron' }]);
   // The synthesized corpus defaults an absent gathering slice to `{}` and an absent recipe list to
   // `[]`, so an ungated write-back would add both keys to every bundle that lacked them.
-  assert.deepEqual(migrated.gatheringConfig, { system: {}, shared: {} });
+  assert.deepEqual(migrated.gatheringConfig, { system: { resolutionMode: 'd100' }, shared: {} });
   const sparse = migrateExportPayload({
     schemaVersion: FABRICATE_EXPORT_SCHEMA_VERSION,
     fabricateVersion: '9.9.9',

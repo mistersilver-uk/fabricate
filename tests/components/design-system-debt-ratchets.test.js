@@ -602,7 +602,7 @@ test('the sheet and every scoped block ask no viewport, name every container and
   );
 });
 
-test('the option host is the manager root, the modifier catalogue card and the tool editor panel', () => {
+test('the option host is the manager root, the modifier catalogue card, the tool editor panel and the gathering mode card', () => {
   const hosts = treeStyles()
     .declarations.filter(
       (entry) =>
@@ -618,6 +618,7 @@ test('the option host is the manager root, the modifier catalogue card and the t
       'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte ' +
         ':global(.fabricate-card[data-crafting-modifier-catalogue]), ' +
         ':global(.fabricate-card[data-crafting-modifier-policy-card])',
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringResolutionModeSection.svelte .gathering-mode-body',
     ].sort(byCodePoint),
     'the 620 option-card reflow answers these hosts; a player app root must not carry the name'
   );
@@ -1058,7 +1059,7 @@ const HAIRLINE_EDGES = Object.freeze([
     MODULE_SHEET,
     '.fabricate-manager .manager-gathering-task-edit-view :is( input:not([type="checkbox"])' +
       ':not([type="radio"]):not([type="range"]):not([data-recipe-option-formula])' +
-      ':not([data-recipe-option-search]), textarea )',
+      ':not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input), textarea:not([aria-invalid="true"]) )',
     'input',
   ],
   [
@@ -1872,7 +1873,7 @@ test('a converted select file renders no native <select>, marked or not', () => 
     // The relocated manager selects.
     'src/ui/svelte/apps/manager/SystemBrowserInspector.svelte',
     'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
-    'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte',
+    'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte',
   ];
   const probe = '<!-- ratchet-exempt(design-system): a probe -->\n<select></select>';
   assert.equal(

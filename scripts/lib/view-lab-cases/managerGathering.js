@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the task difficulty tier states of the task check override cases this file's taskOverrideCase factory builds
 /**
  * System scope: environments, gathering tasks, their editors and gathering events.
  */
@@ -12,7 +13,7 @@ import {
   GATHERING_TASK_EDITOR_PATTERN,
   TYPEAHEAD_COMBOBOX_SOURCE,
 } from './caseConstants.js';
-import { chooseSelectOption, managerCase, previewAsActor } from './caseFactories.js';
+import { chooseSelectOption, gatheringTab, managerCase, previewAsActor } from './caseFactories.js';
 
 /** The store module whose errors the task editor's blocking Validation rows read. */
 const TASK_RESULT_VALIDATION_PATTERN =
@@ -21,7 +22,7 @@ const TASK_RESULT_VALIDATION_PATTERN =
 /**
  * The gathering task check override, one per state of the approved prototype,
  * on Smithing's Prospect task under `checkOverride`. `sees` is the Player sees
- * state; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
+ * state, null where the card draws none; a `resolved` case chooses a character in the task's own Preview-as picker, and `claim`
  * adds the field's own state. `count` is one successes needed Stepper, no presets.
  */
 const OPEN_PROSPECT_TASK = Object.freeze([
@@ -70,7 +71,7 @@ const taskOverrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
       ...(sees === 'resolved' ? previewAsActor('lab-actor-idrin', TASK_PREVIEW) : []),
     ],
     expectView: 'gathering-task-edit',
-    expectSelector: `.fabricate-manager [data-gathering-task-dc][data-gathering-task-override-field="${field}"]${claim} [data-override-player-sees="${sees}"]`,
+    expectSelector: `.fabricate-manager [data-gathering-task-dc][data-gathering-task-override-field="${field}"]${claim}${sees ? ` [data-override-player-sees="${sees}"]` : ''}`,
     kinds: ['manager', 'environments'],
     sourceMatches: [
       GATHERING_TASK_EDITOR_PATTERN,
@@ -246,20 +247,21 @@ export const CASES = Object.freeze([
       sourceMatches: [GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN],
     })
   ),
-  // Each standing statement and warning the editor routes to a Callout or a Notice,
-  // on the tab that draws it, and the empty Results tab of a legacy Progressive task.
+  // Overview in each rolled or no-roll mode, with no mode picker; each standing statement and
+  // warning the editor routes to a Callout or a Notice, on the tab that draws it; and a
+  // Progressive system's task's ordered steps on Results.
   ...[
-    [
-      'progressive-legacy',
-      'progressive',
+    ...['simple', 'routed', 'progressive'].map((mode) => [
+      `overview-${mode}`,
+      mode === 'simple' ? 'straight' : mode,
       'overview',
-      '[data-gathering-task-panel="overview"] [data-gathering-progressive-legacy] + [data-gathering-task-resolution]',
-    ],
+      '[data-gathering-task-panel="overview"]:not(:has([data-gathering-task-resolution])) [data-gathering-task-core-editor]',
+    ]),
     [
       'progressive-results',
       'progressive',
       'results',
-      '[data-gathering-task-panel="results"] [data-gathering-task-results="progressive"]',
+      '[data-gathering-task-panel="results"] [data-gathering-task-results="progressive"] [data-recipe-result-row]',
     ],
     [
       'routed-no-tiers',
@@ -428,8 +430,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // Stops on the trigger and clicks no row, so the list is still open when the frame is taken.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('economy'),
       { selector: '[data-economy-mode-option="stamina"]' },
       { selector: '[data-economy-stamina-max]', fill: '12' },
       { selector: '#manager-gathering-nav-tasks' },
@@ -592,17 +593,14 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/manager\/recipe\/Recipe(ResultGroupCard|ResultsSection)\.svelte$/,
     ],
   }),
-  ...['selector', 'straight', 'routed'].map((mode) =>
+  ...['straight', 'routed'].map((mode) =>
     managerCase({
       id: `manager-gathering-task-editor-${mode}-narrow`,
       label: `Manager — Gathering task ${mode}, narrow`,
       smokeLabels: [],
       reaches: 'beyond',
       position: { width: 1000, height: 720 },
-      query: {
-        system: 'lab-herbalism',
-        gatheringTaskMode: mode === 'selector' ? 'straight' : mode,
-      },
+      query: { system: 'lab-herbalism', gatheringTaskMode: mode },
       steps: [
         'Gathering',
         { selector: '#manager-gathering-nav-tasks' },
@@ -610,23 +608,11 @@ export const CASES = Object.freeze([
           selector:
             '[data-gathering-task-id="hb-task-slowbloom"] .fabricate-icon-button[aria-label^="Edit"]',
         },
-        ...(mode === 'selector' ? [] : [taskTab('results')]),
-        {
-          selector:
-            mode === 'selector'
-              ? '[data-gathering-task-resolution]'
-              : '[data-gathering-task-results]',
-          scroll: true,
-        },
+        taskTab('results'),
+        { selector: '[data-gathering-task-results]', scroll: true },
       ],
       expectView: 'gathering-task-edit',
-      expectSelector:
-        mode === 'selector'
-          ? '[data-gathering-task-resolution-mode]'
-          : `[data-gathering-task-results="${mode}"]`,
-      // The editor's tab panel, not the body, scrolls below the 1120px rung.
-      // Overview overflows it; a Results tab holding one result card does not.
-      expectScrollable: mode === 'selector' ? '[data-gathering-task-panel="overview"]' : undefined,
+      expectSelector: `[data-gathering-task-results="${mode}"]`,
       kinds: ['manager', 'environments', 'responsive'],
       sourceMatches: [
         GATHERING_ROUTE_MODEL_PATTERN,
@@ -1037,8 +1023,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     query: { system: 'lab-herbalism' },
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('rules'),
       ...chooseSelectOption('#manager-gathering-rule-events', 'highestRankedDrop'),
       { selector: '#manager-gathering-nav-environments' },
       {
@@ -1324,4 +1309,33 @@ export const CASES = Object.freeze([
       ':has([data-gathering-task-successes-override][placeholder="System default"])' +
       ':has([data-gathering-task-override-kept])',
   }),
+  // The check reads no override, so the card says so and keeps the field.
+  ...[
+    ['dc-system', 'one DC for every attempt', 'system'],
+    ['fixed-bands', 'fixed roll bands', 'fixed'],
+  ].map(([state, what, ignored]) =>
+    taskOverrideCase({
+      id: `manager-gathering-task-editor-check-${state}`,
+      label: `${what}, the override kept and ignored`,
+      field: 'dcOverride',
+      frame: 23,
+      // Fixed bands grade by range, so the card draws no Player sees line.
+      sees: state === 'fixed-bands' ? null : 'fixed',
+      claim: `[data-gathering-task-override-ignored="${ignored}"]:has([data-gathering-task-override-ignored-note])`,
+    })
+  ),
+  // The task picks one of its check's difficulty tiers, and one since deleted from the check.
+  ...[
+    ['tier', 'a difficulty tier chosen', 'chosen'],
+    ['tier-missing', 'a deleted difficulty tier, warned', 'missing'],
+  ].map(([state, what, tier]) =>
+    taskOverrideCase({
+      id: `manager-gathering-task-editor-check-${state}`,
+      label: what,
+      field: 'dcOverride',
+      frame: 23,
+      sees: 'fixed',
+      claim: `:has([data-gathering-task-check-tier-field="${tier}"])`,
+    })
+  ),
 ]);

@@ -610,6 +610,14 @@
   line-height: 1.5;
 }
 
+/* The box's adder is a `dashed` button on the same fill, where the role's muted resting ink falls under 4.5:1, so at rest it takes the hint's ink. It ties the role's resting rule and wins as the later partial, and the role's hover rule outranks it, so the hover keeps the role's own ink. */
+.fabricate-button.fabricate-button.fabricate-button.manager-recipe-kind-adder-on-tint:not(
+    :disabled,
+    .is-unavailable
+  ) {
+  color: var(--fab-text-secondary);
+}
+
 .fabricate-choice-group .manager-recipe-ingredient-requirement-options {
   display: flex;
   flex-direction: column;

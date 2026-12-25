@@ -130,7 +130,7 @@ describe('registerInteractableKind', () => {
     );
   });
 
-  it('is not bound to the published API', () => {
+  it('is bound to the published API, and no kind registers at load', () => {
     const golden = JSON.parse(
       readFileSync(
         new URL('../fixtures/fabricateBootContract.golden.json', import.meta.url),
@@ -138,7 +138,7 @@ describe('registerInteractableKind', () => {
       )
     );
     assert.equal(golden.apiKeys.includes('playerExtensions'), true);
-    assert.equal(golden.apiKeys.includes('interactableExtensions'), false);
+    assert.equal(golden.apiKeys.includes('interactableExtensions'), true);
     assert.equal(interactableExtensions.listKinds().length, 0);
   });
 });
@@ -410,6 +410,7 @@ function sharedRegion(neighbour) {
     },
     deleteEmbeddedDocuments: async (name, ids) => {
       calls.push(`delete ${name} ${ids.join(',')}`);
+      for (const id of ids) region.behaviors.delete(id);
     },
     unsetFlag: async (scope, key) => {
       calls.push(`unset ${scope}.${key}`);

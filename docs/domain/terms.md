@@ -3,6 +3,10 @@
 ## Gathering
 
 Every gathering attempt happens within exactly one environment.
+The **Resource nodes switch** is a system's `economy.nodes.enabled`: while it is off, node pools are neither enforced nor respawned.
+**Node Pool Defaults** are the stored `economy.nodes.defaults` a system keeps.
+They are copied into a task once, when the GM presses Add node pool, and never read for that task again.
+They are distinct from World Defaults, which are read live, and from a task's own node rules, which every environment pool reads live.
 
 Canonical mapping: `features.gathering`, `GatheringEnvironment`, `GatheringTask`
 
@@ -429,6 +433,7 @@ Its return is interpreted by its OWN interpreter (`interpretMacroBalanceResult`)
 The number is denominated in the ladder's TERMINAL BASE UNIT (the coin whose own `baseValue` is `1`), which is the same denomination the other two spenders' `readCoins` answer in, so N actors' answers sum without any conversion.
 It is OPTIONAL on the `increment` precedent, and needs NO migration: `CURRENCY_MACRO_KEYS` is iterated by the normalizer and by `MacroCoinSpender`'s constructor, and normalization runs on every read, so `macros.balance: ""` backfills in every existing world for free.
 The `caller` discriminator gains a third token with it — `consume`, covering BOTH halves of the pooled pair (the read runs `balance`, the debit runs `decrement`), named for the ACT as `craft` and `award` are and not for the thing being paid.
+`increment` under the caller `award` may run once more, only after it threw; an answer that is not a clean success goes to GM review and is not run again (see Companion Operation Record).
 One `(macro key, caller)` cell is NOT unique and that is declared rather than discovered: a pooled consume unwinding a currency cost it already settled routes through the published **Currency Credit**, so `increment` + `award` names the credit AND that unwind, while `increment` + `consume` names the currency leg's own intra-call restore.
 
 Canonical mapping: `interpretMacroSpendResult`/`MacroCoinSpender._runMacroKey` in `src/systems/CoinSpenders.js`; `MacroExecutor.run` in `src/utils/MacroExecutor.js`; `interpretMacroBalanceResult`/`MacroCoinSpender.readCoins` in `src/systems/CoinSpenders.js`; `CURRENCY_MACRO_KEYS` in `src/systems/currencyProfile.js`; `CURRENCY_SPEND_CALLERS`/`buildSpendContext`/`checkWorldCurrencyAffordability` in `src/systems/currencyAffordance.js`; `Fabricate.checkAffordability` (`src/bootstrap/companionFacade.js`)
@@ -453,7 +458,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 It is stored on the same `fabricate.interactable` behaviour as a Tool or Gathering-Task interactable, so it stays a valid document when its companion is off.
 Its `sourceUuid` and `systemId` hold the fixed sentinels `Fabricate.extension` and `extension`, which carry no id.
 It holds no `toolId`, `taskId`, `environmentId` or node pool, and a row with any of its three ids blank is unconfigured.
-It is never treated as a Tool or a Task: it raises no prompt, is never granted by the active GM, and is never re-sourced.
+It is never treated as a Tool or a Task: it prompts only through its kind, is never granted by the active GM, and is never re-sourced.
 The behaviour sheet hides its identity fields, and an update guard keeps a row from becoming, or ceasing to be, an Extension Interactable.
 
 Canonical mapping: `src/canvas/regions/extensionInteractableIdentity.js`, `buildExtensionBehaviorSystem`/`readInteractableBehaviorSystem`/`isUnconfiguredInteractable` in `interactableRegionFlags.js`, `mayApplyInteractableBehaviorUpdate` in `interactableCreationGuard.js`, `filterInteractableSheetFields` in `interactableConfigSheet.js`
@@ -466,6 +471,7 @@ A kind names its `label` and lists entries, each with a name, a group, a picture
 Place interactables draws one section per kind, and a placed entry is stored as an Extension Interactable with the kind's three ids.
 It has nothing to do with Tools, which have no kind of their own (see Tool).
 A kind whose entries cannot be read lists nothing, and an entry no longer listed cannot be placed.
+It also names a placed entry's prompt (`describePrompt`) and opens the entry when a player presses it (`onInteract`).
 
 Canonical mapping: `src/canvas/interactableExtensions.js` (`registerInteractableKind`, `normalizeKindEntry`, `groupKindEntries`), `src/ui/svelte/apps/interactables/InteractableKindSections.svelte`
 
@@ -476,7 +482,7 @@ Spec reference: openspec/specs/data-models/spec.md
 It is built on the shared `createExtensionRegistry`, keyed `providerId:kind`, emits no hooks, and refuses a duplicate key.
 A provider that throws is logged once per page session for each callback that failed, and read as no answer.
 It also lists a kind's placed rows for a GM (`listInteractables`), each with what Fabricate's delete would remove (`planExtensionRemoval`), and removes one row through that delete (`removeInteractable`).
-It is not yet bound to `game.fabricate.api`, so no companion can register a kind.
+It is published to companions as `game.fabricate.api.interactableExtensions`, holding only `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`.
 
 Canonical mapping: `createInteractableExtensions` and the `interactableExtensions` singleton in `src/canvas/interactableExtensions.js`, the `hookPayload` option of `src/ui/extensionRegistry.js`
 
@@ -520,6 +526,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 ## Depleted Behavior (task/node config; node-driven marker swap)
 
 The depleted state is read from the shared `environment.nodeRuntime[taskId]` (linked) or the behaviour's `system.node.current` (unlinked, issue 302).
+A **refill** rule (`gainMode: 'refill'`) fills a resource-node pool once one interval has elapsed and still moves its accrual anchor by every elapsed interval; a **restock** is the GM's own action and never happens by time.
 
 Canonical mapping: `depletedBehavior`, `src/systems/gatheringNodeConfig.js`, `src/ui/svelte/stores/adminStore.js`, `src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte`, `src/ui/svelte/apps/InteractableConfigRoot.svelte`, `src/canvas/regions/interactableMarkerDepletion.js`
 
@@ -670,7 +677,7 @@ The crafting check is the SAME **optional** pass/fail check as `simple`/`alchemy
 It runs only when `craftingCheck.simple.rollFormula` is authored and never changes which group is produced; a missing simple formula simply means no check runs, so this mode **never** raises `routedCheckNoFormula`.
 With one result group, explicit `resultGroupId` mapping may be omitted; with multiple, every satisfiable ingredient set must resolve to exactly one group.
 The GM authors `simple | routedByIngredients | routedByCheck | progressive | alchemy` and nothing else.
-**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (`economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
+**Cross-activity asymmetry (deliberate, not drift):** crafting **retired** the `routed` token, but salvage (`salvageResolutionMode`) and gathering (the system's Gathering Resolution Mode, and the retired `economy.resolutionMode` / per-task `GatheringTask.resolutionMode`) are unrelated routing concepts on separate enums and **keep** their `routed` token untouched by this split.
 
 Canonical mapping: `resolutionMode: "routedByIngredients"`
 
@@ -1374,22 +1381,49 @@ Canonical mapping: `GatheringEnvironment.selectionMode`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
-## Task Resolution Mode
+## Task Resolution Mode (retired)
 
-Canonical mapping: `GatheringTask.resolutionMode`
+Retired by the `1.38.0` gathering mode election, which reads it to elect its system's mode and then deletes it; a write keeps it only on a slice that stores no system mode, as the election's input.
+No task resolves in it, except that a run a released build started before the upgrade with no start snapshot finishes in it while the world is below the election.
+
+Canonical mapping: `GatheringTask.resolutionMode`, `authoredTaskMode` in `src/systems/gatheringTaskModes.js`
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
-## Gathering Resolution Mode (system-level economy)
+## Gathering Resolution Mode
 
-It is distinct from both `CraftingSystem.resolutionMode` (recipe) and the per-task `GatheringTask.resolutionMode`: this is a system-level compatibility field, whereas Task Resolution Mode is the per-task choice that governs runtime.
-It is compatibility data that no UI edits: the GM gathering economy UI exposes no control for it, and the engine never lets it override the per-task `GatheringTask.resolutionMode`, which each task authors on its Overview tab (`straight`, `d100` or `routed`, with legacy `progressive` kept until the GM chooses another mode).
-The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation tracked as issue 2696.
+It is distinct from `CraftingSystem.resolutionMode` (recipe) and from the retired per-task `GatheringTask.resolutionMode`, which only the `1.38.0` election and a run started before it still read.
+Below the election a system that stores no mode has none: the resolver answers the `none` source, the listing blocks every task with `GATHERING_NOT_UPGRADED`, and the start gate refuses it, never falling back to `d100`.
+The election stores each system the mode most of its tasks used, converts a no-roll task in a `d100` system whose awards stay the same, and switches off every other task authored for another mode with `modeSwitchOff`.
+The GM changes it on the Gathering settings mode cards; the old `economy.resolutionMode` copy is read by nothing, and the election and every economy write delete it.
 It is GM configuration and is not part of the player gathering listing payload.
 
-Canonical mapping: `gatheringConfig.systems[systemId].economy.resolutionMode`, `GatheringRichStateService.normalizeGatheringEconomy`
+Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode`, `resolveGatheringResolution` in `src/systems/gatheringResolutionMode.js`
 
-Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Simple (gathering)
+
+The mode card's label is Simple; a Simple run that rolls nothing reads No roll in the Journal, and one that rolls reads crafting's Standard (DC) or Standard check.
+Simple rolls `gatheringCraftingCheck.simple` only while the check is switched on and that slot is active, a count check or a formula that is not blank; switched on with no formula, it warns and awards with no roll.
+A stored run rolls only when its own start snapshot stamped the check on.
+Unlike crafting `simple`, whose pass/fail check is mandatory, Simple gathering's check is optional and off unless authored.
+A **Failure set** is a result set with `role: 'failure'`: only a failed Simple roll awards it, and only where the failure-result policy permits it.
+The retired per-task `straight` is named Direct.
+A task-level `simple` was never a no-roll mode: older builds ran it as `d100`, and the election counts it as `d100`.
+
+Canonical mapping: `gatheringConfig.systems[systemId].resolutionMode: "simple"`, `resolvesWithoutRoll` in `src/systems/gatheringTaskModes.js`, `simpleCheckActive` in `src/systems/gatheringResolutionMode.js`, `src/systems/gatheringSimpleCheck.js`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md
+
+## Switched-off Task
+
+The task editor's callout, the task library's chip and notice, Validation, the import report and the election notice all read the marker's reason from the same keys.
+Switching it on is one store action that refuses a task that does not yet validate under the system's mode.
+
+Canonical mapping: `GatheringTask.modeSwitchOff`, `src/systems/gatheringSwitchOffMarker.js`, `src/ui/svelte/stores/adminGatheringSwitchOnActions.js`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
 ## Result Selection Provider
 
@@ -1434,13 +1468,18 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-mod
 A newly-created system defaults to `perRecord`; an absent or unrecognized value normalizes to `perRecord` on read (the **Tool-Breakage Authority** precedent); and the `1.25.0` migration seeds `never` onto every check that already exists, so no upgraded world changes behaviour.
 It **SELECTS an authored failure output and never fabricates one**, so `always` on a record authoring none produces nothing — which is why `perRecord` and `always` share ONE runtime predicate and differ as GM-facing declarations of intent rather than as a second branch.
 It is orthogonal to the failure CONSUMPTION axis (`recipes-and-steps` §Failure Consumption and Failure-Result Policy), which answers whether a failed attempt consumes; gathering carries the produce axis and no consume axis, and **Failure Outcome** continues to own its text/macro feedback through `_applyFailureFeedback`.
-Its reach is bounded by what each mode's model can express: real on crafting `simple` and `alchemy simple` and on salvage `simple` (the reserved `role: 'failure'` group, selected BY ROLE and never by index — the retain-one clamp guarantees index 0 is the SUCCESS group); real on crafting `routedByCheck` and salvage `routed`, where — and only where — the policy permits, failure-marked outcome tiers become assignable in the recipe result-authoring UI and route with a `disposition: 'failure'`; inert on `routedByIngredients` and `progressive`, which have no tier to mark; and on gathering it applies to a task resolved by Check and is inert for a d100 task, which has no failure outcome to produce.
+Its reach is bounded by what each mode's model can express: real on crafting `simple` and `alchemy simple` and on salvage `simple` (the reserved `role: 'failure'` group, selected BY ROLE and never by index — the retain-one clamp guarantees index 0 is the SUCCESS group); real on crafting `routedByCheck` and salvage `routed`, where — and only where — the policy permits, failure-marked outcome tiers become assignable in the recipe result-authoring UI and route with a `disposition: 'failure'`; inert on `routedByIngredients` and `progressive`, which have no tier to mark; and on gathering it applies in Routed by check alone, because no other gathering mode has a failure result to produce.
 On a single-step crafting `simple` or `alchemy simple` recipe the opt-in is the PRESENCE of its `role: 'failure'` group: the editor adds it empty and removes it, with its results, through the "Award results on a failed check" toggle, and never synthesizes it, so an edit to the success set cannot create it (a step of a multi-step recipe has no toggle, issue 2523).
 Under `never` that toggle is disabled while the group is absent and still removes a group already present, which stays drawn with a note that it awards nothing; an empty failure group draws an "Optional" note rather than a "Nothing produced" warning.
 **The policy therefore gates AUTHORING as well as resolution** — the tier picker, the readiness validator and the routing all read the same policy-conditional set.
 Distinct from the **Reserved Failure Keyword**, a tier-NAME convention, and from an outcome TIER whose `success` is false: the policy is what makes the latter assignable.
+Gathering's spend axis sits beside it on `gatheringCraftingCheck`: **Failure Stamina** (`failureStamina`, `full` | `half` | `none`) and **Failure Node Depletion** (`failureDepletesNode`) say what a failed attempt still spends, read from the run's start snapshot, absent reading as `full` and `true`.
+A refund is figured from **Charged Stamina** (`charged`), what really left the pool at start, which a short pool makes less than the task's cost (`spent`).
+A **Pool Write Key** is the `poolWriteKey` a versioned run's keyed pool write stores in the same document update as the value, with `poolWriteSeq` (how many keyed writes the pool has taken) and `poolWriteChange` (what the write moved), so a reread tells a landed write from one that never ran.
+Distinct from an execution-journal effect's applied state and from the prefix rule of applied effects: the key lives on the pool, never on the journal.
+Every other writer, regeneration, a GM set, respawn and restock included, leaves the three fields as stored.
 
-Canonical mapping: `CraftingSystem.craftingCheck.failureResultPolicy` (and the salvage/gathering siblings); `CraftingSystemManager._normalizeFailureResultPolicy`, `normalizeFailureResultPolicy` in `src/utils/failureResultPolicy.js`; `CraftingEngine._produceCraftingFailureResults` / `_isFailureAwardDisposition`; `CraftingEngine._resolveSalvageResultGroups(…, disposition)`; `ResolutionModeService._resolveRoutedTierId`; `GatheringEngine._terminalSideEffectPlan` / `_commitTerminalSideEffects`; `routedSuccessTierOptions` / `routedOutcomeTierOptions` / `routedTierOptionsForPolicy`; `migrateSeedFailureResultPolicy`
+Canonical mapping: `CraftingSystem.craftingCheck.failureResultPolicy` (and the salvage/gathering siblings); `CraftingSystemManager._normalizeFailureResultPolicy`, `normalizeFailureResultPolicy` in `src/utils/failureResultPolicy.js`; `CraftingEngine._produceCraftingFailureResults` / `_isFailureAwardDisposition`; `CraftingEngine._resolveSalvageResultGroups(…, disposition)`; `ResolutionModeService._resolveRoutedTierId`; `GatheringEngine._terminalSideEffectPlan` / `_commitTerminalSideEffects`; `gatheringPoolWriteKey.js`, whose keyed writes the seams `refundGatheringStamina` and `restoreGatheringNode` make for the effects `refund` and `nodeRestore`; `routedSuccessTierOptions` / `routedOutcomeTierOptions` / `routedTierOptionsForPolicy`; `migrateSeedFailureResultPolicy`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
@@ -1448,7 +1487,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 
 It names what goes wrong, how severe it is, whether the player is told, which activities it applies to, the conditions that fire it, and two optional effects: a dice expression rolled to chat and a script Macro.
 It is persisted TOP-LEVEL on the component beside `difficulty` and deliberately NOT under `salvage`, because the concern spans all three activities and `salvage` is one activity's sub-record — and because `salvage` is only valid when the salvage feature is on, which a crafting-output complication must not depend on.
-Its conditions read the five stage buckets a progressive award produces (`full`, `partial`, `halted`, `unreached`, `skipped`), it fires AT MOST ONCE per component per resolution, and it is strictly DOWNSTREAM of the award: it never influences what was granted.
+Its conditions read the six stage buckets a progressive award produces (`full`, `partial`, `met`, `halted`, `unreached`, `skipped`), it fires AT MOST ONCE per component per resolution, and it is strictly DOWNSTREAM of the award: it never influences what was granted.
+`met` is a step that gathering's "highest step only" covered but did not grant, and no condition reads it.
 `visibility: 'gmOnly'` is a **disclosure** guarantee across every Fabricate surface and NOT a confidentiality one — `craftingSystems` is a world setting and replicates unfiltered, and the GM-only chat card does not narrow that: Foundry broadcasts a whispered `ChatMessage` in full to every client and `visible` is presentational only, exactly as it is for core's own Private GM Roll.
 So a GM authoring a secret must understand the limit.
 **`Complication.severity` (`minor` | `major` | `severe`) is a NARRATIVE-GRAVITY axis and is distinct from the two existing `severity` fields**: the System Validation report's `critical` | `warning` | `info` authoring diagnostics, and the startup notice channel's `warn` | `info`.
@@ -1600,17 +1640,18 @@ Spec reference: openspec/specs/ui-gathering-app/spec.md, issue #179
 ## Check Modifier
 
 The library is reduced over an eligible id set under a **COMBINATION RULE** persisted as **`defaultModifierPolicy`**, and the selected contribution reaches the check automatically (issue 1094): there is no placeholder for a GM to author and none to forget.
-Since issue 1308 the LIBRARY is a **world** record (`characterLibraries.modifiers`) while the SELECTION stays on the crafting system — crafting, salvage and gathering each select over the SAME library through their own `{defaultModifierPolicy, defaultModifierIds, maxModifierPicks?}` triple, so what a system owns is which entries apply and how they combine, never the entries themselves — and since issue 1117 that library is ALSO the one gathering drop rows and events reference (see **Character Modifier**: the same entries, applied as a percentage-point / multiplicative shift on a d100 chance rather than as an additive term).
+Since issue 1308 the LIBRARY is a **world** record (`characterLibraries.modifiers`) while the SELECTION stays on the crafting system — crafting, salvage and gathering each select over the SAME library through their own `{defaultModifierPolicy, defaultModifierIds, maxModifierPicks?, highestModifierCount?}` selection, so what a system owns is which entries apply and how they combine, never the entries themselves — and since issue 1117 that library is ALSO the one gathering drop rows and events reference (see **Character Modifier**: the same entries, applied as a percentage-point / multiplicative shift on a d100 chance rather than as an additive term).
 A ROLL-SHAPED expression is legal EVERYWHERE, a check included (issue 1118): active sum/over appends it AS DICE to the check formula, while other evaluations pre-roll the selected expression and place its actual total as a benefit when those evaluations activate.
 The blocking `modifierRollExpression` issue 1117 raised is RETIRED, because there is nothing left to report about an entry that rolls.
 **The SYSTEM owns both axes outright** (issue 1055): a recipe never overrides the rule, and never substitutes its own eligible set except where the rule itself says so.
-**The rule states BOTH how the values reduce AND who selects them, at four values** — `addAll` (sum the system's own `defaultModifierIds`; nobody selects), `highest` (the single highest-ranked entry of that same set; nobody selects), **`bySubject`** (the record being resolved selects, at authoring time — labelled "By recipe" / "By component" / "By gathering task" from the activity), `playerPicks` (the PLAYER selects, at roll time).
+**The rule states BOTH how the values reduce AND who selects them, at four values** — `addAll` (sum the system's own `defaultModifierIds`; nobody selects), `highest` (the `highestModifierCount` highest-ranked entries of that same set, one when the count is absent; nobody selects), **`bySubject`** (the record being resolved selects, at authoring time — labelled "By recipe" / "By component" / "By gathering task" from the activity), `playerPicks` (the PLAYER selects, at roll time).
 **SELECTION TIME is the distinction the rule name carries and no separate field records**: `bySubject` and `playerPicks` are the two _selecting_ rules (`policyDefersSelection`), differing only in who is asked and when — which is why `bySubject` is a first-class rule and not a delegation of authority (a subject chooses WHICH modifiers apply, never HOW they combine), and why only `playerPicks` ever prompts (by roll time a `bySubject` selection is already made and stored, so prompting would re-ask an answered question).
 The pre-1095 spelling `byRecipe` is a legacy READ alias accepted by `normalizeModifierPolicy` and NEVER re-emitted; the `1.22.0` migration rewrites it.
 **The SUBJECT's pick** — `Recipe.craftingModifier.modifierIds` on crafting, `Component.salvage.checkModifierIds` on salvage, `GatheringTask.checkModifierIds` on gathering (see **Modifier Pick Subject**) — is consulted **only** under `bySubject`; under the other three rules a stored pick sits on disk unread — a real behaviour change from the pre-1055 resolver, which preferred a recipe's own set under every rule.
 An AUTHORED EMPTY pick (`[]`) is a real pick under `bySubject` — zero eligible modifiers, so nothing is added to the roll — distinct from an absent one, which inherits; the two are told apart by `Array.isArray` at the point of authoring, never by the filtered array's length.
 A legacy recipe-level `policy` key is never consulted (`resolveModifierPolicy` reads only the system field), is dropped by `Recipe._normalizeCraftingModifier` on read, and is left on disk by migration until then.
 **`maxModifierPicks`**, carried by each activity check independently, bounds the two selecting rules and is inert under the other two: a positive integer, or ABSENT meaning UNLIMITED (`Infinity` at `resolveMaxModifierPicks`, the single point that decides what absence means, so a check never asked the question cannot silently acquire a bound that truncates subject picks already on disk).
+**`highestModifierCount`**, carried the same way, is how many entries `highest` keeps: stored only as a whole number of at least 2, read as 1 when absent or invalid at `resolveHighestModifierCount`, never read by the two selecting rules, and kept apart from `maxModifierPicks` so switching rule never turns one into the other.
 It is a property of those two rules, not an orthogonal axis over them — it names no new party and bounds one already named by the rule — and it is stored system-wide regardless of the current rule so flipping between them does not destroy it.
 **The two RANKING rules, `highest` and `playerPicks` on every non-interactive path, classify and order entries deterministically**, so no hidden roll is spent to find a winner.
 Finite magnitude averages rank first by value, including negative values, and transformed quantities fill any remaining capacity in eligible order.
@@ -1660,9 +1701,9 @@ When an interactive check with pre-rolls posts, one chat message carries the mai
 Verified against the shipped 14.365 dice stack (`CONFIG.Dice.functions` is `{}` so `min`/`max` reach `Math.min`/`Math.max`, `FunctionTerm` evaluates a dice argument rather than stringifying it, and `FunctionTerm#dice` bubbles the inner die into `Roll#dice`), recorded in `tests/helpers/recordedModifierRollShapes.js`.
 Both are absence-preserving exactly as `maxModifierPicks` is (only a FINITE number is attached, and `null` / `''` / `[]` are guarded explicitly because `Number()` reads all three as `0` and `0` is a real bound); absence means unbounded on that side.
 An authored `min > max` is preserved verbatim rather than reordered, is the BLOCKING readiness issue `modifierBoundsInverted`, and makes that entry contribute exactly 0 until it is repaired — deliberately the same refuse posture `INVALID_CHARACTER_MODIFIER_BOUNDS` already takes for gathering drop modifiers.
-**CRAFTING and SALVAGE build a choice** under `playerPicks`, through the one shared `_buildInteractiveModifierChoice`; **GATHERING builds none** — it threads the context through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, with the roll-time prompt deferred to issue 683 alongside the rest of the seam, and its `d100` mode rolls no formula so the selection is inert there with cause `noModifierSupport` — the d100 against each drop's chance IS that mode's check, so the cause names the absent modifier seam rather than denying the mode rolls.
+**CRAFTING and SALVAGE build a choice** under `playerPicks`, through the one shared `_buildInteractiveModifierChoice`; **GATHERING builds none** — it threads the context through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, with the roll-time prompt deferred to issue 683 alongside the rest of the seam, and its `d100` mode rolls no formula, so a selection kept there is harmless and raises nothing — the d100 against each drop's chance IS that mode's check, and the selection applies again in a formula-rolled mode.
 
-Canonical mapping: `checkModifierResolver.js` (`isRollExpression`, `classifyModifierExpression`, `resolveCheckModifierContribution`, `resolveSelectedCheckModifiers`, `resolveEligibleModifierIds`, `partitionPickedModifierIds`, `resolveMaxModifierPicks`, `resolveModifierBounds`, `clampModifierValue`, `policyDefersSelection`, `appendResolvedCheckModifier`, `resolvedLibraryContributions`, `appendPlannedLibraryTerms`, `buildCheckModifierContext`, `buildCheckModifierChoice`, `normalizeModifierPolicy`, `MODIFIER_POLICIES`, `resolveActiveSalvageCheckFormula`, `resolveActiveGatheringCheckFormula`), `checkModifierRouter.js` (`planModifierPlacement`, `settlePlacement`, `SUM_OVER_EVALUATION`), `checkModifierRolls.js` (`resolveModifierPreRolls`, `postBundledCheckRoll`), `checkRollDecision.js` (`resolveCheckDecision`), `CraftingSystem.modifiers`, `craftingCheck` / `salvageCraftingCheck` / `gatheringCraftingCheck` `.defaultModifierPolicy` / `.defaultModifierIds` / `.maxModifierPicks`, `Recipe.craftingModifier`, `Component.salvage.checkModifierIds`, `GatheringTask.checkModifierIds`, `normalizeModifierLibrary` in `src/systems/modifierLibrary.js`, `CraftingSystemManager._normalizeCheckModifierSelection` / `._characterLibraryBasis`, `normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`, `resolveModifierLibrary` in `src/systems/characterLibraries.js`, `src/utils/checkModifierPicks.js`, `src/migration/migrateSystemCheckModifierCatalogue.js`, `src/migration/migrateUnifyModifierLibraries.js`, `src/migration/migrateMaxModifierPicks.js`, `CraftingEngine._buildInteractiveModifierChoice`, `CraftingListingBuilder`, `toolCheckBonus.js` `appendCheckModifierTerm` / `appendCheckModifierRollTerms`, `src/utils/rollExpressionAverage.js` `reduceRollExpression`, `craftingCheckExpression.js` `stripRetiredModifierPlaceholder`, `src/migration/migrateRetireCraftingModToken.js`, `checkRoll.js` `evaluateCheckRoll` / `postCheckRollHandoff`, `promptCheckRoll` `modifierChoice`, `CraftingModifierCatalogueCard.svelte`, `RecipeOverviewTab.svelte`
+Canonical mapping: `checkModifierResolver.js` (`isRollExpression`, `classifyModifierExpression`, `resolveCheckModifierContribution`, `resolveSelectedCheckModifiers`, `resolveEligibleModifierIds`, `partitionPickedModifierIds`, `resolveMaxModifierPicks`, `resolveHighestModifierCount`, `resolveModifierBounds`, `clampModifierValue`, `policyDefersSelection`, `appendResolvedCheckModifier`, `resolvedLibraryContributions`, `appendPlannedLibraryTerms`, `buildCheckModifierContext`, `buildCheckModifierChoice`, `normalizeModifierPolicy`, `MODIFIER_POLICIES`, `resolveActiveSalvageCheckFormula`, `resolveActiveGatheringCheckFormula`), `checkModifierRouter.js` (`planModifierPlacement`, `settlePlacement`, `SUM_OVER_EVALUATION`), `checkModifierRolls.js` (`resolveModifierPreRolls`, `postBundledCheckRoll`), `checkRollDecision.js` (`resolveCheckDecision`), `CraftingSystem.modifiers`, `craftingCheck` / `salvageCraftingCheck` / `gatheringCraftingCheck` `.defaultModifierPolicy` / `.defaultModifierIds` / `.maxModifierPicks` / `.highestModifierCount`, `Recipe.craftingModifier`, `Component.salvage.checkModifierIds`, `GatheringTask.checkModifierIds`, `normalizeModifierLibrary` in `src/systems/modifierLibrary.js`, `CraftingSystemManager._normalizeCheckModifierSelection` / `._characterLibraryBasis`, `normalizeCheckModifierSelection` in `src/systems/normalize/craftingCheck.js`, `resolveModifierLibrary` in `src/systems/characterLibraries.js`, `src/utils/checkModifierPicks.js`, `src/migration/migrateSystemCheckModifierCatalogue.js`, `src/migration/migrateUnifyModifierLibraries.js`, `src/migration/migrateMaxModifierPicks.js`, `CraftingEngine._buildInteractiveModifierChoice`, `CraftingListingBuilder`, `toolCheckBonus.js` `appendCheckModifierTerm` / `appendCheckModifierRollTerms`, `src/utils/rollExpressionAverage.js` `reduceRollExpression`, `craftingCheckExpression.js` `stripRetiredModifierPlaceholder`, `src/migration/migrateRetireCraftingModToken.js`, `checkRoll.js` `evaluateCheckRoll` / `postCheckRollHandoff`, `promptCheckRoll` `modifierChoice`, `CraftingModifierCatalogueCard.svelte`, `RecipeOverviewTab.svelte`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-world-scope/spec.md
 
@@ -1705,8 +1746,11 @@ The axis exists only where the system's check has recipe-level tiers to offer, a
 None of those four is the same fact as the system having no usable crafting check at all, which the recipe row's own check pill reports, and the two are never conflated.
 A bulk write REJECTS a tier id this system does not author, before it mutates anything; the single-recipe editor write tolerates a dangling id and falls back to the default DC at resolution time, because one recipe is a smaller blast radius than a whole selection.
 Under a counting check (issue 2006), a tier names no `dc` at all: the same tier instead names `successes` (0 to 20), and a recipe's picked tier then supplies the successes needed in place of the check's own, exactly as a DC tier replaces the check's own DC (see **Count Check**, **Extra Successes**).
+A Simple or Routed gathering check authors the same tiers for its tasks (issue 3676), and a **Gathering Task** picks one by its own `checkTierId`.
+Gathering names the same tier a task difficulty tier.
+The task's own override is read before its tier, a tier since deleted reads as the check's own number and raises a readiness warning, and under one DC for every attempt neither is read.
 
-Canonical mapping: `Recipe.checkTierId`; `craftingCheck` slot `tiers[]`/`tiers[].successes`; `resolveRecipeCheckTierOptions` in `src/utils/routedOutcomeKeywords.js`; `describeRecipeCheckTierAxis` in `src/ui/model/recipeBulkEditModel.js`; `resolveBulkCheckTierId` in `src/systems/manager/bulkEdits.js`; `RecipeOverviewTab.svelte`; `CheckRecipeTiers.svelte`
+Canonical mapping: `Recipe.checkTierId`; `craftingCheck` slot `tiers[]`/`tiers[].successes`; gathering task `checkTierId` and `gatheringTaskDifficulty` in `src/systems/gatheringCheckTarget.js`; `resolveRecipeCheckTierOptions` in `src/utils/routedOutcomeKeywords.js`; `describeRecipeCheckTierAxis` in `src/ui/model/recipeBulkEditModel.js`; `resolveBulkCheckTierId` in `src/systems/manager/bulkEdits.js`; `RecipeOverviewTab.svelte`; `CheckRecipeTiers.svelte`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-entity-editors/spec.md
 
@@ -1723,6 +1767,21 @@ Because that seam takes a recipe id supplied by a client, it re-resolves every g
 Canonical mapping: `CraftingListingBuilder`, `RESOLUTION_MODE_LABEL_KEYS`, `CRAFTING_BROWSE_STATUS`; `RecipeVisibilityService.isKnowledgeItemExhausted`; `CraftingListingBuilder.buildRecipeDetail` behind `game.fabricate.hydrateCraftingRecipe()` — NOT `listCraftingForActor()`, which serves summaries since issue 1075
 
 Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/recipe-visibility/spec.md, openspec/specs/data-models/spec.md
+
+## Player Gathering Projection
+
+`gatheringTaskProjection.js` builds every task row the gathering listing sends, from one of two allowlist branches that never spread each other, so a field added to a task reaches no viewer until the projection names it.
+`blindView()` in `gatheringBlindView.js` chooses the branch: a task is opaque when it is an unrevealed task of a blind environment seen by a non-GM, and a discovered task takes the transparent branch.
+`blindIgnoringReveals()` beside it ignores reveals, and the start, run and history paths read it, because a reveal never names the task a blind attempt draws.
+An opaque row carries no task's stamina cost, time, node state, tool, drop or event data, and keeps only the blocked reasons about the world, the environment, the system or the player's own selection, the rest collapsing to one `BLIND_NO_CANDIDATE`.
+The same module sanitises an opaque run at every exit a player's client reads: no character modifier contribution, not even a sum, no event, the place's risk, and a node only as the place's own depletion; the player's own stamina stays, and stored records keep their shape.
+A transparent Simple row also carries its check card and outcomes from `gatheringTaskCheckCard.js`, whose target is read through `gatheringCheckTarget` alone, so under one DC for every attempt (`dcScope` `system`) it sends no task override and no task difficulty tier, only the system's own number.
+The boundary is integrity, not secrecy (see `openspec/specs/gathering-and-harvesting/spec.md` §Player Environment Listing).
+Distinguish from the **Player Crafting Projection**, which serves the Crafting tab.
+
+Canonical mapping: `gatheringTaskProjection.js` (`projectOpaqueTask`, `projectClearTask` for the transparent branch, `opaqueReasons`, `opaqueRunEvidence`, `opaqueRun`); `blindView`, `blindIgnoringReveals` in `gatheringBlindView.js`; `simpleTaskCard` in `gatheringTaskCheckCard.js`
+
+Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-gathering-app/spec.md
 
 ## Crafting Browse Status
 
@@ -2621,7 +2680,7 @@ An unresolved or non-numeric value is a **Target Refusal** and never reads as 0.
 A progressive check and a fixed-range routed check read no target, so their target source is inert.
 The crafting dynamic-DC macro runs after validation, receives the anchor (the adjusted character value under an attribute source) as `anchorDc` with a cloned `evaluation`, and its result replaces that anchor.
 
-Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` (`src/systems/checkEvaluation.js`), read through `readFoundryPath` in `src/systems/expressionReader.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `CraftingEngine._resolveSalvageTarget`, `GatheringEngine._resolveGatheringRoutedTarget`
+Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` (`src/systems/checkEvaluation.js`), read through `readFoundryPath` in `src/systems/expressionReader.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `CraftingEngine._resolveSalvageTarget`, `gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md
 
@@ -2645,6 +2704,7 @@ The reasons are `expression-missing`, `unresolved-path`, `non-finite`, `dice`, `
 A refused check returns `success: false, misconfigured: true` with `data.targetRefusal`, and its message is a localized sentence such as "Crafting check cannot roll: the character value its target reads was not found."; it records no **Executed Check Evidence**.
 `craft()`, a timed FINISH and `salvage()` carry `misconfigured: true` and `data.targetRefusal` to their callers; a timed FINISH refusal leaves the run resumable.
 Gathering answers a routed refusal with the `CHECK_TARGET_INVALID` misconfigured outcome and a progressive one with a `CHECK_TARGET_INVALID` diagnostic, and both versioned descriptors throw a `CHECK_TARGET_INVALID` lifecycle error with zero mutation.
+A gathering start refuses the same unworkable target earlier with `CHECK_UNAVAILABLE`, and a Progressive setting no roll can satisfy earlier with `TASK_MISCONFIGURED`, both before anything is spent.
 A **Standalone Check Roll** instead answers `targetUnresolved`, or `evaluationInvalid` for an invalid multiplier.
 
 Canonical mapping: `CHECK_TARGET_REFUSALS`/`checkTargetRefusal`/`checkRefusalMessage`/`refusalData`/`progressiveTargetRefusal` in `src/systems/checkTarget.js`; `misconfiguredCheckResult` in `src/systems/craftPipeline.js`; `FABRICATE.Check.TargetRefusal.*` in `lang/en.json`
@@ -2731,7 +2791,7 @@ Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-
 
 ## System Check Reference
 
-The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's gathering economy mode.
+The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's Gathering Resolution Mode.
 `describeSystemCheck` answers what the slot is, whether it rolls by reference, and which library entries it offers, without writing anything.
 A slot rolls by reference when it is a pass/fail or routed slot with a usable check, and on an iterative system only while its check is switched on.
 
@@ -2832,22 +2892,25 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 ## System Gathering Check
 
-A per-task `dcOverride` shifts the resolved DC.
+A per-task `dcOverride` shifts the resolved DC unless the check's `dcScope` is `system`.
 **Routed → result-group routing differs by activity:** crafting and salvage use an explicit `outcomeRouting` map (outcome name → group id), but gathering matches the final (post-step) tier NAME against the task **result-group name** (case-insensitive) — so a routed gathering task's result groups are addressed BY NAME.
 The engine consults the system progressive/routed formula only when one is configured.
+Its `d100` block is the **d100 failure rule**: `failureRule` is `none`, `natural1` or `threshold`, and `failureBelow` is a whole number from 2 to 99, read as 5 otherwise.
+The rule fails an attempt on the raw face, before any bonus; a failed attempt awards nothing and its events still roll, and each row's listed chance is capped at the faces that do not fail.
+A system made in the manager starts with `natural1`; any other system reads `none`.
 
-Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `_resolveRoutedFormulaOutcome`/`_resolveGatheringRoutedDc`/`_resolveGatheringRoutedTarget` in `GatheringEngine`
+Canonical mapping: `system.gatheringCraftingCheck`, `_normalizeGatheringCraftingCheck`, `normalizeGatheringCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `normalizeD100Rule` and `d100Rule` in `src/systems/gatheringD100Rule.js`; `newSystemPayload` in `src/ui/svelte/stores/adminGatheringModeActions.js`; `_resolveRoutedFormulaOutcome` in `GatheringEngine`; `gatheringBaseDc`/`gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md
 
 ## Check DC Override
 
-A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite.
+A per-component `salvage.dcOverride` and a per-task gathering `dcOverride` replace the check sub-object's default `dc` (else fallback 15) when finite, unless the check's `dcScope` is `system`; a gathering task's `checkTierId` supplies it when it has no override.
 Progressive checks have **no DC**, so an override is irrelevant to (and ignored by) progressive salvage and progressive gathering: it is not a universal knob.
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.
 
-Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `_resolveGatheringRoutedDc` in `GatheringEngine`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
+Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `gatheringBaseDc` in `src/systems/gatheringCheckTarget.js`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 
@@ -2859,6 +2922,7 @@ Switching **Fixed difficulty** ↔ **Character value** never rewrites the dorman
 A kind switch (`add` ↔ `multiply`) can leave a kept `adjustmentOverride` invalid for the new kind (a multiplier at or below zero, say); `overrideInvalidForKind` flags that on the ACTIVE field alone, without touching the dormant one (issue 2078).
 An action's `difficulty` and a recipe's `actionDifficulty` override keep the same principle: a pick rewrites only the active field or tier and leaves every value the check ignores in place.
 Converting a summed check to counting keeps the same principle in the other direction: the record's `dcOverride`/`adjustmentOverride` survives unread while `successesOverride` takes over, and switching back to a summed product restores it exactly as authored.
+A check whose `dcScope` is `system` leaves every task's override ignored rather than dormant: it stays stored and editable, and a callout says the check ignores it.
 
 Canonical mapping: `checkOverrideField`/`keptOverrides`/`overrideInvalidForKind` in `src/ui/svelte/apps/manager/component/overridePlayerSees.js`; `CheckOverrideField.svelte`; `taskOverrideCopy.js`; **Check DC Override**
 
@@ -2878,7 +2942,7 @@ The SECTIONS keep distinct names for that reason: "Character modifiers" on a dro
 An entry whose expression rolls dice is legal here AND on a check (issue 1118), which appends it to its roll formula as dice.
 Presets for `dnd5e` and `pf2e` ship as opt-in seedable bundles (keyed on `game.system.id`, supplying system-specific roll expressions); nothing is added without explicit GM action.
 
-Canonical mapping: `characterLibraries.modifiers`; `resolveModifierLibrary` in `src/systems/characterLibraries.js`; `normalizeDropCharacterModifiers`/`normalizeEventCharacterModifiers`, `applyDropModifierContributions`/`matchingConditionModifierEntries`/`matchingBiomeModifierEntries`, `_systemModifierLibrary` and `resolveD100Attempt` in `GatheringRichStateService`; `DND5E_CHARACTER_MODIFIER_PRESETS`/`PF2E_CHARACTER_MODIFIER_PRESETS` in `src/config/gatheringCharacterModifierPresets.js`; admin store actions `addSystemModifier`, `seedSystemModifierPresets` (both retain a `System` in their names while writing the WORLD library, and are named for renaming with the editor relocation), and the row/event-scoped add/update/delete actions
+Canonical mapping: `characterLibraries.modifiers`; `resolveModifierLibrary` in `src/systems/characterLibraries.js`; `normalizeDropCharacterModifiers`/`normalizeEventCharacterModifiers`, `applyDropModifierContributions`/`matchingConditionModifierEntries`/`matchingBiomeModifierEntries` in `src/systems/gatheringDropChance.js`; `_systemModifierLibrary` and `resolveD100Attempt` in `GatheringRichStateService`; `DND5E_CHARACTER_MODIFIER_PRESETS`/`PF2E_CHARACTER_MODIFIER_PRESETS` in `src/config/gatheringCharacterModifierPresets.js`; admin store actions `addSystemModifier`, `seedSystemModifierPresets` (both retain a `System` in their names while writing the WORLD library, and are named for renaming with the editor relocation), and the row/event-scoped add/update/delete actions
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 

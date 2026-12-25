@@ -1,5 +1,7 @@
+import { markDotlessForcedDeletion } from '../config/flags.js';
 import { randomBase36 } from '../utils/randomId.js';
 import {
+  isPlainObject,
   laxNumberOrNull,
   normalizeConditionId,
   normalizeTag,
@@ -7,15 +9,39 @@ import {
 } from '../utils/scalars.js';
 
 import { resolveModifierLibrary } from './characterLibraries.js';
+import { blindIgnoringReveals, blindListingEvents } from './gatheringBlindView.js';
 import {
   conditionSettingsToCurrent,
   environmentComposesRecord,
   resolveGatheringCompositionMode,
 } from './gatheringComposition.js';
-import { GATHERING_EVENT_VISIBILITIES, visibleEvents } from './gatheringEventVisibility.js';
+import { NO_CHANGE, updateGatheringConfig } from './gatheringConfigWriteQueue.js';
+import { d100Rule } from './gatheringD100Rule.js';
+import { anyFindChance, settleD100Attempt } from './gatheringD100Settle.js';
+import {
+  CHARACTER_MODIFIER_OPERATORS,
+  applyDropModifierContributions,
+  conditionEntry,
+  d100TaskSuccessChance,
+  matchingBiomeModifierEntries,
+  matchingConditionModifierEntries,
+  normalizeCharacterModifierReferenceList,
+  normalizeDropConditionModifierList,
+  normalizeDropConditionModifiers,
+  normalizeEventCharacterModifiers,
+  normalizeItemDrop,
+  resolveDropModifierMode,
+  resolveRulesForAttempt,
+} from './gatheringDropChance.js';
+import { commitAttemptEconomy, planAttemptEconomy } from './gatheringEconomyCommit.js';
+import {
+  nextGatheringEconomy,
+  normalizeGatheringEconomy,
+  sameGatheringEconomy,
+} from './gatheringEconomyConfig.js';
 import { evaluateEnvironmentMatch } from './gatheringMatch.js';
-import { depleteNodeOnce } from './gatheringNodeConfig.js';
 import { GatheringNodeService } from './GatheringNodeService.js';
+import { updateActorState } from './gatheringPoolQueue.js';
 import {
   resolveGatheringResolution,
   runtimeResolutionStamp,
@@ -23,17 +49,21 @@ import {
   withStoredSliceMode,
 } from './gatheringResolutionMode.js';
 import {
+  clampDropRate,
   cloneJson,
   dropThreshold,
-  nonNegativeInteger,
+  numericModifier,
   arrayOrEmpty,
   numberOrNull,
   readState,
-  writeState,
+  stringOrFallback,
 } from './gatheringRichStateInternals.js';
+import { normalizeGatheringRules, selectDrops } from './gatheringRules.js';
+import { normalizeRunSnapshot } from './gatheringRunSnapshot.js';
 import { GatheringStaminaService } from './GatheringStaminaService.js';
+import { snapshotlessRunTask } from './gatheringSwitchOffMarker.js';
 import {
-  LEGACY_DROP_SELECTION_MODES,
+  keepsLegacyModes,
   normalizeLibraryTask as normalizeLibraryTaskWith,
   projectRuntimeTask,
 } from './gatheringTaskNormalizer.js';
@@ -83,49 +113,7 @@ const DEFAULT_BIOME_METADATA = Object.freeze({
   ruins: Object.freeze({ label: 'Ruins', icon: 'fas fa-archway', colorToken: 'rose' }),
   wasteland: Object.freeze({ label: 'Wasteland', icon: 'fas fa-skull', colorToken: 'mauve' }),
 });
-const DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops', 'limitedDrops']);
-const EVENT_POLICIES = new Set(['successWithEvent', 'failureWithEvent']);
-const TOOL_BREAKAGE_POLICIES = new Set(['failureOnBreak', 'successDespiteBreak']);
-const BIOME_MODIFIER_AGGREGATIONS = new Set(['cumulative', 'strongestOfEach', 'dominant']);
-const BLIND_CANDIDATE_GATES = new Set(['attemptableOnly', 'allMatching']);
-const REVEAL_POLICIES = new Set(['never', 'onSuccess', 'onAttempt']);
-const REVEAL_SCOPES = new Set(['actor', 'user', 'party', 'global']);
-const CHARACTER_MODIFIER_OPERATORS = new Set(['+', '-']);
-// The single system-wide `dropModifierMode`, never overridden per modifier; it covers character
-// and condition (weather, time-of-day, biome) modifiers.
-const DROP_MODIFIER_MODES = new Set(['additive', 'multiplicative']);
-
-/** The drop-modifier mode from the system setting alone, `'additive'` for any unknown value. */
-function resolveDropModifierMode(systemMode) {
-  return DROP_MODIFIER_MODES.has(systemMode) ? systemMode : 'additive';
-}
-// Legacy limitation-mode values, kept only for `normalizeGatheringEconomy`'s read-time mapping
-// onto the two canonical booleans.
-const ECONOMY_MODES = new Set(['none', 'stamina', 'nodes']);
-// Legacy system-level economy setting. Task resolution is selected independently.
-const GATHERING_RESOLUTION_MODES = new Set(['d100', 'progressive', 'routed']);
-// Stamina regeneration over world time.
-const STAMINA_REGEN_POLICIES = new Set(['none', 'overTime']);
-// Legacy stamina-regen policy mapped to `overTime`. The 1.2.0 migration rewrites stored data, but
-// the read-time mapping keeps an unmigrated world regenerating instead of coercing to `none`.
-// Distinct from the node-respawn `elapsedTime` value (see gatheringNodeConfig.js).
-const LEGACY_STAMINA_REGEN_POLICY_MAP = Object.freeze({ elapsedTime: 'overTime' });
-const STAMINA_REGEN_UNITS = new Set(['minutes', 'hours', 'days', 'weeks']);
 const SECONDS_PER_UNIT = Object.freeze({ minutes: 60, hours: 3600, days: 86_400, weeks: 604_800 });
-const DEFAULT_GATHERING_RULES = Object.freeze({
-  rewardSelectionMode: 'highestRankedDrop',
-  rewardLimit: 1,
-  eventSelectionMode: 'allDrops',
-  eventLimit: 1,
-  eventPolicy: 'successWithEvent',
-  toolBreakagePolicy: 'failureOnBreak',
-  biomeModifierAggregation: 'strongestOfEach',
-  blindCandidateGate: 'attemptableOnly',
-  revealPolicy: 'never',
-  revealScope: 'actor',
-  eventVisibility: 'encounterChance',
-  dropModifierMode: 'additive',
-});
 
 const BLOCKED_REASON_KEYS = Object.freeze({
   NODE_DEPLETED: 'FABRICATE.Gathering.Blocked.NodeDepleted',
@@ -159,9 +147,8 @@ export class GatheringRichStateService {
     // Interactable-scoped node seams; absent, every node uses the environment scope.
     resolveRegionBehavior = null,
     writeInteractableBehavior = null,
-    // GM-routed environment node depletion: the pool lives in the `gatheringEnvironments` world
-    // setting only a GM may update, so a player's decrement goes to the active GM
-    // (`gatheringNodeSocket.js`). Absent, the write applies in place, as on a GM client.
+    // The node decrement writer (`gatheringNodeSocket.js`): only the active GM may update
+    // `gatheringEnvironments`; absent, the write applies in place, as on a GM client.
     depleteEnvironmentNode = null,
     // Extracted collaborators, default-constructed from this service's seams.
     staminaService = null,
@@ -237,31 +224,14 @@ export class GatheringRichStateService {
     return this.setConditions({ timeOfDay });
   }
 
-  async setConditions({ weather, timeOfDay } = {}) {
-    const config = this._config();
-    const nextConditions = { ...config.conditions };
-    let nextSystems = config.systems;
-    if (weather !== undefined) {
-      const tag = normalizeConditionId(weather);
-      if (!normalizeConditionIdList(config.vocabularies.weather).includes(tag)) {
-        throw new Error(`Unknown gathering weather tag: ${weather}`);
-      }
-      nextConditions.weather = tag;
-      nextSystems = withSystemCurrentCondition(nextSystems, 'weather', tag);
-    }
-    if (timeOfDay !== undefined) {
-      const tag = normalizeConditionId(timeOfDay);
-      if (!normalizeConditionIdList(config.vocabularies.timeOfDay).includes(tag)) {
-        throw new Error(`Unknown gathering time-of-day tag: ${timeOfDay}`);
-      }
-      nextConditions.timeOfDay = tag;
-      nextSystems = withSystemCurrentCondition(nextSystems, 'timeOfDay', tag);
-    }
-
-    const next = { ...config, conditions: nextConditions, systems: nextSystems };
-    await this._saveConfig(next);
+  async setConditions(conditions = {}) {
+    let next;
+    await this._updateConfig((raw) => {
+      next = withCurrentConditions(normalizeGatheringConfig(raw), conditions);
+      return typeof this.setSetting === 'function' ? cloneJson(next) : NO_CHANGE;
+    });
     this._callHook('fabricate.gathering.conditionsUpdated', {
-      conditions: cloneJson(nextConditions),
+      conditions: cloneJson(next.conditions),
       vocabularies: cloneJson(next.vocabularies),
     });
     return this.getConditions();
@@ -324,9 +294,8 @@ export class GatheringRichStateService {
       environment?.eventOrder
     ).map((event) => applyEventDropRateAdjustment(normalizeEvent(event), environment));
 
-    // Modifiers are world-owned: one library in the `characterLibraries` setting
-    // serves check modifiers and these d100 references. The gathering config's old
-    // `characterModifiers` copy is retired by the 1.23.0 migration, with no read alias.
+    // Modifiers are world-owned: the `characterLibraries` library serves these d100 references;
+    // the config's `characterModifiers` copy is retired by the 1.23.0 migration, with no alias.
     const libraryCharacterModifiers = new Map();
     for (const entry of arrayOrEmpty(this._worldModifierLibrary(system))) {
       if (entry?.id) libraryCharacterModifiers.set(String(entry.id), cloneJson(entry));
@@ -367,13 +336,11 @@ export class GatheringRichStateService {
   }
 
   /**
-   * Resolve a d100 gathering attempt. Returns `{ status: 'misconfigured', diagnostics }` when a
-   * reference or override cannot resolve, so the caller stops before touching nodes, stamina or
-   * attempt limits.
+   * Resolve a d100 attempt; `{ status: 'misconfigured', diagnostics }` when a reference or override
+   * cannot resolve, so the caller stops before touching nodes, stamina or attempt limits.
    *
-   * @returns {Promise<object>} Resolution payload (status, roll, itemRows, items, events,
-   *   eventPolicy, characterModifierSnapshot, [diagnostics]); `itemRows` keeps every evaluated row
-   *   and `items` the reward-selected subset.
+   * @returns {Promise<object>} status, roll, itemRows (every row), items (the reward-selected
+   *   ones), [failedBy], events, eventPolicy, characterModifierSnapshot and [diagnostics].
    */
   async resolveD100Attempt({
     task,
@@ -437,6 +404,7 @@ export class GatheringRichStateService {
       presetRoll: attemptRoll,
     });
 
+    const settled = d100Rule.apply(itemRoll, system); // the raw face, before any bonus
     const eventResolution = this._resolvePreparedEnvironmentalEvents({
       eventContributions,
       eventSnapshots,
@@ -447,10 +415,11 @@ export class GatheringRichStateService {
     });
 
     return {
-      status: eventResolution.status === 'failed' ? 'failed' : 'succeeded',
-      roll: itemRoll.roll,
-      itemRows: itemRoll.itemRows,
-      items: itemRoll.selectedItems,
+      status: eventResolution.status === 'failed' || settled.failedBy ? 'failed' : 'succeeded',
+      roll: settled.roll,
+      itemRows: settled.itemRows,
+      items: settled.selectedItems,
+      ...(settled.failedBy && { failedBy: settled.failedBy }),
       events: eventResolution.events,
       eventPolicy: eventResolution.eventPolicy,
       characterModifierSnapshot: { rows: rowSnapshots, events: eventSnapshots },
@@ -522,12 +491,7 @@ export class GatheringRichStateService {
       }),
       resultRowId: `${entry.row.id ?? 'drop'}:${index}`,
     }));
-    const droppedItems = itemRows.filter((result) => result.dropped);
-    return {
-      roll: attemptRoll,
-      itemRows,
-      selectedItems: selectDrops(droppedItems, rules.rewardSelectionMode, rules.rewardLimit),
-    };
+    return settleD100Attempt({ roll: attemptRoll, itemRows, rules });
   }
 
   /**
@@ -665,10 +629,9 @@ export class GatheringRichStateService {
   }
 
   /**
-   * A no-dice preview of each drop row's chance for the "What you might find" inspector, using
-   * `resolveD100Attempt`'s per-row math without rolling: base and adjusted chance, the roll's own
-   * `threshold` for that chance, and a weather, time-of-day, biome and per-ability breakdown.
-   * Unresolvable character modifiers are omitted, with no diagnostics shown to players.
+   * The "What you might find" preview of each drop row, by `resolveD100Attempt`'s per-row math:
+   * base and listed chance (capped by the failure rule), the roll's `threshold`, and a weather,
+   * time-of-day, biome and per-ability breakdown; a character modifier that fails is left out.
    *
    * @returns {Promise<{drops: object[], awardMode: string, awardLimit: number, eventPolicy: string}>}
    */
@@ -761,7 +724,7 @@ export class GatheringRichStateService {
         itemUuid: row.itemUuid,
         quantity: row.quantity,
         baseChance: base / 100,
-        finalChance: finalRate / 100,
+        finalChance: d100Rule.listedRate(finalRate, d100Rule.failingFaces(system)) / 100,
         threshold: dropThreshold(finalRate),
         modifiers: {
           weather: {
@@ -780,46 +743,18 @@ export class GatheringRichStateService {
       });
     }
     // "At least one find" from the adjusted per-drop chances, so the bar matches the rows.
-    const missAll = drops.reduce(
-      (product, drop) => product * (1 - Math.max(0, Math.min(1, Number(drop.finalChance) || 0))),
-      1
-    );
-    return { ...empty, drops, successChance: 1 - missAll };
+    const successChance = anyFindChance(drops.map((drop) => drop.finalChance));
+    return { ...empty, drops, successChance };
   }
 
   /**
    * The condition-adjusted "at least one find" chance for a task, the synchronous no-actor
-   * counterpart to `previewDropBreakdown`; character modifiers are layered on by the inspector.
-   *
+   * counterpart to `previewDropBreakdown`; character modifiers are layered on by the inspector,
+   * and `system`'s d100 failure rule caps each listed chance.
    * @returns {number|null} A 0–1 fraction, or `null` for non-d100 tasks or no enabled rows.
    */
-  taskSuccessChance(task, environment) {
-    if (runtimeTaskMode(task) !== 'd100') return null;
-    const rows = arrayOrEmpty(task?.dropRows ?? task?.itemDrops)
-      .filter((row) => row?.enabled !== false)
-      .map((row) => normalizeItemDrop(row));
-    if (rows.length === 0) return null;
-    const conditions = environment?.conditions || {};
-    const biomes = Array.isArray(environment?.biomes) ? environment.biomes : [];
-    const rules = resolveRulesForAttempt(task, environment);
-    const biomeAggregation = rules.biomeModifierAggregation;
-    const dropModifierMode = rules.dropModifierMode;
-    const missAll = rows.reduce((product, row) => {
-      const base = clampDropRate(row.dropRate);
-      // The same mixing as `resolveD100Attempt`, so multiplicative condition modifiers count.
-      const { finalRate } = applyDropModifierContributions(
-        base,
-        matchingConditionModifierEntries(
-          row.conditionModifiers,
-          conditions,
-          biomes,
-          biomeAggregation,
-          dropModifierMode
-        )
-      );
-      return product * (1 - finalRate / 100);
-    }, 1);
-    return 1 - missAll;
+  taskSuccessChance(task, environment, system = null) {
+    return d100TaskSuccessChance(task, environment, system);
   }
 
   /**
@@ -1000,29 +935,28 @@ export class GatheringRichStateService {
     return this.nodeService.interactableRefFor(payload);
   }
 
-  buildListingMetadata({ environment, task, actor, viewer, interactableRef = null }) {
-    const opaqueBlind = environment?.selectionMode === 'blind' && viewer?.isGM !== true;
+  /** A listing read passes its row's `blindView`; an evidence read passes none, keeping its shape. */
+  buildListingMetadata({ environment, task, actor, viewer, interactableRef = null, view = null }) {
+    const opaqueBlind = view ? view.opaque : blindIgnoringReveals({ environment, viewer });
     const staminaEnabled = this.staminaEnabled(environment?.craftingSystemId);
     const nodesEnabled = this.nodesEnabled(environment?.craftingSystemId);
-    const displayNode = this.nodeService
-      ._resolveNodeSource({ environment, task, interactableRef })
-      .read();
-    const showNodeCounts =
-      displayNode?.showCountsToPlayers === true || viewer?.isGM === true || !opaqueBlind;
+    const source = this.nodeService._resolveNodeSource({ environment, task, interactableRef });
+    // An opaque row reads only the place's own active node, never an opaque task's pool.
+    const displayNode = view?.opaque && source.kind !== 'interactable' ? null : source.read();
+    const showNodeCounts = displayNode?.showCountsToPlayers === true || !opaqueBlind;
+    const current = Number(displayNode?.current || 0);
     const nodes =
       nodesEnabled && displayNode
         ? {
             enabled: true,
-            available: Number(displayNode.current || 0) > 0,
-            depleted: Number(displayNode.current || 0) <= 0,
+            available: current > 0,
+            depleted: current <= 0,
             // Player-safe: a depleted `nonRegenerating` pool is exhausted for good; only this
             // flag reaches players, never the respawn block.
-            permanentlyExhausted:
-              Number(displayNode.current || 0) <= 0 &&
-              displayNode.respawn?.policy === 'nonRegenerating',
+            permanentlyExhausted: current <= 0 && displayNode.respawn?.policy === 'nonRegenerating',
             // Player-safe policy flag for "will not replenish" copy; no counts beyond current/max.
             nonRegenerating: displayNode.respawn?.policy === 'nonRegenerating',
-            current: showNodeCounts ? Number(displayNode.current || 0) : null,
+            current: showNodeCounts ? current : null,
             max: showNodeCounts ? Number(displayNode.max || 0) : null,
           }
         : null;
@@ -1040,9 +974,7 @@ export class GatheringRichStateService {
       conditions: conditionSettingsToCurrent(
         resolveSystemConditionSettings(this._config(), environment?.craftingSystemId)
       ),
-      events: opaqueBlind
-        ? arrayOrEmpty(environment?.events).map(() => ({ matched: true }))
-        : visibleEvents(environment, viewer),
+      events: blindListingEvents({ environment, viewer, view, opaqueBlind }),
     };
   }
 
@@ -1074,7 +1006,7 @@ export class GatheringRichStateService {
    * Apply a routed environment node depletion as the active GM, the socket handler's apply body,
    * so a player's decrement lands as a GM-authored world-setting write.
    *
-   * @returns {Promise<object|null>} The updated environment, or null on no-op.
+   * @returns {Promise<{node: object, consumed: number}|null>} The persisted pool, or null on no-op.
    */
   async applyEnvironmentNodeDepletion(payload = {}) {
     return this.nodeService.applyEnvironmentNodeDepletion(payload);
@@ -1100,48 +1032,37 @@ export class GatheringRichStateService {
   }
 
   async updateConditions({ environmentId, conditions = {} } = {}) {
-    if (!environmentId) {
-      return this.setConditions(conditions);
-    }
-    const environment = this.environmentStore?.get?.(environmentId);
-    if (!environment) return null;
-    const updated = await this.environmentStore.update(environmentId, {
-      conditions: {
-        ...environment.conditions,
-        ...conditions,
-      },
-    });
+    if (!environmentId) return this.setConditions(conditions);
+    // Decided in the store's turn: an environment absent there is not written and fires no hook.
+    const isTarget = (env) => env.id === environmentId;
+    const changed = (env) => ({ ...env, conditions: { ...env.conditions, ...conditions } });
+    const list = await this.environmentStore?.mutate?.((all) =>
+      all.some(isTarget) ? all.map((env) => (isTarget(env) ? changed(env) : env)) : null
+    );
+    const updated = list?.find(isTarget) ?? null;
+    if (!updated) return null;
     this._callHook('fabricate.gathering.conditionsUpdated', {
       environmentId,
-      conditions: updated?.conditions || {},
+      conditions: updated.conditions || {},
     });
     return updated;
   }
 
   async revealTask(actor, { environmentId, taskId, scope = 'actor' } = {}) {
-    const state = readState(actor);
     const key = revealKey({ environmentId, taskId, scope, actor, userId: this.getUserId() });
-    state.reveals = {
-      ...state.reveals,
-      [key]: this._historyEvent('blind.reveal', { environmentId, taskId, scope }),
-    };
-    await writeState(actor, state);
+    const reveal = this._historyEvent('blind.reveal', { environmentId, taskId, scope });
+    await updateActorState(actor, () => ({ patch: { reveals: { [key]: reveal } } }));
     this._callHook('fabricate.gathering.blindRevealed', { actor, environmentId, taskId, scope });
-    return cloneJson(state.reveals[key]);
+    return cloneJson(reveal);
   }
 
+  /** A reveal key holds no dot, as `revealKeySegment` replaces them, so one mark deletes it. */
   async clearReveal(actor, { environmentId, taskId, scope = 'actor' } = {}) {
-    const state = readState(actor);
     const key = revealKey({ environmentId, taskId, scope, actor, userId: this.getUserId() });
-    if (state.reveals) delete state.reveals[key];
-    await writeState(actor, state);
+    await updateActorState(actor, (state) =>
+      state.reveals?.[key] ? { patch: { reveals: markDotlessForcedDeletion({}, key) } } : null
+    );
     return true;
-  }
-
-  /** How many distinct task ids an actor revealed for an environment at a scope: the length of
-   * {@link GatheringRichStateService#listRevealedTaskIds}. `0` on missing state; never throws. */
-  countRevealedTasks({ actor, environmentId, scope = 'actor' } = {}) {
-    return this.listRevealedTaskIds({ actor, environmentId, scope }).length;
   }
 
   /**
@@ -1250,84 +1171,17 @@ export class GatheringRichStateService {
   }
 
   /**
-   * @param {'immediate'|'waitingStart'|'timedMaturity'} [args.phase='immediate'] Which commit this
-   *   is. A timed run commits at start and at maturity, so `onStart` depletes at `waitingStart`
-   *   and `onSuccess` at `timedMaturity`; an `immediate` attempt commits once.
-   * @param {{stamina?: object|null}|null} [args.startCommit] A later commit of a run passes what its
-   *   start commit recorded: that start spent the stamina, so this commit spends none and keeps it.
+   * Commit an accepted attempt's economy (`gatheringEconomyCommit.js`). A timed run commits at
+   * `waitingStart` and `timedMaturity`; a later commit passes its run's `startCommit`, and a
+   * versioned one passes the `planned` amounts and their write `keys`.
    */
-  async commitAcceptedAttempt({
-    actor,
-    system,
-    environment,
-    task,
-    outcome = null,
-    viewer = null,
-    interactableRef = null,
-    phase = 'immediate',
-    startCommit = null,
-  } = {}) {
-    const evidence = {
-      conditions: cloneJson(environment?.conditions || {}),
-      risk: task?.riskOverride || environment?.risk || 'safe',
-      node: null,
-      stamina: null,
-      characterModifierSnapshot: cloneJson(
-        outcome?.characterModifierSnapshot ??
-          outcome?.checkResult?.characterModifierSnapshot ??
-          null
-      ),
-    };
+  async commitAcceptedAttempt(args = {}) {
+    return commitAttemptEconomy(this, args);
+  }
 
-    const systemId = system?.id || environment?.craftingSystemId;
-    const nodesEnabled = this.nodesEnabled(systemId);
-
-    const source = this.nodeService._resolveNodeSource({ environment, task, interactableRef });
-    const depletionSource = source.read();
-    if (
-      nodesEnabled &&
-      depletionSource &&
-      shouldDepleteNode({ nodes: depletionSource }, outcome) &&
-      depletionPhaseMatches(depletionSource, phase)
-    ) {
-      // Persist the whole node with one unit consumed, seeding and decrementing the resolved pool
-      // in one write. `deplete`, not `write`: the environment pool is a GM-only world setting, so
-      // a player's decrement is routed to the GM, and `remaining` is this client's optimistic view.
-      const node = depleteNodeOnce(depletionSource, {
-        worldTime: Number(this.nowWorldTime?.() ?? 0),
-      });
-      await source.deplete(node);
-      evidence.node = {
-        taskId: task.id,
-        consumed: 1,
-        remaining: node.current,
-        scope: source.kind,
-        // False when relayed: `remaining` is then a possibly wrong local guess, so consumers
-        // publishing a durable number (`GatheringEngine#_postGatheringChatMessage`) must suppress
-        // it. `redactRichEvidence` still reads `remaining` for blind `available` reporting.
-        authoritative: source.routed !== true,
-      };
-    }
-
-    evidence.stamina = await this.staminaService.spendForCommit({
-      actor,
-      systemId,
-      system,
-      environment,
-      task,
-      startCommit,
-      resolveCost: () => this._effectiveStaminaCost({ actor, system, environment, task, viewer }),
-    });
-
-    this._callHook('fabricate.gathering.richAttemptCommitted', {
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      evidence,
-    });
-    return evidence;
+  /** The amounts a commit will move, resolved before its plan is written. */
+  async planAcceptedAttempt(args = {}) {
+    return planAttemptEconomy(this, args);
   }
 
   _recordMatchesEnvironment(
@@ -1342,7 +1196,17 @@ export class GatheringRichStateService {
     }).matches;
   }
 
-  _libraryTaskToRuntimeTask(task, environment = null, stamp = null) {
+  /** `run`'s library task, read once and only with no snapshot task: switched off, in its marker's
+   * mode, or, while the world awaits its upgrade, in its authored mode; else null. */
+  snapshotlessRunTask(environment, system, run) {
+    if (normalizeRunSnapshot(run?.economyEvidence?.runtimeSnapshot)?.task) return null;
+    const slice = this._config().systems?.[String(system?.id || environment?.craftingSystemId)];
+    const awaitsUpgrade = resolveGatheringResolution({ slice, world: this }).source === 'none';
+    const found = snapshotlessRunTask(slice, run?.taskId, awaitsUpgrade);
+    return found ? this._libraryTaskToRuntimeTask(found.task, environment, found.stamp) : null;
+  }
+
+  _libraryTaskToRuntimeTask(task, environment, stamp) {
     const normalized = normalizeLibraryTask(task);
     const rowAdjustments = taskDropRateAdjustmentMap(environment, normalized.id);
     const adjustRow = (row) => applyDropRateAdjustment(row, rowAdjustments[row.id]);
@@ -1359,21 +1223,20 @@ export class GatheringRichStateService {
     return runtimeTask;
   }
 
-  /** Remove `systemId`'s gathering library state from the raw config, leaving other systems
-   * untouched. Resolves true when an entry was removed. */
+  /** Remove `systemId`'s gathering library state from the raw config; true when one was removed. */
   async removeSystem(systemId) {
     if (!systemId) return false;
     if (typeof this.getSetting !== 'function' || typeof this.setSetting !== 'function')
       return false;
     const target = String(systemId);
-    const raw = this.getSetting(this.settingKey);
-    const systems = raw?.systems;
-    if (!systems || typeof systems !== 'object' || !(target in systems)) return false;
-    const nextSystems = { ...systems };
-    delete nextSystems[target];
-    const next = { ...raw, systems: nextSystems };
-    await this.setSetting(this.settingKey, next);
-    return true;
+    const written = await this._updateConfig((raw) => {
+      const systems = raw?.systems;
+      if (!systems || typeof systems !== 'object' || !(target in systems)) return NO_CHANGE;
+      const nextSystems = { ...systems };
+      delete nextSystems[target];
+      return { ...raw, systems: nextSystems };
+    });
+    return written !== NO_CHANGE;
   }
 
   _config() {
@@ -1381,31 +1244,43 @@ export class GatheringRichStateService {
     return normalizeGatheringConfig(raw);
   }
 
-  async _saveConfig(config) {
-    if (typeof this.setSetting !== 'function') return config;
-    return this.setSetting(this.settingKey, cloneJson(config));
+  /** Writes `change` of the raw setting as read inside its write-queue turn. */
+  _updateConfig(change) {
+    const read = () => this.getSetting?.(this.settingKey);
+    const write = (next) => this.setSetting(this.settingKey, next);
+    return updateGatheringConfig({ read, write }, change);
   }
 
-  /** Persist a system's economy block (stamina and node flags plus stamina regen) into the raw
-   * config beside its other library state; resolves the normalized block, or null. */
-  async setSystemEconomy({ systemId, economy } = {}) {
+  /**
+   * Queue a write of a system's economy block, merged inside its write turn: a whole `economy`, or
+   * a `patch` of the named keys, which writes nothing and fires no hook when it changes nothing.
+   * Resolves the merged block, or null, a `patch` that is no object included; the hook carries the
+   * same block after the write.
+   */
+  async setSystemEconomy({ systemId, economy, patch } = {}) {
     if (!systemId || typeof this.setSetting !== 'function') return null;
+    if (patch !== undefined && !isPlainObject(patch)) return null;
     const target = String(systemId);
-    const raw =
-      (typeof this.getSetting === 'function' ? this.getSetting(this.settingKey) : null) || {};
-    const systems = { ...raw.systems };
-    const normalized = normalizeGatheringEconomy(economy);
-    systems[target] = { ...systems[target], economy: cloneJson(normalized) };
-    await this.setSetting(this.settingKey, { ...raw, systems });
-    this._callHook('fabricate.gathering.economyUpdated', {
-      systemId: target,
-      economy: cloneJson(normalized),
+    let merged = null;
+    const written = await this._updateConfig((stored) => {
+      const raw = stored || {};
+      const current = raw.systems?.[target];
+      merged = nextGatheringEconomy(current?.economy, { economy, patch });
+      if (patch && sameGatheringEconomy(current?.economy, merged)) return NO_CHANGE;
+      const slice = { ...current, economy: cloneJson(merged) };
+      return { ...raw, systems: { ...raw.systems, [target]: slice } };
     });
-    return normalized;
+    if (written !== NO_CHANGE) {
+      this._callHook('fabricate.gathering.economyUpdated', {
+        systemId: target,
+        economy: cloneJson(merged),
+      });
+    }
+    return cloneJson(merged);
   }
 
   /** A system's fully defaulted economy block, so callers never branch on absence.
-   * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}} */
+   * @returns {{stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean, defaults?: object}}} */
   _systemEconomy(systemId) {
     const economy = this._config().systems?.[String(systemId || '')]?.economy;
     // Normalized on read, so a legacy `mode` maps onto the two flags.
@@ -1448,11 +1323,10 @@ export class GatheringRichStateService {
     return cloneJson(this._systemEconomy(systemId));
   }
 
-  /** The system's gathering resolution, a legacy system reading its economy's mode. */
+  /** The system's gathering resolution. */
   gatheringResolution(system) {
     const slice = this._config().systems?.[String(system?.id ?? '')];
-    const legacyMode = normalizeGatheringEconomy(slice?.economy ?? null).resolutionMode;
-    return resolveGatheringResolution({ slice, system, world: this, legacyMode });
+    return resolveGatheringResolution({ slice, system, world: this });
   }
 
   /**
@@ -1547,71 +1421,6 @@ export class GatheringRichStateService {
   }
 }
 
-/**
- * Whether this commit consumes the node for a multi-commit run. A timed run commits at
- * `waitingStart` and `timedMaturity`, and `shouldDepleteNode` is true at both for `onStart`, so
- * `onStart` consumes at start and `onSuccess` at resolution; an `immediate` attempt always does.
- *
- * @param {'immediate'|'waitingStart'|'timedMaturity'} phase
- */
-function depletionPhaseMatches(node, phase) {
-  if (phase !== 'waitingStart' && phase !== 'timedMaturity') return true;
-  const consumesOnStart = node?.depletionTiming !== 'onSuccess';
-  return consumesOnStart ? phase === 'waitingStart' : phase === 'timedMaturity';
-}
-
-function shouldDepleteNode(task, outcome) {
-  if (!task?.nodes) return false;
-  if (task.nodes.depletionTiming === 'onSuccess') return outcome?.status === 'succeeded';
-  return true;
-}
-
-/**
- * Normalize a system's gathering economy. `stamina.enabled` (actor pools) and `nodes.enabled`
- * (finite nodes) are independent and may both be on. Stamina regen applies the `amount`
- * expression per actor once per elapsed `unit` of world time under `policy: 'overTime'`.
- *
- * A legacy `mode` maps to the flags only when neither flag key is present, so a stale `mode` never
- * resurrects a disabled limitation. `resolutionMode` (default `d100`, the only honoured value) is
- * GM config and never reaches the player listing.
- *
- * @returns {{resolutionMode: string, stamina: {enabled: boolean, regen: object}, nodes: {enabled: boolean}}}
- */
-function normalizeGatheringEconomy(raw = {}) {
-  const regen = raw?.stamina?.regen || {};
-  // A flag counts as present when its key exists, not when it is truthy.
-  const hasStaminaFlag =
-    raw?.stamina != null && Object.prototype.hasOwnProperty.call(raw.stamina, 'enabled');
-  const hasNodesFlag =
-    raw?.nodes != null && Object.prototype.hasOwnProperty.call(raw.nodes, 'enabled');
-  const legacyMode = ECONOMY_MODES.has(raw?.mode) ? raw.mode : 'none';
-  const staminaEnabled = hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina';
-  const nodesEnabled = hasNodesFlag ? raw.nodes.enabled === true : legacyMode === 'nodes';
-  return {
-    resolutionMode: GATHERING_RESOLUTION_MODES.has(raw?.resolutionMode)
-      ? raw.resolutionMode
-      : 'd100',
-    stamina: {
-      enabled: staminaEnabled,
-      // Expressions ("40", "4 * @abilities.con.mod") rolled once per character at seed time;
-      // a blank `start` starts full.
-      max: stringOrFallback(raw?.stamina?.max, ''),
-      start: stringOrFallback(raw?.stamina?.start, ''),
-      regen: {
-        policy: STAMINA_REGEN_POLICIES.has(regen.policy)
-          ? regen.policy
-          : (LEGACY_STAMINA_REGEN_POLICY_MAP[regen.policy] ?? 'none'),
-        unit: STAMINA_REGEN_UNITS.has(regen.unit) ? regen.unit : 'hours',
-        // One expression, a number or a formula with character references, evaluated per actor.
-        amount: stringOrFallback(regen.amount, ''),
-        lastRoll:
-          regen.lastRoll && typeof regen.lastRoll === 'object' ? cloneJson(regen.lastRoll) : null,
-      },
-    },
-    nodes: { enabled: nodesEnabled },
-  };
-}
-
 function normalizeGatheringConfig(raw = {}) {
   const vocabularies = {
     // `weather` / `timeOfDay` are condition-option ids (kebab-cased, as `setConditions`
@@ -1635,6 +1444,7 @@ function normalizeGatheringConfig(raw = {}) {
     normalizeConditionId(raw?.conditions?.timeOfDay) || DEFAULT_CONDITIONS.timeOfDay;
   const systems = {};
   for (const [systemId, config] of Object.entries(raw?.systems || {})) {
+    const keepMode = keepsLegacyModes(config);
     systems[String(systemId)] = withStoredSliceMode(config, {
       rules: normalizeGatheringRules(config?.rules),
       conditions: normalizeSystemConditions(config?.conditions, {
@@ -1642,7 +1452,7 @@ function normalizeGatheringConfig(raw = {}) {
         conditions: { weather, timeOfDay },
       }),
       vocabularies: normalizeSystemVocabularies(config?.vocabularies, vocabularies),
-      tasks: arrayOrEmpty(config?.tasks).map(normalizeLibraryTask),
+      tasks: arrayOrEmpty(config?.tasks).map((task) => normalizeLibraryTask(task, keepMode)),
       tools: arrayOrEmpty(config?.tools).map(normalizeLibraryTool).filter(Boolean), // ratchet-exempt(world-scope): not-a-system
       events: arrayOrEmpty(config?.events).map(normalizeEvent),
       // `characterModifiers` is not emitted: this allowlist rebuild retires it.
@@ -1712,6 +1522,22 @@ function normalizeSystemVocabularies(raw = {}, fallbackVocabularies = {}) {
   return normalized;
 }
 
+const CONDITION_LABELS = Object.freeze({ weather: 'weather', timeOfDay: 'time-of-day' });
+
+/** `config` with the given current weather and time of day; an unknown tag throws. */
+function withCurrentConditions(config, { weather, timeOfDay } = {}) {
+  let { conditions, systems } = config;
+  for (const [kind, value] of Object.entries({ weather, timeOfDay })) {
+    if (value === undefined) continue;
+    const tag = normalizeConditionId(value);
+    if (!normalizeConditionIdList(config.vocabularies[kind]).includes(tag))
+      throw new Error(`Unknown gathering ${CONDITION_LABELS[kind]} tag: ${value}`);
+    conditions = { ...conditions, [kind]: tag };
+    systems = withSystemCurrentCondition(systems, kind, tag);
+  }
+  return { ...config, conditions, systems };
+}
+
 /**
  * Carry a validated global condition onto every system offering it, because composition gates
  * on `systems[id].conditions[kind].current`. A system whose `values` exclude the id keeps its
@@ -1740,25 +1566,8 @@ const LIBRARY_TASK_HELPERS = {
   arrayOrEmpty,
 };
 
-function normalizeLibraryTask(task = {}) {
-  return normalizeLibraryTaskWith(task, LIBRARY_TASK_HELPERS);
-}
-
-function normalizeItemDrop(row = {}) {
-  return {
-    id: stringOrFallback(
-      row.id,
-      `drop-${normalizeTag(row.componentId ?? row.itemUuid ?? row.name) || 'row'}`
-    ),
-    name: stringOrFallback(row.name, ''),
-    componentId: stringOrFallback(row.componentId ?? row.systemItemId, ''),
-    itemUuid: stringOrFallback(row.itemUuid, ''),
-    quantity: Math.max(1, nonNegativeInteger(row.quantity, 1)),
-    dropRate: clampDropRate(row.dropRate),
-    conditionModifiers: normalizeDropConditionModifiers(row.conditionModifiers),
-    characterModifiers: normalizeDropCharacterModifiers(row.characterModifiers),
-    enabled: row.enabled !== false,
-  };
+function normalizeLibraryTask(task = {}, keepMode = true) {
+  return normalizeLibraryTaskWith(task, LIBRARY_TASK_HELPERS, keepMode);
 }
 
 const TOOL_BREAKAGE_MODES = new Set(['limitedUses', 'breakageChance', 'diceExpression']);
@@ -1900,36 +1709,6 @@ function applyEventDropRateAdjustment(event, environment) {
   return applyDropRateAdjustment(event, adjustment);
 }
 
-/** Normalize drop-row character modifier references. */
-export function normalizeDropCharacterModifiers(refs) {
-  return normalizeCharacterModifierReferenceList(refs);
-}
-
-/** Normalize event-row character modifier references. */
-export function normalizeEventCharacterModifiers(refs) {
-  return normalizeCharacterModifierReferenceList(refs);
-}
-
-function normalizeCharacterModifierReferenceList(refs) {
-  return (Array.isArray(refs) ? refs : [])
-    .map((ref, index) => normalizeCharacterModifierReference(ref, index))
-    .filter(Boolean);
-}
-
-function normalizeCharacterModifierReference(ref, index) {
-  if (!ref || typeof ref !== 'object') return null;
-  const modifierId = stringOrFallback(ref.modifierId, '');
-  if (!modifierId) return null;
-  return {
-    id: stringOrFallback(ref.id, `char-mod-${modifierId}-${index + 1}`),
-    modifierId,
-    operator: CHARACTER_MODIFIER_OPERATORS.has(ref.operator) ? ref.operator : '+',
-    min: numberOrNull(ref.min),
-    max: numberOrNull(ref.max),
-    expressionOverride: stringOrFallback(ref.expressionOverride, ''),
-  };
-}
-
 function normalizeModifierProvider(provider = null) {
   if (!provider || typeof provider !== 'object') return null;
   return {
@@ -1938,90 +1717,6 @@ function normalizeModifierProvider(provider = null) {
     formula: stringOrFallback(provider.formula, ''),
     macroUuid: stringOrFallback(provider.macroUuid, ''),
   };
-}
-
-function numericModifier(provider = null, fallback = 0) {
-  if (provider && typeof provider === 'object') {
-    for (const value of [provider.value, provider.formula]) {
-      const number = Number(value);
-      if (Number.isFinite(number)) return number;
-    }
-  }
-  const direct = Number(provider);
-  if (Number.isFinite(direct)) return direct;
-  const fallbackNumber = Number(fallback);
-  return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
-}
-
-/**
- * Aggregate resolved drop-modifier contributions (character and condition) onto a base rate:
- * sum the additive deltas first, multiply by the product of the multiplicative factors
- * (`1 ± value/100`, floored at 0), then clamp to [0, 100] and round once. Additive-only input
- * gives the plain sum. A plain-number entry is an additive delta.
- *
- * @returns {{finalRate: number, additiveTotal: number, multiplicativeFactor: number}}
- */
-function applyDropModifierContributions(baseRate, entries) {
-  const list = Array.isArray(entries) ? entries : [];
-  let additiveTotal = 0;
-  let multiplicativeFactor = 1;
-  for (const entry of list) {
-    if (entry == null) continue;
-    if (typeof entry === 'number') {
-      additiveTotal += Number(entry) || 0;
-      continue;
-    }
-    if (entry.mode === 'multiplicative') {
-      const value = Number(entry.value) || 0;
-      const factor = entry.operator === '-' ? 1 - value / 100 : 1 + value / 100;
-      multiplicativeFactor *= Math.max(0, factor);
-      continue;
-    }
-    additiveTotal += Number(entry.contribution) || 0;
-  }
-  const finalRate = Math.min(
-    100,
-    Math.max(0, Math.round((Number(baseRate) + additiveTotal) * multiplicativeFactor))
-  );
-  return { finalRate, additiveTotal, multiplicativeFactor };
-}
-
-/** One condition modifier as an aggregation entry under the system `dropModifierMode`, shaped like
- * the character `contributionEntry` for {@link applyDropModifierContributions}. */
-function conditionEntry(modifier, dropModifierMode) {
-  const value = Number(modifier.value) || 0;
-  return {
-    mode: resolveDropModifierMode(dropModifierMode),
-    operator: modifier.operator,
-    value,
-    contribution: modifier.operator === '-' ? -value : value,
-  };
-}
-
-/**
- * The active condition modifiers as aggregation entries: weather and time-of-day match by
- * `conditionId`, and biomes collapse per mode via {@link matchingBiomeModifierEntries}.
- */
-function matchingConditionModifierEntries(
-  modifiers = {},
-  conditions = {},
-  biomes = [],
-  biomeAggregation = 'strongestOfEach',
-  dropModifierMode = 'additive'
-) {
-  const entries = [];
-  for (const kind of ['timeOfDay', 'weather']) {
-    const current = normalizeConditionId(conditions?.[kind]);
-    if (!current) continue;
-    for (const modifier of normalizeDropConditionModifierList(modifiers?.[kind])) {
-      if (modifier.conditionId !== current) continue;
-      entries.push(conditionEntry(modifier, dropModifierMode));
-    }
-  }
-  entries.push(
-    ...matchingBiomeModifierEntries(modifiers?.biome, biomes, biomeAggregation, dropModifierMode)
-  );
-  return entries;
 }
 
 function rollDropRow({
@@ -2080,34 +1775,6 @@ function rollDropRow({
   };
 }
 
-function normalizeDropConditionModifiers(modifiers = {}) {
-  return {
-    timeOfDay: normalizeDropConditionModifierList(modifiers?.timeOfDay),
-    weather: normalizeDropConditionModifierList(modifiers?.weather),
-    biome: normalizeDropConditionModifierList(modifiers?.biome),
-  };
-}
-
-function normalizeDropConditionModifierList(values = []) {
-  return (Array.isArray(values) ? values : [])
-    .map((modifier, index) => {
-      const conditionId = normalizeConditionId(modifier?.conditionId ?? modifier?.id);
-      const rawValue = Number(modifier?.value);
-      if (!conditionId || !Number.isFinite(rawValue)) return null;
-      const truncated = Math.trunc(rawValue);
-      const explicitOperator =
-        modifier?.operator === '-' || modifier?.operator === '+' ? modifier.operator : null;
-      const operator = explicitOperator ?? (truncated < 0 ? '-' : '+');
-      return {
-        id: stringOrFallback(modifier?.id, `${conditionId}-${index + 1}`),
-        conditionId,
-        operator,
-        value: Math.abs(truncated),
-      };
-    })
-    .filter(Boolean);
-}
-
 // Display split for one condition kind: the additive delta and the multiplicative factor (`1`
 // when none), for `previewDropBreakdown`; the final chance is computed from the entries.
 function conditionKindDisplay(
@@ -2156,142 +1823,6 @@ function biomeKindDisplay(
     }
   }
   return { value, factor };
-}
-
-/**
- * The active biome modifiers as at most two entries, one additive and one multiplicative, under
- * the system `dropModifierMode`. Each subset aggregates by {@link aggregateBiomeModifierValues}
- * over signed values; the multiplicative subset aggregates in signed-percent space, not as a
- * product of factors, and becomes one `± value` entry.
- *
- * @returns {Array<object>} Zero, one, or two structured entries.
- */
-function matchingBiomeModifierEntries(
-  biomeModifiers = [],
-  biomes = [],
-  aggregation = 'strongestOfEach',
-  dropModifierMode = 'additive'
-) {
-  const activeBiomes = new Set(
-    (Array.isArray(biomes) ? biomes : []).map(normalizeTag).filter(Boolean)
-  );
-  if (activeBiomes.size === 0) return [];
-  const matching = normalizeDropConditionModifierList(biomeModifiers).filter((modifier) =>
-    activeBiomes.has(normalizeTag(modifier.conditionId))
-  );
-  const additiveValues = [];
-  const multiplicativeValues = [];
-  for (const modifier of matching) {
-    const signed = modifier.operator === '-' ? -modifier.value : modifier.value;
-    if (resolveDropModifierMode(dropModifierMode) === 'multiplicative') {
-      multiplicativeValues.push(signed);
-    } else {
-      additiveValues.push(signed);
-    }
-  }
-  const entries = [];
-  const additiveDelta = aggregateBiomeModifierValues(additiveValues, aggregation);
-  if (additiveDelta !== 0) {
-    entries.push({
-      mode: 'additive',
-      operator: additiveDelta < 0 ? '-' : '+',
-      value: Math.abs(additiveDelta),
-      contribution: additiveDelta,
-    });
-  }
-  const multiplicativePercent = aggregateBiomeModifierValues(multiplicativeValues, aggregation);
-  if (multiplicativePercent !== 0) {
-    entries.push({
-      mode: 'multiplicative',
-      operator: multiplicativePercent < 0 ? '-' : '+',
-      value: Math.abs(multiplicativePercent),
-    });
-  }
-  return entries;
-}
-
-function aggregateBiomeModifierValues(values = [], aggregation = 'strongestOfEach') {
-  if (!Array.isArray(values) || values.length === 0) return 0;
-  if (aggregation === 'cumulative') return values.reduce((sum, value) => sum + value, 0);
-  if (aggregation === 'dominant') {
-    return values.reduce((best, value) => (Math.abs(value) > Math.abs(best) ? value : best), 0);
-  }
-  // strongestOfEach: largest boost plus largest penalty.
-  const positives = values.filter((value) => value > 0);
-  const negatives = values.filter((value) => value < 0);
-  const maxPositive = positives.length > 0 ? Math.max(...positives) : 0;
-  const minNegative = negatives.length > 0 ? Math.min(...negatives) : 0;
-  return maxPositive + minNegative;
-}
-
-function normalizeGatheringRules(rules = {}) {
-  return {
-    rewardSelectionMode: DROP_SELECTION_MODES.has(rules?.rewardSelectionMode)
-      ? rules.rewardSelectionMode
-      : DEFAULT_GATHERING_RULES.rewardSelectionMode,
-    rewardLimit: positiveInteger(rules?.rewardLimit, DEFAULT_GATHERING_RULES.rewardLimit),
-    eventSelectionMode: DROP_SELECTION_MODES.has(rules?.eventSelectionMode)
-      ? rules.eventSelectionMode
-      : DEFAULT_GATHERING_RULES.eventSelectionMode,
-    eventLimit: positiveInteger(rules?.eventLimit, DEFAULT_GATHERING_RULES.eventLimit),
-    eventPolicy: EVENT_POLICIES.has(rules?.eventPolicy)
-      ? rules.eventPolicy
-      : DEFAULT_GATHERING_RULES.eventPolicy,
-    toolBreakagePolicy: TOOL_BREAKAGE_POLICIES.has(rules?.toolBreakagePolicy)
-      ? rules.toolBreakagePolicy
-      : DEFAULT_GATHERING_RULES.toolBreakagePolicy,
-    biomeModifierAggregation: BIOME_MODIFIER_AGGREGATIONS.has(rules?.biomeModifierAggregation)
-      ? rules.biomeModifierAggregation
-      : DEFAULT_GATHERING_RULES.biomeModifierAggregation,
-    blindCandidateGate: BLIND_CANDIDATE_GATES.has(rules?.blindCandidateGate)
-      ? rules.blindCandidateGate
-      : DEFAULT_GATHERING_RULES.blindCandidateGate,
-    revealPolicy: REVEAL_POLICIES.has(rules?.revealPolicy)
-      ? rules.revealPolicy
-      : DEFAULT_GATHERING_RULES.revealPolicy,
-    revealScope: REVEAL_SCOPES.has(rules?.revealScope)
-      ? rules.revealScope
-      : DEFAULT_GATHERING_RULES.revealScope,
-    eventVisibility: GATHERING_EVENT_VISIBILITIES.has(rules?.eventVisibility)
-      ? rules.eventVisibility
-      : DEFAULT_GATHERING_RULES.eventVisibility,
-    // Read `dropModifierMode`, then the unreleased legacy `characterModifierMode` (a read-time
-    // shim), then the default; the legacy key is never emitted.
-    dropModifierMode: DROP_MODIFIER_MODES.has(rules?.dropModifierMode)
-      ? rules.dropModifierMode
-      : DROP_MODIFIER_MODES.has(rules?.characterModifierMode)
-        ? rules.characterModifierMode
-        : DEFAULT_GATHERING_RULES.dropModifierMode,
-  };
-}
-
-function resolveRulesForAttempt(task = {}, environment = {}) {
-  const normalized = normalizeGatheringRules(environment?.rules);
-  if (environment?.useLegacyTaskItemSelectionMode !== true && environment?.rules) {
-    return normalized;
-  }
-  return {
-    ...normalized,
-    rewardSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task?.itemSelectionMode)
-      ? task.itemSelectionMode
-      : normalized.rewardSelectionMode,
-    eventSelectionMode: LEGACY_DROP_SELECTION_MODES.has(environment?.eventSelectionMode)
-      ? environment.eventSelectionMode
-      : normalized.eventSelectionMode,
-    eventLimit: positiveInteger(environment?.eventLimit, normalized.eventLimit),
-    eventPolicy: EVENT_POLICIES.has(environment?.eventPolicy)
-      ? environment.eventPolicy
-      : normalized.eventPolicy,
-  };
-}
-
-function selectDrops(drops, mode, limit = 1) {
-  if (mode === 'allDrops') return drops.map((drop) => cloneJson(drop));
-  const ranked = [...drops].sort((left, right) => Number(left.rank) - Number(right.rank));
-  if (mode === 'limitedDrops')
-    return ranked.slice(0, positiveInteger(limit, 1)).map((drop) => cloneJson(drop));
-  const highest = ranked[0];
-  return highest ? [cloneJson(highest)] : [];
 }
 
 function seedVocabulary(raw, defaults, normalizeId = normalizeTag) {
@@ -2382,17 +1913,6 @@ function normalizeConditionIdList(value) {
   return [...new Set(values.map(normalizeConditionId).filter(Boolean))];
 }
 
-function clampDropRate(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return 1;
-  return Math.min(100, Math.max(0, Math.floor(number)));
-}
-
-function stringOrFallback(value, fallback) {
-  const normalized = String(value ?? '').trim();
-  return normalized || fallback;
-}
-
 function plainObjectOrNull(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   return cloneJson(value);
@@ -2432,9 +1952,4 @@ function sortRecordsByOrder(records, order) {
       return ai === bi ? a.index - b.index : ai - bi;
     })
     .map((entry) => entry.record);
-}
-
-function positiveInteger(value, fallback = 1) {
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 1 ? Math.floor(number) : Number(fallback || 1);
 }

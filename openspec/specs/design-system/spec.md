@@ -56,11 +56,14 @@ A ListRow given none of the selectable form's props MUST draw the dense output u
 The selectable dense form's opt-in `inset="row"` MUST take the dense row's space-2/space-3 inset; the default keeps space-1/space-2, and the prop is inert at `density="default"`, at `layout="card"` and on a row that draws no selectable form.
 The opt-in `frame="none"` MUST drop a dense row's own border, corner and fill and keep its inset, anatomy, ink and selected wash, `frame="flush"` MUST do the same without the row's side inset, and any other value MUST draw the boxed row.
 The opt-in `detailAlign="end"` MUST hold a truncated row's detail at its trailing edge, at most 40% of the row, in the muted ink; the default keeps the 50% detail column.
+The opt-in `selectionMark="bar"` MUST draw the 3px accent start bar on a `selected` row of a single-select list, read-only or pressed, and the default `'none'` and any other value MUST draw none, so every existing row draws as before.
+The bar MUST sit on the row's inline-start edge, its right edge in a right-to-left list, and under forced colours MUST be drawn again as a 3px `Highlight` strip on that edge that moves nothing, because forced colours drop every shadow.
+A mark without its tile is the `leading` slot's, which draws in place of the Medallion inside a wrapper that paints nothing, so no `markFrame` key is needed: a glyph there that takes the row's ink clears 3:1 on the row's fill, the selected and hover washes and each tone wash over the four page grounds in every palette.
 The opt-in `bodyBasis="fill"` MUST give a selectable form's body `flex: 1 1 0`, so a reading set under the name wraps inside the body and the row's trailing figures stay on its first flex line; the default keeps `flex: 1 1 auto`.
 The opt-in `frame="none"` draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list inside a flush `Well` and divides itself; a selected row keeps its selected wash, and it is inert at the default and card forms.
 A `Well`'s opt-in `flush` drops its padding and keeps its border, radius and fill; both are unpublished.
 ListRow is shipped; a browse list's loading and error forms are `ListState`'s, not the row's.
-`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame`, and `current` and `busy`, as its group in `ui-extension-points` states.
+`ListRow` is published through `game.fabricate.api.ui` with only `name`, `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled` and `onOpen`, which the seam calls with no argument, the `aside` content slot, the `leading`, `badges`, `meta` and `trailing` content slots, `markSize`, `density`, `layout`, `truncateName`, `detailAlign` and `frame`, `current` and `busy`, and `selectionMark`, as its group in `ui-extension-points` states.
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
@@ -286,6 +289,8 @@ A tier's valence restates what its name already says and is never the only carri
 `Disclosure` is the shared primitive for a card whose whole head is the one control that opens and closes its body, the library's `<Disclosure>`.
 Its head MUST be one `<button type="button">` carrying `aria-expanded` and an `aria-controls` that names the body, inside a heading of level 2 to 6, level 3 by default, so the head is named by its own content and reached by heading navigation.
 The head's content MUST hold nothing focusable, because a control inside a button cannot be reached or pressed on its own; the component refuses one by throwing to the nearest boundary, which for a published mount is a fault.
+An optional `title` and `note` MUST draw as phrasing content inside the button, before any `head` content: the title in the type `Card` draws its title in, and the note under it in `--fab-text-secondary`, which clears 4.5:1 on the head's hover fill where `--fab-text-muted` does not; a note is drawn only with a title.
+The button's name MUST be the title and then the `head` content, in that order, and a drawn note MUST be left out of the button's and the heading's names and be the button's `aria-describedby` description, by an id unique to each mount; without a note the button carries no `aria-describedby`.
 The body MUST stay in the DOM while closed, under the `hidden` attribute, so what it holds keeps its state, and it leaves the tab order and the accessibility tree with it; it is no region landmark, because a page of many cards would otherwise carry a landmark for each.
 The open state is the caller's: a press reports the state asked for and draws nothing until the caller passes it.
 Its disabled head MUST be `aria-disabled="true"`, never natively disabled, so a head that holds focus keeps it and keeps its Tab stop, and a press there asks for nothing.
@@ -297,6 +302,12 @@ Its importer is the published-component seam's runtime adapter, through which th
 
 - **WHEN** a companion types into a field in an open `Disclosure`'s body and then passes `open: false` and `open: true` again
 - **THEN** the body is hidden and shown again around the same field, which still holds the typed value
+
+#### Scenario: A titled card keeps its head slot
+
+- **WHEN** a companion mounts a `Disclosure` with a `title`, a `note` and a `head` slot holding a chip
+- **THEN** the button draws the title, the note under it and then the chip
+- **AND** its accessible name is the title and then the chip's text, and its description is the note
 
 #### Scenario: A focusable element in the head is refused
 
@@ -319,6 +330,7 @@ A press on a box or a chevron never selects its row.
 Its frame, heading line, column header and selected row are the `DataTable`'s, a 3px accent bar marking the selected row, and its rows are 38px, 30px compact.
 A column's `hideBelow`, 480, 640, 900 or 1024, MUST stop drawing the column, its header and its track while the box the table scrolls in is narrower than the rung, with `DataTable`'s rungs and meaning.
 The tree column and the first column are never hidden, and any other `hideBelow` value is no rung.
+A `chip` cell takes one chip or an array of them, drawn by `DataTable`'s chip run, so a run wraps in its track and the row grows past its 38px to hold it.
 A hidden column leaves the accessibility tree and the grid together, so the header and every row keep the same tracks.
 A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under 200px wide.
 The tree column's track is never under 152px, enough for a child's indent, glyph and a readable name beside the check track, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
@@ -388,6 +400,9 @@ On a `button` or `a` host it MUST be the control's `aria-label`.
 Beside a label on any other host it MUST hide the label from assistive technology and draw the name as visually hidden text, with no role and no change to the chip's layout, so the label MUST hold no control.
 The square takes no focus and offers no target, so the 24px pointer-target floor does not bind it, and its tone MUST NOT be the only carrier of the state it shows, which its glyph and name carry.
 Chip's `emphasis="dashed"` MUST dash the tone's edge, which forced colours keep, for a locked or provisional chip whose text or name also says that state.
+Chip's `emphasis="plain"` MUST draw the tone's ink alone, with no visible edge and no fill: the edge turns transparent rather than going, so a plain chip stands each density's bordered height, 18.4px for one text line at `list`, and every published tone's ink and the default ink MUST clear 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`chip-plain-contrast.test.js`).
+`plain` and `dashed` are alternatives, so a plain chip has no edge to dash; beside `struck` it keeps the label's line-through and draws neither `struck`'s dashed edge nor its fill.
+`bare` is unchanged and keeps its fill.
 IconButton's opt-in rungs `size="20"`, `size="22"`, `size="24"`, `size="26"` and `size="28"` MUST each own a square border-box of that side, both minimum dimensions, zero padding and a fixed flex-basis of that side; other callers retain their existing default or pager geometry.
 The `20` and `22` rungs sit below the 24px pointer target floor (WCAG 2.2 §2.5.8), so each MUST widen its pointer target to 24 by 24 about its centre with an absolutely positioned `::before`, which moves no layout, and the keyboard ring stays on the drawn box.
 The shared `Modal`'s close MUST be the 26px square, unfilled at radius 7 in `--fab-text-muted` ink with an 11px glyph, under a 60px header.
@@ -410,6 +425,7 @@ The `<ListRow>` heading also names `<ListState>`, which is shipped.
 Adding a prop to the primitive that already owns a meaning takes precedence over introducing a second component that owns half of it.
 `Chip` ships under `src/ui/svelte/components/` and is the vocabulary's one chip: `StatusPill`, `RunStatusPill`, `CraftingStatusBadge` and `QuantityTag` are RETIRED into it, and `CraftingThumb` and `CraftingEssenceThumb` are retired into the icon chip.
 The two groups are disjoint — four pills into one chip, two thumbnails into one tile — and `Medallion` and `Avatar` are the shipped implementations of the library's `<IconChip>` and `<Avatar>` entries.
+A chip names one state or category in a word or a few, never an explanation, and is never truncated: a count chip ("Issues: 3", "5 modifiers") and an identity chip (one condition, one tag) are allowed, each carrying one value, and a list of several values is drawn as one chip per value, with the explanation left to the inspector.
 `Medallion` draws a numeral through its closed `text` of one to three code points, in the mono face at the rung's glyph size, in place of its art and glyph.
 The numeral inks `--fab-text` on the slate tile and the tone's `-text` on a toned one, and `tint` and `ink` recolour the glyph alone and never reach it.
 Both inks clear 4.5:1 in all seven palettes on the slate tile and over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, and under a list row's selected fill, `--fab-surface-active`, over `--fab-bg-2` the `danger` numeral reads 4.39:1 in `hearth-herb`.
@@ -604,8 +620,8 @@ The absence of a prohibition is a fact about scope, not about the primitive's di
 So an adoption whose primitive still lives in `apps/manager/` is deferred on SCOPE — the move into `components/` with a shared scope is the shape and the mechanism of the change that owns it, and it carries its own path-repair surface — never on reachability.
 Exactly one member row scoped `shared` lives under `apps/manager/`: `ComplicationSummaryRow.svelte`.
 `Modal.svelte`, which the player crafting application's roll prompt renders, lives in `components/`.
-A second lives outside `components/`, under `apps/crafting/detail/`: `CheckEvidenceRows.svelte`, the executed check's evidence rows, which the crafting result box and the salvage summary both render, each row through `JournalFactRow`'s keyed `.k-fact` form.
-`JournalFactRow`'s keyed form takes a per-site `prose` prop for a value that is a sentence rather than a figure: the value sets in the inherited body face at 12px with tabular numerals and wraps by word, and every other keyed row keeps the atom's 13px mono, so the prop extends the one row rather than forking it.
+A second lives outside `components/`, under `apps/crafting/detail/`: `CheckEvidenceRows.svelte`, the executed check's evidence rows, which the crafting result box and the salvage summary both render, each row through the shared `FactRow`'s keyed `.k-fact` form.
+`FactRow`'s keyed form takes a per-site `prose` prop for a value that is a sentence rather than a figure: the value sets in the inherited body face at 12px with tabular numerals and wraps by word, and every other keyed row keeps the atom's 13px mono, so the prop extends the one row rather than forking it.
 `CheckEvidenceRows` passes it for a counting check's `Count`, `Pool` and `Result` rows.
 Two more live under `apps/crafting/detail/`: `ProgressiveStageRow.svelte` and `ProgressiveStageBand.svelte`, the player progressive stage row's content and its complication band, which the crafting and salvage bodies both render inside `SortableList`.
 Three live under `apps/journal/iterative/`: `ActionCard.svelte`, `AttemptTable.svelte` and `AttemptLedger.svelte`, an Iterative Attempt's action card, an iterative step's attempt table and one Iterative Attempt's check, paid and changed ledger, which the Journal's Workpiece view and the recipe editor's Preview both render.
@@ -1205,14 +1221,16 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` for `true` alone and draws padding 0 for content that runs to the card's edges; a drawn head MUST keep the card's 16px inset, a flush card with a body MUST draw its head, body and footer with no gap between them and a scrolling body's focus ring inside its own edge, and its footer MUST keep its rule across the card and inset its contents, except a footer holding an edge `Pagination`, which MUST draw neither, so the pager's own rule and inset close the card.
-Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+Its `tone`, `warning`, `success`, `accent`, `info` or `danger`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
+The title MUST render at its published `headingLevel`, an integer from 1 to 6 defaulting to 3, any other value drawing level 3, and every level MUST draw the same type, box and ink, so the level changes the outline alone.
+Its published `titleId`, a non-blank string, MUST be written as the title heading's `id`, and a filled card's body MUST then be named by it; any other value writes no caller id.
 Its published `ariaLabel` names a card with no visible title as its `aria-label`, and a title always wins over it.
 Its published `chips` slot draws chips beside the title on its line, wrapping beneath it once the two do not fit and never shortening the title.
 Its published `divided`, `true` alone, MUST draw a 1px `--fab-border` rule between the direct children of its body, with equal space on both sides and none before the first or after the last, MUST draw nothing for one child, an empty body or a first child that is `hidden`, and MUST keep the rule visible under forced colours.
 Its `fill`, true alone, emits `is-fill` and takes the height of its container, with a body box that scrolls under the head, a Tab stop only while it overflows or holds focus, and then a region named by its title or `bodyLabel` and ringed in the accent on all four sides.
 Its `footer` snippet is drawn after the body, pinned to the bottom edge under a 1px `--fab-border` rule, and a card with neither draws its children directly as it always did.
 A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
-Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.
+Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` and `danger` serve the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own tone rules, whose ramps take `accent` too.
 A card never contains a card.
 
@@ -1220,6 +1238,12 @@ A card never contains a card.
 
 - **WHEN** a caller rule under a `.fabricate-card` selector declares padding, background, border-radius or border outside a status tone
 - **THEN** `card-drawing-parity` fails and names the rule
+
+#### Scenario: A card's title is drawn at level 2
+
+- **WHEN** a card with a `title` is given `headingLevel` 2
+- **THEN** its title renders as an `<h2>`
+- **AND** it draws the type, box and ink the default `<h3>` draws
 
 ### Requirement: A kicker's size is a closed axis whose ink never changes
 
@@ -1250,7 +1274,9 @@ The 8px and 9px rungs are read from that companion's measured scales; a new rung
 
 `KickerHeading` draws a `Kicker` and an optional hint on one baseline row, `--fab-space-2` apart, at least 20px tall.
 The hint is 10.5px on a 1.5 line and inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; it states no other face.
-`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`.
+`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`; its rest lands on the row, or on the bare `Kicker` where no hint is drawn.
+It is published through `game.fabricate.api.ui` as `KickerHeading`, with `label`, `hint` and `tone`, under any root.
+It draws no heading element, so a caller that needs one mounts it inside its own element with `role="heading"` and an `aria-level`, or names the region with `aria-labelledby` pointing at the element it is mounted in.
 The Choose one band's heading, the crafting rail's "Every craft uses" region, `SlotRow`'s heading and the journal stage receipt's heading MUST render through it.
 A kicker with no hint stays a bare `Kicker`.
 
@@ -1472,6 +1498,8 @@ A SQUARE TILE in the picker's grid form is the second exception to the fill-and-
 A caller that marks selection inside the tile's own content (a swatch's inset ring) states its own ground as a descendant rule from its `popoverClass` (see the picker requirement), so the tile's ground does not compete with that mark.
 A leading inset bar is a single-select affordance and MUST NOT be drawn on a list that admits more than one answer, because several rows carry the selected state at once and a bar on each of them claims a singularity the list does not have.
 So a selected row takes `--fab-surface-active` behind `--fab-accent-border`.
+`ListRow` draws the bar only where its caller opts in with `selectionMark: 'bar'`, a caller that knows its list takes one answer; its default draws none, and no caller of a multi-select list passes it.
+The bar is the 3px `--fab-accent` leading inset bar the tree table's selected row draws, which clears 3:1 against the selected wash and the danger fill over the four page grounds in every palette, and a selected danger row draws it beside its accent ring (`list-row-selection-bar-contrast.test.js`).
 A radio card group draws no bar either: its one answer is the chosen card's `--fab-accent-border` edge over `--fab-surface-soft` and its radio's 4px accent ring.
 Joining a multi-select row to a radio card's selected treatment is the shape this rule exists to prevent, and it is cheap to reach because the two rows are otherwise near-identical.
 
@@ -1487,6 +1515,12 @@ An adoption that moves a panel MUST enumerate them, and a retained declaration w
 - **WHEN** a list lets more than one row be selected at once
 - **THEN** each selected row takes a tinted fill and an accent border
 - **AND** it draws no leading inset bar, whatever a single-select list beside it draws
+
+#### Scenario: A single-select list of rows marks its one answer
+
+- **WHEN** a caller draws a single-select list of `ListRow`s with `selectionMark: 'bar'` and one row `selected`
+- **THEN** that row draws the 3px accent start bar over its selected face, and every other row draws none
+- **AND** the same list drawn without `selectionMark`, or a multi-select list, draws no bar
 
 #### Scenario: A control enters a pending state
 
@@ -1903,6 +1937,11 @@ The same record's state IN ITS OWN EDITOR is a toggle in a settings row.
 The distinction is the surface, not the subject — a recipe is a record in both places.
 
 A record's STATE, read-only, renders on the ONE chip: its tone names the state and its density names the surface the chip sits on.
+A chip calls attention to the element it sits on and categorises it, so a person can pick it out at a glance.
+Its label MUST be a word or a few that name the state or category, such as "Pending", "Blocked" or "Missing tools", and MUST NOT be an explanation, a sentence or an instruction.
+The reason and the remedy belong in the inspector or editor the element opens, which MUST state them in full.
+A count, or the name of one member such as a tool, a realm or a tag, is a chip's own label too, one member to a chip.
+A chip whose cause has no label of its own MUST fall back to a short generic state, never to the cause's message.
 A second pill component is a MISSING DENSITY on that chip and never a new member of the set — four retired into it, each of which had been a scale and a tone vocabulary of its own.
 The `action` density is the adjacent button's geometry IN FULL — height, corner, type size and inline padding — and never its height alone, truncated or not.
 A state chip standing in an action cluster with 34px buttons MUST take it, because a chip that matches one of the four reads as a fifth control drawn wrong; a toolbar count chip is not in such a cluster and keeps its own density.
@@ -2233,6 +2272,7 @@ Every selection MUST be reversible before it is committed.
 The panel stages changes and applies them on an explicit action, and a Clear action is reachable at all times.
 A caller MAY opt in to removable tokens (`removableTokens`): each token is then an `info` chip at the `tag-run` density whose cross removes that one member at once, announced by a polite status line, because removing a member the run already shows is its own gesture rather than a panel selection.
 Without the opt-in a token is a read-only `row` chip and the panel is the one way to remove a member.
+A caller MAY put the Add first (`addPlacement="start"`): the Add then precedes the tokens and the overflow count in the token group's DOM and Tab order, and the default, `end`, draws it after them.
 The Crafting Action editor's categories and Character Prerequisites, and the iterative rule lists' status and circumstance members, opt in.
 Escape, an outside press, focus leaving the panel and the trigger itself close the panel and DISCARD what it staged, and Apply writes only the members it adds and the members it removes.
 While the panel holds staged choices its footer states what Apply will add and remove rather than the size of the set, so a GM can see that a dismissal would discard something.
@@ -2244,6 +2284,11 @@ Where the control edits several entries at once, the panel STAYS OPEN across cho
 - **WHEN** a record belongs to more members than the trigger renders inline
 - **THEN** the trigger shows its bounded token run followed by an overflow count
 - **AND** the host editor does not grow with the size of the set
+
+#### Scenario: A caller puts the Add first
+
+- **WHEN** a staged picker is given `addPlacement="start"`
+- **THEN** its Add precedes every token in the token group, and is the first stop Tab reaches there
 
 #### Scenario: A GM dismisses a panel holding staged choices
 
@@ -2346,6 +2391,7 @@ The bar runs the other way too, and moved out of the same directory in the same 
 `IconPicker`'s trigger, list and query-field names, its placeholder and its no-match line are the caller's whenever it passes `ariaLabel`, `listLabel`, `searchLabel`, `searchPlaceholder` and `noMatchesText`; a caller that passes none draws Fabricate's copy, localized by the app root's localizer, and a tree mounted without one draws its English and no placeholder.
 Its vocabulary follows the Foundry release Fabricate registers when its entry script loads, so the picker's closure reads no `game`, and it reads its list's measures from the window that holds the panel.
 `IconPicker` is published through `game.fabricate.api.ui`.
+`IconPicker` MUST name each glyph, its caption and its list row, in sentence case: the first word capitalised and every other word lower case, but `TV`, `PC`, `3D` and `ID`, which stay in capitals wherever they stand, so `arrow-up` reads "Arrow up" and a stored glyph outside the vocabulary is named the same way.
 Its `tint` MUST be one of `Avatar`'s thirteen tint keys and MUST recolour the trigger's glyph alone, through `is-tinted` and the `--fab-tag-*` colour the key names, leaving its tile, name, caret and the list's rows as they are; any other value tints nothing, and no in-app caller passes it.
 A captioned `IconPicker` trigger's accessible name and native tooltip MUST hold the caption it draws, in every mount: `ariaLabel`, less any spacing, `:`, `;`, `,`, `.` or `-` that ends it, then a comma and a space, then the caption, or `ariaLabel` alone where it already holds the caption's words as one run of whole words by the published seam's M22 comparison, so its name holds its visible label (WCAG 2.5.3) without the caller rebuilding Fabricate's caption.
 In every mount, a published one included, an icon-only `IconPicker` trigger's `aria-describedby` MUST name the chosen glyph by its caption, so its value is exposed (WCAG 4.1.2), and names nothing while `value` holds no glyph; its name stays `ariaLabel`, and a captioned trigger describes nothing, its caption being in its name.
@@ -2432,7 +2478,10 @@ A `role="menu"` control was correctly adjudicated as NOT convertible onto the pi
 Neither a frame, a computed-style probe nor a `data-*` selector can distinguish the two, which is why the separation is stated here rather than left to review.
 
 The menu's keyboard contract is the W3C ARIA Authoring Practices Guide's MENU BUTTON pattern: Enter, Space and ArrowDown open onto the first item, ArrowUp opens onto the last, the arrows move focus with wrapping, Home and End reach the ends, and Escape closes and RETURNS FOCUS TO THE TRIGGER.
-Where the shipped primitive departs from that pattern it MUST say so at the source: a natively `disabled` item is not focusable and is therefore skipped rather than landed on, and Tab returns focus to the trigger rather than continuing the tab sequence, as Tab in a picker's query field does, a published behaviour kept so a companion's Tab handling does not change.
+Where the shipped primitive departs from that pattern it MUST say so at the source: an item disabled without a reason is natively `disabled`, not focusable and therefore skipped rather than landed on, and Tab returns focus to the trigger rather than continuing the tab sequence, as Tab in a picker's query field does, a published behaviour kept so a companion's Tab handling does not change.
+An item disabled WITH a non-blank reason is UNAVAILABLE rather than disabled, as the APG prefers: it is `aria-disabled`, the arrow keys, Home and End land on it, its reason is drawn as a muted second line beneath the label that is also its description and no part of its name, and Enter, Space or a press on it chooses nothing and leaves the menu open.
+Its glyph and label take the disabled item's dimmed face and its hover takes no fill, while its focus takes the item's ordinary mark; its reason stays at full strength in `--fab-text-muted`, which clears 4.5:1 on the menu's ground and on the focus fill over it in every palette (`action-menu-reason-contrast.test.js`).
+Under forced colours, where the dim does not show, its glyph and label MUST take `GrayText`, as a natively disabled item's do (`selection-bar-and-unavailable-item-rendered.test.js`).
 
 Its items hold focus and are buttons outside a form, so each MUST carry `data-keyboard-focus="true"` — the same obligation the Foundry contract places on any focusable non-form element, and the reason the listbox prohibition above does not reach a menu.
 The panel MUST be portaled through the shared overlay-host resolver rather than positioned inside its trigger's own container: an absolutely positioned menu is clipped by any scrolling ancestor, and a clipped panel reports its full box, so the failure is invisible to every geometric assertion and has to be proved by hit test.
@@ -2459,6 +2508,12 @@ Each focus the menu moves, to an item or to the menu itself when it holds no ite
 - **WHEN** a caller renders the action menu with its own trigger and a heading
 - **THEN** the trigger announces `aria-haspopup="menu"` and its expanded state without the caller writing either
 - **AND** the heading sits outside the `role="menu"` element and names it through `aria-labelledby`
+
+#### Scenario: A menu offers a command that is unavailable for a stated reason
+
+- **WHEN** a caller passes an item with `disabled: true` and a non-blank `disabledReason`, and the user presses ArrowDown onto it and then Enter
+- **THEN** focus lands on the item, which is `aria-disabled` and described by its reason, drawn beneath its label
+- **AND** `onSelect` is not called and the menu stays open, while an item disabled without a reason is still skipped
 
 #### Scenario: A caller asks the picker to announce a menu
 
@@ -3112,7 +3167,7 @@ Its words come from the app localizer, and a caller outside the app reads the sa
 Where art IS the identity of a record — a recipe, a gathering task, a gathering event, an environment — the control MUST render the picture itself at a size worth looking at and MUST NOT render the stored path.
 That control is `ArtPicker`.
 The filled state MUST carry an explicit edit affordance — a pencil — because a picture with nothing on it does not read as a control, and the empty slot is legible as actionable while the filled one is not.
-Empty is a dashed square that reads as a slot.
+Empty is a dashed square holding a muted picture glyph, so it reads as a slot that takes a picture.
 Filled is the art carrying an edit affordance present at rest and emphasised on hover and on focus.
 Locked is the art with a padlock and no control.
 Clear is an optional action.
@@ -3139,6 +3194,9 @@ The tone never states the state alone: the row's text or a control's name carrie
 A compact pager closes the table's frame as its `edge`, so it carries the section inset rather than meeting the frame's border.
 `hint` is a second caption line, outside the table's accessible name, that describes the table through `aria-describedby`.
 `footer` draws inside the frame after the scroll container and, when the table pages, after the pager, so an adder and its notes sit under the rows.
+A `chip` cell, and a `text` cell's `chip`, take an array of chips as well as one, drawn in order as a run of `row`-density chips 4px apart that wraps onto further lines where the column is too narrow, so a 38px row grows to hold the run and no chip is cut or overlaps another; one chip draws exactly as it did before the run existed.
+An available action's `description` is its accessible description, as an unavailable one's `disabledReason` is, and is never drawn as a tooltip.
+`onRowsDrawn(keys)` is called in a microtask after the flush that drew a mount's rows, or an update's that changed which rows are drawn or their order, outside any effect, with the key of every row drawn, in order, so a caller can reach each row's `<tr>` through the attributes its `data` writes; with no `onRowsDrawn` it does no work, and one first passed later hears the rows then drawn.
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
 `TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
 The gathering task editor's drop rules are a table, paged, searchable, selectable, ranked under highest-ranked rewards and a drop target per row, and so are `IoTable`'s essence, tool and output groups in the crafting detail, which are bounded and carry no pager.
@@ -3235,6 +3293,7 @@ Each issue offers an action that moves focus to the offending control.
 - the action has ONE implementation, `src/ui/svelte/apps/manager/validationFocus.js`;
 - an issue names TWO things — the route that brings its subject into view, and the subject itself, which is EITHER a control carrying `data-validation-target` or a record the route selects.
   The route is applied first and the subject is resolved after the destination has rendered, because a validation surface and its destination are mutually exclusive branches of one tab chain;
+- a control that can be the subject takes `validationTarget` and writes it as `data-validation-target` on its one focusable element, never on a wrapper that takes no focus: `Select` on its trigger, `Stepper` on its input, `DurationField` on its trigger or first unit input, `RadioCardGroup` on the radio that holds the roving tab stop (the checked enabled one, else the first enabled one), and `SetPicker` on its Add button, as `ChoiceGroup` and `SegmentedControl` do;
 - where the action reaches no control — the row named none, the one it named resolved to nothing, or the resolved element was refused — the action still moves focus to the destination panel, which declares `tabindex="-1"` and `data-keyboard-focus="true"`, so no activation leaves focus on the document body;
 - the action refuses a destination it cannot, or must not, move the keyboard into rather than appearing to focus it.
   A disabled control is the one case this refusal reaches in ordinary use, so the row still changes route and simply leaves focus where it was;
@@ -3550,8 +3609,9 @@ A query field that only narrows a rail's own list is not an editing input.
 Read-only means no editing inputs, drop targets included.
 A control that changes only a preview — the Checks Studio's Preview as and record selectors, and its progressive sandbox, whose persisted `preview.difficulties` no engine reads and export strips; the recipe item editor's Satisfied? switches — is permitted.
 The Checks Studio's activation card is a declared exception, because its switch governs every section and its off state collapses the strip.
-The environments screen's inspector rail is a declared repurposing of that third track: its gathering task, gathering event and gathering rules leaves all edit in place, in `environment/GatheringTaskInspector.svelte`, `environment/GatheringEventInspector.svelte`, `environment/GatheringRulesInspector.svelte` and the `environment/GatheringModifierEditor.svelte` the first two share.
+The environments screen's inspector rail is a declared repurposing of that third track: its gathering task and gathering event leaves both edit in place, in `environment/GatheringTaskInspector.svelte`, `environment/GatheringEventInspector.svelte` and the `environment/GatheringModifierEditor.svelte` they share.
 This departure is a declared exception to the read-only convention rather than an open row in the library's planned-migrations table.
+The system snapshot that the rail draws on Gathering Settings, `gathering-settings/GatheringSystemSnapshot.svelte`, is read-only and is not part of the exception.
 The departure predates the extraction and is neither widened nor narrowed by it, and the read-only convention stands as the default for every other rail.
 The exception is the three leaves named above and no other environment pane: the environment editor's record and summary panes are read-only, a composition row's overrides open in place in that row whatever its section, and the scene link is authored on the Overview tab's Linked scene card.
 The gathering task leaf's selected-drop editor is the same declared leaf where the gathering task editor draws it: the Results tab of a d100 task, the only tab on which that editor's selected-drop leaf is drawn.
@@ -3625,6 +3685,8 @@ Each passes its trail as `breadcrumbs`, its title block as `title` and `subtitle
 The manager's route trail is derived by `src/ui/svelte/apps/manager/headerBreadcrumbs.js`, one chain per route under the world root or the crafting-system root, and a crumb is a control only where pressing it leaves the screen.
 The trail is a `nav` named "Breadcrumbs"; a crumb with `onSelect` is a button called with no argument and declared focused to Foundry, and the last crumb carries `aria-current="page"`.
 Every caller MUST draw `PageHeader`'s specimen and MUST NOT restate its padding, trail, title, subtitle or action size; a caller rule MAY only place the header in its grid and keep its route's fill.
+Its title MUST render at its `headingLevel`, an integer from 1 to 6, any other value drawing the default, which is level 1 on Fabricate's own screens and level 2 in a published mount; every level draws the same title.
+It is published through `game.fabricate.api.ui` with its kicker, title, subtitle, heading level and actions only, so a companion's header draws no trail and no `identity` snippet.
 The specimen draws a 1px bottom rule, 16 padding, the trail as its own first row at 12px/500 in `--fab-text-muted` with its leaf in `--fab-text-secondary`, a 22px title at line height `normal` (identity snippets included), a 12px/1.6 subtitle at most 74ch wide and 38px actions at the top of the title block.
 
 The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/components/AppTitleBar.svelte`), above the page header and the rail on every manager route, the Tool routes included, and only `apps/manager/ManagerTitleBar.svelte` renders it.
@@ -3649,6 +3711,12 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 - **THEN** it passes `breadcrumbs`, its title block and its actions, when it has any, to `PageHeader`
 - **AND** it writes no breadcrumb markup
 - **AND** the header root carries `fabricate-page-header`
+
+#### Scenario: A published page header heads a companion's detail
+
+- **WHEN** a companion mounts `PageHeader` with a `title` and no `headingLevel`
+- **THEN** its title renders as an `<h2>`, in the type a manager route's `<h1>` title draws
+- **AND** a `breadcrumbs` or `identity` prop is refused
 
 #### Scenario: A player tab paints its rail and actor bar
 

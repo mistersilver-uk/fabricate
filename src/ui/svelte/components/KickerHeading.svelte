@@ -10,8 +10,8 @@
   | `tone` | `'default'` \| `'accent'` | `'default'` | Forwarded to the `Kicker`. |
 
   Rest spread:
-  - `{...rest}` lands on the row's `div`, for a test or screenshot hook; a bare `Kicker` takes none,
-    since a spread onto a primitive's tag passes any name. Like `Kicker`, it takes no `class`.
+  - `{...rest}` lands on the row's `div`, or on a bare `Kicker`'s host, for a test or screenshot
+    hook, so a hook is drawn with or without a hint. Like `Kicker`, it takes no `class`.
 
   Invariants:
   - The hint inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on
@@ -29,7 +29,8 @@
     <span class="fab-region-heading-hint">{hint}</span>
   </div>
 {:else if label}
-  <Kicker {tone}>{label}</Kicker>
+  <!-- ratchet-exempt(design-system): the spread is this primitive's own rest, forwarded to the Kicker it composes when no row is drawn -->
+  <Kicker {tone} {...rest}>{label}</Kicker>
 {/if}
 
 <style>

@@ -8,8 +8,17 @@ import {
 import {
   COMPANION_OPERATION_RECORD_FLAG,
   createCompanionOperationStore,
+  listCompanionOperationPages,
 } from '../src/systems/companionOperationStore.js';
-import { INTENT, RECEIPT, TARGET, effectEvidence } from './helpers/companionEffectEvidence.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from '../src/systems/journalRunAuthority.js';
+import {
+  INTENT,
+  RECEIPT,
+  TARGET,
+  THREW,
+  effectEvidence,
+  replayDueEvidence,
+} from './helpers/companionEffectEvidence.js';
 import { expandObject } from './helpers/foundryExpandObject.js';
 import {
   forEachReplacementForm,
@@ -20,7 +29,7 @@ import {
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
-function submission(componentId = 'iron') {
+function submission(componentId = 'iron', kind = 'awardComponents') {
   return {
     operationId: OPERATION_ID,
     plan: {
@@ -30,7 +39,7 @@ function submission(componentId = 'iron') {
       effects: [
         {
           effectId: 'reward',
-          kind: 'awardComponents',
+          kind,
           payload: { componentId },
           requiresDecisionIds: [],
         },
@@ -576,7 +585,7 @@ test('an ambiguous transition write answers only from authoritative readback', a
     return [];
   };
   const stale = await raced.store.transitionEffect(OPERATION_ID, applying());
-  assert.equal(stale.status, 'stale');
+  assert.deepEqual([stale.status, stale.unconfirmed], ['stale', true]);
   assert.equal(stale.record.updatedAt, 175);
 
   const unreadable = harness();
@@ -587,5 +596,174 @@ test('an ambiguous transition write answers only from authoritative readback', a
   };
   assert.deepEqual(await unreadable.store.transitionEffect(OPERATION_ID, applying()), {
     status: 'invalidStored',
+    unconfirmed: true,
   });
+});
+
+test('a replay persists through the store only for a due macro credit, and a refusal writes nothing', async () => {
+  const stored = (kind) => {
+    const record = createCompanionOperationRecord(submission('iron', kind), 100);
+    const evidence = replayDueEvidence(['pending']);
+    record.effectStates[0] = {
+      effectId: 'reward',
+      phase: 'reviewRequired',
+      evidence,
+      waiver: null,
+    };
+    return observeCompanionOperationRecord({ ...record, state: 'reviewRequired', revision: 1 });
+  };
+  const replay = (intent = INTENT) => ({
+    effectId: 'reward',
+    subwriteId: 'r0.a0',
+    expectedRevision: 1,
+    change: { type: 'replay', intent },
+  });
+  for (const [kind, input] of [
+    ['awardComponents', replay()],
+    ['currencyCredit', replay({ ...INTENT, stackBefore: 9 })],
+    ['currencyCredit', { ...replay(), subwriteId: 'r0.a1' }],
+    ['currencyCredit', { ...replay(), change: { type: 'applying', intent: INTENT } }],
+  ]) {
+    const refused = harness();
+    refused.stored.set(OPERATION_ID, page(stored(kind)));
+    const answer = await refused.store.transitionEffect(OPERATION_ID, input);
+    assert.equal(answer.status, 'invalidTransition');
+    assert.deepEqual(answer.record, stored(kind));
+    assert.deepEqual(refused.calls.updates, []);
+  }
+
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(stored('currencyCredit')));
+  const answer = await fixture.store.transitionEffect(OPERATION_ID, replay());
+  assert.equal(answer.status, 'updated');
+  const [replayed] = answer.record.effectStates[0].evidence.subwrites;
+  assert.deepEqual([replayed.phase, replayed.failure], ['applying', null]);
+  assert.deepEqual(replayed.replays, [{ failure: THREW, at: 150 }]);
+  assert.deepEqual(
+    fixture.stored.get(OPERATION_ID).flags.fabricate.companionOperationRecord,
+    answer.record
+  );
+});
+
+test('the local page list names each flagged operation page, invalid ones with a null record', () => {
+  const accepted = createCompanionOperationRecord(submission(), 100);
+  const completed = completedRecord();
+  const [otherId, malformedId, misplacedId] = ['02', '03', '04'].map((n) => `AbCdEfGhIjKlMn${n}`);
+  const pages = new Map([
+    [JOURNAL_RUN_CLAIM_PAGE_ID, page(accepted, JOURNAL_RUN_CLAIM_PAGE_ID)],
+    [OPERATION_ID, page(accepted)],
+    ['notes', { id: 'notes', flags: {}, getFlag: () => undefined }],
+    [malformedId, page({ ...accepted, operationId: malformedId, state: 'unknown' })],
+    [misplacedId, page(accepted, misplacedId)],
+    [otherId, page({ ...completed, operationId: otherId })],
+  ]);
+  const ledger = { id: 'ledger-1', pages };
+  const before = structuredClone([...pages.values()].map(({ flags }) => flags));
+
+  const listed = listCompanionOperationPages(ledger);
+  assert.deepEqual(
+    listed.map(({ operationId, record }) => [operationId, record?.state ?? null]),
+    [
+      [OPERATION_ID, 'accepted'],
+      [malformedId, null],
+      [misplacedId, null],
+      [otherId, 'completed'],
+    ]
+  );
+  listed[0].record.state = 'failed';
+  assert.deepEqual(
+    [...pages.values()].map(({ flags }) => flags),
+    before,
+    'detached, no writes'
+  );
+  assert.deepEqual([{ id: 'ledger-1' }, null].flatMap(listCompanionOperationPages), []);
+});
+
+const waiveInput = (expectedRevision, overrides = {}) => ({
+  commandId: 'Cmd0000000000001',
+  requestId: 'request-1',
+  expectedRevision,
+  command: 'waive',
+  effectIds: ['reward'],
+  reason: 'Paid by hand',
+  userId: 'gm-1',
+  ...overrides,
+});
+
+forEachReplacementForm('applyCommand writes one revision and one audit entry, verified', async (form) => {
+  form.apply();
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  assert.equal(answer.status, 'updated');
+  assert.equal(answer.record.revision, 1);
+  assert.equal(answer.record.effectStates[0].phase, 'waived');
+  assert.deepEqual(answer.record.effectStates[0].waiver, { userId: 'gm-1', at: 150, reason: 'Paid by hand' });
+  assert.deepEqual(answer.record.audit.map(({ commandId, at }) => [commandId, at]), [['Cmd0000000000001', 150]]);
+  assert.equal(fixture.calls.updates.length, 1);
+  assert.deepEqual(
+    fixture.stored.get(OPERATION_ID).flags.fabricate.companionOperationRecord,
+    answer.record
+  );
+});
+
+test('a command that may not write answers from the same read before its stale check', async () => {
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const { record } = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  const answers = [
+    [waiveInput(0), { status: 'unavailable', reason: 'request-already-applied' }],
+    [waiveInput(0, { requestId: 'request-2' }), { status: 'duplicate', record }],
+    [waiveInput(1, { requestId: 'request-2' }), { status: 'duplicate', record }],
+    [waiveInput(0, { requestId: 'request-2', effectIds: ['other'] }), null],
+    [waiveInput(0, { commandId: 'Cmd0000000000002' }), { status: 'stale', record }],
+    [waiveInput(1, { commandId: 'Cmd0000000000002' }), null],
+  ];
+  const codes = ['command-id-conflict', 'not-waivable'];
+  for (const [input, expected] of answers) {
+    const answer = await fixture.store.applyCommand(OPERATION_ID, input);
+    assert.deepEqual(answer, expected ?? { status: 'refused', record, reason: codes.shift() });
+  }
+  const malformed = waiveInput(1, { commandId: 'Cmd0000000000003', command: 'abandon' });
+  assert.deepEqual(await fixture.store.applyCommand(OPERATION_ID, malformed), { status: 'invalidInput' });
+  assert.equal(fixture.calls.updates.length, 1);
+  assert.equal(fixture.calls.reads.length, answers.length + 2, 'one authoritative read a command');
+});
+
+test('a record error once a command passes its rules is a failed write at the maximum revision', async () => {
+  const fixture = harness();
+  const record = createCompanionOperationRecord(submission(), 100);
+  const pinned = { ...record, state: 'pending', revision: Number.MAX_SAFE_INTEGER, updatedAt: 110 };
+  fixture.stored.set(OPERATION_ID, page(pinned));
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(Number.MAX_SAFE_INTEGER));
+  assert.equal(answer.status, 'invalidTransition');
+  assert.equal(answer.record.revision, Number.MAX_SAFE_INTEGER);
+  assert.equal(fixture.calls.updates.length, 0);
+});
+
+test('an acknowledgement-lost command reconciles from readback, and a resend is a duplicate', async () => {
+  const fixture = harness({ now: 150 });
+  fixture.stored.set(OPERATION_ID, page(createCompanionOperationRecord(submission(), 100)));
+  const write = fixture.ledger.updateEmbeddedDocuments;
+  fixture.ledger.updateEmbeddedDocuments = async (...args) => {
+    await write.apply(fixture.ledger, args);
+    throw new Error('acknowledgement lost');
+  };
+  const answer = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0));
+  assert.equal(answer.status, 'updated');
+  const resend = await fixture.store.applyCommand(OPERATION_ID, waiveInput(0, { requestId: 'request-2' }));
+  assert.deepEqual(resend, { status: 'duplicate', record: answer.record });
+  assert.equal(fixture.calls.updates.length, 1);
+});
+
+test('a stored record without its audit reads invalidStored and takes no command', async () => {
+  const fixture = harness();
+  const record = createCompanionOperationRecord(submission(), 100);
+  delete record.audit;
+  fixture.stored.set(OPERATION_ID, page(record));
+  assert.deepEqual(await fixture.store.read(OPERATION_ID), { status: 'invalidStored' });
+  assert.deepEqual(await fixture.store.applyCommand(OPERATION_ID, waiveInput(0)), {
+    status: 'invalidStored',
+  });
+  assert.equal(fixture.calls.updates.length, 0);
 });

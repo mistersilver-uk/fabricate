@@ -2,7 +2,8 @@
  * A gathering run's start snapshot: what a stored run resolves against for its whole life, so no
  * edit after start changes a run in progress. A targeted run keeps it on
  * `economyEvidence.runtimeSnapshot`, an opaque-blind run only in its GM-only secret. A snapshot
- * taken before `check` existed reads the check live, and a run with none resolves live.
+ * taken before `check` existed reads the check live, and a run with none resolves live, a
+ * switched-off task from the library in its marker's mode.
  */
 
 import {
@@ -57,8 +58,16 @@ export function resolveRunSnapshotContext({ run, system, environment, liveTask =
   return {
     system: runStartSystem(system, snapshot),
     environment: snapshot?.task ? snapshotEnvironment({ snapshot, run, environment }) : environment,
-    task: snapshot?.task ?? liveTask,
+    task: snapshot?.task ?? withStartCheck(liveTask, snapshot),
   };
+}
+
+/** A live Simple task as a stored run reads it: it rolls only when the run's own snapshot task
+ * recorded its check on, so a run with no snapshot, or an older one, never rolls. */
+export function withStartCheck(liveTask, snapshot) {
+  if (runResolutionMode(null, liveTask) !== 'simple') return liveTask;
+  const started = normalizeRunSnapshot(snapshot)?.task?.checkEnabled === true;
+  return { ...liveTask, checkEnabled: started };
 }
 
 /** `system` as a stored run reads it: its gathering check replaced by the start snapshot's,

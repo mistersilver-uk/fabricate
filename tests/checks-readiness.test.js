@@ -717,11 +717,9 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
       { id: 'ok', label: 'Ok', expression: '@a' },
       { id: 'bad', label: 'Bad', expression: '@b', min: 5, max: -1 },
       { id: 'huge', label: 'Huge', expression: '@c', min: 1e21 },
-      // An expression nothing can roll: the reducer refuses `1d4]`
-      // outright, with no dice engine needed. This row reaches `modifierExpressionInvalid`.
+      // The reducer refuses this outright, needing no dice engine: `modifierExpressionInvalid`.
       { id: 'broken', label: 'Broken', expression: '1d4]' },
-      // A roll-shaped expression, kept in the sweep as a negative control: a check
-      // appends it as dice now, so it must raise NOTHING.
+      // A roll-shaped negative control: a check appends it as dice now, so it must raise NOTHING.
       { id: 'rolls', label: 'Rolls', expression: '1d4' },
       { id: 'transformed', label: 'Transformed', expression: '1d20cs>15' },
     ];
@@ -729,6 +727,8 @@ describe('CHECK_READINESS_ISSUE_IDS is the source of truth for every issue id', 
     collect({ rollFormula: '' }, { mode: 'simple' });
     collect({ rollFormula: '1d20 + @craftingmod' }, { mode: 'simple' });
     collect({ rollFormula: '1d20 * @craftingmod' }, { mode: 'simple' });
+    const unreadable = { mode: 'simple', activity: 'gathering', Roll: Symbol }; // `new` throws
+    collect({ rollFormula: '1d20 +' }, unreadable);
     collect(
       {
         rollFormula: '1d20',
@@ -1332,22 +1332,18 @@ describe('check-modifier readiness', () => {
     assert.equal(issues.find((entry) => entry.id === 'modifierBoundsInverted'), undefined);
   });
 
-  it('reports noModifierSupport under gathering d100 — the ONE owned path for that state', () => {
-    const { issues } = evaluateCheckReadiness(
+  it('reports no-check for gathering Simple, and nothing for d100, which passes no context', () => {
+    const simple = evaluateCheckReadiness(
       {},
       { mode: 'none', modifierContext: context(['ok']), activity: 'gathering' }
     );
-    assert.ok(
-      issues.find((entry) => entry.id === 'modifiersInertNoModifierSupport'),
-      'the d100 against each drop chance IS the check; it just takes no modifiers yet'
+    assert.ok(simple.issues.find((entry) => entry.id === 'modifiersInertNoCheck'));
+    // A d100 attempt rolls no formula, so a kept selection is harmless and the route passes none.
+    const d100 = evaluateCheckReadiness(
+      {},
+      { mode: 'none', modifierContext: null, activity: 'gathering' }
     );
-    assert.equal(
-      issues.find((entry) => entry.id === 'modifiersInertNoCheck'),
-      undefined,
-      'd100 DOES roll a check, so the mode-rolls-nothing sentence would be false here'
-    );
-    // …and the d100 branch still validates nothing else: there is nothing authored.
-    assert.equal(issues.find((entry) => entry.id === 'noRollFormula'), undefined);
+    assert.deepEqual(d100.issues, []);
   });
 
   it('keeps the mode-rolls-nothing reading for alchemy none, which really rolls nothing', () => {
@@ -1356,10 +1352,6 @@ describe('check-modifier readiness', () => {
       { mode: 'none', modifierContext: context(['ok']), activity: 'crafting' }
     );
     assert.ok(issues.find((entry) => entry.id === 'modifiersInertNoCheck'));
-    assert.equal(
-      issues.find((entry) => entry.id === 'modifiersInertNoModifierSupport'),
-      undefined
-    );
   });
 
   it('reports noFormula when a check slot exists but is empty', () => {

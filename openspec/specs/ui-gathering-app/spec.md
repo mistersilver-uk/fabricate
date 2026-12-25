@@ -141,7 +141,7 @@ If the environment is `targeted`:
   - image
   - name
   - description
-  - time requirement summary if present
+  - time requirement summary if present: the task inspector states the wait in the words the Journal states a run's required time in, beside the stamina and node lines, and states none for a task that takes no time
   - catalyst summary
   - stamina cost if stamina is enabled
   - node availability state if nodes are enabled
@@ -149,6 +149,17 @@ If the environment is `targeted`:
   - availability state
   - start/select action
 - potential result previews may be shown for targeted visible tasks and GM-visible tasks, but must not reveal hidden blind-task results to non-GM users
+- the row's bottom strip holds what the attempt rolls: a d100 task's "Success chance" bar, or for a Simple task the "Gathering check" caption with "Pass / fail" where the percentage sits when the attempt rolls a check and "No roll" when it does not, with no bar, at the same height; a Simple task claims no chance anywhere, and a routed or progressive task draws no strip
+- the strip's words are part of the row's accessible name
+- a selected Simple task's inspector reads, in order: the header, a blocked notice, the description, the node and duration lines, the "Gathering check" in the chance bar's slot, Requirements, then its outcomes inside "What you might find"; it draws no second card and claims no chance
+- when the attempt rolls a check, the "Gathering check" is the crafting check card under that title, with no "Required" badge since every Simple check is required, and follows crafting's display rules: a fixed check names its DC and how the roll compares with it in the roll prompt's words, such as "DC 11 · beat", a check against a character value names its target, and a count check the successes needed, with the formula resolved for the selected character, or as authored where it cannot be
+- a check whose target or formula cannot be worked out for the selected character disables Attempt behind the "Can't attempt — Check unavailable" notice, Requirements gives the cause as it does for every blocking reason, and the card draws no notice of its own; a blind place nobody has discovered states nothing of it before an attempt
+- a transparent Routed or Progressive row whose check cannot be worked out for the selected character carries the same reason and disables Attempt behind the same notice, with no check card
+- that target is read through the one gathering check target, so under one DC for every attempt a task's own override is never shown
+- when the attempt does not roll, the one sentence "This task needs no roll." takes that slot
+- a rolling task's outcomes are an `OutcomeLadder` with "On a pass" over its Success set and "On a fail" over its Failure set, which shows only when the failure policy permits it and the task has one, and otherwise reads "Awards nothing."
+- a task that does not roll draws one tier, "Every attempt", over its Success set, and an amount rolled from dice shows as its expression in either state
+- a blocked Simple task keeps its check and outcomes beneath its reason, a discovered blind Simple task shows them as a targeted one does, and an opaque task shows neither
 
 If the environment is `blind`:
 
@@ -156,7 +167,7 @@ If the environment is `blind`:
 - the generic gather action, "Attempt gathering", is the environment detail's identity-header primary; the task list draws no second one, and with a discovered task selected the task inspector carries that task's own Attempt, so each pane holds one primary
 - do not expose alternate unrevealed per-task choices to the player
 - if progressive reveal is enabled, revealed blind tasks may appear as named task rows for the relevant actor/user/party/global scope while unrevealed tasks remain hidden
-- still show task-derived time requirement, stamina cost, node availability, and requirement summaries where useful and safe to reveal
+- an unrevealed blind task shows no stamina cost, time requirement, node state or tool detail before the attempt, and the generic Attempt says nothing about stamina or time; a revealed task shows them as a targeted task does
 - GM users may inspect full task, node, condition, risk, encounter, and diagnostic detail
 
 A `show('gathering', { taskId })` with no `environmentId` selects that task once, under `ui-crafting-app/spec.md` §Opening On A Starting Selection:
@@ -170,12 +181,16 @@ A `show('gathering', { taskId })` with no `environmentId` selects that task once
 
 A selected visible d100 task's inspector previews its drop rows under "What you might find".
 
-- The rows are one `YieldScale` in authored row order under every `rewardSelectionMode`, because the system's reward selection is by authored order: `allDrops` keeps every dropped row, `highestRankedDrop` and `limitedDrops` take the first by authored rank.
+- The rows are one `YieldScale` in authored row order under every `rewardSelectionMode`: `allDrops` keeps every dropped row, `highestRankedDrop` and `limitedDrops` take the first by authored rank, and `rarestDrop` and `limitedRarestDrops` take the lowest effective chance, authored rank breaking a tie, so a bonus that lifts several finds to certain makes them tie.
   Each row's modifier-adjusted chance is its figure and never re-sorts it.
 - Beneath its name each row states the effective roll its find needs, the engine's own `threshold` (`101 − finalDropRate` for that same modifier-adjusted chance), as "Effective roll N or higher" in the words the Journal's d100 preview uses; the task's gathering modifier and any situational bonus move the roll, never this figure, so no chance is stated as certain.
 - A drop row authored without a name takes its component's name.
 - The reward-selection hint and the event hint stay above the scale.
+  Where the system's d100 failure rule can fail the attempt, a hint after the reward-selection hint and before the event hint says which bare d100 faces fail whatever the modifiers, that the attempt then awards nothing, and that the chances below count it, with the bar the shared d100 rule applies, never the raw stored setting.
+  For a natural 1 it reads "A natural 1 on the d100 fails the attempt and awards nothing, whatever your modifiers.", and for a bar of N "A d100 showing less than N fails the attempt and awards nothing, whatever your modifiers."; either then adds "The chances below count this."
+  The event hint for `successWithEvent` then reads "Events can occur whether or not you succeed.", because the gather no longer always succeeds; the `failureWithEvent` hint does not change.
   The reward-selection hint for `highestRankedDrop` and `limitedDrops` says the list is in priority order and the first successful find, or first N, on it is awarded.
+  The hint for `rarestDrop` and `limitedRarestDrops` says the rarest successful find, or the N rarest, is awarded, the first on the list winning a tie.
 - The scale carries no control.
   One labelled `RowDisclosure` beneath it opens one region holding every drop's modifier breakdown, each headed by its drop's name, in scale order.
 - Loading, a failed fetch and an empty drop table stay distinct: a loading line, an error notice, and no section.
@@ -196,21 +211,27 @@ Before creating a run, the UI must check:
 
 When the game is paused, the app must keep environment browsing readable, show a paused-game blocker, disable start actions, and avoid implying that stamina, nodes, catalysts, rolls, chat, history, or item awards were consumed.
 
-Start actions must surface blocking reasons for missing stamina, depleted nodes, scene/token access, duplicate active runs, hidden tasks, missing catalysts/tools, attempt limits, provider diagnostics, and paused game.
+Start actions must surface blocking reasons for missing stamina, depleted nodes, scene/token access, duplicate active runs, hidden tasks, missing catalysts/tools, attempt limits, provider diagnostics, and paused game, except that a blind environment's generic Attempt says only that the place is unavailable, as the rule below on a blind environment's header Attempt says.
 A blocked Attempt stays a disabled primary with its visible label, in the pane's identity header.
 An Attempt in flight, the task inspector's and a blind environment's alike, is busy rather than disabled: the pressed button keeps focus, announces `aria-busy`, reads "Attempting…" and ignores a second press.
 Its reason is a visible warning notice directly under the header, "Can't attempt — {reason}", which the Attempt references by `aria-describedby`.
-A blind environment's header Attempt states only the generic reason, because its blockers may be derived from tasks the player cannot see.
+A blind environment's header Attempt names in its notice the reasons the listing keeps for the environment, which are about the world, the environment, the system and the player's own selection and are listed in `gathering-and-harvesting/spec.md` §Player Environment Listing.
+The notice's first line names each reason by its short label, "Can't attempt — {label}", and its second line states each reason's sentence; the Attempt carries no tooltip that repeats them, as it references the notice by `aria-describedby`.
+Any other blocker may be derived from a task the player cannot see, so the listing sends it as the generic `BLIND_NO_CANDIDATE`, which the notice states as "Can't attempt — Nothing to gather" over "There is nothing you can gather here right now."
 A GM's refused Attempt whose reason is `TASK_MISCONFIGURED` also names what needs fixing in its notification: the start-path `data.errors` strings, or the resolution-path diagnostics when no errors are present.
 The notification lists at most the first two distinct entries and states how many more there are.
-A player's notification, the task inspector's "Can't attempt" notice, and any reason whose `data` is absent state only the generic reason.
+The gathering view then keeps that refusal for the GM's task inspector, in its own window alone, for the actor, environment and task it was refused on.
+Its "Can't attempt" notice names every distinct failing rule in a localized sentence of its own, in the notice's body text, and a task needing both at least one and exactly one result set is told only that it needs exactly one.
+A rule the engine words that has no localized sentence is shown as the engine words it.
+The view drops the refusal once the listing's actor, the selected environment or the selected task no longer match it, when the configuration changes, and when an Attempt starts; a refusal returning after its selection was left is not kept.
+A player's notification, a player's task inspector, and any reason whose `data` is absent state only the generic reason.
 The detail is presentation-only gating on the GM's own client, and the start-path rule strings stay in English.
 A resolution-path diagnostic reads as its own localized message when it carries one, as a plain-language sentence when its code is a known one, and as the bare code otherwise.
 A GM whose Attempt is refused with `recovery-required` is offered the retained-claim disposition prompt from the Gathering view after the refusal notice, as `data-models/spec.md` _Authority Ledger and Recovery Boundary_ requires.
 
 If `task.timeRequirement` is absent:
 
-- an attempt with a player check (an untimed d100 task, or a routed or progressive task) first opens the roll prompt, and the terminal result shows only once the player answers it
+- an attempt with a player check (an untimed d100 task, a Simple task whose attempt rolls a check, or a routed or progressive task) first opens the roll prompt, and the terminal result shows only once the player answers it
 - a dismissed prompt shows no notice and still refreshes task and run state, because the attempt's run waits ready in the Journal
 - show the terminal `startAttempt` result in the same interaction flow
 - present success with created result summary when details are visible
@@ -259,6 +280,9 @@ If the completion result is:
 - `failed`: show failure feedback and any special-outcome text or macro result summary
 - `cancelled`: show that the run became invalid due to missing references or destructive change
 
+A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
+No player surface states what a failure would cost before an attempt, and none states that a node unit came back.
+
 ### History
 
 The Gathering App should expose recent gathering history for the selected actor.
@@ -279,7 +303,7 @@ When stamina economy is enabled:
 
 - Stamina summary shows current and maximum stamina when known.
 - Stamina summary should show regeneration hint or next regeneration time when known.
-- Task start buttons communicate stamina cost before the attempt starts.
+- Task start buttons communicate stamina cost before the attempt starts; a blind environment's generic Attempt is the exception.
 - If a task is blocked by stamina, the UI shows the missing amount and any known recovery path.
 - Manual GM stamina adjustment controls are visible only to users with permission.
 - Stamina UI is hidden or demoted when the selected gathering system does not use stamina.
@@ -292,6 +316,7 @@ When stamina economy is enabled:
 - Non-GM users must not see hidden task names, hidden result groups, provider diagnostics, encounter table internals, or GM-only notes.
 - Blind environments use generic task labels and redaction-safe active/history text for non-GM users.
 - Depleted-node and respawn hints may be generic for blind or hidden tasks.
+  A blind environment shows node depletion only when the pool is the place's own active node.
 - Risk and condition summaries may be shown at the environment level when they are not task-revealing.
 - Encounter feedback is visible when an encounter hook produces player-facing output, but hidden diagnostics and GM-only encounter metadata remain redacted.
 - Chat messages generated by gathering attempts should be reflected in the log or linked attempt detail where practical.

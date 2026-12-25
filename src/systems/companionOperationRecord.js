@@ -1,20 +1,47 @@
 import {
+  COMPANION_COMMAND_AUDIT_MAX,
+  nextCommandRecord,
+} from './companionOperationDispositions.js';
+import {
   CompanionOperationRecordError,
   assertCompanionEffectEvidence,
+  storableRefusal,
   deriveNonterminalState,
+  hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   nextCompletedRecord,
   nextEffectTransition,
 } from './companionOperationEvidence.js';
+import { companionPlanLimitExcess, consumerDataTooLarge } from './companionPlanLimits.js';
 
+export {
+  COMPANION_COMMAND_AUDIT_MAX,
+  companionCommandRefusal,
+} from './companionOperationDispositions.js';
 export {
   COMPANION_REPLAY_CLASSES,
   deriveCompanionEffectPhase,
   hasInFlightCompanionEffect,
+  hasReplayableCompanionMacro,
   CompanionOperationRecordError,
 } from './companionOperationEvidence.js';
 
 const OPERATION_ID_PATTERN = /^[A-Za-z0-9]{16}$/u;
-const RECORD_STATES = new Set([
+
+/** The code of a plan refused at acceptance for a payload Foundry could not store as given. */
+export const COMPANION_UNSTORABLE_KEY = 'UNSTORABLE_COMPANION_OPERATION_KEY';
+
+export {
+  COMPANION_CONSUMER_DATA_MAX,
+  COMPANION_PLAN_CHARACTERS_MAX,
+  COMPANION_PLAN_WRITES_MAX,
+  CONSUMER_EFFECT_KIND,
+} from './companionPlanLimits.js';
+
+/** The longest transport request or session id a command may carry into the audit. */
+export const COMPANION_REQUEST_ID_MAX = 64;
+/** The record states and effect phases a stored record may hold, in data-models order. */
+export const COMPANION_OPERATION_STATES = Object.freeze([
   'accepted',
   'pending',
   'awaitingDecision',
@@ -23,8 +50,7 @@ const RECORD_STATES = new Set([
   'completed',
   'completedWithOmissions',
 ]);
-const DECISION_STATES = new Set(['pending', 'resolved']);
-const EFFECT_PHASES = new Set([
+export const COMPANION_EFFECT_PHASES = Object.freeze([
   'pending',
   'applying',
   'applied',
@@ -32,8 +58,27 @@ const EFFECT_PHASES = new Set([
   'reviewRequired',
   'waived',
 ]);
+const RECORD_STATES = new Set(COMPANION_OPERATION_STATES);
+const DECISION_STATES = new Set(['pending', 'resolved']);
+const EFFECT_PHASES = new Set(COMPANION_EFFECT_PHASES);
 const TERMINAL_STATES = new Set(['completed', 'completedWithOmissions']);
+const EXECUTABLE_STATES = new Set(['accepted', 'pending']);
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const AUDIT_KEYS = [
+  'commandId',
+  'requestId',
+  'command',
+  'userId',
+  'at',
+  'revision',
+  'effectIds',
+  'subwriteId',
+  'attested',
+  'reason',
+  'discarded',
+];
+const AUDIT_COMMANDS = new Set(['retry', 'attest', 'waive']);
+const ATTESTED = new Set(['applied', 'notApplied']);
 
 /** Create the immutable accepted snapshot for one validated operation submission. */
 export function createCompanionOperationRecord(submission, acceptedAt) {
@@ -41,6 +86,7 @@ export function createCompanionOperationRecord(submission, acceptedAt) {
   const input = structuralObject(submission, ['operationId', 'plan'], 'submission', code);
   const operationId = normalizeOperationId(input.operationId, code);
   const plan = normalizePlan(input.plan, code);
+  assertStorablePayloads(plan);
   const timestamp = finiteNumber(acceptedAt, 'acceptedAt', code);
   return {
     recordVersion: 1,
@@ -61,6 +107,7 @@ export function createCompanionOperationRecord(submission, acceptedAt) {
       waiver: null,
     })),
     outcome: null,
+    audit: [],
     acceptedAt: timestamp,
     updatedAt: timestamp,
     archive: { hiddenAt: null, hiddenBy: null },
@@ -81,6 +128,7 @@ export function observeCompanionOperationRecord(value) {
       'decisionStates',
       'effectStates',
       'outcome',
+      'audit',
       'acceptedAt',
       'updatedAt',
       'archive',
@@ -91,23 +139,90 @@ export function observeCompanionOperationRecord(value) {
   if (input.recordVersion !== 1) invalid('Unknown companion operation record version', code);
   if (!RECORD_STATES.has(input.state)) invalid('Unknown companion operation state', code);
 
+  const plan = normalizePlan(input.plan, code);
   const record = {
     recordVersion: 1,
     operationId: normalizeOperationId(input.operationId, code),
-    plan: normalizePlan(input.plan, code),
+    plan,
     state: input.state,
     revision: revision(input.revision, code),
     decisionStates: normalizeDecisionStates(input.decisionStates, code),
     effectStates: normalizeEffectStates(input.effectStates, code),
     outcome: normalizeJson(input.outcome, code),
+    audit: normalizeAudit(input.audit, plan, code),
     acceptedAt: finiteNumber(input.acceptedAt, 'acceptedAt', code),
     updatedAt: finiteNumber(input.updatedAt, 'updatedAt', code),
     archive: normalizeArchive(input.archive, code),
   };
   assertSlotIdentity(record, code);
   assertSlotInvariants(record, code);
+  assertAudit(record, code);
   assertRecordState(record, code);
   return record;
+}
+
+/**
+ * Whether a stored record may reach the executor: an accepted or pending record with no mutation
+ * in flight, or a review-required one due a macro replay. Every other state waits for its own
+ * explicit ingress, and an in-flight mutation is uncertain evidence a recovery pass settles first.
+ */
+export function isExecutableCompanionRecord(record) {
+  if (record?.state === 'reviewRequired') return hasReplayableCompanionMacro(record);
+  if (!EXECUTABLE_STATES.has(record?.state)) return false;
+  return !hasInFlightCompanionEffect(record);
+}
+
+/**
+ * Why Foundry could not store a plan's payloads (`storableRefusal`'s `unstorable-key` or
+ * `payload-too-deep`), or `data-too-large` for a plan or consumer `data` over its cap, or `null`,
+ * also for a plan that is otherwise invalid. Only acceptance refuses one, never a stored record.
+ */
+export function companionStorableRefusal(plan, otherwise = null) {
+  try {
+    return payloadRefusal(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
+  } catch (error) {
+    return error?.reason ?? otherwise;
+  }
+}
+
+/** As `companionStorableRefusal`, but a plan that is invalid in any other way is `invalid-input`. */
+export const companionPlanRefusal = (plan) => companionStorableRefusal(plan, 'invalid-input');
+
+/** The cap a plan exceeds, `{ limit, max }`, or `null`, also for an otherwise invalid plan. */
+export function companionPlanExcess(plan) {
+  try {
+    return companionPlanLimitExcess(normalizePlan(plan, 'INVALID_COMPANION_OPERATION_SUBMISSION'));
+  } catch {
+    return null;
+  }
+}
+
+function payloadRefusal(plan) {
+  const { decisions, effects } = plan;
+  if (companionPlanLimitExcess(plan, false)) return 'data-too-large';
+  for (const { payload } of [...decisions, ...effects]) {
+    const refusal = storableRefusal(payload);
+    if (refusal) return refusal;
+  }
+  return effects.some(consumerDataTooLarge) ? 'data-too-large' : null;
+}
+
+/**
+ * `value` as the store keeps it, by the store's own JSON and key rules, or `null`. Its walk stops
+ * past `budget` nodes, so shared references cannot make it run long.
+ */
+export function companionStoredJson(value, budget) {
+  try {
+    if (storableRefusal(value, budget)) return null;
+    return normalizeJson(value, 'INVALID_COMPANION_OPERATION_RECORD');
+  } catch {
+    return null;
+  }
+}
+
+function assertStorablePayloads(plan) {
+  const refusal = payloadRefusal(plan);
+  if (refusal) invalid(`A payload cannot be stored as given: ${refusal}`, COMPANION_UNSTORABLE_KEY);
 }
 
 /** Whether two valid plans differ only in object key insertion order. */
@@ -155,9 +270,14 @@ export function transitionCompanionOperationEffect(record, input) {
   return observeTransition(nextEffectTransition(observeCompanionOperationRecord(record), input));
 }
 
-/** Complete a record whose every effect is applied, deriving its outcome from the receipts. */
+/** Complete a record whose every effect is applied or waived, deriving its outcome from evidence. */
 export function completeCompanionOperationRecord(record, input) {
   return observeTransition(nextCompletedRecord(observeCompanionOperationRecord(record), input));
+}
+
+/** Apply one admitted GM command as the next revision; a refused one throws, as a transition does. */
+export function commandCompanionOperationRecord(record, input) {
+  return observeTransition(nextCommandRecord(observeCompanionOperationRecord(record), input));
 }
 
 function observeTransition(next) {
@@ -268,19 +388,120 @@ function normalizeEffectStates(value, code) {
       effectId: nonblankString(slot.effectId, 'effectId', code),
       phase: slot.phase,
       evidence: normalizeJson(slot.evidence, code),
-      waiver: normalizeWaiver(slot.waiver, code),
+      waiver: slot.waiver === null ? null : normalizeStamp(slot.waiver, 'waiver', code),
     };
   });
 }
 
-function normalizeWaiver(value, code) {
-  if (value === null) return null;
-  const waiver = structuralObject(value, ['userId', 'at', 'reason'], 'waiver', code);
+function normalizeStamp(value, label, code) {
+  const stamp = structuralObject(value, ['userId', 'at', 'reason'], label, code);
   return {
-    userId: nonblankString(waiver.userId, 'waiver userId', code),
-    at: finiteNumber(waiver.at, 'waiver timestamp', code),
-    reason: nonblankString(waiver.reason, 'waiver reason', code),
+    userId: nonblankString(stamp.userId, `${label} userId`, code),
+    at: finiteNumber(stamp.at, `${label} timestamp`, code),
+    reason: nonblankString(stamp.reason, `${label} reason`, code),
   };
+}
+
+/** Each entry carries every key; one an entry's command does not use is `null`. */
+function normalizeAudit(value, plan, code) {
+  const known = new Set(plan.effects.map(({ effectId }) => effectId));
+  return mapDenseArray(value, 'audit', code, (item) => normalizeAuditEntry(item, known, code));
+}
+
+function normalizeAuditEntry(item, known, code) {
+  const entry = structuralObject(item, AUDIT_KEYS, 'audit entry', code);
+  if (!AUDIT_COMMANDS.has(entry.command)) invalid('Unknown companion command', code);
+  const attest = entry.command === 'attest';
+  if (attest !== ATTESTED.has(entry.attested)) invalid('Unknown attested outcome', code);
+  const reasoned = entry.attested === 'applied' && entry.reason !== null;
+  const effectIds = auditedEffects(entry, known, code);
+  return {
+    commandId: normalizeOperationId(entry.commandId, code, 'commandId'),
+    requestId: boundedString(entry.requestId, 'requestId', code),
+    command: entry.command,
+    userId: nonblankString(entry.userId, 'audit userId', code),
+    at: finiteNumber(entry.at, 'audit timestamp', code),
+    revision: revision(entry.revision, code),
+    effectIds,
+    subwriteId: attest
+      ? nonblankString(entry.subwriteId, 'subwriteId', code)
+      : nulled(entry, 'subwriteId', code),
+    attested: attest ? entry.attested : nulled(entry, 'attested', code),
+    reason: reasoned
+      ? nonblankString(entry.reason, 'audit reason', code)
+      : nulled(entry, 'reason', code),
+    discarded:
+      entry.command === 'retry'
+        ? discardedItems(entry.discarded, effectIds[0], code)
+        : nulled(entry, 'discarded', code),
+  };
+}
+
+/** A waive names one or more effects, every other command exactly one. */
+function auditedEffects({ command, effectIds }, known, code) {
+  const audited = mapDenseArray(effectIds, 'audited effects', code, (effectId) => {
+    if (!known.has(effectId)) invalid('An audit entry names an unknown effect', code);
+    return effectId;
+  });
+  const counted = command === 'waive' ? audited.length > 0 : audited.length === 1;
+  if (!counted) invalid('An audit entry names the wrong number of effects', code);
+  return audited;
+}
+
+function discardedItems(value, effectId, code) {
+  const items = mapDenseArray(value, 'discarded failures', code, (item) => {
+    const keys = ['effectId', 'subwriteId', 'reason', 'attestation'];
+    const discarded = structuralObject(item, keys, 'discarded failure', code);
+    if (discarded.effectId !== effectId) invalid('A discarded failure names another effect', code);
+    if ((discarded.attestation !== null) !== (discarded.reason === 'attestedNotApplied')) {
+      invalid('Only an attested failure carries its attestation', code);
+    }
+    const optional = (key, label) =>
+      discarded[key] === null ? null : nonblankString(discarded[key], label, code);
+    return {
+      effectId,
+      subwriteId: optional('subwriteId', 'discarded subwriteId'),
+      reason: optional('reason', 'discarded reason'),
+      attestation:
+        discarded.attestation === null
+          ? null
+          : normalizeStamp(discarded.attestation, 'attestation', code),
+    };
+  });
+  if (items.length === 0) invalid('A retry discards at least one failure', code);
+  return items;
+}
+
+function nulled(entry, key, code) {
+  if (entry[key] !== null) invalid(`An audit entry for ${entry.command} carries ${key}`, code);
+  return null;
+}
+
+/** Unique command ids, one waive per waived effect, capped retries and attestations, rising revisions. */
+function assertAudit({ audit, revision: current, effectStates }, code) {
+  assertUnique(
+    audit.map(({ commandId }) => commandId),
+    'audit command ids',
+    code
+  );
+  const waives = audit.filter(({ command }) => command === 'waive');
+  const waived = waives.flatMap(({ effectIds }) => effectIds);
+  const phased = effectStates.filter(({ phase }) => phase === 'waived');
+  if (
+    phased.length !== waived.length ||
+    phased.some(({ effectId }) => !waived.includes(effectId))
+  ) {
+    invalid('The audit must waive exactly the waived effects', code);
+  }
+  if (audit.length - waives.length > COMPANION_COMMAND_AUDIT_MAX) {
+    invalid('The audit holds too many retries and attestations', code);
+  }
+  for (const [index, entry] of audit.entries()) {
+    const floor = index === 0 ? 0 : audit[index - 1].revision;
+    if (entry.revision <= floor || entry.revision > current) {
+      invalid('Audit revisions must rise within the record revision', code);
+    }
+  }
 }
 
 function normalizeArchive(value, code) {
@@ -340,7 +561,8 @@ function assertSlotInvariants(record, code) {
       invalid('An effect waiver must agree with the waived phase', code);
     }
   }
-  assertCompanionEffectEvidence(record.effectStates, code);
+  const kinds = record.plan.effects.map(({ kind }) => kind);
+  assertCompanionEffectEvidence(record.effectStates, kinds, code);
   const decisions = new Map(record.decisionStates.map((slot) => [slot.decisionId, slot]));
   for (const [index, effect] of record.plan.effects.entries()) {
     const hasPendingDependency = effect.requiresDecisionIds.some(
@@ -409,23 +631,31 @@ function assertTerminalState(record, code) {
   }
 }
 
-function normalizeJson(value, code, active = new WeakSet()) {
+/** Deeper than any update Foundry can expand: refused as unstorable before the stack runs out. */
+const JSON_DEPTH_LIMIT = 64;
+
+function normalizeJson(value, code, active = new WeakSet(), depth = 1) {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
   if (typeof value === 'number') return finiteNumber(value, 'JSON number', code);
   if (typeof value !== 'object') invalid('Value is not strict JSON data', code);
+  if (depth > JSON_DEPTH_LIMIT) {
+    const message = 'Strict JSON data is nested too deeply';
+    const error = new CompanionOperationRecordError(message, COMPANION_UNSTORABLE_KEY);
+    throw Object.assign(error, { reason: 'payload-too-deep' });
+  }
   if (active.has(value)) invalid('Strict JSON data cannot contain a cycle', code);
   active.add(value);
   try {
     if (Array.isArray(value)) {
       return mapDenseArray(value, 'JSON array', code, (entry) =>
-        normalizeJson(entry, code, active)
+        normalizeJson(entry, code, active, depth + 1)
       );
     }
     const descriptors = plainDataDescriptors(value, 'JSON object', code);
     const normalized = {};
     for (const key of Object.keys(descriptors).sort((left, right) => left.localeCompare(right))) {
       if (UNSAFE_KEYS.has(key)) invalid('Unsafe JSON object key', code);
-      normalized[key] = normalizeJson(descriptors[key].value, code, active);
+      normalized[key] = normalizeJson(descriptors[key].value, code, active, depth + 1);
     }
     return normalized;
   } finally {
@@ -489,9 +719,9 @@ function plainDataDescriptors(value, label, code) {
   return descriptors;
 }
 
-function normalizeOperationId(value, code) {
+function normalizeOperationId(value, code, label = 'operationId') {
   if (typeof value !== 'string' || !OPERATION_ID_PATTERN.test(value)) {
-    invalid('operationId must be one unmodified Foundry id', code);
+    invalid(`${label} must be one unmodified Foundry id`, code);
   }
   return value;
 }
@@ -499,6 +729,13 @@ function normalizeOperationId(value, code) {
 function nonblankString(value, label, code) {
   if (typeof value !== 'string' || !value.trim())
     invalid(`${label} must be a nonblank string`, code);
+  return value;
+}
+
+function boundedString(value, label, code) {
+  if (nonblankString(value, label, code).length > COMPANION_REQUEST_ID_MAX) {
+    invalid(`${label} is too long`, code);
+  }
   return value;
 }
 

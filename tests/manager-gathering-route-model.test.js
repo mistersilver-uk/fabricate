@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutionMode.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
@@ -36,6 +37,10 @@ function viewStateFor({ tasks = TASKS, events = EVENTS, environments = [], ...re
   };
 }
 
+const worldAt = (version) => ({
+  getSetting: (key) => (key === 'migrationVersion' ? version : null),
+});
+
 describe('gatheringRouteModel', () => {
   let compiler;
   let createGatheringRouteModel;
@@ -49,8 +54,14 @@ describe('gatheringRouteModel', () => {
     compiler.cleanup();
   });
 
-  /** One model over a live view state, route and gates, with the rail's writes logged. */
-  function openModel({ viewState = viewStateFor(), system = {}, validateTask, world = null } = {}) {
+  /** One model over a live view state, route and gates, with the rail's writes logged; the world
+   * is upgraded unless one is given. */
+  function openModel({
+    viewState = viewStateFor(),
+    system = {},
+    validateTask,
+    world = worldAt(GATHERING_SYSTEM_MODE_VERSION),
+  } = {}) {
     const live = new SvelteMap([
       ['viewState', viewState],
       ['system', { id: 'alchemy', features: { gathering: true }, ...system }],
@@ -365,7 +376,8 @@ describe('gatheringRouteModel', () => {
     );
   });
 
-  // An explicit `enabled` wins; without one the legacy single economy mode decides.
+  // An explicit `enabled` wins; without one the legacy single economy mode decides. An economy
+  // resolution mode decides nothing.
   const ECONOMIES = [
     { economy: { stamina: { enabled: true } }, stamina: true, nodes: false },
     { economy: { mode: 'stamina', stamina: { enabled: false } }, stamina: false, nodes: false },
@@ -379,24 +391,22 @@ describe('gatheringRouteModel', () => {
       viewState.gatheringConfig.systems.alchemy.economy = economy;
       const { model } = openModel({ viewState });
       assert.equal(model.selectedGatheringTaskStaminaEnabled, stamina);
-      assert.equal(model.selectedGatheringTaskNodesEnabled, nodes);
-      assert.equal(model.gatheringResolutionMode, economy.resolutionMode || 'd100');
+      assert.equal(model.selectedGatheringTaskNodeEconomy.enabled, nodes);
+      assert.equal(model.gatheringResolutionMode, 'd100');
     });
   }
 
   // The task authors `straight` and the economy `progressive`; the stored slice mode, or the
-  // world version with none stored, decides what every gathering reader sees.
-  const AT = '2.0.0';
-  const worldAt = (version) => ({
-    gatheringModeVersion: AT,
-    getSetting: (key) => (key === 'migrationVersion' ? version : null),
-  });
+  // world version with none stored, decides what every gathering reader sees, and below the
+  // version no mode at all. Only d100 keeps the drop inspector: with no mode the Results tab is
+  // the not-upgraded callout alone, so it is released like every result-group mode.
+  const AT = GATHERING_SYSTEM_MODE_VERSION;
   const MODE_CASES = [
-    { label: 'legacy', slice: {}, system: 'progressive', task: 'straight', groups: true },
+    { label: 'no world', slice: {}, system: null, task: null, groups: true },
     { label: 'stored routed', slice: { resolutionMode: 'routed' }, system: 'routed', task: 'routed', groups: true },
-    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: false },
+    { label: 'stored progressive', slice: { resolutionMode: 'progressive' }, system: 'progressive', task: 'progressive', groups: true },
     { label: 'stored simple', slice: { resolutionMode: 'simple' }, system: 'simple', task: 'simple', groups: true },
-    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.9.0'), system: 'progressive', task: 'straight', groups: true },
+    { label: 'none stored, world below the version', slice: {}, world: worldAt('1.37.0'), system: null, task: null, groups: true },
     { label: 'none stored, world at the version', slice: {}, world: worldAt(AT), system: 'd100', task: 'd100', groups: false },
     { label: 'none stored, world above the version', slice: {}, world: worldAt('3.0.0'), system: 'd100', task: 'd100', groups: false },
   ];
@@ -413,7 +423,90 @@ describe('gatheringRouteModel', () => {
       assert.equal(model.gatheringResolutionMode, system, 'system mode');
       assert.equal(model.gatheringTaskResolutionMode, task, 'editing task mode');
       assert.equal(model.resolvedGatheringTasks[0].resolutionMode, task, 'resolved task list');
-      assert.equal(model.gatheringTaskResultGroupMode, groups, 'result-group authoring');
+      assert.equal(model.gatheringTaskResultGroupMode, groups, 'no drop inspector');
+      const legacy = ['no world', 'none stored, world below the version'].includes(label);
+      assert.equal(model.gatheringModeFromSystem, !legacy, 'tasks cannot override the mode');
+      model.activeGatheringTab = 'settings';
+      flushSync();
+      const hint = legacy ? 'SettingsPlaceholderHint' : 'SettingsModeHint';
+      assert.equal(model.gatheringTabPageHint, localized(`${GATHERING}.GatheringTabs.${hint}`));
     });
   }
+
+  // A world below the upgrade resolves no mode, and its Results tab is the not-upgraded callout
+  // alone, so the drop rail is released there just as for every mode but d100.
+  it('releases the drop rail on the Results tab of a task with no mode, and keeps it for d100', () => {
+    const railFor = (world) => {
+      const tasks = [{ id: 't1', name: 'Moon herbs', resultGroups: [], dropRows: [] }];
+      const { model } = openModel({ viewState: viewStateFor({ tasks }), world });
+      model.selectedGatheringTaskId = 't1';
+      flushSync();
+      return { mode: model.gatheringResolutionMode, released: model.gatheringTaskResultGroupMode };
+    };
+    assert.deepEqual(railFor(worldAt('1.37.0')), { mode: null, released: true });
+    assert.deepEqual(railFor(worldAt(AT)), { mode: 'd100', released: false });
+  });
+
+  it('follows conditions, mode, stamina pools and party realm in turn into the system snapshot', () => {
+    let pools = [{ max: 5 }];
+    const world = { ...worldAt(GATHERING_SYSTEM_MODE_VERSION), staminaPools: () => pools };
+    const viewState = viewStateFor();
+    Object.assign(viewState.gatheringConfig.systems.alchemy, {
+      resolutionMode: 'd100',
+      economy: { stamina: { enabled: true } },
+      conditions: { weather: { current: 'clear' } },
+    });
+    const { model, live } = openModel({ viewState, world });
+    const slice = () => live.get('viewState').gatheringConfig.systems.alchemy;
+    const withSlice = (changes) => {
+      const state = live.get('viewState');
+      const systems = { ...state.gatheringConfig.systems, alchemy: { ...slice(), ...changes } };
+      live.set('viewState', { ...state, gatheringConfig: { systems } });
+      flushSync();
+    };
+    assert.equal(model.systemSnapshot.slice.conditions.weather.current, 'clear');
+    assert.deepEqual(model.systemSnapshot.resolution, { mode: 'd100', source: 'system' });
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), [{ max: 5 }]);
+    assert.equal(model.systemSnapshot.realms.enabled, false);
+
+    withSlice({ conditions: { weather: { current: 'rain' } } });
+    assert.equal(model.systemSnapshot.slice.conditions.weather.current, 'rain', 'conditions');
+
+    withSlice({ resolutionMode: 'routed' });
+    assert.deepEqual(model.systemSnapshot.resolution, { mode: 'routed', source: 'system' }, 'mode');
+
+    pools = [{ max: 5 }, { max: 3 }];
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), pools, 'stamina pools, read live');
+    withSlice({ economy: { stamina: { enabled: false } } });
+    assert.deepEqual(model.systemSnapshot.readStaminaPools(), [], 'and none with stamina off');
+
+    const parties = [{ currentRealmEvidence: { realms: [{ id: 'r1', name: 'Stonecrown' }] } }];
+    live.set('viewState', {
+      ...live.get('viewState'),
+      gatheringRealmSettings: { enabled: true },
+      travelParties: parties,
+    });
+    flushSync();
+    assert.deepEqual(model.systemSnapshot.realms, { enabled: true, parties }, 'party realm');
+  });
+
+  it('hands the Rules tab the check’s failure result, and Component Studio the switch', () => {
+    const viewState = viewStateFor();
+    viewState.gatheringConfig.systems.alchemy.resolutionMode = 'progressive';
+    const gatheringCraftingCheck = { failureResultPolicy: 'always' };
+    const { model, live } = openModel({ viewState, system: { gatheringCraftingCheck } });
+    assert.equal(model.systemSnapshot.failurePolicy, 'always');
+    assert.equal(model.gatheringComplicationActivity, true, 'on while the switch is absent');
+    const withSlice = (changes) => {
+      const state = live.get('viewState');
+      const alchemy = { ...state.gatheringConfig.systems.alchemy, ...changes };
+      const systems = { ...state.gatheringConfig.systems, alchemy };
+      live.set('viewState', { ...state, gatheringConfig: { systems } });
+      flushSync();
+    };
+    withSlice({ rules: { progressiveComplications: false } });
+    assert.equal(model.gatheringComplicationActivity, 'off', 'off with the switch off');
+    withSlice({ resolutionMode: 'routed' });
+    assert.equal(model.gatheringComplicationActivity, false, 'and false in another mode');
+  });
 });

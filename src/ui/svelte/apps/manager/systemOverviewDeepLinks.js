@@ -28,14 +28,26 @@ export function overviewIssueGroup(issue) {
   return libraryEntity ? ENTITY_VALIDATION_GROUPS[entityKind] : issue?.kind;
 }
 
+/** Entity kinds that open their own editor, or the Tasks library, in place of their group's link. */
+const ENTITY_LINKS = new Set(['gatheringTask', 'gatheringCheck', 'gatheringLibrary']);
+
+/** The `links` key an issue opens through: its entity's own, else its group's. */
+export function issueLinkKey(issue) {
+  return ENTITY_LINKS.has(issue?.entityKind) ? issue.entityKind : overviewIssueGroup(issue);
+}
+
 /**
- * @param {object} open The root's open helpers, each taking the record id.
+ * @param {object} open The root's open helpers, each taking the record id;
+ *   `openGatheringSection` takes the gathering tab to open.
  * @returns {{ links: object, selectIssue: (issue: object) => void }}
  */
 export function createOverviewDeepLinks({
   editRecipe,
   editEnvironment,
   editComponent,
+  editGatheringTask,
+  openGatheringSection,
+  openChecks,
   openCounter,
   openAction,
   openSessions,
@@ -64,12 +76,19 @@ export function createOverviewDeepLinks({
     },
     sessions: sessionsLink,
     statusesAndAdjustments: sessionsLink,
+    gatheringTask: {
+      view: 'gathering-task-edit',
+      targetId: (issue) => issue.entityId,
+      open: editGatheringTask,
+    },
+    gatheringCheck: { view: 'checks-gathering', targetId: () => 'gathering', open: openChecks },
+    gatheringLibrary: { view: 'environments', targetId: () => 'tasks', open: openGatheringSection },
   };
 
   function selectIssue(issue) {
     if (!issue) return;
-    const group = overviewIssueGroup(issue);
-    const target = Object.hasOwn(links, group) ? links[group] : null;
+    const key = issueLinkKey(issue);
+    const target = Object.hasOwn(links, key) ? links[key] : null;
     const id = target?.targetId(issue);
     if (id) target.open(id);
   }

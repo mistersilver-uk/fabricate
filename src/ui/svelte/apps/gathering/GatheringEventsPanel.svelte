@@ -10,7 +10,9 @@
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
+  import { riskTone } from '../../util/gatheringFormat.js';
   import Callout from '../../components/Callout.svelte';
+  import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
@@ -22,7 +24,7 @@
   let {
     eventChance = 0,
     dangerLabel = '',
-    dangerRiskClass = '',
+    dangerRisk = '',
     events = [],
     selectedEventId = null,
     onSelectEvent = null,
@@ -77,10 +79,12 @@
 <InspectorCard class="gathering-detail-event" data-gathering-event-section="">
   <div class="gathering-detail-event-danger">
     <Kicker as="span">{localize('FABRICATE.App.Gathering.Detail.HighestDanger')}</Kicker>
-    <span class={`gathering-detail-event-level is-danger ${dangerRiskClass}`}>
-      <i class="fas fa-skull" aria-hidden="true"></i>
-      <span>{dangerLabel || localize('FABRICATE.App.Gathering.Detail.Risk.safe')}</span>
-    </span>
+    <Chip
+      density="inspector"
+      tone={dangerLabel ? riskTone(dangerRisk) : 'neutral'}
+      icon="fas fa-skull"
+      >{dangerLabel || localize('FABRICATE.App.Gathering.Detail.Risk.safe')}</Chip
+    >
   </div>
 
   <!--
@@ -191,41 +195,6 @@
     margin: 0;
     font-size: 12px;
     color: var(--fab-text-muted);
-  }
-
-  .gathering-detail-event-level {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--fab-text);
-  }
-
-  /* Danger-tier icon colour, mirroring the header danger pip. */
-  .gathering-detail-event-level.is-danger i {
-    color: var(--fab-danger, var(--fab-text-muted));
-  }
-
-  .gathering-detail-event-level.is-danger.risk-safe i {
-    color: var(--fab-success);
-  }
-
-  .gathering-detail-event-level.is-danger.risk-unsafe i {
-    color: color-mix(in srgb, var(--fab-success) 55%, var(--fab-warning) 45%);
-  }
-
-  .gathering-detail-event-level.is-danger.risk-hazardous i {
-    color: var(--fab-warning);
-  }
-
-  .gathering-detail-event-level.is-danger.risk-dangerous i {
-    color: color-mix(in srgb, var(--fab-warning) 50%, var(--fab-danger) 50%);
-  }
-
-  .gathering-detail-event-level.is-danger.risk-deadly i,
-  .gathering-detail-event-level.is-danger.risk-extreme i {
-    color: var(--fab-danger);
   }
 
   /*

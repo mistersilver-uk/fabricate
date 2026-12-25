@@ -184,14 +184,17 @@ test('1.5.0 runs from 1.4.0, seeds the system gathering check, and bumps the ver
   assert.equal(systems[0].gatheringCraftingCheck.enabled, true);
   assert.equal(systems[0].gatheringCraftingCheck.progressive.rollFormula, '1d20 + @abilities.wis.mod');
   assert.equal(systems[0].gatheringCraftingCheck.progressive.awardMode, 'partial');
-  assert.equal(settings.store.get('migrationVersion'), '1.37.0');
+  assert.equal(settings.store.get('migrationVersion'), '1.38.0');
 });
 
 test('version gate: 1.5.0 is NOT re-applied when migrationVersion is already 1.5.0', async () => {
   const settings = makeSettings({
     migrationVersion: '1.5.0',
     craftingSystems: [{ id: 'sys-1', visibilityMode: 'knowledge' }],
-    gatheringConfig: configWith('sys-1', [{ id: 't1', check: { formula: '1d20' } }]),
+    // A stored gathering mode keeps the 1.38.0 election off this system too.
+    gatheringConfig: {
+      systems: { 'sys-1': { resolutionMode: 'd100', tasks: [{ id: 't1', check: { formula: '1d20' } }] } },
+    },
   });
   const runner = new MigrationRunner({ getSetting: settings.getSetting, setSetting: settings.setSetting });
 

@@ -8,6 +8,11 @@
  */
 import { posix } from 'node:path';
 
+import {
+  DATA_ATTRIBUTE_ITEM_MEMBERS,
+  STRIPPED_ITEM_MEMBERS,
+} from '../../src/ui/publishedComponentProps.js';
+
 import { byCodePoint } from './codePointOrder.js';
 import { manifestRows } from './designSystemRatchet.js';
 import { readHeadFile } from './mergeBaseRatchet.js';
@@ -674,6 +679,17 @@ function spreadTracer(entry, reader) {
     return inert && !publishedLocals(entry, ast).has(name);
   }
 
+  /** Whether `block` is an each over a withheld prop defaulting to `[]`, so no mount draws it. */
+  function iteratesWithheldEmpty(block, file) {
+    if (block.type !== 'EachBlock' || file !== entry.path) return false;
+    const name = unchained(block.expression);
+    if (name.type !== 'Identifier') return false;
+    const ast = asts.get(file);
+    const prop = propLocals(ast).find((candidate) => candidate.local === name.name);
+    const empty = prop?.fallback?.type === 'ArrayExpression' && prop.fallback.elements.length === 0;
+    return empty && !publishedLocals(entry, ast).has(name.name);
+  }
+
   function originsOf(expression, file, ancestors) {
     const node = unchained(expression);
     if (node.type === 'Identifier') return nameOrigins(node.name, file, ancestors);
@@ -704,6 +720,7 @@ function spreadTracer(entry, reader) {
     spreads: (file) =>
       [...ancestorsOf.get(file)]
         .filter(([node]) => node.type === 'SpreadAttribute')
+        .filter(([, ancestors]) => ancestors.every((block) => !iteratesWithheldEmpty(block, file)))
         .flatMap(([node, ancestors]) => originsOf(node.expression, file, ancestors)),
   };
 }
@@ -712,8 +729,8 @@ function spreadTracer(entry, reader) {
  * Each spread a published entry's closure draws from published `data`, as `{ id, nameable }`: a
  * nameable id is `<Entry>.<key>` then each member read below it. A spread of a whole item, of an
  * item of a collection the entry does not publish, or of a value no rule traces is `<file>: …`,
- * which no `STRIPPED_ITEM_MEMBERS` row can name. A spread inside a child component's snippet is
- * not traced.
+ * which no `STRIPPED_ITEM_MEMBERS` or `DATA_ATTRIBUTE_ITEM_MEMBERS` row can name. A spread inside a child component's snippet is
+ * not traced, nor is one inside an each over a withheld prop that defaults to an empty array.
  */
 function itemSpreads(entry, reader) {
   const tracer = spreadTracer(entry, reader);
@@ -739,26 +756,33 @@ function itemSpreads(entry, reader) {
 export const itemSpreadIds = (entry, reader) =>
   itemSpreads(entry, reader).map((spread) => spread.id);
 
+/** The per-item members the seam drops or reduces to data attributes, which a spread must name. */
+export const GUARDED_ITEM_MEMBERS = Object.freeze([
+  ...STRIPPED_ITEM_MEMBERS,
+  ...DATA_ATTRIBUTE_ITEM_MEMBERS,
+]);
+
 /**
- * What `stripped` (`STRIPPED_ITEM_MEMBERS`) breaks against the spreads the published closures
- * draw: a spread no row names, and a row no closure spreads, a published `data` key does not
- * hold or whose entry is not published.
+ * What `guarded` (`STRIPPED_ITEM_MEMBERS` and `DATA_ATTRIBUTE_ITEM_MEMBERS`, which the seam drops or
+ * reduces to data attributes) breaks against the spreads the published closures draw: a spread no
+ * row names, and a row no closure spreads, a published `data` key does not hold or whose entry is
+ * not published.
  */
-export function strippedMemberFaults({ manifest, reader }, stripped) {
+export function strippedMemberFaults({ manifest, reader }, guarded = GUARDED_ITEM_MEMBERS) {
   const spreads = new Map(
     manifest.flatMap((entry) => itemSpreads(entry, reader)).map((spread) => [spread.id, spread])
   );
   return [
     ...[...spreads.values()]
-      .filter(({ id }) => !stripped.includes(id))
+      .filter(({ id }) => !guarded.includes(id))
       .map(({ id, nameable }) =>
         nameable
-          ? `${id} is spread per item and not stripped: add it to STRIPPED_ITEM_MEMBERS`
-          : `${id}: no STRIPPED_ITEM_MEMBERS row can name it; spread a member of a published data key, or drop the spread`
+          ? `${id} is spread per item and not guarded: add it to STRIPPED_ITEM_MEMBERS or DATA_ATTRIBUTE_ITEM_MEMBERS`
+          : `${id}: no STRIPPED_ITEM_MEMBERS or DATA_ATTRIBUTE_ITEM_MEMBERS row can name it; spread a member of a published data key, or drop the spread`
       ),
-    ...stripped
+    ...guarded
       .filter((id) => !spreads.has(id))
-      .map((id) => `${id} is stripped and no published closure spreads it`),
+      .map((id) => `${id} is guarded and no published closure spreads it`),
   ];
 }
 

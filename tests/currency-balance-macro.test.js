@@ -199,6 +199,7 @@ describe('the surfaces that do not follow the vocabulary automatically', () => {
     'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
     'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte',
   ];
+  const MACRO_EDITOR = 'src/ui/svelte/apps/manager/world/WorldCurrencyMacros.svelte';
   const astOf = (path) => (path.endsWith('.svelte') ? componentAstOf(path) : moduleAstOf(path).ast);
   const byName = (left, right) => left.localeCompare(right);
   const isEmptySlot = (entry) =>
@@ -227,7 +228,7 @@ describe('the surfaces that do not follow the vocabulary automatically', () => {
 
   it('offers an editor field for every macro slot', () => {
     assert.deepEqual(
-      propertyValues(astOf(PROJECTIONS[2]), 'key').sort(byName),
+      propertyValues(astOf(MACRO_EDITOR), 'key').sort(byName),
       [...CURRENCY_MACRO_KEYS].sort(byName),
       'a slot with no field is a macro a GM has no way to author'
     );

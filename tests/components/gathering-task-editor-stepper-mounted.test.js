@@ -3,15 +3,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
-import {
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  PAGINATION_COMPILED_MODULES,
-  SELECT_COMPILED_MODULES,
-  TYPEAHEAD_RUNE_MODULES,
-  RESULT_ROW_COMPILED_MODULES,
-  RESULT_ROW_RAW_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
+import { createGatheringTaskEditorHarness } from '../helpers/gatheringTaskEditorHarness.js';
 import { assertPageCard } from '../helpers/containerLevels.js';
 import { stepMigratedNumberField, stepNativeNumberInput } from '../helpers/numericKeyboardStep.js';
 // The editor's seven converted pickers are opened and clicked through the shared helper.
@@ -24,15 +16,7 @@ import {
 } from '../helpers/select-control.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import {
-  GATHERING_TASK_EDITOR_COMPILED_MODULES,
-  GATHERING_TASK_EDITOR_RAW_MODULES,
-} from '../helpers/gatheringTaskEditorModules.js';
-import {
-  CHECKS, ECONOMY, GATHERING, MEET, NO_ACTOR_NOTE, PLACEHOLDER, TASK_TABS, fixedOver, fixedUnder,
-  keptAdjustment, keptDc, noCharacter, sourceValue, successesLine, underAt, unresolved,
-} from '../helpers/gatheringTaskOverrideCopy.js';
+import { ECONOMY, TASK_TABS } from '../helpers/gatheringTaskOverrideCopy.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
@@ -43,123 +27,11 @@ const { normalizeGatheringResultGroups } = await import(
 );
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const EDITOR_PATH = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
-const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte';
+const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte';
 
 const SEARCH_DROPS = localized(`${TASK_TABS}.SearchDrops`);
 
-const harness = createMountedComponentHarness({
-  repoRoot,
-  tmpPrefix: 'fabricate-gathering-task-stepper-',
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  rawModules: [
-    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    // The shared subject check-modifier picker's resolver.
-    'src/systems/characterLibraries.js',
-    'src/systems/checkModifierResolver.js',
-    'src/systems/checkModifierRouter.js',
-    'src/systems/salvageCheckUsability.js',
-    'src/utils/checkModifierPicks.js',
-    'src/systems/toolCheckBonus.js',
-    'src/utils/craftingCheckExpression.js',
-    'src/utils/rollExpressionAverage.js',
-    'src/utils/rollFormulaRollability.js',
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    // The result card's stage-list vocabularies.
-    'src/ui/svelte/apps/manager/complicationVocabularies.js',
-    'src/ui/svelte/components/stepperLabels.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    // The availability menus and `ModifierPillSelect`'s add menu are `SearchablePopover`,
-    // which portals its panel and lays it out against the trigger.
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
-    'src/ui/svelte/util/overlayHost.js',
-    'src/gatheringImageDefaults.js',
-    'src/ui/model/complicationSummary.js',
-    'src/systems/characterPrerequisites.js',
-    // The seven converted option vocabularies.
-    'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
-    ...GATHERING_TASK_EDITOR_RAW_MODULES,
-    // The task check override reads the evaluation and formats an adjustment.
-    'src/systems/normalize/checkEvaluation.js',
-    'src/ui/svelte/apps/manager/checks/checkAdjustmentLabel.js',
-    'src/utils/checkAdjustmentFormat.js',
-    'src/utils/scalars.js',
-    'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    // Its Player sees line, which resolves the target and names the Preview-as character.
-    'src/systems/checkTarget.js',
-    'src/systems/checkEvaluation.js',
-    'src/systems/expressionReader.js',
-    'src/utils/localizeWithFallback.js',
-    'src/ui/svelte/apps/manager/checks/previewActorId.js',
-    'src/ui/svelte/apps/manager/component/overridePlayerSees.js',
-    // A count check's override and line: its copy, and the count description.
-    'src/ui/svelte/apps/manager/component/taskOverrideCopy.js',
-    'src/systems/countCheck.js',
-    'src/systems/countEvaluation.js',
-    ...RESULT_ROW_RAW_MODULES,
-    // The recipe results section's set drafts, routing model and routing edits.
-    'src/ui/svelte/apps/manager/recipe/setDrafts.js',
-    'src/ui/svelte/apps/manager/recipe/recipeRoutingModel.js',
-    'src/ui/svelte/apps/manager/recipe/recipeRoutingEdits.js',
-    'src/ui/svelte/apps/manager/recipe/resultSetSources.js',
-    'src/utils/routedOutcomeKeywords.js',
-    'src/utils/failureResultPolicy.js',
-  ],
-  // A component missing here does not fail this suite — it HANGS it, reported as `# cancelled`.
-  compiledModules: [
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/ChanceSlider.svelte',
-    ...PAGINATION_COMPILED_MODULES,
-    // The shared `<Select>`'s whole compiled closure.
-    ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
-    // The result group card renders the product's one ordered list and the stage's
-    // complication band through it.
-    'src/ui/svelte/components/SortableList.svelte',
-    'src/ui/svelte/apps/manager/StageComplicationList.svelte',
-    'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
-    ...RESULT_ROW_COMPILED_MODULES,
-    // The set card and the routing line every result set draws.
-    'src/ui/svelte/components/SetCard.svelte',
-    'src/ui/svelte/components/RouteSources.svelte',
-    // The shared subject check-modifier picker and the two primitives it
-    // renders. Omitting a `.svelte` the tree reaches HANGS the suite (# cancelled).
-    'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/ModifierPillSelect.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/ToggleCard.svelte',
-    'src/ui/svelte/components/SearchField.svelte',
-    'src/ui/svelte/components/Notice.svelte',
-    'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
-    'src/ui/svelte/components/Callout.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
-    // The task's identity art and its depleted-marker art.
-    'src/ui/svelte/components/ArtPicker.svelte',
-    ...GATHERING_TASK_EDITOR_COMPILED_MODULES,
-    EDITOR_PATH,
-  ],
-  componentPath: EDITOR_PATH,
-});
+const harness = createGatheringTaskEditorHarness('fabricate-gathering-task-stepper-');
 
 let restoreI18n;
 before(async () => {
@@ -204,7 +76,7 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
     task,
     activeTab,
     staminaEnabled: true,
-    nodesEnabled: true,
+    nodeEconomy: { enabled: true },
     // `routed`: the DC override card renders only under a routed check (`dcOverrideEnabled`).
     resolutionMode,
     characterModifierLibrary: [
@@ -240,8 +112,8 @@ async function mountEditor(resolutionMode = 'routed', activeTab = 'overview') {
 
 /** Clear a field the way a user does, firing the real `input` event the commit path listens on. */
 function clear(input) {
-  input.value = '';
-  input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+  input.value = ''; // emptied, then left: the node count removes its pool only once it is left empty
+  for (const type of ['input', 'focusout']) input.dispatchEvent(new globalThis.Event(type, { bubbles: true }));
 }
 
 /** The value the last recorded patch wrote at `path`, or `undefined` when no patch touched it. */
@@ -509,7 +381,7 @@ describe('Gathering task editor steppers', () => {
     tab: 'overview',
       trigger: '[data-gathering-task-node-respawn]',
       name: localized(`${ECONOMY}.TaskNodeRespawn`),
-      offers: ['manual', 'overTime', 'nonRegenerating'],
+      offers: ['overTime', 'manual', 'nonRegenerating'],
       choose: 'nonRegenerating',
       read: (patch) => patch.nodes?.respawn?.policy,
       expected: 'nonRegenerating',
@@ -529,7 +401,7 @@ describe('Gathering task editor steppers', () => {
     tab: 'overview',
       trigger: '[data-gathering-task-node-gain-mode]',
       name: localized(`${ECONOMY}.RespawnGainMode`),
-      offers: ['guaranteed', 'chance', 'expression'],
+      offers: ['guaranteed', 'refill', 'expression', 'chance'],
       choose: 'expression',
       read: (patch) => patch.nodes?.respawn?.gainMode,
       expected: 'expression',
@@ -616,282 +488,6 @@ describe('Gathering task editor steppers', () => {
 });
 
 // ── One override field, labelled for the routed check's target ─────────
-describe('the task check override follows the routed check evaluation', () => {
-  const SUBJECT = 'Riverbed Ore';
-  const EXPRESSION = '@skills.smith.level';
-  const evaluation = ({ direction = 'under', source = 'attribute', kind = 'add' } = {}) => ({
-    product: 'sum',
-    direction,
-    target: { source, expression: EXPRESSION, adjustmentKind: kind },
-  });
-
-  const CHARACTERS = {
-    'actor-sera': { name: 'Sera Vane', rollData: { skills: { smith: { level: 12 } } } },
-    'actor-idrin': { name: 'Idrin Ashfall', rollData: {} },
-  };
-  const SERA = CHARACTERS['actor-sera'].name;
-  const IDRIN = CHARACTERS['actor-idrin'].name;
-  const ROSTER = [
-    { id: 'actor-sera', name: SERA, img: '' },
-    { id: 'actor-idrin', name: IDRIN, img: '' },
-  ];
-  const seraValue = sourceValue(SERA, EXPRESSION, 12);
-
-  async function mountOverride(task, config, roster = ROSTER) {
-    const updates = [];
-    let current = { id: 'task-1', name: SUBJECT, dropRows: [], ...task };
-    const root = await harness.mount({
-      task: current,
-      activeTab: 'requirements',
-      resolutionMode: 'routed',
-      checkConfig: { thresholdMode: 'meet', ...config },
-      previewActors: roster,
-      resolvePreviewCharacter: (id) => CHARACTERS[id] ?? null,
-      onUpdateTask: (patch) => {
-        updates.push(patch);
-        current = { ...current, ...patch };
-      },
-    });
-    const card = () => root.querySelector('[data-gathering-task-dc]');
-    return {
-      root,
-      updates,
-      card,
-      sync: () => harness.setProps({ task: current }),
-      heading: () => card().querySelector('h3').textContent.trim(),
-      hint: () => card().querySelector('.fab-card-note').textContent.trim(),
-      label: () => card().querySelector('.manager-task-dc-field > span').textContent.trim(),
-      input: () =>
-        card().querySelector(
-          '[data-gathering-task-dc-override], [data-gathering-task-adjustment-override]'
-        ),
-      kept: () =>
-        root.querySelector('[data-gathering-task-override-kept]')?.textContent.trim() ?? '',
-      sees: () =>
-        card().querySelector('[data-override-player-sees-line]')?.textContent.trim() ?? '',
-      note: () =>
-        card().querySelector('[data-override-player-sees-note]')?.textContent.trim() ?? '',
-      previewAs: async (actorId) => {
-        card().querySelector('[data-override-preview-actor]').click();
-        await harness.setProps({});
-        root.querySelector(`[data-popover-option="${actorId}"]`).click();
-        await harness.setProps({});
-      },
-    };
-  }
-
-  function commit(input, raw) {
-    input.value = raw;
-    input.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    input.dispatchEvent(
-      new globalThis.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-    );
-  }
-
-  it('a roll-under fixed target labels the one field Target, with no preset Select', async () => {
-    const view = await mountOverride(
-      { dcOverride: null, adjustmentOverride: 2 },
-      { evaluation: evaluation({ source: 'fixed' }) }
-    );
-    assert.equal(view.card().dataset.gatheringTaskOverrideField, 'dcOverride');
-    assert.equal(view.heading(), localized(`${GATHERING}.TaskOverrideTarget`));
-    assert.equal(view.hint(), rendered(`${GATHERING}.TaskOverrideTargetHint`, { cmp: MEET }));
-    assert.equal(view.label(), localized(`${GATHERING}.TaskOverrideTargetLabel`));
-    assert.equal(view.input().placeholder, PLACEHOLDER);
-    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
-    assert.equal(view.kept(), keptAdjustment('+2'));
-    assert.ok(
-      view.root.querySelector('[data-gathering-task-override-kept]').classList.contains('manager-callout'),
-      'the kept value is a standing Callout'
-    );
-
-    view.input().value = '12';
-    view.input().dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-    assert.deepEqual(view.updates.at(-1), { dcOverride: 12 }, 'it writes only the DC override');
-    assert.equal(view.sees(), fixedUnder(SUBJECT, 15), 'the line read the system target');
-    await view.sync();
-    assert.equal(view.sees(), fixedUnder(SUBJECT, 12), 'and follows the override');
-    assert.ok(!view.card().querySelector('[data-override-preview-actor]'), 'a fixed target reads no one');
-    clear(view.input());
-    assert.deepEqual(view.updates.at(-1), { dcOverride: null }, 'clearing restores the default');
-  });
-
-  it('a character value edits the adjustment override, keeping the dormant DC', async () => {
-    const view = await mountOverride({ dcOverride: 15 }, { evaluation: evaluation() });
-    assert.equal(view.card().dataset.gatheringTaskOverrideField, 'adjustmentOverride');
-    assert.equal(view.heading(), localized(`${GATHERING}.TaskOverrideAdjustment`));
-    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideAddHint`));
-    assert.equal(view.label(), localized(`${GATHERING}.TaskOverrideAdjustmentLabel`));
-    assert.equal(view.input().value, '', 'unset reads the placeholder');
-    assert.equal(view.input().placeholder, PLACEHOLDER);
-    assert.equal(view.kept(), keptDc(15));
-
-    assert.equal(view.sees(), noCharacter(SUBJECT, EXPRESSION));
-    assert.equal(view.note(), NO_ACTOR_NOTE);
-    await view.previewAs('actor-sera');
-    assert.equal(view.sees(), underAt(SUBJECT, seraValue, 12));
-    assert.equal(view.note(), '');
-
-    commit(view.input(), '−2');
-    assert.deepEqual(view.updates.at(-1), { adjustmentOverride: -2 });
-    await view.sync();
-    assert.equal(
-      view.sees(),
-      underAt(SUBJECT, `${seraValue}, −2`, 10),
-      'the chosen character survives the edit'
-    );
-    assert.equal(view.input().value, '−2', 'the saved value reopens formatted');
-    assert.ok(
-      view.updates.every((patch) => !('dcOverride' in patch)),
-      'the DC override is never written'
-    );
-
-    clear(view.input());
-    view.input().dispatchEvent(new globalThis.Event('blur'));
-    assert.deepEqual(view.updates.at(-1), { adjustmentOverride: null }, 'System default is null');
-  });
-
-  it('a multiplier is typed and kept exactly, never truncated', async () => {
-    const view = await mountOverride(
-      { adjustmentOverride: 0.7 },
-      { evaluation: evaluation({ kind: 'multiply' }) }
-    );
-    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideMultiplyHint`));
-    assert.equal(view.input().value, '×0.7');
-    commit(view.input(), '×½');
-    assert.deepEqual(view.updates.at(-1), { adjustmentOverride: 0.5 });
-    commit(view.input(), '0.65');
-    assert.deepEqual(view.updates.at(-1), { adjustmentOverride: 0.65 });
-  });
-
-  it('a roll-high fixed DC names a kept adjustment', async () => {
-    const view = await mountOverride(
-      { dcOverride: 14, adjustmentOverride: -2 },
-      { evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
-    );
-    assert.equal(view.heading(), localized(`${GATHERING}.TaskDcOverrideTitle`));
-    assert.equal(view.hint(), localized(`${GATHERING}.TaskDcOverrideHint`));
-    assert.equal(view.label(), localized(`${GATHERING}.TaskDcOverride`));
-    assert.equal(view.input().value, '14');
-    assert.equal(view.kept(), keptAdjustment('−2'));
-    assert.equal(view.sees(), fixedOver(SUBJECT, 14), 'every check shows the line');
-  });
-
-  it('a fixed-range routed check is graded by its ranges, so it shows no Player sees line', async () => {
-    const view = await mountOverride(
-      { dcOverride: 14 },
-      { type: 'fixed', evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
-    );
-    assert.ok(Boolean(view.input()), 'the override itself still renders');
-    assert.ok(!view.card().querySelector('[data-override-player-sees]'), 'no line, no picker');
-  });
-
-  it('with no characters in the world the line names the formula and the picker offers only No actor', async () => {
-    const view = await mountOverride({ adjustmentOverride: -2 }, { evaluation: evaluation() }, []);
-    assert.equal(view.sees(), noCharacter(SUBJECT, `${EXPRESSION}, −2`));
-    assert.equal(view.note(), NO_ACTOR_NOTE);
-    view.card().querySelector('[data-override-preview-actor]').click();
-    await harness.setProps({});
-    const options = [...view.root.querySelectorAll('[data-popover-option]')].map(
-      (option) => option.dataset.popoverOption
-    );
-    assert.deepEqual(options, ['no-actor']);
-  });
-
-  it('a character without the value is named rather than read as zero', async () => {
-    const view = await mountOverride({ adjustmentOverride: -2 }, { evaluation: evaluation() });
-    await view.previewAs('actor-idrin');
-    assert.equal(view.sees(), unresolved(IDRIN, EXPRESSION));
-    assert.equal(view.note(), '', 'a chosen character needs no note');
-  });
-
-  it('a kept override invalidated by a kind switch is marked invalid at the field', async () => {
-    const view = await mountOverride(
-      { adjustmentOverride: -2 },
-      { evaluation: evaluation({ kind: 'multiply' }) }
-    );
-    assert.equal(view.input().getAttribute('aria-invalid'), 'true');
-    const message = view.card().querySelector('[data-gathering-task-override-invalid]');
-    assert.ok(Boolean(message), 'the field names the invalid override');
-    assert.equal(message.textContent.trim(), localized(`${GATHERING}.TaskOverrideInvalidForKind`));
-    assert.equal(view.input().getAttribute('aria-describedby'), message.id);
-  });
-
-  it('clears the invalid-field warning once the kept override suits its kind again', async () => {
-    const view = await mountOverride(
-      { adjustmentOverride: -2 },
-      { evaluation: evaluation({ kind: 'multiply' }) }
-    );
-    assert.ok(Boolean(view.card().querySelector('[data-gathering-task-override-invalid]')));
-    await harness.setProps({
-      checkConfig: { thresholdMode: 'meet', evaluation: evaluation({ kind: 'add' }) },
-    });
-    assert.ok(
-      !view.card().querySelector('[data-gathering-task-override-invalid]'),
-      'an added adjustment of -2 is valid, so the warning clears'
-    );
-    assert.ok(!view.input().hasAttribute('aria-invalid'));
-  });
-
-  // A count check reads `successesOverride`; the retained target's overrides lie dormant.
-  const countConfig = (required = 2) => ({
-    evaluation: {
-      ...evaluation(),
-      product: 'count',
-      direction: 'over',
-      pool: { die: 6, base: '3', threshold: '5', required },
-    },
-  });
-  const successesInput = (view) => view.card().querySelector('[data-gathering-task-successes-override]');
-
-  it('a count check edits the successes override in the one Stepper, with no presets', async () => {
-    const view = await mountOverride({ dcOverride: 14, adjustmentOverride: -2 }, countConfig());
-    assert.equal(view.card().dataset.gatheringTaskOverrideField, 'successesOverride');
-    const OVERRIDES = `${CHECKS}.Count.Overrides`;
-    assert.equal(view.heading(), localized(`${OVERRIDES}.Title`));
-    assert.equal(view.hint(), localized(`${OVERRIDES}.HintTask`));
-    assert.equal(view.label(), localized(`${OVERRIDES}.Label`));
-    assert.ok(!view.input(), 'neither dormant override is offered for editing');
-    assert.equal(successesInput(view).placeholder, PLACEHOLDER);
-    assert.equal(successesInput(view).getAttribute('aria-label'), localized(`${OVERRIDES}.Label`));
-    assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
-    assert.equal(
-      view.card().querySelectorAll('button').length,
-      2,
-      'the Stepper\'s own − and + are the card\'s only buttons, so no preset buttons'
-    );
-    assert.deepEqual(
-      [...view.root.querySelectorAll('[data-gathering-task-override-kept]')].map((node) =>
-        node.textContent.trim()
-      ),
-      [keptDc(14), keptAdjustment('−2')]
-    );
-    assert.equal(view.sees(), successesLine(SUBJECT, 2));
-
-    commit(successesInput(view), '3');
-    assert.deepEqual(view.updates.at(-1), { successesOverride: 3 }, 'it writes only the successes');
-    await view.sync();
-    assert.equal(view.sees(), successesLine(SUBJECT, 3), 'the line follows the override');
-    view.card().querySelector('.fab-stepper button:first-of-type').click();
-    assert.deepEqual(view.updates.at(-1), { successesOverride: 2 }, 'the − button steps it down');
-    await view.sync();
-    clear(successesInput(view));
-    assert.deepEqual(view.updates.at(-1), { successesOverride: null }, 'clearing restores the default');
-    assert.ok(
-      view.updates.every((patch) => !('dcOverride' in patch) && !('adjustmentOverride' in patch)),
-      'no dormant override is ever written or cleared'
-    );
-  });
-
-  it('a count check names one success needed in the singular', async () => {
-    const view = await mountOverride({}, countConfig(3));
-    assert.equal(view.sees(), successesLine(SUBJECT, 3), 'the check\'s own count by default');
-    commit(successesInput(view), '1');
-    await view.sync();
-    assert.equal(view.sees(), successesLine(SUBJECT, 1));
-  });
-});
-
 describe('the gathering task result row is the requirement row', () => {
   const RESULTS = [
     { id: 'results', name: 'Ore', results: [{ id: 'ore', componentId: 'cmp-ore', quantity: 3 }] },
@@ -947,7 +543,7 @@ describe('the depleted-marker art picker', () => {
     const nodes = swapImage ? { ...fixture.nodes, depletedBehavior: { swapImage } } : fixture.nodes;
     const root = await harness.mount({
       task: { ...fixture, nodes },
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       onPickImagePath: async () => pickedPath,
       onUpdateTask: (patch) => {
         updates.push(patch);
@@ -1011,7 +607,7 @@ describe('the task identity art picker', () => {
   });
 
   it('disables the identity art and the depleted marker when the host has no file picker', async () => {
-    const root = await harness.mount({ task: taskFixture(), nodesEnabled: true });
+    const root = await harness.mount({ task: taskFixture(), nodeEconomy: { enabled: true } });
     const identity = root.querySelector(':scope .manager-task-core-grid .fab-art-picker-tile');
     const depleted = root.querySelector(':scope [data-gathering-task-depleted-image]');
     assert.equal(identity.disabled, true, 'the identity art cannot open a picker');
@@ -1022,11 +618,7 @@ describe('the task identity art picker', () => {
 describe('the task editor`s four tabs', () => {
   // The cards each tab draws, under a routed task with every gated card on.
   const TAB_CARDS = {
-    overview: [
-      '[data-gathering-task-core-editor]',
-      '[data-gathering-task-resolution]',
-      '[data-gathering-task-nodes]',
-    ],
+    overview: ['[data-gathering-task-core-editor]', '[data-gathering-task-nodes]'],
     requirements: [
       '[data-gathering-task-availability]',
       '[data-gathering-task-stamina]',
@@ -1044,7 +636,7 @@ describe('the task editor`s four tabs', () => {
       task: taskFixture(),
       resolutionMode: 'routed',
       staminaEnabled: true,
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       gatheringModifierPolicy: 'bySubject',
       onTabChange: (tab) => {
         chosen.push(tab);
@@ -1148,9 +740,9 @@ describe('the task editor`s four tabs', () => {
 
   it('puts each standing statement directly before the card it explains', async () => {
     const { root } = await mountTabs({ resolutionMode: 'progressive' });
-    const legacy = root.querySelector('[data-gathering-progressive-legacy]');
-    assert.equal(legacy.dataset.calloutTone, 'warning', 'leaving Progressive is a hazard');
-    assert.ok(legacy.nextElementSibling.matches('[data-gathering-task-resolution]'));
+    const overview = root.querySelector('[role="tabpanel"]');
+    assert.ok(overview.querySelector('[data-gathering-progressive-legacy]') === null);
+    assert.ok(overview.querySelector('[data-gathering-task-resolution]') === null, 'no task mode');
 
     await harness.setProps({ resolutionMode: 'd100', activeTab: 'results' });
     const formula = root.querySelector('[data-gathering-task-drop-formula]');
@@ -1286,18 +878,20 @@ describe('the Results tab`s notices and authoring', () => {
     });
   }
 
-  it('points a legacy Progressive task`s Results to Overview', async () => {
+  it('authors a Progressive task`s Results as steps, and draws none with no system mode', async () => {
     const { root } = await mountControlled({
       task: taskFixture(),
       activeTab: 'results',
       resolutionMode: 'progressive',
     });
-    const empty = root.querySelector(
+    const steps = root.querySelector(
       ':scope [role="tabpanel"] [data-gathering-task-results="progressive"]'
     );
-    assert.ok(Boolean(empty), 'the panel says why it is empty');
-    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveTitle`));
-    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveHint`));
+    assert.ok(Boolean(steps), 'the system mode authors the steps here');
+    assert.ok(mentions(steps.textContent, `${TASK_TABS}.Results.ProgressiveOrderHint`));
+    await harness.setProps({ resolutionMode: null });
+    const panel = root.querySelector(':scope [role="tabpanel"]');
+    assert.ok(panel.querySelector('[data-gathering-task-results]') === null, 'before the upgrade');
   });
 
   it('adds, renames and removes a Check task`s result sets', async () => {
@@ -1632,7 +1226,7 @@ describe('the Results tab`s notices and authoring', () => {
     const respawn = { ...fixture.nodes.respawn, gainMode: 'expression' };
     const view = await mountControlled({
       task: { ...fixture, nodes: { ...fixture.nodes, respawn } },
-      nodesEnabled: true,
+      nodeEconomy: { enabled: true },
       staminaEnabled: true,
       characterModifierLibrary: [{ id: 'mod-a', label: 'Herbalism' }],
     });

@@ -238,3 +238,38 @@ export function retainedClaimIdentity(claim, state) {
     claimedAt: Number.isFinite(claimedAt) ? claimedAt : null,
   };
 }
+
+/** A companion operation's request: a command whose `operationId` is not its own request id. */
+export function isCompanionRequest(request, requestId) {
+  const operationId = request?.operationId;
+  if (request?.kind !== 'command' || typeof operationId !== 'string') return false;
+  return operationId !== '' && operationId !== requestId;
+}
+
+/**
+ * Whether a recovery pass may release `claim`: a companion operation's request that settled
+ * `recoveryRequired` under this very claim, written only after its handler returned, so no write
+ * of that run can still be in flight. Every other claim is left for a GM.
+ */
+export function isCompanionRelease(claim, state) {
+  const { claimId, requestId } = claim ?? {};
+  const requests = state?.requests ?? {};
+  if (typeof claimId !== 'string' || claimId === '' || !Object.hasOwn(requests, requestId)) {
+    return false;
+  }
+  const request = requests[requestId];
+  if (request?.status !== 'recoveryRequired' || request.claimId !== claimId) return false;
+  return isCompanionRequest(request, requestId);
+}
+
+/**
+ * Why a recovery pass of `by` ({gmId, instanceId, live}) may not release `claim` now, else `null`:
+ * the issuing browser, or one of another GM, releases at once; any other browser waits out `live`.
+ */
+export function companionReleaseRefusal(claim, state, { gmId, instanceId, live }) {
+  if (!isCompanionRelease(claim, state)) return 'claim-mismatch';
+  const { issuerGMId, issuerInstanceId } = state.requests[claim.requestId];
+  if (typeof instanceId === 'string' && issuerInstanceId === instanceId) return null;
+  if (typeof issuerGMId === 'string' && issuerGMId !== gmId) return null;
+  return live ? 'claim-held' : null;
+}

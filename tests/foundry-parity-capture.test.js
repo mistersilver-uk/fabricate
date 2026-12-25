@@ -14,6 +14,30 @@ import {
 import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
 
 /** Temporary directories the file-system cases make, removed when the suite ends. */
+/**
+ * The gathering rows in walk order: the mode cards, the settings and check tabs, the
+ * switched-off rows, then the upgrade rows, led by the rows that show a system awaiting its
+ * upgrade, recorded before the world is upgraded, and last the progressive results row.
+ */
+const ga = (from, to) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `GA${String(from + i).padStart(2, '0')}`);
+const GATHERING_WALK = [
+  ...ga(1, 5),
+  ...ga(39, 65),
+  'GA06',
+  ...[68, 75, 76, 77, 78, 38, 70, 71, 72, 73, 74].map((n) => `GA${n}`),
+  ...ga(9, 17),
+  ...ga(19, 21),
+  'GA07',
+  'GA08',
+  'GA18',
+  'GA36',
+  'GA22',
+  'GA37',
+  ...ga(23, 34),
+  'GA35',
+];
+
 const made = [];
 after(async () => {
   const { rmSync } = await import('node:fs');
@@ -195,6 +219,7 @@ describe('the row table', () => {
       'P05c',
       ...Array.from({ length: 9 }, (_, i) => `P${pad(i + 6)}`),
       ...Array.from({ length: 9 }, (_, i) => `C${pad(i + 1)}`),
+      ...GATHERING_WALK,
       ...themed,
     ];
     const byId = (a, b) => a.localeCompare(b);
@@ -209,9 +234,10 @@ describe('the row table', () => {
 /**
  * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`,
  * `textContent` answers `texts[sel]`, and `waitFor` rejects for a selector listed in `failing` (or
- * `sel@state` for one state), as a wait that times out does.
+ * `sel@state` for one state), as a wait that times out does. A task editor's Overview reads as
+ * drawing `pickers`, none by default.
  */
-function recordingPage(counts = {}, failing = [], texts = {}) {
+function recordingPage(counts = {}, failing = [], texts = {}, { pickers = [] } = {}) {
   const selectors = [];
   const evaluated = [];
   const locator = (selector) => {
@@ -235,8 +261,10 @@ function recordingPage(counts = {}, failing = [], texts = {}) {
   };
   const page = {
     locator,
-    evaluate: async (_fn, arg) => {
+    evaluate: async (fn, arg) => {
       evaluated.push(arg);
+      // A task editor's Overview, read as drawing no mode picker unless a test says otherwise.
+      if (fn.name === 'overviewModePickers') return pickers;
     },
     setViewportSize: async () => {},
     waitForTimeout: async () => {},
@@ -423,6 +451,83 @@ describe('the check rows on the relative capture check', () => {
       assert.equal(written.length, 2, `${id} writes its check, then restores it`);
       assert.deepEqual(written[1].routed, CHECK_VARIANTS.G16a.routed, id);
     }
+  });
+});
+
+describe('the gathering rows', () => {
+  const MANAGER = '#fabricate-crafting-system-manager';
+  const SECTION = '.fabricate-manager [data-gathering-mode-section]';
+  const load = () => import('../scripts/foundry-smoke/parity/rows.mjs');
+  const rowOf = async (id) => (await load()).ROWS.find((row) => row.id === id);
+  const systemRow = (id) => `.fabricate-manager .manager-system-row[data-system-id="${id}"]`;
+  const context = (page) => ({
+    gm: page,
+    ids: { actorId: 'akra' },
+    awaitGm: async () => {},
+    gathering: Promise.resolve({ systemId: 'wild', legacyId: 'hedge' }),
+    // The awaiting rows' legacy window, made: the upgrade tests drive its seed.
+    upgradeD100: Promise.resolve({ systems: {}, snapshot: {} }),
+  });
+  const restored = (evaluated) =>
+    evaluated.filter((arg) => arg?.systemId === 'wild' && arg.set?.resolutionMode === 'd100')
+      .length;
+
+  it('walk last, so no earlier row sees the systems their seed adds', async () => {
+    const ids = (await load()).ROWS.map((row) => row.id);
+    assert.deepEqual(ids.slice(-GATHERING_WALK.length), GATHERING_WALK);
+  });
+
+  it('open the stored-mode system, or Hedgerow for the awaiting rows, at the GM or narrow window', async () => {
+    const { NARROW_SIZE } = await import('../scripts/foundry-smoke/parity/gatheringRows.mjs');
+    const { GM_SIZE } = await import('../scripts/foundry-smoke/parity/nav.mjs');
+    for (const [id, systemId] of Object.entries({
+      GA01: 'wild',
+      GA04: 'wild',
+      GA06: 'wild',
+      GA39: 'wild',
+      GA40: 'wild',
+      GA41: 'wild',
+      GA07: 'hedge',
+      GA08: 'hedge',
+    })) {
+      const { page, selectors } = recordingPage({ [MANAGER]: 1 });
+      const shown = await (await rowOf(id)).drive(context(page));
+      assert.ok(selectors.includes(systemRow(systemId)), `${id} opens ${systemId}`);
+      assert.deepEqual(shown.size, id === 'GA04' ? NARROW_SIZE : GM_SIZE, id);
+      assert.equal(shown.root, MANAGER);
+    }
+  });
+
+  it('fail a task editor row whose Overview draws a mode picker, or was never read', async () => {
+    const failed = ['no task editor Overview draws a mode picker'];
+    for (const pickers of [['a choice named "d100 roll"'], null]) {
+      const { page } = recordingPage({ [MANAGER]: 1 }, [], {}, { pickers });
+      await assert.rejects((await rowOf('GA06')).drive(context(page)), { failed });
+    }
+  });
+
+  it('stage a card without writing, and fail when its confirmation never opens', async () => {
+    const panel = `${SECTION} [data-gathering-mode-change="routed"]`;
+    const { page, evaluated } = recordingPage({ [MANAGER]: 1 }, [panel]);
+    await assert.rejects((await rowOf('GA02')).drive(context(page)), {
+      code: PARITY_ROW_CODES.STATE_MISSING,
+      selector: panel,
+    });
+    assert.equal(restored(evaluated), 0);
+  });
+
+  it('restore d100 after the Simple save is recorded, and before a save that never lands rethrows', async () => {
+    const { page, evaluated } = recordingPage({ [MANAGER]: 1 });
+    const shown = await (await rowOf('GA05')).drive(context(page));
+    assert.equal(restored(evaluated), 0, 'nothing is restored before the record');
+    await shown.after();
+    assert.equal(restored(evaluated), 1);
+    const saved = `${SECTION}:not(:has([data-gathering-mode-change])) [data-gathering-mode-option="simple"].is-active [data-gathering-mode-simple-note]`;
+    const stuck = recordingPage({ [MANAGER]: 1 }, [saved]);
+    await assert.rejects((await rowOf('GA05')).drive(context(stuck.page)), {
+      code: PARITY_ROW_CODES.STATE_MISSING,
+    });
+    assert.equal(restored(stuck.evaluated), 1);
   });
 });
 

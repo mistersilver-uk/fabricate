@@ -1,4 +1,4 @@
-/** Coverage for GM-routed ENVIRONMENT resource-node depletion. */
+/** Coverage for the active-GM ENVIRONMENT resource-node depletion writer. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,9 +10,10 @@ import {
   GATHERING_NODE_DEPLETE,
   createGatheringNodeDepletionWriter,
   createDepletionRateLimiter,
-  routeGatheringNodeDepleteMessage,
   validateGatheringNodeDepletePayload
 } from '../src/systems/gatheringNodeSocket.js';
+
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
 
 const SYS = 'sys-node';
 
@@ -30,19 +31,6 @@ function libraryTask(nodes = {}) {
       respawn: { policy: 'manual' },
       ...nodes
     }
-  };
-}
-
-function fakeEnvironmentStore(record) {
-  let env = record;
-  return {
-    get: (id) => (id === env?.id ? env : null),
-    update: async (id, patch) => {
-      if (id !== env?.id) return null;
-      env = { ...env, ...patch };
-      return env;
-    },
-    _peek: () => env
   };
 }
 
@@ -141,102 +129,43 @@ test('the payload carries no node object, so a forged message cannot restock or 
 
 // --- writer routing --------------------------------------------------------
 
-test('a non-GM client emits the depletion instead of writing it', () => {
-  const emitted = [];
+test('a non-GM client refuses the depletion and sends nothing', () => {
+  // Every start runs on the active GM, so another client has no decrement to relay.
+  const refused = [];
   const applied = [];
   const writer = createGatheringNodeDepletionWriter({
     isActiveGM: () => false,
-    emitDeplete: (payload) => emitted.push(payload),
+    onRefused: (args) => refused.push(args),
     applyDeplete: (args) => applied.push(args)
   });
-  writer.deplete({ environmentId: 'env-1', taskId: 'lib-1' });
-  assert.deepEqual(emitted, [
-    { action: GATHERING_NODE_DEPLETE, environmentId: 'env-1', taskId: 'lib-1' }
-  ]);
+  assert.equal(writer.deplete({ environmentId: 'env-1', taskId: 'lib-1' }), undefined);
+  assert.deepEqual(refused, [{ environmentId: 'env-1', taskId: 'lib-1' }]);
   assert.equal(applied.length, 0);
 });
 
-test('the active GM applies locally — a socket emit never reaches the emitter', () => {
-  const emitted = [];
+test('the active GM applies locally', () => {
+  const refused = [];
   const applied = [];
   const writer = createGatheringNodeDepletionWriter({
     isActiveGM: () => true,
-    emitDeplete: (payload) => emitted.push(payload),
+    onRefused: (args) => refused.push(args),
     applyDeplete: (args) => applied.push(args)
   });
   writer.deplete({ environmentId: 'env-1', taskId: 'lib-1' });
   assert.deepEqual(applied, [{ environmentId: 'env-1', taskId: 'lib-1' }]);
-  assert.equal(emitted.length, 0);
-});
-
-test('a GM-less session reports the unroutable depletion instead of emitting into the void', () => {
-  // Users#activeGM is null with no GM connected, so nothing would ever apply the emit.
-  const emitted = [];
-  const unroutable = [];
-  const writer = createGatheringNodeDepletionWriter({
-    isActiveGM: () => false,
-    hasActiveGM: () => false,
-    onUnroutable: (args) => unroutable.push(args),
-    emitDeplete: (payload) => emitted.push(payload)
-  });
-  writer.deplete({ environmentId: 'env-1', taskId: 'lib-1' });
-  assert.deepEqual(unroutable, [{ environmentId: 'env-1', taskId: 'lib-1' }]);
-  assert.equal(emitted.length, 0, 'no emit when nobody can apply it');
-});
-
-test('an omitted hasActiveGM seam keeps the plain emit behaviour', () => {
-  const emitted = [];
-  const writer = createGatheringNodeDepletionWriter({
-    isActiveGM: () => false,
-    emitDeplete: (payload) => emitted.push(payload)
-  });
-  writer.deplete({ environmentId: 'env-1', taskId: 'lib-1' });
-  assert.equal(emitted.length, 1);
+  assert.equal(refused.length, 0);
 });
 
 test('the writer drops a payload it cannot address', () => {
-  const emitted = [];
+  const touched = [];
   const writer = createGatheringNodeDepletionWriter({
-    isActiveGM: () => false,
-    emitDeplete: (payload) => emitted.push(payload)
+    isActiveGM: () => true,
+    onRefused: (args) => touched.push(args),
+    applyDeplete: (args) => touched.push(args)
   });
   writer.deplete({ environmentId: 'env-1' });
   writer.deplete();
-  assert.equal(emitted.length, 0);
-});
-
-// --- inbound routing -------------------------------------------------------
-
-test('only the active GM applies an inbound depletion', () => {
-  const applied = [];
-  const deps = { senderId: 'user-1', applyDeplete: (args) => applied.push(args) };
-  const payload = { action: GATHERING_NODE_DEPLETE, environmentId: 'env-1', taskId: 'lib-1' };
-
-  assert.equal(routeGatheringNodeDepleteMessage(payload, { ...deps, isActiveGM: () => false }), false);
-  assert.equal(applied.length, 0);
-
-  assert.equal(routeGatheringNodeDepleteMessage(payload, { ...deps, isActiveGM: () => true }), true);
-  assert.deepEqual(applied, [{ environmentId: 'env-1', taskId: 'lib-1' }]);
-});
-
-test('an unauthenticated sender is refused (fail-closed)', () => {
-  const applied = [];
-  const result = routeGatheringNodeDepleteMessage(
-    { action: GATHERING_NODE_DEPLETE, environmentId: 'env-1', taskId: 'lib-1' },
-    { isActiveGM: () => true, applyDeplete: (args) => applied.push(args) }
-  );
-  assert.equal(result, false);
-  assert.equal(applied.length, 0);
-});
-
-test('a malformed inbound payload is ignored', () => {
-  const applied = [];
-  const result = routeGatheringNodeDepleteMessage(
-    { action: 'unrelatedAction' },
-    { isActiveGM: () => true, senderId: 'user-1', applyDeplete: (args) => applied.push(args) }
-  );
-  assert.equal(result, false);
-  assert.equal(applied.length, 0);
+  assert.equal(touched.length, 0);
 });
 
 // --- the source handle -----------------------------------------------------
@@ -437,6 +366,35 @@ test('without the seam the decrement is authoritative and written in place', asy
   assert.equal(store._peek().nodeRuntime['lib-1'].current, 2, 'a GM writes directly');
 });
 
+test("the active GM's writer answers the stored pool, so its count is authoritative", async () => {
+  const store = fakeEnvironmentStore({ id: 'env-1', craftingSystemId: SYS, nodeRuntime: {} });
+  const config = {
+    systems: { [SYS]: { tasks: [libraryTask()], economy: { nodes: { enabled: true } } } }
+  };
+  const service = new GatheringRichStateService({
+    environmentStore: store,
+    // As composed: the writer applies through the service on the active GM.
+    depleteEnvironmentNode: (target) => service.applyEnvironmentNodeDepletion(target),
+    getSetting: () => config,
+    setSetting: async () => config,
+    settingKey: 'gatheringConfig',
+    nowWorldTime: () => 0,
+    hooks: { callAll: () => {} }
+  });
+
+  const evidence = await service.commitAcceptedAttempt({
+    actor: { id: 'a1', uuid: 'Actor.a1' },
+    system: { id: SYS },
+    environment: { id: 'env-1', craftingSystemId: SYS },
+    task: { id: 'lib-1', nodes: { enabled: true, max: 3, current: 3, respawn: { policy: 'manual' } } },
+    outcome: { status: 'succeeded' }
+  });
+
+  assert.equal(evidence.node.authoritative, true, 'a chat card may show the remaining count');
+  assert.equal(evidence.node.remaining, 2);
+  assert.equal(store._peek().nodeRuntime['lib-1'].current, 2);
+});
+
 // one consumption per run across a timed run's two commits. A timed run commits twice: once when
 // the wait starts and once when it matures.
 
@@ -567,39 +525,4 @@ test('the rate limiter refuses a blank sender', () => {
   const allow = createDepletionRateLimiter({ now: () => 0 });
   assert.equal(allow(''), false);
   assert.equal(allow(null), false);
-});
-
-test('the router refuses a rate-limited sender without applying', () => {
-  const applied = [];
-  const result = routeGatheringNodeDepleteMessage(
-    { action: GATHERING_NODE_DEPLETE, environmentId: 'env-1', taskId: 'lib-1' },
-    {
-      isActiveGM: () => true,
-      senderId: 'user-1',
-      allowSender: () => false,
-      applyDeplete: (args) => applied.push(args)
-    }
-  );
-  assert.equal(result, false);
-  assert.equal(applied.length, 0);
-});
-
-test('a refused message does not consume the sender budget', () => {
-  // The limiter is consulted LAST, so malformed and unauthenticated traffic cannot
-  // exhaust a legitimate player's allowance.
-  const consulted = [];
-  const deps = {
-    isActiveGM: () => true,
-    allowSender: (id) => {
-      consulted.push(id);
-      return true;
-    },
-    applyDeplete: () => {}
-  };
-  routeGatheringNodeDepleteMessage({ action: 'unrelated' }, { ...deps, senderId: 'user-1' });
-  routeGatheringNodeDepleteMessage(
-    { action: GATHERING_NODE_DEPLETE, environmentId: 'env-1', taskId: 'lib-1' },
-    deps
-  );
-  assert.deepEqual(consulted, [], 'neither reached the limiter');
 });

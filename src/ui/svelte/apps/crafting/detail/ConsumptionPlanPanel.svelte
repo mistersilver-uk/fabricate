@@ -74,17 +74,11 @@
     });
   }
 
-  function pendingLabel(entry) {
-    return entry.kind === 'essence'
-      ? localize('FABRICATE.App.Crafting.ConsumptionPlan.EssenceRequirement', { name: entry.name })
-      : entry.name;
-  }
-
   const pendingText = $derived(
     pending.length === 0
       ? ''
       : localize('FABRICATE.App.Crafting.ConsumptionPlan.StillToChoose', {
-          items: formatList(pending.map(pendingLabel)),
+          items: formatList(pending.map((entry) => entry.name)),
         })
   );
 </script>

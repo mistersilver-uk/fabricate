@@ -10,6 +10,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 
 import { get } from 'svelte/store';
 
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import { seededRollClass } from '../helpers/seededRoll.js';
@@ -286,7 +287,9 @@ describe('a gathering task result’s rolled amount through the admin store', ()
   async function loadStore() {
     const store = createAdminStore(
       createServices(makeSystem({ features: { gathering: true } }), [], [], {
-        getSetting: (key) => (key === 'gatheringConfig' ? gatheringConfig : ''),
+        // An upgraded world: the system stores Simple, so its task's one result set is validated.
+        getSetting: (key) =>
+          key === 'gatheringConfig' ? gatheringConfig : GATHERING_SYSTEM_MODE_VERSION,
         setSetting: async (key, value) => {
           if (key !== 'gatheringConfig') return;
           writes += 1;
@@ -320,7 +323,9 @@ describe('a gathering task result’s rolled amount through the admin store', ()
       foundry: { utils: { randomID: () => 'rid' } },
       game: { user: { isGM: true }, settings: { get: () => undefined, set: async () => {} } },
     });
-    gatheringConfig = { systems: { sys1: { tasks: [structuredClone(TASK)] } } };
+    gatheringConfig = {
+      systems: { sys1: { resolutionMode: 'simple', tasks: [structuredClone(TASK)] } },
+    };
     writes = 0;
     errors = [];
   });

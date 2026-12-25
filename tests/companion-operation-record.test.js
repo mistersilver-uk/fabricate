@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { createConsumerEffectRegistry } from '../src/systems/companionConsumerEffects.js';
+import { createCompanionOperationEffectExecutor } from '../src/systems/companionOperationEffects.js';
 import {
+  COMPANION_COMMAND_AUDIT_MAX,
+  COMPANION_PLAN_WRITES_MAX,
+  COMPANION_UNSTORABLE_KEY,
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
   createCompanionOperationRecord,
+  companionStorableRefusal,
   observeCompanionOperationRecord,
   sameCompanionOperationPlan,
 } from '../src/systems/companionOperationRecord.js';
-import { effectEvidence } from './helpers/companionEffectEvidence.js';
+
+import { effectEvidence, waiveEntry } from './helpers/companionEffectEvidence.js';
+import { rewardPlan, rewardWorld } from './helpers/companionRewardWorld.js';
 
 const OPERATION_ID = 'AbCdEfGhIjKlMn01';
 
@@ -70,6 +78,7 @@ function terminalRecord(state = 'completed') {
         : { userId: 'gm-1', at: 80, reason: 'Reward repaired outside Fabricate' },
   };
   record.outcome = { awarded: state === 'completed' ? 1 : 0 };
+  record.audit = state === 'completed' ? [] : [waiveEntry(['reward'], 1)];
   return record;
 }
 
@@ -174,6 +183,7 @@ test('creates the exact initial record and canonicalizes object keys without mut
     decisionStates: [{ decisionId: 'check', state: 'pending', value: null, evidence: null }],
     effectStates: [{ effectId: 'reward', phase: 'pending', evidence: null, waiver: null }],
     outcome: null,
+    audit: [],
     acceptedAt: 100,
     updatedAt: 100,
     archive: { hiddenAt: null, hiddenBy: null },
@@ -250,9 +260,7 @@ test('strict plan validation rejects unsupported values without invoking accesso
       ],
     }),
     submission({
-      effects: [
-        { effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] },
-      ],
+      effects: [{ effectId: 'e', kind: 'k', payload: null, requiresDecisionIds: ['not-declared'] }],
     }),
   ];
 
@@ -272,14 +280,79 @@ test('shared acyclic payload references are valid and detached', () => {
   const shared = { nested: { value: false } };
   const input = submission({
     decisions: [{ decisionId: 'a', kind: 'k', payload: shared }],
-    effects: [
-      { effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] },
-    ],
+    effects: [{ effectId: 'e', kind: 'k', payload: shared, requiresDecisionIds: ['a'] }],
   });
   const record = createCompanionOperationRecord(input, 1);
   shared.nested.value = true;
   assert.equal(record.plan.decisions[0].payload.nested.value, false);
   assert.equal(record.plan.effects[0].payload.nested.value, false);
+});
+
+const UNSTORABLE_KEYS = ['Actor.x', '-=x', '==x', ''];
+
+/** Plans holding `key` deep in a decision payload, and at the top of an effect payload. */
+function unstorablePlans(key) {
+  const deep = { rows: [{ nested: { [key]: 1 } }] };
+  return [
+    submission({ decisions: [{ decisionId: 'check', kind: 'roll', payload: deep }] }),
+    submission({
+      effects: [{ effectId: 'e', kind: 'k', payload: { [key]: 1 }, requiresDecisionIds: [] }],
+    }),
+  ];
+}
+
+/** A plan whose one effect payload nests `levels` levels of arrays and objects. */
+function nestedPlan(levels) {
+  let payload = { leaf: 1 };
+  for (let level = 2; level < levels; level += 1) payload = level % 2 ? [payload] : { payload };
+  return submission({
+    effects: [{ effectId: 'e', kind: 'k', payload: { payload }, requiresDecisionIds: [] }],
+  });
+}
+
+test('acceptance refuses a payload Foundry could not store, before anything else', () => {
+  const refuses = (input, reason, label) => {
+    assert.throws(
+      () => createCompanionOperationRecord(input, 100),
+      (error) => error.code === COMPANION_UNSTORABLE_KEY,
+      label
+    );
+    assert.equal(companionStorableRefusal(input.plan), reason, label);
+  };
+  for (const key of UNSTORABLE_KEYS) {
+    for (const input of unstorablePlans(key)) refuses(input, 'unstorable-key', key);
+  }
+  refuses(nestedPlan(17), 'payload-too-deep', 'one level past the limit');
+  refuses(nestedPlan(5000), 'payload-too-deep', 'far past the stack');
+  assert.equal(companionStorableRefusal(nestedPlan(16).plan), null);
+  assert.ok(createCompanionOperationRecord(nestedPlan(16), 100));
+  const storable = submission({
+    decisions: [{ decisionId: 'x', kind: 'k', payload: { 'a-=': 1, rows: [[1]] } }],
+  });
+  assert.equal(companionStorableRefusal(storable.plan), null);
+  assert.equal(companionStorableRefusal(submission({ schemaVersion: 2 }).plan), null);
+});
+
+test('a record stored before the key rule still reads, holding its key', () => {
+  const record = acceptedRecord();
+  record.plan.effects[0].payload['Actor.x'] = 1;
+  assert.equal(observeCompanionOperationRecord(record).plan.effects[0].payload['Actor.x'], 1);
+});
+
+test('a submission Foundry could not store is refused before the claim, writing no page', async () => {
+  const world = rewardWorld();
+  const { companion } = world.realm('gm');
+  for (const key of UNSTORABLE_KEYS) {
+    for (const input of unstorablePlans(key)) {
+      const answer = await companion.submit(input);
+      assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'unstorable-key'], key);
+    }
+  }
+  for (const levels of [17, 5000]) {
+    const answer = await companion.submit(nestedPlan(levels));
+    assert.deepEqual([answer.status, answer.reason], ['invalidInput', 'payload-too-deep']);
+  }
+  assert.deepEqual([world.pages.size, Object.keys(world.ledger.state.requests)], [0, []]);
 });
 
 test('observes every state at its valid invariant boundary, including clock reversal', () => {
@@ -471,4 +544,177 @@ test('archive is terminal-only, writes visibility once and returns detached idem
   assert.deepEqual(repeated, archived);
   repeated.outcome.awarded = 99;
   assert.equal(archived.outcome.awarded, 1);
+});
+
+const STAMP = Object.freeze({ userId: 'gm-1', at: 85, reason: 'Checked the hero sheet' });
+
+/** One audit entry with every key, `null` where its command takes none. */
+function auditEntry(command, revision, overrides = {}) {
+  return {
+    commandId: `Cmd${String(revision).padStart(13, '0')}`,
+    requestId: `request-${revision}`,
+    command,
+    userId: 'gm-1',
+    at: 85,
+    revision,
+    effectIds: ['reward'],
+    subwriteId: command === 'attest' ? 'r0.a0' : null,
+    attested: command === 'attest' ? 'applied' : null,
+    reason: null,
+    discarded:
+      command === 'retry'
+        ? [
+            {
+              effectId: 'reward',
+              subwriteId: 'r0.a0',
+              reason: 'attestedNotApplied',
+              attestation: STAMP,
+            },
+          ]
+        : null,
+    ...overrides,
+  };
+}
+
+function auditedRecord(entries, revision = 40) {
+  const record = activeRecord();
+  record.revision = revision;
+  record.audit = entries;
+  return record;
+}
+
+test('a valid audit observes as stored, and an accepted record carries an empty one', () => {
+  const entries = [
+    auditEntry('attest', 2, { attested: 'notApplied' }),
+    auditEntry('retry', 3),
+    auditEntry('attest', 5, { reason: STAMP.reason }),
+    auditEntry('retry', 6, {
+      discarded: [{ effectId: 'reward', subwriteId: null, reason: null, attestation: null }],
+    }),
+  ];
+  const record = auditedRecord(entries);
+  assert.deepEqual(observeCompanionOperationRecord(record), record);
+  const waived = terminalRecord('completedWithOmissions');
+  waived.revision = 4;
+  waived.audit = [auditEntry('waive', 4, { reason: null })];
+  assert.deepEqual(observeCompanionOperationRecord(waived), waived);
+
+  const capped = Array.from({ length: COMPANION_COMMAND_AUDIT_MAX }, (_, index) =>
+    auditEntry('attest', index + 1)
+  );
+  assert.equal(observeCompanionOperationRecord(auditedRecord(capped)).audit.length, capped.length);
+});
+
+test('a record without audit, or with an audit that breaks its shape or bounds, reads invalid', () => {
+  const contradictions = [];
+  const add = (record, mutate) => {
+    const candidate = structuredClone(record);
+    mutate(candidate);
+    contradictions.push(candidate);
+  };
+  const valid = auditedRecord([auditEntry('retry', 2), auditEntry('attest', 3)]);
+  assert.doesNotThrow(() => observeCompanionOperationRecord(valid));
+
+  add(acceptedRecord(), (record) => delete record.audit);
+  add(activeRecord(), (record) => delete record.audit);
+  add(acceptedRecord(), (record) => {
+    record.audit = [auditEntry('waive', 1)];
+  });
+  add(valid, (record) => {
+    record.audit = {};
+  });
+  for (const key of ['commandId', 'requestId', 'reason', 'discarded']) {
+    add(valid, (record) => delete record.audit[0][key]);
+  }
+  for (const key of ['-=reason', '==reason', 'extra']) {
+    add(valid, (record) => {
+      record.audit[0][key] = null;
+    });
+  }
+  add(valid, (record) => {
+    record.audit[0].discarded[0]['-=attestation'] = null;
+  });
+  const cleared = { effectId: 'reward', subwriteId: 'r0.a0' };
+  const entryBreaks = [
+    [1, { commandId: auditEntry('retry', 2).commandId }],
+    [0, { commandId: 'too-short' }],
+    [0, { command: 'abandon' }],
+    [0, { effectIds: ['missing'] }],
+    [0, { effectIds: [] }],
+    [1, { subwriteId: null }],
+    [1, { attested: 'maybe' }],
+    [0, { attested: 'applied' }],
+    [0, { reason: STAMP.reason }],
+    [1, { reason: ' ' }],
+    [0, { discarded: [] }],
+    [1, { discarded: [] }],
+    [0, { discarded: [{ effectId: 'other', subwriteId: null, reason: null, attestation: null }] }],
+    [0, { discarded: [{ effectId: 'reward', subwriteId: null, reason: null, attestation: {} }] }],
+    [1, { revision: 2 }],
+    [1, { revision: valid.revision + 1 }],
+    [0, { at: Infinity }],
+    [0, { discarded: [{ ...cleared, reason: 'other', attestation: STAMP }] }],
+    [0, { discarded: [{ ...cleared, reason: 'attestedNotApplied', attestation: null }] }],
+    [1, { attested: 'notApplied', reason: STAMP.reason }],
+  ];
+  for (const [index, patch] of entryBreaks) {
+    add(valid, (record) => Object.assign(record.audit[index], patch));
+  }
+  add(valid, (record) => {
+    record.audit = [auditEntry('waive', 2), auditEntry('waive', 3)];
+  });
+  add(valid, (record) => {
+    record.audit.push(waiveEntry(['reward'], 4));
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit = [];
+  });
+  add(terminalRecord('completedWithOmissions'), (record) => {
+    record.audit[0].effectIds = ['reward', 'reward'];
+  });
+  add(valid, (record) => {
+    record.audit = Array.from({ length: COMPANION_COMMAND_AUDIT_MAX + 1 }, (_, index) =>
+      auditEntry('retry', index + 1)
+    );
+  });
+
+  for (const record of contradictions) expectInvalid(record);
+});
+
+test('a stored record over the plan caps still observes and runs: they bind acceptance only', async () => {
+  const world = rewardWorld();
+  const triple = { module: 'm', handler: 'h', version: 1 };
+  const registry = createConsumerEffectRegistry();
+  const applied = async () => ({ status: 'applied', receipt: {} });
+  registry.add({ ...triple, validate: () => true, apply: applied, probe: applied });
+  const effectIds = Array.from(
+    { length: COMPANION_PLAN_WRITES_MAX + 1 },
+    (_, index) => `e${index}`
+  );
+  const effects = effectIds.map((effectId) => [
+    effectId,
+    'consumerEffect',
+    { ...triple, data: {} },
+  ]);
+  const one = createCompanionOperationRecord(
+    { operationId: OPERATION_ID, plan: rewardPlan(effects.slice(0, 1)) },
+    1
+  );
+  const record = {
+    ...one,
+    plan: rewardPlan(effects),
+    effectStates: effectIds.map((effectId) => ({ ...one.effectStates[0], effectId })),
+  };
+  assert.throws(() =>
+    createCompanionOperationRecord({ operationId: OPERATION_ID, plan: record.plan }, 1)
+  );
+  const flags = { fabricate: { companionOperationRecord: record } };
+  world.pages.set(OPERATION_ID, { id: OPERATION_ID, _id: OPERATION_ID, flags });
+  const stored = await world.store().read(OPERATION_ID);
+  const executor = createCompanionOperationEffectExecutor({
+    consumerHandlers: registry,
+    clock: world.clock,
+  });
+  await executor({ record: stored.record, heldClaim: world.heldClaim(() => true) });
+  assert.equal(world.record().state, 'completed');
 });

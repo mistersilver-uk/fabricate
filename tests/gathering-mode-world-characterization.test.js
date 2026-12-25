@@ -1,7 +1,8 @@
 /**
  * Pins what every attempt of the mode-world fixture does through real composition and the real
- * engine: outcome, awards, stamina and node spend, the recorded resolution mode and the published
- * hook payload, key order included.
+ * engine, composed as the released build did before the system mode: outcome, awards, stamina and
+ * node spend, the recorded resolution mode and the published hook payload, key order included.
+ * The golden is the record of that build, which the election's equivalence replays.
  *
  * After an intended output change, regenerate with `UPDATE_GATHERING_MODE_WORLD_GOLDEN=1` and
  * review the diff of the golden; a regenerating run fails so it cannot pass for a check.
@@ -22,7 +23,8 @@ for (const [index, worldCase] of WORLD_CASES.entries()) {
   test(`gathering mode world is pinned: ${worldCase.label}`, async () => {
     regenerated[worldCase.label] = [];
     for (const [position, attempt] of worldCase.attempts.entries()) {
-      const text = JSON.stringify(await runWorldAttempt(worldCase, attempt, index));
+      const result = await runWorldAttempt(worldCase, attempt, index, { released: true });
+      const text = JSON.stringify(result);
       regenerated[worldCase.label].push(text);
       if (regenerating) continue;
       const expected = GOLDEN[worldCase.label]?.[position];

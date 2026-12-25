@@ -3,6 +3,7 @@ import {
   classifyModifierExpression,
   modifierExpressionResolves,
   resolveEligibleModifierIds,
+  resolveHighestModifierCount,
   resolveMaxModifierPicks,
   resolveModifierBounds,
   resolveModifierPolicy,
@@ -18,6 +19,7 @@ import {
   keepGroupOf,
   planRetiredPlaceholderStrip,
 } from '../../../../../utils/craftingCheckExpression.js';
+import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 
 import { isBonusExpression } from './checkAdvantageCopy.js';
@@ -42,6 +44,7 @@ import { countReadiness, countRequiredReadiness as countRequiredRows } from './c
 export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   // Formula
   'noRollFormula',
+  'formulaUnreadable',
   'retiredPlaceholderBreaksFormula',
   'retiredPlaceholderInFormula',
   'freeTextCountingFormula',
@@ -64,7 +67,6 @@ export const CHECK_READINESS_ISSUE_IDS = Object.freeze([
   'modifierExpressionInvalid',
   'modifierAverageUnavailable',
   'modifiersInertNoCheck',
-  'modifiersInertNoModifierSupport',
   'modifiersInertNoFormula',
   // Targets and adjustments
   'attributeTargetMissing',
@@ -118,6 +120,7 @@ export const CHECK_SECTION_IDS = Object.freeze([
  * @type {Readonly<Record<string, string>>} */
 export const CHECK_ISSUE_SECTIONS = Object.freeze({
   noRollFormula: 'roll',
+  formulaUnreadable: 'roll',
   retiredPlaceholderBreaksFormula: 'roll',
   retiredPlaceholderInFormula: 'roll',
   freeTextCountingFormula: 'roll',
@@ -136,7 +139,6 @@ export const CHECK_ISSUE_SECTIONS = Object.freeze({
   modifierExpressionInvalid: 'modifiers',
   modifierAverageUnavailable: 'modifiers',
   modifiersInertNoCheck: 'modifiers',
-  modifiersInertNoModifierSupport: 'modifiers',
   modifiersInertNoFormula: 'modifiers',
   attributeTargetMissing: 'roll',
   attributeTargetInvalid: 'roll',
@@ -187,6 +189,7 @@ const ADDITIONAL_DICE_CONTROLS = Object.freeze({
  * @type {Readonly<Record<string, string | Readonly<Record<string, string>>>>} */
 export const CHECK_ISSUE_CONTROLS = Object.freeze({
   noRollFormula: 'checks-roll-formula',
+  formulaUnreadable: 'checks-roll-formula',
   retiredPlaceholderBreaksFormula: 'checks-roll-formula',
   retiredPlaceholderInFormula: 'checks-roll-formula',
   freeTextCountingFormula: 'checks-roll-formula',
@@ -225,9 +228,9 @@ export function issueControl(issue) {
 }
 
 /**
- * The mode this evaluator answers "this activity rolls no check at all" under. Gathering `d100`
- * and alchemy `none` are the reachable members, differing only in WHY, which the modifier issue
- * splits on; the name is "no check to AUTHOR", not a claim that nothing is rolled.
+ * The mode this evaluator answers "this activity rolls no check at all" under: alchemy `none`,
+ * gathering `simple` and gathering `d100`, which passes no modifier context. The name is "no check
+ * to AUTHOR", not a claim that nothing is rolled.
  * @type {'none'} */
 export const NO_CHECK_MODE = 'none';
 
@@ -336,7 +339,7 @@ function fixedRangesHaveGap(outcomes, excluded) {
  * faults. `modifierAverageUnavailable` is a separate, NON-BLOCKING warning naming an otherwise
  * usable entry whose dice total is TRANSFORMED (`classifyModifierExpression`), raised only when
  * `highest` or a capped `playerPicks` would actually rank it out (`modifiersCompete`). All four
- * NAME the offending entries and cover only entries this activity selects; the three
+ * NAME the offending entries and cover only entries this activity selects; the two
  * `modifiersInert*` warnings report a selection reaching no roll, gated on NON-EMPTY.
  * @param {object|null} modifierContext A `buildCheckModifierContext` bag, or null (no-ops).
  * @param {{ rollsNoCheck: boolean, hasRollFormula: boolean }} formulaState
@@ -349,15 +352,18 @@ function namesOf(faulted) {
   return faulted.map(({ entry }) => entry.label || entry.id).join(', ');
 }
 
-/** Whether ranking leaves an entry out: `highest` over two or more, or a `playerPicks` cap below
- *  the eligible count (an absent cap is `Infinity`, so it never is). */
+/** Whether ranking leaves an entry out: a `highest` count or a `playerPicks` cap below the
+ *  eligible count (an absent cap is `Infinity`, so it never is). */
 function modifiersCompete(modifierContext, eligibleCount) {
   const policy = resolveModifierPolicy(modifierContext);
-  const places = policy === 'highest' ? 1 : resolveMaxModifierPicks(modifierContext);
+  const places =
+    policy === 'highest'
+      ? resolveHighestModifierCount(modifierContext)
+      : resolveMaxModifierPicks(modifierContext);
   return (policy === 'highest' || policy === 'playerPicks') && places < eligibleCount;
 }
 
-function checkModifierReadiness(modifierContext, { rollsNoCheck, hasRollFormula, activity = '' }) {
+function checkModifierReadiness(modifierContext, { rollsNoCheck, hasRollFormula }) {
   if (!modifierContext) return { checks: [], issues: [] };
   const eligible = resolveEligibleModifierIds(modifierContext);
   if (eligible.length === 0) return { checks: [], issues: [] };
@@ -402,13 +408,10 @@ function checkModifierReadiness(modifierContext, { rollsNoCheck, hasRollFormula,
   if (transformed !== '' && modifiersCompete(modifierContext, eligible.length)) {
     pushIssue(issues, 'modifierAverageUnavailable', 'warning', { names: transformed });
   }
-  // The two no-check modes reach no roll for OPPOSITE reasons, so they cannot share a sentence:
-  // alchemy `none` rolls nothing, while gathering `d100` rolls and has no seam for modifiers.
-  if (rollsNoCheck) {
-    const id =
-      activity === 'gathering' ? 'modifiersInertNoModifierSupport' : 'modifiersInertNoCheck';
-    pushIssue(issues, id, 'warning');
-  } else if (!hasRollFormula) pushIssue(issues, 'modifiersInertNoFormula', 'warning');
+  // Alchemy `none` and gathering `simple` roll nothing. Gathering `d100` passes no context at all:
+  // a selection kept under it is harmless, and applies again once the mode rolls a formula.
+  if (rollsNoCheck) pushIssue(issues, 'modifiersInertNoCheck', 'warning');
+  else if (!hasRollFormula) pushIssue(issues, 'modifiersInertNoFormula', 'warning');
   return { checks, issues };
 }
 
@@ -567,6 +570,12 @@ function formulaReadiness(check, evaluation, options) {
   const hasRollFormula = plan.outcome !== 'refused' && trimmed(plan.formula) !== '';
   checks.push({ id: 'hasRollFormula', satisfied: hasRollFormula });
   if (!hasRollFormula) pushIssue(issues, 'noRollFormula', 'warning');
+  // The gathering engine refuses an attempt whose formula Foundry cannot read, by this one rule.
+  if (hasRollFormula && options.activity === 'gathering') {
+    const readable = formulaReads(plan.formula, options.Roll);
+    checks.push({ id: 'formulaReadable', satisfied: readable });
+    if (!readable) pushIssue(issues, 'formulaUnreadable', 'critical');
+  }
   const legacyPlan = planRetiredPlaceholderStrip(trimmed(check?.rollExpression));
   if (plan.outcome === 'refused' || legacyPlan.outcome === 'refused') {
     pushIssue(issues, 'retiredPlaceholderBreaksFormula', 'critical');
@@ -697,7 +706,6 @@ export function evaluateCheckReadiness(check = {}, options = {}) {
     const modifiers = checkModifierReadiness(modifierContext, {
       rollsNoCheck: true,
       hasRollFormula: false,
-      activity: options.activity || '',
     });
     return { checks: modifiers.checks, issues: modifiers.issues, transient: [] };
   }
@@ -716,7 +724,7 @@ export function evaluateCheckReadiness(check = {}, options = {}) {
     issues.push(...routed.issues);
   }
 
-  const overrideEntries = overrideEntriesFor(options.activity, options);
+  const overrideEntries = overrideEntriesFor(options.activity, { ...options, check });
   const target = targetReadiness(check, {
     mode,
     activity: options.activity || '',

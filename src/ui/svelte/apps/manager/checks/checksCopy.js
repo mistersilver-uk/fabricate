@@ -10,6 +10,7 @@
 /** The satisfied/unsatisfied TICKS a check reports. */
 export const CHECK_TICK_LABELS = Object.freeze({
   hasRollFormula: ['CheckHasRollFormula', 'Has a roll formula'],
+  formulaReadable: ['CheckFormulaReadable', 'Foundry can read the formula'],
   outcomesNamed: ['CheckOutcomesNamed', 'Every outcome tier is named'],
   hasSuccessOutcome: ['CheckHasSuccessOutcome', 'At least one outcome is a Success'],
   rangesValid: ['CheckRangesValid', 'Every tier range is valid'],
@@ -94,6 +95,10 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
     'IssueNoRollFormula',
     'Nothing is rolled, so this check cannot resolve until you enter a formula.',
   ],
+  formulaUnreadable: [
+    'IssueFormulaUnreadable',
+    'No attempt can start until you correct it. Look for a missing bracket or a stray symbol.',
+  ],
   retiredPlaceholderInFormula: [
     'IssueRetiredPlaceholderInFormula',
     'This formula contains the retired @craftingmod placeholder. It is ignored and removed before the roll — check modifiers are added automatically now — so delete it.',
@@ -153,10 +158,6 @@ export const CHECK_ISSUE_LABELS = Object.freeze({
   modifiersInertNoCheck: [
     'IssueModifiersInertNoCheck',
     'This resolution mode rolls no check, so the check modifiers selected here are never applied.',
-  ],
-  modifiersInertNoModifierSupport: [
-    'IssueModifiersInertNoModifierSupport',
-    'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so the ones selected here are never applied.',
   ],
   modifiersInertNoFormula: [
     'IssueModifiersInertNoFormula',
@@ -308,6 +309,7 @@ const ISSUE_PHRASES = Object.freeze({
  *  notice alike. */
 const TITLE_FALLBACKS = {
   noRollFormula: 'The check has no roll formula',
+  formulaUnreadable: 'Foundry can’t read this formula',
   retiredPlaceholderInFormula: 'The formula still uses @craftingmod',
   retiredPlaceholderBreaksFormula: '@craftingmod breaks this formula',
   advantageKeepNoDie: 'Advantage cannot keep from this formula',
@@ -323,7 +325,6 @@ const TITLE_FALLBACKS = {
   modifierExpressionInvalid: 'A check modifier cannot be rolled',
   modifierAverageUnavailable: 'A check modifier has no average to rank by',
   modifiersInertNoCheck: 'Check modifiers have no check to apply to',
-  modifiersInertNoModifierSupport: 'The d100 roll cannot take check modifiers',
   modifiersInertNoFormula: 'Check modifiers have no formula to apply to',
   danglingTierStepTarget: "A trigger's target tier is missing",
   multipleTierStepTargets: 'More than one trigger sets a target tier',
@@ -439,7 +440,8 @@ function quotedName(name, text) {
 
 /**
  * What a `freeTextCountingFormula` row adds about its Convert: a kept macro read as
- * the successes needed, the records overriding only the DC, or the count that falls outside 0–20.
+ * the successes needed, the records overriding only the DC (apart from tasks that read a tier), or
+ * the count that falls outside 0–20.
  */
 function conversionNotes(data, text) {
   const notes = [];
@@ -458,6 +460,14 @@ function conversionNotes(data, text) {
       { names: data.overrides }
     );
     notes.push(interpolate(sentence, { names: data.overrides }));
+  }
+  if (data?.tierOverrides) {
+    const sentence = text(
+      'FABRICATE.Admin.Manager.Checks.Count.Convert.TierOverridesNote',
+      "{names} override the DC but not the successes needed, so after converting they use their difficulty tier's successes needed.",
+      { names: data.tierOverrides }
+    );
+    notes.push(interpolate(sentence, { names: data.tierOverrides }));
   }
   if (Number.isFinite(data?.outOfRange)) {
     const value = formatSigned(data.outOfRange);

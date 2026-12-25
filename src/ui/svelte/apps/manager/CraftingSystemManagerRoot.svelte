@@ -23,8 +23,8 @@
   import { parseDiceGroups } from '../../../../utils/craftingCheckExpression.js';
   import { interpolate } from './checks/checksCopy.js';
   import { routedCheckFacts } from './recipe/routedCheckFacts.js';
-  import { summariseCondition } from './checks/checkTriggerSummary.js';
-  import { listPreviewActors, resolvePreviewCharacter } from './checks/checkPreview.js';
+  import { checkTriggerOptions } from './checks/checkTriggerSummary.js';
+  import { overridePreviewActorsFor, resolvePreviewCharacter } from './checks/checkPreview.js';
   import { salvagePresetTiers } from './component/salvageDcPresets.js';
   import { buildVocabularyUsage, dedupeVocabularyEntries } from '../../../model/vocabularyUsage.js';
   import { createRecipeBrowserState } from '../../../model/recipeBrowserModel.js';
@@ -137,6 +137,7 @@
   import { createRecipeStepHandlers } from './recipe/recipeStepHandlers.js';
   import { recipeEditSubtitle as composeRecipeEditSubtitle } from './recipe/recipeEditSubtitle.js';
   import { craftingEffect } from './crafting/craftingVisibility.js';
+  import { checkModifierSelection } from '../../../../systems/checkModifierResolver.js';
   import { isLearnedKnowledgeObservable } from '../../../../systems/learnedKnowledgeObservability.js';
   import SystemBrowserInspector from './SystemBrowserInspector.svelte';
   import SystemEditView from './SystemEditView.svelte';
@@ -181,8 +182,7 @@
   // Which provider currently holds the Downtime surface, and which one has already failed to mount.
   let downtimeProviderSnapshot = $state(null);
   let downtimeFaultedProvider = $state(null);
-  // Bumped by `context.requestRemount()`. The host's mount effect keys on the context
-  // object, so a new identity is the whole re-render mechanism.
+  // Bumped by `context.requestRemount()`: the mount effect keys on the context object's identity.
   let downtimeContextRevision = $state(0);
   // The chrome the live companion mount has asked Core to render, or null for "use what the active
   // tab declared at registration".
@@ -323,8 +323,7 @@
   let systemDetailsDraft = $state({ name: '', description: '' });
   let systemDetailsDirty = $state(false);
   let systemDetailsReseedNonce = $state(0);
-  // Staged progressive-difficulty value for the component being edited (number or
-  // null). Seeded on edit-entry; persisted with the rest of the draft on Save.
+  // The edited component's staged progressive difficulty (number or null), saved with its draft.
   let componentDifficultyDraft = $state(null);
   let recipeEditSaving = $state(false);
   let recipeSaveFailed = $state(false);
@@ -374,8 +373,7 @@
   // The selected Downtime preview is owned here rather than inside the extension host
   // because the rail, the page header and the breadcrumb all name it.
   let worldDowntimeTabId = $state('tracking');
-  // The recipe selected on the Access surface (visibility=restricted); drives the
-  // GrantAccessInspector aside.
+  // The recipe selected on the restricted Access surface, which the GrantAccessInspector shows.
   let selectedRecipeIdForAccess = $state('');
   // World-item options fed to the recipe-item editor's Overview link picker.
   let worldItemOptions = $state([]);
@@ -403,11 +401,11 @@
     selectedSystemId: () => selectedSystemId,
     salvageResolutionMode: () => salvageResolutionMode,
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
+    gatheringModeFromSystem: () => gathering.gatheringModeFromSystem,
+    gatheringConfig: () => $viewState?.gatheringConfig?.systems?.[selectedSystemId],
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
-    // Readiness reads the raw records overrides live on: every component's persisted
-    // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
-    // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
+    // The raw records overrides live on, read behind the route model's `$derived` for the nav badge.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
     gatheringTasks: () => gathering.resolvedGatheringTasks,
   });
@@ -617,11 +615,7 @@
   );
   const salvageCheckDc = $derived(salvageCheckConfig?.dc ?? 0);
   // The Preview-as roster the salvage and task check overrides offer, and its roll-data lookup.
-  const overridePreviewActors = $derived(
-    currentView === 'component-edit' || currentView === 'gathering-task-edit'
-      ? listPreviewActors()
-      : []
-  );
+  const overridePreviewActors = $derived(overridePreviewActorsFor(currentView));
   // System components offered to the salvage yield picker.
   const salvageComponentOptions = $derived(selectedSystem?.managedItemOptions || []);
 
@@ -629,15 +623,22 @@
   const complicationActivities = $derived({
     crafting: selectedSystem?.resolutionMode === 'progressive',
     salvage: salvageResolutionMode === 'progressive',
-    gathering: gatheringProgressive,
+    gathering: gathering.gatheringComplicationActivity,
   });
 
-  // The named triggers on the three PROGRESSIVE check blocks, as `{ id, label, activity }`.
-  const complicationTriggerOptions = $derived([
-    ...complicationTriggersFor('crafting', selectedSystem?.craftingCheck?.progressive),
-    ...complicationTriggersFor('salvage', selectedSystem?.salvageCraftingCheck?.progressive),
-    ...complicationTriggersFor('gathering', selectedSystem?.gatheringCraftingCheck?.progressive),
-  ]);
+  // The triggers on the three PROGRESSIVE check blocks, as `{ id, label, clause, activity }`.
+  const complicationTriggerOptions = $derived(
+    [
+      ['crafting', selectedSystem?.craftingCheck?.progressive],
+      ['salvage', selectedSystem?.salvageCraftingCheck?.progressive],
+      ['gathering', selectedSystem?.gatheringCraftingCheck?.progressive],
+    ].flatMap(([activity, block]) =>
+      checkTriggerOptions(activity, block, {
+        diceGroups: parseDiceGroups(block?.rollFormula || ''),
+        phrase: complicationTriggerPhrase,
+      })
+    )
+  );
 
   /** Resolve one summary FRAGMENT to a sentence. */
   function complicationTriggerPhrase(fragment) {
@@ -648,24 +649,6 @@
       ])
     );
     return interpolate(text(fragment.key, fragment.fallback), data);
-  }
-
-  /** The `{ id, label, activity }` options for ONE activity's progressive check block. */
-  function complicationTriggersFor(activity, block) {
-    const triggers = Array.isArray(block?.checkBreakage?.triggers)
-      ? block.checkBreakage.triggers
-      : [];
-    if (triggers.length === 0) return [];
-    const diceGroups = parseDiceGroups(block?.rollFormula || '');
-    return triggers
-      .filter((trigger) => trigger?.id)
-      .map((trigger) => ({
-        id: trigger.id,
-        activity,
-        label: complicationTriggerPhrase(
-          summariseCondition(trigger.condition ?? {}, { diceGroups })
-        ),
-      }));
   }
 
   $effect(() => checks.reseed());
@@ -1689,10 +1672,8 @@
     Array.isArray($viewState.selectedSystem?.tools) ? $viewState.selectedSystem.tools : []
   );
   const toolsNavCount = $derived(selectedGatheringSystemTools.length);
-  // Recipe-editor tools library: enrich each tool with its backing component's name (so an
-  // unlabelled tool can fall back to the component name rather than exposing a raw id, mirroring
-  // the tool inspector's `label || component.name` resolution) and image (so the recipe Tools
-  // section and picker show the component thumbnail instead of a generic tool glyph).
+  // Recipe-editor tools library: each tool with its component's name, the fallback for an
+  // unlabelled tool as in the tool inspector, and image, the Tools section's thumbnail.
   const recipeToolsLibrary = $derived(
     selectedGatheringSystemTools.map((tool) => {
       const component = (selectedSystem?.managedItemOptions || []).find(
@@ -2492,16 +2473,16 @@
   }
 
   const overviewLinks = createOverviewDeepLinks({
+    ...drafts,
     editRecipe: (id) => editRecipe(id),
-    editEnvironment: (id) => drafts.editEnvironment(id),
     editComponent: (id) => editComponent(id),
+    openChecks: (activity) => setView(`checks-${activity}`),
     openCounter: iterativeRoute.openCounter,
     openAction: iterativeRoute.openAction,
     openSessions: iterativeRoute.openSessions,
   });
 
-  // Activating the PARENT opens the group and routes to the first available child, which is
-  // what makes the retained `checks` id a redirect rather than a dead route.
+  // Activating the parent routes to its first available child: the `checks` id is a redirect.
   function activateChecksParent() {
     navRail.expandGroup('checks');
     setView(resolveChecksRedirect(checks.checksNavArgs));
@@ -3783,11 +3764,10 @@
   data-world-rules-tab={isWorldRulesRoute ? worldRulesTab : undefined}
 >
   <ManagerTitleBar
-    {text}
     {premiumInstalled}
-    modeLabel={selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''}
+    {selectedSystem}
     {recipeCount}
-    systemName={selectedSystem?.name ?? ''}
+    gathering={isGatheringRoute ? gathering.systemSnapshot : null}
   />
 
   <ManagerPageHeader
@@ -4220,6 +4200,8 @@
         selectedEventId={gathering.selectedGatheringEvent?.id || gathering.selectedGatheringEventId}
         managedItemOptions={selectedSystem?.managedItemOptions || []}
         {services}
+        {store}
+        gatheringSettings={{ snapshot: gathering.systemSnapshot, open: overviewLinks.selectIssue }}
         onSelectGatheringTab={drafts.selectGatheringTab}
         onSelectGatheringTask={drafts.selectGatheringTask}
         onCreateGatheringTask={drafts.createGatheringTask}
@@ -4338,24 +4320,17 @@
               'perRecord'}
             salvageFailureResultPolicy={selectedSystem?.salvageCraftingCheck?.failureResultPolicy ||
               'perRecord'}
-            gatheringFailureResultPolicy={selectedSystem?.gatheringCraftingCheck
-              ?.failureResultPolicy || 'perRecord'}
             modifiers={selectedSystemModifiers}
-            craftingDefaultModifierPolicy={selectedSystem?.craftingCheck?.defaultModifierPolicy ||
-              'addAll'}
+            craftingModifierSelection={checkModifierSelection(selectedSystem?.craftingCheck)}
             craftingDefaultModifierIds={selectedSystem?.craftingCheck?.defaultModifierIds || []}
-            craftingMaxModifierPicks={selectedSystem?.craftingCheck?.maxModifierPicks ?? null}
-            salvageDefaultModifierPolicy={selectedSystem?.salvageCraftingCheck
-              ?.defaultModifierPolicy || 'addAll'}
+            salvageModifierSelection={checkModifierSelection(selectedSystem?.salvageCraftingCheck)}
             salvageDefaultModifierIds={selectedSystem?.salvageCraftingCheck?.defaultModifierIds ||
               []}
-            salvageMaxModifierPicks={selectedSystem?.salvageCraftingCheck?.maxModifierPicks ?? null}
-            gatheringDefaultModifierPolicy={selectedSystem?.gatheringCraftingCheck
-              ?.defaultModifierPolicy || 'addAll'}
+            gatheringModifierSelection={checkModifierSelection(
+              selectedSystem?.gatheringCraftingCheck
+            )}
             gatheringDefaultModifierIds={selectedSystem?.gatheringCraftingCheck
               ?.defaultModifierIds || []}
-            gatheringMaxModifierPicks={selectedSystem?.gatheringCraftingCheck?.maxModifierPicks ??
-              null}
             alchemyLearnOnCraft={selectedSystem?.alchemy?.learnOnCraft === true}
             alchemyConsumeOnFail={selectedSystem?.alchemy?.consumeOnFail !== false}
             alchemyShowAttemptHistory={selectedSystem?.alchemy?.showAttemptHistoryToPlayers !==
@@ -4365,8 +4340,7 @@
             salvageCheckRouted={checks.salvageRoutedDraft}
             salvageCheckProgressive={checks.salvageProgressiveDraft}
             gatheringResolutionMode={gathering.gatheringResolutionMode}
-            gatheringCheckProgressive={checks.gatheringProgressiveDraft}
-            gatheringCheckRouted={checks.gatheringRoutedDraft}
+            {...checks.gatheringCheckProps}
             components={checks.checksComponents}
             gatheringTasks={checks.checksGatheringTasks}
             breakageAuthority={selectedSystem?.toolBreakage?.authority || 'toolSpecific'}
@@ -4383,11 +4357,7 @@
             onUpdateSalvageCheckSimple={checks.onUpdateSalvageCheckSimple}
             onUpdateSalvageCheckRouted={checks.onUpdateSalvageCheckRouted}
             onUpdateSalvageCheckProgressive={checks.onUpdateSalvageCheckProgressive}
-            onUpdateGatheringCheckProgressive={checks.onUpdateGatheringCheckProgressive}
-            onUpdateGatheringCheckRouted={checks.onUpdateGatheringCheckRouted}
-            onSetAlchemyCheckMode={(m) => {
-              checks.alchemyCheckModeDraft = m;
-            }}
+            onSetAlchemyCheckMode={checks.onSetAlchemyCheckMode}
             onUpdateCraftingConsumption={(patch) => store.saveCraftingCheckConsumption?.(patch)}
             onUpdateSalvageConsumption={(patch) => store.saveSalvageCheckConsumption?.(patch)}
             onUpdateCraftingFailureResultPolicy={(policy) =>
@@ -4405,6 +4375,8 @@
               setView(`checks-${activity}`);
             }}
             onOpenModifierLibrary={showSystemModifiers}
+            onOpenGatheringSettings={(tab) => drafts.openGatheringSection('settings', tab)}
+            onOpenGatheringTasks={() => drafts.openGatheringSection('tasks')}
             onToggleCheckActive={checks.onToggleCheckActive}
           />
         </section>
@@ -4415,10 +4387,11 @@
         activeTab={gathering.gatheringTaskTab}
         onTabChange={(tab) => (gathering.gatheringTaskTab = tab)}
         staminaEnabled={gathering.selectedGatheringTaskStaminaEnabled}
-        nodesEnabled={gathering.selectedGatheringTaskNodesEnabled}
+        nodeEconomy={gathering.selectedGatheringTaskNodeEconomy}
         resolutionMode={gathering.gatheringTaskResolutionMode}
+        switchOff={gathering.gatheringTaskSwitchOff}
         routedOutcomeTiers={gathering.gatheringTaskRoutedOutcomeTiers}
-        checkConfig={selectedSystem?.gatheringCraftingCheck?.routed ?? null}
+        gatheringCheck={selectedSystem?.gatheringCraftingCheck ?? null}
         previewActors={overridePreviewActors}
         {resolvePreviewCharacter}
         validation={gathering.gatheringTaskValidation}
@@ -4440,9 +4413,10 @@
         environmentOptions={gathering.selectedSystemEnvironmentOptions}
         onPickImagePath={services?.pickImagePath}
         onUpdateTask={drafts.updateSelectedGatheringTask}
-        onSelectDrop={(rowId) => {
-          gathering.selectedGatheringDropId = rowId;
-        }}
+        onSelectDrop={(rowId) => (gathering.selectedGatheringDropId = rowId)}
+        onOpenComponent={(componentId) => editComponent(componentId)}
+        macroOptions={selectedSystem?.availableScriptMacros || []}
+        {complicationTriggerOptions}
         onAddDrop={drafts.addGatheringTaskDrop}
         onUpdateDrop={drafts.updateGatheringTaskDrop}
         onMoveDrop={drafts.moveGatheringTaskDrop}
@@ -4865,7 +4839,7 @@
             displayedGatheringTab={gathering.displayedGatheringTab}
             {isWorldTravelRoute}
             selectedGatheringTask={gathering.selectedGatheringTask}
-            editingGatheringTask={gathering.editingGatheringTask}
+            selectedTaskSwitchOff={gathering.gatheringTaskSwitchOff}
             gatheringTaskResolutionMode={gathering.gatheringTaskResolutionMode}
             selectedGatheringDrop={gathering.selectedGatheringDrop}
             activeGatheringTaskEnvironmentCount={gathering.activeGatheringTaskEnvironmentCount}
@@ -4905,7 +4879,7 @@
             characterModifierLabelForRef={modifiers.characterModifierLabelForRef}
             characterModifierLibraryEntry={modifiers.characterModifierLibraryEntry}
             characterModifierOperatorClass={modifiers.characterModifierOperatorClass}
-            selectedGatheringRules={gathering.selectedGatheringRules}
+            gatheringSnapshot={gathering.systemSnapshot}
             {worldTravelTab}
             {selectedTravelRealm}
             {selectedMapRegion}
@@ -4950,7 +4924,6 @@
             onUpdateEventCharacterModifier={modifiers.onUpdateEventCharacterModifier}
             onDeleteEventCharacterModifier={modifiers.onDeleteEventCharacterModifier}
             onSetEventCharacterModifierOverride={modifiers.setEventCharacterModifierOverrideEnabled}
-            onUpdateRules={drafts.updateSelectedGatheringRules}
             onDeleteRealm={(realmId) => store.deleteRealm?.(realmId)}
             onRenameRealm={(realmId, name) => store.renameRealm?.(realmId, name)}
           />

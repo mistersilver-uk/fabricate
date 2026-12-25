@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route editor rendered by two files, checks/ChecksView.svelte for crafting and salvage and checks/gathering/GatheringCheckEditor.svelte for gathering -->
 <!--
   Simple pass/fail crafting check editor (simple and alchemy resolution modes). It rolls a
   FORMULA and succeeds when the total reaches the DC, whose value is polymorphic: `static` takes
@@ -7,10 +8,11 @@
   forces success or failure and, under `checkDriven`, breaks tools.
 
   `showDcSource` (default true) renders the DC-SOURCE half. Salvage and gathering reuse this
-  editor with it off, having no records to pick a tier from and no dynamic-DC macro, and take a
-  per-entity DC override elsewhere. Controlled through `onChange`. Outside summed roll-over against
-  a fixed DC the two-band strip is a read-only picture of the target, and a
-  counting check's is drawn in net successes.
+  editor with it off, having no dynamic-DC macro, and take a per-entity DC override elsewhere.
+  `showTiers` (default: `showDcSource`) draws the tier list alone, titled by `tierListCopy`
+  (`{ title, lead, emptyText }`); gathering's tasks pick from it. Controlled through `onChange`.
+  Outside summed roll-over against a fixed DC the two-band strip is a read-only picture of the
+  target, and a counting check's is drawn in net successes.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -31,7 +33,13 @@
   } from '../../../../../systems/normalize/checkEvaluation.js';
   import { countRequired } from '../../../../../systems/countCheck.js';
   import { activeCheckEvaluation } from '../../../../../systems/checkTarget.js';
-  import { checkTargetChip, countOutcomeCopy, formulaCardLead } from './checksCopy.js';
+  import {
+    checkIssueText,
+    checkTargetChip,
+    countOutcomeCopy,
+    formulaCardLead,
+  } from './checksCopy.js';
+  import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
   import {
     bandsAreEditable,
@@ -46,11 +54,14 @@
     previewScaleSentence,
   } from './checkBandModel.js';
 
-  // `breakageAuthority` gates the per-trigger break-tools toggle on `checkDriven`, and
-  // `section` selects which cards render, so one editor serves the five-section strip.
+  // `breakageAuthority` gates the per-trigger break-tools toggle on `checkDriven`, `section`
+  // selects which cards render, and `difficultySource` is drawn first in the Difficulty card.
   let {
     value = null,
+    difficultySource = null,
     showDcSource = true,
+    showTiers = null,
+    tierListCopy = null,
     breakageAuthority = 'toolSpecific',
     section = '',
     foundrySystemId = '',
@@ -60,6 +71,7 @@
     // the Modifiers section counts from rather than a second opinion.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
+    highestModifierCount = 1,
     // The PREVIEW AGAINST binding, and the third `ThresholdBandStrip` binding. A simple check's
     // single boundary IS the DC, so the handle writes the Difficulty card's own field, and the
     // track bounds scale it to the reachable total range.
@@ -74,6 +86,12 @@
     previewModifierTotal = 0,
     // The preview's `{ placement, odds }` a counting Formula card composes from.
     countPreview = null,
+    // The two outcome rows' `{ success, failure }` sentences, for an activity that awards other
+    // than a recipe's result set; a counting check's own sentences still win.
+    outcomeCopy = null,
+    // Draw the fallback note, never a strip, while the route supplies no track: a blank formula,
+    // or one the preview cannot evaluate, has no range, so a strip would invent its numbers.
+    strictTrack = false,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -86,6 +104,7 @@
 
   const checkDriven = $derived(breakageAuthority === 'checkDriven');
   const shows = (id) => !section || section === id;
+  const tiered = $derived(showTiers ?? showDcSource);
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -202,7 +221,18 @@
     { id: 'failure', index: 0, name: failureLabel, from: stripMin, color: BAND_COLORS.failure },
     { id: 'success', index: 1, name: successLabel, from: dc, color: BAND_COLORS.success },
   ]);
+  const trackUnknown = $derived(
+    strictTrack && (suppliedBound(trackMin) === null || suppliedBound(trackMax) === null)
+  );
+  // A formula Foundry cannot read is named in the readiness issue's own words, not as no range.
+  const unreadableNote = $derived.by(() => {
+    const formula = String(value?.rollFormula ?? '').trim();
+    if (!trackUnknown || counts || formula === '' || formulaReads(formula)) return '';
+    const { title, detail } = checkIssueText('formulaUnreadable', null, text);
+    return `${title}. ${detail}`;
+  });
   const bandStripBands = $derived.by(() => {
+    if (trackUnknown) return [];
     if (editableBands) return editableBandsList;
     return counts ? countBands : readonlyBands;
   });
@@ -242,6 +272,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           {foundrySystemId}
           {evaluation}
@@ -265,10 +296,12 @@
       dcMode={value?.dcMode || 'static'}
       {showDcSource}
       {recordNoun}
-      offersTiers={showDcSource}
+      offersTiers={tiered}
       {evaluation}
       character={previewCharacter}
-      countTiers={showDcSource ? (value?.tiers ?? []) : []}
+      countTiers={tiered ? (value?.tiers ?? []) : []}
+      source={difficultySource}
+      scope={value?.dcScope ?? null}
       onChange={emit}
     />
   {/if}
@@ -331,20 +364,22 @@
           )}
           boundaryLabel={() =>
             text('FABRICATE.Admin.Manager.Checks.Crafting.SimpleBoundary', 'Difficulty class')}
-          fallbackNote={readonlyTarget && readonlyTarget.state !== 'ok'
-            ? describeBandsUnavailable(
-                readonlyTarget,
-                { character: previewCharacter, expression: graded.target.expression },
-                text
-              )
-            : text(
-                'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
-                'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
-              )}
+          fallbackNote={unreadableNote ||
+            (readonlyTarget && readonlyTarget.state !== 'ok'
+              ? describeBandsUnavailable(
+                  readonlyTarget,
+                  { character: previewCharacter, expression: graded.target.expression },
+                  text
+                )
+              : text(
+                  'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsFallback',
+                  'This check has no reachable range to draw against yet. Set a roll formula and a DC.'
+                ))}
+          data-simple-band-strip-unreadable={unreadableNote ? '' : undefined}
           data-simple-band-strip
           onChange={applyBandStripChange}
         />
-        {#if editableBands}
+        {#if editableBands && !trackUnknown}
           <p class="manager-muted" data-simple-band-strip-hint>
             {text(
               'FABRICATE.Admin.Manager.Checks.Crafting.SimpleBandsHint',
@@ -359,6 +394,7 @@
             data-simple-outcome="success"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccess', 'Success')}
             subtitle={countOutcomes?.success ??
+              outcomeCopy?.success ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccessDesc',
                 'The roll reaches the DC, and the recipe’s result set is produced in full.'
@@ -369,6 +405,7 @@
             data-simple-outcome="failure"
             title={text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailure', 'Failure')}
             subtitle={countOutcomes?.failure ??
+              outcomeCopy?.failure ??
               text(
                 'FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailureDesc',
                 'The roll misses the DC; nothing is produced, and the failure policy decides the cost.'
@@ -390,7 +427,7 @@
     />
   {/if}
 
-  {#if showDcSource && shows('roll')}
+  {#if tiered && shows('roll')}
     <!-- THE TIER LIST RENDERS UNDER BOTH MODES: the macro takes the tier's DC as its anchor and
              returns the final number, so hiding the tiers under dynamic would hide half of what
              the engine reads. -->
@@ -399,9 +436,14 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
+        title={tierListCopy?.title}
+        lead={tierListCopy?.lead}
+        emptyText={tierListCopy?.emptyText}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>
+  {/if}
+  {#if showDcSource && shows('roll')}
     {#if dcMode === 'dynamic'}
       <CheckDcMacroCard macroUuid={value?.macroUuid ?? null} {evaluation} onChange={emit} />
     {/if}

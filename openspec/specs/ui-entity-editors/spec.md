@@ -193,8 +193,8 @@ It replaces the control the grid would otherwise hold rather than squeezing into
 | `progressive`          | `craftingCheck.progressive`   | required                                                       |
 | `alchemy`              | per `alchemy.checkMode`       | `none` → no check, `simple` → `simple`, `tiered` → `routed`   |
 
-A library selection can be inert for THREE DISTINCT reasons this selector distinguishes rather than collapsing into one boolean: the mode rolls no check slot at all (`noCheck`), a slot exists but carries no authored roll formula (`noFormula`), or the mode rolls a check that cannot take modifiers (`noModifierSupport`, reachable only on gathering `d100`) — each renders its own remedy-specific copy, both on this tab and on the Checks card.
-The third cause is REMOVED with the placeholder, together with the remedy-specific copy it drove on both surfaces.
+A library selection can be inert for TWO DISTINCT reasons this selector distinguishes rather than collapsing into one boolean: the mode rolls no check slot at all (`noCheck`), or a slot exists but carries no authored roll formula (`noFormula`); gathering `d100` is neither, because a selection kept under it is harmless and raises nothing — each renders its own remedy-specific copy, both on this tab and on the Checks card.
+A third cause, `noPlaceholder`, is REMOVED with the placeholder, together with the remedy-specific copy it drove on both surfaces.
 The selector reports `rollFormula` and `checkUsable` POST-shim, so a stored formula whose only content was the retired placeholder reports `noFormula` rather than reporting usable.
 **Checks studio — Validation, the retired-placeholder readiness split.** `checksReadiness.js` derives `hasRollFormula` from the POST-shim formula, not the raw field, so the Validation route cannot tick "Has a roll formula" green for a check `checkUsable` reports as unusable — the invariant `resolution-modes/spec.md` states, on the one surface a GM consults to find out whether a check works.
 A typed retired placeholder raises one of TWO mutually exclusive issues, and the split is on the STRIP OUTCOME `planRetiredPlaceholderStrip` reports — the same decider `checkUsable` and the `1.21.0` migration reduce — never on the placement classifier alone, because the two disagree and the tab and the migration would then give the GM opposite instructions about one formula:
@@ -216,7 +216,7 @@ Both strings NAME `@craftingmod` explicitly rather than saying "a retired placeh
 That is not in tension with the inert-cause copy: those two strings must not name a placeholder because they would be telling a GM to ADD one, and there is none to add.
 
 The catalogue card renders in **every** crafting activity route, including alchemy: it is no longer gated on a single "check usable" boolean, because that gate made two of the three inert causes (`noCheck` / `noFormula` / `noPlaceholder`) unreachable on the surfaces it hid the card from entirely.
-The live set is THREE, stated below: `noPlaceholder` is retired with the placeholder and `noModifierSupport` is a live cause.
+The live set is TWO: `noPlaceholder` is retired with the placeholder, and gathering `d100` raises no cause.
 
 **Checks studio — combination rule and pick cap.** `CraftingModifierCatalogueCard.svelte` authors everything the SYSTEM owns here, and the system owns all of it: there is no authority axis and no per-recipe rule override.
 It renders the **Combination rule** as one `RadioCardGroup` of four options in `MODIFIER_POLICIES` order — **Apply all**, **Highest**, **By recipe / By component / By gathering task** (`bySubject`, labelled from the activity), **Player picks** — so the two selecting rules sit adjacent and the 2x2 grid reads them as a pair.
@@ -242,15 +242,20 @@ The checkbox is `aria-describedby` the ACTIVE RULE's eligibility sentence, which
 The two are adjacent and are NEVER nested — an interactive control inside an interactive pill lands invalid DOM.
 The not-selected state differs by more than colour: the checkbox is unchecked and the pill's word AND glyph both change, so the distinction survives a monochrome render.
 
-**The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid and the pick cap).
+**The section is named "Modifiers", not "Check modifiers", and that name is the requirement.** The studio's five-section strip names the section **"Modifiers"**, and the two cards inside it are **"Named modifiers"** (the read-only library with the eligibility control) and **"How they combine"** (the rule grid, the pick cap and the Highest count).
 The disambiguation that name was carrying is not lost, because it moved to where the two concepts can actually be confused: a drop row and an event still head their references "Character modifiers", the one authoring surface is still plain "Modifiers", and the surviving "Check modifiers" heading names a SUBJECT's pick — its one consumer is the gathering task editor, where a task's check-modifier pick sits on the same screen as its drop rows' character modifiers.
 A Checks route needs no such qualifier: the route is already named for the activity whose check it authors.
-The **gathering section additionally renders a neutral note** that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce.
+A gathering On failure section renders the policy only in Routed by check; Simple states its switch, `progressive` says it has no failure result, and `d100` renders its callout in place of the policy (`ui-system-studio` § GM Checks Studio).
 
 Beneath it, a **Maximum picks** stepper authors `maxModifierPicks`.
 It renders **only** under a rule `policyDefersSelection` admits (`bySubject`, `playerPicks`), asked of the resolver live against the radio group the GM is clicking rather than re-derived from a local membership test or projected from the last persisted rule.
 Its **empty field is a real value — unlimited — not a blank to be defaulted**: the value shown is `resolveMaxModifierPicks`'s answer rendered back (`Infinity` → empty), so a stored `0`, `-2` or `"three"` displays as unlimited exactly as the engine treats it, and clearing the field persists `maxModifierPicks: null` VERBATIM rather than omitting the key, because omitting it would leave the old bound in place.
 An accompanying hint states "empty means no limit" and is the input's accessible description, since a blank number field cannot state it; the hint is keyed by rule AND by activity, because the cap bounds the SUBJECT AUTHOR at authoring time under `bySubject` and the PLAYER at roll time under `playerPicks`, and one sentence covering both would say nothing specific about either.
+
+Under `highest` alone, a **How many apply** stepper in the same row box authors `highestModifierCount`, with a minimum of 1 and no maximum, and writes nothing else.
+It shows `resolveHighestModifierCount`'s answer, so an absent count reads 1, and its hint is the input's accessible description.
+From a count of 2 the Highest rule card's description and the eligibility intro name the count, and The roll section's rule sentence names it too.
+Switching rule writes only the rule, so the count and the pick cap both survive a round trip.
 
 The **eligibility intro** copy is keyed by rule for the same reason, in SIX readings: one each for `addAll`, `highest` and `playerPicks`, and one per ACTIVITY for `bySubject`, because the record doing the picking is a recipe, a component or a gathering task and a sentence covering all three could name none of them.
 There is no **"Default modifiers"** sub-heading and no standing intro string above the rows: a per-row eligibility control replaces a separate default-modifier pill row, so the rows ARE the default set and there is no separate control for a heading to name.
@@ -758,9 +763,11 @@ The GM component surfaces: the component browser and the component editor.
     Within the section an activity the system does not resolve progressively is still AUTHORABLE and is annotated as such: the complication is stored and will not fire, and saying so at authoring time is the point of the annotation.
     A check-trigger option is labelled by its OWNING activity, because a trigger id names a trigger in exactly one activity's id space (`data-models/spec.md` § Component requirement 24) and two identically-named triggers would otherwise be indistinguishable.
 14. **The trigger sentence is one localization unit.**
-    The one-line summary of when a complication fires and what it does — _"When the award is missed or 1d20 = 1 · rolls 2d6, runs Shrapnel Burst"_ — is generated by a SINGLE shared builder and rendered in two places: the authoring row, and the read-only stage complication list the Component Studio and the Recipe Studio share (requirement 16).
+    The one-line summary of when a complication fires and what it does — _"When the award is missed, or 1d20 = 1 · rolls 2d6, runs Shrapnel Burst"_ — is generated by a SINGLE shared builder and rendered in two places: the authoring row, and the read-only stage complication list the Component Studio and the Recipe Studio share (requirement 16).
     A call site joining clauses by hand is one more chance to disagree about the conjunction, the operator glyph and the no-trigger case.
     Every clause, the `and` / `or` conjunction, the effect tail and the never-fires sentence are their own localized strings, and the comparator glyph comes from the shared operator table rather than a restated map.
+    A check trigger is named by its condition in its mid-sentence form, as the Checks Studio's own summary words it, so a partial stage and a trigger read _"When the award is only partly covered, or the rolled value is at most 5"_.
+    A trigger on several outcome tiers lists them joined by "or" mid-sentence, never by the comma that joins the sentence's clauses, so it reads _"When the award is only partly covered, or the outcome tier is Ruined or Standard"_.
     The row clips the sentence rather than wrapping it, so it MUST carry the full sentence as a title, or a longer localized form is invisible past roughly sixty characters.
 15. **The section states what a complication fires ON, and discloses what it does not cover.**
     Its copy says a complication fires when the component is PRODUCED as a stage of a progressive result — a progressive craft, salvage or gathering — and that it does NOT fire when the component is itself salvaged or spent.
@@ -876,7 +883,7 @@ The routing basis is the system **mode**, not a per-recipe provider: the recipe 
 Which of the five sections renders in each mode.
 Crafting: `simple` and `routedByIngredients` render all five with Outcomes as the two-outcome statement; `routedByCheck` renders all five with the band strip and the tier rows; `progressive` renders all five with Outcomes as the `awardMode` selector; `alchemy` follows its `checkMode`, and `none` takes the shared switched-off panel.
 Salvage follows the same three-mode pattern.
-Gathering: `progressive` and `routed` render all five; `d100` renders Modifiers with the `noModifierSupport` inert notice, the check-modifier and character-modifier disambiguation copy and the note naming which gathering modes take check modifiers, and renders the remaining inapplicable sections as `EmptyState`s naming the mode.
+Gathering: `progressive` and `routed` render all five; `d100` renders Triggers and Modifiers as a callout saying what each means for a roll with no formula, Modifiers with no inert notice, and On failure as in every gathering mode, as `ui-system-studio/spec.md` "GM Checks Studio" states.
 
 - alchemy + `simple` → the simple pass/fail editor rendered below the selector, with a LIVE Active switch: simple is OPTIONAL, and turning it off stages `checkMode: "none"`.
 - alchemy + `tiered` → the routed editor below the selector, with the LOCKED always-on reading of the switch and the requiredHint (ungated by `checksEnabled`).

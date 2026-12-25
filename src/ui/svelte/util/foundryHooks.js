@@ -20,6 +20,25 @@ export function subscribeWorldTime(handler) {
   };
 }
 
+// A gathering stamina pool written (a GM edit, a roll, a spend or regeneration, which all land on
+// the actor's `gatheringState.stamina` flag), or a world actor that could hold one created or
+// deleted. `updateActor` is noisy, so it is filtered on the diff. Returns an unsubscribe.
+export function subscribeGatheringStaminaChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const worldActor = (actor) => !actor?.pack && actor?.isToken !== true;
+  const listeners = {
+    createActor: (actor) => worldActor(actor) && handler(),
+    deleteActor: (actor) => worldActor(actor) && handler(),
+    updateActor: (actor, changed) =>
+      worldActor(actor) && changed?.flags?.fabricate?.gatheringState?.stamina && handler(),
+  };
+  const ids = Object.entries(listeners).map(([name, listener]) => [name, hooks.on(name, listener)]);
+  return () => {
+    for (const [name, id] of ids) hooks.off?.(name, id);
+  };
+}
+
 // What a player-character roster row shows besides its counts: an actor's name, art or ownership
 // (who plays it), and a user's name. `updateActor` is noisy, so it is key-filtered on the diff, and
 // a compendium or synthetic token actor is never on a world roster.
@@ -187,59 +206,7 @@ export function subscribeGatheringDataChange(handler) {
   return () => hooks.off?.('fabricate.gatheringEnvironmentsChanged', id);
 }
 
-// `handler(actorUuid)` on token movement. `updateToken` commits once per move, unlike the
-// continuous `refreshToken`, so no debounce is needed.
-// V13 ANIMATES token movement, and the document position and region membership only reach their
-// destination once that completes — reading earlier reports the region the token just LEFT. Waits a
-// frame for the animation to register, then awaits it under a timeout.
-function awaitTokenMovementSettled(tokenDoc) {
-  const obj = tokenDoc?.object;
-  const CanvasAnimation = globalThis.CanvasAnimation;
-  if (!obj || typeof CanvasAnimation?.getAnimation !== 'function') return Promise.resolve();
-  const nextFrame = () =>
-    new Promise((resolve) => {
-      if (typeof globalThis.requestAnimationFrame === 'function')
-        globalThis.requestAnimationFrame(() => resolve());
-      else setTimeout(resolve, 16);
-    });
-  const settle = (async () => {
-    await nextFrame();
-    const anim = CanvasAnimation.getAnimation(obj.animationName);
-    if (anim?.promise) {
-      try {
-        await anim.promise;
-      } catch {
-        /* ignore */
-      }
-    }
-  })();
-  const timeout = new Promise((resolve) => setTimeout(resolve, 1000));
-  return Promise.race([settle, timeout]);
-}
-
-export function subscribeTravelMarkerMove(handler) {
-  const hooks = globalThis.Hooks;
-  if (!hooks?.on || typeof handler !== 'function') return () => {};
-  // The BASE world-actor uuid matches a party's `travelActorUuid` for linked and unlinked marker
-  // tokens alike; the token's bound actor uuid is the fallback for a token referencing no world one.
-  const actorUuidOf = (tokenDoc) =>
-    (tokenDoc?.actorId ? `Actor.${tokenDoc.actorId}` : null) ?? tokenDoc?.actor?.uuid ?? null;
-  // ANY token update, because V13 may not deliver movement as top-level x/y; the consumer filters
-  // to real travel markers, so a non-positional update costs one quiet refetch. The notification is
-  // deferred until the move settles, so the resolved region is the DESTINATION.
-  const notify = (tokenDoc) => {
-    const actorUuid = actorUuidOf(tokenDoc);
-    awaitTokenMovementSettled(tokenDoc).then(() => handler(actorUuid));
-  };
-  const updateId = hooks.on('updateToken', notify);
-  const createId = hooks.on('createToken', notify);
-  const deleteId = hooks.on('deleteToken', notify);
-  return () => {
-    hooks.off?.('updateToken', updateId);
-    hooks.off?.('createToken', createId);
-    hooks.off?.('deleteToken', deleteId);
-  };
-}
+export { subscribeTravelMarkerMove } from '../../../canvas/travelMarkerMove.js';
 
 // A local mirror of `runFlagInvalidation.js`'s `RUN_CONTAINER_FLAG_PATHS`, deliberately not an
 // import: a mounted manifest missing a transitive import does not fail, it HANGS and reports

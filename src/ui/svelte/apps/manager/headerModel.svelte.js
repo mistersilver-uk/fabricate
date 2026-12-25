@@ -67,7 +67,7 @@ const SUBTITLE_KEYS = {
   ],
   'gathering-task-edit': [
     'FABRICATE.Admin.Manager.Environment.Tasks.EditSubtitle',
-    'Edit identity, availability, resolution, and results for the selected gathering task.',
+    'Edit identity, availability, requirements, and results for the selected gathering task.',
   ],
   'gathering-event-edit': [
     'FABRICATE.Admin.Manager.Environment.Events.EditSubtitle',

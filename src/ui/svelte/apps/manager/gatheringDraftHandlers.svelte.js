@@ -4,6 +4,7 @@
  * root value is a thunk read at call time, and each route change lands through the root's
  * `confirmRouteExit`, `afterTruthyResult` and `setActiveView`.
  */
+import { switchOffMarkerOf } from '../../../../systems/gatheringSwitchOffMarker.js';
 import { randomBase36 } from '../../../../utils/randomId.js';
 
 import { gatheringDropCountValue, gatheringTaskDropRows } from './gatheringDisplay.js';
@@ -21,6 +22,7 @@ const RECORD_KINDS = Object.freeze({
     duplicate: (store, ...args) => store.duplicateGatheringLibraryTask?.(...args),
     remove: (store, ...args) => store.deleteGatheringLibraryTask?.(...args),
     confirmLoss: (store, ...args) => store.confirmGatheringLibraryTaskCompositionLoss?.(...args),
+    switchOn: (store, systemId, taskId) => store.switchOnGatheringTask?.({ systemId, taskId }),
     // A task save lands only on a truthy answer.
     isSaved: Boolean,
     saveFailed: (text) =>
@@ -178,6 +180,41 @@ function createDraftLifecycle(inputs, kind) {
   return { clear, save, deleteDraft };
 }
 
+/**
+ * The editor's Save and switch-on, run one after the other, so a Save pressed while a switch-on is
+ * in flight writes the draft only once the marker has left it, and the reverse. With nothing in
+ * flight a write runs in the caller's own tick and answers what it answers.
+ */
+function editorWrites({ gathering, store, selectedSystemId }, kind, selectedRecordId) {
+  const { fields } = kind;
+  let inFlight = null;
+  const inTurn = (write) => {
+    const run = inFlight ? inFlight.then(write) : write();
+    if (typeof run?.then !== 'function') return run;
+    const settled = run.then(
+      () => {},
+      () => {}
+    );
+    inFlight = settled;
+    settled.then(() => {
+      if (inFlight === settled) inFlight = null;
+    });
+    return run;
+  };
+  /** Switches the edited task on, then drops the marker from its draft and baseline, so a later
+   * Save cannot write it back. */
+  async function switchOnDraft() {
+    const answer = await kind.switchOn(store(), selectedSystemId(), selectedRecordId());
+    if (answer !== true) return false;
+    for (const field of [fields.draft, fields.baseline]) {
+      const { modeSwitchOff: _marker, ...rest } = gathering[field] ?? {};
+      if (gathering[field]) gathering[field] = { ...rest, enabled: true };
+    }
+    return true;
+  }
+  return { inTurn, switchOnDraft };
+}
+
 function createRecordHandlers(inputs, kind) {
   const { gathering, store, selectedSystemId, canShowEnvironments, isPromise } = inputs;
   const { fields } = kind;
@@ -208,8 +245,13 @@ function createRecordHandlers(inputs, kind) {
     deselect(deleted);
   }
 
+  const lifecycle = createDraftLifecycle(inputs, kind);
+  const { inTurn, switchOnDraft } = editorWrites(inputs, kind, selectedRecordId);
+
   return {
-    ...createDraftLifecycle(inputs, kind),
+    ...lifecycle,
+    // Events have no switch-on, so their Save is the lifecycle's own.
+    save: kind.switchOn ? () => inTurn(lifecycle.save) : lifecycle.save,
     select(id = selectedRecordId()) {
       selectId(id || '');
     },
@@ -240,12 +282,20 @@ function createRecordHandlers(inputs, kind) {
       if (!systemId || !id) return;
       deselectDeleted(kind.remove(store(), systemId, id), id);
     },
+    // A switched-off task comes back only through the store's switch-on, from the row or editor.
     toggle(systemId = selectedSystemId(), id = selectedRecordId(), enabled = true) {
       if (!systemId || !id) return;
+      const record = gathering[kind.definitions].find((entry) => String(entry.id) === String(id));
+      if (enabled && switchOffMarkerOf(record) && kind.switchOn) {
+        return kind.switchOn(store(), systemId, id);
+      }
       kind.update(store(), systemId, id, { enabled });
     },
     updateSelected(updates = {}) {
       const draft = gathering[fields.draft];
+      if (updates.enabled === true && switchOffMarkerOf(draft) && kind.switchOn) {
+        return inTurn(switchOnDraft);
+      }
       if (draft) {
         gathering[fields.draft] = { ...draft, ...updates };
         return true;
@@ -406,25 +456,23 @@ function createDropHandlers({ gathering, store, services, selectedSystemId }, up
 }
 
 function createSectionHandlers(inputs) {
-  const { gathering, store, selectedSystemId, canShowEnvironments, navRail } = inputs;
+  const { gathering, canShowEnvironments, navRail } = inputs;
   const openSection = sectionOpener(inputs);
   const offeredTab = (tabId) =>
     gathering.visibleGatheringNavItems.some((tab) => tab.id === tabId) ? tabId : 'environments';
 
-  function openGatheringSection(tabId = 'environments') {
+  // `settingsTab`, when a string, is the Gathering settings tab to open; anything else keeps it.
+  function openGatheringSection(tabId = 'environments', settingsTab = null) {
     if (!canShowEnvironments()) return;
     const nextTab = offeredTab(tabId);
     inputs.afterTruthyResult(inputs.confirmRouteExit('environments'), () => {
+      if (typeof settingsTab === 'string') gathering.systemSnapshot?.settings?.select(settingsTab);
       openSection(nextTab, 'environments');
     });
   }
 
   return {
     openGatheringSection,
-    updateSelectedGatheringRules(updates) {
-      if (!selectedSystemId()) return;
-      store().updateGatheringRules?.(selectedSystemId(), updates);
-    },
     selectGatheringTab(tabId) {
       gathering.activeGatheringTab = offeredTab(tabId);
       navRail().expandGroup('gathering');

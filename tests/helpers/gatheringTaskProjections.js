@@ -1,5 +1,9 @@
 /** Drives one raw gathering task through the store, library and runtime projections. */
 import { SETTING_KEYS } from '../../src/config/settings.js';
+import {
+  GATHERING_SYSTEM_MODE_VERSION,
+  runtimeResolutionStamp,
+} from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 
 let counter = 0;
@@ -63,11 +67,14 @@ export async function projectGatheringSlice(slice) {
   };
 }
 
+/** The stamp composition writes for an upgraded system that stores no mode: d100, check on. */
+const UPGRADED_STAMP = runtimeResolutionStamp({ migrationVersion: GATHERING_SYSTEM_MODE_VERSION });
+
 export async function projectGatheringTask(task) {
   const service = richService(task);
   return {
     store: await storeTask(structuredClone(task)),
     library: service._config().systems['sys-1'].tasks[0],
-    runtime: service._libraryTaskToRuntimeTask(structuredClone(task)),
+    runtime: service._libraryTaskToRuntimeTask(structuredClone(task), null, UPGRADED_STAMP),
   };
 }

@@ -9,7 +9,7 @@ If a prototype, spec or fixture is kept under a local path in a worktree, it liv
 A session checks which kind it is before it reads a page, because the two keep prototype material in different places.
 A Claude Code cloud session sets `CLAUDE_CODE_REMOTE=true`; every other session is local.
 
-- **Cloud:** the prototype directory is the session scratchpad, and Foundry evidence comes from CI, because the session has no Docker daemon and no Foundry credentials.
+- **Cloud:** the prototype directory is the session scratchpad, and Foundry evidence comes from CI, or from a capture in the session where its environment supplies Foundry credentials.
 - **Local:** the prototype directory is the gitignored root `tmp/`, and Foundry evidence comes from CI or from a capture against the session's own Foundry.
 
 The prototype directory holds the canvas pages, the parity spec and the fixture, and nothing in it is committed.

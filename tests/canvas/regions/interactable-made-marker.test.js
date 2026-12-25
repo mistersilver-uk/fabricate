@@ -304,6 +304,45 @@ describe('findMadeMarker reads the marker before anything is deleted', () => {
 });
 
 describe('executeInteractableRemoval', () => {
+  // Foundry resolves a delete another module's `preDelete` hook refused as it does any other.
+  const refusing = (id) => {
+    const doc = { id, delete: async () => {} };
+    return Object.assign(doc, { collection: new Map([[id, doc]]) });
+  };
+
+  it('answers that a region or behaviour another module kept was not removed', async () => {
+    const marker = refusing('m-1');
+    const kept = { removed: false, markerRemoved: false };
+    assert.deepEqual(
+      await executeInteractableRemoval(
+        refusing('r-1'),
+        { scope: 'region' },
+        { madeMarker: marker }
+      ),
+      kept
+    );
+    const region = {
+      id: 'r-2',
+      behaviors: new Map([['b-1', { id: 'b-1' }]]),
+      deleteEmbeddedDocuments: async () => [],
+      unsetFlag: async () =>
+        assert.fail('the stamp was cleared from a region still holding the row'),
+    };
+    const plan = { scope: 'behavior', behaviorIds: ['b-1'], clearRegionOwnershipFlag: true };
+    assert.deepEqual(await executeInteractableRemoval(region, plan), kept);
+  });
+
+  it('answers that a marker another module kept is still there', async () => {
+    assert.deepEqual(
+      await executeInteractableRemoval(
+        { delete: async () => {} },
+        { scope: 'region' },
+        { madeMarker: refusing('m-1') }
+      ),
+      { removed: true, markerRemoved: false }
+    );
+  });
+
   function ownedRegion(steps, { fails = false } = {}) {
     const behavior = { id: 'b1', type: 'fabricate.interactable' };
     return {
@@ -385,11 +424,15 @@ describe('a native region delete leaves the marker', () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const root = join(import.meta.dirname, '../../../src');
-    const sources = readdirSync(root, { recursive: true })
-      .filter((file) => String(file).endsWith('.js'))
-      .map((file) => readFileSync(join(root, String(file)), 'utf8'));
-    const hooked = sources.some((source) => /['"]delete(Region|RegionBehavior)['"]/.test(source));
-    assert.equal(hooked, false);
+    const hooked = readdirSync(root, { recursive: true })
+      .map((file) => String(file).replaceAll('\\', '/'))
+      .filter((file) => file.endsWith('.js'))
+      .filter((file) =>
+        /['"]delete(Region|RegionBehavior)['"]/.test(readFileSync(join(root, file), 'utf8'))
+      );
+    // THE PARTY SIGNALS LISTEN AND WRITE NOTHING: a region gone from under a party's marker can
+    // change the realm it stands in, so they compare what they read.
+    assert.deepEqual(hooked, ['bootstrap/gatheringPartySignals.js']);
   });
 });
 

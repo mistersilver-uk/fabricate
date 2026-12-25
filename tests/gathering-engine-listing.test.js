@@ -465,10 +465,8 @@ test('non-GM visible blind task listing is opaque even when duplicate and tool b
   assert.equal(serializedListing.includes('silver-sickle'), false);
   assert.deepEqual(
     blindTask.blockedReasons.map(reason => [reason.code, reason.data]),
-    [
-      ['DUPLICATE_ACTIVE_RUN', null],
-      ['TOOL_BLOCKED', null]
-    ]
+    [['DUPLICATE_ACTIVE_RUN', null]],
+    'a kept code stands alone, and the task-derived tool reason collapses beneath it'
   );
 });
 
@@ -694,9 +692,9 @@ test('non-GM blind active and history rows do not expose task identity or termin
   assert.equal(serialized.includes('macro'), false);
 });
 
-function stubRichState({ revealCount = 0, biomeTags = [] } = {}) {
+function stubRichState({ revealedIds = [], biomeTags = [] } = {}) {
   return {
-    countRevealedTasks: () => revealCount,
+    listRevealedTaskIds: () => [...revealedIds],
     resolveBiomeTags: () => biomeTags
   };
 }
@@ -714,7 +712,7 @@ test('listForActor surfaces a disabled environment to players as an identity-onl
       rules: { revealPolicy: 'onAttempt' },
       tasks: [task({ id: 'task-a' }), task({ id: 'task-b' })]
     })],
-    richState: stubRichState({ revealCount: 2 })
+    richState: stubRichState({ revealedIds: ['task-a', 'task-b'] })
   });
 
   const listing = await engine.listForActor({ viewer, actor });
@@ -770,7 +768,7 @@ test('listForActor surfaces a disabled environment to a GM as the same identity-
       rules: { revealPolicy: 'onAttempt' },
       tasks: [task({ id: 'task-a' }), task({ id: 'task-b' })]
     })],
-    richState: stubRichState({ revealCount: 2 })
+    richState: stubRichState({ revealedIds: ['task-a', 'task-b'] })
   });
 
   const listing = await engine.listForActor({ viewer: gmViewer, actor });
@@ -800,7 +798,7 @@ test('listForActor adds reveal/composition/biome fields to an enabled listing fr
       rules: { revealPolicy: 'onAttempt', revealScope: 'actor' },
       tasks: [task({ id: 'task-1' }), task({ id: 'task-2' })]
     })],
-    richState: stubRichState({ revealCount: 1, biomeTags })
+    richState: stubRichState({ revealedIds: ['task-1'], biomeTags })
   });
 
   const listing = await engine.listForActor({ viewer, actor });
@@ -820,7 +818,7 @@ test('listForActor ignores an environment.reveal override when resolving revealP
       rules: { revealPolicy: 'never' },
       reveal: { policy: 'onSuccess', scope: 'global' }
     })],
-    richState: stubRichState({ revealCount: 9 })
+    richState: stubRichState({ revealedIds: ['task-a'] })
   });
 
   const listing = await engine.listForActor({ viewer, actor });
@@ -842,7 +840,7 @@ test('listForActor drops an enabled composed-empty environment but pins a locked
       rules: { revealPolicy: 'onAttempt' },
       tasks: []
     })],
-    richState: stubRichState({ revealCount: 4 })
+    richState: stubRichState({ revealedIds: ['task-a'] })
   });
 
   // Locked env carries a real task; locking (not an empty pool) is what forces
@@ -855,7 +853,7 @@ test('listForActor drops an enabled composed-empty environment but pins a locked
       rules: { revealPolicy: 'onAttempt' },
       tasks: [task({ id: 'task-x' })]
     })],
-    richState: stubRichState({ revealCount: 7 })
+    richState: stubRichState({ revealedIds: ['task-x'] })
   });
 
   const lockedListing = await lockedEngine.listForActor({ viewer, actor });
@@ -872,7 +870,6 @@ test('listForActor drops an enabled composed-empty environment but pins a locked
 
 function richStateWithReveals(revealedTaskIds = [], biomeTags = []) {
   return {
-    countRevealedTasks: () => revealedTaskIds.length,
     listRevealedTaskIds: () => [...revealedTaskIds],
     resolveBiomeTags: () => biomeTags
   };
@@ -885,7 +882,7 @@ test('targeted d100 task listing exposes a static successChance from enabled dro
         id: 'd100-task',
         resolutionMode: 'd100',
         dropRows: [
-          { id: 'r1', dropRate: 50, enabled: true },
+          { id: 'r1', dropRate: 20, enabled: true },
           { id: 'r2', dropRate: 50, enabled: true }
         ]
       })]
@@ -893,8 +890,8 @@ test('targeted d100 task listing exposes a static successChance from enabled dro
   });
 
   const listing = await engine.listForActor({ viewer, actor });
-  // 1 − (1−0.5)(1−0.5) = 0.75
-  assert.ok(Math.abs(listing.environments[0].tasks[0].successChance - 0.75) < 1e-9);
+  // Both rows read the attempt's one roll, so the likeliest row's chance is the task's.
+  assert.equal(listing.environments[0].tasks[0].successChance, 0.5);
 });
 
 test('successChance is null for a non-d100 task', async () => {
@@ -1026,10 +1023,10 @@ test('discovered blind tasks carry real blocked-reason data while the opaque act
 
   const entry = (await engine.listForActor({ viewer, actor })).environments[0];
 
-  // The opaque blind action surfaces the TOOL_BLOCKED code but redacts its data.
-  const opaqueTool = entry.tasks[0].blockedReasons.find(reason => reason.code === 'TOOL_BLOCKED');
-  assert.ok(opaqueTool, 'opaque blind action still reports the blocked code');
-  assert.equal(opaqueTool.data, null, 'opaque blind action redacts the blocked-reason data');
+  // The opaque blind action names one generic reason with no data.
+  assert.deepEqual(entry.tasks[0].blockedReasons.map(reason => [reason.code, reason.data]), [
+    ['BLIND_NO_CANDIDATE', null]
+  ]);
 
   // The discovered (transparent) task carries the real tool details.
   const discoveredTool = entry.discoveredTasks[0].blockedReasons.find(reason => reason.code === 'TOOL_BLOCKED');

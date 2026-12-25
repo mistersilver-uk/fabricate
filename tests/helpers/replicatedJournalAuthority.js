@@ -44,3 +44,40 @@ export function replicatedAuthorityFixture({ now = () => Date.now(), electedGM =
   });
   return { authority, readable, state: () => structuredClone(ledger.state) };
 }
+
+/**
+ * Fire Foundry's document hooks over a `rewardWorld` as its own client does: synchronously inside
+ * each write, before that write resolves. `fire(name, document, changes)` sees page creates and
+ * deletes (the claim page's included), operation page updates and Run Authority state writes.
+ * Install it after any `world.hooks.afterUpdate`, which it chains.
+ */
+export function withSynchronousHooks(world, fire) {
+  const { pages, ledger, hooks } = world;
+  const set = pages.set.bind(pages);
+  const remove = pages.delete.bind(pages);
+  pages.set = (id, page) => {
+    set(id, page);
+    fire('createJournalEntryPage', page, null);
+    return pages;
+  };
+  pages.delete = (id) => {
+    const page = pages.get(id);
+    const removed = remove(id);
+    if (removed) fire('deleteJournalEntryPage', page, null);
+    return removed;
+  };
+  let state = ledger.state;
+  Object.defineProperty(ledger, 'state', {
+    get: () => state,
+    set: (next) => {
+      state = next;
+      fire('updateJournalEntry', ledger, { state: next });
+    },
+  });
+  const afterUpdate = hooks.afterUpdate;
+  hooks.afterUpdate = (update, record) => {
+    afterUpdate?.(update, record);
+    fire('updateJournalEntryPage', pages.get(update._id), update);
+  };
+  return world;
+}

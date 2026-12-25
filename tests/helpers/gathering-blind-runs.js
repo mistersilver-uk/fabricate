@@ -2,8 +2,11 @@
 import { SETTING_KEYS } from '../../src/config/settings.js';
 import { GatheringBlindRunStore } from '../../src/systems/GatheringBlindRunStore.js';
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { GatheringRunManager } from '../../src/systems/GatheringRunManager.js';
+
+import { fakeEnvironmentStore } from './fakeEnvironmentStore.js';
 
 export const BLIND_PLAYER = Object.freeze({ id: 'user-blind-player', isGM: false });
 export const BLIND_GM = Object.freeze({ id: 'user-blind-gm', isGM: true });
@@ -97,13 +100,12 @@ function blindEnvironment(id) {
  * @param {string[]} [options.environmentIds] Blind environments to create.
  * @param {boolean} [options.nodesEnabled] System node economy toggle.
  * @param {Function} [options.isActiveGM] Whether this client may write the world setting. `false`
- * models a PLAYER client, which must relay.
- * @param {Function|null} [options.relayStart] Blind-start relay seam.
+ * models a PLAYER client, whose writes fail closed.
  * @param {Function|null} [options.isRunActive] Reservation liveness predicate.
  * @param {number[]} [options.rolls] d100 rolls (1 finds every 100%-rate row).
  * @param {object} [options.actor] The fixture actor (override to model ownership).
  * @param {Function} [options.getUserId] Whose id a created run is stamped with. Production reads
- * the AMBIENT `game.user`, so on a relayed GM-side start this is the GM.
+ * the AMBIENT `game.user`, so on a player's start run by the GM this is the GM.
  * @param {Function|null} [options.isActorSelectable] The engine's actor-authorization seam.
  * Defaults to permissive; pass the production predicate to exercise it.
  * @param {Function|null} [options.getSelectableActors] The engine's selectable-actor getter.
@@ -113,13 +115,16 @@ function blindEnvironment(id) {
  * @param {Function|null} [options.getRunViewer] How a matured run's viewer is resolved from the
  * run's own `userId`. Production injects `getGatheringRunViewer`; absent, the engine's fallback
  * hard-codes `isGM: false` and cannot see a mis-stamped owner.
+ * @param {object} [options.slice] Fields merged onto the system's gathering slice, e.g. its mode.
+ * @param {string} [options.migrationVersion] The world's migration version, upgraded by default.
+ * @param {Function|null} [options.evaluateExpression] How a character modifier's expression is
+ *   evaluated; absent, a modifier cannot evaluate and its task is misconfigured.
  */
 export function makeBlindWorld({
   tasks = [blindLibraryTask()],
   environmentIds = [BLIND_ENVIRONMENT_ID],
   nodesEnabled = true,
   isActiveGM = () => true,
-  relayStart = null,
   isRunActive = null,
   rolls = [],
   actor: suppliedActor = null,
@@ -128,6 +133,9 @@ export function makeBlindWorld({
   getSelectableActors = null,
   getRunViewer = null,
   systemOverrides = {},
+  slice = {},
+  migrationVersion = GATHERING_SYSTEM_MODE_VERSION,
+  evaluateExpression = null,
 } = {}) {
   const clock = { worldTime: 1000 };
   const environments = environmentIds.map((id) => blindEnvironment(id));
@@ -141,11 +149,13 @@ export function makeBlindWorld({
             economy: { nodes: { enabled: nodesEnabled }, stamina: { enabled: false } },
             tasks,
             events: [],
+            ...slice,
           },
         },
       },
     ],
     [SETTING_KEYS.GATHERING_BLIND_RUNS, {}],
+    [SETTING_KEYS.MIGRATION_VERSION, migrationVersion],
   ]);
   const settingWrites = [];
   const getSetting = (key) => settings.get(key);
@@ -155,14 +165,7 @@ export function makeBlindWorld({
     return value;
   };
 
-  const environmentStore = {
-    get: (id) => byId.get(id) ?? null,
-    list: () => environments,
-    update: async (id, patch) => {
-      Object.assign(byId.get(id), patch);
-      return byId.get(id);
-    },
-  };
+  const environmentStore = fakeEnvironmentStore(environments);
 
   const rollQueue = [...rolls];
   const richState = new GatheringRichStateService({
@@ -173,6 +176,7 @@ export function makeBlindWorld({
     rollD100: () => rollQueue.shift() ?? 1,
     nowWorldTime: () => clock.worldTime,
     hooks: { callAll: () => {} },
+    evaluateExpression,
   });
 
   const actor = suppliedActor ?? blindActor();
@@ -231,7 +235,7 @@ export function makeBlindWorld({
     failureFeedback: { apply: async () => null },
     localize: (key) => key,
   });
-  engine.installBlindRunRelay({ store: blindStore, relayStart });
+  engine.installBlindRunStore({ store: blindStore });
 
   return {
     engine,
@@ -274,9 +278,9 @@ export function makeBlindWorld({
     activeRun: () => runManager.getActiveRuns(actor)[0] ?? null,
     /** Every blind-store record, live or not, as raw stored values. */
     blindRecords: () => settings.get(SETTING_KEYS.GATHERING_BLIND_RUNS),
-    /** Start a blind attempt as the given viewer through the public entry. */
+    /** Start a blind attempt as the player through the internal entry the authority uses. */
     start: (options = {}) =>
-      engine.requestStart({
+      engine.startAttempt({
         viewer: BLIND_PLAYER,
         actor,
         environmentId: BLIND_ENVIRONMENT_ID,

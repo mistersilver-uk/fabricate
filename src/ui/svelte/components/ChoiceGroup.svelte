@@ -429,14 +429,14 @@
       {kinds}
       label={addAlternativeLabel ||
         localizeOr('FABRICATE.Admin.Manager.Recipe.AlternativeAdder', 'Alternative')}
-      ariaLabel={addAlternativeLabel ||
-        localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')}
+      ariaLabel={addAlternativeLabel || menuHeading}
       {kindLabels}
       heading={menuHeading}
       hook="alternative"
       triggerHook="alternative"
       menuClass="manager-recipe-or-menu"
       size="28"
+      onTint
       onAdd={addAlternative}
     />
   </div>

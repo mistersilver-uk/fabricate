@@ -215,10 +215,9 @@ export function registerGatheringCases() {
     );
     const eventInspector = target.querySelector('[data-gathering-event-inspector]');
     assert.ok(Boolean(eventInspector), 'the selected event renders its inspector card');
-    assert.ok(
-      eventInspector.querySelector('.manager-chip-row').textContent.includes('deadly'),
-      "the inspector's chip row names the event's danger tag"
-    );
+    // The inspector's chip row names each danger tag on a chip of its own.
+    const dangerChips = eventInspector.querySelectorAll(':scope [data-gathering-event-danger-chip]');
+    assert.deepEqual([...dangerChips].map((chip) => chip.textContent.trim()), gatheringEventFactEvent.dangerTags);
     assert.equal(
       target.querySelector('[data-gathering-event-fact="environments"] strong').textContent.trim(),
       '2',
@@ -720,9 +719,9 @@ export function registerGatheringCases() {
       inspector().querySelector('[data-gathering-task-inspector] .manager-inspector-name').textContent.trim(),
       'Gather Moon Herbs'
     );
-    // The time and weather lists, joined with the comma the source hard-codes.
-    const chips = inspector().querySelectorAll(':scope [data-gathering-task-inspector] .manager-chip-row > *');
-    assert.equal(chips[1].textContent.trim(), ['High Day', 'Clear Sky'].join(', '));
+    // Each time and weather condition is a chip of its own, never one joined list.
+    const conditions = inspector().querySelectorAll(':scope [data-gathering-task-inspector] [data-gathering-task-availability-chip]');
+    assert.deepEqual([...conditions].map((chip) => chip.textContent.trim()), ['High Day', 'Clear Sky']);
 
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
@@ -762,15 +761,15 @@ export function registerGatheringCases() {
   });
 
   it('keeps the drop inspector to a task that rolls d100', async () => {
-    await openTasks({ taskResolutionMode: 'progressive' });
+    await openTasks({ gatheringResolutionMode: 'progressive' });
     await openEditor('task', 'task-herbs');
     assert.ok(!target.querySelector('aside.manager-inspector'), 'Overview is full width');
     await openTaskTab('results');
-    assert.ok(Boolean(target.querySelector('.manager-inspector')), 'a progressive task keeps the aside');
     assert.ok(
-      !target.querySelector('.manager-inspector [data-gathering-task-drop-inspector]'),
-      'but it draws no drop inspector'
+      !target.querySelector('[data-gathering-task-drop-inspector]'),
+      'a Progressive system`s task draws no drop inspector'
     );
+    assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
   });
 
   // Only a d100 task's Results tab keeps the rail, whose drop editor is the declared leaf, and the
@@ -972,7 +971,7 @@ export function registerGatheringCases() {
 
   it('warns, without blocking, of a routed task under a check with no tiers', async () => {
     useKeyedCopy();
-    await openTasks({ taskResolutionMode: 'routed', gatheringCraftingCheck: NO_TIERS_CHECK });
+    await openTasks({ gatheringResolutionMode: 'routed', gatheringCraftingCheck: NO_TIERS_CHECK });
     await openEditor('task', 'task-herbs');
     await openTaskTab('validation');
     assert.deepEqual(validationRows(), [
@@ -988,7 +987,7 @@ export function registerGatheringCases() {
   it('blocks Save on one blocking row per error, and says the task cannot be saved', async () => {
     useKeyedCopy();
     await openTasks({
-      taskResolutionMode: 'routed',
+      gatheringResolutionMode: 'routed',
       gatheringTaskValidation: NAME_OR_RESULT_ERRORS,
     });
     await openEditor('task', 'task-herbs');
@@ -1020,7 +1019,7 @@ export function registerGatheringCases() {
   });
 
   it('sends each failing row to its control or its panel, and says where focus landed', async () => {
-    await openTasks({ taskResolutionMode: 'routed', gatheringTaskValidation: NAME_OR_RESULT_ERRORS });
+    await openTasks({ gatheringResolutionMode: 'routed', gatheringTaskValidation: NAME_OR_RESULT_ERRORS });
     await openEditor('task', 'task-herbs');
     setInputValue(target.querySelector('[data-gathering-task-field="name"]'), '');
     await settleRouteExit();
@@ -1052,7 +1051,7 @@ export function registerGatheringCases() {
 
   it('counts the Results errors in a notice whose action opens Validation', async () => {
     useKeyedCopy();
-    await openTasks({ taskResolutionMode: 'routed', gatheringTaskValidation: NAME_OR_RESULT_ERRORS });
+    await openTasks({ gatheringResolutionMode: 'routed', gatheringTaskValidation: NAME_OR_RESULT_ERRORS });
     await openEditor('task', 'task-herbs');
     for (const tab of ['overview', 'requirements', 'validation']) {
       await openTaskTab(tab);
@@ -1092,7 +1091,7 @@ export function registerGatheringCases() {
     });
     await settleRouteExit();
     await openEditor('task', 'task-herbs');
-    assert.ok(Boolean(target.querySelector('[data-gathering-task-nodes]')), 'resource nodes');
+    assert.ok(Boolean(target.querySelector('[data-gathering-task-node-add]')), 'resource nodes');
     await openTaskTab('requirements');
     assert.ok(Boolean(target.querySelector('[data-gathering-task-stamina]')), 'stamina');
   });
@@ -1134,11 +1133,13 @@ export function registerGatheringCases() {
   });
 
   // A gathering task's results keep their component picker and its quantity bump: only a
-  // recipe's result set took the `Result` adder, and a task's rows are not reward rows.
+  // recipe's result set took the `Result` adder, and a task's rows are not reward rows. Simple's
+  // check is off, so the task's one result list is drawn.
   it('raises the quantity of a Direct task result when its component is picked again', async () => {
     const calls = [];
     mountManager(calls, {
-      taskResolutionMode: 'straight',
+      gatheringResolutionMode: 'simple',
+      gatheringCraftingCheck: { enabled: false },
       taskResultGroups: [
         { id: 'group-ore', name: '', results: [{ id: 'result-ore', componentId: 'c1', quantity: 2 }] },
       ],
@@ -1146,15 +1147,7 @@ export function registerGatheringCases() {
     });
     await tick();
     flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
-    await tick();
-    flushSync();
+    await openTaskEditor();
     await openTaskTab('results');
 
     const results = target.querySelector('[data-gathering-task-results="straight"]');
@@ -1180,9 +1173,8 @@ export function registerGatheringCases() {
     ]);
   });
 
-  it('authors task-owned gathering modes while retaining inactive result sources across save and reload', async () => {
+  it("draws each task's Results in its system's mode and keeps the inactive sources across save and reload", async () => {
     useKeyedCopy();
-    const calls = [];
     const retainedGroups = [
       {
         id: 'group-rich',
@@ -1195,42 +1187,44 @@ export function registerGatheringCases() {
         results: [{ id: 'result-coal', componentId: 'c4', quantity: 1 }],
       },
     ];
-    mountManager(calls, {
-      taskResultGroups: retainedGroups,
-      gatheringResolutionMode: 'progressive',
-      gatheringTaskValidation: (task) =>
-        task?.resolutionMode === 'straight'
-          ? {
-              valid: false,
-              errors: ['Direct mode requires exactly one non-empty result group'],
-              resultErrors: ['Direct mode requires exactly one non-empty result group'],
-            }
-          : { valid: true, errors: [], resultErrors: [] },
-      gatheringCraftingCheck: {
-        routed: {
-          type: 'relative',
-          relativeOutcomes: [
-            { id: 'rich', name: 'rich vein', success: true, dc: 5 },
-            { id: 'poor', name: 'Poor Vein', success: true, dc: 0 },
-          ],
-          fixedOutcomes: [],
+    const mountInMode = async (mode, calls = []) => {
+      if (mounted) {
+        unmount(mounted);
+        target.remove();
+      }
+      // The task still carries the mode it authored before the election; nothing reads it.
+      mountManager(calls, {
+        taskResultGroups: retainedGroups,
+        taskResolutionMode: 'progressive',
+        gatheringResolutionMode: mode,
+        gatheringTaskValidation: () =>
+          mode === 'simple'
+            ? {
+                valid: false,
+                errors: ['Direct mode requires exactly one non-empty result group'],
+                resultErrors: ['Direct mode requires exactly one non-empty result group'],
+              }
+            : { valid: true, errors: [], resultErrors: [] },
+        gatheringCraftingCheck: {
+          enabled: mode !== 'simple',
+          routed: {
+            type: 'relative',
+            relativeOutcomes: [
+              { id: 'rich', name: 'rich vein', success: true, dc: 5 },
+              { id: 'poor', name: 'Poor Vein', success: true, dc: 0 },
+            ],
+            fixedOutcomes: [],
+          },
         },
-      },
-    });
-    await tick();
-    flushSync();
+      });
+      await tick();
+      flushSync();
+      await openTaskEditor();
+      assert.ok(target.querySelector('[data-gathering-task-resolution-mode]') === null, mode);
+      return calls;
+    };
 
-    await openTaskEditor();
-
-    // The mode is an Overview control and the results a Results card.
-    const modeInput = (mode) =>
-      target.querySelector(`[data-gathering-task-resolution-mode] input[value="${mode}"]`);
-    assert.ok(modeInput('d100'), 'the task editor exposes its own resolution-mode control');
-    assert.equal(
-      modeInput('d100').checked,
-      true,
-      'a task mode is independent of the legacy progressive economy mode'
-    );
+    await mountInMode('d100');
     assert.ok(!target.querySelector('.manager-inspector'), 'Overview is full width under d100');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-drops-table]'));
@@ -1238,38 +1232,28 @@ export function registerGatheringCases() {
     assert.ok(target.querySelector('.manager-inspector'), 'd100 keeps the drop inspector');
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, undefined);
 
-    await openTaskTab('overview');
-    const straight = modeInput('straight');
-    straight.checked = true;
-    straight.dispatchEvent(new Event('change', { bubbles: true }));
-    await tick();
-    flushSync();
+    await mountInMode('simple');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-results="straight"]'));
     assert.ok(target.querySelector('[data-recipe-result-item]'));
-    assert.ok(target.textContent.includes('Iron Ore'), 'straight results are visible after acting');
+    assert.ok(target.textContent.includes('Iron Ore'), 'Simple results are visible');
     assert.ok(!target.querySelector('[data-gathering-task-drops-table]'));
     assert.ok(
       !target.querySelector('.manager-inspector'),
-      'Direct suppresses the entire unused inspector'
+      'Simple suppresses the entire unused inspector'
     );
     assert.equal(target.querySelector('.fabricate-manager').dataset.gatheringTaskLayout, 'full');
     assert.equal(
       target.querySelector('[data-gathering-task-results-validation] .fab-notice-title')?.textContent.trim(),
       rendered(`${TASKS}.Results.ValidationBlocksSaveOne`),
-      'the blocking count is rendered beside straight results'
+      'the blocking count is rendered beside Simple results'
     );
     assert.ok(
       !target.querySelector('[data-gathering-task-drop-inspector]'),
       'inactive d100 rows do not keep their inspector active'
     );
 
-    await openTaskTab('overview');
-    const routed = modeInput('routed');
-    routed.checked = true;
-    routed.dispatchEvent(new Event('change', { bubbles: true }));
-    await tick();
-    flushSync();
+    const calls = await mountInMode('routed');
     await openTaskTab('results');
     assert.ok(target.querySelector('[data-gathering-task-results="routed"]'));
     assert.ok(
@@ -1295,6 +1279,10 @@ export function registerGatheringCases() {
       assert.ok(row.matches('[role="listitem"].is-matched') && row.querySelector('i.fa-check-circle'));
     }
 
+    await openTaskTab('overview');
+    setInputValue(target.querySelector('[data-gathering-task-field="name"]'), 'Moon Herbs');
+    await tick();
+    flushSync();
     target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
     await tick();
     flushSync();
@@ -1302,10 +1290,9 @@ export function registerGatheringCases() {
       (call) =>
         call[0] === 'updateGatheringLibraryTask' &&
         call[1] === 'alchemy' &&
-        call[2] === 'task-herbs' &&
-        call[3].resolutionMode === 'routed'
+        call[2] === 'task-herbs'
     );
-    assert.ok(saved, 'Save persists the selected task resolution mode');
+    assert.ok(saved, 'Save persists the task');
     assert.deepEqual(saved[3].dropRows.map((row) => row.id), ['drop-nightshade']);
     assert.deepEqual(saved[3].resultGroups, retainedGroups);
 
@@ -1313,17 +1300,12 @@ export function registerGatheringCases() {
     await tick();
     flushSync();
     await openEditor('task', 'task-herbs');
-    assert.equal(
-      target.querySelector('[data-gathering-task-resolution-mode] input[value="routed"]').checked,
-      true,
-      'saved task mode reloads into the selector'
-    );
     await openTaskTab('results');
     assert.ok(target.textContent.includes('Iron Ore'));
     assert.ok(target.textContent.includes('Coal'));
   });
 
-  it('defaults an absent task resolution mode to d100 and removes the economy selector', async () => {
+  it('draws no task mode selector and no economy selector', async () => {
     mountManager([], { omitTaskResolutionMode: true, gatheringResolutionMode: 'routed' });
     await tick();
     flushSync();
@@ -1336,19 +1318,16 @@ export function registerGatheringCases() {
     target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
     await tick();
     flushSync();
-    assert.equal(
-      target.querySelector('[data-gathering-task-resolution-mode] input[value="d100"]').checked,
-      true
-    );
+    assert.ok(target.querySelector('[data-gathering-task-resolution-mode]') === null);
 
     target.querySelector('[data-gathering-task-back]').click();
     await tick();
     flushSync();
-    gatheringSubitem('Settings').click();
+    flushSync(() => gatheringSubitem('Settings').click());
+    target.querySelector('#manager-gathering-settings-tab-economy').click();
     await tick();
-    flushSync();
-    assert.ok(!target.querySelector('[data-gathering-resolution-mode]'));
-    assert.ok(target.querySelector('[data-economy-mode-card]'));
+    assert.ok(!target.querySelector('[data-gathering-mode-section]'), 'no mode section');
+    assert.ok(target.querySelector(':scope [data-gathering-settings-panel="economy"] [data-economy-mode-card]'));
   });
 
   it('picks a task default environment through the converted picker and saves it', async () => {
@@ -1892,10 +1871,10 @@ export function registerGatheringCases() {
       '[data-gathering-task-drop-id="drop-five-modifiers"]'
     );
     // Up to four modifiers render as chips (which scroll within the cell if long names wrap);
-    // five or more are capped and redirect to the selected rule's inspector.
+    // five or more collapse into one count chip; the selected rule's inspector lists them.
     assert.equal(fourModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 4);
-    const overflow = rendered(`${TASKS}.DropModifierOverflowHint`);
-    assert.equal(fourModifierRow.textContent.includes(overflow), false);
+    const overflow = rendered(`${TASKS}.DropModifierCount`, { count: 5 });
+    assert.ok(!fourModifierRow.querySelector(':scope .manager-drop-modifier-overflow'));
     assert.equal(fiveModifierRow.querySelectorAll('.manager-drop-modifier-pill').length, 0);
     assert.ok(fiveModifierRow.querySelector('.manager-drop-modifier-overflow'));
     assert.ok(fiveModifierRow.textContent.includes(overflow));
@@ -2086,7 +2065,14 @@ export function registerGatheringCases() {
     );
   });
 
-  it('hides the drop rank column when the reward selection mode is not highestRankedDrop', async () => {
+  // A limit walks the rank order, so it ranks; the rarest modes and all drops do not.
+  for (const [mode, ranked] of [
+    ['allDrops', false],
+    ['rarestDrop', false],
+    ['limitedRarestDrops', false],
+    ['limitedDrops', true],
+  ])
+  it(`${ranked ? 'shows' : 'hides'} the drop rank column under ${mode}`, async () => {
     const dropRows = [
       { id: 'drop-unranked-1', componentId: 'c1', quantity: 1, dropRate: 70, enabled: true },
       { id: 'drop-unranked-2', componentId: 'c1', quantity: 1, dropRate: 40, enabled: true },
@@ -2096,7 +2082,7 @@ export function registerGatheringCases() {
     mounted = mount(Component, {
       target,
       props: {
-        store: createStore([], { taskDropRows: dropRows, rewardSelectionMode: 'allDrops' }),
+        store: createStore([], { taskDropRows: dropRows, rewardSelectionMode: mode }),
         services: { openCurrentAdmin: () => {} },
       },
     });
@@ -2116,16 +2102,9 @@ export function registerGatheringCases() {
     await openTaskTab('results');
 
     const table = target.querySelector('[data-gathering-task-drops-table]');
-    assert.equal(
-      table.classList.contains('is-ranked-mode'),
-      false,
-      'allDrops mode should not opt into ranked layout'
-    );
-    assert.equal(
-      table.querySelectorAll('[data-gathering-task-drop-rank-cell]').length,
-      0,
-      'allDrops mode should not render rank cells'
-    );
+    assert.equal(table.classList.contains('is-ranked-mode'), ranked, mode);
+    const cells = table.querySelectorAll('[data-gathering-task-drop-rank-cell]').length;
+    assert.equal(cells, ranked ? dropRows.length : 0, mode);
   });
 
   it('renders the Required Tools picker in the gathering task editor and adds/removes references', async () => {

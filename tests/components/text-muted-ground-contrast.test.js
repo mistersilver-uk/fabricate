@@ -298,8 +298,8 @@ const offFill = (reason) => ({ offFill: reason });
 const COMPOSED = Object.freeze({
   [`${COMPONENTS}/StatBox.svelte`]: [`${COMPONENTS}/Kicker.svelte`],
   [`${COMPONENTS}/DataTable.svelte`]: [
-    'Chip',
     'DataTableActions',
+    'DataTableChips',
     'DataTableIdentity',
     'DataTableProgress',
     'DataTableStatus',
@@ -308,6 +308,7 @@ const COMPOSED = Object.freeze({
   [`${COMPONENTS}/DataTableActions.svelte`]: ['Button', 'IconButton'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),
+  [`${COMPONENTS}/DataTableChips.svelte`]: [`${COMPONENTS}/Chip.svelte`],
   [`${COMPONENTS}/DataTableStatus.svelte`]: ['Button', 'EmptyState'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),

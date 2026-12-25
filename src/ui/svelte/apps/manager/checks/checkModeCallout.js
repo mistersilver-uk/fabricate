@@ -159,8 +159,7 @@ const BASE_MODES = {
     title: ['GatheringD100', 'd100 roll'],
     body: [
       'GatheringD100Body',
-      'Each drop is rolled against its own percentage chance. There is no formula and no ' +
-        'difficulty to author here — per-task tuning adjusts the chance, not the roll.',
+      'Each attempt rolls one d100, and every drop rule on the task is read against that one roll.',
     ],
     facts: ['check:fixedD100', 'outcomes:perDrop', 'results:perDrop'],
   },
@@ -169,6 +168,18 @@ const BASE_MODES = {
 /** Gathering's Check modes keep a salvage mode's shape and state their own body. */
 const MODES = Object.freeze({
   ...BASE_MODES,
+  // Simple's check is optional, so its facts follow the switch: `offFacts` while it is off.
+  'gathering:simple': {
+    icon: 'fas fa-dice',
+    title: ['GatheringSimple', 'Simple'],
+    body: [
+      'GatheringSimpleBody',
+      'With the check on, a passed roll awards the task’s Success set and a failed one its ' +
+        'Failure set. With it off, an attempt that meets its requirements awards the Success set.',
+    ],
+    facts: ['check:optional', 'outcomes:passFail', 'results:successFailure'],
+    offFacts: ['check:off', 'outcomes:noRoll', 'results:successSet'],
+  },
   'gathering:routed': {
     ...BASE_MODES['salvage:routed'],
     body: [
@@ -180,8 +191,8 @@ const MODES = Object.freeze({
     ...BASE_MODES['salvage:progressive'],
     body: [
       'GatheringProgressiveBody',
-      'Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, ' +
-        'not a verdict, which is spent down the task’s ordered results until it runs out.',
+      'The roll yields a value, not a verdict, which is spent down the task’s ordered results ' +
+        'until it runs out.',
     ],
   },
 });
@@ -190,17 +201,20 @@ const FACT_VALUES = Object.freeze({
   'check:required': REQUIRED,
   'check:optional': OPTIONAL,
   'check:fixedD100': FIXED_D100,
+  'check:off': ['StateOff', 'Off'],
   'outcomes:tier': ['OutcomesTier', '{count} tier'],
   'outcomes:tiers': ['OutcomesTiers', '{count} tiers'],
   'outcomes:passFail': ['OutcomesPassFail', 'Pass or fail'],
   'outcomes:ordered': ['OutcomesOrdered', 'An ordered list'],
   'outcomes:perDrop': ['OutcomesPerDrop', 'One per drop'],
+  'outcomes:noRoll': ['OutcomesNoRoll', 'No roll'],
   'results:tiers': ['ResultsTiers', 'Bound to tiers'],
   'results:ingredients': ['ResultsIngredients', 'Chosen by ingredients'],
   'results:single': ['ResultsSingle', 'One result set'],
   'results:spent': ['ResultsSpent', 'Spent down the list'],
   'results:successFailure': ['ResultsSuccessFailure', 'Success or failure set'],
-  'results:perDrop': ['ResultsPerDrop', 'Rolled per drop'],
+  'results:perDrop': ['ResultsPerDrop', 'Per drop rule'],
+  'results:successSet': ['ResultsSuccessSet', 'Success set'],
   'difficulty:perAction': PER_ACTION,
 });
 
@@ -237,6 +251,7 @@ export function checkModeKey({ activity, mode, alchemyCheckMode = '' } = {}) {
  * @param {string} args.mode The authored resolution mode.
  * @param {string} [args.alchemyCheckMode] The alchemy check mode, when `mode` is `alchemy`.
  * @param {number} [args.outcomeCount] Authored outcome tiers, for the `{count} tiers` fact.
+ * @param {boolean} [args.checkOn] Whether the check is on; a mode with `offFacts` states them off.
  * @returns {{key: string, icon: string, title: object, body: object,
  *   facts: object[]}|null}
  */
@@ -245,16 +260,18 @@ export function describeCheckMode({
   mode,
   alchemyCheckMode = '',
   outcomeCount = 0,
+  checkOn = true,
 } = {}) {
   const key = checkModeKey({ activity, mode, alchemyCheckMode });
   if (!key) return null;
   const entry = MODES[key];
+  const facts = checkOn === false && entry.offFacts ? entry.offFacts : entry.facts;
   return {
     key,
     icon: entry.icon,
     title: copy(entry.title),
     body: copy(entry.body),
-    facts: entry.facts.map((listed) => {
+    facts: facts.map((listed) => {
       // A count of exactly 1 reads "1 tier"; 0 and every other count keep the plural.
       const token =
         listed === 'outcomes:tiers' && Number(outcomeCount) === 1 ? 'outcomes:tier' : listed;

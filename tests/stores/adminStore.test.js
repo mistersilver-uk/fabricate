@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the gathering validation tests now state the upgraded world and system mode they validate under
 /** Tests for adminStore factory. Uses node:test + node:assert/strict */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,6 +8,7 @@ import {
   DEFAULT_GATHERING_TASK_IMG,
 } from '../../src/gatheringImageDefaults.js';
 import { CraftingSystemManager } from '../../src/systems/CraftingSystemManager.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { modeChangeRunsMessage } from '../../src/systems/manager/resolutionModeChange.js';
 import { normalizeCheckEvaluation } from '../../src/systems/normalize/checkEvaluation.js';
 import {
@@ -84,6 +86,14 @@ function makeItem(overrides = {}) {
 }
 
 /** Creates a fully-stubbed services object for adminStore tests. */
+/** An upgraded world whose `sys1` gathering slice stores `mode`, or none, as the election leaves it. */
+function upgradeGatheringWorld(services, mode = null) {
+  services._store.migrationVersion = GATHERING_SYSTEM_MODE_VERSION;
+  const config = (services._store.gatheringConfig ||= { systems: {} });
+  const slice = (config.systems.sys1 ||= {});
+  if (mode) slice.resolutionMode = mode;
+}
+
 function createMockServices(overrides = {}) {
   const store = {
     lastManagedCraftingSystem: '',
@@ -5110,6 +5120,7 @@ describe('createAdminStore', () => {
       await store.selectSystem('sys1');
 
       const result = (id) => ({ id, componentId: 'herb', quantity: 1 });
+      upgradeGatheringWorld(services, 'simple');
       const repeated = store.validateGatheringLibraryTask({
         id: 't-dup',
         name: 'Gather',
@@ -5122,6 +5133,7 @@ describe('createAdminStore', () => {
       assert.equal(repeated.valid, false);
       assert.deepEqual(facts(repeated.resultErrors, ['Gather', 'Haul']), [[['Gather', 'Haul'], ['2']]]);
 
+      upgradeGatheringWorld(services, 'routed');
       const acrossSets = store.validateGatheringLibraryTask({
         id: 't-dup-sets',
         name: 'Gather',
@@ -5135,6 +5147,7 @@ describe('createAdminStore', () => {
         [['Gather', 'Poor'], ['1']],
       ]);
 
+      upgradeGatheringWorld(services, 'simple');
       const distinct = store.validateGatheringLibraryTask({
         id: 't-ok',
         name: 'Gather',
@@ -5154,6 +5167,7 @@ describe('createAdminStore', () => {
       const task = await store.addGatheringLibraryTask('sys1');
       const result = (id) => ({ id, componentId: 'herb', quantity: 1 });
       const stored = services._store.gatheringConfig.systems.sys1.tasks[0];
+      upgradeGatheringWorld(services, 'simple');
       Object.assign(stored, {
         name: 'Forage',
         resolutionMode: 'straight',
@@ -5188,6 +5202,7 @@ describe('createAdminStore', () => {
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
 
+      upgradeGatheringWorld(services);
       const empty = store.validateGatheringLibraryTask({ id: 't1', name: 'Gather', dropRows: [] });
       assert.equal(empty.valid, false);
       assert.equal(empty.errors.length, 1, 'one error, cleared by the resolved variant below');
@@ -5321,6 +5336,7 @@ describe('createAdminStore', () => {
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
       const task = await store.addGatheringLibraryTask('sys1');
+      upgradeGatheringWorld(services);
 
       const saved = await store.updateGatheringLibraryTask('sys1', task.id, {
         dropRows: [{ id: 'row-stale', componentId: 'missing-herb', quantity: 1, dropRate: 50 }],

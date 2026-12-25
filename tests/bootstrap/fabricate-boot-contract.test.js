@@ -65,7 +65,6 @@ const COMPOSED_FIELDS = Object.freeze([
   'gatheringNodeDepletionWriter',
   'gatheringRichStateService',
   'gatheringBlindRunStore',
-  'gatheringBlindStartWriter',
   'complicationDeliveryWriter',
   'ready',
 ]);
@@ -648,10 +647,10 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
 test('the boot contract golden is not vacuous', () => {
   const golden = JSON.parse(readFileSync(GOLDEN_PATH, 'utf8'));
   assert.equal(golden.hookEventsAtYield.length, 15);
-  assert.equal(golden.hookEventsAfterReady.length, 34);
+  assert.equal(golden.hookEventsAfterReady.length, 45);
   assert.equal(golden.socketListenerCount, 1);
   assert.equal(golden.instanceProperties.length, 49);
-  assert.equal(golden.prototypeProperties.length, 149);
+  assert.equal(golden.prototypeProperties.length, 164);
   assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
@@ -681,7 +680,7 @@ test('the boot contract golden is not vacuous', () => {
     [],
     'every reference-identity claim is positive; a regeneration must not bank a false one'
   );
-  assert.equal(golden.publicHookNames.length, 14);
+  assert.equal(golden.publicHookNames.length, 17);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
   assert.deepEqual(
     golden.readySequence.slice(-3),
@@ -741,7 +740,6 @@ test('the boot contract golden is not vacuous', () => {
   assert.deepEqual(
     golden.importerSeams.reached.filter((call) => call.includes('.save ')),
     [
-      'gatheringEnvironmentStore.save [[{"id":"probe-environment"}]]',
       'gatheringRealmStore.save [{"probe":"travel"}]',
       'componentScopeStore.save [{"probe":"components"}]',
       'essenceScopeStore.save [{"probe":"essences"}]',
@@ -763,7 +761,9 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
+  assert.equal(golden.socketRoutes.retiredDepletionsApplied, 0, 'a retired action applies nothing');
+  assert.equal(golden.socketRoutes.retiredActionWarnings, 1, 'one warning per sender per window');
+  assert.ok(golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

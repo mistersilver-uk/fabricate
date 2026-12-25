@@ -14,6 +14,7 @@ import {
 import { GatheringRichStateService } from '../../../src/systems/GatheringRichStateService.js';
 import { GatheringEngine } from '../../../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../../../src/config/settings.js';
+import { fakeEnvironmentStore } from '../../helpers/fakeEnvironmentStore.js';
 
 const HOUR = 3600;
 const SYS = 'sys-scoped';
@@ -52,21 +53,6 @@ function environmentRecord() {
         respawn: { policy: 'manual' },
       },
     },
-  };
-}
-
-// A minimal in-memory environment store standing in for GatheringEnvironmentStore.
-function fakeEnvironmentStore(record) {
-  let env = record;
-  return {
-    get: (id) => (id === env.id ? env : null),
-    list: () => [env],
-    update: async (id, patch) => {
-      if (id !== env.id) return null;
-      env = { ...env, ...patch };
-      return env;
-    },
-    _peek: () => env,
   };
 }
 
@@ -301,7 +287,8 @@ describe('interactable-scoped node — respawnInteractableNode lifecycle', () =>
 describe('interactable-scoped node — engine respawn enumeration', () => {
   it('scans a fake scenes graph and writes the changed node via the seam', async () => {
     const store = fakeEnvironmentStore(environmentRecord());
-    const richState = richStateWith({ store });
+    const scopedBehaviors = new Map();
+    const richState = richStateWith({ store, scopedBehaviors });
 
     const behavior = scopedBehavior({
       node: {
@@ -315,6 +302,8 @@ describe('interactable-scoped node — engine respawn enumeration', () => {
     const region = { behaviors: [behavior], parent: { id: 's1' }, id: 'r1' };
     behavior.parent = region;
     const scene = { id: 's1', regions: [region] };
+    // The pool is re-read through the resolver inside its write turn, as production reads it.
+    scopedBehaviors.set('b1', behavior);
 
     const writes = [];
     const engine = new GatheringEngine({

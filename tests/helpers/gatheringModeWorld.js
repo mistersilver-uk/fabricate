@@ -1,7 +1,9 @@
 /** Drives one attempt of the mode-world fixture through real composition and the real engine. */
+import { normalizeNodeRuntime } from '../../src/systems/gatheringNodeConfig.js';
 import { COMPONENTS, systemCheck } from '../fixtures/gatheringModeWorldCases.js';
 
 import { GatheringDocumentActor, runRealGatheringAttempt } from './real-gathering-attempt.js';
+import { composeAsReleasedBuild } from './releasedBuildComposition.js';
 
 const STAMINA_MAX = 5;
 const START_WORLD_TIME = 100;
@@ -31,6 +33,7 @@ function worldFor(worldCase, systemId, { timed }) {
       ...worldCase.check,
     },
     components: COMPONENTS,
+    ...worldCase.system,
   };
   const environment = {
     id: 'env-world',
@@ -42,6 +45,7 @@ function worldFor(worldCase, systemId, { timed }) {
     tasks: [],
     events: [],
     conditions: {},
+    ...worldCase.environment,
   };
   return { config, system, environment };
 }
@@ -58,10 +62,20 @@ function seededActor(systemId) {
 
 /** The environment store, with the node-pool write the rich state persists depletion through. */
 function nodeWritingStore(environment) {
+  const get = (id) => (id === environment.id ? environment : null);
   return {
     list: () => [environment],
-    get: (id) => (id === environment.id ? environment : null),
+    get,
     update: async (_id, patch) => Object.assign(environment, structuredClone(patch)),
+    // The node writers' patch, normalized as the real store persists it.
+    patchNodeRuntime: async (id, change) => {
+      if (!get(id)) return null;
+      const next = change(
+        structuredClone(environment.nodeRuntime ?? {}),
+        structuredClone(environment)
+      );
+      return next ? Object.assign(environment, { nodeRuntime: normalizeNodeRuntime(next) }) : null;
+    },
   };
 }
 
@@ -74,10 +88,51 @@ function plain(value) {
   );
 }
 
-/** The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. */
-export async function runWorldAttempt(worldCase, attempt, index) {
+/** The fields a case opts into: the refusal codes, the events its record kept, the complications
+ * its journal recorded, and the reveal keys it wrote. */
+function observed(worldCase, { record, actor, response }) {
+  const fields = {};
+  const wants = new Set(worldCase.observe);
+  if (wants.has('refusal')) {
+    fields.refusal = (response?.blockedReasons ?? []).map((reason) => reason.code);
+  }
+  if (wants.has('events')) {
+    fields.events = (record?.checkResult?.events ?? []).map((event) => event.id);
+  }
+  if (wants.has('complications')) {
+    // The versioned journal's receipt: the ids that fired, `{ count }` when blind, or null when
+    // the run kept no journal.
+    const effect = record?.executionJournal?.effects?.find(
+      (entry) => entry.effectId === 'complications'
+    );
+    const receipt = effect?.receipt ?? null;
+    fields.complications = Array.isArray(receipt) ? receipt.map((c) => c.complicationId) : receipt;
+  }
+  if (wants.has('reveals')) {
+    fields.reveals = Object.keys(actor.getFlag('fabricate', 'gatheringState')?.reveals ?? {});
+  }
+  return fields;
+}
+
+/**
+ * The observable result of one attempt: outcome, awards, spend, nodes, history and hooks. The
+ * world reads as `1.37.0` until `upgrade(world)` changes it in place, before the start or, with
+ * `upgradeAt: 'mature'`, between the start and the maturity of a timed attempt. `released` starts
+ * the attempt as the released build did, which this build then matures; without it a world below
+ * the upgrade cannot gather.
+ */
+export async function runWorldAttempt(worldCase, attempt, index, upgrading = {}) {
+  const { upgrade = null, upgradeAt = 'start', released = false } = upgrading;
   const systemId = `system-${index}`;
-  const { config, system, environment } = worldFor(worldCase, systemId, attempt);
+  const world = { ...worldFor(worldCase, systemId, attempt), migrationVersion: '1.37.0' };
+  const { config, system, environment } = world;
+  if (upgrade && upgradeAt === 'start') upgrade(world);
+  let restore = () => {};
+  const beforeMature = async (context) => {
+    restore();
+    if (upgrade && upgradeAt === 'mature') upgrade(world);
+    await attempt.beforeMature?.(context);
+  };
   const hooks = [];
   const result = await runRealGatheringAttempt({
     system,
@@ -86,11 +141,19 @@ export async function runWorldAttempt(worldCase, attempt, index) {
     actor: seededActor(systemId),
     rolls: attempt.rolls ?? [1],
     rollTotal: attempt.rollTotal ?? 18,
+    toolBreakage: worldCase.toolBreakage ?? null,
+    beforeStart: async (context) => {
+      if (released) restore = composeAsReleasedBuild(context.engine.richState, () => config);
+      await attempt.beforeStart?.(context);
+    },
+    beforeMature,
+    versioned: attempt.versioned ?? false,
+    resolvedCheckResult: attempt.resolvedCheckResult ?? null,
     worldTime: START_WORLD_TIME,
     matureWorldTime: attempt.timed ? MATURE_WORLD_TIME : null,
     richStateOptions: {
       environmentStore: nodeWritingStore(environment),
-      getSetting: () => config,
+      getSetting: (key) => (key === 'migrationVersion' ? world.migrationVersion : config),
       hooks: {
         callAll: (name, payload) => {
           hooks.push({ name, payload: plain(payload) });
@@ -117,5 +180,6 @@ export async function runWorldAttempt(worldCase, attempt, index) {
       resolution: payload.run?.resolutionSnapshot ?? null,
       task: payload.task,
     })),
+    ...observed(worldCase, { record, actor: result.actor, response: result.response }),
   });
 }

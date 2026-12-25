@@ -176,7 +176,7 @@ While failure results are permitted, those tiers appear in the **Assign** list o
 Setting **Never** hides and stops them without deleting anything you authored.
 
 Progressive and Routed by ingredients have no failure outcome, so the setting does nothing there and the section says so.
-Salvage and gathering each keep their own copy on their own check, and gathering's applies only to a task resolved by **Check**.
+Salvage and gathering each keep their own copy on their own check, and gathering's applies only in a **Routed by check** system.
 A salvage component has no **Award results on a failed check** toggle, as [Salvage Checks]({% link checks/salvage.md %}#choose-what-a-failed-salvage-costs) explains.
 
 A system created before this setting existed has it set to **Never**.
@@ -265,7 +265,7 @@ See [Defining modifiers]({% link checks/index.md %}#defining-modifiers).
 With a character chosen in **Preview as**, a chip under the field reads `= 12` when the value reduces to a number, or `Unresolved` with a sentence saying why.
 
 A **Difficulty adjustment** then changes that value, either **Add a number** or **Multiply, rounded down**.
-A recipe difficulty tier, a salvage component's override or a gathering task's override supplies the number when one is authored, and otherwise the check's base adjustment does.
+A recipe difficulty tier, a salvage component's override, or a gathering task's difficulty tier or override supplies the number when one is authored, and otherwise the check's base adjustment does.
 
 A routed check under **Multiply, rounded down** needs exactly one tier with no adjustment of its own.
 That tier is the **Otherwise** tier, the catch-all a roll lands on when no multiplied tier's threshold is reached, and it always sorts to the worst end.
@@ -289,8 +289,9 @@ Tool bonuses, eligible named modifiers and bonuses a macro or companion module s
 ### Salvage and gathering task overrides
 
 A salvage component and a gathering task can each override the check's difficulty for themselves, with a **System default** choice to fall back.
-Under **Fixed difficulty** the field is **Salvage DC override** on a component or **DC override** on a task, or **Target override** under **Lower is better**.
-Under **Character value** it is a **Difficulty adjustment override**, and an override you authored for the other source is kept for when you switch back.
+Under **Fixed difficulty** the field is **Salvage DC override** on a component, or **Task DC** on a gathering task, where it is named **Own DC** beside a **Difficulty tier** choice.
+Under **Lower is better** a component's field is **Target override** and a task's card is **Task target**, and under **Character value** they are **Difficulty adjustment override** and **Task adjustment**.
+A value you authored for the other source is kept for when you switch back.
 See [Salvage]({% link components/salvage.md %}) and [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-selection).
 
 ### What players see

@@ -1,0 +1,2 @@
+player-gathering-event-conditions
+player-gathering-blind-blocked

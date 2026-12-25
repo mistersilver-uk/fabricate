@@ -381,11 +381,10 @@ test('every sourceMatches pattern resolves to at least one source file', () => {
   );
 });
 
-/** The four gathering/travel leaves the rail renders. */
+/** The three gathering/travel leaves the rail renders. */
 const GATHERING_INSPECTOR_LEAF_PATHS = Object.freeze([
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte',
   'src/ui/svelte/apps/manager/environment/GatheringEventInspector.svelte',
-  'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte',
   'src/ui/svelte/apps/manager/world/TravelInspector.svelte',
 ]);
 
@@ -441,6 +440,9 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedSelectModal.svelte',
   'tests/view-lab/fixtures/PublishedSelectTree.svelte',
   'tests/view-lab/fixtures/PublishedTreeTable.svelte',
+  'tests/view-lab/fixtures/PublishedPageHeader.svelte',
+  'tests/view-lab/fixtures/PublishedKickerHeading.svelte',
+  'tests/view-lab/fixtures/PublishedDisclosureTitle.svelte',
   'tests/view-lab/fixtures/PublishedStageBars.svelte',
   'tests/view-lab/fixtures/PublishedStageBarsForms.svelte',
   'tests/view-lab/fixtures/PublishedFillBarBands.svelte',
@@ -1915,7 +1917,8 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     { selector: `${LAB_WELL} [data-lab-well-content]`, styles: 'display: flex; row-gap: 8px' },
   ],
   // The published card tones and head: the untoned card's fill, edge, title and muted
-  // note; each tone's fill, edge and secondary note; the focused button's ring; and the accent well.
+  // note; each tone's fill, edge and secondary note; the narrow danger card's fill and edge; the
+  // focused button's ring; and the accent well.
   'manager-published-card-tones-specimen': [
     {
       selector: labCardTone('plain'),
@@ -1939,6 +1942,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
         styles: 'color: var(--fab-text-secondary)',
       },
     ]),
+    {
+      selector: labCardTone('narrow'),
+      styles:
+        'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
+    },
     {
       selector: `${labCardHead('warning', '.fabricate-button')}:focus-visible`,
       styles: 'outline-style: solid; outline-width: 2px; outline-color: var(--fab-accent)',
@@ -2859,9 +2867,7 @@ test('no case resolves a token through a probe inside a void element', () => {
 test('the side-rail band cases name the scroller that owns their overflow', () => {
   const scrollers = {
     'manager-recipe-edit-step-narrow': 'main.manager-recipe-edit-main',
-    // The task editor's tab panel scrolls under its fixed tab bar.
-    'manager-gathering-task-editor-selector-narrow': '[data-gathering-task-panel="overview"]',
-    // A Results tab of one result card fits the window, so only Overview overflows.
+    // A Results tab of one result card fits the window.
     'manager-gathering-task-editor-straight-narrow': undefined,
     'manager-gathering-task-editor-routed-narrow': undefined,
     'world-tool-catalogue-stacked': '.manager-scoped-list-layout',
@@ -2966,7 +2972,7 @@ const HISTORY_DATA_EVIDENCE = [
   [
     'salvage',
     [
-      /data-history-items="produced"\] \+ \[data-journal-fact\]/,
+      /data-history-items="produced"\] \+ \[data-fact-row\]/,
       /produced"\] \[data-list-row\] ~ \[data-list-row\]/,
       /:not\(:has\(\[data-history-items="consumed"\]\)\)/,
     ],
@@ -3347,6 +3353,7 @@ test('the capture runner threads the per-case console allowance into the render'
       'player-crafting-roll-result-under-fail',
       'player-crafting-chat-card-under-fail',
       'player-crafting-chat-card-gm-complication-fault',
+      'player-gathering-misconfigured-gm',
       'player-crafting-roll-result-count-fail',
       'player-crafting-roll-result-count-botch',
       'player-crafting-roll-result-count-botch-light',
@@ -3557,7 +3564,7 @@ test('environment empty membership evidence clears the actual fixture and is sel
 });
 
 test('every combination-rule value the registry targets is a real MODIFIER_POLICIES member', () => {
-  // Fourteen selectors in this registry pin a rule option by its value, and nothing else could see
+  // Sixteen selectors in this registry pin a rule option by its value, and nothing else could see
   // them go stale.
   const pattern = new RegExp(
     String.raw`\[` + escapeForRegExp(MODIFIER_POLICY_OPTION_ATTR) + String.raw`="([^"]*)"\]`,
@@ -3575,8 +3582,8 @@ test('every combination-rule value the registry targets is a real MODIFIER_POLIC
   // Non-empty, and of the expected cardinality.
   assert.equal(
     found.length,
-    14,
-    `expected 14 combination-rule selectors in the registry, found ${found.length} — ` +
+    16,
+    `expected 16 combination-rule selectors in the registry, found ${found.length} — ` +
       `either \`${MODIFIER_POLICY_OPTION_ATTR}\` was renamed in the registry without being ` +
       'renamed here, or cases carrying it were added or deleted'
   );
@@ -6349,10 +6356,10 @@ test('a registry change with no usable patch selects surface coverage', () => {
 });
 
 test('a registry change confined to case literals selects only those cases', () => {
-  const inline = caseIds.filter((id) => isInlineCase(id));
+  const inline = caseIds.filter((x) => isInlineCase(x) && !caseIds.includes(`${x}-hearth-herb`));
   assert.ok(inline.length > 100, 'expected most cases to be declared inline in the array');
 
-  // One case, sampled across the registry so this is not an assertion about its first entry.
+  // One case with no theme variant, sampled across the registry and not only its first entry.
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const idLine = caseIdLine(id);
     assert.deepEqual(selectedForCase(id, [idLine]), [id]);
@@ -6604,7 +6611,7 @@ function recurringWindows(source, owner, size) {
 test('a patch whose hunk headers do not land still selects exactly what its content names', () => {
   // A patch whose headers moved down three lines still selects only the frames its content names,
   // not the whole corpus.
-  const inline = caseIds.filter((id) => isInlineCase(id));
+  const inline = caseIds.filter((x) => isInlineCase(x) && !caseIds.includes(`${x}-hearth-herb`));
   for (const id of [inline[0], inline[Math.floor(inline.length / 2)], inline.at(-1)]) {
     const file = caseFile(id);
     const patch = patchAdding(file.source, [caseIdLine(id)]);
@@ -8122,12 +8129,12 @@ test('the card tones specimen case measures the tone each section of the card to
     ]);
   assert.deepEqual(
     measured.filter(([key]) => key !== 'well'),
-    tones.filter(([key, tone]) => tone !== '' && key !== 'narrow'),
+    tones.filter(([, tone]) => tone !== ''),
     'each toned section is measured at the tone it mounts'
   );
   assert.deepEqual(
     [...new Set(tones.map(([, tone]) => tone).filter(Boolean))].sort(byCodePoint),
-    ['accent', 'info', 'success', 'warning'],
+    ['accent', 'danger', 'info', 'success', 'warning'],
     'every published tone'
   );
 });
@@ -9679,7 +9686,7 @@ test('a change confined to one gathering task tab or card selects every task-edi
     'manager-gathering-task-editor-straight',
     'manager-gathering-task-editor-check-add',
     'manager-gathering-task-stamina-modifier-list',
-    'manager-gathering-task-editor-progressive-legacy',
+    'manager-gathering-task-editor-overview-progressive',
     'manager-gathering-task-editor-progressive-results',
     'manager-gathering-task-editor-routed-no-tiers',
     'manager-gathering-task-editor-reward-rule',

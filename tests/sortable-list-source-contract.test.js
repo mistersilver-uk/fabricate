@@ -42,6 +42,7 @@ const DECLARED_PROPS = Object.freeze([
   'rowClass',
   'rowData',
   'removeData',
+  'removeIcon',
   'ariaLabel',
   'announcement',
   'onReorderSettled',

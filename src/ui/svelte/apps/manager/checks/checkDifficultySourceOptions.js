@@ -33,3 +33,13 @@ export const UNTIERED_SOURCE_OPTIONS = SOURCE_OPTIONS.map((option) =>
       }
     : option
 );
+// Under one DC for every attempt no record overrides the number.
+export const SYSTEM_SOURCE_OPTIONS = SOURCE_OPTIONS.map((option) =>
+  option.value === 'fixed'
+    ? {
+        ...option,
+        descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDescSystem',
+        descFallback: 'The same number for every character and every {record}, set here.',
+      }
+    : option
+);

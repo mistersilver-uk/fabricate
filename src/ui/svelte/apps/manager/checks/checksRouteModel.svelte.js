@@ -26,6 +26,12 @@ import {
   checksNavIssueTotal,
 } from './checksNav.js';
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
+import {
+  GATHERING_DRAFT_SLOTS,
+  gatheringCheckProps,
+  gatheringDraftWriters,
+} from './gathering/gatheringDraftSlots.js';
+import { gatheringActivation } from './gatheringCheckActivation.js';
 import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
@@ -115,30 +121,7 @@ const CHECK_SLOTS = Object.freeze([
     clone: cloneSimpleCheck,
     read: (system) => system?.salvageCraftingCheck?.simple,
   },
-  {
-    key: 'gatheringCheckActive',
-    activity: 'gathering',
-    save: 'saveGatheringCheckActive',
-    clone: keepValue,
-    read: (system) => readCheckActive(system?.gatheringCraftingCheck),
-  },
-  // d100 has no editable slot draft, so its Active flag is all a d100 gathering check persists.
-  {
-    key: 'gatheringRouted',
-    activity: 'gathering',
-    slot: 'routed',
-    save: 'saveGatheringCheckRouted',
-    clone: cloneRoutedCheck,
-    read: (system) => system?.gatheringCraftingCheck?.routed,
-  },
-  {
-    key: 'gatheringProgressive',
-    activity: 'gathering',
-    slot: 'progressive',
-    save: 'saveGatheringCheckProgressive',
-    clone: cloneProgressiveCheck,
-    read: (system) => system?.gatheringCraftingCheck?.progressive,
-  },
+  ...GATHERING_DRAFT_SLOTS,
 ]);
 
 /** One staged draft beside its saved baseline; `clone` detaches every copy it takes. */
@@ -146,6 +129,7 @@ function createDraftSlot(clone, source) {
   let draft = $state(clone(source));
   let baseline = $state(clone(source));
   let saving = $state(false);
+  let seeds = 0;
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(baseline));
   return {
     get draft() {
@@ -164,11 +148,29 @@ function createDraftSlot(clone, source) {
       return dirty;
     },
     reseed(next) {
+      seeds += 1;
       draft = clone(next);
       baseline = clone(next);
     },
-    rebaseline() {
-      baseline = clone(draft);
+    /**
+     * The detached draft a save sends, and `landed()` for when it does. That baselines to what was
+     * sent, so a later edit stays staged, and does nothing once the slot was reseeded.
+     */
+    send() {
+      const sent = $state.snapshot(draft);
+      const seed = seeds;
+      return {
+        sent,
+        landed() {
+          if (seed === seeds) baseline = clone(sent);
+        },
+      };
+    },
+    // A clean slot takes a stored value that moved elsewhere; a staged edit is left as it is.
+    follow(next) {
+      if (dirty || JSON.stringify(clone(next)) === JSON.stringify(baseline)) return;
+      draft = clone(next);
+      baseline = clone(next);
     },
     discard() {
       draft = clone(baseline);
@@ -176,9 +178,9 @@ function createDraftSlot(clone, source) {
   };
 }
 
-function createCheckDrafts(system) {
+function createCheckDrafts(system, inputs) {
   return Object.fromEntries(
-    CHECK_SLOTS.map(({ key, clone, read }) => [key, createDraftSlot(clone, read(system))])
+    CHECK_SLOTS.map(({ key, clone, read }) => [key, createDraftSlot(clone, read(system, inputs))])
   );
 }
 
@@ -186,8 +188,9 @@ function createCheckDrafts(system) {
 async function persistSlot(slot, save) {
   slot.saving = true;
   try {
-    if ((await save(slot.draft)) === false) return false;
-    slot.rebaseline();
+    const { sent, landed } = slot.send();
+    if ((await save(sent)) === false) return false;
+    landed();
     return true;
   } catch (error) {
     console.error('Failed to save check draft', error);
@@ -215,7 +218,7 @@ function createCheckActivity(activity, { drafts, slotName, store, selectedSystem
   const persist = (spec) =>
     persistSlot(drafts[spec.key], (draft) =>
       typeof spec.save === 'function'
-        ? spec.save(store?.(), draft)
+        ? spec.save(store?.(), draft, selectedSystemId?.())
         : store?.()?.[spec.save]?.(draft)
     );
 
@@ -269,7 +272,7 @@ function craftingActivation(system, drafts, store) {
 }
 
 /** The per-activity state the rail's Active card renders. */
-function activationFor(system, drafts, gatheringResolutionMode, store) {
+function activationFor(system, drafts, gathering, store) {
   return {
     crafting: craftingActivation(system, drafts, store),
     salvage: {
@@ -277,13 +280,12 @@ function activationFor(system, drafts, gatheringResolutionMode, store) {
       optional: (system?.salvageResolutionMode || 'simple') === 'simple',
       enabled: drafts.salvageCheckActive.draft,
     },
-    // The gathering check's shape is the system's resolved gathering mode; Simple is check-off
-    // only, so its switch reads off whatever the stored flag says.
-    gathering: {
-      mode: gatheringResolutionMode,
-      optional: gatheringResolutionMode === 'd100',
-      enabled: gatheringResolutionMode !== 'simple' && drafts.gatheringCheckActive.draft,
-    },
+    // The d100 lock reads the stored flag, so a staged change stays undoable before Save.
+    gathering: gatheringActivation({
+      ...gathering,
+      active: drafts.gatheringCheckActive.draft,
+      stored: readCheckActive(system?.gatheringCraftingCheck),
+    }),
   };
 }
 
@@ -304,7 +306,7 @@ function draftForSlot(slot, drafts) {
 function checksActivityIsOff(activation, activity) {
   const state = activation?.[activity];
   if (!state || state.enabled === true) return false;
-  if (activity === 'gathering') return state.mode !== 'd100';
+  if (activity === 'gathering') return !state.locked;
   return state.optional === true;
 }
 
@@ -316,12 +318,13 @@ function checksIssueCount({
   drafts,
   components,
   gatheringTasks,
+  noModifiers,
 }) {
   if (checksActivityIsOff(activation, activity)) return 0;
   // No `previewActor`, deliberately: a transient warning must never reach the nav badge.
   return evaluateCheckReadiness(draftForSlot(slot, drafts) || {}, {
     mode: readinessModeForSlot(slot),
-    modifierContext: buildCheckModifierContext(draftSystem, activity, null),
+    modifierContext: noModifiers ? null : buildCheckModifierContext(draftSystem, activity, null),
     activity,
     components,
     gatheringTasks,
@@ -345,6 +348,7 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
   const gatheringDrafts = $derived({
     progressive: drafts.gatheringProgressive.draft,
     routed: drafts.gatheringRouted.draft,
+    simple: drafts.gatheringSimple.draft,
   });
   const salvageCheckSlot = $derived(
     resolveActiveSalvageCheckFormula({
@@ -358,8 +362,9 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       gatheringResolutionMode?.()
     ).slot
   );
-  const issueCount = (activity, slot, slotDrafts) =>
+  const issueCount = (activity, slot, slotDrafts, { noModifiers = false } = {}) =>
     checksIssueCount({
+      noModifiers,
       activation: activation(),
       draftSystem: checksDraftSystem,
       activity,
@@ -375,7 +380,10 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
       progressive: drafts.checkProgressive.draft,
     }),
     salvage: issueCount('salvage', salvageCheckSlot, salvageDrafts),
-    gathering: issueCount('gathering', gatheringCheckSlot, gatheringDrafts),
+    gathering: issueCount('gathering', gatheringCheckSlot, gatheringDrafts, {
+      // A d100 attempt rolls no formula, so a kept selection reaches nothing and raises nothing.
+      noModifiers: gatheringResolutionMode?.() === 'd100',
+    }),
   });
   const checksNavArgs = $derived({
     features: selectedSystem?.()?.features || {},
@@ -410,12 +418,12 @@ function createChecksRail({ drafts, activation, craftingCheckMode, activities, i
 }
 
 /** The staged drafts `ChecksView` renders, under the names the route passes them by. */
-function draftAccessors(drafts) {
+function draftAccessors(drafts, inputs) {
   return {
     get alchemyCheckModeDraft() {
       return drafts.alchemyCheckMode.draft;
     },
-    set alchemyCheckModeDraft(mode) {
+    onSetAlchemyCheckMode(mode) {
       drafts.alchemyCheckMode.draft = mode;
     },
     get checkRoutedDraft() {
@@ -442,11 +450,14 @@ function draftAccessors(drafts) {
     get gatheringRoutedDraft() {
       return drafts.gatheringRouted.draft;
     },
+    get gatheringCheckProps() {
+      return gatheringCheckProps(drafts, inputs.selectedSystem?.(), inputs);
+    },
   };
 }
 
 /** The editors' update callbacks, the rail's Active switch, and the live alchemy-flag write. */
-function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode }) {
+function draftHandlers(drafts, { store, selectedSystem }) {
   const writer = (key) => (next) => {
     drafts[key].draft = next;
   };
@@ -457,8 +468,7 @@ function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode 
     onUpdateSalvageCheckSimple: writer('salvageSimple'),
     onUpdateSalvageCheckRouted: writer('salvageRouted'),
     onUpdateSalvageCheckProgressive: writer('salvageProgressive'),
-    onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
-    onUpdateGatheringCheckRouted: writer('gatheringRouted'),
+    ...gatheringDraftWriters(drafts),
     onToggleCheckActive(kind, enabled, patch = {}) {
       const on = enabled === true;
       if (kind === 'crafting' && selectedSystem?.()?.resolutionMode === 'iterative') {
@@ -475,8 +485,6 @@ function draftHandlers(drafts, { store, selectedSystem, gatheringResolutionMode 
         drafts.alchemyCheckMode.draft = on ? 'simple' : 'none';
         return;
       }
-      // Simple is check-off only: its gathering switch is locked off and stages nothing.
-      if (kind === 'gathering' && gatheringResolutionMode?.() === 'simple') return;
       if (ACTIVITIES.includes(kind)) drafts[`${kind}CheckActive`].draft = on;
     },
     // Alchemy behaviour flags persist live rather than staging.
@@ -504,9 +512,11 @@ function composeModel(...parts) {
 
 /**
  * A system switch reseeds every draft; a same-system resolution-mode change reseeds crafting only.
- * A refresh of the same system reseeds nothing, so a save never clobbers an open draft.
+ * A refresh of the same system reseeds nothing, so a save never clobbers an open draft; only a
+ * slot that `follows` takes a value stored elsewhere, and only while it is clean.
  */
-function createReseed(drafts, { selectedSystem, selectedSystemId }) {
+function createReseed(drafts, inputs) {
+  const { selectedSystem, selectedSystemId } = inputs;
   let lastChecksSystemId = selectedSystem?.()?.id || '';
   let lastChecksResolutionMode = selectedSystem?.()?.resolutionMode || 'simple';
   return function reseed() {
@@ -514,11 +524,13 @@ function createReseed(drafts, { selectedSystem, selectedSystemId }) {
     const systemId = selectedSystemId?.();
     const resolutionMode = system?.resolutionMode || 'simple';
     const systemChanged = systemId !== lastChecksSystemId;
-    if (!systemChanged && resolutionMode === lastChecksResolutionMode) return;
+    const modeChanged = resolutionMode !== lastChecksResolutionMode;
     lastChecksSystemId = systemId;
     lastChecksResolutionMode = resolutionMode;
-    for (const { key, activity, read } of CHECK_SLOTS) {
-      if (systemChanged || activity === 'crafting') drafts[key].reseed(read(system));
+    for (const { key, activity, read, follows } of CHECK_SLOTS) {
+      if (systemChanged || (modeChanged && activity === 'crafting')) {
+        drafts[key].reseed(read(system, inputs));
+      } else if (follows) drafts[key].follow(read(system, inputs));
     }
   };
 }
@@ -548,13 +560,21 @@ function createCheckActivities(
 
 export function createChecksRouteModel(inputs = {}) {
   const { selectedSystem } = inputs;
-  const drafts = createCheckDrafts(selectedSystem?.());
+  const drafts = createCheckDrafts(selectedSystem?.(), inputs);
   // Which section a deep link asked for, and the request's identity, bumped on every deep link.
   let checksActiveSection = $state('');
   let checksSectionRequestNonce = $state(0);
 
   const checkActivation = $derived(
-    activationFor(selectedSystem?.(), drafts, inputs.gatheringResolutionMode?.(), inputs.store)
+    activationFor(
+      selectedSystem?.(),
+      drafts,
+      {
+        mode: inputs.gatheringResolutionMode?.(),
+        fromSystem: inputs.gatheringModeFromSystem?.() === true,
+      },
+      inputs.store
+    )
   );
   const craftingCheckMode = $derived(
     craftingSlotFor(selectedSystem?.(), drafts.alchemyCheckMode.draft)
@@ -587,7 +607,7 @@ export function createChecksRouteModel(inputs = {}) {
     return saved;
   }
 
-  return composeModel(draftAccessors(drafts), draftHandlers(drafts, inputs), rail, {
+  return composeModel(draftAccessors(drafts, inputs), draftHandlers(drafts, inputs), rail, {
     get checkActivation() {
       return checkActivation;
     },

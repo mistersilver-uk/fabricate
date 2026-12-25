@@ -1,16 +1,42 @@
-import { forcedDeletionEntry, isSafeFlagKeySegment } from '../config/flags.js';
+import { isSafeFlagKeySegment, markForcedDeletion } from '../config/flags.js';
 
+import { updateActorState } from './gatheringPoolQueue.js';
+import {
+  keyedPoolWriteFields,
+  poolWriteRecoveryError,
+  poolWriteState,
+  settleKeyedWrite,
+} from './gatheringPoolWriteKey.js';
 import {
   cloneJson,
   durationToSeconds,
-  FLAG_NAMESPACE,
   nonNegativeNumber,
-  arrayOrEmpty,
   numberOrNull,
   readState,
-  STATE_FLAG_KEY,
-  writeState,
+  withHistory,
 } from './gatheringRichStateInternals.js';
+
+const warnedUnsafeKeys = new Set();
+
+/**
+ * The partial `gatheringState` tree that writes `entry` into one pool, deleting the retired keys a
+ * rebuilt pool drops: the legacy `provider` always, and `maxOverride` when `clearsOverride`. The
+ * list is fixed, so a stored key no writer knows survives. Foundry splits a dotted system id into
+ * nested keys, so that pool is never read back; it is written as before and warned about once.
+ */
+function poolPatch(key, stored, entry, { clearsOverride = false, history = null } = {}) {
+  const node = { ...entry };
+  const retired = ['provider', ...(clearsOverride ? ['maxOverride'] : [])];
+  if (isSafeFlagKeySegment(key)) {
+    for (const field of retired) if (stored && field in stored) markForcedDeletion(node, field);
+  } else if (!warnedUnsafeKeys.has(key)) {
+    warnedUnsafeKeys.add(key);
+    console.warn(
+      `Fabricate | Stamina for system "${key}" is not read back: its id is not a safe flag key`
+    );
+  }
+  return { stamina: { [key]: node }, ...(history && { history }) };
+}
 
 /**
  * Owns the per-actor stamina subsystem extracted from
@@ -58,9 +84,11 @@ export class GatheringStaminaService {
   }
 
   getActorStamina(actor, systemId = null) {
-    const state = readState(actor);
-    const key = systemId || 'default';
-    const stamina = state.stamina?.[key] || {};
+    return this._staminaView(readState(actor).stamina?.[systemId || 'default'] || {});
+  }
+
+  /** A stored pool as read. */
+  _staminaView(stamina) {
     // Pools are materialized per character at seed time (the system max/start
     // expressions are rolled once into numbers), so this stays synchronous and
     // simply reads the stored values. A character with no pool reads `null`.
@@ -103,8 +131,7 @@ export class GatheringStaminaService {
     const econ = this.getSystemEconomy(key);
     if (econ.stamina?.enabled !== true) return null;
 
-    const state = readState(actor);
-    const existing = state.stamina?.[key];
+    const existing = readState(actor).stamina?.[key];
     if (!force && existing && numberOrNull(existing.max) != null) {
       return cloneJson(existing);
     }
@@ -135,13 +162,19 @@ export class GatheringStaminaService {
       max,
       lastRegenWorldTime: this.now(),
     };
-    await this._deleteRetiredStaminaKeys(actor, key, existing, entry);
-    state.stamina = { ...state.stamina, [key]: entry };
-    state.history = [
-      this.historyEvent('stamina.seed', { systemId: key, current: entry.current, max }),
-      ...arrayOrEmpty(state.history),
-    ].slice(0, 50);
-    await writeState(actor, state);
+    // Rolled first; a pool another write seeded while the dice rolled is kept unless `force`.
+    const answer = await updateActorState(actor, (state) => {
+      const stored = state.stamina?.[key];
+      if (!force && stored && numberOrNull(stored.max) != null) return { result: stored };
+      const event = this.historyEvent('stamina.seed', {
+        systemId: key,
+        current: entry.current,
+        max,
+      });
+      const history = withHistory(state, event);
+      return { patch: poolPatch(key, stored, entry, { clearsOverride: true, history }) };
+    });
+    if (answer.result) return cloneJson(answer.result);
     this.callHook('fabricate.gathering.staminaSeeded', {
       actor,
       systemId: key,
@@ -178,33 +211,35 @@ export class GatheringStaminaService {
     return Number.isFinite(numeric) ? numeric : null;
   }
 
-  /**
-   * Explicitly delete every key the STORED entry carries that the rebuilt one
-   * omits (a cleared `maxOverride`, a retired legacy `provider`). `writeState`
-   * persists through `Actor#setFlag`, whose recursive merge never removes an
-   * omitted key, so without this a cleared value resurrects on the next read.
-   * Every retired key rides one `Actor#update` built by `forcedDeletionEntry`.
-   *
-   * @param {object} actor Foundry actor.
-   * @param {string} key The stamina map key (system id, or 'default').
-   * @param {object|null|undefined} stored The currently persisted entry.
-   * @param {object} next The entry about to be merged in.
-   */
-  async _deleteRetiredStaminaKeys(actor, key, stored, next) {
-    // A dotted key cannot be addressed by a deletion: `expandObject` re-splits it.
-    if (typeof actor?.update !== 'function' || !isSafeFlagKeySegment(key)) return;
-    const retired = Object.keys(stored || {}).filter(
-      (field) => isSafeFlagKeySegment(field) && !(field in (next || {}))
-    );
-    const path = `flags.${FLAG_NAMESPACE}.${STATE_FLAG_KEY}.stamina.${key}`;
-    const deletions = retired.map((field) => forcedDeletionEntry(path, field)).filter(Boolean);
-    if (deletions.length > 0) await actor.update(Object.fromEntries(deletions));
+  async setActorStamina(actor, { systemId = 'default', ...values } = {}) {
+    const key = systemId || 'default';
+    const { result: next } = await updateActorState(actor, (state) => {
+      const stored = state.stamina?.[key];
+      const { entry, override } = this._setEntry(stored || {}, values);
+      const event = this.historyEvent('stamina.set', {
+        systemId: key,
+        current: entry.current,
+        max: entry.max,
+        maxOverride: override,
+      });
+      // The anchor is carried in the answer, never re-sent: a GM set does not move the regen clock.
+      const { lastRegenWorldTime: _anchor, ...written } = entry;
+      const history = withHistory(state, event);
+      const clearsOverride = override == null;
+      return { patch: poolPatch(key, stored, written, { clearsOverride, history }), result: entry };
+    });
+    this.callHook('fabricate.gathering.staminaAdjusted', {
+      actor,
+      systemId: key,
+      stamina: cloneJson(next),
+    });
+    return cloneJson(next);
   }
 
-  async setActorStamina(
-    actor,
+  /** The pool a GM set writes over `previous`, and the override it leaves. */
+  _setEntry(
+    previous,
     {
-      systemId = 'default',
       current = null,
       max = null,
       maxOverride,
@@ -213,11 +248,8 @@ export class GatheringStaminaService {
       // read-only max. Any other legacy provider value is treated as writable.
       provider,
       regenerationMode = 'manual',
-    } = {}
+    }
   ) {
-    const state = readState(actor);
-    const key = systemId || 'default';
-    const previous = state.stamina?.[key] || {};
     // Resolve the read-only-max flag from the incoming arg (preferring the new
     // boolean, falling back to a legacy `provider: 'external'`) and, when the
     // arg is silent, from the prior entry (including its own legacy provider).
@@ -260,24 +292,7 @@ export class GatheringStaminaService {
         lastRegenWorldTime: previous.lastRegenWorldTime,
       }),
     };
-    await this._deleteRetiredStaminaKeys(actor, key, previous, next);
-    state.stamina = { ...state.stamina, [key]: next };
-    state.history = [
-      this.historyEvent('stamina.set', {
-        systemId: key,
-        current: next.current,
-        max: next.max,
-        maxOverride: override,
-      }),
-      ...arrayOrEmpty(state.history),
-    ].slice(0, 50);
-    await writeState(actor, state);
-    this.callHook('fabricate.gathering.staminaAdjusted', {
-      actor,
-      systemId: key,
-      stamina: cloneJson(next),
-    });
-    return cloneJson(next);
+    return { entry: next, override };
   }
 
   /**
@@ -298,37 +313,88 @@ export class GatheringStaminaService {
     return { spent: cost, base };
   }
 
+  /**
+   * Move one pool by `delta` as the keyed write `{ key, seq }` (see `gatheringPoolWriteKey.js`):
+   * the value, clamped to `[0, max]`, and the three Pool Write Key fields in one update. Answers
+   * `{ entry, change }`, `change` being what really moved, read back when the write had already
+   * landed; throws when the pool no longer answers for the plan.
+   */
+  async applyKeyedChange(actor, { systemId = 'default', delta = 0, key, seq } = {}) {
+    const poolKey = systemId || 'default';
+    const answer = await settleKeyedWrite({
+      key,
+      reread: () => readState(actor).stamina?.[poolKey] ?? null,
+      write: () =>
+        updateActorState(actor, (state) => this._keyedChange(state, { poolKey, delta, key, seq })),
+    });
+    if (answer?.recoveryRequired) throw poolWriteRecoveryError('stamina');
+    if (answer.written) {
+      this.callHook('fabricate.gathering.staminaAdjusted', {
+        actor,
+        systemId: poolKey,
+        stamina: cloneJson(answer.entry),
+      });
+    }
+    return { entry: cloneJson(answer.entry), change: Number(answer.change) || 0 };
+  }
+
+  /** One keyed stamina turn over fresh `state`; see {@link applyKeyedChange}. */
+  _keyedChange(state, { poolKey, delta, key, seq }) {
+    const stored = state.stamina?.[poolKey];
+    const status = poolWriteState(stored, { key, seq });
+    if (status === 'applied') return { entry: stored, change: stored.poolWriteChange };
+    if (status !== 'pending') return { recoveryRequired: true };
+    const view = this._staminaView(stored);
+    const before = Number(view.current || 0);
+    const raised = Math.max(0, before + Number(delta || 0));
+    const current = view.max === null ? raised : Math.min(raised, view.max);
+    const change = current - before;
+    const written = { current, ...keyedPoolWriteFields(stored, key, change) };
+    const event = this.historyEvent('stamina.adjust', {
+      systemId: poolKey,
+      delta: change,
+      current,
+    });
+    return {
+      patch: { stamina: { [poolKey]: written }, history: withHistory(state, event) },
+      entry: { ...stored, ...written },
+      change,
+      written: true,
+    };
+  }
+
   async adjustActorStamina(actor, { systemId = 'default', delta = 0 } = {}) {
     const key = systemId || 'default';
-    const effective = this.getActorStamina(actor, key);
-    const next = Math.max(0, Number(effective.current || 0) + Number(delta || 0));
-    const clamped = effective.max === null ? next : Math.min(next, effective.max);
-    const state = readState(actor);
-    const previous = state.stamina?.[key] || {};
-    // Preserve the stored max verbatim (null stays null) so the system default
-    // max stays authoritative when no per-actor override exists.
-    const previousOverride = numberOrNull(previous.maxOverride);
-    const entry = {
-      maxReadOnly: previous.maxReadOnly === true || previous.provider === 'external',
-      regenerationMode: previous.regenerationMode || effective.regenerationMode || 'manual',
-      current: clamped,
-      max: numberOrNull(previous.max),
-      ...(!(previousOverride == null) && { maxOverride: previousOverride }),
-      ...(!(previous.lastRegenWorldTime === undefined) && {
-        lastRegenWorldTime: previous.lastRegenWorldTime,
-      }),
-    };
-    await this._deleteRetiredStaminaKeys(actor, key, previous, entry);
-    state.stamina = { ...state.stamina, [key]: entry };
-    state.history = [
-      this.historyEvent('stamina.adjust', {
+    const { result: entry } = await updateActorState(actor, (state) => {
+      const previous = state.stamina?.[key] || {};
+      const effective = this._staminaView(previous);
+      const next = Math.max(0, Number(effective.current || 0) + Number(delta || 0));
+      const clamped = effective.max === null ? next : Math.min(next, effective.max);
+      // Preserve the stored max verbatim (null stays null) so the system default
+      // max stays authoritative when no per-actor override exists.
+      const previousOverride = numberOrNull(previous.maxOverride);
+      const written = {
+        maxReadOnly: previous.maxReadOnly === true || previous.provider === 'external',
+        regenerationMode: previous.regenerationMode || effective.regenerationMode || 'manual',
+        current: clamped,
+        max: numberOrNull(previous.max),
+        ...(!(previousOverride == null) && { maxOverride: previousOverride }),
+      };
+      const event = this.historyEvent('stamina.adjust', {
         systemId: key,
         delta: Number(delta || 0),
         current: clamped,
-      }),
-      ...arrayOrEmpty(state.history),
-    ].slice(0, 50);
-    await writeState(actor, state);
+      });
+      const patch = poolPatch(key, previous, written, {
+        clearsOverride: previousOverride == null,
+        history: withHistory(state, event),
+      });
+      const anchor = previous.lastRegenWorldTime;
+      return {
+        patch,
+        result: { ...written, ...(anchor !== undefined && { lastRegenWorldTime: anchor }) },
+      };
+    });
     this.callHook('fabricate.gathering.staminaAdjusted', {
       actor,
       systemId: key,
@@ -378,66 +444,71 @@ export class GatheringStaminaService {
     const interval = durationToSeconds(this.secondsPerUnit, 1, regen.unit);
     if (!(interval > 0)) return null;
 
-    const state = readState(actor);
+    const now = Number(worldTime);
+    if (!Number.isFinite(now)) return null;
+    // The amount is rolled outside the turn, only once a turn finds it is needed, and that
+    // turn then re-reads the pool, so a write landing while the dice rolled is never lost.
+    let perInterval = null;
+    for (;;) {
+      const answer = await updateActorState(actor, (state) =>
+        this._regenChange(state, { key, now, interval, perInterval })
+      );
+      if (answer?.needsAmount !== true) return this._regenerated(actor, key, answer);
+      perInterval = await this._regenAmountPerInterval({ actor, system, environment, regen });
+    }
+  }
+
+  /** One regeneration turn over fresh `state`; see {@link regenerateActorStamina}. */
+  _regenChange(state, { key, now, interval, perInterval }) {
     const entry = state.stamina?.[key];
     if (!entry) return null; // regen only tops up materialized pools, never creates them
     // Effective cap: the GM override if set, else the rolled max.
     const max = numberOrNull(entry.maxOverride) ?? numberOrNull(entry.max);
     if (max == null) return null;
-    const now = Number(worldTime);
-    if (!Number.isFinite(now)) return null;
+    const anchorPatch = (anchor) => ({ stamina: { [key]: { lastRegenWorldTime: anchor } } });
     // Absent anchor FIRST, ahead of the backward comparison (see the doc block):
     // seed at `now` and persist, so a pool materialized without an anchor starts
     // accruing from this instant instead of freezing forever. Nullish OR
     // non-finite, mirroring `numberOrNull`, so a garbage anchor cannot persist as
-    // `NaN`.
+    // `NaN`. A seed is not a regeneration, so it grants no backlog.
     const storedAnchor = entry.lastRegenWorldTime;
     if (storedAnchor == null || !Number.isFinite(Number(storedAnchor))) {
-      state.stamina = { ...state.stamina, [key]: { ...entry, lastRegenWorldTime: now } };
-      await writeState(actor, state);
-      return null; // a seed is not a regeneration — it grants no backlog
+      return { patch: anchorPatch(now) };
     }
     const last = Number(storedAnchor);
-
     // World time stood still or ran backwards: freeze the accrual anchor and
     // write no actor state at all.
     if (now <= last) return null;
-
     const intervals = Math.floor((now - last) / interval);
     if (intervals <= 0) return null; // keep the anchor so the remainder accrues
 
     const before = Number(entry.current || 0);
     const advancedAnchor = last + intervals * interval;
-    if (before >= max) {
-      state.stamina = { ...state.stamina, [key]: { ...entry, lastRegenWorldTime: advancedAnchor } };
-      await writeState(actor, state);
-      return null;
-    }
+    if (before >= max) return { patch: anchorPatch(advancedAnchor) };
+    if (perInterval === null) return { needsAmount: true };
 
-    const perInterval = await this._regenAmountPerInterval({
-      actor,
-      systemId: key,
-      system,
-      environment,
-      regen,
-    });
     const nextCurrent = perInterval > 0 ? Math.min(max, before + perInterval * intervals) : before;
-    const next = { ...entry, current: nextCurrent, lastRegenWorldTime: advancedAnchor };
-    state.stamina = { ...state.stamina, [key]: next };
-    state.history = [
-      this.historyEvent('stamina.regen', {
-        systemId: key,
-        amount: nextCurrent - before,
-        current: nextCurrent,
-        max,
-      }),
-      ...arrayOrEmpty(state.history),
-    ].slice(0, 50);
-    await writeState(actor, state);
+    const changed = { current: nextCurrent, lastRegenWorldTime: advancedAnchor };
+    const event = this.historyEvent('stamina.regen', {
+      systemId: key,
+      amount: nextCurrent - before,
+      current: nextCurrent,
+      max,
+    });
+    return {
+      patch: { stamina: { [key]: changed }, history: withHistory(state, event) },
+      result: { next: { ...entry, ...changed }, amount: nextCurrent - before },
+    };
+  }
+
+  /** The regenerated pool, announced after its write; `null` when the turn only moved an anchor. */
+  _regenerated(actor, key, answer) {
+    if (!answer?.result) return null;
+    const { next, amount } = answer.result;
     this.callHook('fabricate.gathering.staminaRegenerated', {
       actor,
       systemId: key,
-      amount: nextCurrent - before,
+      amount,
       stamina: cloneJson(next),
     });
     return cloneJson(next);

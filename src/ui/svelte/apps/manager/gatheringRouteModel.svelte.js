@@ -7,12 +7,12 @@
  */
 import {
   resolveGatheringResolution,
-  resolveTaskResolution,
   withResolvedTaskModes,
 } from '../../../../systems/gatheringResolutionMode.js';
-import { resolvesWithoutRoll } from '../../../../systems/gatheringTaskModes.js';
 import { routedTierOptionsForPolicy } from '../../../../utils/routedOutcomeKeywords.js';
 
+import { complicationsOn } from './gathering-settings/gatheringModeToggles.js';
+import { createGatheringSettingsTab } from './gathering-settings/gatheringSettingsTab.svelte.js';
 import {
   activeEnvironmentCount,
   environmentDirtyFor,
@@ -76,6 +76,8 @@ const gatheringNavItems = [
     hintFallback: 'Set system-level rules for gathering.',
   },
 ];
+
+const SETTINGS_MODE_HINT = 'FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsModeHint';
 
 /** The shell's names for one library record's selection, draft and editor state. */
 export const TASK_FIELDS = Object.freeze({
@@ -172,9 +174,11 @@ function createLibrary({ viewState, selectedSystemId }) {
   const selectedGatheringTaskStaminaEnabled = $derived(
     economyLimitEnabled(selectedGatheringEconomy, 'stamina')
   );
-  const selectedGatheringTaskNodesEnabled = $derived(
-    economyLimitEnabled(selectedGatheringEconomy, 'nodes')
-  );
+  // The resource nodes switch and the stored node pool defaults a new pool is copied from.
+  const selectedGatheringTaskNodeEconomy = $derived({
+    enabled: economyLimitEnabled(selectedGatheringEconomy, 'nodes'),
+    defaults: selectedGatheringEconomy.nodes?.defaults ?? null,
+  });
   const gatheringTaskDefinitions = $derived(
     Array.isArray(selectedGatheringSystemConfig.tasks) ? selectedGatheringSystemConfig.tasks : []
   );
@@ -214,8 +218,8 @@ function createLibrary({ viewState, selectedSystemId }) {
     get selectedGatheringTaskStaminaEnabled() {
       return selectedGatheringTaskStaminaEnabled;
     },
-    get selectedGatheringTaskNodesEnabled() {
-      return selectedGatheringTaskNodesEnabled;
+    get selectedGatheringTaskNodeEconomy() {
+      return selectedGatheringTaskNodeEconomy;
     },
     get gatheringTaskDefinitions() {
       return gatheringTaskDefinitions;
@@ -588,37 +592,99 @@ function createPresenters({ viewState, selectedSystem, selectedSystemId, text },
 }
 
 /**
- * The selected system's gathering mode, and its tasks and editing task read under it. The mode
- * never reads the crafting system, so an edit to the system rebuilds none of these.
+ * The selected system's gathering mode, null until the world is upgraded, and its tasks read
+ * under it. The mode never reads the crafting system, so an edit to the system rebuilds none.
  */
-function createResolution({ store }, library, tasks) {
+function createResolution({ store, selectedSystemId }, library, tasks) {
   const context = $derived({
     slice: library.selectedGatheringSystemConfig,
     world: store?.()?.gatheringWorld?.() ?? null,
   });
-  // Selects the gathering check editor: d100 is fixed, progressive and routed are editable.
-  const gatheringResolutionMode = $derived(
-    resolveGatheringResolution({
-      ...context,
-      legacyMode: context.slice.economy?.resolutionMode || 'd100',
-    }).mode
-  );
-  const gatheringTaskResolutionMode = $derived(
-    resolveTaskResolution({ ...context, task: tasks.editing }).mode
-  );
+  const systemResolution = $derived(resolveGatheringResolution(context));
+  // Selects the gathering check editor and every task editor tab: each task has its system's mode.
+  const gatheringResolutionMode = $derived(systemResolution.mode);
   // Every task in its resolved mode, for the readers that grade tasks by mode.
   const resolvedGatheringTasks = $derived(
     withResolvedTaskModes(library.gatheringTaskDefinitions, context)
+  );
+  // The saved task's readiness, since switching on writes the saved task and not the draft.
+  const gatheringTaskSwitchOff = $derived(
+    store?.()?.gatheringTaskSwitchOff?.(selectedSystemId?.(), tasks.selected) ?? null
   );
   return {
     get gatheringResolutionMode() {
       return gatheringResolutionMode;
     },
+    get gatheringTaskSwitchOff() {
+      return gatheringTaskSwitchOff;
+    },
+    /** Whether the system stores its own mode, which no task may override. */
+    get gatheringModeFromSystem() {
+      return systemResolution.source === 'system';
+    },
     get gatheringTaskResolutionMode() {
-      return gatheringTaskResolutionMode;
+      return gatheringResolutionMode;
     },
     get resolvedGatheringTasks() {
       return resolvedGatheringTasks;
+    },
+  };
+}
+
+/** A system's stamina pools, read only while stamina is on; a refused read is none. */
+function staminaPools(world, systemId, enabled) {
+  if (!enabled) return [];
+  try {
+    return world?.staminaPools?.(systemId) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What the system snapshot rail reads, which `GatheringSystemSnapshot` draws with the live world
+ * clock and stamina pools, read through `readClock()` and `readStaminaPools()` whenever the world
+ * moves, plus the `rules` and gathering check `failurePolicy` the Rules tab edits, whether that
+ * check is on (`checkOn`), and the open settings tab.
+ */
+function createSnapshotSource(
+  { store, viewState, selectedSystem, selectedSystemId },
+  library,
+  resolution,
+  tabs
+) {
+  const settings = createGatheringSettingsTab(selectedSystemId);
+  const systemSnapshot = $derived.by(() => {
+    const state = viewState();
+    const world = store?.()?.gatheringWorld?.() ?? null;
+    const systemId = selectedSystemId();
+    const staminaOn = library.selectedGatheringTaskStaminaEnabled;
+    return {
+      validation: state.systemValidation ?? null,
+      resolution: {
+        mode: resolution.gatheringResolutionMode,
+        source: resolution.gatheringModeFromSystem ? 'system' : 'none',
+      },
+      slice: library.selectedGatheringSystemConfig,
+      environments: library.environmentList,
+      environmentTaskCounts: state.environmentTaskCounts ?? {},
+      readStaminaPools: () => staminaPools(world, systemId, staminaOn),
+      realms: {
+        enabled: state.gatheringRealmSettings?.enabled === true,
+        parties: state.travelParties ?? [],
+      },
+      readClock: () => world?.worldClock?.() ?? null,
+      rules: library.selectedGatheringRules,
+      failurePolicy: selectedSystem?.()?.gatheringCraftingCheck?.failureResultPolicy,
+      checkOn: selectedSystem?.()?.gatheringCraftingCheck?.enabled === true,
+      // The Economy tab's Go to environments: this workspace's own Environments tab.
+      openEnvironments: () => (tabs.activeGatheringTab = 'environments'),
+      settings,
+    };
+  });
+  return {
+    get systemSnapshot() {
+      return systemSnapshot;
     },
   };
 }
@@ -642,11 +708,9 @@ export function createGatheringRouteModel(inputs = {}) {
   const taskTab = createTaskTab(inputs.view, () => tasks.editing);
   const environments = createEnvironments(inputs, library);
   const resolution = createResolution(inputs, library, tasks);
-  // Direct and Check own all their result authoring, so the drop inspector has nothing to show.
-  const gatheringTaskResultGroupMode = $derived(
-    resolvesWithoutRoll(resolution.gatheringTaskResolutionMode) ||
-      resolution.gatheringTaskResolutionMode === 'routed'
-  );
+  // Only d100 keeps the drop inspector: Simple, Routed and Progressive own all their result
+  // authoring, and with no mode yet the Results tab is the not-upgraded callout alone.
+  const gatheringTaskResultGroupMode = $derived(resolution.gatheringResolutionMode !== 'd100');
   const gatheringTaskRoutedOutcomeTiers = $derived.by(() =>
     routedTierOptionsForPolicy(
       selectedSystem()?.gatheringCraftingCheck?.routed,
@@ -665,12 +729,25 @@ export function createGatheringRouteModel(inputs = {}) {
     environments,
     createPresenters(inputs, { library, environments }),
     resolution,
+    createSnapshotSource(inputs, library, resolution, tabs),
     {
       get gatheringTaskResultGroupMode() {
         return gatheringTaskResultGroupMode;
       },
       get gatheringTaskRoutedOutcomeTiers() {
         return gatheringTaskRoutedOutcomeTiers;
+      },
+      // Component Studio's gathering pill: `true` while Progressive fires complications, `'off'`
+      // while the Rules tab's switch is off, and `false` in every other mode.
+      get gatheringComplicationActivity() {
+        if (resolution.gatheringResolutionMode !== 'progressive') return false;
+        return complicationsOn(library.selectedGatheringRules) || 'off';
+      },
+      // A system that stores its mode chooses it on Settings, so its subtitle says so.
+      get gatheringTabPageHint() {
+        const choosesMode =
+          tabs.displayedGatheringTab === 'settings' && resolution.gatheringModeFromSystem;
+        return choosesMode ? text(SETTINGS_MODE_HINT, '') : tabs.gatheringTabPageHint;
       },
       reselectTask() {
         if (!tasks.reselect(canShowEnvironments())) drops.selectedGatheringDropId = '';

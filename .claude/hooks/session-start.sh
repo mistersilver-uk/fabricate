@@ -38,12 +38,19 @@ if ! npx --no-install playwright install chromium >&2; then
   failures+=("npx playwright install chromium")
 fi
 
-cat <<'SUMMARY'
+if [[ -n "${FOUNDRY_USERNAME:-}" && -n "${FOUNDRY_PASSWORD:-}" && -n "${FOUNDRY_LICENSE_KEY:-}" ]]; then
+  foundry_credentials="set"
+else
+  foundry_credentials="missing, so take Foundry evidence from CI"
+fi
+
+cat <<SUMMARY
 
 Cloud session capabilities:
 - Runs here: npm test, lint, build, and the visual-parity harness against a downloaded capture.
-- Does not run here: no Docker daemon and no Foundry chrome or credentials, so the Foundry smoke suite, the View Lab and the harvested-chrome test arms do not run.
-- Visual evidence comes from CI: the PR capture job, or a REST dispatch of the parity capture.
+- Runs here after setup: the Foundry smoke suite, the View Lab and the harvested-chrome test arms. See "Cloud sessions" in CLAUDE.md; start with: source scripts/cloud-foundry.sh
+- Published visual evidence comes from CI: the PR capture job, or a REST dispatch of the parity capture.
+- Foundry credentials: ${foundry_credentials}.
 - GitHub: gh GraphQL and porcelain commands are refused; use gh api REST calls only.
 SUMMARY
 

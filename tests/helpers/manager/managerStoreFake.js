@@ -1,8 +1,10 @@
+// ratchet-exempt(file-size): the double models an upgraded world, so it answers the migration version and stores the slice mode
 /**
  * The manager store double every manager mount suite drives.
  */
 import { get, writable } from 'svelte/store';
 
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../../src/systems/gatheringResolutionMode.js';
 import { iterativeLibraryEntry } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { failedValidation } from '../toolStudioFixtures.js';
@@ -162,6 +164,14 @@ const modeChangeSummary = () => ({
   incompleteAfter: 0,
   multiStepOff: false,
 });
+
+/** Store methods that only record their name and argument in `calls`. */
+function recorders(calls, names) {
+  const record = (name) => (value) => {
+    calls.push([name, value]);
+  };
+  return Object.fromEntries(names.map((name) => [name, record(name)]));
+}
 
 function createStore(calls = [], options = {}) {
   const selectedFeatures = options.selectedFeatures || {
@@ -853,9 +863,10 @@ function createStore(calls = [], options = {}) {
             eventLimit: 1,
             eventPolicy: 'successWithEvent',
           },
-          // The gathering economy's resolution mode selects the Checks gathering
-          // editor (d100 → read-only card; progressive/routed → an editor).
-          economy: { resolutionMode: options.gatheringResolutionMode || 'd100' },
+          // The system's gathering mode selects the Checks gathering editor (d100 → read-only
+          // card; progressive/routed → an editor) and every task's Results.
+          resolutionMode: options.gatheringResolutionMode || 'd100',
+          economy: {},
           tasks: options.emptyGatheringTasks
             ? []
             : [
@@ -1114,6 +1125,10 @@ function createStore(calls = [], options = {}) {
 
   return {
     viewState,
+    // An upgraded world, where a slice's stored mode is every task's.
+    gatheringWorld: () => ({
+      getSetting: (key) => (key === 'migrationVersion' ? GATHERING_SYSTEM_MODE_VERSION : null),
+    }),
     selectSystem: (id) => {
       calls.push(['selectSystem', id]);
       applySelectedSystem(id);
@@ -1510,30 +1525,17 @@ function createStore(calls = [], options = {}) {
       calls.push(['confirmDiscardDirtyChecksDraft', activities]);
       return options.confirmDiscardChecksResult ?? true;
     },
-    saveCraftingCheckActive: (enabled) => {
-      calls.push(['saveCraftingCheckActive', enabled]);
-    },
-    saveCraftingCheckConsumption: (patch) => {
-      calls.push(['saveCraftingCheckConsumption', patch]);
-    },
-    saveAlchemyConfig: (config) => {
-      calls.push(['saveAlchemyConfig', config]);
-    },
-    saveSalvageCheckProgressive: (progressive) => {
-      calls.push(['saveSalvageCheckProgressive', progressive]);
-    },
-    saveSalvageCheckActive: (enabled) => {
-      calls.push(['saveSalvageCheckActive', enabled]);
-    },
-    saveGatheringCheckProgressive: (progressive) => {
-      calls.push(['saveGatheringCheckProgressive', progressive]);
-    },
-    saveGatheringCheckRouted: (routed) => {
-      calls.push(['saveGatheringCheckRouted', routed]);
-    },
-    saveGatheringCheckActive: (enabled) => {
-      calls.push(['saveGatheringCheckActive', enabled]);
-    },
+    ...recorders(calls, [
+      'saveCraftingCheckActive',
+      'saveCraftingCheckConsumption',
+      'saveAlchemyConfig',
+      'saveSalvageCheckProgressive',
+      'saveSalvageCheckActive',
+      'saveGatheringCheckProgressive',
+      'saveGatheringCheckRouted',
+      'saveGatheringCheckD100',
+      'saveGatheringCheckActive',
+    ]),
     updateEnvironmentDraft: (updates) => {
       calls.push(['updateEnvironmentDraft', updates]);
       viewState.update((state) => ({

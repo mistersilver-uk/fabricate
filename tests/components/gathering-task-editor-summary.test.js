@@ -145,10 +145,10 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
     );
   });
 
-  it('owns gathering resolution on the task editor and keeps the economy selector inert', () => {
-    assert.ok(editorSource.includes('data-gathering-task-resolution-mode'));
-    assert.ok(editorSource.includes("onUpdateTask({ resolutionMode: mode })"));
-    assert.ok(editorSource.includes('isGatheringTaskMode(task?.resolutionMode)'));
+  it("draws no per-task mode on the task editor, reads the system's, and keeps the economy inert", () => {
+    assert.equal(editorSource.includes('data-gathering-task-resolution-mode'), false);
+    assert.equal(editorSource.includes('onUpdateTask({ resolutionMode'), false);
+    assert.ok(editorSource.includes('isGatheringRunMode(resolutionMode) ? resolutionMode : null'));
     assert.equal(economySource.includes('data-gathering-resolution-mode'), false);
     assert.equal(economySource.includes('setResolutionMode'), false);
   });
@@ -160,7 +160,7 @@ describe('Selected gathering task — drops summary lives in the inspector', () 
     assert.ok(editorSource.includes('<RecipeResultsSection'));
     assert.ok(editorSource.includes('<RecipeResultGroupCard'));
     assert.equal(editorSource.includes('checkOutcomeIds'), false);
-    assert.ok(taskInspectorSource.includes("editingTask?.resolutionMode || 'd100'"));
+    assert.ok(taskInspectorSource.includes('const dropMode = $derived(taskResolutionMode);'));
     // The lede lives in `headerModel.svelte.js`; its key is the contract here, not its wording.
     assert.equal(typeof lang.FABRICATE.Admin.Manager.Environment.Tasks.EditSubtitle, 'string');
   });

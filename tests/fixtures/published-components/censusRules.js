@@ -160,6 +160,11 @@ const DISCLOSURE_HEAD_REASON = Object.freeze({
   reason:
     "the rule draws the published Disclosure's own disabled face, which `disabled` writes as its group states, and the entry takes no aria key",
 });
+/** Why a rule on an `ActionMenu` item reads the `aria-disabled` an item's `disabledReason` writes. */
+const ACTION_MENU_ITEM_REASON = Object.freeze({
+  reason:
+    "the rule draws the published ActionMenu's own unavailable item, which an item's `disabled` and `disabledReason` write as its group states",
+});
 const SELECT_OPTION_REASON = Object.freeze({
   reason:
     "the published Select's options are { value, label } by contract, so no in-contract row takes aria-disabled",
@@ -177,6 +182,11 @@ const ROW_FORMULA_REASON = Object.freeze({
   reason:
     'the input needs data-recipe-option-formula, a reserved hook no companion passes, which only Fabricate’s own row amount and choice group selection write',
 });
+const STEPS_ASIDE_REASON = Object.freeze({
+  reason:
+    "the task editor's baseline reads aria-invalid only to stop matching, so the published Field's own invalid face applies",
+});
+
 const RANGE_CELL_REASON = Object.freeze({
   reason:
     'the input needs data-recipe-range, a reserved hook no companion passes, which only the range cell of Fabricate’s own choice group writes',
@@ -228,6 +238,15 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
   [
     'styles/fabricate-manager-recipe-editor.css: .fabricate-choice-group .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"]',
     RANGE_CELL_REASON,
+  ],
+  [
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-manager\n' +
+      '  .manager-gathering-task-edit-view\n' +
+      '  :is(\n' +
+      '    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input),\n' +
+      '    textarea:not([aria-invalid="true"])\n' +
+      '  )',
+    STEPS_ASIDE_REASON,
   ],
   [
     "styles/fabricate-select.css: .fabricate-select-trigger[aria-invalid='true']",
@@ -384,6 +403,22 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
   [
     "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
     BUTTON_FACE,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item:hover:not(:disabled, [aria-disabled='true'])",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true']",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason)",
+    ACTION_MENU_ITEM_REASON,
+  ],
+  [
+    "styles/fabricate-manager-tool-editor-environments.css: .fabricate-action-menu-panel button.manager-action-menu-item[aria-disabled='true'] > :not(.manager-action-menu-item-reason)",
+    ACTION_MENU_ITEM_REASON,
   ],
   [
     "styles/fabricate-select.css: .fabricate-select-trigger[aria-disabled='true']",

@@ -663,6 +663,32 @@
     }
   },
   {
+    "spec": "<PageHeader> <TabBar>",
+    "cap": "a detail’s title block — kicker, title at level 2, subtitle, one action",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/PageHeader.svelte",
+    "note": "The published form: no trail, the title an h2, one primary action in the actions snippet.",
+    "props": {
+      "kicker": "Work for others",
+      "title": "Guild examination",
+      "subtitle": "Three stages at the assay office, each a day’s work.",
+      "headingLevel": 2
+    },
+    "snippets": {
+      "actions": [
+        {
+          "tag": "button",
+          "attrs": {
+            "type": "button",
+            "class": "fabricate-button is-primary",
+            "data-keyboard-focus": "true"
+          },
+          "children": ["Start"]
+        }
+      ]
+    }
+  },
+  {
     "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
     "cap": "default — 38px chip, 12px sans name",
     "draws": ".k-row",
@@ -947,6 +973,48 @@
       "statusIcon": "fas fa-pause",
       "tone": "neutral"
     }
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Smithy board",
+      "selected": true,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-hammer", "aria-hidden": "true" } }],
+    "note": "The list takes one answer, so every row passes selectionMark bar and only the chosen one draws it; each mark is a bare glyph in leading, in the row’s ink."
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Alchemy bench",
+      "selected": false,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-flask", "aria-hidden": "true" } }]
+  },
+  {
+    "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
+    "cap": "single-select dense — the chosen row’s start bar, and marks without a tile",
+    "draws": ".k-row",
+    "path": "src/ui/svelte/components/ListRow.svelte",
+    "fixture": "ListRowLeadingGlyph",
+    "props": {
+      "name": "Tannery",
+      "detail": "Recommended",
+      "tone": "accent",
+      "selected": false,
+      "selectionMark": "bar"
+    },
+    "content": [{ "tag": "i", "attrs": { "class": "fas fa-leaf", "aria-hidden": "true" } }]
   },
   {
     "spec": "<ListRow> <ViewToggle> <XrefList> <ListState>",
@@ -1691,6 +1759,48 @@
           "party": "Ashfall Company",
           "last": "Day 9"
         }
+      ]
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "chip run — a cell holding several chips, wrapping in a narrow column",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each Ingredients value is an array, drawn as one run of row chips that wraps in the 420px unit; each Yield is a text cell whose chip is an array, the words then the run. Kiln brick's one-chip array draws the bare chip in a 38px row.",
+    "props": {
+      "heading": "Runs",
+      "rowKey": "id",
+      "columns": [
+        { "key": "run", "label": "Run" },
+        { "key": "ingredients", "label": "Ingredients", "cell": "chip" },
+        { "key": "yield", "label": "Yield" }
+      ],
+      "rows": [
+        {
+          "id": "draught",
+          "run": "Ingotwort Draught",
+          "ingredients": ["Ingotwort", "Riverclay", { "text": "Ember salt", "tone": "accent" }],
+          "yield": {
+            "text": "2",
+            "chip": [
+              { "text": "Critical", "tone": "positive" },
+              { "text": "Group", "tone": "info" }
+            ]
+          }
+        },
+        {
+          "id": "warblade",
+          "run": "Karrun Warblade",
+          "ingredients": [
+            "Steel ingot",
+            "Ash haft",
+            "Whetstone",
+            { "text": "Raven ink", "tone": "accent" }
+          ],
+          "yield": { "text": "1", "chip": [{ "text": "Failed", "tone": "danger" }] }
+        },
+        { "id": "brick", "run": "Kiln brick", "ingredients": ["Riverclay"], "yield": "4" }
       ]
     }
   },

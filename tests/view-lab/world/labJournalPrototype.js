@@ -592,8 +592,8 @@ function seedGathering(content, components, template) {
       durationSeconds: 6 * 3600,
       description: 'Track and take a balehound for its hide, teeth and acid glands.',
       // `dcOverride`, NOT `dc`. A task-level `dc` is read by nothing: the base DC is
-      // `_resolveGatheringRoutedDc`'s `task.dcOverride` -> routed slot `dc` -> 15
-      // (`src/systems/GatheringEngine.js`), and `routedOutcomeBand` in `RunJournalBuilder.js`
+      // `gatheringBaseDc`'s `task.dcOverride` -> routed slot `dc` -> 15
+      // (`src/systems/gatheringCheckTarget.js`), and `routedOutcomeBand` in `RunJournalBuilder.js`
       // mirrors that chain.
       dcOverride: 10,
       resultGroups: tiers.map(([id, name, _dc, _success, awards]) => ({
@@ -627,7 +627,14 @@ function seedGathering(content, components, template) {
     },
   });
   content.gatheringConfig.tasks.push(...tasks);
-  content.gatheringConfig.systems[systemId('gathering')] = { tasks, events: [], rules: {} };
+  // A stored mode keeps the gathering mode election off these old-mode tasks; their runs resolve
+  // from their own start snapshots.
+  content.gatheringConfig.systems[systemId('gathering')] = {
+    tasks,
+    events: [],
+    rules: {},
+    resolutionMode: 'd100',
+  };
   content.environments = [
     ...content.environments,
     {

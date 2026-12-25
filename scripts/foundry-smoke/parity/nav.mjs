@@ -38,25 +38,45 @@ export function tallShot(page, selector, size) {
   };
 }
 
-/** Open the manager if it is not open, sized to the GM prototype's window. */
-export async function openManager(page) {
+/** Open the manager if it is not open, sized to `size`, the GM prototype's window by default. */
+export async function openManager(page, size = GM_SIZE) {
   if ((await page.locator(MANAGER).count()) === 0) {
     await page.evaluate(async () => {
       (await game.fabricate.api.loadCraftingSystemManagerAppClass()).show();
     });
     await page.locator(M).first().waitFor({ state: 'visible', timeout: 15_000 });
   }
-  await sizeApp(page, MANAGER, GM_SIZE);
+  await sizeApp(page, MANAGER, size);
 }
 
-/** Select the system named `name` in the manager, from wherever the manager stands. */
-export async function selectSystem(page, systemId, name) {
-  await openManager(page);
+/** The systems library's own hook, drawn only while the library is the manager's page. */
+export const SYSTEMS_LIBRARY = `${M} [data-manager-import-system]`;
+
+/** Return the open manager to its systems library, from wherever it stands. */
+export async function returnToLibrary(page) {
   const back = page.locator(`${M} .manager-scope-return`).first();
   if ((await back.count()) > 0 && !(await back.isDisabled().catch(() => true))) {
     await back.click();
-    await page.waitForTimeout(400);
+    await page.locator(SYSTEMS_LIBRARY).first().waitFor({ state: 'visible', timeout: 10_000 });
   }
+}
+
+/** In-page: close the open application whose element id is `id`, if one is open. */
+export async function closeApplication({ id }) {
+  const app = [...foundry.applications.instances.values()].find(
+    (entry) => entry.element?.id === id
+  );
+  await app?.close();
+  return Boolean(app);
+}
+
+/**
+ * Select the system named `name` in the manager, from wherever the manager stands, with the
+ * window sized to `size` before the first press.
+ */
+export async function selectSystem(page, systemId, name, size = GM_SIZE) {
+  await openManager(page, size);
+  await returnToLibrary(page);
   const search = page.locator(`${M} .manager-main input[type="search"]`).first();
   if ((await search.count()) > 0) await search.fill(name);
   const row = page.locator(`${M} .manager-system-row[data-system-id="${systemId}"]`).first();

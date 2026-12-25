@@ -12,17 +12,22 @@ import {
   resolveInteractableConfigTarget,
   shouldOfferInteractableConfigEntry,
 } from '../canvas/regions/interactableConfigSheet.js';
-import { PUBLICATION_HOOKS } from '../config/hooks.js';
+import { COMPANION_HOOKS, PUBLICATION_HOOKS } from '../config/hooks.js';
 import { notifyUnresolvedItemDescriptions } from '../config/repairItemData.js';
-import { handleFabricateSettingChange } from '../config/settingChangeBridge.js';
+import {
+  createGatheringModeTracker,
+  handleFabricateSettingChange,
+} from '../config/settingChangeBridge.js';
 import { getSetting, SETTING_KEYS, FABRICATE_SETTINGS_NAMESPACE } from '../config/settings.js';
 import { stackQuantityPathPresetFor } from '../config/stackQuantityPathPresets.js';
+import { COMPANION_OPERATION_RECORD_FLAG } from '../systems/companionOperationStore.js';
 import { registerCountRoll } from '../systems/countRoll.js';
 import {
   configureItemStackQuantityPath,
   probeStackQuantityPath,
   stackQuantityAdvisory,
 } from '../systems/itemStackQuantity.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID, isRunLedger } from '../systems/journalRunAuthority.js';
 import { runContainersChanged } from '../systems/runFlagInvalidation.js';
 import {
   getFabricateAppClass,
@@ -42,6 +47,8 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
+import { setConsumerRegistrationWake } from './companionOperationFacade.js';
+import { installGatheringPartySignals } from './gatheringPartySignals.js';
 import { registerInteractableBehaviorHooks } from './interactableBehaviorHooks.js';
 import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
 import { installSocketRouter } from './socketRouter.js';
@@ -362,7 +369,13 @@ function registerSettingChangeBridge(io) {
   const { fabricate } = io;
   // The handler takes the `Setting` document only, since the two hooks differ in their second
   // argument; collaborators resolve per call, shared so the two listeners cannot drift.
+  const gatheringModes = createGatheringModeTracker(() =>
+    getSetting(SETTING_KEYS.GATHERING_CONFIG)
+  );
+  const announcePartyChanges = installGatheringPartySignals(fabricate);
   const fabricateSettingChangeTargets = () => ({
+    gatheringModes,
+    gatheringPartyStore: fabricate.gatheringPartyStore,
     craftingSystemManager: fabricate.craftingSystemManager,
     recipeManager: fabricate.recipeManager,
     gatheringEnvironmentStore: fabricate.gatheringEnvironmentStore,
@@ -400,6 +413,8 @@ function registerSettingChangeBridge(io) {
       // The change hooks fire only on the writing GM's client; the setting hooks fire everywhere,
       // so each client reloads its stale manager here and re-emits the local hook.
       handleFabricateSettingChange(key, fabricateSettingChangeTargets());
+      // After the reloads above, so the party signals compare the replicated state.
+      announcePartyChanges(key);
     } catch (error) {
       console.error('Fabricate | Failed to handle a Fabricate setting change', error);
     }
@@ -409,15 +424,54 @@ function registerSettingChangeBridge(io) {
   Hooks.on('createSetting', handleFabricateSettingDocumentChange);
 }
 
-/** The Journal authority refresh registrations, the canvas marker sync and its eager call. */
+const RECORD_KEY = COMPANION_OPERATION_RECORD_FLAG.split('.').at(-1);
+
+/**
+ * Whether a page update's `changes` carry an operation record. A hook gets the expanded diff, so
+ * the record sits in `flags.fabricate` under its plain key (an archive, or V14's forced
+ * replacement) or under `==` and the key (V13's forced replacement).
+ */
+function carriesOperationRecord(changes) {
+  const flags = changes?.flags?.fabricate ?? {};
+  return [RECORD_KEY, `==${RECORD_KEY}`].some((key) => Object.hasOwn(flags, key));
+}
+
+/**
+ * Tell this GM client that an operation changed: a run-ledger page other than the claim page
+ * whose create or update carries a record. A player never hears it.
+ */
+function announceOperationChange(page, changes) {
+  try {
+    if (game.user?.isGM !== true || !isRunLedger(page?.parent)) return;
+    if (page.id === JOURNAL_RUN_CLAIM_PAGE_ID || !carriesOperationRecord(changes)) return;
+    Hooks.callAll(COMPANION_HOOKS.OPERATION_CHANGED, { operationId: page.id });
+  } catch (error) {
+    console.error('Fabricate | Companion operation change notice failed', error);
+  }
+}
+
+/**
+ * The Journal authority refresh registrations, the canvas marker sync and its eager call, the
+ * operation change hook, and the companion recovery check: at ready, on each Run Authority ledger
+ * change, after the bootstrap closure settles either way, on an operation record update, and on a
+ * handler registration once the ready check is issued. None is awaited or can throw.
+ */
 function registerJournalAuthorityHooks(io) {
   const { fabricate } = io;
-  const refreshJournalRunAuthorityAvailability = () => {
+  const checkCompanionRecovery = () => {
+    void Promise.resolve()
+      .then(() => fabricate.companionOperations?.recover?.())
+      .catch((error) => console.error('Fabricate | Companion operation recovery failed', error));
+  };
+  const refreshJournalRunAuthorityAvailability = (document) => {
     void fabricate.journalRunCommands?.refreshJournalRunAuthorityAvailability?.();
+    if (isRunLedger(document) || isRunLedger(document?.parent)) checkCompanionRecovery();
   };
   // Recovery first, so a client that has just become the active GM then requests its due rests.
   const bootstrapJournalRunAuthority = () => {
-    void Promise.resolve(fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.())
+    const booted = Promise.resolve(fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.());
+    void booted.then(checkCompanionRecovery, checkCompanionRecovery);
+    void booted
       .then(() => io.processIterativeRests())
       .catch((error) => console.error('Fabricate | Failed to request due rests', error));
   };
@@ -428,10 +482,19 @@ function registerJournalAuthorityHooks(io) {
   Hooks.on('deleteJournalEntryPage', refreshJournalRunAuthorityAvailability);
   Hooks.on('updateUser', bootstrapJournalRunAuthority);
   Hooks.on('userConnected', bootstrapJournalRunAuthority);
+  Hooks.on('createJournalEntryPage', (page) => announceOperationChange(page, page));
+  Hooks.on('updateJournalEntryPage', (page, changes) => {
+    announceOperationChange(page, changes);
+    if (carriesOperationRecord(changes)) checkCompanionRecovery();
+  });
   Hooks.on('canvasReady', () => {
     void io.runInteractableMarkerSync();
   });
   void io.runInteractableMarkerSync();
+  // The ready check: after the stamp and remap passes; it seeds the election latch. Before it, a
+  // registration needs no wake, because this check sees the registry.
+  checkCompanionRecovery();
+  setConsumerRegistrationWake(checkCompanionRecovery);
 }
 
 /**

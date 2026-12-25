@@ -12,6 +12,7 @@
   import { dragDrop } from '../../../actions/dragDrop.js';
   import GatheringTaskDropCell from './GatheringTaskDropCell.svelte';
   import { managedItemFor } from './taskEditorLookups.js';
+  import { isRankedSelection } from '../../../../../systems/gatheringRules.js';
 
   let {
     text,
@@ -44,7 +45,7 @@
   const paginatedRows = $derived(
     filteredRows.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
   );
-  const rankedMode = $derived(rewardRules?.rewardSelectionMode === 'highestRankedDrop');
+  const rankedMode = $derived(isRankedSelection(rewardRules?.rewardSelectionMode));
   const columns = $derived([
     ...(rankedMode
       ? [

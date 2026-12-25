@@ -44,8 +44,10 @@
     // The check modifiers this check APPLIES, already resolved by the caller as
     // `[{ id, name, icon }]`: eligibility depends on the activity's whole modifier context.
     appliedModifiers = [],
-    // Which rule combines them: `addAll` | `highest` | `bySubject` | `playerPicks`.
+    // Which rule combines them: `addAll` | `highest` | `bySubject` | `playerPicks`, and how many
+    // `highest` keeps (the resolver's count, 1 when unset).
     modifierPolicy = 'addAll',
+    highestModifierCount = 1,
     // The activity's word for the thing a check is rolled for, for the `bySubject` sentence.
     recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The check's evaluation and comparison, and the under inset's target chip (`Target 12`, or the
@@ -204,6 +206,15 @@
       return text(
         'FABRICATE.Admin.Manager.Checks.Crafting.ResolvedNoModifiers',
         'No check modifiers apply, so the roll is exactly the formula above.'
+      );
+    }
+    if (modifierPolicy === 'highest' && highestModifierCount >= 2) {
+      return interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Checks.Crafting.ResolvedHighestMany',
+          'Highest — up to {n} applied modifiers reach the roll, highest averages first; any without an ordinary average fill the places left, first listed first.'
+        ),
+        { n: highestModifierCount }
       );
     }
     if (modifierPolicy === 'highest') {

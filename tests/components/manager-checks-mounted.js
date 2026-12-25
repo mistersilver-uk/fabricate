@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the stored d100 system with its check off is pinned on the real Checks route, beside its check-on half
 /** The Checks route: its four tabs, every check editor and the Validation activity rail. */
 
 import { afterEach, before, it } from 'node:test';
@@ -82,7 +83,6 @@ export function registerChecksCases() {
     await settleBetweenTests();
     assertNoTitledIconButton(titled);
   });
-
 
   it('routes the Checks nav to a four-tab view with a tab-aware context menu', async () => {
     useKeyedCopy();
@@ -172,18 +172,15 @@ export function registerChecksCases() {
       'salvage help card links to the salvage docs page'
     );
 
-    // Gathering page (default fixture economy is d100) renders the read-only card
-    // reflecting the d100-is-the-roll framing and links to its docs.
+    // Gathering page (default fixture economy is d100) renders The roll's failure rule, explains
+    // the d100 is the roll, and links to its docs.
     await openChecksActivity('gathering');
     const gatheringPanel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      gatheringPanel.hasAttribute('data-gathering-d100-readonly'),
-      'd100 gathering renders the read-only card, not an editor'
+      gatheringPanel.hasAttribute('data-gathering-percentile'),
+      'd100 gathering renders its own page, not a formula editor'
     );
-    assert.equal(
-      gatheringPanel.querySelector('.manager-checks-card-title').textContent.trim(),
-      rendered(`${CHECKS}.Gathering.D100Title`)
-    );
+    assert.ok(gatheringPanel.querySelector('[data-gathering-percentile-rule]'), 'the rule');
     assert.ok(
       mentions(gatheringPanel.textContent, `${CHECKS}.Gathering.D100Lead`),
       'the gathering page explains the d100 roll is the check'
@@ -1151,10 +1148,7 @@ export function registerChecksCases() {
     await openChecksActivity('gathering');
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
-    assert.ok(
-      panel.hasAttribute('data-gathering-d100-readonly'),
-      'd100 mode renders the read-only card'
-    );
+    assert.ok(panel.hasAttribute('data-gathering-percentile'), 'd100 mode renders its own page');
     assert.ok(
       panel.querySelector('[data-progressive-check-editor]') === null,
       'd100 mode renders no progressive editor'
@@ -1174,7 +1168,7 @@ export function registerChecksCases() {
     );
   });
 
-  it('Checks Gathering tab in progressive economy mode renders the progressive editor and saves', async () => {
+  it('Checks Gathering tab in progressive economy mode renders the award cards and saves', async () => {
     const calls = [];
     target = document.createElement('div');
     document.body.appendChild(target);
@@ -1201,14 +1195,14 @@ export function registerChecksCases() {
 
     const panel = target.querySelector('[data-checks-panel="gathering"]');
     assert.ok(
-      panel.hasAttribute('data-gathering-d100-readonly') === false,
-      'progressive mode is not the read-only card'
+      panel.hasAttribute('data-gathering-percentile') === false,
+      'progressive mode is not the d100 page'
     );
-    const editor = panel.querySelector('[data-progressive-check-editor]');
-    assert.ok(editor, 'progressive gathering shows the progressive editor');
+    const editor = panel.querySelector('[data-gathering-award-mode]');
+    assert.ok(editor, 'progressive gathering shows its award cards');
     assert.ok(
-      editor.querySelector('[data-award-mode-option="equal"]').classList.contains('is-active'),
-      'the editor is seeded from the persisted award mode'
+      editor.querySelector('[data-gathering-award-option="all"]').classList.contains('is-active'),
+      'the cards are seeded from the persisted award mode'
     );
 
     // The Save button is present but disabled until an edit stages a change.
@@ -1217,7 +1211,7 @@ export function registerChecksCases() {
       'the Save button is disabled with no unsaved edits'
     );
 
-    editor.querySelector('[data-award-mode-option="exceed"] input').click();
+    editor.querySelector('[data-gathering-award-option="highest"] input').click();
     await tick();
     flushSync();
     const saveButton = target.querySelector('[data-checks-save]');
@@ -1235,7 +1229,7 @@ export function registerChecksCases() {
 
     const saved = calls.find((call) => call[0] === 'saveGatheringCheckProgressive');
     assert.ok(saved, 'Save persists the gathering progressive config through the store');
-    assert.equal(saved[1].awardMode, 'exceed', 'the new award mode is sent');
+    assert.equal(saved[1].awardStages, 'highest', 'the new award card is sent');
     // The system-level reorder flag is not sent.
     assert.equal(
       saved[1].allowPlayerReorder,
@@ -1283,11 +1277,11 @@ export function registerChecksCases() {
     const panel = target.querySelector('[data-checks-panel="gathering"]');
     const editor = panel.querySelector('[data-crafting-check-editor]');
     assert.ok(editor, 'routed gathering shows the crafting check editor');
-    // Routed gathering reuses the crafting editor with recipe tiers hidden
-    // (showTiers={false}), like routed salvage.
+    // Routed gathering reuses the crafting editor; reading each task's own difficulty, it draws
+    // the tier list a task picks from.
     assert.ok(
-      editor.querySelector('[data-routed-tiers]') === null,
-      'routed gathering hides the recipe tiers card'
+      editor.querySelector(':scope [data-routed-tiers] [data-add-tier]'),
+      'routed gathering draws the task difficulty tiers card'
     );
     assert.equal(panel.querySelector('[data-check-roll-formula]').value, '2d6');
 
@@ -1857,7 +1851,9 @@ export function registerChecksCases() {
 
   // A trigger's controls sit behind a disclosure.
   function openTrigger(root, id) {
-    const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
+    const disclosure = root.querySelector(
+      `:scope [data-trigger="${id}"] [data-rule-row-disclosure]`
+    );
     assert.ok(Boolean(disclosure), `the head of trigger ${id} renders`);
     disclosure.click();
     flushSync();
@@ -2164,7 +2160,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'highest',
+        craftingModifierSelection: { defaultModifierPolicy: 'highest' },
         craftingDefaultModifierIds: ['med'],
         onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
       },
@@ -2309,7 +2305,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'bySubject',
+        craftingModifierSelection: { defaultModifierPolicy: 'bySubject' },
       },
       'modifiers'
     );
@@ -2358,26 +2354,19 @@ export function registerChecksCases() {
       modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
     };
     // A cap on a selection nobody makes is a control with no effect.
-    for (const craftingDefaultModifierPolicy of ['addAll', 'highest']) {
-      mountChecksView(
-        { ...props, craftingDefaultModifierPolicy, craftingMaxModifierPicks: 2 },
-        'modifiers'
-      );
+    for (const defaultModifierPolicy of ['addAll', 'highest']) {
+      const craftingModifierSelection = { defaultModifierPolicy, maxModifierPicks: 2 };
+      mountChecksView({ ...props, craftingModifierSelection }, 'modifiers');
       assert.ok(
         !target.querySelector('[data-crafting-modifier-max-picks]'),
-        `${craftingDefaultModifierPolicy} selects nothing, so it shows no cap field`
+        `${defaultModifierPolicy} selects nothing, so it shows no cap field`
       );
     }
-    for (const craftingDefaultModifierPolicy of ['bySubject', 'playerPicks']) {
-      mountChecksView(
-        { ...props, craftingDefaultModifierPolicy, craftingMaxModifierPicks: null },
-        'modifiers'
-      );
+    for (const defaultModifierPolicy of ['bySubject', 'playerPicks']) {
+      const craftingModifierSelection = { defaultModifierPolicy, maxModifierPicks: null };
+      mountChecksView({ ...props, craftingModifierSelection }, 'modifiers');
       const field = target.querySelector('[data-crafting-modifier-max-picks]');
-      assert.ok(
-        Boolean(field),
-        `${craftingDefaultModifierPolicy} defers the selection, so it caps`
-      );
+      assert.ok(Boolean(field), `${defaultModifierPolicy} defers the selection, so it caps`);
       assert.equal(
         field.getAttribute('data-crafting-modifier-max-picks'),
         'unlimited',
@@ -2402,8 +2391,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: 3,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: 3 },
         onUpdateCraftingCheckModifiers: (patch) => patches.push(patch),
       },
       'modifiers'
@@ -2427,8 +2415,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: 1,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: 1 },
       },
       'modifiers'
     );
@@ -2444,8 +2431,10 @@ export function registerChecksCases() {
           resolutionMode: 'simple',
           craftingCheckSimple: { rollFormula: '1d20 + 4' },
           modifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
-          craftingDefaultModifierPolicy: 'playerPicks',
-          craftingMaxModifierPicks: junk,
+          craftingModifierSelection: {
+            defaultModifierPolicy: 'playerPicks',
+            maxModifierPicks: junk,
+          },
         },
         'modifiers'
       );
@@ -2570,12 +2559,13 @@ export function registerChecksCases() {
     );
   });
 
-  // Gathering d100 is the one activity+mode where "this resolution mode rolls no check" is
-  // FALSE: the d100 rolled against each drop's chance IS the check. What it lacks is a seam
-  // to add modifiers to. It reported `noCheck` — telling the GM the mode rolls nothing and
-  // to switch to one that rolls, when the two gathering modes that take modifiers are the
-  // ones rendered disabled. Both halves below fail against that component.
-  it('checks view: gathering d100 names the missing MODIFIER SUPPORT, not a missing check', () => {
+  // A d100 attempt has no formula, so a named check modifier reaches no d100 roll: its drop
+  // rules take their own modifiers in the units Modifier mode sets. The Modifiers tab says
+  // that in a callout that opens The roll, and draws no catalogue whose selection
+  // would read as though it applied. The selection itself is kept for the modes that roll
+  // a formula, and the catalogue returns when the system switches to one.
+  it('checks view: gathering d100 explains its modifiers instead of drawing the catalogue', async () => {
+    const opened = [];
     mountChecksView(
       {
         activity: 'gathering',
@@ -2583,19 +2573,25 @@ export function registerChecksCases() {
         gatheringResolutionMode: 'd100',
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
         gatheringDefaultModifierIds: ['med'],
+        onOpenGatheringSettings: () => {
+          opened.push('settings');
+        },
       },
       'modifiers'
     );
-    const notice = target.querySelector('[data-crafting-modifier-inert]');
-    assert.ok(Boolean(notice), 'a selection that reaches no roll is still reported');
-    assert.equal(
-      notice.getAttribute('data-crafting-modifier-inert'),
-      'noModifierSupport',
-      'the cause is the absent modifier seam, not an absent check'
-    );
+    const callout = target.querySelector('[data-gathering-percentile-callout="modifiers"]');
+    assert.ok(Boolean(callout), 'the d100 Modifiers tab is its callout');
     assert.ok(
-      !/rolls no check/i.test(notice.textContent),
-      'the d100 IS this mode’s check, so the sentence must not deny that it rolls one'
+      !target.querySelector('[data-crafting-modifier-catalogue]'),
+      'no catalogue, because no named check modifier reaches a d100 roll'
+    );
+    callout.querySelector('[data-gathering-percentile-open]').click();
+    await tick();
+    flushSync();
+    assert.deepEqual(opened, [], 'its button stays on the page');
+    assert.ok(
+      target.querySelector('[data-gathering-percentile-modifier-mode]'),
+      'and opens The roll, where Modifier mode is set'
     );
   });
 
@@ -2605,7 +2601,7 @@ export function registerChecksCases() {
         resolutionMode: 'simple',
         craftingCheckSimple: { rollFormula: '1d20 + 4' },
         modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-        // No `craftingDefaultModifierPolicy` at all — the never-authored state.
+        // No `craftingModifierSelection` at all — the never-authored state.
       },
       'modifiers'
     );
@@ -2623,13 +2619,13 @@ export function registerChecksCases() {
   // What marking an entry MEANS depends on the rule.
   it('checks view: the default-set intro follows the combination rule', () => {
     useKeyedCopy();
-    const introText = (craftingDefaultModifierPolicy) => {
+    const introText = (defaultModifierPolicy) => {
       mountChecksView(
         {
           resolutionMode: 'simple',
           craftingCheckSimple: { rollFormula: '1d20 + 4' },
           modifiers: [{ id: 'med', label: 'Medicine', expression: '@abilities.med.mod' }],
-          craftingDefaultModifierPolicy,
+          craftingModifierSelection: { defaultModifierPolicy },
         },
         'modifiers'
       );
@@ -3046,7 +3042,10 @@ export function registerChecksCases() {
   /** A two-entry system whose Medicine entry is transformed, so ranking it needs an average. */
   const transformedModifierSystem = (defaultModifierPolicy) => {
     const system = modifierRuleSystem(defaultModifierPolicy);
-    system.modifiers = [{ ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' }, MODIFIER_CATALOGUE[1]];
+    system.modifiers = [
+      { ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' },
+      MODIFIER_CATALOGUE[1],
+    ];
     system.craftingCheck.defaultModifierIds = ['med', 'alch'];
     return system;
   };
@@ -3075,9 +3074,7 @@ export function registerChecksCases() {
     const noticeSelector = '[data-checks-section-notice="modifierAverageUnavailable"]';
     assert.ok(!target.querySelector(noticeSelector), 'addAll has no transformed-ranking warning');
 
-    const highest = target.querySelector(
-      '[data-crafting-modifier-policy-option="highest"] input'
-    );
+    const highest = target.querySelector('[data-crafting-modifier-policy-option="highest"] input');
     assert.ok(highest, 'the production highest policy input renders');
     await settleControl(highest);
     const highestWarning = target.querySelector(noticeSelector);
@@ -3088,9 +3085,15 @@ export function registerChecksCases() {
     const eligibility = target.querySelector('[data-crafting-modifier-eligibility-input="med"]');
     assert.ok(eligibility, 'the production eligibility control renders');
     await settleControl(eligibility);
-    assert.ok(!target.querySelector(noticeSelector), 'the warning clears when the entry is ineligible');
+    assert.ok(
+      !target.querySelector(noticeSelector),
+      'the warning clears when the entry is ineligible'
+    );
     await settleControl(eligibility);
-    assert.ok(target.querySelector(noticeSelector), 'the warning returns when the entry is eligible');
+    assert.ok(
+      target.querySelector(noticeSelector),
+      'the warning returns when the entry is eligible'
+    );
 
     const playerPicks = target.querySelector(
       '[data-crafting-modifier-policy-option="playerPicks"] input'
@@ -3195,7 +3198,6 @@ export function registerChecksCases() {
   });
 
   // ── Mounting the Checks route ────────────────────────────────────────────────────────
-
 
   async function mountChecks(calls = [], storeOptions = {}) {
     mountManager(calls, storeOptions);
@@ -3659,7 +3661,10 @@ export function registerChecksCases() {
       !/\brouted\b/.test(cardText),
       `and the salvage row does not print its raw token either:\n${cardText}`
     );
-    for (const [id, mode] of [['crafting', CRAFTING_ROUTED], ['salvage', SALVAGE_ROUTED]]) {
+    for (const [id, mode] of [
+      ['crafting', CRAFTING_ROUTED],
+      ['salvage', SALVAGE_ROUTED],
+    ]) {
       assert.equal(detailOf(id), `${rendered(mode)} · ${formula}`, `the ${id} row names its mode`);
     }
   });
@@ -3694,7 +3699,11 @@ export function registerChecksCases() {
     const each = rendered(`${CHECKS}.Count.InsetEach`);
     const salvage = `${rendered(SALVAGE_ROUTED)} · ${pool.base}d${pool.die} ${each} ≥ ${pool.threshold}`;
     assert.equal(detailOf('salvage'), salvage);
-    assert.equal(detailOf('crafting'), `${rendered(CRAFTING_ROUTED)} · ${formula}`, 'a summing check keeps its formula');
+    assert.equal(
+      detailOf('crafting'),
+      `${rendered(CRAFTING_ROUTED)} · ${formula}`,
+      'a summing check keeps its formula'
+    );
     assert.equal(
       detailNode('salvage').getAttribute('title'),
       salvage,
@@ -3804,7 +3813,11 @@ export function registerChecksCases() {
     await openChecksActivity('crafting');
     const notice = target.querySelector('[data-checks-section-notice="noRollFormula"]');
     assert.ok(Boolean(notice), 'the roll section explains its own dot');
-    assert.equal(notice.getAttribute('data-notice-tone'), 'warning', 'amber, as the prototype draws it');
+    assert.equal(
+      notice.getAttribute('data-notice-tone'),
+      'warning',
+      'amber, as the prototype draws it'
+    );
     assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueNoRollFormulaTitle`));
     assert.equal(
       notice.querySelector('.fab-notice-detail').textContent.trim(),
@@ -3815,7 +3828,10 @@ export function registerChecksCases() {
       panel.firstElementChild.matches('[data-checks-section-notices="roll"]'),
       'the notices open the pane, above its heading and the mode callout'
     );
-    assert.ok(!target.querySelector('[data-checks-section-callout]'), 'no readiness issue is a callout');
+    assert.ok(
+      !target.querySelector('[data-checks-section-callout]'),
+      'no readiness issue is a callout'
+    );
     const focused = await reviewNotice('noRollFormula');
     assert.ok(
       focused === target.querySelector('[data-validation-target="checks-roll-formula"]'),
@@ -3831,14 +3847,21 @@ export function registerChecksCases() {
 
   it('hides the section notices while the check is switched off, and restores them when it is on', async () => {
     // Off is the GM's choice, so an off check reports nothing to fix until it is back on.
-    await mountChecks([], { alchemyResolutionMode: 'simple', craftingCheck: { enabled: true, simple: { rollFormula: '' } } });
+    await mountChecks([], {
+      alchemyResolutionMode: 'simple',
+      craftingCheck: { enabled: true, simple: { rollFormula: '' } },
+    });
     await openChecksActivity('crafting');
     assert.deepEqual(noticeIds(), ['noRollFormula'], 'an on check explains its missing formula');
-    const toggle = () => target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
+    const toggle = () =>
+      target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
     toggle().click();
     await tick();
     flushSync();
-    assert.ok(target.querySelector('[data-checks-panel="crafting"][data-checks-off]'), 'the check reads off');
+    assert.ok(
+      target.querySelector('[data-checks-panel="crafting"][data-checks-off]'),
+      'the check reads off'
+    );
     assert.ok(!target.querySelector('[data-checks-section-notices]'), 'and states no notice');
     toggle().click();
     await tick();
@@ -3878,7 +3901,10 @@ export function registerChecksCases() {
     assert.ok(Boolean(notice), 'Outcomes explains its unnamed tier');
     assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueUnnamedOutcomeTitle`));
     const focused = await reviewNotice('unnamedOutcome');
-    assert.ok(focused === target.querySelector('[role="tabpanel"]'), 'Review focuses the Outcomes panel');
+    assert.ok(
+      focused === target.querySelector('[role="tabpanel"]'),
+      'Review focuses the Outcomes panel'
+    );
   });
 
   it('focuses the trigger list when a trigger’s target tier is missing', async () => {
@@ -3959,10 +3985,10 @@ export function registerChecksCases() {
   });
 
   it('keeps the gathering d100 route on its own explanation, not the check-OFF empty state', async () => {
-    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering.
+    // The D-2 predicate. `optional` means `mode === 'd100'` on gathering, its check switch on.
     await mountChecks([], {
       gatheringResolutionMode: 'd100',
-      gatheringCraftingCheck: { enabled: false },
+      gatheringCraftingCheck: { enabled: true },
     });
     await openChecksActivity('gathering');
     assert.ok(
@@ -3970,7 +3996,7 @@ export function registerChecksCases() {
       'a mode with no toggle is INERT, never "switched off"'
     );
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly]'),
+      target.querySelector('[data-gathering-percentile]'),
       'the d100 explanation is what renders'
     );
     assert.ok(
@@ -3989,6 +4015,19 @@ export function registerChecksCases() {
       'an optional check the GM switched off does collapse'
     );
     assert.ok(target.querySelector('[data-checks-turn-on]'), 'with the way back on in the panel');
+  });
+
+  it('collapses a stored d100 whose check is off to the check-OFF pane, with the way back', async () => {
+    const calls = [];
+    await mountChecks(calls, {
+      gatheringResolutionMode: 'd100',
+      gatheringCraftingCheck: { enabled: false },
+    });
+    await openChecksActivity('gathering');
+    assert.ok(target.querySelector('[data-checks-off-empty]'), 'switched off, never inert');
+    assert.ok(!target.querySelector('[data-gathering-percentile]'), 'not the d100 page');
+    assert.ok(!target.querySelector('[data-checks-active-locked]'), 'the switch is not locked');
+    assert.ok(target.querySelector('[data-checks-turn-on]'), 'the panel offers the way back on');
   });
 
   it('prompts on leaving a dirty Checks route, and discards when the prompt says so', async () => {

@@ -3,7 +3,7 @@
  * static rules is published or listed in `scripts/lib/publishedComponentExclusions.json` with a
  * reason, a listed path is not stale, and the list only shrinks against the merge base, except for
  * a path that failed a static rule there. The per-item spreads a published closure draws are held
- * against `STRIPPED_ITEM_MEMBERS` both ways.
+ * against `STRIPPED_ITEM_MEMBERS` and `DATA_ATTRIBUTE_ITEM_MEMBERS` both ways.
  * Limit: a PR that makes a listed component fail a static rule, or stops it being a candidate,
  * drops it from the list unreviewed.
  */
@@ -11,7 +11,6 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
-import { STRIPPED_ITEM_MEMBERS } from '../src/ui/publishedComponentProps.js';
 
 import { MANIFEST_PATH } from './helpers/designSystemRatchet.js';
 import {
@@ -24,6 +23,7 @@ import { syntheticReader } from './helpers/publishedComponentGate.js';
 import {
   EXCLUSIONS_PATH,
   EXCLUSION_FAILURE_CODES as ISSUE,
+  GUARDED_ITEM_MEMBERS,
   PUBLISHED_MANIFEST_PATH,
   REMEDY,
   contextAt,
@@ -132,8 +132,8 @@ describe('the publishable subset', () => {
     for (const row of list.exclusions) assert.deepEqual(Object.keys(row), ['path', 'reason']);
   });
 
-  it('holds STRIPPED_ITEM_MEMBERS against the per-item spreads the published closures draw', () => {
-    assert.deepEqual(strippedMemberFaults(ratchet().head, STRIPPED_ITEM_MEMBERS), []);
+  it('holds STRIPPED_ITEM_MEMBERS and DATA_ATTRIBUTE_ITEM_MEMBERS against the per-item spreads the published closures draw', () => {
+    assert.deepEqual(strippedMemberFaults(ratchet().head, GUARDED_ITEM_MEMBERS), []);
   });
 });
 
@@ -1097,14 +1097,14 @@ describe('the per-item spreads of a published closure', () => {
     });
     assert.deepEqual(strippedMemberFaults({ manifest, reader }, ['Fx.items.props']), []);
     assert.deepEqual(strippedMemberFaults({ manifest, reader }, []), [
-      'Fx.items.props is spread per item and not stripped: add it to STRIPPED_ITEM_MEMBERS',
+      'Fx.items.props is spread per item and not guarded: add it to STRIPPED_ITEM_MEMBERS or DATA_ATTRIBUTE_ITEM_MEMBERS',
     ]);
     assert.deepEqual(
       strippedMemberFaults({ manifest, reader }, ['Fx.items.props', 'Fx.items.meta']),
-      ['Fx.items.meta is stripped and no published closure spreads it']
+      ['Fx.items.meta is guarded and no published closure spreads it']
     );
     assert.deepEqual(strippedMemberFaults({ manifest: [], reader }, ['Fx.items.props']), [
-      'Fx.items.props is stripped and no published closure spreads it',
+      'Fx.items.props is guarded and no published closure spreads it',
     ]);
   });
 
@@ -1113,7 +1113,7 @@ describe('the per-item spreads of a published closure', () => {
       'src/Fx.svelte': COMPONENT(PROPS, '{#each items as item}<i {...item}></i>{/each}'),
     });
     assert.deepEqual(strippedMemberFaults({ manifest: [ENTRY], reader }, []), [
-      'src/Fx.svelte: a spread of a whole item of Fx.items: no STRIPPED_ITEM_MEMBERS row can name it; spread a member of a published data key, or drop the spread',
+      'src/Fx.svelte: a spread of a whole item of Fx.items: no STRIPPED_ITEM_MEMBERS or DATA_ATTRIBUTE_ITEM_MEMBERS row can name it; spread a member of a published data key, or drop the spread',
     ]);
   });
 });

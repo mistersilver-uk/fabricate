@@ -53,6 +53,25 @@ describe('ChoiceGroup without optionDetail', () => {
   });
 });
 
+describe('ChoiceGroup ingredient adder on the Any one of box', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const adder = (root) => root.querySelector('[data-recipe-add="alternative"]');
+  const onTint = (root) => adder(root).classList.contains('manager-recipe-kind-adder-on-tint');
+
+  it('marks the adder on tint while the box is drawn', async () => {
+    assert.equal(onTint(await harness.mount(FORMS.box)), true);
+  });
+
+  it('leaves the bare adder of an empty group, drawn on no box, unmarked', async () => {
+    const root = await harness.mount({ ...FORMS.bare, group: { id: 'g0', options: [] } });
+    assert.ok(!root.querySelector('.has-alternatives'), 'no box');
+    assert.equal(onTint(root), false);
+  });
+});
+
 describe('ChoiceGroup with optionDetail', () => {
   before(() => harness.setup());
   after(() => harness.teardown());

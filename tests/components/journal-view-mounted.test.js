@@ -112,7 +112,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/apps/journal/JournalCard.svelte',
     'src/ui/svelte/apps/journal/JournalListShell.svelte',
-    'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+    'src/ui/svelte/components/FactRow.svelte',
     'src/ui/svelte/apps/journal/RunCard.svelte',
     'src/ui/svelte/apps/journal/ActiveRunsList.svelte',
     'src/ui/svelte/components/LogList.svelte',
@@ -1112,22 +1112,17 @@ describe('JournalView mounted behavior', () => {
       assert.equal(ruleHint(await harness.mount({ services: makeServices(underStore) })).trim(), key);
     }
 
-    harness.remount();
-    const straight = makeGatheringRun({
-      gatheringYield: {
-        mode: 'straight',
-        entries: [{ id: 'ore', name: 'Moon ore', qty: 3, chance: 100 }],
-        roll: null,
-        tiers: [],
-      },
-    });
-    const { store: straightStore } = makeJournal({
-      selectedRun: straight, selectedRunKey: straight.key,
-    });
-    const straightTarget = await harness.mount({ services: makeServices(straightStore) });
-    assert.ok(straightTarget.querySelector('[data-yield-entry="ore"]'));
-    assert.ok(straightTarget.querySelector('[data-yield-cut]') === null);
-    assert.ok(straightTarget.querySelector('.player-detail-header-meta').textContent.includes(jcopy('Mode.straight')));
+    // A no-roll run, Direct from a task's own mode or Simple from its system's, names its mode.
+    for (const mode of ['straight', 'simple']) {
+      harness.remount();
+      const entries = [{ id: 'ore', name: 'Moon ore', qty: 3, chance: 100 }];
+      const noRoll = makeGatheringRun({ gatheringYield: { mode, entries, roll: null, tiers: [] } });
+      const { store: noRollStore } = makeJournal({ selectedRun: noRoll, selectedRunKey: noRoll.key });
+      const noRollTarget = await harness.mount({ services: makeServices(noRollStore) });
+      assert.ok(noRollTarget.querySelector('[data-yield-entry="ore"]'));
+      assert.ok(noRollTarget.querySelector('[data-yield-cut]') === null);
+      assert.ok(noRollTarget.querySelector('.player-detail-header-meta').textContent.includes(jcopy(`Mode.${mode}`)), mode);
+    }
   });
 
   it('personalizes active d100 chances without replacing terminal evidence', async () => {

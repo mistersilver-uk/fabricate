@@ -293,29 +293,28 @@ export function gatheringDropRateTierColor(value) {
   return dropRateTierColor(gatheringDropRateValue({ dropRate: value }));
 }
 
-function conditionList(task, kind, conditionLabel, anyText) {
+function conditionLabels(task, kind, conditionLabel, anyText) {
   const values = Array.isArray(task?.[kind]) ? task[kind] : [];
-  if (values.length === 0) return anyText;
-  return values
-    .map((id) => conditionLabel(kind, id))
-    .filter(Boolean)
-    .join(', ');
+  if (values.length === 0) return [anyText];
+  return values.map((id) => conditionLabel(kind, id)).filter(Boolean);
 }
 
+/** The task's availability as chip labels, one condition to a label: its times, then its weather. */
 export function gatheringTaskAvailability(task, conditionLabel, text) {
-  const times = conditionList(
-    task,
-    'timeOfDay',
-    conditionLabel,
-    text('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime', 'Any time')
-  );
-  const weather = conditionList(
-    task,
-    'weather',
-    conditionLabel,
-    text('FABRICATE.Admin.Manager.Environment.Tasks.AnyWeather', 'Any weather')
-  );
-  return `${times}, ${weather}`;
+  return [
+    ...conditionLabels(
+      task,
+      'timeOfDay',
+      conditionLabel,
+      text('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime', 'Any time')
+    ),
+    ...conditionLabels(
+      task,
+      'weather',
+      conditionLabel,
+      text('FABRICATE.Admin.Manager.Environment.Tasks.AnyWeather', 'Any weather')
+    ),
+  ];
 }
 
 export function sortedDangerTags(tags) {

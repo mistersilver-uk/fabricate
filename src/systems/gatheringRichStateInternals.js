@@ -3,7 +3,7 @@
  * `GatheringNodeService` and the Journal's d100 preview, defined once so they cannot drift.
  */
 
-import { cloneJson } from '../utils/scalars.js';
+import { arrayOrEmpty, cloneJson } from '../utils/scalars.js';
 
 /** Foundry flag namespace + key the actor-scoped gathering state persists under. */
 export const FLAG_NAMESPACE = 'fabricate';
@@ -27,6 +27,27 @@ export function nonNegativeInteger(value, fallback = 0) {
   return Number.isInteger(number) && number >= 0 ? number : Number(fallback || 0);
 }
 
+/** A task's or event's flat modifier: its `value` or `formula` when numeric, else `fallback`. */
+export function numericModifier(provider = null, fallback = 0) {
+  if (provider && typeof provider === 'object') {
+    for (const value of [provider.value, provider.formula]) {
+      const number = Number(value);
+      if (Number.isFinite(number)) return number;
+    }
+  }
+  const direct = Number(provider);
+  if (Number.isFinite(direct)) return direct;
+  const fallbackNumber = Number(fallback);
+  return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
+}
+
+/** An authored drop chance as a whole 0–100 percentage; an unreadable one reads as 1. */
+export function clampDropRate(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 1;
+  return Math.min(100, Math.max(0, Math.floor(number)));
+}
+
 /** The least effective d100 roll a row with this final chance drops on; the preview states it too. */
 export function dropThreshold(finalDropRate) {
   return 101 - finalDropRate;
@@ -42,8 +63,9 @@ export function readState(actor) {
   }
 }
 
-export async function writeState(actor, state) {
-  return actor?.setFlag?.(FLAG_NAMESPACE, STATE_FLAG_KEY, cloneJson(state));
+/** `history` with `event` prepended, capped at its 50 most recent entries. */
+export function withHistory(state, event) {
+  return [event, ...arrayOrEmpty(state?.history)].slice(0, 50);
 }
 
 /** Whole units to seconds through the calendar-aware `secondsPerUnit` seam; never negative. */
@@ -54,3 +76,8 @@ export function durationToSeconds(secondsPerUnit, count, unit) {
 }
 
 export { arrayOrEmpty, cloneJson, numberOrNull } from '../utils/scalars.js';
+
+export function stringOrFallback(value, fallback) {
+  const normalized = String(value ?? '').trim();
+  return normalized || fallback;
+}

@@ -616,6 +616,9 @@ async function callDataService(services, key, world) {
   switch (key) {
     case 'getKnowledgeSnapshot':
       return services.getKnowledgeSnapshot('sys-1');
+    case 'getGatheringRunCounts': {
+      return services.getGatheringRunCounts('sys-1');
+    }
     case 'getSessionSupplyRoster': {
       return services.getSessionSupplyRoster('sys-1');
     }

@@ -1,68 +1,66 @@
 <!--
-  The library's `<DataTable>`: records compared down columns, under a visible `<caption>` stating
-  `heading` and `count`, with the shipped pager when `perPage` is set. A row is selected by a pointer
-  click on the `<tr>` or by focus entering a control in it (`selectedKey` + `onSelectRow(row)`), and
-  is never focusable itself; with no `cell` snippet, a `rowHeader` text or identity cell draws as a
-  button carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
-  runs on it. `rowKey` names the field keying each row, or is a function `(row, index)`.
+  The library's `<DataTable>`: records compared down columns, under a visible `<caption>` stating `heading` and
+  `count`, with the shipped pager when `perPage` is set. A row is selected by a pointer click on the `<tr>` or by
+  focus entering a control in it (`selectedKey` + `onSelectRow(row)`), and is never focusable itself; with no `cell`
+  snippet, a `rowHeader` text or identity cell draws as a button carrying `aria-current`, the keyboard path to
+  selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction` runs on it. `rowKey` names the field
+  keying each row, or is a function `(row, index)`.
 
   A column's `cell` is `text` (default), `chip`, `figure`, `progress`, `identity` or `actions`, read from
-  `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
-  companion may pass; a figure is drawn end-aligned in the mono face; actions are
-  `[{ id, label, ariaLabel, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a
-  28px `IconButton` named by `ariaLabel`, else `label`, and one without as a 28px `Button` showing
-  `label`, named by `ariaLabel` where given. A disabled action is
-  `unavailable`, so it stays focusable, `disabledReason` its description, and its tooltip the label
-  then the reason on an icon. Each action is described by its row's header cell too, and a repeat
-  of an earlier action's `String(id)` is dropped. A press calls `onCellAction(rowKey, actionId)`,
-  and neither a press nor focus in an actions cell selects the row.
-  Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
-  action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
-  when passed, else the text: a value or `{ text, chip }`, the chip read as a chip cell's and drawn
-  after the words, a row header's button and the column's sorting unchanged.
-  A text column's `muted: true` inks its words in the muted ink, and a value's `sub` is a muted second line.
+  `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a companion may pass, or
+  an array of them drawn as a wrapping run (`DataTableChips`); a figure is drawn end-aligned in the mono face; actions
+  are `[{ id, label, ariaLabel, icon, role, disabled, disabledReason, description }]`, one with an `icon` drawn as a
+  28px `IconButton` named by `ariaLabel`, else `label`, and one without as a 28px `Button` showing `label`, named by
+  `ariaLabel` where given. A disabled action is `unavailable`, so it stays focusable, `disabledReason` its
+  description, and its tooltip the label then the reason on an icon; an available one's `description` describes it.
+  Each action is described by its row's header cell too, and a repeat of an earlier action's `String(id)` is dropped.
+  A press calls `onCellAction(rowKey, actionId)`, and neither a press nor focus in an actions cell selects the row.
+  Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded action id, joined
+  by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet when passed, else the text: a value or
+  `{ text, chip }`, the chip read as a chip cell's and drawn after the words, a row header's button and the column's
+  sorting unchanged. A text column's `muted: true` inks its words in the muted ink, and a value's `sub` is a muted
+  second line. `onRowsDrawn(keys)` gets every drawn row's key in order, in a microtask after the flush that drew a
+  mount's rows or changed which rows are drawn or their order, outside any effect; `[]` while no row is drawn.
 
   A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars, then "+N more",
-  worded by the column's `moreTemplate` (`{count}` is N), else localized English. An identity cell `{ label, sub, art, icon }`
-  is drawn by `DataTableIdentity`. The table sorts nothing: a sortable progress or identity column's order is the caller's.
-  A column's `hideBelow` (480, 640, 900, 1024) stops drawing it while the box the table scrolls in
-  is narrower, never the row header or the first column, and the table then fills its box; its
-  `minWidth` is a floor the table scrolls to keep, which a hidden column does not.
+  worded by the column's `moreTemplate` (`{count}` is N), else localized English. An identity cell `{ label, sub, art,
+  icon }` is drawn by `DataTableIdentity`. The table sorts nothing: a sortable progress or identity column's order is
+  the caller's. A column's `hideBelow` (480, 640, 900, 1024) stops drawing it while the box the table scrolls in is
+  narrower, never the row header or the first column, and the table then fills its box; its `minWidth` is a floor the
+  table scrolls to keep, which a hidden column does not.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a `{ label, icon }` drawn
-  as a `Button` there, as filtered lists draw Clear search; its press calls `onEmptyAction()`, with a label and handler.
+  as a `Button` there, as filtered lists draw Clear search; its press calls `onEmptyAction()`, with a label and
+  handler. `hint` is a second caption line, outside the table's accessible name, that describes the table through
+  `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container and, when `perPage > 0`,
+  after the pager. `pagerDensity` is the pager's `density`, `default` or `compact`, and any other value reads
+  `default`; a compact pager closes the frame as its `edge`. `pagerPersistent: true` draws the pager however few rows
+  there are, as `Pagination`'s `persistent`, and `pagerShowPage: true` its compact "Page 1 of 3" label, as `showPage`;
+  only `true` counts for either. `headingHidden: true` keeps the heading and count as the table's name and draws
+  neither.
 
-  `hint` is a second caption line, outside the table's accessible name, that describes the table
-  through `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container
-  and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
-  `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
-  `pagerPersistent: true` draws the pager however few rows there are, as `Pagination`'s `persistent`,
-  and `pagerShowPage: true` its compact "Page 1 of 3" label, as `showPage`; only `true` counts for
-  either. `headingHidden: true` keeps the heading and count as the table's name and draws neither.
+  `fill: true` takes the height of the box the table is placed in, which must have one: its rows scroll under a header
+  on an opaque ground, the pager and footer stay at the bottom, and the scroll box is a region named as the table and
+  a Tab stop only while it overflows.
 
-  `fill: true` takes the height of the box the table is placed in, which must have one: its rows scroll under a
-  header on an opaque ground, the pager and footer stay at the bottom, and the scroll box is a region named as
-  the table and a Tab stop only while it overflows.
-
-  Copy: `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel,
-  perPageLabel, rangeTemplate, pageTemplate }`, the pager's own copy, a blank or missing one keeping the pager's
-  default; `sortLabels` is `{ ascending, descending }`, a sortable header's description of the order its press
-  applies, drawn only where given; `actionsLabel` names an actions column's header where the column states no
-  `label` or `ariaLabel`. Every other word localizes through the `APP_LOCALIZER` context, else the English.
-
-  `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total (default:
-  `count` when a number, else `rows.length`; only a null or undefined `total` falls back).
+  Copy: `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel,
+  rangeTemplate, pageTemplate }`, the pager's own copy, a blank or missing one keeping the pager's default;
+  `sortLabels` is `{ ascending, descending }`, a sortable header's description of the order its press applies, drawn
+  only where given; `actionsLabel` names an actions column's header where the column states no `label` or `ariaLabel`.
+  Every other word localizes through the `APP_LOCALIZER` context, else the English. `count` may be a string such as "4
+  of 36 characters"; `total` is then the pager's numeric row total (default: `count` when a number, else
+  `rows.length`; only a null or undefined `total` falls back).
 
   `rowTone(row)` answers `''`, `info` or `danger`, and absent the row's own `tone` is read; either writes
-  `is-tone-info` or `is-tone-danger` on that row's `<tr>`, and any other answer writes nothing. A toned row takes
-  the tone's soft ground and a 3px first-cell bar in its border colour, as the selected row's bar is drawn; a
-  selected row's face wins. The tone never states the state alone.
+  `is-tone-info` or `is-tone-danger` on that row's `<tr>`, and any other answer writes nothing. A toned row takes the
+  tone's soft ground and a 3px first-cell bar in its border colour, as the selected row's bar is drawn; a selected
+  row's face wins. The tone never states the state alone.
 -->
 <script>
   import { getContext } from 'svelte';
 
-  import Chip from './Chip.svelte';
   import DataTableActions from './DataTableActions.svelte';
+  import DataTableChips from './DataTableChips.svelte';
   import DataTableIdentity from './DataTableIdentity.svelte';
   import DataTableProgress from './DataTableProgress.svelte';
   import DataTableStatus from './DataTableStatus.svelte';
@@ -72,11 +70,12 @@
   import {
     cellKind,
     cellClass,
-    chipCell,
+    chipsCell,
     encodeIdPart,
     figureCell,
     hideBelowClass,
     hideBelowOf,
+    rowsDrawnReporter,
     textCell,
   } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
@@ -115,6 +114,7 @@
     onCellAction = null,
     actionsLabel = '',
     rowTone = undefined,
+    onRowsDrawn = null,
     fill = false,
     rowAction = () => {},
     class: extraClass = '',
@@ -212,6 +212,9 @@
   const hidesCaption = $derived(headingHidden === true && !search && !hint);
   const hiddenClass = (base) => (headingHidden === true ? `${base} visually-hidden` : base);
 
+  const reportDrawn = rowsDrawnReporter();
+  $effect(() => reportDrawn(onRowsDrawn, () => (phase === 'rows' ? rows.map(keyOf) : [])));
+
   const turnPage = (next) => onPageChange(next);
   const changePerPage = (size) => onPerPageChange(size);
 </script>
@@ -219,9 +222,7 @@
 {#snippet content(row, column, index)}
   {@const kind = cellKind(column)}
   {@const value = row?.[column.key]}
-  {#if kind === 'chip'}
-    {@const chip = chipCell(value)}
-    {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
+  {#if kind === 'chip'}<DataTableChips chips={chipsCell(value)} />
   {:else if kind === 'figure'}{figureCell(value)}
   {:else if kind === 'identity'}<DataTableIdentity {value} />
   {:else if kind === 'progress'}
@@ -243,10 +244,8 @@
   {:else if cell}{@render cell(row, column, index)}
   {:else}
     {@const words = textCell(value)}
-    {#if words.chip}<span class="fabricate-data-table-text-chip"
-        >{words.text}<Chip density="row" tone={words.chip.tone} icon={words.chip.icon}
-          >{words.chip.text}</Chip
-        ></span
+    {#if words.chips.length}<span class="fabricate-data-table-text-chip"
+        >{words.text}<DataTableChips chips={words.chips} /></span
       >{:else}{words.text}{/if}{#if words.sub}<span class="fabricate-data-table-text-sub"
         >{words.sub}</span
       >{/if}

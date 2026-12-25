@@ -1,0 +1,68 @@
+[
+  {
+    "name": "loserClaimCreate",
+    "label": "A2",
+    "direction": "out",
+    "raw": "42159[\"modifyDocument\",{\"type\":\"JournalEntryPage\",\"action\":\"create\",\"operation\":{\"keepId\":true,\"pack\":null,\"data\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"8753b19b-08e5-4923-a468-5c2e54e12fd8\",\"journalRunRequestId\":\"edbRoEDzDsEu4ck5\",\"journalRunClaimedAt\":1798198939819}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1},\"_stats\":{\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"lastModifiedBy\":null,\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null}}],\"action\":\"create\",\"modifiedTime\":1798198939819,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"}}]"
+  },
+  {
+    "name": "loserRefusal",
+    "label": "A2",
+    "direction": "in",
+    "raw": "43159[{\"type\":\"JournalEntryPage\",\"action\":\"create\",\"broadcast\":false,\"operation\":{\"keepId\":true,\"pack\":null,\"data\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"8753b19b-08e5-4923-a468-5c2e54e12fd8\",\"journalRunRequestId\":\"edbRoEDzDsEu4ck5\",\"journalRunClaimedAt\":1798198939819}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1},\"_stats\":{\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"lastModifiedBy\":null,\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null}}],\"action\":\"create\",\"modifiedTime\":1798198939837,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\",\"parent\":{\"name\":\"Fabricate Run Authority\",\"ownership\":{\"default\":0,\"39f5HdvqJNEGidFa\":3},\"flags\":{\"fabricate\":{\"journalRunAuthorityLedger\":true,\"journalRunAuthorityState\":{\"version\":1,\"requests\":{\"boot-af88a133-b4e2-4ede-a652-260e1316cd0c\":{\"kind\":\"bootRecovery\",\"operationId\":null,\"status\":\"settled\",\"senderId\":\"39f5HdvqJNEGidFa\",\"sessionId\":null,\"startedAt\":1798198929141,\"claimId\":null,\"settledAt\":1798198929153,\"response\":{\"success\":true,\"reconstructed\":true}},\"boot-b4dd2a9a-4ece-46dc-856e-cde1d84fb6c4\":{\"kind\":\"bootRecovery\",\"operationId\":null,\"status\":\"settled\",\"senderId\":\"39f5HdvqJNEGidFa\",\"sessionId\":null,\"startedAt\":1798198932350,\"claimId\":null,\"settledAt\":1798198933470,\"response\":{\"success\":true,\"reconstructed\":true}}},\"prepareTokens\":{},\"reconciliations\":[]}}},\"_id\":\"IpKokQiTm2208iPI\",\"pages\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"2551c5f7-8562-4056-996c-70f19cac6785\",\"journalRunRequestId\":\"q6qHjsmWZsRwxXK8\",\"journalRunClaimedAt\":1798198939817}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1,\"39f5HdvqJNEGidFa\":3},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198939823,\"modifiedTime\":1798198939823,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}],\"folder\":null,\"categories\":[],\"sort\":0,\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198928904,\"modifiedTime\":1798198933532,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}},\"userId\":\"39f5HdvqJNEGidFa\",\"error\":{\"class\":\"ServerError\",\"message\":\"The _id [FabRunAuthority1] already exists within the parent collection: JournalEntry [IpKokQiTm2208iPI] pages\",\"stack\":\"\"}}]"
+  },
+  {
+    "name": "winnerClaimCreate",
+    "label": "A1",
+    "direction": "out",
+    "raw": "42179[\"modifyDocument\",{\"type\":\"JournalEntryPage\",\"action\":\"create\",\"operation\":{\"keepId\":true,\"pack\":null,\"data\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"2551c5f7-8562-4056-996c-70f19cac6785\",\"journalRunRequestId\":\"q6qHjsmWZsRwxXK8\",\"journalRunClaimedAt\":1798198939817}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1},\"_stats\":{\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"lastModifiedBy\":null,\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null}}],\"action\":\"create\",\"modifiedTime\":1798198939817,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"}}]"
+  },
+  {
+    "name": "winnerClaimAck",
+    "label": "A1",
+    "direction": "in",
+    "raw": "43179[{\"type\":\"JournalEntryPage\",\"action\":\"create\",\"broadcast\":true,\"operation\":{\"keepId\":true,\"pack\":null,\"action\":\"create\",\"modifiedTime\":1798198939823,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"2551c5f7-8562-4056-996c-70f19cac6785\",\"journalRunRequestId\":\"q6qHjsmWZsRwxXK8\",\"journalRunClaimedAt\":1798198939817}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1,\"39f5HdvqJNEGidFa\":3},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198939823,\"modifiedTime\":1798198939823,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}]}]"
+  },
+  {
+    "name": "winnerMarkedWrite",
+    "label": "A1",
+    "direction": "out",
+    "raw": "42190[\"modifyDocument\",{\"type\":\"Item\",\"action\":\"create\",\"operation\":{\"pack\":null,\"data\":[{\"name\":\"Operations check token\",\"type\":\"loot\",\"img\":\"icons/commodities/gems/gem-cut-blue.webp\",\"_id\":\"HFUwliyg9NJmNBNX\",\"system\":{\"description\":{\"value\":\"\",\"chat\":\"\"},\"identifier\":\"operations-check-token\",\"source\":{\"revision\":1,\"rules\":\"2024\"},\"identified\":true,\"unidentified\":{\"description\":\"\"},\"container\":null,\"quantity\":1,\"weight\":{\"value\":0,\"units\":\"lb\"},\"price\":{\"value\":0,\"denomination\":\"gp\"},\"rarity\":\"\",\"properties\":[],\"type\":{\"value\":\"\",\"subtype\":\"\"}},\"effects\":[],\"folder\":null,\"sort\":0,\"ownership\":{\"default\":0,\"39f5HdvqJNEGidFa\":3},\"flags\":{\"fabricate\":{\"fabricate\":{\"roles\":{\"OJLoHdFZdgnh23Ti\":{\"componentId\":\"ZjEhIEmRQOk8dVYz\"}}},\"companionEffect\":{\"operationId\":\"D6CF23l9mG6RqlBz\",\"effectId\":\"award\",\"subwriteId\":\"r0.a0\"}}},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198938663,\"modifiedTime\":1798198938829,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}],\"action\":\"create\",\"modifiedTime\":1798198939950,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"Actor.pdOXyj07XpxSMh0T\"}}]"
+  },
+  {
+    "name": "winnerMarkedAck",
+    "label": "A1",
+    "direction": "in",
+    "raw": "43190[{\"type\":\"Item\",\"action\":\"create\",\"broadcast\":true,\"operation\":{\"pack\":null,\"action\":\"create\",\"modifiedTime\":1798198939955,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"Actor.pdOXyj07XpxSMh0T\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[{\"name\":\"Operations check token\",\"type\":\"loot\",\"img\":\"icons/commodities/gems/gem-cut-blue.webp\",\"_id\":\"CI1woubeh8JBKILM\",\"system\":{\"description\":{\"value\":\"\",\"chat\":\"\"},\"identifier\":\"operations-check-token\",\"source\":{\"revision\":1,\"rules\":\"2024\"},\"identified\":true,\"unidentified\":{\"description\":\"\"},\"container\":null,\"quantity\":1,\"weight\":{\"value\":0,\"units\":\"lb\"},\"price\":{\"value\":0,\"denomination\":\"gp\"},\"rarity\":\"\",\"properties\":[],\"type\":{\"value\":\"\",\"subtype\":\"\"}},\"effects\":[],\"folder\":null,\"sort\":0,\"ownership\":{\"default\":0,\"39f5HdvqJNEGidFa\":3},\"flags\":{\"fabricate\":{\"fabricate\":{\"roles\":{\"OJLoHdFZdgnh23Ti\":{\"componentId\":\"ZjEhIEmRQOk8dVYz\"}}},\"companionEffect\":{\"operationId\":\"D6CF23l9mG6RqlBz\",\"effectId\":\"award\",\"subwriteId\":\"r0.a0\"}}},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198939955,\"modifiedTime\":1798198939955,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}]}]"
+  },
+  {
+    "name": "winnerClaimDelete",
+    "label": "A1",
+    "direction": "out",
+    "raw": "42199[\"modifyDocument\",{\"type\":\"JournalEntryPage\",\"action\":\"delete\",\"operation\":{\"pack\":null,\"ids\":[\"FabRunAuthority1\"],\"action\":\"delete\",\"modifiedTime\":1798198940084,\"deleteAll\":false,\"render\":true,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"}}]"
+  },
+  {
+    "name": "winnerDeleteAck",
+    "label": "A1",
+    "direction": "in",
+    "raw": "43199[{\"type\":\"JournalEntryPage\",\"action\":\"delete\",\"broadcast\":true,\"operation\":{\"pack\":null,\"action\":\"delete\",\"modifiedTime\":1798198940093,\"deleteAll\":false,\"render\":true,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[\"FabRunAuthority1\"]}]"
+  },
+  {
+    "name": "observerClaimBroadcast",
+    "label": "B",
+    "direction": "in",
+    "raw": "42[\"modifyDocument\",{\"type\":\"JournalEntryPage\",\"action\":\"create\",\"broadcast\":true,\"operation\":{\"keepId\":true,\"pack\":null,\"action\":\"create\",\"modifiedTime\":1798198939823,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[{\"_id\":\"FabRunAuthority1\",\"name\":\"Fabricate Run Authority Claim\",\"type\":\"text\",\"text\":{\"content\":\"\",\"format\":1},\"flags\":{\"fabricate\":{\"journalRunClaimId\":\"2551c5f7-8562-4056-996c-70f19cac6785\",\"journalRunRequestId\":\"q6qHjsmWZsRwxXK8\",\"journalRunClaimedAt\":1798198939817}},\"system\":{},\"title\":{\"show\":true,\"level\":1},\"image\":{},\"video\":{\"controls\":true,\"volume\":0.5},\"src\":null,\"category\":null,\"sort\":0,\"ownership\":{\"default\":-1,\"39f5HdvqJNEGidFa\":3},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198939823,\"modifiedTime\":1798198939823,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}]}]"
+  },
+  {
+    "name": "observerMarkedBroadcast",
+    "label": "B",
+    "direction": "in",
+    "raw": "42[\"modifyDocument\",{\"type\":\"Item\",\"action\":\"create\",\"broadcast\":true,\"operation\":{\"pack\":null,\"action\":\"create\",\"modifiedTime\":1798198939955,\"render\":true,\"renderSheet\":false,\"parentUuid\":\"Actor.pdOXyj07XpxSMh0T\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[{\"name\":\"Operations check token\",\"type\":\"loot\",\"img\":\"icons/commodities/gems/gem-cut-blue.webp\",\"_id\":\"CI1woubeh8JBKILM\",\"system\":{\"description\":{\"value\":\"\",\"chat\":\"\"},\"identifier\":\"operations-check-token\",\"source\":{\"revision\":1,\"rules\":\"2024\"},\"identified\":true,\"unidentified\":{\"description\":\"\"},\"container\":null,\"quantity\":1,\"weight\":{\"value\":0,\"units\":\"lb\"},\"price\":{\"value\":0,\"denomination\":\"gp\"},\"rarity\":\"\",\"properties\":[],\"type\":{\"value\":\"\",\"subtype\":\"\"}},\"effects\":[],\"folder\":null,\"sort\":0,\"ownership\":{\"default\":0,\"39f5HdvqJNEGidFa\":3},\"flags\":{\"fabricate\":{\"fabricate\":{\"roles\":{\"OJLoHdFZdgnh23Ti\":{\"componentId\":\"ZjEhIEmRQOk8dVYz\"}}},\"companionEffect\":{\"operationId\":\"D6CF23l9mG6RqlBz\",\"effectId\":\"award\",\"subwriteId\":\"r0.a0\"}}},\"_stats\":{\"compendiumSource\":null,\"duplicateSource\":null,\"exportSource\":null,\"coreVersion\":\"13.351\",\"systemId\":\"dnd5e\",\"systemVersion\":\"5.2.5\",\"createdTime\":1798198939955,\"modifiedTime\":1798198939955,\"lastModifiedBy\":\"39f5HdvqJNEGidFa\"}}]}]"
+  },
+  {
+    "name": "observerDeleteBroadcast",
+    "label": "B",
+    "direction": "in",
+    "raw": "42[\"modifyDocument\",{\"type\":\"JournalEntryPage\",\"action\":\"delete\",\"broadcast\":true,\"operation\":{\"pack\":null,\"action\":\"delete\",\"modifiedTime\":1798198940093,\"deleteAll\":false,\"render\":true,\"parentUuid\":\"JournalEntry.IpKokQiTm2208iPI\"},\"userId\":\"39f5HdvqJNEGidFa\",\"result\":[\"FabRunAuthority1\"]}]"
+  }
+]

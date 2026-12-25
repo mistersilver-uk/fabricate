@@ -3,7 +3,7 @@
  */
 
 import { ANCHORED_POPOVER_SOURCES, BROWSER_LIST_STATE_MATCH } from './caseConstants.js';
-import { chooseSelectOption, managerCase } from './caseFactories.js';
+import { chooseSelectOption, gatheringTab, managerCase } from './caseFactories.js';
 
 /** A weather value long enough to outrun the inspector column's trigger, and the id it slugs to. */
 const LONG_WEATHER = 'Freezing fog rolling in off the northern coast';
@@ -172,8 +172,7 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     // Stops on the trigger and clicks no row, so the list is still open when the frame is taken.
     steps: [
-      'Gathering',
-      { selector: '#manager-gathering-nav-settings' },
+      ...gatheringTab('conditions'),
       {
         selector:
           '[data-gathering-condition-panel="weather"] .manager-condition-add .fabricate-field input',

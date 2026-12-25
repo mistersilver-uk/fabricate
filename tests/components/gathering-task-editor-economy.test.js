@@ -25,14 +25,15 @@ const GATHERING_ROUTE_MODEL = 'src/ui/svelte/apps/manager/gatheringRouteModel.sv
 const editorSource = readFileSync(editorPath, 'utf8');
 const requirementsSource = taskPart('GatheringTaskRequirementsTab');
 const nodesSource = taskPart('GatheringTaskNodesCard');
+const poolSource = taskPart('NodePoolFields');
 const overrideSource = taskPart('GatheringTaskCheckOverrideCard');
 const rootSource = readFileSync(rootPath, 'utf8');
 const lang = JSON.parse(readFileSync(langPath, 'utf8'));
 
 describe('Gathering task editor — economy sections are flag-gated', () => {
-  it('accepts independent staminaEnabled / nodesEnabled props (default false)', () => {
+  it('accepts independent staminaEnabled / nodeEconomy props (default off)', () => {
     assert.match(editorSource, /staminaEnabled\s*=\s*false/, 'editor should declare a staminaEnabled prop defaulting to false');
-    assert.match(editorSource, /nodesEnabled\s*=\s*false/, 'editor should declare a nodesEnabled prop defaulting to false');
+    assert.match(editorSource, /nodeEconomy\s*=\s*null/, 'editor should declare a nodeEconomy prop defaulting to null');
     // The single mode prop is gone.
     assert.ok(!/economyMode\s*=\s*'none'/.test(editorSource), 'the economyMode prop is removed');
   });
@@ -44,8 +45,8 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     assert.ok(staminaIdx > guardIdx, 'the stamina card should render inside the staminaEnabled guard');
   });
 
-  it('shows the resource node card only when nodes are enabled', () => {
-    const guardIdx = nodesSource.indexOf('{#if nodesEnabled}');
+  it('shows the resource node fields only when nodes are enabled and the task has a pool', () => {
+    const guardIdx = nodesSource.indexOf('{#if nodesEnabled && hasPool}');
     const nodesIdx = nodesSource.indexOf('data-gathering-task-nodes');
     assert.ok(guardIdx >= 0, 'node section should be guarded by nodesEnabled');
     assert.ok(nodesIdx > guardIdx, 'the node card should render inside the nodesEnabled guard');
@@ -54,13 +55,13 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
   it('renders both economy cards independently (both guards present, no shared else)', () => {
     // The two cards are gated by two independent {#if} blocks, on two tabs.
     const staminaGuard = requirementsSource.indexOf('{#if staminaEnabled}');
-    const nodesGuard = nodesSource.indexOf('{#if nodesEnabled}');
+    const nodesGuard = nodesSource.indexOf('{#if nodesEnabled && hasPool}');
     assert.ok(staminaGuard >= 0 && nodesGuard >= 0, 'both flag guards exist');
   });
 
-  it('shows the guidance hint in the {:else} of the nodes guard (nodes disabled)', () => {
-    // The hint lives in the {:else} of the nodesEnabled guard.
-    const guardIdx = nodesSource.indexOf('{#if nodesEnabled}');
+  it('shows the one-line hint in the {:else} of the nodes guard (no pool, or nodes off)', () => {
+    // The hint lives in the {:else} of the fields guard.
+    const guardIdx = nodesSource.indexOf('{#if nodesEnabled && hasPool}');
     // Prettier prints the section's attributes one per line.
     const elseMatch = /\{:else\}\s*<GatheringTaskCard\s+class="manager-task-nodes-card manager-task-nodes-hint-card"/.exec(
       nodesSource.slice(guardIdx)
@@ -69,12 +70,13 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     const hintIdx = nodesSource.indexOf('data-gathering-task-nodes-hint');
     assert.ok(elseIdx > guardIdx, 'the nodes guard has an else branch carrying the hint');
     assert.ok(hintIdx > elseIdx, 'the guidance hint renders inside the else (nodes-disabled) branch');
-    assert.match(nodesSource, /FABRICATE\.Admin\.Manager\.Economy\.TaskNodesEconomyHint/, 'the hint uses the dedicated guidance key');
   });
 
-  it('the node-guidance hint i18n key exists', () => {
-    const hint = lang.FABRICATE.Admin.Manager.Economy.TaskNodesEconomyHint;
-    assert.ok(typeof hint === 'string' && hint.length > 0, 'the guidance key exists');
+  it('the hint i18n keys exist', () => {
+    const pool = lang.FABRICATE.Admin.Manager.Economy.NodePool;
+    for (const key of ['TaskNoPool', 'AddPool', 'TaskNodesOff', 'TaskNodesOffKept']) {
+      assert.ok(typeof pool[key] === 'string' && pool[key].length > 0, `the ${key} key exists`);
+    }
   });
 
   it('exposes the full node-config controls (count, depletion, respawn, interval, gain mode, chance, amount)', () => {
@@ -87,20 +89,20 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
       'data-gathering-task-node-chance',
       'data-gathering-task-node-amount'
     ]) {
-      assert.ok(nodesSource.includes(attr), `node card should expose ${attr}`);
+      assert.ok(poolSource.includes(attr), `the node pool fields should expose ${attr}`);
     }
     // The three respawn policies are offered, in order, nonRegenerating included.
     const fallback = (key, text) => text;
     assert.deepEqual(
       respawnPolicyOptions(fallback).map((option) => option.value),
-      ['manual', 'overTime', 'nonRegenerating'],
+      ['overTime', 'manual', 'nonRegenerating'],
       'the respawn picker offers the three shipped policies'
     );
-    // The three over-time gain modes are offered.
+    // The four over-time gain modes are offered, refill included.
     assert.deepEqual(
       respawnGainModeOptions(fallback).map((option) => option.value),
-      ['guaranteed', 'chance', 'expression'],
-      'the gain-mode picker offers the three shipped modes'
+      ['guaranteed', 'refill', 'expression', 'chance'],
+      'the gain-mode picker offers the four shipped modes'
     );
     // The legacy policies are absent — from the vocabulary and from the editor.
     for (const policy of ['none', 'elapsedTime', 'probability', 'manualAndElapsedTime']) {
@@ -109,33 +111,33 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
         `respawn picker should not offer policy ${policy}`
       );
       assert.ok(
-        !nodesSource.includes(`value="${policy}"`),
+        !poolSource.includes(`value="${policy}"`),
         `the editor should spell no ${policy} option`
       );
     }
   });
 
   it('persists node edits through onUpdateTask with sensible normalization', () => {
-    assert.match(nodesSource, /function setNodeCount/, 'has a node-count setter');
+    assert.match(poolSource, /function setCount/, 'has a node-count setter');
     assert.match(nodesSource, /onUpdateTask\(\{ nodes: null \}\)/, 'blank/zero count clears the node config');
-    assert.match(nodesSource, /current:\s*max/, 'authoring starts a node pool full (current = max)');
-    assert.match(nodesSource, /chance:[^}]*next\s*\/\s*100/, 'chance is stored as a 0..1 fraction (÷100)');
-    assert.match(nodesSource, /Math\.min\(1,\s*Math\.max\(0,/, 'chance is clamped to 0..1');
-    assert.match(nodesSource, /intervalUnit,\s*intervalAmount:/, 'interval is stored as unit + amount (calendar-aware at runtime)');
+    assert.match(poolSource, /current:\s*max/, 'authoring starts a node pool full (current = max)');
+    assert.match(poolSource, /chance:[^}]*next\s*\/\s*100/, 'chance is stored as a 0..1 fraction (÷100)');
+    assert.match(poolSource, /Math\.min\(1,\s*Math\.max\(0,/, 'chance is clamped to 0..1');
+    assert.match(poolSource, /intervalUnit:[^,]*,\s*intervalAmount:/, 'interval is stored as unit + amount (calendar-aware at runtime)');
   });
 
   // The system economy's two flags and the default-environment options the parent passes down.
   defineStructureContract('derives the task editor inputs in the gathering route model', GATHERING_ROUTE_MODEL, {
     declares: [
       'selectedGatheringTaskStaminaEnabled',
-      'selectedGatheringTaskNodesEnabled',
+      'selectedGatheringTaskNodeEconomy',
       'selectedSystemEnvironmentOptions',
     ],
   });
 
   it('wires the two economy flags from the parent', () => {
     assert.match(rootSource, /staminaEnabled=\{gathering\.selectedGatheringTaskStaminaEnabled\}/, 'parent passes staminaEnabled to the task editor');
-    assert.match(rootSource, /nodesEnabled=\{gathering\.selectedGatheringTaskNodesEnabled\}/, 'parent passes nodesEnabled to the task editor');
+    assert.match(rootSource, /nodeEconomy=\{gathering\.selectedGatheringTaskNodeEconomy\}/, 'parent passes nodeEconomy to the task editor');
   });
 
   it('authors depletedBehavior with a FilePicker swap-image (swap is the only behavior; no delete, no postfix)', () => {
@@ -201,11 +203,12 @@ describe('Gathering task editor — economy sections are flag-gated', () => {
     assert.ok(typeof canvas.EnvironmentDialogConfirm === 'string');
   });
 
-  it('shows the per-task DC override only for the selected task routed mode', () => {
-    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'an absent override lets the task own its mode');
-    assert.match(editorSource, /isGatheringTaskMode\(task\?\.resolutionMode\)/, 'the editor resolves the task mode');
-    assert.match(requirementsSource, /\{#if taskResolutionMode === 'routed'\}\s*<GatheringTaskCheckOverrideCard/, 'the DC card renders only for routed resolution');
-    const guardIdx = requirementsSource.indexOf("{#if taskResolutionMode === 'routed'}");
+  it("shows the per-task DC override only under the system's routed mode, or Simple's with its check on", () => {
+    assert.match(editorSource, /resolutionMode\s*=\s*null/, 'the system mode is a prop, null before the upgrade');
+    assert.match(editorSource, /isGatheringRunMode\(resolutionMode\)/, 'the editor reads only the system mode');
+    const guard = "{#if taskResolutionMode === 'routed' || (taskResolutionMode === 'simple' && checkConfig)}";
+    assert.match(requirementsSource.slice(requirementsSource.indexOf(guard)), /^\{#if[^}]*\}\s*<GatheringTaskCheckOverrideCard/, 'the DC card renders only where a check reads a difficulty');
+    const guardIdx = requirementsSource.indexOf(guard);
     const dcCardIdx = overrideSource.indexOf('data-gathering-task-dc');
     const dcFieldIdx = overrideSource.indexOf('data-gathering-task-dc-override');
     assert.ok(guardIdx >= 0, 'the DC card is guarded by the routed mode');

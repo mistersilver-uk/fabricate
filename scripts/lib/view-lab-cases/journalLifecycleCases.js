@@ -468,7 +468,7 @@ export function journalLifecycleCases() {
     // A currency-only ingredient set is authorable, so a started stage priced that way is reachable.
     'stage-paid':
       detail +
-      has('[data-journal-stage-consumed] [data-journal-fact]') +
+      has('[data-journal-stage-consumed] [data-fact-row]') +
       lacks(
         // The item-row grid as one compound selector: happy-dom evaluates a descendant inside a negated `:has()` unfaithfully.
         '.journal-stage-consumed-items',

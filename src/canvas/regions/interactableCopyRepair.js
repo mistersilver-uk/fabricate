@@ -32,8 +32,9 @@ function namesCopiedRow(marker, region, behavior) {
 }
 
 /**
- * One behaviour's repair, or null when its link is its own or empty: the link to write, and the
- * marker whose reverse flag must name the copy's region, if it does not already.
+ * One behaviour's repair, or null when its link is its own, empty or names no other row's marker:
+ * the link to write, and the marker whose reverse flag must name the copy's region, if it does not
+ * already.
  */
 function behaviorRepair(scene, region, behavior) {
   const linked = behavior?.system?.linkedVisual;
@@ -48,6 +49,8 @@ function behaviorRepair(scene, region, behavior) {
   if (marker && namesCopiedRow(marker, region, behavior)) {
     return { link: { uuid: marker.uuid, documentName }, marker, documentName };
   }
+  // NO OTHER ROW'S MARKER: gone from this scene, or linked by a macro that set no reverse flag.
+  if (uuid.startsWith(`${scene.uuid}.`) && !readLinkedVisualRef(marker)) return null;
   return { link: { uuid: null, documentName: null }, marker: null, documentName };
 }
 

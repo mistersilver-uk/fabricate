@@ -29,6 +29,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedTableManifest.js',
   'src/ui/publishedListManifest.js',
   'src/ui/publishedOrderedManifest.js',
+  'src/ui/publishedHeaderManifest.js',
   'src/ui/publishedComponentItemSlots.js',
   'src/ui/publishedComponentOverlays.js',
   'src/ui/publishedComponentStandaloneRoot.js',
@@ -158,6 +159,8 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
   'src/ui/svelte/components/TreeTable.svelte',
+  'src/ui/svelte/components/PageHeader.svelte',
+  'src/ui/svelte/components/KickerHeading.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

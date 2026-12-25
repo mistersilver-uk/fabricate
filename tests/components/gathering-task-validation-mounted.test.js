@@ -154,6 +154,32 @@ describe('GatheringTaskValidationTab', () => {
     ]);
   });
 
+  it('draws a passing Results row for a Progressive task, and blocks on its store errors', async () => {
+    const steps = { id: 'rg', name: '', results: [{ id: 'a', componentId: 'c1', quantity: 1 }] };
+    const clean = await mountTab({
+      task: { name: 'Hunt', resultGroups: [steps] },
+      mode: 'progressive',
+      validation: { valid: true, errors: [] },
+    });
+    assert.deepEqual(clean.rows(), [
+      ['name', 'pass', PASS],
+      ['results', 'pass', PASS],
+    ]);
+    await harness.remount();
+
+    // Two result sets are a store error, as the runtime refuses the task: never a warning.
+    const several = await mountTab({
+      task: { name: 'Hunt', resultGroups: [steps, { ...steps, id: 'rg2' }] },
+      mode: 'progressive',
+      validation: { valid: false, errors: ['Task holds 2 result sets'] },
+    });
+    assert.equal(several.verdict(), 'block');
+    assert.ok(
+      several.rows().every(([, status]) => status !== 'warn'),
+      'no warning row'
+    );
+  });
+
   it('blocks on a single error, and marks the tab with it', async () => {
     const { root, verdict, marks } = await mountTab({
       task: { name: 'Ore' },
@@ -168,14 +194,21 @@ describe('GatheringTaskValidationTab', () => {
 });
 
 describeValidationAddressPairing({
-  title: 'the gathering task name address the readiness emits is carried by the name input',
+  title: 'the gathering task addresses the readiness emits are carried by the Overview tab',
   producerFile: 'gathering-task/gatheringTaskReadiness.js',
-  tableName: 'TASK_NAME_TARGET',
-  tablePattern: /export const TASK_NAME_TARGET = ('[^']+');/u,
-  addressPattern: /'([^']+)'/gu,
-  expectedAddressCount: 1,
-  expectation: 'the name input',
-  destinations: { 'gathering-task-name': 'gathering-task/GatheringTaskOverviewTab.svelte' },
+  tableName: 'TASK_NAME_TARGET and TASK_ENABLED_TARGET',
+  tablePattern:
+    /(export const TASK_NAME_TARGET = '[^']+';[^]*?export const TASK_ENABLED_TARGET = '[^']+';)/u,
+  addressPattern: /export const TASK_\w+_TARGET = '([^']+)'/gu,
+  expectedAddressCount: 2,
+  expectation: 'the name input and the enabled switch',
+  destinations: {
+    'gathering-task-name': 'gathering-task/GatheringTaskOverviewTab.svelte',
+    'gathering-task-enabled': 'gathering-task/GatheringTaskOverviewTab.svelte',
+  },
+  // `StatusToggle` takes the stamp through its attribute bag; the switched-off mounted suite proves
+  // the switch carries `TASK_ENABLED_TARGET` and takes focus.
+  focusProvenElsewhere: ['gathering-task-enabled'],
   routeNoun: 'tab',
   destinationNoun: 'tab',
 });

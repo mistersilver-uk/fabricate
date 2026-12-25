@@ -122,6 +122,9 @@ Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/data-mode
 
 It contains one or more Environment Tasks.
 
+Each `nodeRuntime` pool, like each actor stamina pool and an unlinked interactable's own node, may carry the **Pool Write Key** fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, written with the value by a versioned run's keyed write so a reread tells a landed write from one that never ran.
+Every other writer keeps them as stored, and an export never carries them.
+
 Canonical mapping: Registered world setting `fabricate.gatheringEnvironments`.
 Normalized and validated by `GatheringEnvironmentStore`.
 Listed for players through viewer-enforcing `game.fabricate.listGatheringForActor()` backed by an internally constructed `GatheringEngine`.
@@ -141,9 +144,13 @@ Spec reference: openspec/specs/overview/spec.md, openspec/specs/gathering-and-ha
 These rules are authoritative once authored; existing worlds without a `rules` object may still read legacy per-task item selection, per-environment event selection, and per-environment event policy fields for compatibility.
 
 Canonical mapping: `gatheringConfig.systems[systemId].rules`.
-Normalized by admin store and `GatheringRichStateService`.
+Normalized by `normalizeGatheringRules` in `src/systems/gatheringRules.js`, the one normalizer the admin store and `GatheringRichStateService` share.
 Edited from Manager V2 Gathering Settings.
-Runtime d100 resolution uses `highestRankedDrop`, `allDrops`, or `limitedDrops` for rewards and events, plus `successWithEvent` or `failureWithEvent` for event outcome
+Runtime d100 resolution uses `highestRankedDrop`, `allDrops`, `limitedDrops`, `rarestDrop` or `limitedRarestDrops` for rewards and events, plus `successWithEvent` or `failureWithEvent` for event outcome.
+`progressiveComplications: false` switches off the component complications of a progressive attempt, and an absent value reads as on.
+The rarest modes rank the hits of one attempt by `finalDropRate` plus the floor of the hit's recorded roll `modifier`, clamped to `0..100`, so an event's own modifier counts.
+Rates are rounded integers, so ties are common, and the lower `rank` wins them; the kept hits are returned in rank order.
+"Highest-ranked" is a different idea: it means first in authored order, not lowest chance.
 
 Spec reference: openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/ui-system-studio/spec.md
 
@@ -153,6 +160,7 @@ Gathering Tasks live in the selected system's task library, can match multiple e
 Geography is NOT a composition axis (geography is the first-class `GatheringRealm`); the legacy task `region`/`regions` tag (inert-legacy tag name kept verbatim) is stripped by migration and ignored on read.
 Task-level availability gates decide whether the task can be attempted; drop rows define component or Item rewards, quantity, base drop chance, and per-drop time/weather modifiers.
 Persisted/imported drop rows must resolve to an owning-system component or a Foundry Item UUID.
+A task's node pool starts as a copy of its system's Node Pool Defaults, stored at `gatheringConfig.systems[systemId].economy.nodes.defaults` as `{ max, depletionTiming, respawn }`, with no count, anchor or roll.
 
 Canonical mapping: `gatheringConfig.systems[systemId].tasks`.
 Normalized by `adminStore`.
@@ -300,9 +308,56 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-ap
 Its stable Foundry-generated id owns one immutable accepted plan, decision and effect evidence, outcome and archive visibility, so retries can observe completion without a separate deduplication flag.
 It is distinct from the per-run Execution Journal and the private Run Authority Ledger.
 
-Canonical mapping: `companionOperationRecord.js`; persisted on a fixed-id page by `companionOperationStore.js`
+- **Pooled consume evidence.** A `pooledHoldingsConsume` effect charges every item and coin cost of one stage from a group as one subwrite, `take`.
+  Its intent, receipt and failure hold a row per cost and a line per actor, document and currency, with every key always present.
+  A take over 256 document lines is refused before any write.
+- **Claim-lost outcome.** If the run loses its claim between batches, the take stops and gives back what it took.
+  The subwrite settles `uncertain` as `claimLostDuringTake`, or `compensationIncomplete` where the give-back fell short, and goes to GM review either way.
+  If the server no longer shows the run's claim page by then, nothing is recorded and the subwrite stays `applying` until a recovery pass settles it `uncertain`, so a GM still reviews the give-back.
+  The run reports recovery required and keeps its claim until a recovery pass or a GM releases it.
+- **Unrecorded-charge outcome.** If the store does not answer `updated` for a settlement after the intent was stored, the run stops with `receiptUnrecorded` and reports recovery required.
+  The subwrite stays `applying` until a recovery pass settles it `uncertain`, since nothing on a document proves a pooled take applied, so the take does not run again.
+- **`replays`.** Each subwrite carries `replays`, which is `[]` unless the subwrite was run again.
+  A non-empty `replays` holds one `{ failure, at }` entry and is valid only for a `currencyCredit` under the `macro` strategy.
+- **Macro replay, not request replay.** A macro replay is the one extra run of a credit whose Increment macro threw, and it is recorded in `replays`.
+  An equal request replay is a resubmission of the same operation, which finds the stored record and never repeats an `applied` write.
+  It also runs a macro replay that is due.
+- **Public members.** `submitCompanionOperation`, `readCompanionOperation`, `retryCompanionOperation`, `attestCompanionOperation`, `waiveCompanionOperation` and `registerConsumerEffectHandler` on `game.fabricate`.
+  A read is this browser's copy and starts no recovery.
+- **Change hook.** `fabricate.companion.operationChanged` (`HOOKS.companion.OPERATION_CHANGED`) fires with `{ operationId }` on a GM's browser when a record page is created or updated, never on a delete.
+- **Plan limits.** A plan over 256 writes, 131,072 characters of canonical JSON, or a consumer `data` over its cap is refused `data-too-large`; the caps are published as `features.operations.limits` and are not lowered within a plan schema version.
+- **Legacy writers.** `awardComponents`, `creditCurrency` and `consumePooledHoldings` are deprecated for a one-effect operation, keep their behaviour, and warn once per page session for a call that names only world actors.
+
+Canonical mapping: `companionOperationRecord.js`, persisted on a fixed-id page by `companionOperationStore.js`, with the members in `src/bootstrap/companionOperationFacade.js`, the caps in `src/systems/companionPlanLimits.js` and the deprecation notices in `src/bootstrap/companionFacade.js`
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/data-models/spec.md
+
+## Consumer Effect Handler
+
+A handler is held in a per-page registry (`createConsumerEffectRegistry` in `src/systems/companionConsumerEffects.js`) and is never stored in a record, so a reload empties it and the module registers it again from `setup`.
+`registerConsumerEffectHandler` is neither GM-gated nor readiness-checked, writes no document, and refuses `invalidHandler`, `moduleInactive` or `alreadyRegistered`.
+Registration cannot be undone, so a module that needs a new behaviour registers a new `version` and leaves the old one for saved operations that name it.
+An `apply` or `probe` that never answers holds the claim that runs share, and a reload does not free it: the active GM must wait out the claim's live window and release it from the Journal.
+
+Canonical mapping: `registerConsumerEffectHandler` in `src/bootstrap/companionOperationFacade.js`; `consumerEffectRegistry` in `src/systems/companionConsumerEffects.js`
+
+Spec reference: openspec/specs/companion-api/spec.md § Companion Consumer Effects
+
+## Companion Recovery Pass
+
+It runs only in a browser of the active GM: at the end of start-up, when that browser's User becomes the active GM, when the Run Authority ledger or an operation page's record changes, and once more when a live retained claim's window has passed.
+It does nothing when its local copy shows no work.
+A pass releases a retained claim only when its request settled `recoveryRequired` and names a companion operation, with `reconciled` and origin `companionRecovery`: at once for the browser that issued the request or another GM, and for another browser of the same GM only after the claim's live window has passed.
+A `processing` request, a Journal run claim and a boot-recovery claim are left for a GM, and a pass that meets any other retained claim writes nothing.
+Once a GM releases one, a pass continues its operation.
+It then settles an interrupted subwrite, `applied` on proof and `uncertain` otherwise, and continues an operation the way an equal resubmission does, including a due macro replay.
+A record that is finished, `failed` or `awaitingDecision`, or that waits for review with no replay due, is left unchanged, and invalid stored evidence is reported and never run.
+It takes at most 16 operations with work a pass.
+A browser also runs a pass when a consumer effect handler is registered after its ready check.
+
+Canonical mapping: `src/systems/companionOperationRecovery.js`, started from `src/bootstrap/hooks.js`; `reconcileJournalRunAuthority` for the release
+
+Spec reference: openspec/specs/companion-api/spec.md § Companion Operation Recovery
 
 ## derivedStatus
 
@@ -394,6 +449,7 @@ A party drives current-realm resolution for the actors associated with it.
 It carries `enabled` (default `false`), `memberActorUuids`, `travelActorUuid`, and one `currentRealmOverride`, because a party is in one place whichever crafting system reads it.
 The store migrates the older per-system `currentRealmOverrides` key to that single override on read.
 Parties are **excluded from crafting-system import/export** (they reference world-local actors).
+The Parties page is a navigation destination, not an aggregate boundary.
 A newly created party defaults to disabled; enabling does **not** require a travel actor, because a party without one resolves to no current realm and so leaves its members exactly where an actor in no party stands.
 **Composite uniqueness invariant:** an actor may be associated with at most one _enabled_ party in total — as a member, as the travel actor, or both (when both, the same party) — so a selected actor's current realm is unambiguous; membership in disabled parties does not count.
 

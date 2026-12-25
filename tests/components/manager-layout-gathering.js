@@ -189,7 +189,6 @@ test('manager gathering settings condition panels use a two-column responsive gr
   const addBlock = blockFor('.fabricate-manager .manager-condition-add');
   const biomeAddBlock = blockFor('.fabricate-manager .manager-biome-add');
   const pillBlock = blockFor('.fabricate-manager .manager-condition-pill');
-  const regionPillBlock = blockFor('.fabricate-manager .manager-vocabulary-pill.is-region');
   const biomePillBlock = blockFor('.fabricate-manager .manager-vocabulary-pill.is-biome');
   const biomeCombinedTriggerBlock = blockFor(
     '.fabricate-manager .manager-condition-pill .essence-icon-picker-trigger.icon-only.manager-biome-combined-trigger'
@@ -268,10 +267,6 @@ test('manager gathering settings condition panels use a two-column responsive gr
   assert.ok(
     pillBlock.includes('grid-template-columns: 30px minmax(0, 1fr) 24px;'),
     'condition pills should reserve icon, label, and remove columns'
-  );
-  assert.ok(
-    regionPillBlock.includes('grid-template-columns: minmax(0, 1fr) 24px;'),
-    'region pills should expose editable labels and remove controls without icon columns'
   );
   assert.ok(
     biomePillBlock.includes('grid-template-columns: 30px minmax(0, 1fr) 24px;'),

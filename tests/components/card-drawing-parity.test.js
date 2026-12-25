@@ -42,7 +42,8 @@ const ROOT = 'fabricate-card';
 const BASE = `.${ROOT}.${ROOT}`;
 const FLUSH = `${BASE}.is-flush`;
 /** The published `tone`'s four rules, whose ramps take `accent` beside the status ramps. */
-const TONED = ['warning', 'success', 'accent', 'info'].map((tone) => `${BASE}.is-tone-${tone}`);
+const CARD_TONES = ['warning', 'success', 'accent', 'info', 'danger'];
+const TONED = CARD_TONES.map((tone) => `${BASE}.is-tone-${tone}`);
 const BOX = /^(?:padding|background|border)(?:-|$)/u;
 const STATUS_RAMPS = new Set(['success', 'danger', 'warning', 'info']);
 const TONED_RAMPS = new Set([...STATUS_RAMPS, 'accent']);
@@ -174,7 +175,7 @@ test('no caller rule restates the card’s box outside a status tone', () => {
 
 test('each published tone draws its own ramp’s edge on its soft fill, and nothing else of the box', () => {
   const rules = rulesIn(corpus[SHEET]);
-  for (const [index, tone] of ['warning', 'success', 'accent', 'info'].entries()) {
+  for (const [index, tone] of CARD_TONES.entries()) {
     assert.deepEqual(
       [...boxRule(rules, TONED[index])],
       [
@@ -195,8 +196,8 @@ test('each published tone draws its own ramp’s edge on its soft fill, and noth
     'and nothing else of the box'
   );
   assert.deepEqual(
-    restatements({ [SHEET]: `${BASE}.is-tone-danger { border-color: var(--fab-accent-border) }` }),
-    [`${SHEET}: ${BASE}.is-tone-danger`],
+    restatements({ [SHEET]: `${BASE}.is-tone-neutral { border-color: var(--fab-accent-border) }` }),
+    [`${SHEET}: ${BASE}.is-tone-neutral`],
     'an unpublished tone rule is not'
   );
 });

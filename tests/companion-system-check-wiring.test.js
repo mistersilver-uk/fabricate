@@ -433,10 +433,10 @@ describe('the facade rolls through its production seams', () => {
     );
   });
 
-  it("reads gathering's mode from the system's economy, and d100 with no service", async () => {
+  it("reads gathering's mode from the system's slice, and no slot with no service", async () => {
     installClient();
     installRoll();
-    const routed = standUp(GM, { gathering: { economy: { resolutionMode: 'routed' } } });
+    const routed = standUp(GM, { gathering: { resolutionMode: 'routed' } });
     const read = await routed.facade.describeSystemCheck({
       systemId: 'sys-2',
       checkKind: 'gathering',
@@ -459,29 +459,32 @@ describe('the facade rolls through its production seams', () => {
     assert.deepEqual([fallback.resolutionMode, fallback.enabled], [null, false]);
   });
 
+  // The world reads no migration version, so it is below the upgrade: only a stored mode counts.
   const ROUTED_CASES = [
-    ['a stored routed mode with its check on', { resolutionMode: 'routed' }, {}, true],
+    ['a stored routed mode with its check on', { resolutionMode: 'routed' }, {}, 'routed', true],
     [
       'a stored routed mode with its check off',
       { resolutionMode: 'routed' },
       { enabled: false },
+      'routed',
       false,
     ],
     [
-      'a legacy routed economy with its check off',
-      { economy: { resolutionMode: 'routed' } },
-      { enabled: false },
-      true,
+      'no mode, below the upgrade, for an old routed economy and routed task',
+      { economy: { resolutionMode: 'routed' }, tasks: [{ id: 't', resolutionMode: 'routed' }] },
+      {},
+      null,
+      false,
     ],
   ];
-  for (const [label, gathering, check, enabled] of ROUTED_CASES) {
+  for (const [label, gathering, check, mode, enabled] of ROUTED_CASES) {
     it(`reads ${label} through the rich-state resolution`, async () => {
       installClient();
       installRoll();
       const { facade } = standUp(GM, { gathering, check });
       const request = { systemId: 'sys-2', checkKind: 'gathering' };
       const read = await facade.describeSystemCheck(request);
-      assert.deepEqual([read.resolutionMode, read.enabled], ['routed', enabled]);
+      assert.deepEqual([read.resolutionMode, read.enabled], [mode, enabled]);
       const rolled = await facade.rollSystemCheck({
         ...request,
         actorId: 'owned',

@@ -25,6 +25,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { IMPLIED_MODULES } from '../helpers/impliedComponentModules.js';
 import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -37,7 +38,10 @@ let mounted;
 let target;
 
 // This suite predates `createMountedComponentHarness` and still drives its own temp tree.
-const { writeCompiledSvelte, writeRawModule } = createSvelteCompiler(repoRoot, () => tempRoot);
+const { writeCompiledSvelte, writeRawModule, writeCompiledModule } = createSvelteCompiler(
+  repoRoot,
+  () => tempRoot
+);
 
 /**
  * A rolled economy actor row, spelling out only what a case actually varies.
@@ -66,8 +70,8 @@ function makeServices(initialEconomy, actors = []) {
     getGatheringEconomy: () => economy,
     setGatheringEconomy: (opts) => {
       calls.setEconomy.push(opts);
-      economy = opts.economy;
-      return Promise.resolve(opts.economy);
+      economy = { ...economy, ...opts.patch };
+      return Promise.resolve(economy);
     },
     getGatheringStaminaState: () => {
       calls.getStamina += 1;
@@ -147,6 +151,14 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     }
     // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
+    // The buttons and fields the view's implied-module entry names.
+    for (const module of IMPLIED_MODULES.get(
+      'src/ui/svelte/apps/manager/GatheringEconomyView.svelte'
+    )) {
+      if (module.endsWith('.svelte.js')) writeCompiledModule(module);
+      else if (module.endsWith('.svelte')) writeCompiledSvelte(module);
+      else writeRawModule(module);
+    }
     writeCompiledSvelte('src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
     const mod = await import(
       pathToFileURL(join(tempRoot, 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte.js'))
@@ -163,99 +175,55 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     if (tempRoot) rmSync(tempRoot, { recursive: true, force: true });
   });
 
-  it('shows two toggle pills; neither active = no limit (with an empty-state hint)', async () => {
-    const { services } = makeServices({
-      stamina: { enabled: false, regen: { policy: 'none' } },
-      nodes: { enabled: false },
-    });
+  const SWITCH = ':scope [data-economy-mode-option="stamina"]';
+  const sent = (calls) => calls.setEconomy.at(-1).patch;
+
+  it('draws one Stamina card whose switch is off, saying attempts cost nothing', async () => {
+    const { services } = makeServices({ stamina: { enabled: false, regen: { policy: 'none' } } });
     await mountView({ services, systemId: 'sys-1' });
-    const options = target.querySelectorAll('[data-economy-mode-option]');
-    assert.equal(options.length, 2); // stamina + nodes only — no explicit "none"
-    const values = Array.from(options)
-      .map((o) => o.getAttribute('data-economy-mode-option'))
-      .sort();
-    assert.deepEqual(values, ['nodes', 'stamina']);
-    // No pill active and the muted no-limit hint is shown.
-    assert.ok(target.querySelector('[data-economy-mode-option].is-active') === null);
-    options.forEach((o) => assert.equal(o.getAttribute('aria-pressed'), 'false'));
-    assert.ok(target.querySelector('[data-economy-no-limit-hint]'));
+    const toggle = target.querySelector(SWITCH);
+    assert.equal(toggle.getAttribute('role'), 'switch');
+    assert.equal(toggle.getAttribute('aria-checked'), 'false');
+    assert.equal(
+      target.querySelectorAll(':scope [data-economy-mode-option]').length,
+      1,
+      'no node pill'
+    );
+    assert.ok(target.querySelector(':scope [data-economy-stamina-off]'));
+    assert.ok(target.querySelector(':scope [data-economy-regen-card]') === null);
     unmount(mounted);
     mounted = null;
     target.remove();
   });
 
-  it('keeps legacy resolution data inert while persisting unrelated economy edits', async () => {
+  it('sends only the stamina half, and never a resolution mode or a legacy mode', async () => {
     const { services, calls } = makeServices({
       resolutionMode: 'progressive',
       stamina: { enabled: false, regen: { policy: 'none' } },
-      nodes: { enabled: false },
+      nodes: { enabled: true, defaults: { max: 4 } },
     });
     await mountView({ services, systemId: 'sys-1' });
-
-    assert.ok(target.querySelector('[data-gathering-resolution-mode]') === null);
-    assert.ok(target.querySelector('[data-economy-mode-card]'));
-
-    target.querySelector('[data-economy-mode-option="nodes"]').click();
+    assert.ok(target.querySelector(':scope [data-gathering-resolution-mode]') === null);
+    target.querySelector(SWITCH).click();
     flushSync();
-    assert.equal(
-      calls.setEconomy.at(-1).economy.resolutionMode,
-      'progressive',
-      'an unrelated limitation edit retains the legacy compatibility value'
-    );
-    assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, true);
+    assert.deepEqual(Object.keys(sent(calls)), ['stamina'], 'the nodes half is not sent');
+    assert.equal(sent(calls).stamina.enabled, true);
+    assert.equal('mode' in calls.setEconomy.at(-1), false);
+    assert.equal('economy' in calls.setEconomy.at(-1), false, 'never the whole block');
+    target.querySelector(SWITCH).click();
+    flushSync();
+    assert.equal(sent(calls).stamina.enabled, false);
     unmount(mounted);
     mounted = null;
     target.remove();
   });
 
-  it('marks both pills active when both flags are on (anti-dogpiling combination)', async () => {
-    const { services } = makeServices({
-      stamina: { enabled: true, regen: { policy: 'none' } },
-      nodes: { enabled: true },
-    });
+  it('reads a switched-on stamina block as on, with its regeneration and characters', async () => {
+    const { services } = makeServices({ stamina: { enabled: true, regen: { policy: 'none' } } });
     await mountView({ services, systemId: 'sys-1' });
-    const stamina = target.querySelector('[data-economy-mode-option="stamina"]');
-    const nodes = target.querySelector('[data-economy-mode-option="nodes"]');
-    assert.ok(stamina.classList.contains('is-active'));
-    assert.ok(nodes.classList.contains('is-active'));
-    assert.equal(stamina.getAttribute('aria-pressed'), 'true');
-    assert.equal(nodes.getAttribute('aria-pressed'), 'true');
-    // Both sub-blocks render at once.
-    assert.ok(target.querySelector('[data-economy-regen-card]'));
-    assert.ok(target.querySelector('[data-economy-nodes-note]'));
-    // No empty-state hint when at least one is on.
-    assert.ok(target.querySelector('[data-economy-no-limit-hint]') === null);
-    unmount(mounted);
-    mounted = null;
-    target.remove();
-  });
-
-  it('toggles each flag independently and persists via setStamina/setNodes', async () => {
-    const { services, calls } = makeServices({
-      stamina: { enabled: false, regen: { policy: 'none' } },
-      nodes: { enabled: false },
-    });
-    await mountView({ services, systemId: 'sys-1' });
-
-    // Turn stamina on: persists stamina.enabled = true, nodes still off.
-    target.querySelector('[data-economy-mode-option="stamina"]').click();
-    flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.enabled, true);
-    assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, false);
-
-    // Turn nodes on too: both now enabled.
-    target.querySelector('[data-economy-mode-option="nodes"]').click();
-    flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.enabled, true);
-    assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, true);
-
-    // Toggle stamina back off: nodes stays on (independent toggles).
-    target.querySelector('[data-economy-mode-option="stamina"]').click();
-    flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.enabled, false);
-    assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, true);
-    // No legacy `mode` key is ever written.
-    assert.equal('mode' in calls.setEconomy.at(-1).economy, false);
+    assert.equal(target.querySelector(SWITCH).getAttribute('aria-checked'), 'true');
+    assert.ok(target.querySelector(':scope [data-economy-regen-card]'));
+    assert.ok(target.querySelector(':scope [data-economy-stamina-off]') === null);
     unmount(mounted);
     mounted = null;
     target.remove();
@@ -284,7 +252,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     amountInput.value = '1 + @abilities.con.mod';
     amountInput.dispatchEvent(new window.Event('input', { bubbles: true }));
     flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.regen.amount, '1 + @abilities.con.mod');
+    assert.equal(calls.setEconomy.at(-1).patch.stamina.regen.amount, '1 + @abilities.con.mod');
 
     // Max + starting stamina are expression text fields that persist verbatim.
     const maxInput = target.querySelector('[data-economy-stamina-max]');
@@ -293,14 +261,14 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     maxInput.value = '4 * @abilities.con.mod';
     maxInput.dispatchEvent(new window.Event('input', { bubbles: true }));
     flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.max, '4 * @abilities.con.mod');
+    assert.equal(calls.setEconomy.at(-1).patch.stamina.max, '4 * @abilities.con.mod');
 
     const startInput = target.querySelector('[data-economy-stamina-start]');
     assert.ok(startInput);
     startInput.value = '@abilities.con.mod';
     startInput.dispatchEvent(new window.Event('input', { bubbles: true }));
     flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.start, '@abilities.con.mod');
+    assert.equal(calls.setEconomy.at(-1).patch.stamina.start, '@abilities.con.mod');
 
     // The per-character Roll button (re)rolls that character's pool.
     target.querySelector('[data-economy-actor-id="a1"] [data-economy-actor-roll]').click();
@@ -308,11 +276,6 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     assert.equal(calls.roll.at(-1).actorId, 'a1');
     assert.equal(calls.roll.at(-1).systemId, 'sys-1');
 
-    // Enabling the nodes pill (with stamina still on) persists both flags on.
-    target.querySelector('[data-economy-mode-option="nodes"]').click();
-    flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.nodes.enabled, true);
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.enabled, true);
     unmount(mounted);
     mounted = null;
     target.remove();
@@ -577,7 +540,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     chooseSelectOption(target, '[data-economy-regen-unit]', 'days');
     flushSync();
     assert.equal(
-      calls.setEconomy.at(-1).economy.stamina.regen.unit,
+      calls.setEconomy.at(-1).patch.stamina.regen.unit,
       'days',
       '`onChange` hands back the caller’s OWN value, so no call site coerces a string'
     );
@@ -585,7 +548,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     // And the policy control still gates the branch its sibling renders in.
     chooseSelectOption(target, '[data-economy-regen-policy]', 'none');
     flushSync();
-    assert.equal(calls.setEconomy.at(-1).economy.stamina.regen.policy, 'none');
+    assert.equal(calls.setEconomy.at(-1).patch.stamina.regen.policy, 'none');
     assert.ok(
       !target.querySelector('[data-economy-regen-unit]'),
       'the unit control belongs to the over-time branch and leaves with it'

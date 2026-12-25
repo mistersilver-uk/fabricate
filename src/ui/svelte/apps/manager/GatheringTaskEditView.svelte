@@ -6,10 +6,8 @@
   a tab switch. One readiness reading feeds the Validation tab, its marks and the Results notices.
 -->
 <script>
-  import {
-    isGatheringRunMode,
-    isGatheringTaskMode,
-  } from '../../../../systems/gatheringTaskModes.js';
+  import { isGatheringRunMode } from '../../../../systems/gatheringTaskModes.js';
+  import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -29,12 +27,17 @@
     task = null,
     activeTab = 'overview',
     staminaEnabled = false,
-    nodesEnabled = false,
+    nodeEconomy = null,
+    // The system's gathering mode, every task's; null until the world is upgraded.
     resolutionMode = null,
+    // The saved task's switch-on readiness after a mode conversion switched it off, or null.
+    switchOff = null,
     routedOutcomeTiers = [],
-    // The routed gathering check, whose evaluation picks the override field, and the Preview-as
-    // roster and lookup its Player sees line resolves with.
-    checkConfig = null,
+    // The system's gathering check; its routed half, or `checkConfig` where given, has the
+    // evaluation that picks the override field, and the Preview-as roster and lookup its Player
+    // sees line resolves with.
+    gatheringCheck = null,
+    checkConfig = undefined,
     previewActors = [],
     resolvePreviewCharacter = () => null,
     // The header Save's own evaluation, `{ valid, errors }`: its errors are the blocking rows.
@@ -67,17 +70,16 @@
     onUpdateDrop = () => {},
     onMoveDrop = () => {},
     onImportDrop = () => {},
+    // A Progressive step's Edit, which opens its component's editor.
+    onOpenComponent = () => {},
+    // The system's script macros and check triggers a Progressive step's complications name.
+    macroOptions = [],
+    complicationTriggerOptions = [],
     onAddToolReference = () => {},
     onRemoveToolReference = () => {},
   } = $props();
 
-  const taskResolutionMode = $derived(
-    isGatheringRunMode(resolutionMode)
-      ? resolutionMode
-      : isGatheringTaskMode(task?.resolutionMode)
-        ? task.resolutionMode
-        : 'd100'
-  );
+  const taskResolutionMode = $derived(isGatheringRunMode(resolutionMode) ? resolutionMode : null);
 
   // The route change that switches the task unmounts this view, so it is these lists' reset.
   let searchTerm = $state('');
@@ -92,6 +94,17 @@
   let toolPageIndex = $state(0);
   let toolPageSize = $state(6);
 
+  const routedCheck = $derived(checkConfig ?? gatheringCheck?.routed ?? null);
+  // The check this task's mode reads a difficulty from: Routed's, or Simple's while it is on.
+  const taskCheck = $derived.by(() => {
+    if (taskResolutionMode !== 'simple') return routedCheck;
+    return gatheringCheck?.enabled === true ? (gatheringCheck?.simple ?? null) : null;
+  });
+  // What a Simple task's sets award: the Failure set only with the check on and results on failure.
+  const simpleAward = $derived.by(() => {
+    if (gatheringCheck?.enabled !== true) return 'noCheck';
+    return permitsFailureResults(gatheringCheck?.failureResultPolicy) ? 'failure' : 'noFailure';
+  });
   const dropRows = $derived(Array.isArray(task?.dropRows) ? task.dropRows : []);
   const selectedDrop = $derived(
     dropRows.find((row) => row.id === selectedDropId) || dropRows[0] || null
@@ -99,7 +112,15 @@
 
   const readiness = $derived(
     gatheringTaskValidation(
-      { task, mode: taskResolutionMode, validation, routedOutcomeTiers, rewardRules },
+      {
+        task,
+        mode: taskResolutionMode,
+        validation,
+        routedOutcomeTiers,
+        rewardRules,
+        switchedOff: Boolean(switchOff),
+        checkConfig: taskCheck,
+      },
       text
     )
   );
@@ -187,7 +208,7 @@
           {task}
           {taskResolutionMode}
           {staminaEnabled}
-          {checkConfig}
+          checkConfig={taskCheck}
           {previewActors}
           {resolvePreviewCharacter}
           {weatherOptions}
@@ -213,6 +234,7 @@
           {task}
           {taskResolutionMode}
           {routedOutcomeTiers}
+          {simpleAward}
           warnings={readiness.warnings}
           selectedRowId={selectedDrop?.id || ''}
           {rewardRules}
@@ -236,13 +258,16 @@
           {onUpdateDrop}
           {onMoveDrop}
           {onImportDrop}
+          {onOpenComponent}
+          {macroOptions}
+          {complicationTriggerOptions}
         />
       {:else}
         <GatheringTaskOverviewTab
           {text}
           {task}
-          {taskResolutionMode}
-          {nodesEnabled}
+          {switchOff}
+          {nodeEconomy}
           {environmentOptions}
           {onPickImagePath}
           {onUpdateTask}

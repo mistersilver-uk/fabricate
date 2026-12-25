@@ -20,7 +20,7 @@
     createEnvironmentsBrowserState,
   } from '../../../model/managerBrowserViewState.js';
   import { createBrowserListState, createBrowserPageWindow } from './browserListState.svelte.js';
-  import GatheringEconomyView from './GatheringEconomyView.svelte';
+  import GatheringSettingsView from './gathering-settings/GatheringSettingsView.svelte';
   import GatheringPartiesTab from './GatheringPartiesTab.svelte';
   import GatheringConditionPanel from './environment/GatheringConditionPanel.svelte';
   import EnvironmentsEmptyActions from './environment/EnvironmentsEmptyActions.svelte';
@@ -45,6 +45,8 @@
     activeGatheringTab = 'environments',
     activeTravelTab = 'parties',
     services = null,
+    store = null,
+    gatheringSettings = null,
     selectedTaskId = '',
     selectedEventId = '',
     managedItemOptions = [],
@@ -77,13 +79,11 @@
     onDeleteGatheringVocabularyValue = () => {},
     // The suppressed props below (the image-picker wire plus the remaining Travel CRUD
     // callbacks) have no reader in the retained World content. The party callbacks are not
-    // among them: World > Parties is a card list that renders
-    // create, enable and delete per card, so `onCreateParty`, `onSetPartyEnabled`,
-    // `onDeleteParty`, `travelError` and `travelFieldErrors` are all forwarded to the live
-    // Parties region below and carry no suppression. Deleting the remaining
-    // destructures would leave
-    // the parent attributes wired to nothing and erase the evidence — Svelte silently ignores
-    // a prop the child does not destructure, so no test would fail. They are kept and
+    // among them: World > Parties renders create, enable and delete per card, so `onCreateParty`,
+    // `onSetPartyEnabled`, `onDeleteParty`, `travelError` and `travelFieldErrors` are forwarded to
+    // the live Parties region below and carry no suppression. Deleting the remaining destructures
+    // would leave the parent attributes wired to nothing and erase the evidence — Svelte silently
+    // ignores a prop the child does not destructure, so no test would fail. They are kept and
     // suppressed until their corresponding controls reconnect the surface.
     // eslint-disable-next-line no-unused-vars
     onPickImagePath = null,
@@ -212,10 +212,8 @@
   const selectedGatheringSystemConfig = $derived(
     gatheringConfig?.systems?.[selectedSystemId] || {}
   );
-  // Top-level vocabularies from the admin store are normalised into
-  // { id, label, icon, colorToken } records, so the fallback path used by
-  // systems with no per-system override renders capitalised labels and
-  // per-biome colour tokens.
+  // The store's top-level vocabularies as { id, label, icon, colorToken } records, so a system
+  // with no override of its own renders capitalised labels and per-biome colour tokens.
   const weatherCondition = $derived(
     selectedGatheringSystemConfig.conditions?.weather || {
       enabled: true,
@@ -858,6 +856,7 @@
       onDuplicateTask={onDuplicateGatheringTask}
       onDeleteTask={onDeleteGatheringTask}
       onToggleTaskEnabled={onToggleGatheringTaskEnabled}
+      switchOffOf={(task) => store?.gatheringTaskSwitchOff?.(selectedSystemId, task) ?? null}
       bind:browserState={gatheringTasksBrowserState}
     />
   {:else if activeGatheringTab === 'encounters'}
@@ -909,30 +908,27 @@
       {/if}
     </div>
   {:else if activeGatheringTab === 'settings'}
-    <div
-      class="manager-gathering-panel manager-gathering-settings"
-      id="manager-gathering-panel-settings"
-      role="tabpanel"
-      aria-labelledby="manager-gathering-nav-settings"
+    <GatheringSettingsView
+      {services}
+      {store}
+      systemId={selectedSystemId}
+      snapshot={gatheringSettings?.snapshot ?? null}
+      onOpenIssue={gatheringSettings?.open ?? null}
     >
-      <GatheringEconomyView {services} systemId={selectedSystemId} />
-
-      {#key selectedSystemId}
-        {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
-          <GatheringConditionPanel
-            kind={condition.kind}
-            icon={condition.icon}
-            setting={condition.setting}
-            {selectedSystemId}
-            {services}
-            {onUpdateGatheringConditions}
-            {onToggleGatheringConditionEnabled}
-            {onAddGatheringConditionValue}
-            {onUpdateGatheringConditionValue}
-            {onDeleteGatheringConditionValue}
-          />
-        {/each}
-      {/key}
+      {#each [{ kind: 'timeOfDay', icon: 'fas fa-clock', setting: timeOfDayCondition }, { kind: 'weather', icon: 'fas fa-cloud-sun', setting: weatherCondition }] as condition (condition.kind)}
+        <GatheringConditionPanel
+          kind={condition.kind}
+          icon={condition.icon}
+          setting={condition.setting}
+          {selectedSystemId}
+          {services}
+          {onUpdateGatheringConditions}
+          {onToggleGatheringConditionEnabled}
+          {onAddGatheringConditionValue}
+          {onUpdateGatheringConditionValue}
+          {onDeleteGatheringConditionValue}
+        />
+      {/each}
       {#each [{ kind: 'biomes', icon: 'fas fa-tree', vocabulary: biomeVocabulary }] as vocabulary (vocabulary.kind)}
         <section
           class="manager-condition-panel manager-vocabulary-settings-panel is-biomes"
@@ -1120,7 +1116,7 @@
           </div>
         </section>
       {/each}
-    </div>
+    </GatheringSettingsView>
   {:else}
     {@const activeTab = gatheringTabs.find((tab) => tab.id === activeGatheringTab)}
     <div

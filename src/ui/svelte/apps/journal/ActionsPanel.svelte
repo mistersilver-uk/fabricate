@@ -48,7 +48,8 @@
     Boolean(
       run?.currentStep?.detail?.checkLabel ||
       run?.currentStep?.resolutionSnapshot?.kind === 'check' ||
-      run?.gatheringYield?.mode === 'routed'
+      run?.gatheringYield?.mode === 'routed' ||
+      run?.gatheringYield?.rolled === true
     )
   );
 

@@ -29,13 +29,15 @@
   import { DEFAULT_GATHERING_ENVIRONMENT_IMG } from '../../../../gatheringImageDefaults.js';
   import { localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
-  import { riskClass, riskLabel, biomeChipStyle } from '../../util/gatheringFormat.js';
+  import { riskLabel, riskTone, biomeChipStyle, biomeTintKey } from '../../util/gatheringFormat.js';
   import { watchSceneImage } from './linkedSceneImage.js';
+  import { blockedReasonSentences, describeBlockedReasons } from './gatheringBlockedReasons.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import GatheringDetailTabs from './GatheringDetailTabs.svelte';
   import GatheringTasksPanel from './GatheringTasksPanel.svelte';
   import GatheringEventsPanel from './GatheringEventsPanel.svelte';
   import LinkedScene from './LinkedScene.svelte';
+  import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
@@ -78,8 +80,16 @@
   const discoveredTaskCount = $derived(Number(env?.discoveredTaskCount ?? discoveredTasks.length));
   const composedTaskCount = $derived(Number(env?.composedTaskCount ?? 0));
   const blindAttemptable = $derived(env?.attemptable === true);
-  // A blind gather that cannot run names a generic reason only: its blockers may be task-derived.
+  // A blind gather that cannot run names the reasons its listing keeps, which never derive from a
+  // task, or the generic answer that stands for every task-derived one: each by its short label,
+  // then the sentence it states on the notice's second line.
   const blindBlocked = $derived(isBlind && !blindAttemptable);
+  const blindReason = $derived(
+    blindBlocked ? describeBlockedReasons(envBlockedReasons, localize) : ''
+  );
+  const blindReasonDetail = $derived(
+    blindBlocked ? blockedReasonSentences(envBlockedReasons, localize) : ''
+  );
   const blindAttemptKey = $derived(
     busy
       ? 'FABRICATE.App.Gathering.Detail.BlindAttemptBusy'
@@ -115,10 +125,6 @@
   // Localize the danger value to match the GM editor's risk labels (Safe,
   // Hazardous, …); fall back to the raw value for any unmapped level.
   const dangerLabel = $derived(riskLabel(danger, localize));
-  // Tier class so the danger pip's icon can escalate in colour with the risk
-  // level (success -> warning -> danger); unmapped values fall back to the
-  // base danger colour.
-  const dangerRiskClass = $derived(riskClass(danger));
 
   // The GM-configured event visibility tier the engine resolved for this viewer:
   // 'dangerLevelOnly' shows only the danger pip + a risk note above the tasks,
@@ -152,27 +158,27 @@
 {#snippet pips()}
   <ul class="gathering-detail-pips" data-gathering-pips>
     {#each biomeTags as tag (tag.id)}
-      <li
+      <Chip
+        tag="li"
         class="gathering-detail-pip is-biome"
+        density="inspector"
+        tint={biomeTintKey(tag)}
         style={biomeChipStyle(tag)}
-        aria-label={localize('FABRICATE.App.Gathering.Detail.Pips.Biome', {
-          value: tag.label,
-        })}
+        icon={tag.icon}
+        ariaLabel={localize('FABRICATE.App.Gathering.Detail.Pips.Biome', { value: tag.label })}
+        >{tag.label}</Chip
       >
-        <i class={tag.icon} aria-hidden="true"></i>
-        <span>{tag.label}</span>
-      </li>
     {/each}
     {#if dangerLabel !== ''}
-      <li
-        class={`gathering-detail-pip is-danger ${dangerRiskClass}`}
-        aria-label={localize('FABRICATE.App.Gathering.Detail.Pips.Danger', {
-          value: dangerLabel,
-        })}
+      <Chip
+        tag="li"
+        class="gathering-detail-pip"
+        density="inspector"
+        tone={riskTone(danger)}
+        icon="fas fa-skull"
+        ariaLabel={localize('FABRICATE.App.Gathering.Detail.Pips.Danger', { value: dangerLabel })}
+        >{dangerLabel}</Chip
       >
-        <i class="fas fa-skull" aria-hidden="true"></i>
-        <span>{dangerLabel}</span>
-      </li>
     {/if}
   </ul>
 {/snippet}
@@ -202,7 +208,6 @@
         primaryProps={{
           class: 'gathering-detail-blind-attempt',
           'data-gathering-blind-attempt': '',
-          title: blindBlocked ? localize('FABRICATE.App.Gathering.Detail.Blocked') : undefined,
           'aria-describedby': blindBlocked ? blindReasonId : undefined,
         }}
         onclick={(event) =>
@@ -213,7 +218,8 @@
           <Notice
             tone="warning"
             icon="fa-solid fa-ban"
-            title={localize('FABRICATE.App.Gathering.Detail.Blocked')}
+            title={blindReason}
+            detail={blindReasonDetail}
           />
         </div>
       {/if}
@@ -271,7 +277,7 @@
         <GatheringEventsPanel
           {eventChance}
           {dangerLabel}
-          {dangerRiskClass}
+          dangerRisk={danger}
           {events}
           {selectedEventId}
           {onSelectEvent}
@@ -346,62 +352,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--fab-space-chip);
-  }
-
-  .gathering-detail-pip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-2xs) var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 12px;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text);
-  }
-
-  .gathering-detail-pip i {
-    font-size: 11px;
-    color: var(--fab-text-muted);
-  }
-
-  .gathering-detail-pip.is-biome {
-    background: color-mix(in srgb, var(--fab-chip-color) 16%, var(--fab-surface-raised));
-    border-color: color-mix(in srgb, var(--fab-chip-color) 50%, transparent);
-  }
-
-  .gathering-detail-pip.is-biome i {
-    color: var(--fab-chip-color);
-  }
-
-  /*
-    The danger pip's icon escalates in colour with the environment's risk tier,
-    success -> warning -> danger. The base rule is the fallback for any unmapped
-    risk value; the per-tier rules below override it.
-  */
-  .gathering-detail-pip.is-danger i {
-    color: var(--fab-danger, var(--fab-text-muted));
-  }
-
-  .gathering-detail-pip.is-danger.risk-safe i {
-    color: var(--fab-success);
-  }
-
-  .gathering-detail-pip.is-danger.risk-unsafe i {
-    color: color-mix(in srgb, var(--fab-success) 55%, var(--fab-warning) 45%);
-  }
-
-  .gathering-detail-pip.is-danger.risk-hazardous i {
-    color: var(--fab-warning);
-  }
-
-  .gathering-detail-pip.is-danger.risk-dangerous i {
-    color: color-mix(in srgb, var(--fab-warning) 50%, var(--fab-danger) 50%);
-  }
-
-  .gathering-detail-pip.is-danger.risk-deadly i,
-  .gathering-detail-pip.is-danger.risk-extreme i {
-    color: var(--fab-danger);
   }
 
   .gathering-detail-description {

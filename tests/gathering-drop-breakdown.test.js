@@ -176,6 +176,26 @@ test('previewDropBreakdown final chance matches resolveD100Attempt for a multipl
   );
 });
 
+test('the stated success chance is the share of the hundred rolls that find anything', async () => {
+  const environment = environmentWithLibrary();
+  for (const rates of [[50, 50], [20, 50, 35], [5], [100, 1]]) {
+    const task = {
+      id: 't',
+      resolutionMode: 'd100',
+      dropRows: rates.map((dropRate, i) => ({ id: `d${i}`, componentId: `c${i}`, quantity: 1, dropRate }))
+    };
+    let finds = 0;
+    for (let roll = 1; roll <= 100; roll += 1) {
+      const resolved = await thresholdService({ roll }).resolveD100Attempt({ task, environment, actor: {} });
+      if (resolved.items.length > 0) finds += 1;
+    }
+    const service = thresholdService();
+    const preview = await service.previewDropBreakdown({ environment, task, actor: {}, viewer: {}, system: {} });
+    assert.equal(preview.successChance, finds / 100, `rates ${rates}`);
+    assert.equal(service.taskSuccessChance(task, environment), finds / 100, `rates ${rates}`);
+  }
+});
+
 /** Each preview drop states the effective roll it needs, as the roll reads it. */
 function thresholdService({ roll = 50, evaluateExpression = async () => 10 } = {}) {
   const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, {}]]);

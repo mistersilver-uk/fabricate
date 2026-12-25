@@ -5,6 +5,8 @@
  */
 import { markForcedDeletion } from '../config/flags.js';
 
+import { isCompanionRequest } from './journalRunLedger.js';
+
 /** How long a settled request or a spent prepare token is kept after it finished. */
 export const JOURNAL_RUN_REQUEST_RETENTION_MS = 24 * 60 * 60 * 1000;
 
@@ -31,10 +33,21 @@ function isDeletableKey(key) {
   }
 }
 
+/**
+ * When a request finished for retention: a settled one at `settledAt`, and a companion operation's
+ * `reconciled` one at `reconciledAt`, so automatic releases do not grow the ledger. A Journal
+ * run's `reconciled` request, and every other status, is kept.
+ */
+function finishedAt(id, record) {
+  if (record?.status === 'settled') return Number(record.settledAt);
+  return record?.status === 'reconciled' && isCompanionRequest(record, id)
+    ? Number(record.reconciledAt)
+    : NaN;
+}
+
 function prunableRequests(requests, nowMs, keepRequestId) {
   const settled = Object.entries(requests ?? {})
-    .filter(([, record]) => record?.status === 'settled')
-    .map(([id, record]) => [id, Number(record.settledAt)])
+    .map(([id, record]) => [id, finishedAt(id, record)])
     .filter(([, settledAt]) => Number.isFinite(settledAt))
     .sort(([, left], [, right]) => right - left);
   return settled
@@ -101,4 +114,19 @@ export function retainedStatePayload(state, stored, plan = null) {
   markStoredDeletions(payload.requests, stored?.requests, plan.requests);
   markStoredDeletions(payload.prepareTokens, stored?.prepareTokens, plan.prepareTokens);
   return payload;
+}
+
+/**
+ * The state payload one write sends: `retainedStatePayload`, carrying `reconciliations` only when
+ * the plan names them, so a write that did not change them cannot replace another GM's entries.
+ */
+export function ledgerStatePayload(state, stored, plan = null) {
+  const payload = retainedStatePayload(state, stored, plan);
+  if (!plan?.reconciliations) delete payload.reconciliations;
+  return payload;
+}
+
+/** The plan of a write that added to `reconciliations`, as a reconciliation does, and no more. */
+export function reconciliationsWritten(state) {
+  return { requests: [], prepareTokens: [], reconciliations: state.reconciliations };
 }

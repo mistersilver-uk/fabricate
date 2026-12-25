@@ -26,9 +26,14 @@ import { CANVAS_APPS, DEFAULT_POSITION, MANAGER, PLAYER } from './view-lab-cases
 import { withThemeVariants } from './view-lab-cases/caseFactories.js';
 import { CASES as coverageMatrixCases } from './view-lab-cases/coverageMatrix.js';
 import { CASES as managerChecksCases } from './view-lab-cases/managerChecks.js';
+import { CASES as managerChecksGatheringCases } from './view-lab-cases/managerChecksGathering.js';
 import { CASES as managerComponentsCases } from './view-lab-cases/managerComponents.js';
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
+import { CASES as managerGatheringModeCases } from './view-lab-cases/managerGatheringMode.js';
+import { CASES as managerGatheringNodesCases } from './view-lab-cases/managerGatheringNodes.js';
+import { CASES as managerGatheringSnapshotCases } from './view-lab-cases/managerGatheringSnapshot.js';
+import { CASES as managerGatheringSwitchedOffCases } from './view-lab-cases/managerGatheringSwitchedOff.js';
 import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
@@ -47,12 +52,19 @@ import { CASES as managerWorldPartiesAndDowntimeCases } from './view-lab-cases/m
 import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldTravel.js';
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
+import { CASES as playerGatheringChipsCases } from './view-lab-cases/playerGatheringChips.js';
+import { CASES as playerGatheringModesCases } from './view-lab-cases/playerGatheringModes.js';
+import { CASES as playerGatheringSimpleDetailCases } from './view-lab-cases/playerGatheringSimpleDetail.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
 import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDetails.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
+import { CASES as publishedActionMenuUnavailableCases } from './view-lab-cases/publishedActionMenuUnavailable.js';
+import { CASES as publishedDisclosureTitleCases } from './view-lab-cases/publishedDisclosureTitle.js';
+import { CASES as publishedKickerHeadingCases } from './view-lab-cases/publishedKickerHeading.js';
 import { CASES as publishedOptionCardsCases } from './view-lab-cases/publishedOptionCards.js';
+import { CASES as publishedPageHeaderCases } from './view-lab-cases/publishedPageHeader.js';
 import { CASES as publishedSelectTreeCases } from './view-lab-cases/publishedSelectTree.js';
 import { CASES as publishedStandaloneSpecimensCases } from './view-lab-cases/publishedStandaloneSpecimens.js';
 import { CASES as publishedTreeTableCases } from './view-lab-cases/publishedTreeTable.js';
@@ -152,6 +164,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipeEditor', managerRecipeEditorCases),
   caseFile('managerComponents', managerComponentsCases),
   caseFile('managerChecks', managerChecksCases),
+  caseFile('managerChecksGathering', managerChecksGatheringCases),
   caseFile('managerEssences', managerEssencesCases),
   caseFile('managerGathering', managerGatheringCases),
   caseFile('managerIterative', managerIterativeCases),
@@ -162,12 +175,23 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerSystemTools', managerSystemToolsCases),
   caseFile('managerKnowledge', managerKnowledgeCases),
   caseFile('managerSpecimens', managerSpecimensCases),
+  caseFile('managerGatheringMode', managerGatheringModeCases),
+  caseFile('managerGatheringSnapshot', managerGatheringSnapshotCases),
+  caseFile('managerGatheringNodes', managerGatheringNodesCases),
+  caseFile('managerGatheringSwitchedOff', managerGatheringSwitchedOffCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),
+  caseFile('publishedActionMenuUnavailable', publishedActionMenuUnavailableCases),
   caseFile('publishedSelectTree', publishedSelectTreeCases),
   caseFile('publishedTreeTable', publishedTreeTableCases),
+  caseFile('publishedPageHeader', publishedPageHeaderCases),
+  caseFile('publishedKickerHeading', publishedKickerHeadingCases),
+  caseFile('publishedDisclosureTitle', publishedDisclosureTitleCases),
   caseFile('publishedStandaloneSpecimens', publishedStandaloneSpecimensCases),
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
+  caseFile('playerGatheringChips', playerGatheringChipsCases),
+  caseFile('playerGatheringModes', playerGatheringModesCases),
+  caseFile('playerGatheringSimpleDetail', playerGatheringSimpleDetailCases),
   caseFile('playerAllOfRail', playerAllOfRailCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),

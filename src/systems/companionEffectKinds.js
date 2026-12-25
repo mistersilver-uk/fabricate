@@ -1,12 +1,17 @@
 /**
- * The companion reward effect kinds. `plan(payload, evidence)` validates a payload
+ * The companion reward, cost and consumer effect kinds. `plan(payload, evidence)` validates a payload
  * and resolves its world actors, answering `{ failure }` or `{ replayClass, units }`; each unit
  * names its positional `subwriteId` and `target`, and carries `write` and `probe`.
  */
 import { placeComponentAward, probeComponentAward } from './companionComponentAward.js';
+import {
+  createConsumerEffectKind,
+  createConsumerEffectRegistry,
+} from './companionConsumerEffects.js';
 import { normalizeGrantedBy } from './companionContract.js';
 import { createCurrencyCreditKind } from './companionCurrencyEffect.js';
 import {
+  actorItems,
   effectFailureOf,
   exactObject,
   nonblank,
@@ -14,13 +19,10 @@ import {
   resolveRecipientActors,
 } from './companionEffectSupport.js';
 import { grantRecipeKnowledgeEntry, probeRecipeKnowledgeGrant } from './companionKnowledgeGrant.js';
+import { createPooledHoldingsConsumeKind } from './companionPooledConsumeEffect.js';
 import { itemStackQuantityPath } from './itemStackQuantity.js';
 
-function actorItems(actor) {
-  const items = actor?.items;
-  if (!items) return [];
-  return Array.isArray(items.contents) ? items.contents : [...items];
-}
+const NO_HANDLERS = createConsumerEffectRegistry();
 
 function validAward(award) {
   return (
@@ -140,11 +142,15 @@ function createKnowledgeGrantKind(seams) {
  * the component, knowledge and currency seams are those their writers take, except that the
  * knowledge grant's `resolveSystem(recipe)` and `isObservable(system)` are named
  * `resolveRecipeSystem` and `isKnowledgeObservable`, since `resolveSystem` takes a system id.
+ * The pooled consume takes the pooled leaf's seams, and `runTake` in place of its runner, and
+ * the consumer kind `consumerHandlers`, a handler registry (none when absent).
  */
 export function createCompanionEffectKinds(seams = {}) {
   return Object.freeze({
     componentAward: createComponentAwardKind(seams),
+    consumerEffect: createConsumerEffectKind(seams.consumerHandlers ?? NO_HANDLERS),
     currencyCredit: createCurrencyCreditKind(seams),
+    pooledHoldingsConsume: createPooledHoldingsConsumeKind(seams),
     recipeKnowledgeGrant: createKnowledgeGrantKind(seams),
   });
 }

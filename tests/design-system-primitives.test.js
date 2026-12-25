@@ -126,6 +126,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The data table's actions cell, on the published specimen's Claims table.
   'src/ui/svelte/components/DataTableActions.svelte',
+  // The data table's chip run, on the published specimen's Claims table.
+  'src/ui/svelte/components/DataTableChips.svelte',
   // The data table's identity cell, on the published identity specimen.
   'src/ui/svelte/components/DataTableIdentity.svelte',
   // The data table's progress cell, on the published specimen's Tracking table.
@@ -147,6 +149,10 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The player window's shared top bar has no entry here, and its absence is intended.
   'src/ui/svelte/components/EssencePool.svelte',
   'src/ui/svelte/components/EssenceSourceSelector.svelte',
+  // The fact list, on the gathering settings snapshot's world state.
+  'src/ui/svelte/components/FactList.svelte',
+  // The fact row, on the reward, consumed-stage and check-evidence frames that draw its forms.
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/components/Field.svelte',
   'src/ui/svelte/components/FillBar.svelte',
   'src/ui/svelte/components/FilterBar.svelte',
@@ -1157,7 +1163,7 @@ test('(a) a Modal change publishes its five frames, then the four specimens that
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) an ActionMenu change publishes its seven frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) an ActionMenu change publishes its seven frames, then the five specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/ActionMenu.svelte';
   const frames = [
     'manager-environment-edit-automatic-force-add',
@@ -1169,6 +1175,8 @@ test('(a) an ActionMenu change publishes its seven frames, then the three specim
     'manager-recipe-edit-ingredients-adder-menu',
     'manager-published-action-menu-specimen',
     'manager-published-action-menu-choice',
+    'manager-published-action-menu-unavailable',
+    'manager-published-action-menu-unavailable-light',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-action-menu-open',

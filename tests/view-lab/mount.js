@@ -90,6 +90,8 @@ function readParams() {
     // Which crafting system the manager opens on.
     system: params.get('system') ?? null,
     gatheringTaskMode: params.get('gatheringTaskMode') ?? null,
+    // Herbalism's gathering slice stores this system mode, for the hosted mode cards.
+    gatheringSystemMode: params.get('gatheringSystemMode') ?? null,
     // A recipe result naming no component, for the result row's suggestion list.
     resultRowState: params.get('resultRowState') ?? null,
     // A custom check-modifier pick authored on the herbalism salvage component and gathering task.
@@ -129,6 +131,8 @@ function readParams() {
     systemBlocked: params.get('systemBlocked') === '1',
     // Give Prospect the Seam a depleted-marker image, for the art picker's filled frame.
     depletedImage: params.get('depletedImage') === '1',
+    // Hold the world below the gathering mode upgrade, for the listing's not-upgraded block.
+    gatheringNotUpgraded: params.get('gatheringNotUpgraded') === '1',
     // List the lab's script macro in `game.macros`, for a macro picker's option.
     scriptMacros: params.get('scriptMacros') === '1',
     // Point Choking dust's macro at a uuid nothing answers, for the macro zone's missing face.
@@ -770,10 +774,10 @@ async function mountManagerApp(content, params) {
     for (const action of ['updateRecipe', 'updateComponent', 'updateEssence', 'saveRecipeItem']) {
       props.store[action] = async () => false;
     }
-    // The Tool save reports its failure through the store's own catch, so the write throws.
-    globalThis.game.fabricate.getCraftingSystemManager().upsertTool = async () => {
-      throw new Error('view lab: save refused');
-    };
+    // The Tool save reports its failure through the store's own catch, so the write rejects.
+    const manager = globalThis.game.fabricate.getCraftingSystemManager();
+    manager.upsertTool = () => Promise.reject(new Error('view lab: save refused'));
+    globalThis.game.fabricate.setGatheringEconomy = async () => null;
   }
   const instance = mount(CraftingSystemManagerRoot, { target: content, props });
   return { instance, services, props, store: props.store, tab: params.tab };
@@ -816,6 +820,12 @@ const LAB_SPECIMENS = Object.freeze({
   'published-select-tree': () => import('./fixtures/PublishedSelectTree.svelte'),
   // A downtime category tree: locked parents, a custom child, a switched-off child, one collapsed.
   'published-tree-table': () => import('./fixtures/PublishedTreeTable.svelte'),
+  // A companion's detail header: kicker, title, subtitle and an action, over a card.
+  'published-page-header': () => import('./fixtures/PublishedPageHeader.svelte'),
+  // A companion's character summary: kicker headings with and without a hint or a kicker.
+  'published-kicker-heading': () => import('./fixtures/PublishedKickerHeading.svelte'),
+  // A companion's faction cards: disclosures titled and noted, one with a chip in its head slot.
+  'published-disclosure-title': () => import('./fixtures/PublishedDisclosureTitle.svelte'),
   // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
   // A stage's shares and the thin track, beside the default track.
@@ -1185,6 +1195,7 @@ async function boot() {
         noInteractables: params.noInteractables,
         noSceneRegions: params.noSceneRegions,
         gatheringTaskMode: params.gatheringTaskMode,
+        gatheringSystemMode: params.gatheringSystemMode,
         resultRowState: params.resultRowState,
         subjectModifierPicks: params.subjectModifierPicks,
         runeworkCheckMode: params.runeworkCheckMode,
@@ -1196,6 +1207,7 @@ async function boot() {
         learnableBook: params.learnableBook,
         systemBlocked: params.systemBlocked,
         depletedImage: params.depletedImage,
+        gatheringNotUpgraded: params.gatheringNotUpgraded,
         scriptMacros: params.scriptMacros,
         missingComplicationMacro: params.missingComplicationMacro,
         namedComplicationMacro: params.namedComplicationMacro,

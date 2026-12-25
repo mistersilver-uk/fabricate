@@ -212,7 +212,7 @@ describe('scenario 3: after the write, before the receipt', () => {
     };
   };
 
-  it('releases the claim, and a resubmit rereads the record and never reaches the executor', async () => {
+  it('retains the claim, and once released a resubmit rereads the record and stops', async () => {
     const hero = makeWorldActor('hero');
     const world = rewardWorld();
     const real = createCompanionOperationEffectExecutor({
@@ -237,14 +237,14 @@ describe('scenario 3: after the write, before the receipt', () => {
     const { companion } = world.realm('gm', { executor, createStore });
 
     const first = await companion.submit({ operationId: OPERATION_ID, plan });
-    assert.equal(first.continued, true);
-    assert.equal(first.recoveryRequired, undefined);
-    assert.equal(world.pages.has(CLAIM), false, 'the claim is released');
-    assert.equal(world.requests()[0].status, 'settled');
+    assert.deepEqual([first.reason, first.recoveryRequired], ['receiptUnrecorded', true]);
+    assert.equal(world.pages.has(CLAIM), true, 'the claim is retained for recovery');
+    assert.equal(world.requests()[0].status, 'recoveryRequired');
     assert.equal(subwriteOf(world.record(), 'r0.a0').phase, 'applying');
     assert.deepEqual(quantities(hero), [['iron', 2]]);
 
     world.hooks.beforeUpdate = null;
+    world.pages.delete(CLAIM);
     reads.length = 0;
     const second = await companion.submit({ operationId: OPERATION_ID, plan });
     assert.equal(second.status, 'duplicate');
@@ -298,7 +298,7 @@ describe('scenario 3: after the write, before the receipt', () => {
       await accept(world, [effect]);
       failReceipt(world);
       const { summary, executor } = await run(world, seamsFor([hero], overrides));
-      assert.equal(summary.reason, 'receiptUnrecorded');
+      assert.deepEqual([summary.reason, summary.recoveryRequired], ['receiptUnrecorded', true]);
       assert.deepEqual(phases(world), ['applying']);
       const { subwriteId } = evidence(world).subwrites[0];
       const probe = await executor.probe({ record: world.record(), effectId: 'e0', subwriteId });
@@ -435,7 +435,6 @@ describe('scenario 6: currency', () => {
     const world = rewardWorld();
     await accept(world, [credit('e0', [['hero', 3]])]);
     const { summary } = await run(world, seamsFor([hero]));
-
     assert.equal(summary.status, 'completed');
     const [subwrite] = evidence(world).subwrites;
     assert.equal(evidence(world).replayClass, 'structuredMarker');
@@ -444,6 +443,7 @@ describe('scenario 6: currency', () => {
       amount: 3,
       baseValue: 100,
       creditedBase: 300,
+      macroUuid: null,
       postValues: [{ path: 'system.currency.gp', value: 4 }],
       strategy: 'actorProperty',
       unitId: 'gp',

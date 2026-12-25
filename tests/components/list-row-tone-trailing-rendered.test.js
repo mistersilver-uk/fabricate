@@ -4,7 +4,9 @@
  * seam draws under the core and module sheets: the controls sit on one line at the row's gap, 8px
  * dense, in a card and on the bare row and 12px at the default density, never shrinking while the
  * name narrows and wraps down to no width, and beneath a card's content; controls wider than a selectable row take a line of their own beneath it
- * and run past its edge, and on a bare row the name keeps no width and they run past it too; Tab
+ * and run past its edge, and on a bare row the name keeps no width and they run past it too; a
+ * truncated name ellipsizes beside its mark and controls down to 12ch, a wide badge wrapping its
+ * own text; Tab
  * reaches the row's button and then each control in order; each control is named by its own label
  * and the row's button holds none of them; a press between two controls presses nothing and one on
  * the inset beyond the last presses the row; a disabled row dims its enabled controls; the accent,
@@ -61,6 +63,11 @@ const text = (children) => ['Button', { children, size: '24' }];
 const WORDS = Object.freeze([text('Edit'), text('Duplicate'), text('Remove')]);
 const NAME = 'Ember Court';
 const LONG = 'The Ember Court of the Deep Seam, sworn to the forge-wardens';
+/** A badge that wraps between its words, and one word wider than the text beside the controls. */
+const BADGES = Object.freeze({
+  'truncated-badge': 'Drawn from the shared total',
+  'truncated-word': 'Handwerkergildenmitgliedschaft',
+});
 /** Each case's id, its target's width, the row's props and the controls drawn in `trailing`. */
 const CASES = Object.freeze([
   ['open', 360, { name: NAME, detail: 'Trusted', onOpen: noop }, STEPS],
@@ -72,6 +79,12 @@ const CASES = Object.freeze([
   ['words', 200, { name: LONG, onOpen: noop }, WORDS],
   ['words-wide', 260, { name: LONG, onOpen: noop }, WORDS],
   ['bare-words', 200, { name: LONG }, WORDS],
+  ['reading', 200, { name: LONG, density: 'default' }, STEPS.slice(0, 2)],
+  ['reading-wide', 360, { name: NAME, density: 'default' }, STEPS.slice(0, 2)],
+  ['truncated', 260, { name: LONG, density: 'default', truncateName: true }, STEPS.slice(0, 2)],
+  ['truncated-tight', 180, { name: LONG, density: 'default', truncateName: true }, STEPS],
+  ['truncated-badge', 260, { name: LONG, badges: true, truncateName: true }, STEPS],
+  ['truncated-word', 260, { name: LONG, badges: true, truncateName: true }, STEPS],
   ['disabled', 360, { name: NAME, onOpen: noop, disabled: true }, STEPS.slice(0, 2)],
   [
     'accent',
@@ -117,7 +130,9 @@ const readCase = (id) => {
   const box = (node) => node.getBoundingClientRect().toJSON();
   return {
     row: box(row),
+    mark: box(row.querySelector('.fab-medallion')),
     name: box(row.querySelector('.fabricate-list-row-name')),
+    badges: [...row.querySelectorAll('.manager-chip')].map(box),
     controls: [...row.querySelectorAll(':scope [data-control] button')].map(box),
     opacity: globalThis.getComputedStyle(row).opacity,
   };
@@ -135,6 +150,9 @@ before(async () => {
     for (const [id, width, props, controls] of CASES) {
       const target = fabricateTarget(shells);
       const row = ui.mount('ListRow', { target, props: { ...props, trailing: true } });
+      const chips = props.badges
+        ? [ui.mount('Chip', { target: row.slot('badges'), props: { children: BADGES[id] } })]
+        : [];
       const nested = controls.map(([name, control], at) => {
         const slot = row.slot('trailing');
         const host = slot.ownerDocument.createElement('span');
@@ -146,7 +164,7 @@ before(async () => {
       cells.push(
         `<div data-case="${id}" style="width:${width}px;margin-bottom:12px">${target.innerHTML}</div>`
       );
-      for (const handle of [...nested, row]) handle.destroy();
+      for (const handle of [...chips, ...nested, row]) handle.destroy();
     }
   } finally {
     for (const shell of shells) shell.remove();
@@ -155,7 +173,7 @@ before(async () => {
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 600, height: 900 } });
   await tab.setContent(
-    `${renderedPageHead(['Medallion']).replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><style>${BUTTON_SHEET}</style>`)}<body class="game">` +
+    `${renderedPageHead(['Chip', 'ChipFrame', 'Medallion']).replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><style>${BUTTON_SHEET}</style>`)}<body class="game">` +
       '<div class="fabricate fabricate-app" data-fabricate-theme="fabricate" style="background:var(--fab-bg-1);padding:8px;font-size:14px">' +
       `<button data-before>Before</button>${cells.join('')}` +
       '<i data-system style="color:CanvasText"></i><i data-canvas style="color:Canvas"></i></div>' +
@@ -212,6 +230,7 @@ describe('the published ListRow’s trailing controls in Chromium', () => {
   it('draws a card’s controls on a line of their own beneath its content', async () => {
     const { name, controls } = await tab.evaluate(readCase, 'card');
     assert.ok(controls[0].top >= name.bottom, 'beneath the name');
+    assert.equal(controls[0].left, name.left, 'at the start of its content');
   });
 
   it('moves controls wider than a selectable row to a line of their own, past the row’s edge', async () => {
@@ -223,6 +242,48 @@ describe('the published ListRow’s trailing controls in Chromium', () => {
     assert.ok(controls[0].top >= name.bottom, 'beneath the name');
     assert.ok(controls.at(-1).right > row.right, `past the row’s edge: ${controls.at(-1).right}`);
   });
+
+  it('keeps a read-only row’s controls at its end, beside its text or wrapped beneath it', async () => {
+    const wide = await tab.evaluate(readCase, 'reading-wide');
+    const narrow = await tab.evaluate(readCase, 'reading');
+    assert.ok(wide.controls[0].top < wide.name.bottom, 'beside the name where they fit');
+    assert.ok(narrow.controls[0].top >= narrow.name.bottom, 'beneath the name where they do not');
+    assert.ok(
+      narrow.controls.every(({ top }) => top === narrow.controls[0].top),
+      'on one line'
+    );
+    const inset = ({ row, controls }) => row.right - controls.at(-1).right;
+    assert.equal(inset(narrow), inset(wide), 'the same distance from the row’s end');
+  });
+
+  it('ellipsizes a truncated read-only row’s name beside its mark and controls', async () => {
+    const { mark, name, controls } = await tab.evaluate(readCase, 'truncated');
+    const { name: short } = await tab.evaluate(readCase, 'reading-wide');
+    assert.ok(Math.abs(name.height - short.height) < 0.5, `one line: ${name.height}px`);
+    assert.ok(mark.right < name.left && mark.bottom > name.top, 'the mark beside the name');
+    for (const { left, top, bottom } of controls) {
+      assert.ok(left > name.right, 'each control after the name');
+      assert.ok(top < name.bottom && bottom > name.top, 'on the name’s line');
+    }
+  });
+
+  it('wraps a truncated read-only row’s controls once its text would narrow past 12ch', async () => {
+    const { row, mark, name, controls } = await tab.evaluate(readCase, 'truncated-tight');
+    assert.ok(mark.right < name.left && mark.bottom > name.top, 'the mark stays beside the name');
+    assert.ok(controls[0].top >= name.bottom, 'the controls beneath it');
+    assert.ok(controls.at(-1).right <= row.right, 'inside the row');
+  });
+
+  for (const id of Object.keys(BADGES)) {
+    it(`keeps the ${id} row’s badge, wider than 12ch, clear of its controls`, async () => {
+      const { row, mark, name, badges, controls } = await tab.evaluate(readCase, id);
+      assert.ok(mark.right < name.left && mark.bottom > name.top, 'the mark stays beside the name');
+      assert.equal(badges.length, 1, 'the badge drawn');
+      assert.ok(badges[0].right <= row.right, 'the badge inside the row');
+      for (const { left, top } of controls)
+        assert.ok(left >= badges[0].right || top >= badges[0].bottom, 'no control over the badge');
+    });
+  }
 
   it('collapses the name to no width and runs the controls past the edge of a bare row too narrow for them', async () => {
     const { row, name, controls } = await tab.evaluate(readCase, 'bare-words');

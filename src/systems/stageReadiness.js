@@ -5,6 +5,24 @@
  */
 import { buildStepRecipeView } from './stepRecipeView.js';
 
+/**
+ * Whether beginning a stage spends, holds and chooses nothing: at most one ingredient set, with no
+ * ingredient group or essence, and no Tool from the set, the step or the recipe.
+ */
+export function stageUsesNothing(recipe, step) {
+  const view = buildStepRecipeView(recipe, step);
+  const holdsTool = (part) =>
+    (part?.toolIds?.length ?? 0) > 0 || (part?.toolAlternatives?.length ?? 0) > 0;
+  if (view.ingredientSets.length > 1 || holdsTool(view)) return false;
+  return view.ingredientSets.every(
+    (set) =>
+      (set?.ingredientGroups?.length ?? 0) === 0 &&
+      (set?.ingredients?.length ?? 0) === 0 &&
+      Object.keys(set?.essences ?? {}).length === 0 &&
+      !holdsTool(set)
+  );
+}
+
 /** Blocker codes, also the Journal's `actions.disabledReason`. */
 export const STAGE_BLOCKERS = Object.freeze({
   material: 'selectionRequired',

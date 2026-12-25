@@ -19,8 +19,10 @@ Fabricate exposes its API through two Foundry globals:
   The [published UI components](#published-ui-components) a companion renders into an element it owns.
 - **`game.fabricate.api.publications`**.
   The [registration surface](#registering-a-publication) a generated publication module registers itself through.
+- **`game.fabricate.api.interactableExtensions`**.
+  The [seam](#canvas-interactable-extension) a companion places its own entries on the canvas through.
 
-All APIs except the two extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
+All APIs except the three extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
 `api.publications` is read from the `fabricate.registerPublications` hook, which fires just before `fabricate.ready`.
 `api.ui` exists once Fabricate's own `init` listener has run (read it in `setup` or later, never in your own `init`), and its `mount` throws until the `fabricate.ready` hook has fired:
 
@@ -34,8 +36,8 @@ Hooks.on('fabricate.ready', () => {
 {: .warning }
 > Do not call Fabricate APIs before the `fabricate.ready` hook.
 > The module initialises during Foundry's `ready` hook, and services are not available until initialisation completes.
-> A companion's extension registrations are the exceptions, and there are two of them.
-> Register each during the companion's `init` callback, as described in [Manager Navigation Extension](#manager-navigation-extension) and [Player Navigation Extension](#player-navigation-extension).
+> A companion's extension registrations are the exceptions, and there are three of them.
+> Register each during the companion's `init` callback, as described in [Manager Navigation Extension](#manager-navigation-extension), [Player Navigation Extension](#player-navigation-extension) and [Canvas Interactable Extension](#canvas-interactable-extension).
 > `api.ui` exists once Fabricate's own `init` listener has run, but its `mount` throws until `fabricate.ready` fires; a companion's own Foundry `ready` callback runs while Fabricate is still initialising, so mount from `fabricate.ready` or later.
 
 ---
@@ -88,6 +90,7 @@ game.fabricate.revealGatheringRealmForActor({ actor, systemId, realmId }) // GM-
 game.fabricate.hideGatheringRealmForActor({ actor, systemId, realmId }) // GM-only discovery hide
 game.fabricate.getGatheringEconomy({ systemId }) // Gathering economy block
 game.fabricate.setGatheringEconomy({ systemId, economy }) // GM-only economy update
+game.fabricate.setGatheringEconomy({ systemId, patch: { nodes } }) // GM-only node settings update
 game.fabricate.getRecipeVisibilityService() // Visibility and knowledge
 game.fabricate.resetActorKnowledge({ actorId, systemId, freeLearnBudget }) // GM-only reset of one actor's learned recipes (one system, or all systems when systemId is null)
 game.fabricate.grantRecipeKnowledge({ actorId, recipeId, grantedBy }) // GM-only recipe-knowledge grant, no owned book required (companion contract)
@@ -262,6 +265,13 @@ Hooks.once('fabricate.ready', async () => {
 `listGatheringForActor` returns the current browsing state plus `activeRuns` and recent `history` for the selected actor.
 Those run lists are retained even when no environment/task rows are currently browseable because the actor is blocked, the environment list is empty, or visibility gates hide all tasks.
 For non-GM blind or missing-environment rows, the runtime redacts task IDs, result details, tool details, diagnostics, and check internals.
+A non-GM viewer of a blind environment receives one opaque `blindGather` row in `tasks` for its unrevealed tasks, built from an allowlist: it names no task and carries no stamina cost, time requirement, tool, drop, event or check data, and no node state beyond the depletion of the place's own active node.
+Its `blockedReasons` keep only the reasons about the world, the environment, the system or the player's own selection, and any other block reads as one `BLIND_NO_CANDIDATE`.
+Discovered tasks arrive as transparent rows in `discoveredTasks`.
+The GM-only `clearGatheringTaskReveal({ actor, environmentId, taskId, scope })` removes a reveal that `revealGatheringTask` stored, so that task is undiscovered again for that scope.
+A transparent row carries `duration`, `{ seconds }` for the wait its time requirement takes, or `null` when it takes none.
+A transparent Simple row also carries `check: { rolls }`, which says whether the attempt rolls the system's Simple check, and no other mode carries `check`.
+`getGatheringDropBreakdown` answers a d100 task with `failureRule`, `{ rule, below }` where a face below `below` fails the attempt, or `null` when no face fails.
 
 When `rememberedActorId` is omitted from `listGatheringForActor` options, it defaults to the persisted last-gathering selection (`getSelectedGatheringActorId()`), so a fresh listing honors the remembered actor.
 Passing an explicit `rememberedActorId` always overrides that default.
@@ -269,6 +279,24 @@ This includes an explicit `null`, which forces no remembered actor.
 
 `listGatheringForActor` and `startGatheringAttempt` also accept `presentTools`, the optional station payload described for `hydrateCraftingRecipe`.
 A Tool the station supplies counts as present for the attempt's start and, when the attempt is ready, for the execute the same call sends; a timed attempt needs the station again when it is resolved from the Journal.
+
+A run's `economyEvidence.stamina` keeps `spent`, the task's stamina cost, and adds `charged`, the stamina that really left the pool, which a short pool makes smaller.
+A failed attempt that got stamina back under its system's failure cost also carries `refundedAmount`, so the attempt finally cost `charged − refundedAmount`.
+Evidence written before these fields carries `spent` alone.
+
+Every gathering start runs as a versioned run on the active GM, under the Journal run authority, so it needs a connected GM.
+`startGatheringAttempt` already starts this way, and a macro that calls it sees no change.
+Three older start routes are retired:
+
+| Retired route | What a caller gets instead |
+| --- | --- |
+| A start through the gathering engine that names no lifecycle version | A refusal with `success: false`, `code: 'LIFECYCLE_VERSION_REQUIRED'` and a `message`; nothing is written |
+| The `gatheringBlindStart` socket action | Nothing starts; the active GM logs a warning naming the action and the sender, at most once a minute per sender |
+| The `gatheringNodeDeplete` socket action | Nothing is depleted; the same warning |
+| An `interactableBehaviorUpdate` socket message from a player, which an older tab sends to write an interactable's own node | Nothing is written, with the same warning; a GM's update still applies |
+
+Only a tab still running an older Fabricate sends any of these socket messages.
+`game.fabricate.gatheringBlindStartWriter` is removed with them; call `startGatheringAttempt` instead.
 
 ### Alchemy Runtime Facade
 
@@ -518,8 +546,8 @@ The same account opening Fabricate on a second device or browser starts from the
 
 ### Gathering Economy Block
 
-`getGatheringEconomy({ systemId })` returns the normalized per-system limitation block, and `setGatheringEconomy({ systemId, economy })` (GM-only) persists it.
-The block carries **two independent boolean flags**.
+`getGatheringEconomy({ systemId })` returns the normalized per-system limitation block, and `setGatheringEconomy({ systemId, economy })` or `setGatheringEconomy({ systemId, patch })` (GM-only) persists it.
+The block carries **two independent boolean flags**, and `nodes` also carries `defaults` when the system stores them.
 There is no single `mode` field:
 
 ```javascript
@@ -545,6 +573,40 @@ Hooks.once('fabricate.ready', async () => {
 The flags map onto the rich-state service accessors `staminaEnabled(systemId)` and `nodesEnabled(systemId)` (the single read used by enforcement, world-time regen/respawn drivers, and every UI surface).
 The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
 A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
+
+A system may also store **Node Pool Defaults** in `nodes.defaults`: the pool size, depletion timing and respawn rule copied into a task when a GM adds its node pool.
+The read carries them only when they are stored, each missing or unreadable field read as its built-in value.
+Pass `patch` in place of `economy` to change only the keys you name in `stamina` or `nodes`.
+A named key is replaced whole, so naming `stamina.regen` replaces its policy, unit and amount together.
+A `patch` that is not an object is refused: the call answers `null` and writes nothing.
+Every economy write keeps stored defaults unless it names them, and `defaults: null` clears them.
+The call answers, and the `fabricate.gathering.economyUpdated` hook carries, the merged block as written; a patch that changes nothing writes nothing and fires no hook.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const systemId = game.fabricate.listCraftingSystems()[0]?.id;
+
+  // New pools start with 6 nodes, used on success, refilled after 12 hours.
+  const economy = await game.fabricate.setGatheringEconomy({
+    systemId,
+    patch: {
+      nodes: {
+        defaults: {
+          max: 6,
+          depletionTiming: 'onSuccess',
+          respawn: { policy: 'overTime', gainMode: 'refill', intervalUnit: 'hours', intervalAmount: 12 }
+        }
+      }
+    }
+  });
+  // economy.stamina is unchanged; economy.nodes.defaults holds the stored defaults.
+
+  // Clear them: new pools then take 1 node, used on start, restocked by the GM.
+  await game.fabricate.setGatheringEconomy({ systemId, patch: { nodes: { defaults: null } } });
+});
+```
+
+Changing the defaults never changes a task or a pool that already exists.
 
 ### Realms, Parties, And Location
 
@@ -701,13 +763,22 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `getCraftingEngine().findComponentItems` | `handle` | the crafting engine | `(actor, component, system)` finds an actor's existing stacks of a component, so an award can **stack** rather than duplicate. See its carve-outs below. |
 | `rollActorCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, formula, dc, compare, label, interactive, rollDecision, evaluation })` rolls one **Standalone Check Roll** for one actor, graded against a `dc` or ungraded. It answers the total, dice groups, resolved formula and runner-produced evaluation metadata on a rolled outcome. GM-gated, call-site-gated, and a dismissed prompt is a refusal rather than a rolled failure. |
 | `resolveBulkCheckDecision` | `stable` | `game.fabricate` | `({ callSite, formulas })` settles **one** roll decision — situational bonus, roll mode, Advantage — for N rolls the caller will make. It rolls nothing, takes no `actorId`, and answers which of the caller's formulas the decision covers. |
-| `awardComponents` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, awards })` places components on an actor's sheet, stacking onto what they already hold rather than duplicating it. GM-gated, call-site-gated, **not idempotent**, and it answers one `placements` entry per requested award so partial success is legible. |
-| `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. |
+| `awardComponents` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, awards })` places components on an actor's sheet, stacking onto what they already hold rather than duplicating it. GM-gated, call-site-gated, **not idempotent**, and it answers one `placements` entry per requested award so partial success is legible. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
+| `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool, a tag — naming each cost by name or id and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. A GM or the owner of every actor may call it, it is addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
-| `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
+| `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. Deprecated: see [Moving Off The Legacy Writers](#moving-off-the-legacy-writers). |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 | `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its own target and dice pool, its combination rule, and the library entries it offers or, for a GM, withholds. Not GM-gated and writes nothing. |
 | `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
+| `readPartyHoldings` | `stable` | `game.fabricate` | `({ partyId, costs })` answers what an enabled gathering party holds between its members, in the costs `readPooledHoldings` takes. A GM or a player who owns one member may call it, and the answer is the party's total only: it never says which member carries what. |
+| `formatCurrencyAmounts` | `stable` | `game.fabricate` | `({ amounts })` writes `[{ unitId, amount }]` as one string, each coin named as Fabricate names it, largest coin first. Not GM-gated, reads no actor and writes nothing. |
+| `advanceCraftingRunTime` | `stable` | `game.fabricate` | `({ actorId, runId, seconds, expectedRevision })` gives a waiting crafting run time, shortening its current stage's wait by up to `seconds` and answering the seconds it used and the seconds left over. GM-gated, revision-guarded, and it runs no stage itself. |
+| `submitCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, plan })` hands Fabricate a whole plan of rewards and costs to apply once, under an id the caller keeps. GM-gated; a resend under the same id applies nothing already applied again. |
+| `readCompanionOperation` | `stable` | `game.fabricate` | `({ operationId })` reads this browser's copy of that operation's record, with no write and no server call. GM-gated. |
+| `retryCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectId })` runs one failed effect again. GM-gated and revision-guarded. |
+| `attestCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })` records a GM's finding on a write whose result Fabricate could not prove. GM-gated and revision-guarded. |
+| `waiveCompanionOperation` | `stable` | `game.fabricate` | `({ operationId, commandId, expectedRevision, effectIds, reason })` gives up the named effects so the operation can finish without them. GM-gated and revision-guarded. |
+| `registerConsumerEffectHandler` | `stable` | `game.fabricate` | `({ module, handler, version, validate, apply, probe, replay })` registers this page's handler for one module's effect kind and version, first registration winning. Not gated, and supported from `setup`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -732,14 +803,16 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated** but four, and every one refuses rather than throws before the module is ready.
-`validateChoiceGroup` answers about your own request, and `describeSystemCheck` about a crafting system's own check, so neither is gated.
+Every `stable` behavioural member is **GM-gated** but six, and every one refuses rather than throws before the module is ready.
+`validateChoiceGroup` answers about your own request, `describeSystemCheck` about a crafting system's own check, and `formatCurrencyAmounts` about your own amounts, so none of the three is gated.
 `rollSystemCheck` also admits the owner of the actor it rolls for, and answers a player who does not own that actor `gmOnly`, whether or not the actor exists.
 `readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
 A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
 An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
 A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
+`readPartyHoldings` is the party exception: a GM may call it, and a non-GM must own at least one member of the enabled party its `partyId` names.
+An unknown party, a disabled one and one the caller has no member in all answer `partyNotFound`, so the answer probes no party's existence.
 `consumePooledHoldings` stays GM-only.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
 A member's own request validation — including the `callSite` and election gates the three check-roll members add — runs **after** the readiness refusal.
@@ -1224,14 +1297,16 @@ const clean = result.problems.length === 0;
 ### Rolling A System Check
 
 A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
-It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering mode, the one chosen on its gathering settings, and not a task's.
+In a world not yet upgraded to `1.38.0`, a system that stores no gathering mode has none, and its gathering check reads as switched off.
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, highestModifierCount, defaultModifierIds, modifiers, withheldModifierIds, outcomeTiers, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`highestModifierCount` is how many modifiers `highest` applies, 1 when the check stores none and null when the read is refused, so under `highest` `defaultModifierIds` lists up to that many ids.
 `target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
 `source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
 `direction` is `'over'` or `'under'` under a sum and `null` under a count.
@@ -1257,6 +1332,9 @@ A non-GM answer carries `null`, never an empty list, because a player is not sho
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
 An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
+`outcomeTiers` lists a routed slot's tiers as `{ id, name }`, worst first, in the order the roll ranks them, so a companion can show what `rollSystemCheck`'s `outcomeId` may name before it rolls.
+It is `null` for a slot that is not routed and `[]` on a refusal.
+An answer with no `outcomeTiers` field comes from a Fabricate release older than the one that added it.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
 Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
@@ -1279,7 +1357,8 @@ A malformed active override, or an `overrides` that is not a plain object, refus
 A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
 A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
 A total below every tier answers the lowest tier, with a negative `margin`.
-A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+A progressive slot, alchemy `none`, a slot with no usable check, an iterative check switched off and a switched-off gathering check refuse `checkModeUnsupported` before any roll.
+A gathering system in Simple rolls its own `gatheringCraftingCheck.simple` slot as a pass/fail check, but only while the gathering check is switched on and that slot has a formula; otherwise it is refused the same way.
 The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
 `margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
 Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
@@ -1332,6 +1411,418 @@ if (!result.success) return ui.notifications.warn(game.i18n.format(result.messag
 saveStageRoll(result.evaluation); // the formula, target, applied modifiers, tier and margin
 ```
 
+### Reading What A Party Holds
+
+`readPartyHoldings({ partyId, costs })` answers what an enabled gathering party holds between its members, and writes nothing.
+It answers `{ success, partyId, readings, outcome, message }`, where `costs` and each reading are exactly those of `readPooledHoldings` above.
+Fabricate resolves the members from the party itself, so a caller cannot add a character who is not in it.
+A member that does not resolve, or sits in a compendium, is left out without being named.
+A member listed twice counts once, and an unlinked token's actor counts beside its base actor, because each is its own document with its own holdings.
+
+A GM may read any enabled party.
+A player may read a party when they own at least one of its members, and the answer is the party's combined total only.
+No answer names a member, carries an actor id or UUID, or gives one member's figure, so a player learns what the party could pay, never who carries what.
+An unknown party, a disabled party, and a party the player has no member in all answer `partyNotFound`.
+A GM's party with no member that resolves answers `noActor`, and a party of more than 32 members answers `invalidActorUuids` with its bound as `max`.
+
+In a world that spends coin through a macro, a player's client cannot run the GM's `balance` macro.
+There, a player's read sends its currency costs, and nothing else, to the elected GM, whose client resolves the party again, checks that the sender owns a member and answers each total.
+The GM answers only the user the server says sent the request, never a user named inside it, and refuses a sender who asks again before its last read is answered or more than 20 times a minute.
+A GM's `balance` macro that has not settled within eight seconds is answered as `readFailed`, and its late result is never sent; a sender with two such macros still running is refused until one settles.
+A player's client sends its reads one at a time, in the order asked, and holds at most four, so two reads asked at once both get their answer, each waiting ten seconds from when it is sent.
+Ask for every cost you need in one read: each read waits its turn behind the last, and a fifth read asked while four are waiting keeps its currency unseen.
+With no GM connected, a GM that does not answer within ten seconds, or more than eight currency costs in one read, each currency reading stays `balanceNotConfigured` with `available: null`.
+
+```javascript
+const party = await game.fabricate.readPartyHoldings({
+  partyId,
+  costs: [
+    { type: 'component', name: 'Iron Ingot', quantity: 4 },
+    { type: 'currency',  name: 'gp',         quantity: 2 }
+  ]
+});
+if (!party.success) return ui.notifications.warn(game.i18n.format(party.message, party.messageData ?? {}));
+const canPay = party.readings.every((reading) => reading.sufficient === true);
+```
+
+### Writing Currency Amounts
+
+`formatCurrencyAmounts({ amounts })` writes coin amounts the way Fabricate writes a cost, so a companion's purse and Fabricate's own cards name coins alike.
+`amounts` is a list of `{ unitId, amount }`, at most 32 entries, each `amount` a whole number of zero or more and no unit named twice.
+It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }` and `text` joins the parts with the locale's list formatter.
+The largest coin comes first, whatever order the caller gave or the world stores its coins in.
+Coins that don't convert into each other stay in separate groups.
+A coin whose worth can't be worked out comes last.
+A malformed list answers `invalidAmount` with its bound as `max`, and a unit the ladder does not hold answers `unitNotFound` naming it as `unit`.
+A refusal answers `text: null` and no `parts`.
+
+```javascript
+const purse = await game.fabricate.formatCurrencyAmounts({
+  amounts: [{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]
+});
+if (purse.success) element.textContent = purse.text; // "3 gp, 5 sp" in English
+```
+
+`readPartyHoldings` adds the outcome `partyNotFound`, which does not answer `success: true`.
+It also reuses `read`, `readFailed`, `invalidCosts`, `invalidActorUuids`, `noActor` and `notReady`, and `formatCurrencyAmounts` reuses `read`, `invalidAmount`, `unitNotFound` and `notReady`.
+Only `read` answers `success: true`.
+
+### Giving A Crafting Run Time
+
+`advanceCraftingRunTime({ actorId, runId, seconds, expectedRevision })` gives one waiting crafting run time without moving the world clock, as a downtime companion does when a character spends days at the bench off the table.
+It moves the current stage's start and ready time earlier by the seconds it uses, never past the present, and answers `{ success, runId, runRevision, usedSeconds, unusedSeconds, outcome, message }`.
+Time never carries into the next stage: a run with two days left given three days answers `usedSeconds` of two days and `unusedSeconds` of one.
+Both are whole seconds: a wait with a fraction of a second in it is rounded up, and a fraction left over is given free, so a stage given enough time is always due.
+The advance runs no stage.
+Once it has used any time, Fabricate runs the same due-stage scan that world time passing runs, so a run set to finish as time passes finishes as it would have, and a run set to finish by hand is ready for its player to finish.
+
+Only a GM may call it, and a player answers `gmOnly`.
+The write happens on the active GM's client, through the same run authority the Journal's own commands use, so a call from another GM's client is sent there and answered back.
+`seconds` is a positive whole number, and `expectedRevision` is the run's `runRevision` as you last read it.
+Each call that uses time raises the revision by one, so repeating a call with the revision it already used answers `staleRevision` and gives no second helping, while a fresh call with the new revision is applied in full.
+Two GMs giving the same run time at once are kept apart by that revision alone: the second answers `staleRevision` and should read the run again.
+
+A stage already ready answers `alreadyDue`, with every second unused, and changes nothing, not even the revision.
+A paused run answers `runPaused`, because a paused run holds its remaining wait frozen until it resumes.
+A stage worked through actions answers `iterativeStep`, a run not waiting out a stage answers `runNotWaiting`, a run from before versioned runs answers `legacyRun`, and a run that is not in progress answers `runNotFound`.
+Anything else, such as no active GM being connected, answers `advanceFailed` with the reason in `messageData.detail`.
+
+```javascript
+const run = game.fabricate.getCraftingRunManager().getActiveRun(actor, runId);
+const result = await game.fabricate.advanceCraftingRunTime({
+  actorId: actor.id,
+  runId,
+  seconds: 3 * 24 * 60 * 60,
+  expectedRevision: run.runRevision
+});
+if (!result.success) return ui.notifications.warn(game.i18n.format(result.message, result.messageData ?? {}));
+const daysLeftOver = result.unusedSeconds / 86400;
+```
+
+`advanceCraftingRunTime` adds the outcomes `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
+Only `advanced` and `alreadyDue` answer `success: true`.
+
+### Advancing A Crafting Run One Stage
+
+`advanceCraftingRun({ actorId, runId, expectedRevision, interactive, presentTools })` resolves the current stage of a crafting run, as the Journal's advance button does.
+Give `expectedRevision`, the run's `runRevision` as you last read it, and the stage you meant is the only one it can resolve.
+The active GM's run authority compares it with the run under its claim, so a run that has moved on since your read is refused and nothing changes.
+Without `expectedRevision` the call answers as it always has, and with it the call is not a member of the companion contract, because its `message` is the text the run authority or the Journal shows rather than a localization key.
+
+With `expectedRevision` the answer keeps the run authority's reply, its `success` and `message` included, and adds `outcome`, `runRevision`, `currentStepIndex` and `finished`, as this client reads the run after the call.
+`runRevision` is the revision to send next, `currentStepIndex` is `null` once the run has ended, and `finished` says that it has.
+A revision rises by more than one for each stage, so always read it from the answer or the run, never by adding one.
+Only `advanced` and `stageBegun` answer `success: true`.
+
+- `advanced`: the stage was resolved.
+- `stageBegun`: a timed stage that nobody had begun was begun, and its time is now running; the run is still on the same step.
+  This happens only where beginning it uses no materials, essences or tools and leaves nothing to choose.
+- `checkFailed`: the stage was resolved and its check failed; read `finished` to see whether the run ended.
+- `staleRevision`: the run has moved on since your read, or `expectedRevision` is not a whole number of zero or more; read the run again.
+- `outcomeUnknown`: the reply was lost, so the stage may have been resolved; read the run again and compare its step.
+- `awaitingPlayer`: the stage needs its player first, with `detail` naming what: `stageNotStarted` for a stage its player has not begun, with or without a wait, that uses materials, essences or tools or needs a choice, or what it is missing.
+- `awaitingChoice`: a reward an earlier stage owes is waiting for its player to choose it, or the stage needs a pick of its own.
+- `notDue`: the stage's time has not passed, so give it time first with `advanceCraftingRunTime`.
+- `runPaused`, `iterativeStep` (a stage worked through `takeCraftingAction`), `legacyRun` (a run from before versioned runs, which has no revision) and `runNotFound` (no such run in progress, with `finished: true` when it has ended).
+- `ownerRequired`: the caller owns neither the actor nor a component source; a GM owns every actor.
+- `noActor`, `notReady`, `cancelled` (an interactive roll prompt was dismissed), and `advanceFailed` for anything else, with the reason in `detail`.
+
+Every outcome but `advanced`, `stageBegun`, `checkFailed` and `outcomeUnknown` changed nothing.
+`interactive` defaults to `false`, and then no dialog opens: a check is rolled on the system's own defaults and its roll is posted to chat by this call.
+
+To move a run to a later stage, repeat these steps until the run reaches the stage you want, stopping on any other outcome:
+
+```javascript
+const fabricate = game.fabricate;
+const manager = fabricate.getCraftingRunManager();
+for (;;) {
+  const run = manager.getRun(actor, runId);
+  if (!run || run.currentStepIndex === null || run.currentStepIndex >= target) break;
+  const gate = run.steps[run.currentStepIndex].timeGate;
+  const wait = gate ? Math.ceil(gate.availableAt - game.time.worldTime) : 0;
+  let revision = run.runRevision;
+  if (wait > 0) {
+    const given = await fabricate.advanceCraftingRunTime({ actorId: actor.id, runId, seconds: wait, expectedRevision: revision });
+    if (!given.success) break;
+    revision = given.runRevision;
+  }
+  const step = run.currentStepIndex;
+  const result = await fabricate.advanceCraftingRun({ actorId: actor.id, runId, expectedRevision: revision });
+  const movedOn = result.finished || result.currentStepIndex > step;
+  if (!movedOn && !['stageBegun', 'staleRevision', 'outcomeUnknown'].includes(result.outcome)) break;
+}
+```
+
+A step that moved on was resolved, by this call or by something else, and a retry sends the revision just read, so no stage is resolved twice, after a reload, a lost reply or a second GM.
+A run set to finish as time passes can have its stage taken by the world-time scan that `advanceCraftingRunTime` starts.
+Then the call answers `staleRevision` with the step the scan left the run on, or the scan finds the stage already resolved and does nothing.
+The scan also goes on through each later stage that needs no wait and no player, so on such a run it can pass the stage you meant to stop at.
+
+### Running A Companion Operation
+
+A companion operation hands Fabricate a whole plan of rewards and costs to apply once.
+Fabricate saves the plan before it writes anything, records each write as it goes, and finishes the plan after a reload, a lost connection or a change of GM.
+You keep one id for the occurrence, and every resend under that id is safe.
+
+#### Submitting
+
+`submitCompanionOperation({ operationId, plan })` takes an id and a version-1 plan.
+
+- `operationId` is a 16-character Foundry id of letters and digits, as `foundry.utils.randomID()` makes.
+  Make it once for the occurrence, save it in your own data before you submit, and send the same id every time.
+- `plan` has exactly the keys `schemaVersion`, `source`, `decisions` and `effects`.
+- `schemaVersion` is `1`.
+- `source` is `{ namespace, occurrenceId, kind }`, three non-empty strings that say where the plan came from.
+- `decisions` is `[]`, because a plan with a decision is refused `decisions-unsupported`.
+- `effects` lists each effect as `{ effectId, kind, payload, requiresDecisionIds: [] }`, and they run in that order.
+  Each `effectId` is a non-empty string, used once in the plan.
+
+`game.fabricate.api.companion.features.operations.effectKinds` lists the effect kinds:
+
+- `componentAward`: `{ systemId, recipients: [{ actorId, awards: [{ componentId, quantity }] }] }`;
+- `currencyCredit`: `{ unitId, recipients: [{ actorId, amount }] }`;
+- `recipeKnowledgeGrant`: `{ grantedBy, recipients: [{ actorId, recipeIds }] }`;
+- `pooledHoldingsConsume`: `{ payerActorIds, costs }`, with the costs `consumePooledHoldings` takes;
+- `consumerEffect`: `{ module, handler, version, data }`, run by a handler your module registers (see [Registering A Consumer Effect](#registering-a-consumer-effect)).
+
+Every actor is named by its world-actor id, so an operation cannot reach a token's own actor.
+
+A plan asks for at most 256 writes.
+Fabricate counts them from the payloads: one for each award of each `componentAward` recipient, one for each `currencyCredit` recipient, one for each recipe id of each `recipeKnowledgeGrant` recipient, one for each cost of a `pooledHoldingsConsume`, and one for each consumer effect.
+Every effect counts at least one.
+A plan also holds at most 131,072 characters of JSON, and a consumer effect's `data` at most 16,384.
+`features.operations.limits` publishes the three numbers as `planWrites`, `planCharacters` and `consumerData`, and none of them will get lower while the plan version is `1`.
+A payload is plain JSON, nested at most 16 levels, with no empty key and no key that holds `.` or starts with `-=` or `==`.
+A plan that breaks one of these rules answers `invalidOperation` before anything is sent or saved; over a limit, `reason` is `data-too-large` and `messageData` is `{ limit, max }`.
+Split a larger reward into several operations, each with its own id.
+
+```javascript
+const { outcomes } = game.fabricate.api.companion;
+activity.operationId ??= foundry.utils.randomID();
+await saveActivity(activity);                     // keep the id before you submit
+
+const answer = await game.fabricate.submitCompanionOperation({
+  operationId: activity.operationId,
+  plan: {
+    schemaVersion: 1,
+    source: { namespace: 'my-downtime', occurrenceId: activity.id, kind: 'reward' },
+    decisions: [],
+    effects: [
+      { effectId: 'ore', kind: 'componentAward', requiresDecisionIds: [],
+        payload: { systemId, recipients: [{ actorId: actor.id, awards: [{ componentId, quantity: 3 }] }] } },
+      { effectId: 'coin', kind: 'currencyCredit', requiresDecisionIds: [],
+        payload: { unitId: 'gp', recipients: [{ actorId: actor.id, amount: 50 }] } }
+    ]
+  }
+});
+if (answer.outcome === outcomes.operationAccepted || answer.outcome === outcomes.operationDuplicate) {
+  showProgress(answer.operation);
+} else if ([outcomes.outcomeUnknown, outcomes.operationUnavailable, outcomes.operationNotFound].includes(answer.outcome)) {
+  resendLater(activity);                          // the same id and the same plan
+}
+```
+
+Only a GM may call the operation members, and a player answers `gmOnly`.
+Plans, data and receipts reach every client, players included, so they must hold nothing a player should not see.
+A call from a GM who is not the active GM is sent to the active GM's browser and answered back.
+
+Every answer is `{ success, outcome, message, messageData, operationId, reason, operation }`.
+`operation` is the operation as saved, or `null` where there is none, and `reason` is a short code such as `unknown-key` or `claim-held`, or `null`.
+
+- `operationAccepted` and `operationDuplicate` mean Fabricate holds the plan.
+  The first plan saved under an id wins, and a resend of that plan applies nothing already applied.
+- `operationConflict` means another plan already uses this id, and nothing changed.
+- `invalidOperation` means the input was refused, and nothing was saved.
+- `outcomeUnknown`, `operationUnavailable` and `operationNotFound` mean Fabricate cannot say whether the plan arrived.
+  Wait a little, then send the same plan under the same id.
+  Never make a new id for an occurrence whose fate you do not know, because that can apply the rewards a second time.
+- `operationInvalidStored` means the saved record is damaged: nothing more is applied under that id, and a GM should look into it.
+
+When a successful answer has a `reason` of `recovery-required`, `claim-lost` or `record-unavailable`, the run stopped part-way, so read the operation again.
+
+#### Reading
+
+`readCompanionOperation({ operationId })` reads this browser's copy of the operation.
+It makes no server call, writes nothing and starts no recovery.
+It can be one update behind a write, so right after a submission or a command, use the `operation` that call answered.
+
+```javascript
+const read = await game.fabricate.readCompanionOperation({ operationId: activity.operationId });
+if (read.outcome !== outcomes.read) return;      // operationNotFound may only mean "not arrived yet"
+const waiting = read.operation.effects.filter((effect) => ['knownFailure', 'reviewRequired'].includes(effect.phase));
+```
+
+`state` is one of `accepted`, `pending`, `awaitingDecision`, `reviewRequired`, `failed`, `completed` and `completedWithOmissions`.
+Each effect has a `phase`: `pending`, `applying`, `applied`, `knownFailure`, `reviewRequired` or `waived`.
+A `knownFailure` effect wrote nothing and can be retried.
+A `reviewRequired` effect has a write that Fabricate could not prove, shown in its `subwrites` with the phase `uncertain`, and it waits for a GM.
+`awaitingHandler` is `true` for a consumer effect that waits for its handler on this browser.
+`replayed` lists the writes that Fabricate ran a second time, and `unproven` those it could not prove after a reload.
+
+To follow progress, listen for `fabricate.companion.operationChanged`, also published as `game.fabricate.api.HOOKS.companion.OPERATION_CHANGED`.
+It fires on every GM's browser each time an operation's record is created or changed, with `{ operationId }`, and never on a player's browser.
+Read the operation again when it fires.
+
+```javascript
+Hooks.on(game.fabricate.api.HOOKS.companion.OPERATION_CHANGED, ({ operationId }) => {
+  if (operationId === activity.operationId) refreshActivity();
+});
+```
+
+#### Recovering
+
+You do not run recovery yourself.
+The active GM's browser looks for unfinished operations when Fabricate finishes starting, when that browser becomes the active GM, when the run ledger or an operation record changes, and when a consumer effect handler is registered after that first look.
+It settles the writes it can prove, marks the rest for review, and goes on with the plan.
+Sending the same plan again under the same id also continues it.
+
+```javascript
+// After a reload, resend each unfinished activity under its own id.
+for (const activity of unfinishedActivities()) {
+  await game.fabricate.submitCompanionOperation({ operationId: activity.operationId, plan: activity.plan });
+}
+```
+
+A currency credit paid through an Increment macro that stopped with an error is run once more by the next run that reaches it, so the character may receive the coins twice.
+That second run can come at the next start or during play, even days later.
+
+#### Commanding
+
+Three commands let a GM settle what Fabricate could not settle alone.
+Each takes the `operationId`, a new `commandId` made like an `operationId`, and `expectedRevision`, the `revision` you last read.
+
+- `retryCompanionOperation({ operationId, commandId, expectedRevision, effectId })` runs one `knownFailure` effect again.
+- `attestCompanionOperation({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })` records a GM's finding on one `uncertain` write, where `attested` is `'applied'` or `'notApplied'`.
+- `waiveCompanionOperation({ operationId, commandId, expectedRevision, effectIds, reason })` gives up the named effects, so the operation can finish as `completedWithOmissions`.
+
+Attesting decides what happens next, so have the GM look at the character sheet first.
+`'applied'` settles the write as made, and nothing is paid again.
+`'notApplied'` marks it as failed, and a later `retryCompanionOperation` then makes it.
+Fabricate refuses `'notApplied'` when it can prove the write landed, but it cannot always tell: a later change to the same character or item can hide the proof.
+When in doubt, attest `'applied'` or waive, because a wrong `'notApplied'` followed by a retry pays twice.
+Do not offer "not applied, then retry" as the default choice.
+A take that Fabricate did not record as rolled back cannot be attested `'notApplied'`; finish it by hand and attest `'applied'`, or waive it.
+A waived reward can be submitted again as a new operation with a new id and the same `source`; Fabricate does not link the two.
+
+`reason` is a non-empty string of at most 1,000 characters, and every client can read it.
+After a command, Fabricate goes on with the rest of the plan.
+
+```javascript
+const failed = read.operation.effects.find((effect) => effect.phase === 'knownFailure');
+activity.commandId ??= foundry.utils.randomID();  // keep it, to resend the same command
+const result = await game.fabricate.retryCompanionOperation({
+  operationId: activity.operationId,
+  commandId: activity.commandId,
+  expectedRevision: read.operation.revision,
+  effectId: failed.effectId
+});
+if (result.outcome === outcomes.staleRevision) refreshActivity();   // read again, then decide again
+```
+
+- `commandRecorded` and `commandDuplicate` mean the command is saved.
+- `staleRevision` means the operation changed since you read it.
+- `commandRefused` means the command does not fit the operation as it stands, with the code in `reason`, such as `not-known-failure` or `not-waivable`.
+- After an unknown answer, resend with the same `commandId`, and for a waiver the same `effectIds` in the same order.
+
+### Registering A Consumer Effect
+
+A `consumerEffect` adds your module's own write to an operation, such as an Active Effect or a value in your module's own flags.
+Fabricate saves the effect's `{ module, handler, version, data }` and calls your handler to apply it.
+
+Register the handler on every browser with `registerConsumerEffectHandler`, from `setup` or later.
+Never register in `init`, where `game.fabricate` may not exist yet.
+The call is not GM-gated and does not wait for Fabricate to be ready.
+
+```javascript
+const paid = (actor, marker) =>
+  (actor?.getFlag('my-downtime', 'renownPaid') ?? []).includes(`${marker.operationId}/${marker.effectId}`);
+
+Hooks.once('setup', async () => {
+  if (!game.fabricate?.registerConsumerEffectHandler) return;   // Fabricate is missing or too old
+  const answer = await game.fabricate.registerConsumerEffectHandler({
+    module: 'my-downtime',
+    handler: 'renown',
+    version: 1,
+    validate: (data) => typeof data?.actorId === 'string' && Number.isSafeInteger(data.amount),
+    async apply({ data, marker, claimHeld }) {
+      const actor = game.actors.get(data.actorId);
+      if (!actor?.canUserModify(game.user, 'update')) return { status: 'knownFailure', reason: 'noPermission' };
+      if (!paid(actor, marker)) {
+        if (!(await claimHeld())) return { status: 'knownFailure', reason: 'stopped' };
+        const renown = (actor.getFlag('my-downtime', 'renown') ?? 0) + data.amount;
+        const renownPaid = [...(actor.getFlag('my-downtime', 'renownPaid') ?? []), `${marker.operationId}/${marker.effectId}`];
+        await actor.update({ 'flags.my-downtime': { renown, renownPaid } });
+      }
+      return { status: 'applied', receipt: { amount: data.amount } };
+    },
+    async probe({ data, marker }) {
+      const landed = paid(game.actors.get(data.actorId), marker);
+      return landed ? { status: 'applied', receipt: { amount: data.amount } } : { status: 'notFound' };
+    }
+  });
+  if (!answer.success) console.warn('my-downtime |', answer.outcome, answer.messageData);
+});
+```
+
+A plan then names it: `{ effectId: 'renown', kind: 'consumerEffect', requiresDecisionIds: [], payload: { module: 'my-downtime', handler: 'renown', version: 1, data: { actorId, amount: 2 } } }`.
+
+The registration answers `{ success, outcome, message, messageData }`:
+
+- `registered`, the only success;
+- `invalidHandler`, with `messageData.key` naming the first key that is missing, extra or wrong, or `null` when the input is not a plain object;
+- `moduleInactive`, when `module` is not an active module, so a game system or a world script cannot register;
+- `alreadyRegistered`, when this module, handler and version are already registered, and the first one stays.
+
+`module` and `handler` are non-empty strings of at most 64 characters, `version` is a positive whole number, and `validate`, `apply` and `probe` are functions.
+`replay: 'onceOnThrow'` is optional: with it, an `apply` that threw is run once more by a later run, as an Increment macro is.
+Fabricate does not check that `module` is your own module's id.
+
+Fabricate finds a handler by its exact `module`, `handler` and `version`, so keep an old version registered while saved operations may still name it.
+Until the handler is registered on the active GM's browser, its effect and every later effect wait, and nothing is written.
+A handler registered during start-up is found by the check that runs when Fabricate finishes starting.
+One registered on that browser after that starts another check.
+
+What Fabricate calls:
+
+- `validate(data)` must answer `true`, or the effect fails with `invalidPayload`.
+- `apply({ data, marker, claimHeld })` makes the write and answers one of these:
+  - `{ status: 'applied', receipt }`, where `receipt` is a plain object of at most 4,096 characters of JSON with no `attestation` key;
+  - `{ status: 'knownFailure', reason, detail }`, only when nothing was written, with a `reason` of your own.
+  Any other answer, or a throw, leaves the write for a GM to review.
+- `probe({ data, marker })` answers `{ status: 'applied', receipt }` when the write for that `marker` landed.
+  Fabricate calls it after a reload to settle a write it never saw finish.
+- `marker` is `{ operationId, effectId, subwriteId }`.
+
+Your handler must:
+
+- key every write on its `marker`, so a repeat writes nothing new;
+- check its permission first, and answer `knownFailure` when it has none;
+- stop writing once `claimHeld()` answers `false`, answering `knownFailure` only if it wrote nothing, and throwing otherwise;
+- write only world or user settings, never client settings;
+- never write Fabricate's own data, such as components, currency, learned recipes, `flags.fabricate` or the run ledger, and put those in the same plan as Fabricate's own effect kinds instead;
+- never submit an operation or send a command, and never call `awardComponents`, `creditCurrency` or `consumePooledHoldings`.
+
+An `apply` or a `probe` that never answers holds the lock that runs share, which stops every crafting run and operation in the world.
+Reloading alone does not free it.
+The active GM reloads, waits about a minute, and then uses **Release claim…** in the Journal (see [GM authority and recovery]({% link player-app/journal.md %}#gm-authority-and-recovery)).
+The next check then probes the write and does not make it again, so give every wait in your handler a limit.
+
+### Moving Off The Legacy Writers
+
+`awardComponents`, `creditCurrency` and `consumePooledHoldings` are deprecated.
+They still work as before, and each warns once per page session in the console when it is called for world actors.
+They will be removed only in a major release that raises `schemaVersion`.
+
+| Old call | Effect to submit instead |
+|:---------|:-------------------------|
+| `awardComponents({ actorId, systemId, awards })` | `componentAward` with `{ systemId, recipients: [{ actorId, awards }] }` |
+| `creditCurrency({ actorId, unitId, amount })` | `currencyCredit` with `{ unitId, recipients: [{ actorId, amount }] }` |
+| `consumePooledHoldings({ actorUuids, costs })` | `pooledHoldingsConsume` with `{ payerActorIds, costs }`, naming world-actor ids |
+
+An operation takes no `callSite`: submit from one GM's browser, and the operation id keeps a repeat from writing twice.
+A call on a token's own actor does not warn, because an operation cannot reach it, so keep the old member for that case.
+`grantRecipeKnowledge`, the reads and the roll members are not deprecated.
+
 ### The Outcome Vocabulary
 
 `companion.outcomes` is **open by declaration and closed by enumeration**: it is complete for this `schemaVersion`, a member may emit a **new** outcome without a version bump, and renaming or removing one is a bump.
@@ -1368,6 +1859,8 @@ The hook names are also exposed on `game.fabricate.api.HOOKS.gathering` so you d
 |:-----|:------|
 | `fabricate.gathering.attemptCompleted` | Once for every terminal attempt (success **or** failure, immediate **or** matured timed run), after all side effects are committed. |
 | `fabricate.gathering.eventTriggered` | Once per encounter/event the attempt triggered. |
+| `fabricate.gathering.partyMembershipChanged` | When an actor joins or leaves an enabled party, a party is disabled or enabled with members, or members move between parties. |
+| `fabricate.gathering.partyRealmsChanged` | When a party's current realms, or what its members have discovered, change as this user may read them. |
 
 The `attemptCompleted` payload is a cloned, JSON-serializable object:
 
@@ -1408,6 +1901,33 @@ Hooks.once('fabricate.ready', () => {
 
   Hooks.on(EVENT_TRIGGERED, ({ actorUuid, event }) => {
     console.log(`Encounter for ${actorUuid}:`, event.name);
+  });
+});
+```
+
+### Party Change Hooks
+
+The two party hooks tell a companion when to read a party again, and carry nothing a reader could not already see.
+Both fire on every connected client, each for what that client's user may read: a GM hears about every party, and a player only about a party that holds a character they own.
+A player outside a party never hears that it changed, moved or exists.
+
+`partyMembershipChanged` carries `{ partyIds, actorUuids }`: the parties whose enabled membership changed, and the characters who joined or left them.
+It fires once per change to the parties, on each client after that client has reloaded them, so moving a character from one party to another names both parties and the one character.
+A player hears only the parties holding a character they own before or after the change, and only the characters joining or leaving those.
+
+`partyRealmsChanged` carries `{ partyId }` alone, once per party, and never a realm id, because the realms a player may see depend on what their own characters have discovered.
+It fires when the party's travel marker settles somewhere new, a Scene Region under it changes, a GM places or clears the party's realm, the world's realm library or a crafting system's realm switch changes, a member discovers or forgets a realm, or a member is deleted.
+A Scene Region edit is compared a quarter of a second after the last edit of a burst, so dragging a region's edge fires once rather than on every step.
+It fires only when what this user would read has changed, so a marker moving within one realm fires nothing.
+Read the realms again with `game.fabricate.getGatheringPartyCurrentRealms({ partyId })`, which answers each user what they may see.
+
+```javascript
+Hooks.once('fabricate.ready', () => {
+  const { PARTY_MEMBERSHIP_CHANGED, PARTY_REALMS_CHANGED } = game.fabricate.api.HOOKS.gathering;
+  Hooks.on(PARTY_MEMBERSHIP_CHANGED, ({ partyIds }) => partyIds.forEach(refreshPartyPanel));
+  Hooks.on(PARTY_REALMS_CHANGED, ({ partyId }) => {
+    const where = game.fabricate.getGatheringPartyCurrentRealms({ partyId });
+    showPartyLocation(partyId, where);
   });
 });
 ```
@@ -2436,6 +2956,182 @@ Hooks.on(game.fabricate.api.HOOKS.player.SURFACE_TAB_CHANGED, ({ surfaceId, tabI
 });
 ```
 
+## Canvas Interactable Extension
+
+A companion module can put its own entries on the canvas through `game.fabricate.api.interactableExtensions`.
+It registers an **Interactable Kind**: a list of entries, a way to name the prompt, and what to open when a player presses it.
+Fabricate keeps the rest: the Place interactables window, dragging and click-to-place, Promote, the marker and whether players see it, the prompt, Manage, deleting and uninstall cleanup.
+A kind here is unrelated to a Tool's `kind`.
+
+Each placed entry is an ordinary `fabricate.interactable` region behaviour of type `extension`, holding `{ providerId, kind, entryId }` and nothing else of yours.
+Fabricate stores no copy of your entry, so a rename or a change of who can see it reaches every placed copy the next time Fabricate reads your kind.
+
+Declare Fabricate as a required module dependency, as for the navigation seams.
+
+### Registering From `i18nInit`
+
+Register from your own `i18nInit` callback, because `label` is read once and Foundry has no translations loaded at `init`.
+Arm one `Hooks.once('ready', …)` fallback **inside** that callback, for the reason given in [The Load Contract](#the-load-contract-and-why-the-fallback-is-armed-inside-init).
+Detect the seam by its method, `game.fabricate?.api?.interactableExtensions?.registerInteractableKind`.
+Fabricate binds the same object at its `init` and at its `ready`, so a kind registered in between is still registered after `ready`.
+Register on every client, because a player's own client asks for the prompt and opens your window.
+
+### Worked Example
+
+```javascript
+const MODULE_ID = 'my-module';
+let unregisterBoards = null;
+let boardsReadyFallbackArmed = false;
+
+function tryRegisterBoards() {
+  if (unregisterBoards) return true;
+  const register = game.fabricate?.api?.interactableExtensions?.registerInteractableKind;
+  if (typeof register !== 'function') return false;
+
+  unregisterBoards = register({
+    apiVersion: 1,
+    providerId: MODULE_ID,
+    kind: 'board',
+    // Final display text: the Place section, the Manage chip and the Config fact.
+    label: game.i18n.localize('MY_MODULE.Boards.Label'),
+    // Synchronous. Read on the GM's client when Fabricate lists or places entries.
+    listEntries: () =>
+      myBoards.all().map((board) => ({
+        entryId: board.id,
+        name: board.name,
+        group: board.town,
+        icon: 'fas fa-clipboard-list',
+        // The region Fabricate makes is named this, and players may see a region's name.
+        regionName: game.i18n.localize('MY_MODULE.Boards.RegionName'),
+        markerTexture: `modules/${MODULE_ID}/markers/board.svg`,
+        // true keeps the marker GM-only.
+        markerHidden: !board.reachesEveryone,
+      })),
+    // Synchronous. Asked on the client that would see the prompt.
+    describePrompt: ({ entryId, actorId, isGM }) => {
+      const board = myBoards.get(entryId);
+      if (!board || !board.visibleTo({ actorId, isGM })) return null;
+      return { label: game.i18n.format('MY_MODULE.Boards.Read', { name: board.name }) };
+    },
+    // Runs on the client that pressed the prompt, and nowhere else.
+    onInteract: ({ entryId, actorId, onClose }) => {
+      myBoards.open(entryId, { actorId, onClose });
+    },
+  });
+  return true;
+}
+
+Hooks.once('i18nInit', () => {
+  if (tryRegisterBoards() || boardsReadyFallbackArmed) return;
+  boardsReadyFallbackArmed = true;
+  // Armed HERE, inside the callback, as the load contract says.
+  Hooks.once('ready', tryRegisterBoards);
+});
+
+// A world setting's `onChange` runs on every client, for its first save and every later one.
+Hooks.once('init', () => {
+  game.settings.register(MODULE_ID, 'boards', {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () =>
+      game.fabricate?.api?.interactableExtensions?.refreshInteractables({ providerId: MODULE_ID }),
+  });
+});
+```
+
+### The Four Methods
+
+- `registerInteractableKind(descriptor)` registers one kind and answers its unregister, which you may call more than once.
+  It throws a `TypeError` for a malformed descriptor and an `Error` when `providerId` and `kind` are already registered.
+- `refreshInteractables({ providerId })` reads your kind again on the client that calls it, and sends nothing to the others.
+  Call it on every client when your data changes, such as from a world setting's `onChange`.
+  An `updateSetting` hook alone misses the first save, which raises `createSetting`.
+  An open Place interactables or Manage interactables window redraws, a showing prompt is asked again and closes when you answer `null`, and on the active GM's client your markers are reconciled.
+  It never throws.
+- `listInteractables({ providerId, kind, entryId? })` answers every placed entry of the kind across every scene, read now, on a GM's client, and `[]` on a player's.
+- `removeInteractable({ regionUuid, behaviorId })` removes one placed entry through Fabricate's own delete, on a GM's client.
+  It never asks, so confirm first.
+  It accepts any companion's entry, so pass only a reference `listInteractables` gave you.
+
+Each row `listInteractables` answers is frozen, and holds:
+
+- `entryId`, the entry it places;
+- `sceneUuid` and `sceneName`;
+- `regionUuid`, `regionName` and `behaviorId`, the first and last being what `removeInteractable` takes;
+- `levelIds`, the ids of the region's scene levels, empty when it has none;
+- `marker`, one of `none`, `tile`, `drawing` or `token`, and `markerUuid`, which is `null` when the marker is missing;
+- `removal`, what removing it now would delete: `region` for the whole region, or `behavior` for this entry alone;
+- `madeMarker`, `true` when removing it would also delete a marker Fabricate made.
+
+`removal` and `madeMarker` come from the plan the removal itself runs, so a confirmation can say what will go.
+
+`removeInteractable` resolves to `{ outcome, removal, markerRemoved }`:
+
+- `outcome` is `removed`, `notFound` when nothing is there, `refused` for a player or for a row that is not a companion's, or `failed` when Foundry did not delete it.
+- `removal` is as above, or `null` when nothing was attempted.
+- `markerRemoved` is `true` when a marker Fabricate made went too.
+
+Treat an `outcome` you do not know as a failure, because a later version may add one.
+
+### Provider Contract
+
+- `apiVersion` is `1`, and any other value is refused.
+- `providerId` is the id of an active module, normally your own.
+- `kind` is 1 to 32 lowercase letters, digits and hyphens.
+- `label` is a non-empty string, already localized.
+- `listEntries`, `describePrompt` and `onInteract` are plain synchronous functions, and an `async` one is refused at registration.
+- No other key is accepted.
+
+Each entry `listEntries` answers carries:
+
+- `entryId`, a non-empty string with no surrounding spaces, unique within the kind;
+- `name`, the GM-facing name in Place, Manage and Config;
+- `regionName`, the name of a region Fabricate makes for it;
+- `markerTexture`, the image of a Tile marker Fabricate makes for it;
+- `markerHidden`, a boolean, where `true` keeps the marker GM-only;
+- optionally `group`, which groups rows in Place, and one picture: `img`, or else `icon` with an optional `tint`.
+
+An entry missing a required field, or repeating an `entryId`, is left out.
+
+### The Prompt And Interact
+
+The prompt context is `{ kind, entryId, actorId, isGM }`, where `actorId` is the stepping token's actor or `null`.
+Fabricate asks `describePrompt` only after its own gates pass: the mover or an owning player, and a row that is not Disabled, Hidden or unconfigured.
+Answer `{ label }` to raise the prompt, whose only action button reads that label, or `null` to raise nothing for this entry.
+A player you answer `null` for sees no prompt and no marker you hide, and Fabricate tells them nothing about the entry.
+Foundry still sends every player the scene's data, so a curious one can read the region's name, your `entryId` and the path of a hidden marker's image.
+Keep secrets out of `regionName`, `entryId` and `markerTexture`.
+**Who can activate** in Config does not apply to your rows.
+
+Pressing the button runs on the pressing client only, never through the GM.
+Fabricate first re-reads the row and asks `describePrompt` again, and opens nothing if either now says no.
+Locked and the uses and cooldown gates warn as they do for Fabricate's own rows, and so do actor control and the token being inside.
+Then `onInteract` gets the same context and `onClose`.
+Call `onClose` when your window closes, and Fabricate brings the prompt back if the token is still inside.
+
+### Markers
+
+Only the active GM writes a marker.
+A marker Fabricate makes for an entry is hidden from players unless the entry says `markerHidden: false` and the row is neither Disabled nor Hidden.
+When your kind refreshes, registers or unregisters, the active GM sets each Tile or Drawing marker's `hidden` to match, on every scene.
+It writes nothing while your kind is not registered or cannot be read, and it hides the marker of an entry you no longer list.
+It never writes a Token, which is a GM's own.
+
+### Lifecycle And Failure
+
+A `listEntries`, `describePrompt` or `onInteract` that throws, or that answers a promise, is logged once per provider and callback for the page session.
+A failed `listEntries` reads as no entries, and a failed `describePrompt` as `null`.
+While your module is off, your placed rows stay and do nothing: there is no Place section and no prompt, Manage names your module as not active, and a GM can still delete them.
+A copied scene or a pasted region is repaired by the active GM, so a copy never names the original's marker.
+`game.fabricate.cleanupInteractables()` removes your rows with Fabricate's, and lists how many of each kind it removes.
+
+### Compatibility
+
+The seam follows [The Compatibility Promise](#the-compatibility-promise) at `apiVersion: 1`.
+Detect it by `registerInteractableKind`, and there is no feature list to check.
+
 ## Published UI Components
 
 `game.fabricate.api.ui` lets a companion draw a Fabricate primitive into an element the companion owns, so it renders Fabricate's own component instead of keeping a copy.
@@ -2505,30 +3201,30 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `ariaLabel`, `chips` (slot), `divided` | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel`, `flush`, `ariaLabel`, `chips` (slot), `divided`, `headingLevel`, `titleId` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `fill`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive`, `secondAction`, `onSecondAction` (callback) | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required), `unavailable` | yes |
-| `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
+| `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size`, `validationTarget` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text), `countSpokenLabel` | yes |
-| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `icon`, `invalid`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
+| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `icon`, `invalid`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback), `validationTarget` | no |
 | `StageBars` | 1 | `any` | `stages` (required), `currentIndex`, `numbered`, `gap`, `track`, `ariaLabel` (required) | yes |
 | `Field` | 1 | `any` | `as` (required), `children` (slot), `size`, `face`, `type`, `invalid`, `align`, `readOnly` | yes |
 | `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger`, `fill` | yes |
-| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint` | yes |
+| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint`, `validationTarget` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `ruled`, `perPageAriaLabel`, `edge`, `showPage` | no |
 | `IconPicker` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `listLabel` (required), `searchLabel` (required), `searchPlaceholder`, `noMatchesText` (required), `tint`, `iconOnly` | no |
 | `ActionMenu` | 1 | `any` | `items` (required), `ariaLabel` (required), `align`, `onSelect` (callback, required) | no |
 | `Modal` | 1 | `any` | `open`, `title` (required), `subtitle`, `icon`, `size`, `closeLabel` (required), `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose` (callback, required), `body` (slot), `footer` (slot) | no |
-| `ListRow` | 1 | `fabricate` | `name` (required), `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled`, `onOpen` (callback), `aside` (slot), `leading` (slot), `badges` (slot), `meta` (slot), `trailing` (slot), `markSize`, `density`, `layout`, `truncateName`, `detailAlign`, `current`, `busy`, `frame`, `ariaLabel` | yes |
+| `ListRow` | 1 | `fabricate` | `name` (required), `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled`, `onOpen` (callback), `aside` (slot), `leading` (slot), `badges` (slot), `meta` (slot), `trailing` (slot), `markSize`, `density`, `layout`, `truncateName`, `detailAlign`, `current`, `busy`, `frame`, `ariaLabel`, `selectionMark` | yes |
 | `ToggleCard` | 1 | `any` | `title` (required), `sub`, `icon`, `on` (required), `semantics`, `onToggle` (callback, required), `tone` | no |
 | `SelectionCheckbox` | 1 | `any` | `checked` (required), `indeterminate`, `disabled`, `density`, `label` (text, required), `ariaLabel`, `onChange` (callback, required), `aria-describedby` (aria), `decorative`, `tone` | yes |
-| `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `disabled`, `head` (slot), `body` (slot) | yes |
+| `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `disabled`, `title` (text), `note` (text), `head` (slot), `body` (slot) | yes |
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
 | `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels`, `form` | no |
@@ -2536,10 +3232,10 @@ The published components, in publication order:
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback), `memberDetail` (itemSlot) | no |
-| `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
+| `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `validationTarget`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
-| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
-| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `pagerShowPage`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `onRowsDrawn` (callback), `search` (slot), `footer` (slot) | yes |
+| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `doneLabel`, `chosenTemplate`, `matchMeta`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `validationTarget`, `onChange` (callback, required), `addPlacement` | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback), `layout` | yes |
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
@@ -2549,6 +3245,8 @@ The published components, in publication order:
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
+| `PageHeader` | 1 | `fabricate` | `kicker`, `title` (required), `subtitle`, `headingLevel`, `actions` (slot) | yes |
+| `KickerHeading` | 1 | `any` | `label`, `hint`, `tone` | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -2830,8 +3528,11 @@ This is `InfoStrip`'s badge set.
 `density` is `default` or `list`; this is the chip's own set, not `FillBar`'s.
 At `list` the label is one line and is never wrapped or clipped, so a label wider than `target` overflows the chip: keep a `list` label short or set `truncate`.
 At `default` a long label wraps inside the chip.
-`emphasis` is `outlined`, `bare`, `solid` or `dashed`; absent, the chip is drawn in its tone's own fill.
-It is a second axis beside `tone`: `outlined` keeps the tone's edge and ink on `--fab-bg-1`, `bare` draws no edge and a smaller glyph, `solid` draws an opaque ground for a chip read over artwork, in the tone's colour where the tone has one, and `dashed` dashes the tone's edge, for a locked or provisional chip.
+`emphasis` is `outlined`, `bare`, `solid`, `dashed` or `plain`; absent, the chip is drawn in its tone's own fill.
+It is a second axis beside `tone`: `outlined` keeps the tone's edge and ink on `--fab-bg-1`, `bare` draws no edge and a smaller glyph and keeps the tone's fill, `solid` draws an opaque ground for a chip read over artwork, in the tone's colour where the tone has one, `dashed` dashes the tone's edge, for a locked or provisional chip, and `plain` draws the tone's ink alone, with no visible edge and no fill, for a state word read on the ground beneath it.
+A `plain` chip stands the height of the filled chip at each density, 18.4px for one line at `list`, because its edge is transparent rather than gone, and its label in the default ink or in any published `tone`'s ink, `neutral` included, clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, so mount it on one of those grounds, never on a tinted fill.
+`plain` and `dashed` are alternatives, so a plain chip has no edge to dash; beside `struck` a plain chip keeps the label's line-through and draws neither the dashed edge nor the fill `struck` adds, so the line-through alone says the value is switched off.
+A Fabricate that predates `plain` draws it as the filled default chip, which `describe` cannot show, so take `selectionMark` in `describe('ListRow').props`, which shipped in the same release, as the sign that `plain` is drawn.
 `dashed` is drawn and never announced, and the edge stays dashed under forced colors, so the label or `ariaLabel` says the state, as a lock glyph beside `Locked until the harvest` does.
 On the default tone the dashed edge is `--fab-border`, 1.46 to 1.78:1 against the four grounds across the palettes, so it is decoration; and `struck` dashes the edge too, so an icon-only `struck` chip and an icon-only `dashed` one look alike.
 The figures stated for `neutral` hold for a chip with no `emphasis`; measure the combination you draw.
@@ -2850,7 +3551,7 @@ Playwright's accessibility snapshot reads them as `img "<name>"` and as the name
 No screen reader was tested.
 `describe('Chip').props.children` stays `{ kind: 'text', required: true }`, and a `describe` that names `ariaLabel` is from a Fabricate that draws the icon-only chip and `dashed`: one that predates them refuses `ariaLabel` with `"ariaLabel" is not a data attribute` and an empty `children` with `Chip requires a non-empty "children"`, and draws `dashed` as the default chip, so read `describe('Chip').props.ariaLabel` before you pass any of them; adding them is additive, and the entry stays at `version` 1.
 `mono` is `true` or `false`; `true` sets the label in the monospace face with tabular figures, so columns of counts, DCs and quantities line up.
-`struck` is `true` or `false`; `true` draws the label struck through on a dashed-edged chip, for a value switched off in the scope being read, and `bare` draws no edge.
+`struck` is `true` or `false`; `true` draws the label struck through on a dashed-edged chip, for a value switched off in the scope being read, `bare` draws no edge, and `plain` draws neither the edge nor the fill.
 It is drawn and never announced, so the label says the state.
 `truncate` is `true` or `false`; `true` keeps the label to one line and ends it in an ellipsis where `target` is too narrow, at any `density`, keeping the `icon` glyph whole.
 The ellipsis is drawn only: the label stays whole in the chip's text and so in its name, and the colour, `mono`, `struck` and `icon` are drawn as without it; only the corner changes, to a pill (`border-radius: 999px`).
@@ -2894,9 +3595,15 @@ For a tooltip pass `data-tooltip-text`, not `data-tooltip`, which Foundry locali
 Its fill is `--fab-bg-2` and it states no ink or type, so your content is on that ground and inherits from `target`: a `Kicker` and a `Rail` label clear 4.5:1 there, and a `neutral` `Chip` does not.
 It is drawn the same in the Manager, the player window, a Fabricate dialog and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog.
 It is an unnamed `<section>` with no role; head it with `title`, or head its content yourself, for example with a `Kicker`, as `h3` where it heads the whole card.
-`title` is optional final display text, the card's title, drawn as a level-3 heading in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
-Pass it only where a level-3 heading fits your outline; where none fits, pass no `title` and head the card yourself in the content slot.
+`title` is optional final display text, the card's title, drawn as a heading at `headingLevel` in the serif face at the top of the card, above the content slot's children; `''` or absence draws no head.
+Pass the level that fits your outline under the heading the card sits beneath; where none fits, pass no `title` and head the card yourself in the content slot.
 The head is drawn only while `title` is given, so `note`, `leading`, `chips` and `trailing` draw nothing without it; a `title` of white space alone still draws the head, with a blank heading, so pass none instead.
+`headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `3`; any other value, a string such as `'2'` included, draws level 3, and nothing is coerced.
+Every level draws the same type, figures and ink, so a card under a detail's level-1 title passes `2` and is drawn exactly as at level 3; only the outline a screen reader walks changes.
+A Fabricate that predates it refuses it with `"headingLevel" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+`titleId` is the title heading's own `id`, a non-blank string, so a control or group of yours can point `aria-labelledby` at the title; any other value writes no `id` of yours, and it draws nothing without a `title`.
+The `id` is yours, so keep it unique in the document; a filled card's body is then named by it, and an `update` that drops it returns the heading to the card's own naming.
+A Fabricate that predates it refuses it with `"titleId" is not a data attribute`; adding it is additive, and the entry stays at `version` 1.
 `note` is optional final display text, a line under the title in a smaller ink, which wraps; `''` or absence draws none.
 `leading` is a content slot whose element is a `<span>`, drawn before the heading at the top of the head, for its tile: mount a published [`Medallion`](#medallion) there, at `size` `34` for the design system's head tile, or an [`Avatar`](#avatar).
 On a toned card, give the `Medallion` the same `tone`, so the tile is a second cue beside the edge.
@@ -2908,11 +3615,12 @@ The head spaces each slot's children by `gap` and centres them on one line; wher
 The trailing slot wraps its own children and never grows past the head's width, so several controls there wrap among themselves inside the card.
 The leading slot, the heading and the trailing slot are in that order in the DOM, so a screen reader and the Tab key reach a control you draw in the trailing slot after the title and the note, and before the content slot.
 The card never moves a head slot while the head is drawn; an `update` that drops `title` removes the head with the slots and what you drew in them, which may hold focus, so move focus first, and an `update` that gives `title` again draws the same slot elements, with what you drew in them.
-`tone` is `warning`, `success`, `accent` or `info`; absent, or any other value, `danger` and `neutral` among them, draws no tone, and nothing is coerced.
+`tone` is `warning`, `success`, `accent`, `info` or `danger`; absent, or any other value, `neutral` among them, draws no tone, and nothing is coerced.
+`danger` is for work that has passed its deadline or failed; it is additive at `version` 1, and a Fabricate that predates it draws the card untoned and refuses nothing.
 It draws the card's edge in the tone's border colour on the tone's translucent soft fill, in place of `--fab-bg-2`, so the card is tinted over whatever ground is behind it; under forced colours, where the reader's palette repaints every edge alike, a toned card also draws a second 1px edge inset in its padding.
 Colour is never the only carrier of the state: every tone's edge falls short of 3:1 against each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in at least one palette, so say the state in words, in `title`, `note` or your content, as "Over the limit" or "Ready to finish".
 The title's `--fab-text` ink clears 4.5:1 on every tone's fill over those four grounds in every palette, and not over `--fab-bg-3`; the note inks `--fab-text-muted` on an untoned card and `--fab-text-secondary` on a toned one, and clears 4.5:1 on the same fills over the same grounds.
-Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so ink small text you draw in a toned card `--fab-text` or `--fab-text-secondary`.
+Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette at every tone but `danger`, over `--fab-bg-0` in one at every tone but `success` and `danger`, and over `--fab-bg-2` in four to six, so ink small text you draw in a toned card `--fab-text` or `--fab-text-secondary`.
 A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
 `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
 Only `true` fills: a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
@@ -3466,6 +4174,8 @@ The buttons' faces are a minus and a plus glyph alone, and no tooltip shows eith
 Draw the quantity's name as visible text beside the stepper, and make `ariaLabel` contain those words.
 A name of white space alone leaves the control with no name, so never pass one.
 To return focus to a stepper, focus its input, `target.querySelector('input')`.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the input, never on a button, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
+A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `decrementTooltip` and `incrementTooltip` are optional final display text, each its button's tooltip, a hint that differs from the button's name, as "One day fewer" beside the name "Decrease days to credit"; one that is not a string, or is blank, writes none.
 While one is open Foundry sets `aria-describedby` to `tooltip` on that button, so a screen reader may read it as the button's description, and a tooltip that repeats the name is read twice; neither replaces its button's name.
 Fabricate writes each as its button's `data-tooltip-text`, which Foundry's own hover listener shows as plain text after a delay, and opens it under keyboard focus, only under `:focus-visible`, through `game.tooltip`, closing it on blur, a press, Escape, `destroy` and an `update` that changes that button's tooltip or disables it, through `disabled` or a bound, as the [`IconButton`](#iconbutton) section states; Escape is not stopped, and whether Foundry's dismiss keybinding then also runs is not measured.
@@ -3679,6 +4389,8 @@ const query = search.value('value'); // The query the field holds now.
 
 `Select` draws the design system's select: a `<button>` trigger, which carries `role="combobox"` without `showSearch`, that opens a list of options in an overlay, for one choice from a known set that commits as it is made, which may be searched, drawn as a two-level tree and offer to create the entry a query names.
 The trigger is the only focusable element inside `target`, so to return focus to the select, focus `target.querySelector('button')`.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the trigger, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
+A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `options` is required and lists the choices in drawn order, each `{ value, label }`: `value` is a string or a number, unique as a string, and `label` is required final display text, the option's whole accessible name and what the trigger shows while it is chosen.
 Two values that are the same string, such as `1` and `'1'`, are outside the contract, because the list cannot draw two rows that share one.
 Opening the list then ends the mount as a fault, which empties `target` and reports to `onFault`, as [Mounting, updating and destroying](#mounting-updating-and-destroying) states.
@@ -4023,6 +4735,7 @@ The lead and the text are drawn one space apart, so punctuate the lead where the
 An item with no `icon` releases the glyph column, so its text starts left of its glyph-led siblings', so give every item of a list an `icon`, or none.
 `actions` is a content slot whose element is a `<span>`, drawn inside the strip after the body, so a note and the control that answers it are one object.
 At the default placement its host is a row that spaces the content slot's children by `gap`, centres them on one line and never shrinks; unlike a `Notice`'s action it never drops beneath the body, so the body narrows to make room and a long label squeezes it: keep what you draw there short.
+Beside the body, the glyph, the body's first line and the label of a `Button` in the host share one baseline, so a one-line note sits centred on its button and a longer one reads down from it.
 `actionsPlacement` is `'inline'` or `'below'` and defaults to `'inline'`, the row above.
 `'below'` draws the host as a column beneath the glyph and the body, as wide as the strip's content box, which stacks the content slot's children by `gap` and stretches each to that width, for a call to action under its note.
 Any other value draws `'inline'`.
@@ -4272,6 +4985,8 @@ When `onChange` returns, or throws, Fabricate checks the radio of the mount's `v
 `legendVisible` is a boolean: `true` draws the legend on screen above the cards, in the muted ink, uppercase and bold, a chip gap above them, so the group's own name is its visible caption and you draw no caption beside it; any other value keeps the legend visually hidden.
 `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
 The note joins no radio's description, so state in it nothing a radio's own text must carry.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on one radio, the one holding the roving tab stop: the checked enabled radio, else the first enabled one (under multiple, the first enabled checkbox), and on none when every card is disabled, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
+A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
 `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
 `disabled` is `true` or `false` and defaults to `false`: `true` disables every radio natively.
@@ -4651,37 +5366,43 @@ const picker = fabUi.mount('IconPicker', { target, props: props() });
 
 `ActionMenu` draws Fabricate's overflow menu (`<Menu>` in the design-system library): an icon-only trigger button showing Fabricate's overflow glyph, which opens a menu of commands, in an overlay, each of which `onSelect` reports as it is chosen.
 The trigger is the only focusable element inside `target`, so to return focus to the `ActionMenu`, focus its trigger, `target.querySelector('button')`.
-`items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger, tone }`, of which `id` and `label` are required.
+`items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, disabledReason, danger, tone }`, of which `id` and `label` are required.
 `id` is a string unique within `items`, which `onSelect` reports.
 `label` is the item's final display text and its accessible name, and it names the command, not the record, because the trigger identifies the record.
 A label too long for the menu is cut with an ellipsis, and its whole text stays its name.
 `icon` is a Font Awesome class string drawn before the label and hidden from assistive technology, and an item without one keeps the glyph's column empty.
-`disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
+`disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose, unless the item has a reason.
+`disabledReason` is final display text saying why a disabled item cannot be chosen now, as "Needs an alembic in the workshop", and is read only beside `disabled: true`; a blank one, or one that is not a string, is no reason.
+With a reason the item is unavailable rather than disabled: it is `aria-disabled="true"` and not natively disabled, so the arrow keys, Home and End land on it and the menu opens onto it, its reason is drawn beneath its label as a muted second line that wraps inside the menu, and that line is the item's description and no part of its name, which stays `label`.
+Enter, Space or a press on an unavailable item chooses nothing, calls no `onSelect`, and leaves the menu open with focus on it.
+Its glyph and label are dimmed as a disabled item's are and the pointer over it draws no hover fill, while keyboard focus draws the mark every item takes; its reason is drawn at full strength in the muted ink, which clears 4.5:1 on the menu's ground and on that focus fill in every palette.
+Under forced colours its glyph and label are drawn in `GrayText`, as a natively disabled item's are, and its reason in the item's own ink.
+A Fabricate that predates `disabledReason` drops it, so the item is natively disabled and skipped, which `describe` cannot show; take `selectionMark` in `describe('ListRow').props`, which shipped in the same release, as the sign that it is drawn.
 `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
 In `foundry-native` that ink is the window's ordinary text ink, so let the item's label, not its colour, state what it does, and give a danger item an `icon`.
 `tone` is a requirement kind, `component`, `tag`, `currency`, `essence`, `knowledge`, `standing` or `activity`, and tints the item's glyph in that kind's colour and never its label, so it shows only on an item with an `icon`; any other value is private.
 Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
-With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it; with no command to offer, leave the menu unmounted.
+With `items` empty, or every item disabled without a reason, a press opens a menu with no item to reach, focus rests on the menu itself, and Escape, Tab or a press outside it closes it; with no command to offer, leave the menu unmounted.
 `ariaLabel` is required and is final display text naming the trigger and the menu, as "Reagent actions for Flask", and it is also the trigger's tooltip, shown as the [`IconButton`](#iconbutton) section states.
 Never pass a name of white space alone, which leaves the trigger and the menu with no name.
 `align` is `'end'` or `'start'` and defaults to `'end'`, and any other value is private.
 With `'end'` the menu lines up with the trigger's end edge, for a trigger at a row's end, and with `'start'` with its start edge, for one at a list's start; either way it is kept inside its host's left and right edges where the host is wide enough to hold it.
-`onSelect` is a required callback, called with one argument, the chosen item's `id`, each time the user chooses an enabled item by pointer, Enter or Space.
+`onSelect` is a required callback, called with one argument, the chosen item's `id`, each time the user chooses an enabled item by pointer, Enter or Space; a disabled item, with a reason or without, is never chosen.
 It is not called by `mount`, `update`, opening or closing the menu, the arrow keys, Escape, Tab, a press outside the menu, or the repeats of an Enter held on the trigger.
 A menu marks no item selected or current, and each choice of an enabled item calls it, the item chosen last time included.
 Fabricate calls `onSelect` only with the `id` of an item the menu draws when it is chosen.
 Run a command only for an `id` you match by name, with no closing `else`, so no item, the last one included, runs a command meant for another `id`.
 
-- A press on the trigger, by pointer, Enter or Space, opens the menu and moves focus to its first enabled item, outside `target`.
+- A press on the trigger, by pointer, Enter or Space, opens the menu and moves focus to its first reachable item, an enabled or unavailable one, outside `target`.
   After a pointer press, the focus Fabricate moves into the menu shows the mark it shows after a key: the item takes its raised fill and a 1px accent ring drawn inside its edge, and a menu with no item to choose takes the window's accent ring, 2px wide and 2px clear of it.
-- ArrowDown on the trigger does the same, and ArrowUp opens the menu onto its last enabled item.
+- ArrowDown on the trigger does the same, and ArrowUp opens the menu onto its last reachable item.
 - An Enter held on the trigger opens the menu once, and an Enter held on an item chooses it once; the repeats of either choose and open nothing, and a fresh Enter on an item chooses it.
 - A second press on the trigger closes the menu without choosing and moves no focus, so focus goes where the pointer press puts it, which in Chromium, Foundry's desktop client, is the trigger.
-- In the menu, ArrowDown and ArrowUp move focus to the next and the previous enabled item, wrapping at either end, and Home and End move it to the first and the last.
+- In the menu, ArrowDown and ArrowUp move focus to the next and the previous reachable item, wrapping at either end, and Home and End move it to the first and the last.
 - A choice calls `onSelect`, closes the menu, and then returns focus to the trigger, so focus that `onSelect` moves before it returns goes back to the trigger; to move focus in response, move it from a later task, as from a `setTimeout`.
 - Escape in the menu closes it without choosing and returns focus to the trigger before the key reaches Foundry, so Foundry's dismiss keybinding closes no window; whether an open ApplicationV1 `Dialog`, which listens for Escape itself, also closes is private.
 - Tab and Shift+Tab in the menu close it without choosing and return focus to the trigger, departing from the APG menu button pattern, in which Tab closes the menu and moves on, as Tab in an `IconPicker`'s query field does; the published behaviour is kept so your Tab handling does not change.
-- A press on a disabled item or between the items chooses nothing and leaves the menu open, and the arrow keys still move among the enabled items.
+- A press on a disabled or unavailable item or between the items chooses nothing and leaves the menu open, and the arrow keys still move among the reachable items.
 - A press outside the menu closes it without choosing, and focus goes where the press puts it: to the element you pressed when it, or an element around it, takes focus, and otherwise to the page.
   With focus on the page, the next Escape reaches Foundry, which asks every open window to close.
 - The trigger announces the menu with `aria-haspopup="menu"` and its open state with `aria-expanded`, and the menu is a `role="menu"` of `role="menuitem"` items named by `ariaLabel`, with no selection state.
@@ -4697,7 +5418,7 @@ The trigger's keyboard ring is the window's accent ring, 2px wide and 2px clear 
 With no item to choose, the menu itself takes the window's accent ring, 2px wide and 2px clear of its edge.
 The trigger's ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, so mount the menu on one of those grounds and leave room for the ring inside any edge of your own that clips.
 The item's ring clears 3:1 against its raised fill over the menu's ground, and against that ground, in every palette.
-An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and enabled; `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus, move focus to an element of your own first.
+An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and reachable; `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus, move focus to an element of your own first.
 A menu opened after Foundry 14 moves the window is placed and heard in the window that then holds the trigger, its focus and arrow keys included, as [Overlays](#overlays) states.
 Its glyph, its trigger, menu, item and type figures, its colours beyond what this section states, the menu's placement and width, and its `manager-action-menu-*` classes and `data-action-menu-*` hooks are private.
 `disabled`, `heading`, `panelLabel`, `triggerIcon`, `triggerTitle` and `open` are not published at version 1, and `triggerClass`, `menuClass`, `triggerProps` and `trigger` never are, so each is refused, as is a `class`.
@@ -4961,6 +5682,12 @@ Any other value but `null` is read as `false`, and a selected danger row keeps i
 Without `onOpen` the face is drawn on the row's own box and inset, so a selected row stands the height of its neighbours, and nothing is written for it, so the face is seen and not announced: say what it means in the row's text as well, in `detail` or `badges`.
 The face's name and its ink, which the detail and the quantity take, clear 4.5:1 on its translucent fill over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; a `muted` name over it clears 4.5:1 only on `--fab-bg-0`, and its accent edge falls short of 3:1 against each of those grounds in some palette, so the text carries the meaning.
 Do not pass `muted` beside `selected: true` on a ground other than `--fab-bg-0`.
+`selectionMark` is `'none'` or `'bar'` and defaults to `'none'`: `'bar'` adds a 3px start bar in the accent colour to a row whose `selected` is `true`, read-only or with `onOpen`, drawn inside the row's edge so its geometry never moves, and draws nothing on a row that is not selected; any other value draws as `'none'`.
+It marks the one answer of a single-select list, so pass it only where your list takes one answer, and never on a list that lets more than one row be selected at once, whose selected rows draw the face alone.
+The bar clears 3:1 against the selected face's fill, and against a danger row's fill, which a selected danger row keeps beside its 1px accent edge, over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette.
+The bar is on the row's inline-start edge, its right edge in a right-to-left list, and under forced colours, which drop every shadow, it is drawn again as a 3px strip in `Highlight` on that edge, which moves nothing in the row.
+It is drawn and never announced, so `aria-pressed` with `onOpen`, or the row's text without it, still says which row is chosen.
+A Fabricate that predates it refuses it with `"selectionMark" is not a data attribute`, and `describe('ListRow').props` shows whether the running one publishes it; it is additive, and the entry stays at `version` 1.
 `disabled` is `true` or `false`, defaults to `false`, and is read only with `onOpen`: `true` disables the button natively, so a press calls nothing and the button leaves the tab order, and dims the row.
 `current` is `true` or `'step'`, or absent: `true` marks the row as the current item of its list and `'step'` as the current step of a sequence, by writing `aria-current="true"` or `aria-current="step"` on the button with `onOpen` and on the row's root without it, and `false` or any other value writes none.
 It draws nothing, so pass `selected: true` beside it to draw the current row's face.
@@ -4983,6 +5710,7 @@ For the same reason a native `title` you put on your content there never shows w
 The row never moves `aside` while it is requested: an `update` that adds or drops `onOpen`, or changes any other prop, keeps the slot element in place.
 `leading` is a content slot whose element is a `<span>`, drawn first in the row's content in place of the mark, so `art`, `icon` and `tint` are ignored while it is requested.
 You draw a glyph or image of your own there, marked `aria-hidden="true"` where it adds nothing to the button's name.
+The slot's element paints no tile, edge or fill, so a bare glyph there is the row's mark without the `Medallion` tile; a glyph that sets no colour of its own takes the row's ink, which clears 3:1 on the row's own fill, the selected and hovered fills and each tone's fill over the four grounds in every palette, and a glyph in a colour of your own is yours to measure.
 `badges` is a content slot whose element is a `<span>`, drawn after the name on the name's line, and wrapping beneath a name that fills the line.
 `meta` is a content slot whose element is a `<span>`, drawn beneath the name and its badges, and with `onOpen` the button's `aria-describedby` names it too.
 `trailing` is a content slot whose element is a `<span>`, drawn after the row's content at the row's end, beside the button and above the layer the button draws over the row.
@@ -4990,6 +5718,9 @@ It is the one slot that may hold controls: draw one or more compact controls the
 Append each control, or a plain `<span>` mount target for each, as a child of the slot element: each child is a flex item spaced by the row's gap, 8px on a dense row and a card and 12px at the `'default'` density, all on one line that never wraps, and no control shrinks.
 The name gives up its width first, wrapping onto more lines, down to no width at all, where it is drawn a letter to a line.
 Where the controls are wider than the row's inner width, a row with `onOpen` moves them to a line of their own beneath the name, where they still run past the row's edge, and a row with no form keeps them beside a name of no width and runs them past its edge; in a card they always take a line of their own beneath the content.
+Outside a card, a row without `onOpen` that has `leading`, `badges`, `meta`, `aside` or the `'default'` density moves its controls to a line of their own beneath its content once they no longer fit beside its text on one line.
+With `truncateName` such a row's text asks for only 12 characters' width, so the name ends in an ellipsis beside the controls, which move only when they do not fit beside that width; a badge wider than the space left wraps its own text.
+Outside a card, controls on a line of their own stay at the row's end, with or without `onOpen`, and run past it only where they are wider than the row's inner width.
 So measure your controls together with their gaps, and draw no more than leave the name a readable width at the narrowest width you mount the row at.
 Each control is its own stop in the tab order: Tab reaches the row's button, then each control in the order you appended them, and none of them joins the button's accessible name.
 Give each control an accessible name of its own that names the row's item, as `Remove Ember salt`, because an icon-only control beside its neighbours has no text of its own, and chips go in `badges`.
@@ -5232,16 +5963,23 @@ Pass the level that follows the heading above your cards, so a screen reader's h
 `disabled` is read for truthiness and defaults to `false`: a truthy value writes `aria-disabled="true"` on the button and draws the head at 62% opacity with its chevron still pointing its way; the string `'false'` disables it too, because Fabricate coerces nothing.
 The head keeps its Tab stop and its focus, so an `update` that disables the focused head leaves focus on it, and a press, Enter or Space there asks for nothing.
 The body keeps its state and stays shown or hidden as `open` says, and a control you draw in an open body stays enabled, so set that control's own.
-`head` is a content slot whose element is a `<span>`, drawn inside the button before the chevron, its children laid out in a wrapping row 8px apart.
-The button's accessible name is the text you draw in `head`, in the order it is drawn, and Fabricate adds none.
-Draw the card's name as text in `head`.
+`title` is optional final display text, the card's name, drawn inside the button at its start in the type `InspectorCard` draws its title in, the serif face at 15px and weight 600 in `--fab-text`; `''` or absence draws none.
+It wraps and is never cut, and it takes the head's free width, so what `head` holds sits after it on its line, wrapping beneath it once the two do not fit.
+A Fabricate that predates it refuses it with `"title" is not a data attribute`, and `describe('Disclosure').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+`note` is optional final display text, a line under the title at 11px in `--fab-text-secondary`, which wraps; `''` or absence draws none, and it is drawn only while `title` is given.
+It reads 6.91:1 to 14.98:1 on the card's fill and 5.81:1 to 12.72:1 on the hover fill over the seven palettes, so it clears 4.5:1 under the pointer as well.
+It is no part of the button's name or the heading's: the button's `aria-describedby` names it, by an id unique to each mount, so a screen reader reads it as the button's description, and without a `note` the button carries no `aria-describedby`.
+A Fabricate that predates it refuses it with `"note" is not a data attribute`; it ships with `title`, so `describe('Disclosure').props.title` is the sign of both.
+`head` is a content slot whose element is a `<span>`, drawn inside the button after the title and note and before the chevron, its children laid out in a wrapping row 8px apart; without a `title` it is the head's only content.
+The button's accessible name is the `title`, then the text you draw in `head`, in the order it is drawn, and Fabricate adds none.
+Pass the card's name as `title`, or draw it as text in `head`.
 The name is read in drawn order, so anything drawn before the card's name, such as a tier chip, is read first; keep it to a word or two.
 Draw each figure in one `span`, because the head's items are read with a space between them, so a figure split across elements is read in pieces.
-`aria-expanded` supplies open or closed, and a head with no text leaves the button unnamed.
+`aria-expanded` supplies open or closed, and a card with no `title` and no text in its head leaves the button unnamed.
 A glyph there is an `i` that is `aria-hidden`, or an `img` with an `alt` (empty when decorative).
 An icon-only head MUST carry its name as an `img` with a non-empty `alt` or an element with `role="img"` and an `aria-label` that matches what it shows.
 Put no `aria-label` on any other element there.
-Every word in the head joins the button's name and the heading's entry in a screen reader's heading list, and version 1 has no description channel and no form without a heading, so keep a run of holdings short and put the detail in `body`.
+Every word in the head joins the button's name and the heading's entry in a screen reader's heading list, and the `note` is its one description channel and there is no form without a heading, so keep a run of holdings short and put a line of detail in `note` and the rest in `body`.
 Foundry's core sheet makes a button's children pointer-transparent, so a press anywhere on the head presses the button, and a native `title` on your content there never shows.
 Draw only phrasing content there, text, a `span` or a published `Chip` or `FillBar`, and nothing focusable or pressable, because the slot sits inside a native `button`; a list there is read as part of the name, not as a list, so draw it as a run of `span`s.
 Fabricate watches the slot, and when an element in it can take focus the mount faults: your `onFault` is told with a `TypeError` naming the element's tag, and `target` is left empty, as [Mounting, updating and destroying](#mounting-updating-and-destroying) states.
@@ -5261,7 +5999,7 @@ The root wraps the head and the body, so a rest `data-action` fires for a press 
 A Fabricate that predates it refuses `mount('Disclosure', …)` with `"Disclosure" is not published`, and `describe('Disclosure')` returns `null`, so draw your own card there; adding it is additive, at `version` 1.
 An `update` keeps the button, its heading and the body element, so focus stays on the button, except one that changes `level`, which draws the heading and the button again around the same `head` slot element, so where the button holds focus, move focus first.
 `destroy` removes the card.
-Its padding, gap and type figures beyond what this section states, its `fabricate-disclosure-*` classes beyond its root, its `is-open` class, how the chevron is drawn, and its body element's id, which is unique to each mount, are private.
+Its padding, gap and type figures beyond what this section states, its `fabricate-disclosure-*` classes beyond its root, its `is-open` class, how the chevron is drawn, and its body's and its note's ids, which are unique to each mount, are private.
 
 A worked card follows: one faction of your own, whose head holds a published `Chip`, the faction's name and standing, and a published `FillBar`.
 
@@ -5303,6 +6041,21 @@ const standing = fabUi.mount('FillBar', {
 card.slot('body').append(renderFactionDetails(faction));
 
 // `chip.destroy()`, `standing.destroy()` and `card.destroy()` when the panel goes away.
+```
+
+A card whose head is a name and a line under it passes them as `title` and `note`, and needs no `head` slot.
+
+```javascript
+const card = fabUi.mount('Disclosure', {
+  target,
+  props: {
+    open,
+    title: faction.name,
+    note: `${faction.holdings.length} holdings, standing ${faction.standing}`,
+    body: true,
+    onToggle: (next) => toggle(next),
+  },
+});
 ```
 
 ### Typeahead
@@ -5752,6 +6505,8 @@ If your `value` may hold a count of a unit, name that unit, because the inline f
 In the inline form it names the `role="group"` element that holds the columns.
 In the popover form it names the panel, and the trigger is named by it, a colon and the trigger's visible words, as `Deadline: 1 week, 3 days`.
 `unitLabels` is an object of final display text keyed by unit name, as `{ weeks: 'Tendays' }`, drawn as that unit's column heading and as its stepper's name; an entry that is absent, not a string or white space alone draws Fabricate's English word for the unit.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the one focusable control: the trigger in the popover form, else the first drawn unit's input, never both, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
+A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's right-click hint and, where `summary` is absent, the trigger's words and the compact reading are Fabricate's English even in a world whose language is not English; pass `unitLabels`, `emptyLabel` and `summary` in the world's language.
 `onChange` is a required callback, called with one argument, the whole next value, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears the drawn units.
 The value is `null` once every unit counts zero and no key outside the six unit names remains; otherwise every key of `value` the step did not set is handed back unchanged, and a count is never moved into another unit.
@@ -5883,10 +6638,12 @@ A table with a `hideBelow` column takes the width of the box you place it in, no
 
 `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
-A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
+A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text, or a run of chips from an array of those, in order, such as a run's ingredients.
+A run's chips sit 4px apart and wrap onto further lines where the column is too narrow, so the row grows taller and no chip is cut; an item that draws no chip is dropped.
+Fabricate draws every chip you pass, so bound a run yourself, as a few chips and one that counts the rest.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
-A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
+A `'text'` cell also takes `{ text, chip, sub }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, one chip or an array of them, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
 `sub` is final display text drawn as a second line under the words and chip, in the muted ink, as an `'identity'` cell's `sub` is; a blank or non-text `sub` draws no line, and a selected, hovered or toned row draws it in the secondary ink.
 A blank `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
@@ -5917,16 +6674,17 @@ A video path, or an image that fails to load, such as a deleted file, draws the 
 The tile is decoration, so `label` and `sub` are the cell's words, and the initials are never read; on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
 Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of `label`.
 A Fabricate that predates the `'identity'` cell, `hideBelow` and `minWidth`, added at `version` 1, refuses none of them, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and a `minWidth` column with no floor; `describe` cannot show any of them, so require Fabricate 1.16.0 or later where you rely on them.
-An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+An `'actions'` cell draws an array of row actions, each `{ id, label, ariaLabel, icon, role, disabled, disabledReason, description }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
 `ariaLabel` is optional final display text naming an action: on an action without an `icon` the button still draws `label` and is named by `ariaLabel`, which MUST contain the visible `label` so a voice-control user can say what they see (WCAG 2.5.3, label in name), and on an action with an `icon` it names the button with `label` the fallback.
 Absent, blank or non-text draws and names the action exactly as before, and an unavailable icon action's tooltip reads the same resolved name.
 Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
 `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
-`disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
+`disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why.
+`description` is final display text describing an available action, as "Opens the run in the Journal", and an unavailable one that has no `disabledReason`; it is read, never drawn as a tooltip, and a blank one describes nothing.
 An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
-Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
+Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of its `disabledReason` or `description`, so a user tabbing through the actions hears whose row they act on.
 An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
 Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions in the table share an id and `#<id>` is a CSS selector as written.
 `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
@@ -5935,7 +6693,8 @@ A press in an actions cell, and focus entering one, never call `onSelectRow`.
 
 `rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
 A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
-A row's `data` member is dropped from a copy of every row on `mount` and on `update` and is never drawn.
+A row's `data` member is a plain object of attributes for its `<tr>`, so you can find the row's element again, as `{ 'data-run-id': 'r1' }`.
+Fabricate keeps only its `data-*` names holding a string, number or boolean and not reserved on a control, such as `data-action` or `data-tooltip`, from a copy of every row on `mount` and on `update`, and drops every other name, an `onclick` or a `class` included; the table's own attributes win over one of the same name.
 `rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows by its text form, `String(value)`.
 A function is refused with `"rowKey" must not hold a function`.
 `heading` is required final display text, the caption's heading.
@@ -5985,6 +6744,11 @@ A row is never focusable itself, so while `onSelectRow` is passed, a `'text'` ce
 A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
 The table draws the row `selectedKey` names until your `update` passes another.
 `actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
+`onRowsDrawn` is a callback, called with one argument, the keys of every row now drawn, in order, each as its `rowKey` member holds it, and `[]` while `loading`, `error` or no row replaces them.
+It runs once after `mount` and once after each `update` that changes which rows are drawn or their order, in a microtask after Fabricate has put those rows in the document, so you can reach each row's `<tr>` through its `data` hook there.
+An `update` that keeps the same keys in the same order, a row's other members changed included, does not call it, because each of those rows keeps its `<tr>`.
+While you pass no `onRowsDrawn` the table does no work for it, and where an `update` first passes it, it is called once with the rows then drawn.
+Unlike every other callback it is not called from a user's event, and never while Fabricate draws or runs an effect; after `destroy` it is not called.
 `search` is a content slot drawn in the caption beside the heading, in a `<span>`, for a query field of your own.
 `footer` is a content slot drawn inside the table's frame after the rows and the pager.
 
@@ -5994,6 +6758,7 @@ A `data-*` prop lands on the table's root.
 A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
 A Fabricate that predates a column's `muted` and a text value's `sub` refuses neither and draws neither: the words come out in the usual ink and without the second line.
 A Fabricate that predates `fill`, `pagerPersistent` and `headingHidden`, added at `version` 1, refuses each with `"fill" is not a data attribute`, and `describe('DataTable').props` leaves them out, so check for `fill` there before you pass any of them.
+A Fabricate that predates `onRowsDrawn`, added at `version` 1, refuses it with `"onRowsDrawn" is not a data attribute`, and draws no chip for an array, no action `description` and no row `data`, which `describe` cannot show, so check for `onRowsDrawn` in `describe('DataTable').props` before you rely on any of them.
 A Fabricate that predates `pagerShowPage`, likewise added at `version` 1, refuses it with `"pagerShowPage" is not a data attribute`, so check for it in `describe('DataTable').props`.
 It also draws a `'text'` cell's `{ text, chip }` as "[object Object]" and drops an empty action's `icon`, which `describe` cannot show, so draw the chip in its own `'chip'` column where `fill` is absent.
 
@@ -6023,10 +6788,15 @@ Both are ignored in `'staged'`, and `'choose'` without `doneLabel` draws no foot
 `searchLabel` is final display text, the query field's placeholder and name.
 `emptyLabel` is final display text, the line a panel with no candidate draws.
 `addLabel` is final display text, the dashed Add's visible word, which names it.
+`addPlacement` is `'end'`, the default, or `'start'`, and any other value draws `'end'`: `'start'` draws the Add before the tokens, first in the token group's DOM order and so first in its Tab order, and `'end'` draws it after the tokens and the count of the rest.
+It is read in `'staged'` alone, since `'choose'` draws no token run, and it moves nothing else: the panel opens at the Add wherever the Add is drawn.
+A Fabricate that predates it refuses it with `"addPlacement" is not a data attribute`, and `describe('SetPicker').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
 `removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
 `loading` `true` feeds the panel's one status line.
 `error` is final display text, which feeds that status line and disables Apply.
+`validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on the Add button, which a custom trigger snippet's attributes also carry, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
+A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `onChange` is a required callback, called with one argument, the whole next membership as an array of ids: once for each Apply that changes it in `'staged'`, once for each choice in `'choose'`, and once for each token's remove.
 The picker draws the `value` last passed until your `update` passes the next, so a change you decline leaves the membership drawn as it was.
 
@@ -6113,7 +6883,8 @@ It is one `role="list"` element, the only element Fabricate draws directly in `t
 `outcome` is `{ icon, label, tone? }`, a chip drawn beside the name saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
 `icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
 A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
-An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
+An entry's `props` lands on its open control and its outcome's `props` on its outcome chip, each keeping only its `data-*` names that hold a string, number or boolean and are not reserved on a control, as a `DataTable` row's `data` does, so you can hook an entry; its other members are private.
+A Fabricate that predates this writes neither, so check for `onRowsDrawn` in `describe('DataTable').props`, which shipped with it, before you rely on it.
 `sub` is secondary text drawn before `when` on the entry's second line, ellipsized with its whole text as its `title`.
 `chips` is an array of `{ label, icon?, tone?, struck?, struckLabel? }`, a run of chips drawn under the entry's line, each saying `label` after the glyph `icon` in the ink of its `tone`, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, the untoned chip for any other, and struck through where `struck` is `true`, as a declined reward; a chip whose `label` is blank is not drawn, and the entry grows to hold the run.
 `struckLabel` is final screen-reader text a struck chip says after its `label`, drawn inside the chip as visually hidden text after a comma, so a chip reads "Raven ink, declined", because the strike is drawn only; it is not drawn on a chip whose `struck` is not `true`, and a detail line's chips take it too.
@@ -6124,7 +6895,7 @@ An entry's `props` and its outcome's `props` are stripped, so Fabricate writes n
 A chip's, an entry's and an action's `icon` is a Font Awesome glyph named without its `fas` prefix, as `fa-eye`, or its full classes, as `fas fa-eye`.
 `actions` is the entry's own row actions, in the shape of `rowActions`, drawn in place of them, and `[]` draws none.
 `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
-`onOpen` is a callback, called with one argument, the entry as you passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
+`onOpen` is a callback, called with one argument, the entry as you passed it, its `props` keeping only their data attributes, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
 While it is passed each entry is one `role="button"` control carrying `data-keyboard-focus`, its own Tab stop, and absent, the entries are inert and take no focus.
 It is not called by `mount`, `update` or `destroy`.
 `rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, the last of which a worded action draws `neutral`.
@@ -6256,7 +7027,12 @@ It is one group element, the only element Fabricate draws directly in `target`.
 Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
 `value` is `{ uuid, name, img }` or `null`, the linked document as you resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
 `state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
-`documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+`documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default, or an array of names, of which a drop may carry any one; an empty array takes no drop.
+The payload `onDrop` receives keeps its `type`, so read there which of the names arrived.
+Where the type matters to the user, name the one that arrived in `subline`, read from that payload's `type`.
+Pass several types as an array of names, never one string joining them with commas, which no drop's `type` equals.
+The field draws the same faces whatever it takes, since its words and glyph are your `title`, `hint`, `subline` and `emptyIcon`, so name in them every type the field takes.
+Accepting an array is additive, so the entry stays at `version` 1; a Fabricate that predates it takes no drop on a field given one and refuses nothing, which `describe` cannot show, so take `KickerHeading` in `components`, which ships in the same release, as the sign that it is read.
 `title` is final display text naming the empty prompt.
 `hint` is final display text, a line under the name.
 `subline` is final display text, drawn under `hint`.
@@ -6264,7 +7040,7 @@ Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`,
 `compact` draws the prompt alone, never the card.
 `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
 `disabled` dims the field, disables its actions and refuses drops.
-`onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+`onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` `documentType` takes and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
 A drop `onDrop` receives stops at the field, so a drop handler of your host's, such as a sheet's own, does not see it; any other drop goes on to that handler.
 `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
 `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
@@ -6301,6 +7077,7 @@ A row whose `parentId` names another row with no parent of its own draws after t
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
+A `'chip'` cell takes one chip or an array of them, drawn as a [`DataTable`](#datatable) chip cell draws them, a run wrapping in its track and the row growing to hold it.
 An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
 A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
 The tree column and the first column never hide, and any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
@@ -6375,6 +7152,60 @@ Fabricate's own words are:
 Its rest keys land on the root `<div>`, so hook the table with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so draw your own table there.
 `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class` are private, and a mount refuses them (M8).
+
+### PageHeader
+
+`PageHeader` draws the design system's page header (`<PageHeader>` in the design-system library) as a detail pane's title block: an optional kicker, the title and an optional subtitle, with your actions trailing beside them, over a 1px bottom rule.
+It is one `<header>` element, the only element Fabricate draws directly in `target`.
+Its box comes from Fabricate's module sheet, rooted at `.fabricate-page-header`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `PageHeader needs a Fabricate window ancestor`.
+`title` is required final display text, the title, drawn in the serif display face and Fabricate's text ink at `headingLevel`, in a light window as in a dark one; it wraps and is never cut.
+`headingLevel` is a whole number from `1` to `6`, the level the title's heading is drawn at, defaulting to `2`; any other value, a string such as `'1'` included, draws level 2, and nothing is coerced.
+Every level draws the same type, so pass the level your outline needs: `2` under your window's own title, which is Foundry's level-1 heading.
+Fabricate's own screens draw the header at level 1 by default, which is no part of the published contract.
+`kicker` is final display text drawn as a `Kicker` eyebrow above the title; `''` or absence draws none.
+It is no part of the heading, so a screen reader reads it before the heading as text of its own.
+`subtitle` is final display text drawn under the title in the muted ink on one line, ended in an ellipsis past half the header's width, with its whole text as the line's native tooltip; `''` or absence draws none.
+A subtitle that must be read whole belongs in your own content below the header.
+`actions` is a slot: `true` requests a `<div>` host at the header's inline end, top-aligned beside the title block, for the pane's verbs, such as one published `Button` at `role` `'primary'`, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+Fabricate draws what is in the host in a row at the header's inline end, spaced and wrapping among themselves, and that group keeps its own width while the title block takes the rest, so the title wraps before the actions move.
+
+```javascript
+const header = fabUi.mount('PageHeader', {
+  target,
+  props: { kicker: 'Work for others', title: 'Guild examination', headingLevel: 2, actions: true },
+});
+fabUi.mount('Button', {
+  target: header.slot('actions'),
+  props: { role: 'primary', children: 'Start', onclick: () => startExamination() },
+});
+```
+
+Its rest keys land on the root `<header>`, so hook the header with a `data-*` key.
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"PageHeader" is not published` (M3), so draw your own header there.
+`PageHeader`'s classes, its breadcrumb trail, its `identity` snippet, its `breadcrumbs`, `identity` and `class`, and its padding, rule, ground and type figures are private, and a mount refuses those props (M8).
+
+### KickerHeading
+
+`KickerHeading` draws the design system's kicker heading (`<KickerHeading>` in the design-system library): a region's `Kicker` with a hint beside it on one baseline row, `--fab-space-2` apart and at least 20px tall, so the kicker names the region and the hint says one thing more about it.
+Fabricate draws one element directly in `target`: the row, or, with no `hint`, the bare `Kicker`.
+It needs no Fabricate ancestor (`root: 'any'`).
+`label` is final display text, the kicker's words, drawn in upper case as a `Kicker`, a `span` in the row; `''` or absence draws no kicker, so a `hint` alone keeps its row.
+`hint` is final display text, the line beside the kicker, at 10.5px on a 1.5 line in the muted ink, which clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; `''` or absence draws no row, so a `label` alone is a bare `Kicker`, a `p`, and neither draws nothing.
+It wraps and is never cut.
+It draws no heading element: the row is a `div` and a bare kicker a `p`, so a screen reader reads the kicker and then the hint as text, and its heading list does not reach them.
+To make it a heading, mount it into an element of your own that carries `role="heading"` and an `aria-level`, or give `target` an `id` and point the region's `aria-labelledby` at it, so the kicker and hint name the region.
+`tone` is `'default'` or `'accent'`, forwarded to the `Kicker`, and any other value draws the default ink; `accent` is colour alone and says nothing.
+
+```javascript
+fabUi.mount('KickerHeading', {
+  target,
+  props: { label: 'Standing', hint: 'With the Ironvale Caravan', 'data-acme-summary': 'standing' },
+});
+```
+
+Its rest keys land on the row, or on the bare `Kicker`'s `p` where no `hint` is drawn, so hook it with a `data-*` key.
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"KickerHeading" is not published` (M3), so draw a published `Kicker` beside your own hint there.
+`KickerHeading`'s classes and its `class` are private, and a mount refuses `class` (M8); it does not publish the `Kicker`'s `as`, `size` and `for`.
 
 ### The descriptor
 
@@ -6756,7 +7587,7 @@ A published component draws a control only where its section says so, and each c
 - A control draws its own mark for keyboard focus where the component's `root` is `any` and Fabricate does not draw it under the standalone style root; otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the component's section states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each section states.
   A text-like input or textarea you draw in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that section states.
   Where a component's rest lands on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused: they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each section states.
+- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by its `title` and the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each section states.
   A `DataTable` actions header is named by Fabricate's English word where neither the column nor `actionsLabel` names it, a `DataTable` pager control by Fabricate's English words where `paginationLabels` names it not, and a `SetPicker` control by Fabricate's English words where you pass none of its copy, as each section states.
   Where a prop carries the name, `aria-label` is refused, and so is `aria-labelledby` unless the component's section names it as an `aria` prop.
   A section names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` prop holding the same text, so the control is never without a name: an id list that names no element leaves the name from that prop.
@@ -6974,6 +7805,7 @@ Fabricate stores data in Foundry's settings and flags:
 | `fabricate.player.surfaceMounted` | The player window mounts an extension surface | See [Player Hooks](#player-hooks) |
 | `fabricate.player.surfaceUnmounted` | That surface is torn down | See [Player Hooks](#player-hooks) |
 | `fabricate.player.surfaceTabChanged` | The active tab of a mounted player surface changes | See [Player Hooks](#player-hooks) |
+| `fabricate.companion.operationChanged` | On each GM's browser, when a companion operation's record is created or changed | `{ operationId }`, see [Reading](#reading) |
 
 Startup world-time processing awaits crafting, salvage, and gathering settlement before `fabricate.ready` fires.
 Later Foundry `updateWorldTime` events dispatch the same processors without blocking the hook.

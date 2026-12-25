@@ -273,7 +273,12 @@ function installActiveGmWorld({ behavior = null, visual = null, linkedBehavior =
 }
 
 // A non-GM sender: any id other than the GM; `isSenderGM` resolves it as non-GM.
-const NON_GM_SENDER = { senderId: 'player1', isSenderGM: (id) => id === GM_ID };
+// Each refusal warns here; the once-a-window limit has its own row in interactable-region-socket.
+const NON_GM_SENDER = {
+  senderId: 'player1',
+  isSenderGM: (id) => id === GM_ID,
+  allowBehaviorWarning: () => true,
+};
 // A GM sender.
 const GM_SENDER = { senderId: GM_ID, isSenderGM: (id) => id === GM_ID };
 
@@ -402,7 +407,7 @@ describe('handleInteractableSocketMessage sender authentication', () => {
     assert.equal(doc.deletes.length, 1, 'a GM sender may delete a linked visual');
   });
 
-  it('permits a legitimate NON-GM gather: a system.node-only BEHAVIOR_UPDATE is applied', async () => {
+  it("refuses a NON-GM node-only BEHAVIOR_UPDATE, which only an older tab's start sends", async () => {
     const behavior = makeBehavior('fabricate.interactable');
     installActiveGmWorld({ behavior });
     handleInteractableSocketMessage(
@@ -410,8 +415,8 @@ describe('handleInteractableSocketMessage sender authentication', () => {
       NON_GM_SENDER
     );
     await Promise.resolve();
-    assert.equal(behavior.calls.length, 1, 'the scoped-pool decrement is applied');
-    assert.deepEqual(behavior.calls[0], { system: { node: { current: 2 } } });
+    assert.equal(behavior.calls.length, 0, 'a player node write is refused');
+    assert.equal(warnings.length, 1);
   });
 
   it('refuses a NON-GM BEHAVIOR_UPDATE mixing system.node with a foreign field', async () => {

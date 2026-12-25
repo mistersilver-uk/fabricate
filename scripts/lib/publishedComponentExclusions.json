@@ -13,6 +13,10 @@
       "reason": "domain-coupled: its options are crafting candidate records, and held, claimed and candidateReading are read while Fabricate renders."
     },
     {
+      "path": "src/ui/svelte/components/DataTableChips.svelte",
+      "reason": "part-of:src/ui/svelte/components/DataTable.svelte: the chip run DataTable and TreeTable draw in a cell, which takes the cell's chips as a prop."
+    },
+    {
       "path": "src/ui/svelte/components/DetailsButton.svelte",
       "reason": "no-consumer: it opens a modal only Fabricate's crafting detail holds, and a companion's own row opens through its own button."
     },
@@ -21,8 +25,12 @@
       "reason": "domain-coupled: its thresholds, allocation and sources are Fabricate essence records, and its readings run while Fabricate renders."
     },
     {
-      "path": "src/ui/svelte/components/KickerHeading.svelte",
-      "reason": "no-consumer: a published Kicker beside a companion's own hint line draws the same row, and publishing it later is additive."
+      "path": "src/ui/svelte/components/FactList.svelte",
+      "reason": "no-consumer: a column of a companion's own rows at one gap is a flex column, and publishing it later is additive."
+    },
+    {
+      "path": "src/ui/svelte/components/FactRow.svelte",
+      "reason": "no-consumer: a published InfoStrip already carries a companion's read-only facts, and publishing the row later is additive."
     },
     {
       "path": "src/ui/svelte/components/OutcomeLadder.svelte",

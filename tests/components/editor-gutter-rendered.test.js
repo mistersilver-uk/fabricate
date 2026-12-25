@@ -98,7 +98,7 @@ const EDITORS = [
     scroller: '.manager-gathering-task-edit-view > .manager-editor-tab-panel',
     async open() {
       mountManager([], {
-        taskResolutionMode: 'straight',
+        gatheringResolutionMode: 'simple',
         gatheringTaskValidation: () => ({ valid: false, errors: ['x'], resultErrors: ['x'] }),
       });
       await press(navButton('Gathering'), 'Gathering');

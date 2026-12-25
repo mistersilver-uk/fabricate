@@ -34,7 +34,14 @@ It ends with a summary of what the session can run and names any failed step.
 A failed setup step leaves Chromium-rendered suites reporting `cancelled`, which is a failure, so fix the step before reading test results.
 
 - **Runs here:** `npm test`, lint, build, and the visual-parity harness against a downloaded capture.
-- **Does not run here:** there is no Docker daemon and no Foundry chrome or credentials, so the Foundry smoke suite, the View Lab and the harvested-chrome test arms do not run.
-- **Visual evidence comes from CI:** the PR `capture` job, or a REST dispatch of the parity capture.
+- **Runs here after setup:** the Foundry smoke suite, the parity capture, Premium's Foundry playthroughs, the View Lab and the harvested-chrome test arms.
+Docker is installed but its daemon is not started.
+Run `source scripts/cloud-foundry.sh` in the same shell call as each harness command, because the image it exports does not carry over to the next call.
+For Foundry V13, use `source scripts/cloud-foundry.sh 13.351`.
+- **Foundry chrome:** `npm run test:foundry:v14` downloads the release archive, then `npm run viewlab:chrome:harvest` takes the chrome from it.
+- **What the environment must supply:** the `FOUNDRY_USERNAME`, `FOUNDRY_PASSWORD` and `FOUNDRY_LICENSE_KEY` variables, and network access to `foundryvtt.com`, `r2.foundryvtt.com` and `api.foundryvtt.com`.
+Without `api.foundryvtt.com`, Foundry starts but stops at its licence page.
+Without the variables, take Foundry evidence from CI.
+- **Published visual evidence comes from CI:** the PR `capture` job, or a REST dispatch of the parity capture.
 - **GitHub access is REST only:** `gh` GraphQL and porcelain commands (`gh issue`, `gh pr`, `gh run` and the like) are refused, so use `gh api` REST calls.
 - **The WebStorm entry in `.mcp.json` fails to connect:** it serves the maintainer's local IDE, the failure is harmless, and it needs no repair.

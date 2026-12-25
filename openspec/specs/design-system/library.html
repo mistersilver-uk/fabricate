@@ -376,6 +376,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16 9.6"/></symbol>
 <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+<!-- Filled circles with the mark knocked out, as Font Awesome's solid circle-check and circle-minus draw them. -->
+<symbol id="i-check-circle-fill" viewBox="0 0 24 24"><mask id="m-check-circle-fill"><rect width="24" height="24" fill="#fff"/><path d="M7.6 12.3l3 3 5.8-5.9" fill="none" stroke="black" stroke-width="2.4"/></mask><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" mask="url(#m-check-circle-fill)"/></symbol>
+<symbol id="i-minus-circle-fill" viewBox="0 0 24 24"><mask id="m-minus-circle-fill"><rect width="24" height="24" fill="#fff"/><path d="M7.5 12h9" fill="none" stroke="black" stroke-width="2.4"/></mask><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" mask="url(#m-minus-circle-fill)"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
@@ -1655,6 +1658,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Any other value draws the default.
             No in-app caller passes either.</li>
           <li><b>fill · placeholder · inputProps · disabled</b></li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the input, never an adjunct button; blank writes none</li>
           <li><b>format</b> signed | unlimited — the built-in formatters that open the formatted mode below without a function: <code>signed</code> draws a leading plus on a positive number and a true minus (U+2212) on a negative one, and still reads a typed ASCII hyphen as a minus, <code>unlimited</code> draws <code>0</code> as <code>nullLabel</code> and reports <code>0</code>, never <code>null</code>; any other value leaves the number field</li>
           <li><b>formatValue · parseValue · stops · nullLabel</b> — the opt-in formatted mode: a <code>role="spinbutton"</code> text input that commits on Enter or blur, restores its display for invalid text or on Escape, and steps to the nearest stop above or below, so an off-list value stays exact until stepped, with <code>inputmode</code> <code>text</code> for <code>signed</code> so a touch keypad offers a minus key, and <code>decimal</code> otherwise.
             <code>nullLabel</code> names an endpoint one step below the lowest stop, which carries no <code>aria-valuenow</code>; without one, <code>null</code> is unset and renders the placeholder.
@@ -2512,6 +2516,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>layout</b> <code>row</code> | <code>stacked</code>, default <code>row</code> &mdash; an explicit prop, not derived; the canonical rule above (<code>stacked</code> where <code>columns</code> is three or more, <code>row</code> otherwise) is the guidance a caller follows.
             On reflow the prop stays: a collapsed <code>stacked</code> card keeps chip-over-text and a one-track <code>row</code> stays <code>row</code> &middot; <b>columns</b> the track count, default 2</li>
           <li><b>legend</b> <span class="req">required</span> &middot; <b>legendVisible</b> &middot; <b>hint</b>, a warning-toned note with a warning glyph, drawn under the legend and above the set at the <code>.manager-resolution-mode-note</code> geometry</li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the one radio holding the roving tab stop: the checked enabled card, else the first enabled one; blank writes none</li>
           <li><b>groupName</b> &mdash; the radios&rsquo; shared name; optional, falling back to a name unique to the mount</li>
           <li><b>disabled</b> the whole group &middot; <b>disabledOptions</b> {value, reason}[], default <code>[]</code> &mdash; each entry disables the option it names and draws its <code>reason</code> beneath the description; <code>reason</code> is an already-localized string with no <code>reasonKey</code>, required by contract and drawn when non-empty; an entry naming no option is ignored; one entry per value, and where a value is named twice the first non-empty reason wins, so a later empty one does not erase it</li>
           <li><b>activation</b> <code>automatic</code> | <code>manual</code>, default <code>automatic</code> &mdash; <code>manual</code> holds the arrow keys, Home and End to moving focus over the native radios, so only Space, Enter or a press chooses; any other value draws <code>automatic</code></li>
@@ -2725,6 +2730,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>id · name</b> <span class="req">required</span> — the label and error reference them</li>
           <li><b>label · hint · error</b></li>
           <li><b>ariaLabel · ariaLabelledBy · ariaDescribedBy</b> — the trigger's name, or the id of the caption naming it, and the id of the hint DESCRIBING it; the labelled form points the last of the three at its own note span</li>
+          <li><b>validationTarget</b> &mdash; the address a Validation row&rsquo;s <b>Go to</b> focuses, written as <code>data-validation-target</code> on the trigger button; blank writes none</li>
           <li><b>triggerProps · triggerTitle</b> — the call site's own <code>data-*</code> hook, as an object spread onto the trigger, and the native tooltip <code>triggerProps</code> cannot carry</li>
           <li><b>readonly · disabled · invalid · icon</b></li>
           <li class="k-hint"><b>&lt;Search&gt; SHIPPED</b> &mdash; read from <code>SearchField.svelte</code>&rsquo;s <code>$props()</code>.</li>
@@ -3465,7 +3471,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li><b>value</b> {uuid, name, img} | null — <b>a uuid, not an id</b>; null, or a value with neither uuid nor name, is empty; a value with no name draws its uuid line in the name&rsquo;s place</li>
-          <li><b>documentType</b> Item | Macro | Scene | … — matched against <code>data.type</code></li>
+          <li><b>documentType</b> Item | Macro | Scene | …, or an array of them — matched against <code>data.type</code>, an array taking a drop of any one it lists and an empty one none; the payload keeps its <code>type</code>, which names the one that arrived</li>
           <li><b>state</b> empty | linked | missing — <code>empty</code> is a record with no linked document, the manager&rsquo;s &ldquo;none&rdquo;; <code>missing</code> is a stored uuid that no longer resolves; unlink is the action that returns a linked zone to <code>empty</code>.
             Unset, it is <code>empty</code> for a null <b>value</b> and <code>linked</code> otherwise; the caller passes <code>missing</code>, because only the caller resolves the document.
             A null <b>value</b>, or <code>empty</code> itself, draws <code>empty</code> whatever else is passed, and <b>compact</b> draws neither <code>linked</code> nor <code>missing</code></li>
@@ -3600,7 +3606,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       <div class="unit" style="width:120px">
         <span class="cap">empty</span>
-        <div style="width:96px;height:96px;border-radius:8px;border:1px dashed var(--fab-border-strong);background:var(--fab-bg-2)"></div>
+        <div style="width:96px;height:96px;border-radius:8px;border:1px dashed var(--fab-border-strong);background:var(--fab-bg-2);display:grid;place-items:center">
+          <svg class="i" style="width:24px;height:24px;color:var(--fab-text-muted)"><use href="#i-image"/></svg>
+        </div>
         </div>
       <div class="unit" style="width:120px">
         <span class="cap">locked</span>
@@ -3618,7 +3626,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>tile</b> 96 square by default &middot; radius 8 &middot; bg-2 &middot; 1px border; a caller sets <code>--art-picker-size</code> and nothing else</li>
           <li><b>filled</b> the art, with a 22px pencil badge at the bottom-right that is present at rest and emphasised on hover and focus</li>
-          <li><b>empty</b> a dashed square on border-strong &mdash; a slot, with no glyph</li>
+          <li><b>empty</b> a dashed square on border-strong with a 24px muted picture glyph, decorative because the button is named</li>
           <li><b>locked</b> <code>role="img"</code> named by its label, the art muted, a padlock badge and no button</li>
           <li><b>clear</b> an optional visible text button under filled art</li>
         </ul>
@@ -3975,6 +3983,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           A danger item inks <code>--fab-danger-text</code>, which clears 4.5:1 on bg-0 and on the <code>--fab-surface-raised</code> hover and focus fill in every palette; in <code>foundry-native</code> that ink equals <code>--fab-text</code>, so the item&rsquo;s icon and label carry the meaning.
           Still short of the floor, as recorded debt: the foundry-native purple glyph at 2.48:1.</span>
         </div>
+      <div class="unit" style="width:240px">
+        <span class="cap">anchored menu &mdash; an unavailable item, its reason beneath its label</span>
+        <div style="min-width:176px;max-width:228px;box-sizing:border-box;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:4px;display:grid;gap:2px">
+          <div style="display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;column-gap:8px;padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fab-text);background:var(--fab-surface-raised);outline:1px solid var(--fab-accent);outline-offset:-1px"><svg class="i" style="justify-self:center"><use href="#i-star"/></svg>Award to Brenna</div>
+          <div style="display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;column-gap:8px;padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fab-text)"><svg class="i" style="justify-self:center;opacity:.45"><use href="#i-user"/></svg><span style="opacity:.45">Award to the party</span><span style="grid-column:2;margin-top:2px;color:var(--fab-text-muted);font-size:11.5px;font-weight:400;line-height:1.3;white-space:normal">Needs a party with two members</span></div>
+          <div style="display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;column-gap:8px;padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fab-danger-text)"><svg class="i" style="justify-self:center"><use href="#i-x"/></svg>Clear the award</div>
+        </div>
+        <span class="k-hint">An item <code>disabled</code> with a non-blank <code>disabledReason</code> is UNAVAILABLE rather than disabled: <code>aria-disabled</code>, reached by the arrows, Home and End, and described by its reason, a muted second line under the label in the text column that wraps inside the panel and is no part of the item&rsquo;s name.
+          Its glyph and label take the disabled item&rsquo;s 45% face and the pointer over it draws no fill, while keyboard focus draws the ordinary mark; the reason stays at full strength in <code>--fab-text-muted</code>, which clears 4.5:1 on bg-0 and on the raised focus fill in all seven themes.
+          Enter, Space or a press on it chooses nothing and leaves the menu open.
+          An item disabled without a reason is still a native disabled button the arrows skip.</span>
+        </div>
       <div class="unit">
         <span class="cap">inline &mdash; a 28px strip in the editor&rsquo;s column</span>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px;width:100%">
@@ -4051,10 +4071,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Menu API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from the <code>$props()</code> of <code>ActionMenu.svelte</code>, which claims this entry; the drawing above is its shipped panel.</li>
-          <li><b>Props:</b> <b>items</b> an ordered list of <code>{id, label, icon?, disabled?, danger?, tone?, data?}</code>, each label already localized, a <b>tone</b> &mdash; one of the seven kind tones <code>component</code>, <code>tag</code>, <code>essence</code>, <code>currency</code>, <code>knowledge</code>, <code>standing</code> and <code>activity</code>, or none at rest &mdash; tinting that item&rsquo;s glyph and never its label &middot; <b>ariaLabel</b>, the default trigger&rsquo;s required name &middot; <b>panelLabel</b>, the menu&rsquo;s name, or <b>heading</b>, an eyebrow in the panel and outside the menu that names it instead
+          <li><b>Props:</b> <b>items</b> an ordered list of <code>{id, label, icon?, disabled?, disabledReason?, danger?, tone?, data?}</code>, each label already localized, a <b>disabledReason</b> beside <code>disabled</code> making the item unavailable, reachable and described by that reason drawn beneath its label, a <b>tone</b> &mdash; one of the seven kind tones <code>component</code>, <code>tag</code>, <code>essence</code>, <code>currency</code>, <code>knowledge</code>, <code>standing</code> and <code>activity</code>, or none at rest &mdash; tinting that item&rsquo;s glyph and never its label &middot; <b>ariaLabel</b>, the default trigger&rsquo;s required name &middot; <b>panelLabel</b>, the menu&rsquo;s name, or <b>heading</b>, an eyebrow in the panel and outside the menu that names it instead
             &middot; <b>trigger</b>, a snippet for the caller&rsquo;s own labelled trigger, handed the popup and expanded state, the handlers and the element binding &middot; <b>align</b>, <code>end</code> (the default, for a kebab at a row&rsquo;s end) or <code>start</code> (for an adder at a list&rsquo;s start), the trigger edge the panel lines up with, clamped inside the host &middot; <b>triggerClass</b>, <b>triggerIcon</b>, <b>triggerTitle</b> and <b>triggerProps</b> for the default icon trigger &middot; <b>menuClass</b> on the portaled panel &middot; <b>open</b>, bindable &middot; <b>disabled</b>.
             It measures and portals itself against its own trigger, so it takes no anchor, and it marks no current value: the focused item takes the raised fill.</li>
-          <li><b>Event contract:</b> <b>onSelect</b> receives the item&rsquo;s id and is not called for a disabled item.
+          <li><b>Event contract:</b> <b>onSelect</b> receives the item&rsquo;s id and is not called for a disabled or unavailable item; a press on an unavailable one leaves the menu open.
             An outside click closes the menu, and Escape closes it and returns focus to the trigger.</li>
           <li><b>Accessible naming:</b> the panel is a menu named by its label or its heading, and each row is a menu item; a disabled row states it rather than being removed, so the set a reader walks is the set a reader was offered.
             The opening control carries the popup and expanded state, which the primitive hands a caller&rsquo;s own trigger.</li>
@@ -4299,7 +4319,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           It also takes <code>header</code>.</span>
         </div>
       <div class="unit">
-        <span class="cap">emphasis &mdash; five alternatives, not a composition</span>
+        <span class="cap">emphasis &mdash; six alternatives, not a composition</span>
         <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
           <span style="display:inline-flex;align-items:center;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-info-border);background:var(--fab-bg-1);color:var(--fab-info-text)">outlined</span>
           <span style="display:inline-flex;align-items:center;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-tag-lavender);background:color-mix(in oklab,var(--fab-tag-lavender) 16%,transparent);color:var(--fab-tag-lavender)">lit</span>
@@ -4319,7 +4339,25 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <b>bare</b> is <code>border: 0</code> and nothing else, for the edgeless badge a dense list row draws; its glyph takes 7px.
           Bare is the ONE emphasis that does not compose with <code>struck</code>, because its <code>border</code> shorthand resets the dashed <code>border-style</code> that prop states.
           <b>solid</b> is an opaque ground, for a chip read over artwork of unknown colour: a coloured tone is filled with its own colour &mdash; <code>--fab-success</code>, <code>--fab-info</code>, <code>--fab-danger</code>, <code>--fab-accent</code>, <code>--fab-warning</code> &mdash; and inked with that theme&rsquo;s <code>--fab-on-*</code> ink, which is the page ground in this palette and is what the warning fill takes in every theme because no on-warning ink is declared; a toneless or recessive chip stands on <code>--fab-bg-3</code>, keeps its own edge and is inked <code>--fab-text</code> whichever recessive tone it carries, because every weaker rung of that ladder falls below 4.5:1 on the raised ground at this size in at least one shipped theme.
-          It states no geometry, so the pair drawn here is <code>density="list"</code> with <code>solid</code>.</span>
+          It states no geometry, so the pair drawn here is <code>density="list"</code> with <code>solid</code>.
+          The sixth, <b>plain</b>, is drawn in the unit beside this one.</span>
+        </div>
+      <div class="unit">
+        <span class="cap">plain &mdash; the tone&rsquo;s ink alone, no edge and no fill</span>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-success-text)">Awarded</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-warning-text)">Waiting</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-danger-text)">Refused</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-info-text)">DC 15</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-accent-text)">Applies to</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-text-muted)">2 steps</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px solid transparent;background:none;color:var(--fab-text)">Extract</span>
+          <span style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9px;font-weight:600;line-height:1.6;border:1px dashed transparent;background:none;color:var(--fab-text);text-decoration:line-through">Salvage</span>
+        </div>
+        <span class="k-hint"><b>plain</b> is the tone&rsquo;s ink alone: the edge turns <code>transparent</code> rather than going, so the chip keeps each density&rsquo;s bordered height, 18.4px at <code>list</code> as drawn here, and the fill is <code>none</code>, so the label is read on the ground beneath it.
+          Each published tone&rsquo;s ink, <code>neutral</code>&rsquo;s <code>--fab-text-muted</code> included, and the default <code>--fab-text</code> clear 4.5:1 on <code>--fab-bg-0</code>, <code>--fab-bg-1</code>, <code>--fab-surface</code> and <code>--fab-bg-2</code> in all seven themes, so a plain chip stands on one of those grounds and never on a tinted fill.
+          Beside <code>struck</code>, the last chip, it keeps the line-through and draws neither the dashed edge nor the fill <code>struck</code> adds; <code>plain</code> and <code>dashed</code> are alternatives, so there is no edge to dash.
+          <b>bare</b> is a different emphasis and keeps its fill.</span>
         </div>
       <div class="unit">
         <span class="cap">icon only &mdash; a square, one side per density</span>
@@ -4381,7 +4419,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>tag</b> the rendered element &mdash; <code>span</code> (default), or <code>li</code> / <code>button</code> / <code>div</code> where the surrounding markup demands it: a chip inside a <code>role="list"</code> is a list item and a clickable chip is a real button</li>
         <li><b>tone</b> the colour family without its <code>is-</code> prefix &mdash; the thirteen above, or <code>''</code> for the default fill.
           Colour ONLY; a tone never changes a size</li>
-        <li><b>emphasis</b> <code>''</code> | <code>outlined</code> | <code>lit</code> | <code>bare</code> | <code>solid</code> | <code>dashed</code> &mdash; five values, alternatives rather than a composition; <code>dashed</code> dashes the tone&rsquo;s edge for a locked or provisional chip whose text or name says so.
+        <li><b>emphasis</b> <code>''</code> | <code>outlined</code> | <code>lit</code> | <code>bare</code> | <code>solid</code> | <code>dashed</code> | <code>plain</code> &mdash; six values, alternatives rather than a composition; <code>dashed</code> dashes the tone&rsquo;s edge for a locked or provisional chip whose text or name says so, and <code>plain</code> draws the tone&rsquo;s ink with no visible edge and no fill, at each density&rsquo;s bordered height.
           An unrecognised value resolves to <code>''</code>, exactly as an unrecognised tone does</li>
         <li><b>ariaLabel</b> a non-blank, pre-localized name.
           Beside an <code>icon</code> with no label it draws the icon-only square, <code>role="img"</code> under the name on a non-interactive host but <code>li</code>, and writes the name as the chip&rsquo;s <code>data-tooltip-text</code> too, before the rest spread, so a caller&rsquo;s own wins; on a <code>button</code> or <code>a</code> host it is the control&rsquo;s <code>aria-label</code>, and beside a label on any other host it hides the label from assistive technology and draws the name as visually hidden text, so the chip keeps no role and its layout, and its label holds no control; an <code>iconOnly</code> caller owns its own tooltip.
@@ -5330,7 +5368,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Optional <code>evidence()</code> snippet beneath the detail, with an 8px top margin and gap, 11px mono secondary ink.
       It carries bounded recorded check/receipt evidence belonging to this notice, never arbitrary page content.
       The default is absent.
-      JournalFactRow's opt-in <code>inline</code> form composes compact This run facts using the existing <code>.k-fact</code> atom: muted label, adjacent 13px/500 mono value.
+      FactRow's opt-in <code>inline</code> form composes compact This run facts using the existing <code>.k-fact</code> atom: muted label, adjacent 13px/500 mono value.
       Historical closed guidance uses the untitled neutral Callout.</div>
     <div class="stage col">
       <div class="unit">
@@ -5341,6 +5379,23 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Reach for the info tint only when the note is about live state.</div>
         </div>
         </div>
+      <div class="unit">
+        <span class="cap">callout &mdash; with inline actions, the glyph, first line and button label share one baseline</span>
+        <div class="k-callout" style="align-items:first baseline">
+          <svg class="i"><use href="#i-info"/></svg>
+          <div style="flex:1">Resource nodes are turned off for this system.</div>
+          <button type="button" class="k-btn">Open settings</button>
+        </div>
+      </div>
+      <div class="unit" style="width:280px">
+        <span class="cap">callout &mdash; items that carry their own glyphs, with no leading glyph</span>
+        <div class="k-callout">
+          <div style="display:grid;gap:var(--fab-space-2)">
+            <div style="display:flex;gap:var(--fab-space-2)"><svg class="i"><use href="#i-check-circle-fill"/></svg><span>Stamina is on &mdash; 3 characters have pools.</span></div>
+            <div style="display:flex;gap:var(--fab-space-2)"><svg class="i"><use href="#i-minus-circle-fill"/></svg><span>Resource nodes are off. Places never run dry.</span></div>
+          </div>
+        </div>
+      </div>
       <div class="unit">
         <span class="cap">notice &mdash; reports something that just happened, or is wrong right now</span>
         <div style="display:grid;gap:8px">
@@ -5559,7 +5614,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             With a title present the body takes the notice detail&rsquo;s own <code>margin-top: 2px</code>.</li>
           <li><b>text</b> &mdash; the sentence, which may be omitted when <code>items</code> carry the body; without it no body line renders.
             This component takes NO <code>children</code> snippet: every other shipped call site passes one localized string, and a snippet nothing renders is the unreachable configuration this reference exists to prevent.</li>
-          <li><b>icon</b> &mdash; overrides the per-tone default glyph &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.</li>
+          <li><b>icon</b> &mdash; overrides the per-tone default glyph, and <code>null</code> draws none, for a list of <code>items</code> that each carry their own glyph; items with no title or text above them then open the body with no gap &middot; <b>actions</b> a snippet, rendered inside the body, which is what lets a caller nest the control that used to sit beside the callout as a sibling.
+            With inline actions, the glyph, the body&rsquo;s first line and the button label share one baseline.</li>
           <li><b>actionsPlacement</b> <code>inline</code> | <code>below</code>, default <code>inline</code> &mdash; <b>recorded deviation</b>, for the published seam alone: <code>below</code> wraps the actions onto their own row, a column as wide as the strip&rsquo;s content box beneath the glyph and body, which stretches each control to it, for a call to action with a full-width button; they stay after the body in reading and tab order.</li>
           <li><b>items</b> <code>[{icon, lead, text}]</code> &mdash; glyph-led points listed <code>--fab-space-2</code> under the body, which draws the explainer card.
             Each is a 13px glyph box inked like the leading glyph at every tone, a <code>lead</code> in <code>--fab-text</code> at 600, and its muted <code>text</code>.
@@ -5653,7 +5709,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Where each renders is measured by <code>componentImporters.js</code>: <b>Empty</b> and <b>Callout</b> render in both windows, and <b>Notice</b> only in the player window.
       Three measured limits are each recorded on its component rather than here: <code>note</code> declares <code>place-items:start</code> and <code>text-align:left</code> on ITSELF, so a caller cannot restore a centred one-liner through a wrapper &mdash; two full-width centred lines standing in for a whole list stay hand-rolled; <b>Notice</b> has no <code>neutral</code> tone and falls back to danger, which refused the alchemy workbench&rsquo;s resting status strip; and neither <b>Notice</b> nor <b>Callout</b> has a children slot, which refused a salvage success ribbon whose trailing slot holds an inline link, a chip row that must wrap, and a bulleted reason list.
       <b>InfoStrip stayed <code>target</code> and unbuilt there</b>: that change built no primitive.
-      What it published is the census the membership question needed &mdash; <b>four qualifying call sites</b> against the one that was measured when the strip was first deferred: <code>crafting/detail/CraftingCheckCard</code> matches this specimen outright (icon plus DC, skill and formula, which is the worked example above), <code>gathering/GatheringDetail</code> matches in part (a stamina figure is a current value, but its node legend carries no numeral), <code>apps/ActorSelectTopBar</code> does NOT match (a chip in a live region with no numeral) and <code>journal/JournalFactRow</code> does not match AS A STRIP (borderless and fill-less, it is the <code>.k-fact</code> atom, and nine of them in two files are a list of rows rather than a well).
+      What it published is the census the membership question needed &mdash; <b>four qualifying call sites</b> against the one that was measured when the strip was first deferred: <code>crafting/detail/CraftingCheckCard</code> matches this specimen outright (icon plus DC, skill and formula, which is the worked example above), <code>gathering/GatheringDetail</code> matches in part (a stamina figure is a current value, but its node legend carries no numeral), <code>apps/ActorSelectTopBar</code> does NOT match (a chip in a live region with no numeral) and <code>FactRow</code> does not match AS A STRIP (borderless and fill-less, it is the <code>.k-fact</code> atom, and nine of them in two files are a list of rows rather than a well).
       <b>Its importers</b>: the check card&rsquo;s DC, successes needed, target, target source, skill and formula are facts under a Required or Optional badge, and the gathering detail&rsquo;s stamina pool is one fact under a Stamina kicker, its node legend following as a muted line.
       It records <code>checks/CheckModeCallout</code> as not matching either: its facts are words with no numeral, under no kicker.
       <b>One figure of the reference&rsquo;s is corrected rather than taken</b>, on the same contrast reading the eyebrow&rsquo;s ink records: the reference inks the <code>note</code> line <code>var(--subtle)</code> and the <code>filtered</code> sentence <code>var(--disabled)</code>, which on the default <code>fabricate</code> theme composite to <b>3.69:1</b> and <b>2.66:1</b> on <code>--fab-surface</code> at 10px and 11.5px &mdash; small text, under the 4.5:1 floor.
@@ -5662,6 +5718,43 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>&lt;Empty&gt; is in the primitive directory.</b> <code>EmptyState.svelte</code> lives in <code>components/</code>.</div>
   </div>
 
+  <div class="spec" data-status="shipped" data-status-FactRow="shipped" data-status-FactList="shipped">
+    <div class="spec-head">
+      <h4>&lt;FactRow&gt; &lt;FactList&gt;</h4>
+      <span class="st st-shipped">FactRow &middot; shipped</span>
+      <span class="st st-shipped">FactList &middot; shipped</span>
+      <p class="why">One read-only fact as a list row: a muted glyph, a muted label and its value, and the column that stacks them.
+        Facts that sit above the cards they describe, in a well, stay an <code>&lt;InfoStrip&gt;</code>.</p>
+    </div>
+    <div class="stage col">
+      <div class="unit" style="width:280px">
+        <span class="cap">a fact row</span>
+        <div class="k-fact-row" style="display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:var(--fab-space-2);padding:var(--fab-space-1) 0;font-size:10.5px">
+          <svg class="i" style="width:11px;height:11px;color:var(--fab-text-muted)"><use href="#i-clock"/></svg>
+          <span style="color:var(--fab-text-muted)">Started</span>
+          <span style="font-family:var(--fab-font-mono);font-weight:500;color:var(--fab-text);text-align:right">Day 3 &middot; 09:00</span>
+        </div>
+      </div>
+      <div class="unit" style="width:280px">
+        <span class="cap">a fact list</span>
+        <div class="k-fact-list" style="display:flex;flex-direction:column;gap:var(--fab-space-2xs)">
+          <div style="padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)">Weather &middot; Clear</div>
+          <div style="padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)">Time of day &middot; Day</div>
+        </div>
+      </div>
+      <div class="unit">
+        <span class="cap">props</span>
+        <ul class="props">
+          <li><b>FactList</b> <code>children</code>, the rows, at <code>--fab-space-2xs</code> apart · a rest spread on the column, and no <code>class</code></li>
+          <li><b>icon</b> a Font Awesome glyph class, muted; <code>null</code> draws none · <b>label</b> · <b>value</b> a string, or segments with a break between them · <code>children</code> drawn in the value&rsquo;s place</li>
+          <li><b>danger</b> the value in danger ink · <b>inline</b> label and value side by side · <b>keyed</b> the label as a key column at <code>--fact-row-key-width</code> · <b>prose</b> a keyed sentence in the body face · a rest spread on the row, and no <code>class</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>One row, in both applications.</b>
+      The row is the <code>.k-fact</code> atom set as a list row: 10.5px, the glyph and label in <code>--fab-text-muted</code>, the value in 500 mono, right-aligned and wrapping anywhere.
+      The list owns the gap between rows and nothing else, so a column of facts reads the same in the Journal and the manager.<span class="cite"><b>FactRow.svelte</b> &middot; <b>FactList.svelte</b> &middot; <b>StepDetails.svelte</b> &middot; <b>AboutThisRun.svelte</b> &middot; <b>GatheringSystemSnapshot.svelte</b></span></div>
+  </div>
   <div class="spec" data-status="shipped" data-status-Card="shipped" data-status-Well="shipped" data-status-RowDisclosure="shipped">
     <div class="spec-head">
       <h4>&lt;Card&gt; &lt;Well&gt; &lt;RowDisclosure&gt;</h4>
@@ -5728,6 +5821,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         </div>
       <div class="unit" style="width:280px">
+        <span class="cap">title at level 2 and at level 3 &mdash; one drawing</span>
+        <div style="display:grid;gap:8px">
+          <div class="k-card"><h2 style="margin:0;padding:0;border:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Guild examination</h2></div>
+          <div class="k-card"><h3 style="margin:0;padding:0;border:0;font-family:var(--fab-font-serif);font-size:15px;font-weight:600;line-height:1.25;color:var(--fab-text)">Guild examination</h3></div>
+        </div>
+        <span class="k-hint"><code>headingLevel</code> moves the title in the outline and nowhere on the page: the first card&rsquo;s title is an <code>h2</code>, for a card under a detail&rsquo;s level-1 title, and the second the default <code>h3</code>, and both draw the same 15px serif line in the default ink at the same box.
+          An integer from 1 to 6 picks the level, and anything else draws level 3.</span>
+        </div>
+      <div class="unit" style="width:280px">
         <span class="cap">collapsible card, body in a well</span>
         <div class="k-card" style="padding:0">
           <div style="display:flex;gap:10px;align-items:center;padding:12px 16px">
@@ -5778,11 +5880,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>flush</b> boolean, default <code>false</code> &mdash; padding 0, for content that runs to the card&rsquo;s edges, the second unit above.
             Only <code>true</code> emits <code>is-flush</code>, and it is published: a head keeps the card&rsquo;s inset, a body and footer meet with no gap, and a footer holding an <code>edge</code> pager hands it the rule and the inset, so a list&rsquo;s card is <code>fill</code> and <code>flush</code> round a divided <code>LogList</code>.</li>
           <li><b>children</b> snippet, default <code>undefined</code> &mdash; the body, as a snippet; the one head the card draws is the recorded deviation below, and a card holds no other fixed vocabulary.</li>
-          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code>, default none &mdash; <b>recorded deviation</b>: <code>accent</code> is Crafting Settings&rsquo; mode-change warning, <code>success</code> the salvage ribbon and <code>info</code> the waiting salvage roll summary, and <code>warning</code> serves the published seam; the ramp&rsquo;s <code>-border</code> edge on its translucent <code>-soft</code> fill, the toned unit above, and a second 1px edge inset in the padding under forced colours.
+          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code> | <code>danger</code>, default none &mdash; <b>recorded deviation</b>: <code>accent</code> is Crafting Settings&rsquo; mode-change warning, <code>success</code> the salvage ribbon and <code>info</code> the waiting salvage roll summary, and <code>warning</code> and <code>danger</code> serve the published seam, <code>danger</code> for work past its deadline; the ramp&rsquo;s <code>-border</code> edge on its translucent <code>-soft</code> fill, the toned unit above, and a second 1px edge inset in the padding under forced colours.
             Any other value draws no tone.
             Colour never carries the state alone: the head&rsquo;s title or note says it in words.</li>
-          <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px level-3 title over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
+          <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px title at <b>headingLevel</b> over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
             It is the one head every companion card shares, not a vocabulary a caller extends; no in-app card draws it.</li>
+          <li><b>headingLevel</b> integer 1&ndash;6, default <code>3</code> &mdash; the title&rsquo;s heading level, published; any other value draws <code>h3</code>, and every level draws the same title, so a card under another heading keeps the outline without changing its look.</li>
+          <li><b>titleId</b> string, default <code>undefined</code> &mdash; the title heading&rsquo;s own <code>id</code>, published, so a caller can point <code>aria-labelledby</code> at it, and a filled card&rsquo;s body is named by it; a blank or non-string value writes no caller id, and a filled card keeps its own.</li>
           <li><b>ariaLabel</b> string, default <code>''</code> &mdash; names a card that has no visible <code>title</code>; a <code>title</code> always wins, so it never overrides one, and a blank or non-string value names nothing.</li>
           <li><b>chips</b> snippet (a <code>span</code>), default <code>undefined</code> &mdash; chips beside the title on its line, inside the head and so drawn only with a <code>title</code>; they wrap beneath the title once the two do not fit and never shorten it.
             They follow the heading in the DOM and outside it, so they never join its name.</li>
@@ -5899,15 +6003,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>Disclosure.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>open</b> read for truthiness, default <code>false</code> &mdash; the caller owns it &middot; <b>level</b> <code>2</code>&ndash;<code>6</code>, default <code>3</code>, any other value <code>3</code> &middot; <b>disabled</b> read for truthiness, default <code>false</code>, written as <code>aria-disabled</code>, never native <code>disabled</code>, so the head keeps its focus</li>
-          <li><b>head</b> snippet &mdash; the button&rsquo;s content and so its accessible name; phrasing content only, and a focusable element inside it throws to the nearest boundary &middot; <b>body</b> snippet &mdash; the disclosed content, in the element <code>aria-controls</code> names</li>
+          <li><b>title</b> snippet &mdash; the head&rsquo;s name at its start, in <code>&lt;Card&gt;</code>&rsquo;s title type, serif 600 15px in <code>--fab-text</code>, taking the head&rsquo;s free width &middot; <b>note</b> snippet &mdash; a line under it, 11px in <code>--fab-text-secondary</code>, because <code>--fab-text-muted</code> falls under 4.5:1 on the hover fill; drawn only with a <b>title</b>, and the button&rsquo;s description, not part of its name</li>
+          <li><b>head</b> snippet &mdash; the button&rsquo;s content after any title and note; phrasing content only, and a focusable element inside it throws to the nearest boundary &middot; <b>body</b> snippet &mdash; the disclosed content, in the element <code>aria-controls</code> names</li>
           <li><b>Event contract:</b> <b>onToggle</b>(next) on each press of an enabled head, with the state asked for, <code>!open</code>; the card draws none of its own</li>
           <li><b>class</b> string, default <code>&apos;&apos;</code> &mdash; an EXTRA class after <code>fabricate-disclosure</code> &middot; a rest spread on the root, written after the class</li>
-          <li><b>Accessible naming:</b> the head&rsquo;s own text names the button, and nothing is added to it; the body is no region landmark, so a list of many cards adds none</li>
+          <li><b>Accessible naming:</b> the title and then the head&rsquo;s own text name the button, and nothing is added to them; a note is the button&rsquo;s <code>aria-describedby</code> description, kept out of its name and the heading&rsquo;s; the body is no region landmark, so a list of many cards adds none</li>
         </ul>
       </div>
     </div>
     <div class="delta ok"><b>Published as <code>Disclosure</code>.</b>
-      A companion mounts it through <code>game.fabricate.api.ui</code> at <code>open</code>, <code>onToggle</code>, <code>level</code>, <code>disabled</code> and its <code>head</code> and <code>body</code> slots, under the standalone style root in a window of its own, for fabricate-premium&rsquo;s faction card, whose head holds a chip, a bar, text and a run of holdings.
+      A companion mounts it through <code>game.fabricate.api.ui</code> at <code>open</code>, <code>onToggle</code>, <code>level</code>, <code>disabled</code>, its <code>title</code> and <code>note</code> text and its <code>head</code> and <code>body</code> slots, under the standalone style root in a window of its own, for fabricate-premium&rsquo;s faction card, whose head holds a chip, a bar, text and a run of holdings.
       It is not <code>&lt;RowDisclosure&gt;</code>, the chevron beside a row&rsquo;s content: here the whole head is the button.
       No in-app caller draws it yet; the whole-header disclosures the ordered-row requirement names hand-roll the same shape.<span class="cite"><b>Disclosure.svelte</b> &middot; <b>fabricate-manager-rail-gathering.css</b></span></div>
   </div>
@@ -6170,6 +6275,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint"><code>fill</code> stretches the strip to its container and gives each tab an equal share, centring what it holds and never wrapping, so a label wider than its share is cut with an ellipsis and carries its full text as its <code>title</code>; the count and marks keep their size.
           Keys, roles, ids and names are as in the strip above.</span>
       </div>
+      <div class="unit" style="width:100%">
+        <span class="cap">a detail&rsquo;s title block &mdash; kicker, title at level 2, subtitle, one action</span>
+        <div style="max-width:520px;padding:16px;border-bottom:1px solid var(--fab-border);background:var(--fab-bg-0);display:flex;gap:16px;align-items:flex-start">
+          <div class="grow" style="min-width:0">
+            <span class="k-kicker" style="display:block;margin-bottom:2px">Work for others</span>
+            <h2 style="font-family:var(--fab-font-serif);font-size:22px;font-weight:600;margin:0;padding:0;border:0">Guild examination</h2>
+            <p style="font-size:12px;line-height:1.6;color:var(--fab-text-muted);margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Three stages at the assay office, each a day&rsquo;s work.</p>
+          </div>
+          <button class="k-btn page primary">Start</button>
+        </div>
+        <span class="k-hint">The published header: the title block a companion&rsquo;s detail pane leads with, drawn without the trail.
+          Its title is an <code>h2</code> under the companion window&rsquo;s own title and draws the 22px serif line a manager route&rsquo;s <code>h1</code> draws, because <code>headingLevel</code> changes the outline alone.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -6213,6 +6331,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Its family is rooted at <code>fabricate-page-header</code>, and its geometry is this specimen&rsquo;s.</li>
           <li><b>breadcrumbs</b> {label, onSelect?}[] &mdash; the header&rsquo;s first row, before the heading block; a crumb with <code>onSelect</code> is a button, called with no argument and declaring <code>data-keyboard-focus="true"</code>, and one without is a span; chevrons sit between them in a <code>nav</code> named &ldquo;Breadcrumbs&rdquo;, the last crumb carries <code>aria-current="page"</code>, and only a crumb&rsquo;s <code>data-*</code>, <code>aria-*</code> and <code>title</code> keys land on its element</li>
           <li><b>kicker &middot; title &middot; subtitle</b> &mdash; strings, each drawn only when it is not empty</li>
+          <li><b>headingLevel</b> integer 1&ndash;6 &mdash; the title&rsquo;s heading level; any other value draws the default, <code>h1</code> on Fabricate&rsquo;s own screens and <code>h2</code> in a published mount, and every level draws the same title.
+            Published with <b>kicker</b>, <b>title</b>, <b>subtitle</b> and <b>actions</b>; the trail and <b>identity</b> are not.</li>
           <li><b>identity</b> snippet &mdash; drawn in place of the title and subtitle, for a header that leads with the record&rsquo;s art</li>
           <li><b>actions</b> snippet &mdash; the trailing action group, after the heading block and aligned to its top; the manager&rsquo;s is a <code>role="group"</code> named by its label, its buttons <code>Button size="38"</code> and its state chip the chip&rsquo;s <code>header</code> density</li>
           <li><b>class</b> &mdash; appended to <code>fabricate-page-header</code> &middot; a <b>rest spread</b> on the <code>&lt;header&gt;</code> root, written after the class</li>
@@ -6391,6 +6511,27 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           Its badges stay on the name&rsquo;s line until the name would narrow past 6ch, a meta line sits beneath, and the aside, a full-width line beneath the row&rsquo;s button, carries the stage bars and the mono countdown.
           Selection is the <code>--fab-surface-active</code> fill behind the accent edge.
           The bolt before the status chip marks a crafting run whose current stage the world-time scan will finish on its own once its wait is over; it is named, because it is a glyph alone.</span>
+        </div>
+      <div class="unit">
+        <span class="cap">single-select dense &mdash; the chosen row&rsquo;s start bar, and marks without a tile</span>
+        <div style="display:grid;gap:5px;max-width:420px">
+          <div class="k-row dense form sel" style="box-shadow:inset 3px 0 0 var(--fab-accent);color:var(--fab-text-secondary)">
+            <svg class="i" style="flex:none"><use href="#i-hammer"/></svg>
+            <span class="k-name grow">Smithy board</span>
+          </div>
+          <div class="k-row dense form" style="color:var(--fab-text-muted)">
+            <svg class="i" style="flex:none"><use href="#i-flask"/></svg>
+            <span class="k-name grow">Alchemy bench</span>
+          </div>
+          <div class="k-row dense form" style="border-color:var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-text-secondary)">
+            <svg class="i" style="flex:none"><use href="#i-leaf"/></svg>
+            <span class="k-name grow">Tannery</span>
+            <span>Recommended</span>
+          </div>
+        </div>
+        <span class="k-hint">A list that takes ONE answer opts in with <code>selectionMark="bar"</code>, and its chosen row adds the 3px <code>--fab-accent</code> start bar, an inset shadow over its edge, to the selected face; the default draws none, so no existing row changes, and a multi-select list never passes it, because a bar on several rows claims a singularity the list does not have.
+          The bar clears 3:1 on the selected wash and on a danger row&rsquo;s fill over bg-0, bg-1, surface and bg-2 in all seven themes, and a selected danger row draws it beside its accent ring.
+          Each mark here is a bare glyph in the <code>leading</code> slot, which draws in place of the Medallion inside a wrapper that paints nothing, so the mark stands without its tile and needs no prop of its own; a glyph that sets no colour takes the row&rsquo;s ink, which clears 3:1 on the row&rsquo;s fill and on the selected, hover and tone washes, as on the accent row last.</span>
         </div>
       <div class="unit">
         <span class="cap">default with an aside &mdash; a leading thumb, block content beneath</span>
@@ -6615,7 +6756,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <p class="k-hint"><b>Selectable form</b> &mdash; drawn by the Journal&rsquo;s Active runs (<code>RunCard.svelte</code>), by the gathering environments, tasks and events (<code>EnvironmentCard.svelte</code>, <code>GatheringTaskRow.svelte</code>, <code>GatheringEventRow.svelte</code>) at the default density, each leading with its own 64px or 56px thumb, and a locked environment drawn as the inert form; by the crafting browser&rsquo;s recipe rows (<code>RecipeListRow.svelte</code>) at the default density, leading with a 38px thumbnail that carries the uncraftable pip, with the favourite and cart buttons trailing and an uncraftable recipe on the danger tone;
         by the alchemy known recipes and components (<code>KnownRecipesColumn.svelte</code>, <code>ComponentInventoryColumn.svelte</code>) at the default density with a 38px mark, and the alchemy discipline chooser&rsquo;s cards (<code>AlchemyDisciplineChooser.svelte</code>) at the card layout; by the inventory grid&rsquo;s cards (<code>InventoryItemCard.svelte</code>) at the card layout, each leading with its fluid square thumbnail over its name on one ellipsized line, the whole name in its title, Shift selecting several, a broken item on the danger tone, and the essence editor&rsquo;s preview of a card drawn as the inert form.
         <b>density</b> <code>dense</code> (the default; the selectable form insets space-1/space-2 with a space-1 line gap) | <code>default</code> (radius 11, space-3/space-4) &middot; <b>layout</b> <code>row</code> | <code>card</code>, the merged browse card below &middot; <b>markSize</b> 22, 26, 30 or 38, each a literal rung of the art-tile ladder, any other value warning and drawing 22, and <code>0</code> drawing no mark, no leading wrapper and no gap &middot; <b>inset</b> <code>form</code> (the default) | <code>row</code>, which gives the dense selectable form the dense row&rsquo;s space-2/space-3 inset so it stands the height of a read-only dense row, inert at the default density, on the card layout and on a row drawing no selectable form
-        &middot; <b>frame</b> <code>box</code> (the default) | <code>none</code>, which drops a dense row&rsquo;s own border, corner and fill so a caller frames and divides a list of rows &middot; <b>detailAlign</b> <code>start</code> (the default, the 50% detail column) | <code>end</code>, which holds a truncated row&rsquo;s detail at its trailing edge, at most 40% of the row, in the muted ink &middot; <b>bodyBasis</b> <code>auto</code> (the default) | <code>fill</code>, which gives a form&rsquo;s body <code>flex: 1 1 0</code>, so a reading set under the name wraps inside it and the trailing figures keep the first flex line (YieldScale&rsquo;s rows) &middot; <b>leading</b> replaces the mark &middot; <b>badges</b> inline after the name, wrapping, where <code>truncateName</code> keeps them on the name&rsquo;s line until the name would narrow past 6ch
+        &middot; <b>frame</b> <code>box</code> (the default) | <code>none</code>, which drops a dense row&rsquo;s own border, corner and fill so a caller frames and divides a list of rows &middot; <b>detailAlign</b> <code>start</code> (the default, the 50% detail column) | <code>end</code>, which holds a truncated row&rsquo;s detail at its trailing edge, at most 40% of the row, in the muted ink &middot; <b>bodyBasis</b> <code>auto</code> (the default) | <code>fill</code>, which gives a form&rsquo;s body <code>flex: 1 1 0</code>, so a reading set under the name wraps inside it and the trailing figures keep the first flex line (YieldScale&rsquo;s rows) &middot; <b>leading</b> replaces the mark, in a wrapper that paints nothing, so a bare glyph there is the mark without its tile &middot; <b>selectionMark</b> <code>none</code> (the default) | <code>bar</code>, which adds the 3px accent start bar to a <code>selected</code> row of a single-select list, never a multi-select one &middot; <b>badges</b> inline after the name, wrapping, where <code>truncateName</code> keeps them on the name&rsquo;s line until the name would narrow past 6ch
         &middot; <b>meta</b> &middot; <b>children</b> &middot; <b>aside</b> &middot; <b>selected</b>, where <code>undefined</code> is an action row with no pressed state &middot; <b>disabled</b> &middot; <b>onOpen(event)</b> &middot; <b>openProps</b> &middot; <b>tooltip</b>, plain text, default <code>''</code>: the open button&rsquo;s tooltip, written as its <code>data-tooltip-text</code>, opened on hover and under <code>:focus-visible</code> with the <code>data-tooltip-class</code> its <code>openProps</code> carry, and holding the button&rsquo;s <code>aria-describedby</code> while Foundry&rsquo;s tooltip rewrites it &middot; <b>frame</b>, <code>box</code> by default and unpublished: <code>none</code> draws a dense row with no border, radius or fill of its own, keeping its padding, anatomy and ink, for rows a caller frames as one list in a flush <code>Well</code> and divides itself &middot; <b>asideControls</b>, default false and unpublished: the aside is no stacking context of its own, so its <code>button</code>, <code>input</code> and <code>a[href]</code>, and the whole box of a <code>radiogroup</code>, sit above the button&rsquo;s <code>::after</code> and take their own clicks, so a click between two radios presses neither, while its chips and text still open the row (the Workpiece action card&rsquo;s material choice) &middot; <b>nameClass</b>.
         With <code>onOpen</code> the content is ONE native <code>&lt;button type="button" data-keyboard-focus="true"&gt;</code> holding phrasing content only, pressed while <code>selected</code> is given and true; <code>openProps</code> alone draws an inert div, and with neither there is no wrapper.
         <b>chevron</b> boolean, default <code>false</code>, with <code>onOpen</code>: the button ends in a hidden 11px muted chevron at the row&rsquo;s end, a mark that says the row opens and never a control of its own, so a press on it opens the row; unpublished, the iterative Actions list draws it.
@@ -7646,6 +7787,47 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="stage col" style="border-top:1px solid var(--fab-border)">
+      <div class="unit" style="width:420px">
+        <span class="cap">chip run &mdash; a cell holding several chips, wrapping in a narrow column</span>
+        <div style="border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-2);overflow:hidden">
+          <div style="overflow-x:auto">
+            <table style="border-collapse:collapse;width:100%">
+              <caption style="caption-side:top;text-align:left;padding:12px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;color:var(--fab-text)">Runs</span>
+                  <span class="k-count">3</span>
+                </span></caption>
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Run</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Ingredients</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-muted);white-space:nowrap">Yield</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:8px 12px 8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Ingotwort Draught</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle"><span class="k-badge">Ingotwort</span><span class="k-badge">Riverclay</span><span class="k-badge accent">Ember salt</span></span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle">2 <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle"><span class="k-badge success">Critical</span><span class="k-badge info">Group</span></span></span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 12px 8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Karrun Warblade</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle"><span class="k-badge">Steel ingot</span><span class="k-badge">Ash haft</span><span class="k-badge">Whetstone</span><span class="k-badge accent">Raven ink</span></span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle">1 <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle"><span class="k-badge danger">Failed</span></span></span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 12px 8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Kiln brick</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span class="k-badge">Riverclay</span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">4</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <span class="k-hint">A <code>chip</code> cell, or a <code>text</code> cell&rsquo;s <code>chip</code>, given an array draws its chips in order as one run of <code>row</code>-density chips 4px apart; where the column is too narrow the run wraps onto further lines and the row grows past 38px, so no chip is cut or overlaps another.
+          One chip draws exactly as it did before the run, and an item that draws no chip is dropped.</span>
+      </div>
+    </div>
+    <div class="stage col" style="border-top:1px solid var(--fab-border)">
       <div class="unit" style="width:100%">
         <span class="cap">fill &mdash; the box&rsquo;s height, the header and the pager held while the rows scroll; a chip beside a count</span>
         <div style="display:flex;flex-direction:column;height:260px;border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-2);overflow:hidden">
@@ -7711,6 +7893,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>minWidth</b> the <code>min-width</code> of the column&rsquo;s <code>col</code> and of each of its cells, <code>border-box</code>, the floor <code>width</code> alone is not: the table scrolls in its own wrapper before the column is crushed, and a column its rung hides adds none; a progress column is never narrower than its bars&rsquo; chips, tracks and percentages</li>
         <li><b>fill</b> the frame takes its box&rsquo;s height; the header cells are sticky on <code>--fab-bg-2</code>; the pager and footer hold the foot; an overflowing scroll box is a named Tab stop ringed 2px inside in <code>--fab-accent</code></li>
         <li><b>text with a chip</b> the words, then a <code>row</code>-density chip 8px after them, centred on the line</li>
+        <li><b>chip run</b> an array of chips, <code>row</code>-density and 4px apart, wrapping onto further lines in a narrow column, the row growing past 38px to hold them</li>
         <li><b>muted text, and a second line</b> a <code>muted</code> column inks its words in <code>--fab-text-muted</code>; a value&rsquo;s <code>sub</code> is an 11px line under the words in the same ink; on a selected, hovered or toned row both take <code>--fab-text-secondary</code></li>
         <li><b>caption beside a sideways scroll</b> the caption keeps the scroll box&rsquo;s width and stays at its left edge, so the heading, count and search stay in view</li>
         <li><b>empty with fill</b> the panel fills the room under the caption and above the pager and footer; any other table draws it at its own height</li>
@@ -7722,7 +7905,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/DataTable.svelte</code> and read here from its <code>$props()</code>.
           Its importers: the gathering task editor&rsquo;s drop rules card and the crafting detail&rsquo;s IO table.
           The block&rsquo;s <code>caption</code> became <b>heading</b> and its <code>total</code> became <b>count</b>: the caption IS the heading and the count, so one string and one number name the table and drive its pager.</li>
-        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, minWidth?, hideBelow?, rowHeader?, ariaLabel?, cell?, moreTemplate?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon}, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?}, <code>identity</code> {label, sub?, art?, icon?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason}]; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
+        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, minWidth?, hideBelow?, rowHeader?, ariaLabel?, cell?, moreTemplate?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon} or an array of them, a wrapping run, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?}, <code>identity</code> {label, sub?, art?, icon?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason, description}], an available action&rsquo;s <code>description</code> its accessible description; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
         <li><b>rows</b> any[], a row&rsquo;s <code>data</code> its <code>&lt;tr&gt;</code>&rsquo;s attributes and its <code>tone</code> <code>info</code> | <code>danger</code> &middot; <b>rowKey</b> the member keying each row, or (row, index) <span class="req">required</span></li>
         <li><b>heading</b> &middot; <b>count</b>, defaulting to the row count &mdash; the visible caption and the table&rsquo;s name</li>
         <li><b>total</b> the pager&rsquo;s numeric row total, defaulting to <b>count</b> when that is a number, else to the row count &mdash; for a caption whose <b>count</b> is a string such as &ldquo;4 of 36 characters&rdquo;</li>
@@ -7737,6 +7920,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path; with no <code>cell</code> snippet, a row-header text or identity cell draws that button itself</li>
         <li><b>rowTone</b> (row) &rarr; <code>''</code> | <code>info</code> | <code>danger</code> &mdash; writes <code>is-tone-info</code> or <code>is-tone-danger</code> on the row&rsquo;s <code>&lt;tr&gt;</code>, painting the tone&rsquo;s soft ground and a 3px first-cell bar in its border colour; any other answer writes nothing, and a selected row&rsquo;s face wins</li>
         <li><b>idStem</b> &middot; <b>onCellAction</b> (rowKey, actionId) &mdash; each action&rsquo;s id is the stem, the row key and the action id joined by <code>-</code>, each key writing a byte outside <code>[A-Za-z0-9]</code> as <code>_XX</code>, the underscore included; an action id repeating an earlier one&rsquo;s text in its row is dropped &middot; <b>actionsLabel</b> an unlabelled actions header&rsquo;s name</li>
+        <li><b>onRowsDrawn</b> (keys) &mdash; a drawn callback, called in a microtask after the flush that drew a mount&rsquo;s rows, or an update&rsquo;s that changed which rows are drawn or their order, outside any effect, with every drawn row&rsquo;s key in order, <code>[]</code> with no rows drawn</li>
         <li><b>fill</b> the box&rsquo;s height, rows scrolling between the held header and the pager and footer &middot; <b>pagerPersistent</b> the pager however few rows &middot; <b>pagerShowPage</b> a compact pager&rsquo;s page label &middot; <b>headingHidden</b> the heading and count named, not drawn &middot; a <code>text</code> cell&rsquo;s <code>{ text, chip }</code>, the chip a chip cell&rsquo;s value</li>
         <li><b>column.muted</b> boolean &mdash; only <code>true</code> inks a text column in the muted ink &middot; a <code>text</code> cell&rsquo;s <code>sub</code> a second muted line &middot; <b>column.hideBelow</b> 480 | 640 | 900 | 1024, any other value none &middot; <b>column.minWidth</b> a CSS length, the column&rsquo;s floor, passed as <code>width</code> is &middot; <b>identity</b> cell {label, sub?, art?, icon?}, a row header&rsquo;s selection button&rsquo;s content, ordered by <code>label</code> where the caller sorts it</li>
         <li><b>rowAction</b> an action run on each <code>&lt;tr&gt;</code> with its row, the drop table&rsquo;s drag and drop &middot; <b>class</b> and a rest spread on the root</li>
@@ -8578,7 +8762,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>DurationField.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>value</b> <code>{ years, months, weeks, days, hours, minutes }</code> | null &middot; <b>units</b> unit names, default core&rsquo;s five, which leave <code>weeks</code> out &middot; <b>layout</b> inline | popover</li>
-          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>summary</b> final display text the trigger and the compact reading show while a unit counts &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit</li>
+          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>summary</b> final display text the trigger and the compact reading show while a unit counts &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit &middot; <b>validationTarget</b> the address a Validation row focuses, on the popover trigger or the first unit&rsquo;s input</li>
           <li><b>Event contract:</b> <b>onChange</b>(value | null) on every step, with the whole next value, each count a whole number of zero or more; a key outside <b>units</b> passes through, and no count moves into another unit</li>
         </ul>
       </div>
@@ -10404,6 +10588,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>hook · triggerHook</b> — the items&rsquo; and the trigger&rsquo;s <code>data-recipe-add</code></li>
           <li><b>menuClass</b> — the portaled panel&rsquo;s classes</li>
           <li><b>size</b> &lsquo;&rsquo; | 28 — <code>Button</code>&rsquo;s rung; a choice group passes 28</li>
+          <li><b>onTint</b> boolean, default <code>false</code> — only <code>true</code> marks a trigger on a tinted fill, the choice group&rsquo;s box, whose resting label then takes the secondary ink, because the dashed role&rsquo;s muted ink falls under 4.5:1 there</li>
           <li><b>onAdd</b>(kind) — append an empty entry of that kind</li>
         </ul>
       </div>
@@ -10446,6 +10631,21 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           </div>
           <span class="k-hint">A caller that opts in draws each token as an <code>info</code> chip at the <code>tag-run</code> density, and its cross removes that one member at once, said by a polite status line.
             The panel still stages every choice it makes; without the opt-in a token is a read-only row chip.</span>
+        </div>
+      </div>
+      <div class="unit">
+        <span class="cap">addPlacement start &mdash; Add before the tokens</span>
+        <div style="max-width:420px;display:grid;gap:8px">
+          <div class="k-lbl">
+            <span class="k-kicker">Members</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+              <button class="k-btn dashed" style="height:34px;min-height:34px;border-radius:9px;font-size:11px;font-weight:600"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+              <span class="k-token" style="height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600">Brenna</span>
+              <span class="k-token" style="height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600">Orrin</span>
+            </div>
+          </div>
+          <span class="k-hint">With <code>addPlacement="start"</code> the Add leads the run, first in the DOM and the first Tab stop in the group, so a set that grows by additions keeps its verb in one place; the default, <code>end</code>, draws it after the tokens and the count.
+            Nothing else moves: the panel opens at the Add.</span>
         </div>
       </div>
       <div class="unit">
@@ -10543,7 +10743,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once &middot; <b>removeTemplate</b> = &ldquo;Remove {name}&rdquo; &mdash; each cross&rsquo;s name over the token&rsquo;s label</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>
-        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button</li>
+        <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button &middot; <b>validationTarget</b> the address a Validation row focuses, written as <code>data-validation-target</code> on Add &middot; <b>addPlacement</b> <code>end</code> (the default) | <code>start</code>, which draws Add before the tokens in the DOM and Tab order, in <code>staged</code> alone</li>
         <li><b>ariaDescribedBy</b> = &lsquo;&rsquo; &mdash; the dashed Add&rsquo;s description, such as the caller&rsquo;s fault line</li>
         <li><b>trigger</b> snippet &mdash; replaces the dashed Add &middot; <b>class</b> &middot; rest</li>
         <li class="k-hint">Every word the caller does not pass localizes through the app&rsquo;s localizer, and a published mount, which has none, draws the English; the published picker takes no <code>source</code>, <code>trigger</code>, <code>addProps</code> or <code>ariaDescribedBy</code>, and an option keeps only <code>id</code>, <code>label</code>, <code>meta</code> and <code>img</code>.</li>
@@ -10985,6 +11185,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>row</b> (item, index) snippet · <b>body</b> (item, index) snippet · <b>footer</b> snippet — the adder belongs to the list</li>
           <li><b>rowClass</b> (item, index) · <b>rowData</b> (item) — the caller&rsquo;s per-record state classes and <code>data-*</code> hooks, on the row element the list owns</li>
           <li><b>removeData</b> (item) — the same map spread onto the delete, so a caller keeps its own delete hook, <code>title</code> and <code>disabled</code> instead of hand-rolling the control and inverting the trailing cluster</li>
+          <li><b>removeIcon</b> string, default <code>fas fa-xmark</code> — the delete&rsquo;s glyph; a row whose line already holds a chip clear takes <code>fas fa-trash</code>, so the two never read as one control</li>
           <li><b>class</b> an extra class, appended, plus a rest spread on the list itself — its own <code>data-*</code> hook, written on the tag</li>
           <li><b>ariaLabel</b> — the list&rsquo;s own name, dropped when empty rather than emitted blank</li>
           <li><b>announcement</b> string, default <code>''</code> — a caller&rsquo;s sentence for an outcome the list cannot see (a rejected write reverting the order, a reset), spoken through the list&rsquo;s one live region on each new non-empty value after mount; the mount value is never spoken and an empty value never clears the region</li>
@@ -11577,7 +11778,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">props</span>
         <ul class="props">
           <li><b>label</b> the kicker&rsquo;s text; a blank label draws no <code>&lt;Kicker&gt;</code> · <b>hint</b> the line beside it; without one a label draws a bare <code>&lt;Kicker&gt;</code> and no row, and neither draws nothing</li>
-          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, none on a bare <code>&lt;Kicker&gt;</code>, and no <code>class</code></li>
+          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, or on a bare <code>&lt;Kicker&gt;</code> where no hint is drawn, and no <code>class</code></li>
+          <li class="k-hint">Published through <code>game.fabricate.api.ui</code> as <code>KickerHeading</code>, with <b>label</b>, <b>hint</b> and <b>tone</b> and its rest, under any root.</li>
         </ul>
       </div>
     </div>

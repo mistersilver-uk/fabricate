@@ -154,7 +154,7 @@ export const RECIPE_COMPILED = [
   'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
   'src/ui/svelte/components/ListRow.svelte',

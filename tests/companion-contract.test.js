@@ -37,10 +37,18 @@ import {
   componentAwardResult,
   currencyCreditResult,
   knowledgeGrantResult,
-  normalizeGrantedBy,
   pooledHoldingsConsumeResult,
   pooledHoldingsReadResult,
 } from '../src/systems/companionContract.js';
+import * as ops from '../src/systems/companionOperationContract.js';
+import {
+  CURRENCY_AMOUNTS_FORMAT_MESSAGE_KEYS,
+  PARTY_HOLDINGS_READ_MESSAGE_KEYS,
+} from '../src/systems/companionPartyContract.js';
+import {
+  RUN_TIME_ADVANCE_MESSAGE_KEYS,
+  RUN_TIME_ADVANCE_OUTCOMES,
+} from '../src/systems/companionRunTimeContract.js';
 import {
   SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS,
   SYSTEM_CHECK_ROLL_MESSAGE_KEYS,
@@ -66,20 +74,20 @@ const EXPECTED_MEMBERS = Object.freeze([
   ['getActorInventoryCoinSpender', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine', 'facade', 'handle', 'accessor'],
   ['getCraftingEngine().findComponentItems', 'craftingEngine', 'handle', 'method'],
-  // APPENDED, never interleaved: `getCraftingEngine().findComponentItems` is named as "the
-  // eighth member" at four sites — twice in `tests/companion-facade.test.js`, once below, and
-  // once in `companionContract.js` itself — and a row inserted above it would falsify all four
-  // with nothing failing.
+  // Appended only: four sites call the row above "the eighth member"; never insert above it.
   ['rollActorCheck', 'facade', 'stable', 'method'],
   ['resolveBulkCheckDecision', 'facade', 'stable', 'method'],
   ['awardComponents', 'facade', 'stable', 'method'],
   ['creditCurrency', 'facade', 'stable', 'method'],
-  // Appended again for the same reason.
   ['readPooledHoldings', 'facade', 'stable', 'method'],
   ['consumePooledHoldings', 'facade', 'stable', 'method'],
   ['validateChoiceGroup', 'facade', 'stable', 'method'],
   ['describeSystemCheck', 'facade', 'stable', 'method'],
   ['rollSystemCheck', 'facade', 'stable', 'method'],
+  ['readPartyHoldings', 'facade', 'stable', 'method'],
+  ['formatCurrencyAmounts', 'facade', 'stable', 'method'],
+  ['advanceCraftingRunTime', 'facade', 'stable', 'method'],
+  ...ops.COMPANION_OPERATION_CONTRACT.memberNames.map((n) => [n, 'facade', 'stable', 'method']),
 ]);
 
 /** Every outcome token declared for this `schemaVersion`, closed by enumeration. */
@@ -142,8 +150,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'invalidCosts',
   'invalidActorUuids',
   'tagNotFound',
-  // consumePooledHoldings. Neither `costNotFound` nor `partiallyConsumed` is
-  // here, and their absence is asserted rather than remembered further down.
+  // consumePooledHoldings; `costNotFound` and `partiallyConsumed` are absent, asserted below.
   'consumed',
   'consumeFailed',
   'insufficient',
@@ -155,11 +162,15 @@ const EXPECTED_OUTCOMES = Object.freeze([
   // describeSystemCheck and rollSystemCheck.
   'checkModeUnsupported',
   'invalidCheckKind',
+  // readPartyHoldings, then the time and operation members', each pinned in its own suite.
+  'partyNotFound',
+  ...Object.keys(RUN_TIME_ADVANCE_OUTCOMES),
+  ...Object.keys(ops.COMPANION_OPERATION_CONTRACT.outcomes),
 ]);
 
-/** Every `stable` member's own key table, with the SHARED gate outcomes that member can answer. */
-const keyTable = (name, keys, shared) =>
-  Object.freeze({ name, keys, shared: Object.freeze(shared) });
+/** Every `stable` member's key table, the SHARED gate outcomes it answers, and its family. */
+const keyTable = (name, keys, shared, family = name) =>
+  Object.freeze({ name, keys, shared: Object.freeze(shared), family });
 const ALL_GATES = ['gmOnly', 'noActor', 'notReady'];
 const MEMBER_KEY_TABLES = Object.freeze([
   keyTable('grantRecipeKnowledge', KNOWLEDGE_GRANT_MESSAGE_KEYS, ALL_GATES),
@@ -174,6 +185,15 @@ const MEMBER_KEY_TABLES = Object.freeze([
   keyTable('validateChoiceGroup', CHOICE_GROUP_VALIDATION_MESSAGE_KEYS, ['notReady']),
   keyTable('describeSystemCheck', SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS, ['notReady']),
   keyTable('rollSystemCheck', SYSTEM_CHECK_ROLL_MESSAGE_KEYS, ALL_GATES),
+  // A non-member is `partyNotFound`, never `gmOnly`.
+  keyTable('readPartyHoldings', PARTY_HOLDINGS_READ_MESSAGE_KEYS, ['noActor', 'notReady']),
+  keyTable('formatCurrencyAmounts', CURRENCY_AMOUNTS_FORMAT_MESSAGE_KEYS, ['notReady']),
+  keyTable('advanceCraftingRunTime', RUN_TIME_ADVANCE_MESSAGE_KEYS, ALL_GATES),
+  // One family: every operation member answers about one shared record, in one table.
+  ...ops.COMPANION_OPERATION_MEMBER_NAMES.map((name) =>
+    keyTable(name, ops.COMPANION_OPERATION_MESSAGE_KEYS, ['gmOnly', 'notReady'], 'operations')
+  ),
+  keyTable('registerConsumerEffectHandler', ops.COMPANION_REGISTRATION_MESSAGE_KEYS, []),
 ]);
 
 /** The two grant outcomes that answer `success: true`. */
@@ -182,48 +202,6 @@ const GRANT_SUCCESSES = Object.freeze(['granted', 'alreadyKnown']);
 const AFFORDABILITY_ANSWERS = Object.freeze([
   ['affordable', true],
   ['notAffordable', false],
-]);
-
-const SIXTY_FOUR = 'f'.repeat(GRANTED_BY_MAX_LENGTH);
-
-/** `grantedBy` values the contract ACCEPTS, with the value it persists. */
-const ACCEPTED_GRANTED_BY = Object.freeze([
-  Object.freeze({ label: 'omitted', input: undefined, value: null }),
-  Object.freeze({ label: 'null', input: null, value: null }),
-  Object.freeze({ label: 'an empty string', input: '', value: null }),
-  Object.freeze({ label: 'whitespace only', input: '   \t\n ', value: null }),
-  Object.freeze({
-    label: 'a padded label',
-    input: '  downtime-companion  ',
-    value: 'downtime-companion',
-  }),
-  Object.freeze({ label: 'exactly the limit', input: SIXTY_FOUR, value: SIXTY_FOUR }),
-  Object.freeze({ label: 'the limit, padded', input: `  ${SIXTY_FOUR}  `, value: SIXTY_FOUR }),
-]);
-
-/** `grantedBy` values the contract REFUSES, each with the outcome it refuses with. */
-const REFUSED_GRANTED_BY = Object.freeze([
-  Object.freeze({
-    label: 'one character over the limit',
-    input: `${SIXTY_FOUR}f`,
-    outcome: 'grantedByTooLong',
-  }),
-  Object.freeze({
-    label: 'a long label with padding inside the limit',
-    input: `${SIXTY_FOUR} f `,
-    outcome: 'grantedByTooLong',
-  }),
-  Object.freeze({ label: 'a number', input: 12, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'zero', input: 0, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'NaN', input: Number.NaN, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'true', input: true, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'false', input: false, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'a plain object', input: { id: 'x' }, outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'an empty array', input: [], outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'an array of strings', input: ['x'], outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'a function', input: () => 'x', outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'a symbol', input: Symbol('x'), outcome: 'invalidGrantedBy' }),
-  Object.freeze({ label: 'a boxed String', input: new String('x'), outcome: 'invalidGrantedBy' }),
 ]);
 
 /** The interpolation bag each outcome's STRING needs, spelled the way the members supply it. */
@@ -319,8 +297,8 @@ test('the member table is exactly the declared set at its declared promise tiers
 test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
-    17,
-    'ten members, the award and the credit, the pooled pair, the validator and the system check pair'
+    26,
+    'ten members, then each later family appended in its release order'
   );
   assert.deepEqual(
     [COMPANION_MEMBERS[10].name, COMPANION_MEMBERS[11].name],
@@ -332,15 +310,13 @@ test('the member table grew by APPENDING, and the eighth member did not move', (
     ['readPooledHoldings', 'consumePooledHoldings'],
     'the two pooled rows are at indices 12 and 13, appended after them'
   );
-  // The index assertion is the point: four sites name this row "the eighth member", and an
-  // interleaved row falsifies all of them with no assertion noticing.
+  // The point: an interleaved row silently falsifies the four sites naming "the eighth member".
   assert.equal(COMPANION_MEMBERS[7].name, 'getCraftingEngine().findComponentItems');
 });
 
 test('success is DERIVED, and every new token is declared in all three places', () => {
-  // `buildResult` computes `success` as membership of `SUCCESSFUL_OUTCOMES` AND the presence of the
-  // outcome in the member's OWN key table, so an omission from EITHER place flips a published
-  // boolean with nothing else failing.
+  // `buildResult` derives `success` from `SUCCESSFUL_OUTCOMES` AND the member's OWN key table, so
+  // an omission from EITHER place flips a published boolean with nothing else failing.
   const SUCCEEDS = [
     ['awarded', () => componentAwardResult('awarded', null, { placements: [] })],
     ['partiallyAwarded', () => componentAwardResult('partiallyAwarded', null, { placements: [] })],
@@ -415,9 +391,8 @@ test('the outcome vocabulary is complete for this schema version and maps token 
   }
 });
 
-// `rollActorCheck`'s table also carries these, auxiliary to `checkPassed`/`checkFailed`: a
-// target-graded answer or a count answer keeps that outcome and picks
-// one of these keys instead of Passed/Failed, so none of them is itself a declared outcome token.
+// `rollActorCheck`'s auxiliary keys: a target-graded or count answer keeps `checkPassed`/
+// `checkFailed` and picks one of these instead of Passed/Failed, so none is a declared outcome.
 const CHECK_ROLL_AUXILIARY_MESSAGE_KEYS = Object.freeze([
   'checkPassedTarget',
   'checkFailedTarget',
@@ -459,11 +434,10 @@ test('each member answers its OWN shared gate outcomes, in its OWN words', () =>
       );
     }
   }
-  // Pairwise distinctness across ALL FOUR members: a failed grant must not report itself in
-  // the currency check's words, and a refused check roll must not report itself in either's.
+  // Distinct across families: no member reports itself in another family's words.
   for (const left of MEMBER_KEY_TABLES) {
     for (const right of MEMBER_KEY_TABLES) {
-      if (left.name === right.name) continue;
+      if (left.family === right.family) continue;
       const overlap = Object.values(left.keys).filter((key) =>
         Object.values(right.keys).includes(key)
       );
@@ -521,9 +495,8 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
     /\{dc\}/,
     'and must not, because the ungraded arm supplies no dc to interpolate'
   );
-  // The graded pairs differ by one word, so a passed/failed swap in `lang/en.json` is a
-  // wording fault no structural check can see: it is NOT covered here. The count-graded pair
-  // names the successes needed rather than a DC.
+  // A passed/failed swap in `lang/en.json` is a wording fault no structural check sees, so it is
+  // NOT covered here. The count-graded pair names the successes needed rather than a DC.
   for (const outcome of ['checkPassedCount', 'checkFailedCount']) {
     assert.match(
       localizedString(CHECK_ROLL_MESSAGE_KEYS[outcome]),
@@ -583,33 +556,6 @@ test('the two granted display rungs keep their own keys and slots', () => {
   );
   assert.doesNotMatch(labelled, /\{source\}/, 'the book vocabulary stays with the book rung');
   assert.doesNotMatch(unlabelled, /\{/, 'the label-less rung interpolates nothing');
-});
-
-test('normalizeGrantedBy accepts, trims and never coerces', () => {
-  for (const { label, input, value } of ACCEPTED_GRANTED_BY) {
-    const result = normalizeGrantedBy(input);
-    assert.ok(Object.isFrozen(result), `${label}: the normalizer answers frozen data`);
-    assert.deepEqual({ ...result }, { ok: true, value }, `${label} is accepted as ${value}`);
-  }
-});
-
-test('normalizeGrantedBy refuses every value it cannot persist as written', () => {
-  for (const { label, input, outcome } of REFUSED_GRANTED_BY) {
-    const result = normalizeGrantedBy(input);
-    assert.ok(Object.isFrozen(result), `${label}: the normalizer answers frozen data`);
-    assert.deepEqual({ ...result }, { ok: false, outcome }, `${label} is refused with ${outcome}`);
-    assert.equal('value' in result, false, `${label}: a refusal carries no persistable value`);
-  }
-});
-
-test('the 64-character boundary refuses rather than truncating', () => {
-  const accepted = normalizeGrantedBy(SIXTY_FOUR);
-  assert.equal(accepted.value, SIXTY_FOUR);
-  assert.equal(accepted.value.length, GRANTED_BY_MAX_LENGTH);
-  const refused = normalizeGrantedBy(`${SIXTY_FOUR}f`);
-  assert.equal(refused.ok, false);
-  assert.equal(refused.outcome, COMPANION_OUTCOMES.grantedByTooLong);
-  assert.equal('value' in refused, false, 'an over-long label is not silently shortened');
 });
 
 test('knowledgeGrantResult answers success for granted and alreadyKnown alone', () => {
@@ -677,16 +623,14 @@ test('an affordability refusal answers affordable null, never a confident false'
 });
 
 test('an outcome a member does not declare degrades to that member’s own generic refusal', () => {
-  // The rule the contract asks of callers, applied to itself: an unrecognised outcome is a generic
-  // refusal.
+  // The rule the contract asks of callers, applied to itself: an unknown outcome is a refusal.
   const grant = knowledgeGrantResult('someOutcomeFromALaterVersion');
   assertContractResult(grant, {
     success: false,
     outcome: 'someOutcomeFromALaterVersion',
     message: KNOWLEDGE_GRANT_MESSAGE_KEYS.grantFailed,
   });
-  // The generic affordability refusal interpolates `detail`, so degrading to it without that bag
-  // would put a literal placeholder in front of a GM.
+  // The generic affordability refusal interpolates `detail`, so it must degrade with that bag.
   const detail = Object.freeze({ detail: 'an outcome from a later version' });
   const affordability = affordabilityResult(COMPANION_OUTCOMES.granted, detail);
   assertContractResult(affordability, {
@@ -742,8 +686,7 @@ test('every rollActorCheck refusal answers the WHOLE refusal shape', () => {
 });
 
 test('derived fields are computed from the outcome and cannot be overridden by a bag', () => {
-  // `buildResult` writes `success` before spreading its extra fields, so a caller bag reaching
-  // that spread could override the computed boolean itself.
+  // `buildResult` writes `success` before spreading extras, so a bag could override it there.
   const label = { label: 'Fabricate' };
   const hostile = checkRollResult('cancelled', label, { success: true, passed: true, total: 99 });
   assert.equal(hostile.success, false, 'a refusal is a refusal whatever the record claims');
@@ -865,8 +808,7 @@ test('a count pass or fail picks the count key, and a zero pool picks its own', 
   assert.equal(failed.message, CHECK_ROLL_MESSAGE_KEYS.checkFailedCount);
   assertMessageDataCovers(failed, 'a count failure');
 
-  // A zero pool is a checkFailed answer too, but it never reached the dice, so it
-  // picks its own key and needs no `total`/`required` in its messageData.
+  // A zero pool is checkFailed without dice: its own key, and no `total`/`required` needed.
   const zeroPool = checkRollResult(
     'checkFailed',
     { label: 'Fabricate' },
@@ -963,8 +905,7 @@ test('an undeclared outcome degrades to each new member own generic refusal', ()
     false,
     'and it is not one of the seven, so no outcome is minted for a path no member can reach'
   );
-  // Any other member's key, such as the check roll's `RollFailed`, would pass both checks above,
-  // which is a cross-member vocabulary leak on exactly this path.
+  // Another member's key, such as `RollFailed`, would pass both checks above: a vocabulary leak.
   assert.ok(
     bulk.message.startsWith('FABRICATE.Check.BulkDecision.'),
     `the bulk member's generic refusal must speak in its OWN namespace, got ${bulk.message}`

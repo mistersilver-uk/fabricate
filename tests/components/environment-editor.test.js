@@ -394,9 +394,9 @@ describe('environment composition editor structure', () => {
   });
 
   defineStructureContract(
-    'event rank controls are gated by the highest-ranked system rule',
+    'event rank controls are gated by the ranked system rules',
     { file: LIST, constant: 'showEventRankControls' },
-    { names: ['kind', 'eventSelectionMode'], compares: ['event', 'highestRankedDrop'] }
+    { names: ['kind', 'eventSelectionMode'], compares: ['event'], calls: ['isRankedSelection'] }
   );
 
   defineStructureContract(

@@ -219,7 +219,7 @@ export const gatheringFacade = {
         : (selectableActors[0] ?? null));
     Object.assign(withRememberedActor, { actor: selectedActor, lifecycleVersion: 1 });
 
-    // `requestStart` routes a blind timed start to the active GM before any draw.
+    // `requestStart` goes through the Journal run authority, which runs the start on the active GM.
     // `lifecycleVersion: 1` parks a ready attempt awaiting execution, so `executePublicGather`
     // finishes it in one call rather than awarding nothing.
     return executePublicGather({
@@ -311,7 +311,7 @@ export const gatheringFacade = {
     return this.gatheringRichStateService?.adjustActorStamina(actor, options);
   },
 
-  /** Player-safe: mode and regen cadence. */
+  /** Player-safe: the limitation flags and regen cadence; it carries no gathering mode. */
   getGatheringEconomy(options = {}) {
     this._requireReady();
     return this.gatheringRichStateService?.systemEconomy(options.systemId) ?? null;

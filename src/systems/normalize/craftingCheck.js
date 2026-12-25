@@ -6,7 +6,13 @@
  */
 import { parsePlainDiceGroups, parseDiceGroups } from '../../utils/craftingCheckExpression.js';
 import { normalizeFailureResultPolicy } from '../../utils/failureResultPolicy.js';
-import { normalizeModifierPolicy, resolveMaxModifierPicks } from '../checkModifierResolver.js';
+import {
+  normalizeModifierPolicy,
+  resolveHighestModifierCount,
+  resolveMaxModifierPicks,
+} from '../checkModifierResolver.js';
+import { normalizeD100Rule } from '../gatheringD100Rule.js';
+import { failureCostFields } from '../gatheringFailureSettlement.js';
 import { normalizePreviewSandbox } from '../progressiveCheckSandbox.js';
 
 import { normalizeCheckAdvantage } from './checkAdvantage.js';
@@ -16,6 +22,7 @@ import {
   normalizeNullableSuccesses,
 } from './checkEvaluation.js';
 import { normalizeCheckName } from './checkName.js';
+import { normalizeGatheringSlots } from './gatheringCheckSlots.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -82,6 +89,9 @@ export function normalizeCheckModifierSelection(check, validIds) {
   // integer cap survives as a key and unlimited stays unlimited.
   const maxModifierPicks = resolveMaxModifierPicks(check);
   if (Number.isFinite(maxModifierPicks)) normalized.maxModifierPicks = maxModifierPicks;
+  // Emitted only from 2 up, so a check at the single-winner default keeps its stored shape.
+  const highestModifierCount = resolveHighestModifierCount(check);
+  if (highestModifierCount >= 2) normalized.highestModifierCount = highestModifierCount;
   return normalized;
 }
 
@@ -454,19 +464,26 @@ export function normalizeSalvageCraftingCheck(check = {}, validCatalogueIds = nu
   };
 }
 
-// System-level gathering check (gathering resolution modes d100/progressive/
-// routed). d100 needs no editable config (the fixed d100 roll), so only the
-// progressive and routed sub-objects are authored, reusing the crafting shapes.
-// A per-task DC override lives on the gathering task (`task.dcOverride`).
+// System-level gathering check. The progressive, routed and simple sub-objects reuse the crafting
+// shapes, Simple's being its optional pass/fail check; d100 rolls no formula and stores only its
+// failure rule block.
+// A per-task DC override lives on the gathering task (`task.dcOverride`). An absent switch reads
+// as on, as the mode resolver reads it; only a stored `false` turns the check off.
 export function normalizeGatheringCraftingCheck(check = {}, validCatalogueIds = null) {
   const source = !check || typeof check !== 'object' ? {} : check;
   return {
-    enabled: source.enabled === true,
+    enabled: source.enabled !== false,
     // The orthogonal produce/do-not-produce axis. Gathering has no consumption
     // block, so this is its only failure axis, and the path it governs ships dormant.
     failureResultPolicy: normalizeFailureResultPolicy(source.failureResultPolicy),
-    progressive: normalizeProgressiveCraftingCheck(source.progressive),
-    routed: normalizeRoutedCraftingCheck(source.routed),
+    // What a failed attempt still spends; an absent or invalid field stays absent.
+    ...failureCostFields(source),
+    ...normalizeGatheringSlots(source, {
+      progressive: normalizeProgressiveCraftingCheck,
+      routed: normalizeRoutedCraftingCheck,
+      simple: normalizeSimpleCraftingCheck,
+    }),
+    d100: normalizeD100Rule(source.d100),
     // Gathering's own selection over the system catalogue, applying to the
     // formula-rolled modes only: `d100` rolls no authored formula. The selection is persisted
     // regardless of the current mode so switching never destroys it.

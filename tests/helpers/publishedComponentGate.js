@@ -181,6 +181,13 @@ export const DYNAMIC_ELEMENTS = Object.freeze({
     heldBy:
       "tests/components/published-disclosure-mounted.test.js: the published Disclosure's heading element",
   },
+  // The card's title; a `headingLevel` outside 1 to 6 draws an `h3`.
+  'src/ui/svelte/components/InspectorCard.svelte: svelte:element': {
+    tags: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+    keys: ['headingLevel'],
+    heldBy:
+      'tests/components/published-inspector-card-heading-level-mounted.test.js: the published InspectorCard headingLevel',
+  },
   // An `as` outside the three hosts draws a `div`, and no host is focusable; `SearchField` passes
   // the literal `as="label"`, and `field-source-contract` requires a literal `as` on every `<Field>`.
   'src/ui/svelte/components/Field.svelte: svelte:element': {
@@ -193,6 +200,12 @@ export const DYNAMIC_ELEMENTS = Object.freeze({
     tags: ['h3', 'label', 'p', 'span'],
     keys: ['as', 'for'],
     heldBy: 'tests/components/published-kicker-for-mounted.test.js: the published Kicker, for',
+  },
+  // The header's title; a `headingLevel` outside 1 to 6 draws an `h2` in a published mount.
+  'src/ui/svelte/components/PageHeader.svelte: svelte:element': {
+    tags: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+    keys: ['headingLevel'],
+    heldBy: 'tests/components/published-page-header-mounted.test.js: the published PageHeader',
   },
   // `onSubmit`, which draws a `<form>`, is not published.
   'src/ui/svelte/components/Modal.svelte: svelte:element': { tags: ['div'], keys: [] },

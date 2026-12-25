@@ -55,7 +55,7 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 /** The toned cards and wells, which draw nothing focusable either. */
 const TONES = ['warning', 'success', 'accent', 'info'];
-const TONED_CARDS = TONES.map((tone) => `card-tone-${tone}`);
+const TONED_CARDS = [...TONES, 'danger'].map((tone) => `card-tone-${tone}`);
 const TONED_WELLS = TONES.map((tone) => `well-tone-${tone}`);
 /** The specimens in which Tab from the sentinel reaches nothing. */
 const UNREACHED = Object.freeze([

@@ -421,6 +421,129 @@ The arm is selected the same way as everywhere else — `--arm=v13` reaches comp
 An agent can write the profile, the seeding, the capture and this documentation.
 The baseline run itself needs licensed credentials and local Docker and must be performed and attested by a maintainer.
 
+## Foundry operations check
+
+`npm run test:foundry:operations` drives several real browser sessions against one Foundry world and injects faults on the wire, to prove that a saved companion operation pays exactly once when browsers race, reconnect or lose the election.
+It is the `operations` check of the harness above: the same container identity, arms, world lifecycle and teardown, with its own run budget of 30 minutes.
+Like the performance profile, it runs by hand and in no workflow.
+
+```bash
+npm run test:foundry:operations                         # every scenario, on V14
+npm run test:foundry:operations -- --arm=v13            # the same scenarios on V13
+npm run test:foundry:operations -- --only ops.two-tabs-one-claim   # a narrowed local run: always exits 2
+node scripts/foundry-operations-run.mjs --preflight     # inputs only; starts nothing
+```
+
+The outer harness forwards every argument it does not know to the check, and passes the check's exit 2 through.
+The check writes `test-results/foundry-operations/summary-<arm>.json` and prints each scenario's result.
+Beside it, `wire-<arm>.jsonl` keeps every frame each session saw, one line each without document bodies, the closed sessions' included.
+
+### Results and exit codes
+
+Each scenario ends `passed`, `failed` or `notRun`, with a reason.
+A scenario passes only with a witness, recorded from the wire or the server copy, that its fault really happened.
+If its expectations hold but the witness is missing, it is `notRun`, and if its expectations fail, it is `failed` whether or not the witness was recorded.
+
+- Exit 0: every scenario passed.
+- Exit 1: a scenario failed, or logged a console error it did not declare.
+- Exit 2: the run could not check: missing credentials, an unknown scenario name, a running Foundry whose major version is not the arm's, a module missing or at the wrong version, a world that already holds Run Authority work, a failed preparation or reset, a missing witness, a run stopped by its budget, or a run narrowed with `--only`.
+
+When a reset between scenarios fails, every remaining scenario is `notRun`.
+A scenario that already failed keeps exit 1 even when the reset after it fails.
+The previous summary is deleted when the run starts, so a run that crashes leaves no summary at all.
+On SIGTERM from the run budget the check still writes its summary, even before the browser has started.
+A page call that fails after its scenario has moved on is counted in the summary's `strayRejections`, with the first five messages, and the printed lines name the count.
+Unless the scenario running then, or the one before it, threw, such a call means the run cannot check, so it never exits 0.
+Console errors during the reset after a scenario are judged on their own: the reset allows one claim-page notice on A1 or A2, from the boot race below, and any other fails that scenario.
+
+### Sessions
+
+`scripts/lib/foundrySessions.js` opens the sessions, each on its own routed websocket and without a canvas.
+
+- `A1` and `A2` are two tabs of the world's Gamemaster in one browser context; `A2` opens the game page directly, because the join page would log the shared login out of the world.
+- Each page's signed-in user is checked after it opens or reloads, so A1 and A2 are always A, and B is always the observer.
+- `B` is a second full Gamemaster with an id that sorts after A's, so A stays elected; B observes, and every server read and broadcast count goes through B's socket.
+- `C`, a Gamemaster whose id sorts before A's, joins only to move the election, and a Player joins only for relay checks.
+
+Before the first scenario the check refuses a world that already holds Run Authority work, seeds one crafting system with one component, and waits until every page holds the one Run Authority ledger that the elected GM's boot creates, so no scenario's first write is the ledger itself.
+After each scenario it clears every wire's holds, dropping any socket that still holds frames, closes C and the Player, reopens A's closed tabs and reloads any that hung, held frames, or belonged to a scenario that threw, waits until every page elects A, and requires the server to show no claim and no `processing` request.
+When the election comes back to A, both of A's tabs run their boot recovery, so the reset allows that claim up to 15 seconds to clear.
+If anything is still there, the reset reports which claim, who created it and for which request, then waits one live window and its margin to say whether it cleared with nobody acting.
+
+### The wire gate
+
+`scripts/lib/foundryWireGate.js` parses every Engine.IO and Socket.IO text frame of each page's game websocket and classifies document writes, broadcasts, acknowledgements (linked to their request) and module messages.
+`wire.hold(direction, predicate)` holds the next matching frame together with every later frame in that direction on that socket, pings included; `release()` lets them go up to the next held frame, and `drop()` closes the socket.
+`wire.waitFor(predicate, { from, timeoutMs, kind })` is a barrier on a captured frame, and `wire.reset()` withdraws every unmet hold and drops every socket still holding frames.
+A refused acknowledgement carries the server's message as `errorMessage`.
+A barrier that times out with `kind: 'infrastructure'` leaves the scenario `notRun`, and one with `kind: 'product'` fails it.
+
+### Writing a scenario
+
+A scenario is `{ id, run(ctx) }`, listed in `scripts/foundry-operations/registry.mjs`.
+`run` answers `{ failures, witness, observations, declaredErrors }`: the unmet expectations, the witness, anything worth keeping in the summary, and the console errors it expects as `{ label?, includes, max?, from?, to? }`.
+A declaration covers at most `max` errors, one when it names none; `label` may be a list of pages, and `from` and `to` are console cursors that bound it to one phase of the scenario.
+`ctx` gives:
+
+- `sessions`: `A1`, `A2`, `B` and, when open, `C` and `P`, each with its `page` and `wire`;
+- `freshId()`, `createActor(name)` and `awardPlan({ actorId, effectId })`, for fresh operations and actors;
+- `submit(label, input)`: the page's `submitCompanionOperation`, held in the page and polled, so it never rejects: a page that closes settles it as `{ thrown }`, and one that reloads as `{ lost: true }`, so a scenario says which of lost, hung or closed it expects;
+- `join(label)`: opens the late user `C` or `P`, whom the reset closes again;
+- `submissionState(label, operationId)`: that page-held submission as `{ settled, answer }`;
+- `readLedger()`: the server copy of the one Run Authority ledger, read on B's socket;
+- `consoleCursor()`, `consoleErrorsSince(from)` and `waitForConsoleError(predicate, options)`;
+- `closeWindow({ submissions, claimWasLive })`: waits for the submissions, declaring one hung after a minute, runs one recovery pass on every GM page whose own submission settled, through the module's internal recovery entry (a page without it, or a pass that answers nothing, stops the run with exit 2), and waits out the claim live window plus 15 seconds when a claim was left live, then runs one more pass on the same pages so a change the expired claim allows shows.
+
+`scripts/foundry-operations/serverReads.mjs` also counts effect-marker changes at B, one per changed document (`markerCountProblem`), and finds the writes a browser sent to an operation record or an effect target in a window (`writesTouching`).
+`serverAward` reads an actor's server copy on B's raw socket, so no Actor is built there: the operation's markers, and every item with its quantity, since a second payment can land as a doubled stack under one marker.
+
+### Scenarios
+
+- `ops.two-tabs-one-claim`: both of A's tabs submit one operation, in each order; the server refuses the second claim create, and the actor holds one item of quantity 1 under one marker.
+- `ops.relay-two-gms`: B relays a submission that both of A's tabs receive, and only one runs it, paying one item of quantity 1; then a Player sends a request whose payload names A as its sender, and A's tabs make no record from it.
+- `ops.handoff-dropped-write`: A's effect write is lost with both of A's tabs; once B, the GM left, releases the claim, B's own pass settles the write unproven and nothing is paid.
+- `ops.late-write-after-handover`: A's effect write lands after C was elected; A stores that write's settlement once and starts nothing new, tab 1 answers with that settlement and A's request is settled, and C completes the record with no press.
+- `ops.late-write-after-release`: as above, but C releases A's claim through the facade while the write is held, which Core's screens never offer that early; A then stores nothing, tab 1 answers that recovery is required, A's request is reconciled and the ledger keeps C's record of the release, and C's probe settles the write from the server copy.
+- `ops.lost-acknowledgement`: the answer to A1's effect write is lost and A1 reconnects without a reload; nothing changes by itself through the live window, and one release from A2 settles the record with one payment.
+  One of A's tabs may delete the claim just before the other: A1 reaping it once A2 has finished its request, or the reverse.
+  The wire must prove it: the winner's delete removed the claim, and the loser's delete was refused, sent either while its copy still showed that claim or after it had received the winner's delete broadcast, in that order.
+  Only then may the losing tab show one "does not exist" notice, after the release began, and only then is the releasing tab's one refused delete, so beaten, not counted as its own when its copy no longer showed the claim, while the server shows the claim gone; a second refused delete fails.
+  No other claim-page notice is allowed.
+- `ops.lost-acknowledgement-alone`: the same with A2 closed; A1 reloads, waits out the live window, and releases the claim itself; when the reload has already cleared the claim, the summary says so and counts no release.
+- `ops.consumer-handler-after-ready`: with no tab of A holding the fixture's handler, tab 1 submits a consumer effect, which waits with nothing written; tab 1 then reloads and registers the handler once Fabricate announces `fabricate.ready`, after Fabricate's ready check has run, and the handler's registration wakes a check that applies the effect once.
+- `ops.consumer-handler-at-ready`: the same, but the handler is registered in the fixture's own `ready` hook; Fabricate's ready check runs after it, sees the handler, and applies the effect once.
+
+Both consumer handler scenarios require the record completed, the effect applied with the handler's receipt, that receipt equal to the mark on the server copy of the actor, one mark seen at B, and the mark written by tab 1 alone.
+
+### The fixture module and sibling inputs
+
+`tests/foundry-operations/fixture-module` is a test-only module, never built into the shipped module.
+It registers one consumer effect handler, `markActor`, which writes a flag on an actor, and only when its world setting `registration` says when: in its `ready` hook, or on `fabricate.ready`.
+It keeps what it saw in `globalThis.fabricateOperationsFixture`: the times of both hooks, and its registration with the answer and tab 1's own read of the operation just before it.
+
+Data preparation copies the fixture module, and any sibling's, into the world's data before the container starts.
+Before any other session joins, the check enables them in the world's module configuration and reloads A1; every page must then show each module active at its expected version.
+
+A sibling repository reuses the check with four inputs, all forwarded by the outer harness:
+
+```bash
+npm run test:foundry:operations -- \
+  --module my-module=../my-module/dist \
+  --expect my-module@2.1.0 \
+  --scenarios ../my-module/tests/operations.mjs \
+  --require ops.two-tabs-one-claim,my.scenario
+```
+
+- `--module <id>=<dir>`: a module directory to copy; it must hold a `module.json` for that id, and cannot replace Fabricate or the fixture.
+- `--expect <id>@<version>`: the version the run requires, once for each `--module`.
+- `--scenarios <file>`: a module that exports `scenarios`, a list of descriptors as above, run after Core's.
+- `--require <ids>`: the scenarios the run walks and requires; without it, every scenario. `--only` still narrows a run, which then exits 2.
+
+Any problem with these inputs, or a plan that leaves no scenario to run, stops the run with exit 2 before anything starts.
+The scenario file is loaded twice, once while the inputs are checked and again for the run, so it must have no effects at the top level.
+The summary names modules by id and version only, never by path, URL or credential, and the check replaces each sibling module directory with its id, and the scenario file's path with "the scenario file", throughout the summary and in every crash report.
+A scenario file that does not load is reported by the error's class name alone.
+
 ## Svelte Render Comparison
 
 `compare-svelte-render.mjs` answers one question a source diff cannot: did a change to a `.svelte` file change what it RENDERS?
@@ -826,6 +949,7 @@ The run walks several phases in order; if an earlier phase fails, later phases a
 - **Phase E** — API-driven crafting flow, then open the unified Fabricate shell (`#fabricate-app`) from the Craft Item and Gathering sidebar buttons and assert the four-tab left nav (`fabricate-app-shell` screenshot).
   The shared actor-selection top bar mounts with the shell; the phase waits for it to flip `[data-actor-bar-state]` from `loading` to `ready` before capturing.
   The full profile also walks staged player gathering screenshots: environment list, event inspection, ready attempt detail, post-attempt refresh, missing-tool block, timed-run ready and active states, blind gathering, realm-locked listing, and stacked narrow-window layout.
+  Every profile also gathers a Simple task whose own check is on with real dice (`phase-e-simple-gathering.mjs`): a pass, a failure, an unreadable formula refused before any run, and the check switched off.
 - **Phase F** — cleanup.
 
 The former standalone player-facing Crafting and Gathering app phases (D2/D3/E2) and standalone Recipe Editor were removed when those surfaces were retired; both sidebar buttons now open the unified Fabricate window.

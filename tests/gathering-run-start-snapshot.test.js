@@ -132,7 +132,9 @@ test('a versioned manual run prompts and resolves with the check it started with
   });
   assert.equal(descriptor.required, true);
   assert.equal(descriptor.privateEvaluation.slot, 'routed');
-  assert.deepEqual(descriptor.privateEvaluation.checkConfig, startCheck().routed);
+  const { craftingModifier, ...checkConfig } = descriptor.privateEvaluation.checkConfig;
+  assert.deepEqual(checkConfig, startCheck().routed);
+  assert.equal(craftingModifier.activity, 'gathering', 'the check rolls its own modifiers');
 
   const result = await world.engine.executeVersionedStage({
     actor: world.actor,
@@ -150,6 +152,7 @@ test('a blind timed run keeps its start check in the GM-only secret and resolves
     tasks: [routedLibraryTask()],
     nodesEnabled: false,
     systemOverrides: { gatheringCraftingCheck: startCheck() },
+    slice: { resolutionMode: 'routed' },
   });
   const started = await world.start();
   assert.equal(started.started, true);
@@ -205,7 +208,11 @@ test('in-place edits to the environment do not reach a targeted run', async () =
 });
 
 test('in-place edits to the environment do not reach a blind run', async () => {
-  const world = makeBlindWorld({ tasks: [routedLibraryTask()], nodesEnabled: false });
+  const world = makeBlindWorld({
+    tasks: [routedLibraryTask()],
+    nodesEnabled: false,
+    slice: { resolutionMode: 'routed' },
+  });
   Object.assign(world.environments[0], nestedEnvironment());
   world.systems[0].gatheringCraftingCheck = startCheck();
   await world.start();

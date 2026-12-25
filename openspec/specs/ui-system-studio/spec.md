@@ -133,10 +133,13 @@ Each activity route renders FIVE sections — The roll / Outcomes / Triggers / M
 The warning dot carries a text accessible name, and a section carrying both a count and an issue renders both; a count of zero renders unbadged, because five sections each wearing a `0` is chrome rather than information.
 The dot is EXPLAINED IN THE PANEL: the open section opens, first in the pane and above its heading, with the shared amber `Notice` for each of its own issues, carrying the issue's short title over the same sentence the Validation route renders as that row's detail, both from one exported copy map.
 Every readiness issue has a title, and the title map is proven exhaustive against `CHECK_READINESS_ISSUE_IDS` in both directions.
+A gathering check whose formula Foundry cannot read raises the critical readiness issue `formulaUnreadable` on The roll, because no attempt can start; Crafting and Salvage do not raise it.
 A section's notices sort blocking issues first, then warnings, as the Validation route orders its rows; with every notice amber, the order is the pane's only priority cue.
 A notice's Review action focuses the control the issue names, and otherwise focuses the section, as a Validation row's View does.
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
 That mode callout (`CheckModeCallout`) sits in the section's heading block, after the pane heading and below the section's notices.
+On Checks › Gathering it sits on every one of the five sections, because the gathering mode decides what each section means; on crafting and salvage it sits on The roll alone.
+Its "Resolution mode" button is named "Open Gathering settings, Resolution mode", which states where it goes.
 In an `iterative` system Checks › Crafting renders the routed check over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares; "Iterative Checks › Crafting" states what differs.
 The check is required whenever a Crafting Action rolls it, and a missing roll is reported on the action as `iterativeActionCheckUnavailable` and on a recipe that allows it as `iterativeCheckUnavailable`.
 On an `iterative` system's Checks › Crafting, the Crafting check editor offers a Name field that writes `routed.name`, the Check Name, on The roll above Formula, because only iterative action copy reads it; other crafting modes draw no Name field and keep a stored name; the input is named "Check name", its hint says it is optional, up to 60 characters, and should end with a noun, and the salvage and gathering editors draw no Name field.
@@ -146,8 +149,72 @@ The section strip is a real ARIA tablist driven by Arrow, Home and End, and only
 It renders through the ONE editor tab strip primitive, which draws both of its marks and offers that selected-tab-only mode; this route owns the section-to-tab mapping, its `checks-section-*` and `data-checks-*` hooks and the issue count's localized unit, and nothing about how a mark looks.
 Outcomes renders in EVERY mode and hosts that mode's own outcome model: the two-outcome pass/fail statement on `simple`, the `awardMode` selector on `progressive`, the band strip plus the tier rows on `routed`.
 Its count badge is emitted only where there is a tier list to count, so `simple` and `progressive` render it unbadged.
-Modifiers renders in every mode too, INCLUDING the two that roll nothing — gathering `d100` and alchemy `none` — because the modifier card is the one owned path for reporting that a selection reaches no roll, and hiding the section it lives in would take that report away from the two states that need it.
-Any section that cannot apply renders the shared `EmptyState` naming the mode, preserving the shipped d100 explanation rather than blanking the route.
+Modifiers renders in every mode too, INCLUDING those that roll nothing: gathering `d100` draws its callout, and alchemy `none` draws the modifier card, which reports that a selection reaches no roll.
+Gathering `simple` draws the modifier card while its check is on; with the check off its route shows only The roll, so no Modifiers section is drawn to report it.
+Any section that cannot apply renders the shared `EmptyState` naming the mode rather than blanking the route.
+
+Checks › Gathering keeps all five sections in every gathering mode while its check is on, and every section has a body:
+
+| Section | Simple (check on) | d100 | Routed | Progressive |
+| --- | --- | --- | --- | --- |
+| The roll | formula, comparison, difficulty | failure rule, Modifier mode | formula, difficulty, comparison | formula, comparison |
+| Outcomes | the two-outcome statement | odds by task | check type, outcome tiers | award mode, worked example |
+| Triggers | trigger editor | callout | trigger editor | trigger editor |
+| Modifiers | modifier card | callout | modifier card | modifier card |
+| On failure | failure policy card | callout | failure policy card | failure policy card, inert note |
+
+While a mode's check is off, its route keeps The roll alone, whose body is the off pane under the mode callout.
+
+Progressive has no difficulty card and no difficulty tiers, because a Progressive attempt has no DC.
+Simple's and Routed's Difficulty card opens with a `RadioCardGroup` over `dcScope`: From the task’s difficulty, the default, and One DC for every attempt, which says task difficulty is ignored.
+Gathering's card draws no "How the number is set" group in either scope, because the gathering engine reads no `dcMode` or `macroUuid`; a stored value of either stays untouched, and Crafting and Salvage keep the group.
+Its fixed number is labelled `Default DC` under the task's difficulty and `System DC` under one DC for every attempt; Crafting and Salvage keep `Base DC`.
+Under the task's difficulty, Simple and a relative Routed check draw the shared tier list below the card, titled `Task difficulty tiers`, whose lead says a task picks one of these or writes its own DC, adjustment or successes needed instead.
+Under one DC for every attempt the list is not drawn and its tiers stay stored.
+A Routed check of fixed type draws no Difficulty card, and a `Callout` under its roll says the fixed bands on Outcomes own the numbers and no task's own difficulty decides the outcome.
+Progressive's Outcomes draws an Award mode `InspectorCard` whose `RadioCardGroup` holds three stacked cards, in this order: Award every step met, Award the highest step only, and Allow a partial award.
+One `Caption` under the cards says how the chosen card covers a step: by the comparison The roll sets for the first two, and when the value reaches into it for Partial.
+Below the cards a worked example spends one value down four steps by the chosen card, each step a `ListRow` with the lowest value that reaches it and a state `Chip`: Granted, Skipped, Partial or Not reached.
+A Skipped step was covered by the value but not granted.
+The card's last line says the ordered list itself lives on each task, and that this card only decides how the rolled value is spent down it.
+Progressive's The roll draws a Comparison `InspectorCard` after the formula, a `SegmentedControl` of Meets or beats (`equal`) and Must beat (`exceed`).
+Under a partial award both choices are unavailable, and a `Caption` beneath them, tied to the group with `aria-describedby`, says why and where to change the award.
+Both stage under the route's Save with the rest of the Progressive check.
+Under highest step only, the rail's outcome preview and its chance per outcome count the one step granted, not every step the value covers.
+d100's The roll leads with the shared `Callout` saying there is no formula and no DC, then two `InspectorCard`s:
+
+- Failure rule: a `RadioCardGroup` of None, Natural 1 and Below a number, in that order, in its stacked layout.
+  Below a number alone draws a `Stepper` from 2 to 99, which holds a typed value outside that range at its nearest end.
+  The card's caption says how many of the 100 faces fail the attempt outright, in none, singular and plural forms.
+- Modifier mode: the same `rules.dropModifierMode` the Rules tab sets, as a `RadioCardGroup` whose cards each say what a +10 modifier does under them.
+  Its note says that Gathering settings › Rules sets the same Modifier mode.
+
+Both stage under the route's Save: the rule saves with the gathering check, and Modifier mode saves through the system's gathering rules.
+A clean Modifier mode follows a change saved on the Rules tab; a staged one is kept until it is saved or discarded.
+d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, Nothing, Drops, Rarest and Its chance.
+The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule (the Rewards setting), by settling each of the 100 faces of the attempt's one d100 as an attempt does, the task's own flat `gatheringModifier` included and the failure rule read on the raw face; the table's hint says that conditions and character modifiers are not included, and that Drops is the average for one attempt.
+Nothing is the share of faces that award nothing, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule, the first authored on a tie, and Its chance the share of faces on which that rule drops, so a 100% rule under Natural 1 reads 99%.
+With no `gatheringModifier` on the task that share is the rule's listed chance; a task's own `gatheringModifier` is counted in all four figures as an attempt counts it, moving the roll and never the listed chance, and the page does not mention it because the manager has no control for it.
+A task with no enabled drop rule draws a dash in Rarest and Its chance, with the hidden text "No drop rules" once in the row.
+Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology, beside hidden text stating both figures; it is not DataTable's progress cell, which would print its own label and percentage.
+Rows sort by Nothing, highest first, then by the smallest haul; every figure is text in a real table row.
+Eight rows show per page, the pager states its range, and after a turn of page a polite live region states the range shown, cleared once one page holds the list; a list that shrinks shows its last page.
+Below 640px of table Rarest and Its chance are hidden, and below 480px Expected haul.
+With no enabled task the table draws its empty state, whose button opens the gathering tasks.
+Below the table a chance spread `InspectorCard` draws a `BandedBar` of the tasks' enabled drop rules in the drop-rate ramp's six bands above 0%, each rule read at the chance set on it, before the failure rule; each band names its range and its count of rules, and its share of them as its percentage.
+A drop rule set to 0% is not counted.
+
+Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
+
+- Triggers: triggers read a formula's dice and a d100 attempt has none, so no trigger applies; the button opens The roll, where the failure rule is set.
+- Modifiers: A d100 attempt rolls no formula, so check modifiers do not apply to it.
+  A drop rule's character modifier, set on its task, shifts that rule's chance, in the units Modifier mode sets.
+  With any check modifiers selected it adds that those {count} are kept and apply again in Routed by check or Progressive, in singular and plural forms, with no warning tone and no Clear action; the button opens The roll, where Modifier mode is set.
+- On failure: a d100 attempt fails when its roll lands on a face the failure rule fails, or when an event is set to fail it; a failed attempt awards nothing, and its events still roll; the button opens The roll.
+
+A d100 section draws no modifier catalogue and no failure policy card, because neither reaches its roll, and its section leads, which describe a formula, are not drawn.
+A check-modifier selection kept under gathering `d100` is harmless, so it raises no inert notice, readiness issue, nav badge, or section count or dot; saving from a d100 system keeps the stored selection, and Routed by check or Progressive shows it again.
+The gathering modifier card names its subject in one line, against a drop rule's character modifiers, and names the modes "Routed by check" and "Progressive".
 
 A check that is switched off — the route has a LIVE Active toggle and it is not on — collapses the strip to a single section and renders the shared `EmptyState` with a "Turn this check on" action; its right rail keeps the documentation/quickstart pair, the activation card and an `OFF` digest.
 Every activity's off state renders through one off pane (`ChecksOffPane`), which takes the title, the hint and an optional blocking `Notice` drawn above the empty state, never inside it.
@@ -158,7 +225,23 @@ The right rail is an INDEPENDENTLY SCROLLABLE container in the SIDE-COLUMN STATE
 On an activity route it carries, in order: the documentation/quickstart pair, the activation control, a "Preview as" panel, an outcome-preview simulator, a per-outcome odds histogram, and a "This check" digest whose status chip reads `OK` / `OFF` / a count pill.
 The activation control is the design system's declared exception to the read-only rail, and the preview controls write nothing an engine reads.
 Where the resolution mode denies the GM the choice, the activation control renders a LOCKED READING of the switch — the same track and knob, a padlock and the hint — not the hint alone: removing the control removed the state with it, and "this mode requires the check" does not say which way the switch is set.
-The locked reading is always ON, because every mode that hides the switch rolls its check.
+The locked reading is ON for every mode that hides the switch and rolls its check.
+A gathering `simple` system's check is optional: its switch is live and stages the check's `enabled` flag, and the studio reads Simple's own slot, `gatheringCraftingCheck.simple`, for its readiness, badges and section marks, never another slot's draft.
+A gathering `d100` system the resolver answers with the `system` source is locked on only while its stored check is on; with the check stored off it offers the live switch, and every rail card says what the off pane's blocker says.
+The gathering switch's sentence follows the mode:
+
+| Mode | On | Off |
+| --- | --- | --- |
+| Simple | "Every attempt rolls this check." | "Attempts award the Success set with no roll." |
+| Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
+| d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
+
+The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
+A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.
+Its odds by task are on Outcomes, not in the rail.
+A gathering `simple` rail with its check on keeps the Preview as, outcome preview, odds and digest of the other rolled modes; with the check off it folds as every off check's rail does, and its digest says that no roll is made while the check is off.
+A gathering `simple` check that is on edits its formula, comparison, Outcomes and Triggers in the shared Simple editor, with no DC source; its Outcomes say a pass awards the task's Success set and a failure its Failure set, or nothing while the failure result policy is `never`.
+With the check off, the page is the off pane, stating that no roll is made and that an attempt meeting its requirements awards the task's Success set, and offering to turn the check on; every gathering off pane keeps the mode callout above it, whose Simple facts read the check off.
 
 **Every Active switch STAGES.** Flipping one marks its activity dirty, enables the shared `Save checks`, is guarded by the route-exit prompt, and is restored by Discard; nothing is written on the click itself.
 This holds for all four activities, so one affordance does not mean two different things depending on the route in view.
@@ -340,7 +423,7 @@ A check is usable iff its mode carries an authored `rollFormula` or its evaluati
   Whether materials are spent at stage start and whether a failed check keeps them are separate rules, and the second one is this control's.
   Salvage failure consumption is a separate, independently-defaulted policy read from `salvageCraftingCheck.consumption` (`consumeComponentOnFail`, default `true`; `breakToolsOnFail`, default `false`) that this crafting control does not change.
 - Optional routed outcomes reference list (for GM guidance only; not a routing map)
-- Progressive settings (`awardMode`) (progressive only)
+- Progressive settings (`awardMode`, and Gathering's `awardStages`) (progressive only)
 
 For a `routedByCheck` system whose routed check `type` is `fixed`, the tier `CraftingCheckEditor` hides the DC field and the meet/exceed comparison, because fixed tiers match by explicit value range rather than against a DC.
 The DC-hiding note applies to `routedByCheck + fixed` in the `CraftingCheckEditor` only; the DC and comparison stay shown for relative-type `routedByCheck` and for the salvage/gathering check editors.
@@ -393,7 +476,7 @@ For a path the actor lacks it reads `{actor} has no value at {path}. The check c
 A resolved value draws no line, so the actor is named by the Preview-as picker and not beside the value.
 The reading describes the field, and is spoken once typing settles, never because the Preview-as actor changed.
 A stored document path, as the additional-dice path source is, is not an expression: it is read from the actor's stored data and not its roll data, and with an actor chosen the field's reading for a path that is set is the stored number where one is stored and no active effect overrides it, and `Unresolved` otherwise.
-The Difficulty card's static value is labelled `Base DC`, `Target` or `Base adjustment` by source and direction, its adjustment source group reads "How the adjustment is set" with a static base adjustment or a macro that returns the target to reach or to roll under, and its `Difficulty adjustment` is `Add a number` or `Multiply, rounded down`.
+The Difficulty card's static value is labelled `Base DC` (gathering's by its difficulty source, as above), `Target` or `Base adjustment` by source and direction, its adjustment source group reads "How the adjustment is set" with a static base adjustment or a macro that returns the target to reach or to roll under, and its `Difficulty adjustment` is `Add a number` or `Multiply, rounded down`.
 The Comparison reads `At or under` / `Strictly under` under a roll-under check.
 Numeric and fractional values edit through the formatted `Stepper` (`ui-visual-style/spec.md` § Numeric entry), so a multiplier reads `×½` and stays directly typeable, including an off-list `×0.7`.
 
@@ -786,7 +869,7 @@ Capabilities:
 - Edit managed item essences (if enabled).
 - Edit managed item difficulty: the component editor's body exposes an editable
   progressive-difficulty stepper, titled "This component's Progressive DC".
-  It is shown when the system is progressive on any axis that reads component difficulty — crafting resolution mode, salvage resolution mode, or the system's gathering economy resolution mode.
+  It is shown when the system is progressive on any axis that reads component difficulty — crafting resolution mode, salvage resolution mode, or the system's Gathering Resolution Mode.
   The read-only badge on the components-browser row and the browser's bulk-edit progressive-DC section obey the same condition, so all three appear together.
   It accepts an integer from 0 to 35; zero clears the value.
   The stepper is staged into the component editor's draft and persisted with the rest of the edit on Save (not written on change), contributing to the editor's dirty state and unsaved-changes guard.
@@ -1134,9 +1217,17 @@ The neutral tone additionally requires the step to DECLARE a result group: a ste
 Each activity route's fifth section renders the `failureResultPolicy` `RadioCardGroup`, whose `perRecord` card copy is **per activity** — "Decided per recipe" / "Decided per salvageable item" / "Decided per gathering task", from the same record-noun vocabulary the Difficulty card reads.
 Crafting adds `consumeIngredientsOnFail` and `breakToolsOnFail`; the alchemy branch renders the policy beside its own behaviour flags, because alchemy `simple` is one of the two crafting modes where the reserved failure group is a live award.
 Alchemy's own behaviour flags include a fourth `ToggleCard`, "Break tools on a failed brew", wired to the SAME `craftingCheck.consumption.breakToolsOnFail` field the crafting branch's card writes — not a separate alchemy-owned flag — because a failed simple or tiered alchemy check breaks tools under exactly the same policy a failed crafting check does.
-Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block, renders a neutral note that the failure result policy applies to gathering tasks resolved by Check and that a d100 task has no failure outcome to produce, and cross-references `task.failureOutcome` read-only.
-Where the policy is inert — `routedByIngredients`, `progressive`, gathering `d100` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
-The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert on three of the modes.
+Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since 1.7.0 and reachable from no editor before this; **gathering renders NEITHER**, because it has no consumption block.
+Gathering's section stacks, in every mode, the failure result, a stamina card, a node card, a tool note and a read-only cross-reference to the previewed task's `task.failureOutcome`.
+Its failure result is the policy `RadioCardGroup` in `Routed by check`, a strip stating Simple's results-on-failure switch with a button that opens Gathering settings › Rules, d100's callout, and a note that `Progressive` has no failure result to choose.
+The stamina card is a `SegmentedControl` of the check's `failureStamina` (full cost, half rounded up, nothing spent), named by its title and described by the sentence for the chosen value below it.
+The node card is drawn as the Economy tab's Resource nodes card is, an `InspectorCard` with a glyph-led title and a `StatusToggle` of `failureDepletesNode` trailing, which announces `aria-pressed` and is described by the state sentence; both cards stage under **Save checks**.
+While stamina or resource nodes are switched off for the system, a strip saying so replaces that card, keeps the stored value, names it while it differs from a new system's, and opens Gathering settings › Economy.
+The tab adds no chips.
+A system made in the manager stores `failureStamina` `full` and `failureDepletesNode` `false`; a stored check with either field absent reads `full` and `true`.
+Gathering's `perRecord` card has its own sentence, that each task chooses for itself and one with no failure result produces nothing.
+Where the policy is inert — `routedByIngredients` and crafting or salvage `progressive` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
+The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert in some modes.
 
 ## Routed result-group authoring is policy-conditional
 
@@ -1474,7 +1565,57 @@ Current GM editor behavior:
   When the toggle is on but the world has no realms yet, the control shows a muted empty line pointing the GM to create realms under World > Realms & travel first, and says they are shared by every crafting system.
 - The selected draft can edit risk display/evidence and risk-to-danger matching evidence where supported.
 - The selected system's Gathering Settings tab configures d100 reward selection, event selection, limits, and event outcome through `gatheringConfig.systems[systemId].rules`.
-- The selected system's Gathering Settings tab configures per-system `Times of day` and `Weather conditions` matching settings with enable toggles, current value selectors, add controls, label/icon-editable value pills, and selected-system cleanup on deletion; each time-of-day pill and the time-of-day add form also carry a start-hour `Stepper`.
+- Gathering Settings is a tab view, `gathering-settings/GatheringSettingsView.svelte`, drawn with the shared `EditorTabs` primitive beside the inspector rail: `Readiness`, `Rules`, `Economy` and `Conditions`, in that order, opening on `Readiness`.
+  No tab is drawn for a section that does not exist yet.
+  The view owns the mode route, so a staged mode survives a switch to another tab and back; only the confirmation's Save writes it, and Keep, a tab switch, a system switch or leaving the screen writes nothing.
+  A system switch shows `Readiness` again and discards the staged mode.
+  While a staged mode waits and another tab is open, the `Readiness` tab carries `EditorTabs`' named dot mark, which says a mode change is waiting on it.
+  `Readiness` holds the mode cards, then the Readiness findings: the system's gathering findings from the same system validation report and filter as the snapshot headline, critical first, then warnings, then info.
+  Its head counts them with one `Chip` per severity, toned by its severity above zero and neutral at zero, keeping its glyph and label.
+  Each finding is a `Callout` toned by its severity: a finding about a record is titled with the record's name over its Validation sentence, and one about no record, the gathering check or the Tasks library, is titled with the sentence; a line names only the kind of place it lives in, and a finding whose link the table does not know names none.
+  Every finding offers an Open button that follows the System Overview › Validation deep link for its issue: an environment, or a task or event inside one, opens that environment's editor; a gathering task's own finding opens the task editor; the gathering check opens the Gathering check; the Tasks library finding opens the Tasks library.
+  Only a finding whose link has no record to open offers no button.
+  The button's visible text is short, and its accessible name contains it and adds the record's name where it opens one.
+  With no gathering findings it draws a success callout saying nothing needs a look.
+  `Rules`, `gathering-settings/GatheringRulesTab.svelte`, holds the system's Gathering Rules, below a note that they apply in every environment.
+  Under an `Applies in every mode` heading, a grid of rule cards draws Events, Event outcome, Event visibility, Biome modifiers, Blind candidate gate, Blind reveal, Reveal scope, Tool breakage outcome and Modifier mode, in that order.
+  Each card, `gathering-settings/GatheringRuleCard.svelte`, is an `InspectorCard` with the rule's glyph and title, a help line, a full-width `Select`, and a `Caption` saying what the chosen value does.
+  Rewards and Events offer All, Highest ranked, Rarest, Limit, and Limit to the rarest; the two limited values reveal the limit `Stepper` inside the card, and Event outcome offers no per-event value.
+  Below them, `gathering-settings/GatheringModeRules.svelte` draws the saved mode's own rules under a `{mode} rules` heading: `d100 roll` draws Rewards, `Routed by check` draws Map failure tiers, `Progressive` draws Component complications, and `Simple` draws Award gathering results on failure; a system that stores no mode draws Rewards first in the shared grid and no mode section, and no other mode draws Rewards.
+  Each of the three switches is a card in the rule cards' frame, `gathering-settings/GatheringModeToggleCard.svelte`: the glyph and title with a `StatusToggle` announced as a switch after them, the help line, and a `Caption` saying what the switch does now.
+  Map failure tiers and Simple's switch are the gathering check's `failureResultPolicy`, the setting Checks › Gathering's failure result card also writes, through the same store method; each screen shows the other's write, and a write while a Checks draft is staged leaves the draft as it was.
+  The switch is on unless the policy is `never`, and a junk value reads as the `perRecord` it normalizes to; turning it off writes `never`, and turning it on writes `perRecord` only from `never`, so an `always` set on Checks is kept.
+  The policy applies in `Routed by check`, and in `Simple` when its check rolls; while the gathering check is off, Simple's switch is unavailable, keeping its tab stop, and its caption says a Simple attempt can't fail while its check is off and where to turn it on, whatever the policy.
+  The help of both names Checks › Gathering's failure result as the same setting.
+  Component complications reads the rules' `progressiveComplications`, off only for a literal `false`, and writes that field; while it is off, Component Studio's complications section marks gathering `off` in its header pill and its Applies-to chip, with a sentence under the section's lead saying the complications are switched off in the gathering rules, rather than counting it as active.
+  The tab follows the saved mode, never one staged on `Readiness`.
+  In a `Progressive` system the three event rules are read-only `Select`s, the event limit stepper is off, and their caption says the rule is not used in Progressive yet.
+  A card's title names its `Select`, and clicking the title focuses it without opening it.
+  Each change writes its one field for the selected system, and opening the tab writes nothing.
+  A write that fails or that the store refuses, a switch's included, keeps the stored value shown and tells the GM, with an error notice, that the rule was not saved.
+  `Economy` holds no mode section: a neutral callout says stamina and resource nodes are independent, above a Stamina card and a Resource nodes card, each an `InspectorCard` with its own `StatusToggle` switch in the head.
+  The Stamina card writes only `patch: { stamina }`; switched off it says attempts cost no stamina and keeps the settings and pools.
+  The Resource nodes card writes only `patch: { nodes }`, sending the whole switch and defaults draft on every change; switched off it says tasks never run dry and keeps the defaults and pools.
+  Switched on, it shows the defaults for a new pool through the task card's shared pool fields, two summary sentences of what a new pool does, and a strip that counts the tasks with a pool and those empty in at least one environment, with Go to environments.
+  A stepper, a select or the switch writes at once; a dice expression writes on Enter or on leaving the field, and only one that can be rolled; Chance is offered only while the stored defaults use it.
+  A write that fails or is refused puts the stored block back and tells the GM that the rule was not saved, in an error notice and a polite live region; an older answer never overwrites a newer edit.
+  `Conditions` is temporary: a neutral callout says times of day, weather and biomes are set per crafting system, above the condition and biome panels.
+- On a gathering screen the manager's title bar summarises the selected system as its enabled task count and its environment count, as `8 tasks · 5 environments served`, under the nav's Gathering sprout, and names no mode, so a world waiting for its gathering upgrade is never claimed to have one; on every other screen it keeps the resolution mode, recipe count and system name under the information glyph.
+- The Gathering Settings tab's inspector rail holds the system snapshot, `gathering-settings/GatheringSystemSnapshot.svelte`: a headline, four counts, the current world state and an attention list, read from the system validation report, the gathering slice, the system's environments, its resolved mode and the world.
+  The headline is `Blocked` when the system has any gathering `critical` issue, and its body counts those issues and points to them: below on the Readiness tab, and to the Readiness tab on the others.
+  Else it is `Needs attention` when nothing can be attempted, and its body names the one cause: no gathering task yet, no task or environment switched on, every task switched off by a mode change, no task switched on, no environment switched on, or no active environment offering an available task.
+  Else it is `Ready to run`, noting how many gathering warning and info findings are worth a look, below on the Readiness tab and on the Readiness tab elsewhere.
+  A `Blocked` or `Needs attention` headline offers Show findings, which opens Readiness and moves focus to its first finding, scrolled into view; `Ready to run` offers none.
+  In a world that has not finished its gathering mode upgrade the headline is `Waiting for upgrade`, its body says to reload Foundry, and the Mode count shows a dash.
+  A gathering issue is one about an environment, a gathering task or event, or a gathering entity; another activity's findings never change the headline.
+  The counts are the system's environments, its enabled tasks, its events and its mode; tasks a mode change switched off are counted in the attention list instead.
+  The world state is a column of `FactRow`s in a `FactList`: the current weather and time of day, the world clock, and, only while the system takes part in realms and travel, the party realm.
+  The attention list is a neutral `Callout` with no leading glyph, each row led by its own glyph: whether stamina and resource nodes are on, with the characters that have pools and the tasks that have node pools, how many pools that never regenerate are exhausted, what players see of events under the event visibility rule, left out in a `Progressive` system, which rolls no events yet, and how many tasks a mode change switched off.
+  The rail subscribes once, on mount, to world time and to stamina pool writes, re-reads the world clock and the stamina pools on each, and lets go on unmount.
+  At the manager's stacking width, the width at which the inspector rail stacks beneath the main column, the rail's headline is hidden and the same headline leads every Gathering settings tab instead, so one copy is exposed at a time and `Blocked` is never out of sight.
+  A system with gathering on that stores its mode and has no enabled gathering task raises a `warning` system validation issue, which links to the Tasks library.
+  When an active environment is the cause, its own `critical` issue makes the headline `Blocked` instead, so the headline and the Validation count need not name the same finding.
+- The selected system's Gathering Settings `Conditions` tab configures per-system `Times of day` and `Weather conditions` matching settings with enable toggles, current value selectors, add controls, label/icon-editable value pills, and selected-system cleanup on deletion; each time-of-day pill and the time-of-day add form also carry a start-hour `Stepper`.
 - The Times of day panel draws the time-of-day bar: the shared range bar over one calendar day, starting at the first-listed period's start hour, with each period's name and hours inside the track and the periods in day order; the value pills keep their authored order.
   The Times of day panel spans the settings grid's full width, so the time-of-day bar has room for its periods; the Weather panel follows on its own row.
   Dragging or keying a divider sets the start hour of the period that begins there, and a drag released at that period's stored start hour writes nothing; the first-listed period's start, at the bar's two ends, is set by its stepper only.
@@ -1506,42 +1647,61 @@ Current GM editor behavior:
 - Expanded override panels contain per-environment override fields only; Gathering Task fields remain edited in their library surface.
 - Expanded override rows are keyboard reachable, preserve focus on save/error where practical, and stack without horizontal clipping in narrow Manager widths.
 - The scene link is authored on the Overview tab's Linked scene card: a Scene drop links or replaces it, a visible Unlink clears it, and a link whose scene no longer resolves reads as missing.
-- Gathering Task authoring is a tabbed editor — Overview (identity, task resolution mode, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
-  Its d100 Results tab alone keeps the selected-drop rail.
+- Gathering Task authoring is a tabbed editor — Overview (identity, nodes), Requirements (availability, stamina, check modifiers, check override, required tools), Results, and Validation, which renders the shared surface over the task's readiness rows at full width; the blocking rows are the errors that disable Save.
+  Its d100 Results tab alone keeps the selected-drop rail, so a world below the gathering-mode upgrade, whose Results tab is the not-upgraded callout, draws no empty rail beside it.
   Validation groups its rows in tab order: the name under Overview, read from the validation's own name errors and focusing the name input, and the drop-rule and result-set errors under Results, landing on its panel; Requirements runs no check and draws no group.
+  A Progressive task blocks Save with no award step, with a step that names no component, and with a step whose component has no DC the award can spend, naming that component.
+  It also blocks Save while it holds more than one result set, which the editor can remove, saying the runtime refuses the task until one result set is left.
   Its warnings are a routed task under a check with no outcome tiers, and a d100 task with one component on more than one drop row under a reward rule that may award only one.
   The Validation tab carries a `danger` mark counting the blocking rows and a `warning` mark counting the warnings, so an issue is visible from every tab.
   On Results, the blocking notice counts the Results rows that block Save and offers an action to Validation, and each warning notice is the Validation tab's own warning row, in the same words.
   The editor's tab bar is fixed, as the recipe and environment editors' are: the tab bar and the page notice position sit above the tab panel, and the tab panel is the scroller.
   At the manager's stacking width, a d100 task's Results tab stacks its drop rail beneath the editor without moving the nav, so a tab switch never moves the tab bar.
-  A legacy Progressive task's Results tab renders `EmptyState`, saying its results are not authored here and pointing to Overview's resolution card.
+  Where the system stores Progressive, a Progressive task's Results tab authors its one result set as the ordered stage list, each step showing its component's DC and an Edit to that component, with a hint that the check's value is spent down the steps in order and the award mode decides where awarding stops.
+  A step's remove control is a trash glyph, so it never reads as the clear on the step's component chip.
+  A reorder saves as the task's result order, and each step shows its component's gathering complications.
+  Until the world is upgraded, a task of a system with no mode has a Results tab that draws no result editor.
+  It draws a neutral callout (`FABRICATE.Admin.Manager.GatheringMode.NotUpgraded`) saying the world has not finished upgrading to the new gathering modes, that reloading Foundry finishes it, and to check the console (F12) if the message stays.
+  Gathering settings' Readiness tab draws the same callout where its mode cards would be.
   Each list's search, page, page size and tag picks survive a tab switch, and an open availability menu closes with its tab.
 - Gathering Task authoring includes identity, image, description, enabled state, task-level time/weather availability gates, search/pagination for ordered d100 drop rows, unresolved drop-zone rows, inline chance/quantity controls, modifier summaries, selected-drop inspector editing, and final chance preview.
   D100 row selection is controlled by selected-system Gathering Rules, not Gathering Task authoring.
 - Gathering Task authoring may also include node count, depletion timing, respawn policy, stamina cost, attempt limits, risk overrides, encounter hooks, natural expression providers, and macro providers where the selected economy/features use them.
-- A routed task's check override is one Stepper with the `System default` placeholder and no presets.
-  Under a fixed target it edits `task.dcOverride`, labelled `Target override` for a roll-under check (hint `Replaces the system target for this task. The total must stay {cmp} it.`); under a character value it edits `task.adjustmentOverride` as `Difficulty adjustment override`, formatted for the adjustment kind and never truncating a multiplier; a roll-high fixed check keeps its DC override unchanged.
-  Clearing it restores the system default by nulling only the active field, and a dormant DC or adjustment override survives with its own notice.
-  Under a counting check it is labelled `Successes needed override` and edits `task.successesOverride` (0–20); a kept DC or adjustment override survives, is never rewritten and is named in its own dormant notice.
+- A Routed task's difficulty card, and a Simple task's while Simple's check is on, is titled in the word of the one value the check reads, `Task DC`, `Task target`, `Task adjustment` or `Task successes needed`, whatever the task stores.
+  Its one Stepper has the `System default` placeholder and no presets, and is labelled `DC`, `Target`, `Adjustment` or `Successes needed`, or `Own DC`, `Own target`, `Own adjustment` or `Own successes needed` while the tier select is drawn beside it.
+  Its hint says a value written here replaces the system's for this task, or, with the tier select drawn, that it replaces the tier's and a tier replaces the system's (`A DC written here replaces the tier’s, and a tier replaces the system’s.`).
+  Under a fixed target it edits `task.dcOverride`, and a roll-under check's hint adds that the total must stay `{cmp}` it; under a character value it edits `task.adjustmentOverride`, formatted for the adjustment kind and never truncating a multiplier; under a counting check it edits `task.successesOverride` (0–20).
+  Clearing it restores the default by nulling only the active field, and a dormant DC or adjustment the task keeps survives, is never rewritten and is named in its own notice (`This task keeps its own DC of {dc}.`).
+  When the check uses one DC for every attempt, or routes on fixed bands, a `Callout` on the card says the check ignores this task's own difficulty and that it stays stored, and the card's hint reads `Used when the system reads each task’s own difficulty.`; the Stepper stays editable, is described by the callout, and Player sees reads the system's own value.
+- The difficulty card opens with a `Difficulty tier` `Select` while a check is there, it does not route on fixed bands, and it stores tiers or the task names one, each tier labelled `name · DC n`, its default row clearing `checkTierId`.
+  Its hint says the task tracks the named tier, or that the task's own DC (target, adjustment, successes needed) is read instead of its tier, and the Stepper's placeholder reads `Tier default` while the tier is read.
+  A tier since deleted stays selected as `Deleted tier`, marked invalid and described by a warning `Callout` that says what the task rolls against instead (`This tier was deleted, so this task rolls against the system DC. Choose another tier.`), or, while the task's own value is read, only that the tier was deleted.
+  The task's Validation tab raises the matching Requirements warning, whose View opens the select, only while that select is drawn.
+  Under one DC for every attempt the select stays editable, is described by the card's ignored notice, and raises no warning; under fixed bands, or with no check, it is not drawn.
 - Reusable event authoring includes name, image, description, enabled state, danger/match tags, d100 drop rate, and modifier provider evidence.
 - The selected-system inspector exposes the WORLD character modifier library for gathering, with add/edit/delete controls, opt-in preset seeding when supported by the active Foundry system, and stale-reference evidence for rows that still point at deleted modifiers.
   The inspector projection is an explicit allowlist, so neither library may be projected off the crafting system any more: a field omitted there is invisible to the UI, and one projected from the system would show a stale copy the corpus no longer carries.
 - D100 drop row and event editors expose character modifier references with modifier selection, `+`/`-` operator, optional min/max bounds, per-row override fields, and clear GM-facing evidence without leaking expression or macro internals to non-GM blind history.
 - The settings/tag area can edit gathering vocabularies for biomes and danger.
   The legacy `regions` vocabulary dimension has been removed (geography is not a composition tag); geography is authored as `GatheringRealm` records under World > Realms & travel > Realms.
-  Weather and time-of-day vocabulary editing lives in the Gathering Settings tab condition panels.
+  Weather and time-of-day vocabulary editing lives in the Gathering Settings `Conditions` tab's condition panels.
 - The editor keeps core environment identity separate from task/node authoring.
 - The editor allows environments to exist without a linked scene.
   Scene link controls are optional access/evidence controls, not the identity of the environment.
 - The editor should group rich gathering authoring into Overview, Location, Conditions, Tasks / Nodes, Results, Risk / Encounters, Economy, Visibility, and Advanced sections or equivalent groupings.
 - Conditions authoring shows which task availability, yield, risk, stamina, or difficulty modifiers are active.
 - Tasks / Nodes authoring exposes task identity, enabled state, current node count, max node count, depletion timing, respawn policy, next respawn evidence, and manual restock controls when node economy is enabled.
+- A gathering task with no node pool is unlimited, and its Resource node card says so and offers Add node pool, which copies the system's Node Pool Defaults into the task by value; a later change to the defaults changes no task.
+  The card draws its pool fields only for a task with a pool, a stored `max` of 0 included, and a node count left empty removes the pool; no other field creates one.
+  While resource nodes are off the card draws no fields and says so, and that a stored pool is kept.
+  A respawn dice expression that cannot be rolled, or that reads character data, marks its field invalid and replaces its help with the error, and the task still saves.
+  An interval of 0 marks its field the same way, since nodes never come back at 0.
 - Manual restock controls are GM-only and show whether they affect current count, max count, or both.
-- Economy authoring shows the selected gathering economy mode and exposes only relevant controls as primary: time requirement for `time`, node controls for `nodes`, stamina cost/regeneration for `stamina`, and combined controls for `hybrid`.
+- Economy authoring shows each limit's own switch, stamina and resource nodes, and exposes a limit's controls only while it is on.
 - Economy authoring SHALL expose no resolution control.
-  Each Gathering Task authors its own mode on its Overview tab, which offers `straight`, `d100` and `routed`; `progressive` is not offered for authoring, and a legacy `progressive` task keeps its runtime behaviour until the GM chooses another mode.
-  The economy block's `economy.resolutionMode` is compatibility data (see § GatheringEconomyConfig in `gathering-and-harvesting`) that no UI edits: the Economy view normalizes it and writes it back without exposing a control, and the engine never lets it override a task's `resolutionMode`.
-  The Checks › Gathering editor and the component editor's progressive-DC gate still read it, a known limitation.
+  A crafting system's gathering mode is chosen on the Gathering settings mode cards (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode), and no task offers a mode of its own: its Overview tab draws no mode control, so no task can appear to override the system.
+  The economy block's retired `economy.resolutionMode` is a key that no UI edits, the Economy view never sends and the service drops.
+  The Checks › Gathering editor and the component editor's progressive-DC gate read the system's mode.
 - Stamina authoring exposes system-level stamina configuration, including max/current provider strategy, regeneration mode, regeneration rule, manual adjustment permissions, and task stamina costs.
 - GM controls allow authorized GMs to manually set an actor's current gathering stamina and, when Fabricate owns the maximum, maximum gathering stamina.
 - Risk / Encounters authoring exposes environment risk, task risk overrides, encounter table links, trigger hooks, and player-facing risk copy.
@@ -1552,7 +1712,7 @@ Current GM editor behavior:
 - Chat message controls should allow GMs to choose which gathering lifecycle events produce chat messages and whether GM diagnostics are whispered/restricted.
 - The editor evidence column should preview the player-facing environment card, task availability, modified yields/costs, risk, encounter hooks, stamina cost, and validation.
 - The selected draft can add, select, duplicate, delete, and reorder tasks.
-- The selected task can edit `name`, `description`, `img`, `enabled`, and `resolutionMode`.
+- The selected task can edit `name`, `description`, `img` and `enabled`; its mode is its system's.
 - The selected task can add, rename, delete, and reorder result groups.
 - The selected task can add, edit, delete, and reorder component-based results within a result group.
 - Editable result fields are `componentId` and `quantity`.
@@ -1566,7 +1726,7 @@ Current GM editor behavior:
 - The selected routed task can edit `resultSelection.provider` as `macroOutcome` or `rollTableOutcome`.
 - Routed `macroOutcome` authoring uses available script macro options for `macroUuid`.
 - Routed `rollTableOutcome` authoring uses a UUID text input for `rollTableUuid`.
-- The selected progressive task can edit `progressive.awardMode` as `equal`, `partial`, or `exceed`.
+- Checks › Gathering's Progressive Outcomes edits the award rule as one of three cards that write `progressive.awardMode` and `progressive.awardStages`: Award every step met (`equal` or `exceed`, `all`), Award the highest step only (`equal` or `exceed`, `highest`), and Allow a partial award (`partial`, `all`).
 - Progressive check authoring is formula-only: it uses a `formula` and an optional `threshold` field, with no provider select and no macro UUID field.
 - Progressive difficulty is displayed from the selected managed component difficulty; result-level inline difficulty is not persisted.
 - Managed item options are prepared by the admin store/root and passed into the environments tab; the tab does not perform Foundry lookups.

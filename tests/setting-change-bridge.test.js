@@ -1,9 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
+import { createGatheringModeTracker, handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { domainsForSystemFields } from '../src/systems/invalidationDomains.js';
+import {
+  domainsForSystemFields,
+  INVALIDATION_STORES,
+  STORE_DOMAINS,
+} from '../src/systems/invalidationDomains.js';
 import { handlerOf } from './helpers/bootContractProbes.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
 
@@ -91,6 +95,35 @@ describe('handleFabricateSettingChange', () => {
       handleFabricateSettingChange('fabricate.gatheringEnvironments', { callAll: () => {} }),
       true
     );
+  });
+
+  it('announces a gathering config change only for a system whose stored mode changed', () => {
+    let config = { systems: { a: { tasks: [] }, b: { resolutionMode: 'd100', tasks: [] } } };
+    const gatheringModes = createGatheringModeTracker(() => config);
+    const emitted = [];
+    const callAll = (hook, payload) => {
+      emitted.push([hook, payload]);
+    };
+    const write = (systemId, extra) => {
+      config = { systems: { ...config.systems, [systemId]: { ...config.systems[systemId], ...extra } } };
+      return handleFabricateSettingChange(`fabricate.${SETTING_KEYS.GATHERING_CONFIG}`, { gatheringModes, callAll });
+    };
+    // Stamina, node, condition, rule and task writes, and a mode-less system's, announce nothing.
+    for (const extra of [{ economy: { stamina: { enabled: true } } }, { conditions: {} }, { rules: {} }, { tasks: [{}] }]) {
+      assert.equal(write('b', extra), true);
+    }
+    write('a', { tasks: [{}], economy: { nodes: { enabled: true } } });
+    assert.deepEqual(emitted, []);
+    write('b', { resolutionMode: 'routed' });
+    write('b', { economy: {} });
+    const scope = { systemId: 'b', domains: ['resolution-config'] };
+    assert.deepEqual(emitted, [
+      ['fabricate.craftingDataChanged', { source: 'systems', scopes: [scope] }],
+      ['fabricate.gatheringModeChanged', { systemIds: ['b'] }],
+    ]);
+    for (const store of [INVALIDATION_STORES.GATHERING, INVALIDATION_STORES.JOURNAL]) {
+      assert.ok(STORE_DOMAINS[store].includes('resolution-config'), `${store} reloads on it`);
+    }
   });
 
   // World currency ------------------------------------------------------------------------------
@@ -439,6 +472,7 @@ describe('the world scope legs', () => {
 const RELOADED_BY_KEY = Object.freeze({
   'fabricate.craftingSystems': ['craftingSystemManager.reload'],
   'fabricate.recipes': ['recipeManager.reload'],
+  'fabricate.gatheringParties': ['gatheringPartyStore.load'],
   'fabricate.gatheringEnvironments': ['gatheringEnvironmentStore.load'],
   'fabricate.currencyConfig': ['currencyConfigStore.load'],
   'fabricate.travelConfig': ['gatheringRealmStore.load'],

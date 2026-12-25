@@ -68,6 +68,7 @@ import DESIGN_SYSTEM from '../scripts/lib/designSystemPrimitives.json' with { ty
 import { stylesheetSources } from '../scripts/lib/stylesheetSource.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
 import {
+  DATA_ATTRIBUTE_ITEM_MEMBERS,
   RESERVED_ON_A_CONTROL,
   RESERVED_ON_A_TOOLTIP,
   STRIPPED_ITEM_MEMBERS,
@@ -454,6 +455,11 @@ const COMPOSED_ARIA = Object.freeze({
     heldBy:
       'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput describes its field',
   },
+  'src/ui/svelte/components/StatusToggle.svelte': {
+    key: 'aria-describedby',
+    heldBy:
+      'tests/components/published-toggle-mounted.test.js: an aria key on the published StatusToggle',
+  },
 });
 
 /** `entry`'s `aria` keys less the one its component composes. */
@@ -507,7 +513,7 @@ const CHIP = Object.freeze({
   drawsChildren: 'caller',
 });
 /** The tone classes `tone` writes beside the card's root. */
-const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
+const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info', 'danger']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
   writable: new Set([...CARD_TONES.map((tone) => `is-tone-${tone}`), 'is-flush']),
@@ -752,22 +758,26 @@ function landingPinFaults(entry, ast, landed, { drawn, undrawn, defaults, heldBy
 }
 
 /**
- * Where a rest handed whole to one closure child lands: on the one element that child spreads its
- * own rest on and reads it nowhere else, judged in the child's file, as `{ file, ast, landings }`.
- * A rest on anything else, or handed to a child that spreads it on no element, on more than one,
- * or on a component, is answered where the entry's own file spreads it.
+ * Where an entry's rest lands, as one `{ file, ast, landings }` per file judged: a rest handed whole
+ * to a closure child its pin does not name undrawn lands on the one element that child spreads its
+ * own rest on and reads it nowhere else, judged in the child's file. A rest on anything else, or
+ * handed to a child that spreads it on no element, on more than one, or on a component, is
+ * answered where the entry's own file spreads it.
  */
-function followedRest(entry, ast, reader) {
-  const own = { file: entry.path, ast, landings: restElements(ast) };
-  const [only, ...others] = own.landings;
-  if (only?.node.type !== 'Component' || others.length > 0) return own;
-  const child = componentTags(entry.path, ast).find(([, node]) => node === only.node)?.[0];
-  if (!child) return own;
-  const childAst = reader.component(child);
-  const inner = restElements(childAst);
-  const followable =
-    inner.length === 1 && inner[0].node.type !== 'Component' && restReads(childAst) === 1;
-  return followable ? { file: child, ast: childAst, landings: inner } : own;
+function followedRest(entry, ast, reader, undrawn = []) {
+  const tags = componentTags(entry.path, ast);
+  const own = { file: entry.path, ast, landings: [] };
+  const children = [];
+  for (const landing of restElements(ast)) {
+    const child = tags.find(([, node]) => node === landing.node)?.[0];
+    const childAst = child && !undrawn.includes(landing.node.name) && reader.component(child);
+    const inner = childAst ? restElements(childAst) : [];
+    const followable =
+      inner.length === 1 && inner[0].node.type !== 'Component' && restReads(childAst) === 1;
+    if (followable) children.push({ file: child, ast: childAst, landings: inner });
+    else own.landings.push(landing);
+  }
+  return own.landings.length > 0 ? [own, ...children] : children;
 }
 
 /**
@@ -775,7 +785,7 @@ function followedRest(entry, ast, reader) {
  * when every element the rest local is spread on is one rule 9 judges, absent exactly when none
  * is, and a rest the gate sees on no element, reads anywhere but in those spreads, or hands to a
  * child component its pin does not name undrawn, fails closed; a rest `followedRest` follows into
- * a child is judged on the child's element.
+ * a child, beside the entry's own landings or alone, is judged on the child's element.
  * An entry `landings` pins is judged by its drawn landing alone, and every entry by the twin rule.
  * Where rest lands on a control, `controlRestFaults` judges what the component writes beside it,
  * the entry's `aria` keys among it, and `tooltip` is stated exactly when that control writes an
@@ -783,19 +793,20 @@ function followedRest(entry, ast, reader) {
  */
 function restOnFaults(entry, ast, dynamic = undefined, landings = REST_LANDINGS, reader = SHIPPED) {
   if (!entry.rest) return entry.restOn === undefined ? [] : [OVERSTATED_REST];
-  const followed = followedRest(entry, ast, reader);
-  const every = followed.landings;
-  if (every.every(({ node }) => node.type === 'Component')) return [NO_REST_ELEMENT];
   const pin = landings[entry.path];
-  const pinned = pin ? landingPinFaults(entry, ast, every, pin) : [];
+  const followed = followedRest(entry, ast, reader, pin?.undrawn);
+  const every = followed.flatMap((group) => group.landings);
+  if (every.every(({ node }) => node.type === 'Component')) return [NO_REST_ELEMENT];
+  const own = followed.find((group) => group.ast === ast)?.landings ?? [];
+  const pinned = pin ? landingPinFaults(entry, ast, own, pin) : [];
   const landed = pin ? every.filter(({ node }) => node.name === pin.drawn) : every;
-  const twins = followed.ast === ast ? [] : branchTwinFaults(followed.ast);
-  const shape = [...pinned, ...branchTwinFaults(ast), ...twins];
+  const twins = followed.filter((group) => group.ast !== ast).map((group) => group.ast);
+  const shape = [...pinned, ...[ast, ...twins].flatMap((each) => branchTwinFaults(each))];
   const handed = every.filter(
     ({ node }) => node.type === 'Component' && !pin?.undrawn.includes(node.name)
   );
-  const judged = focusableElements(followed.file, followed.ast, dynamic).elements.map(
-    ({ node }) => node
+  const judged = followed.flatMap((group) =>
+    focusableElements(group.file, group.ast, dynamic).elements.map(({ node }) => node)
   );
   const controls = landed.filter(({ node }) => judged.includes(node));
   if (controls.length > 0 && controls.length < landed.length) return [...shape, MIXED_REST];
@@ -882,7 +893,7 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs, DataTable rows data and LogList entries props and outcome props, each a published data key member', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps and the validation surface dataAttrs, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
@@ -891,12 +902,20 @@ describe('the per-item members the seam strips', () => {
         'PickerRow.amount.inputProps',
         'EditorValidationSurface.groups.dataAttrs',
         'EditorValidationSurface.groups.rows.dataAttrs',
-        'DataTable.rows.data',
-        'LogList.entries.props',
-        'LogList.entries.outcome.props',
       ]
     );
-    for (const spec of STRIPPED_ITEM_MEMBERS) {
+  });
+
+  it('reduce DataTable rows data and LogList entries props and outcome props to data attributes', () => {
+    assert.ok(Object.isFrozen(DATA_ATTRIBUTE_ITEM_MEMBERS));
+    assert.deepEqual(
+      [...DATA_ATTRIBUTE_ITEM_MEMBERS],
+      ['DataTable.rows.data', 'LogList.entries.props', 'LogList.entries.outcome.props']
+    );
+  });
+
+  it('each name a published data key member', () => {
+    for (const spec of [...STRIPPED_ITEM_MEMBERS, ...DATA_ATTRIBUTE_ITEM_MEMBERS]) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', spec);
@@ -908,10 +927,13 @@ describe('the per-item members the seam strips', () => {
       resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
       'utf8'
     ).split('\n');
-    const sentence = spec.find((line) => line.startsWith('The stripped members are '));
-    assert.ok(sentence, 'the spec names the stripped members');
-    const named = [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
-    assert.deepEqual(named, [...STRIPPED_ITEM_MEMBERS]);
+    const namedBy = (lead) => {
+      const sentence = spec.find((line) => line.startsWith(lead));
+      assert.ok(sentence, lead);
+      return [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
+    };
+    assert.deepEqual(namedBy('The stripped members are '), [...STRIPPED_ITEM_MEMBERS]);
+    assert.deepEqual(namedBy('The data-attribute members are '), [...DATA_ATTRIBUTE_ITEM_MEMBERS]);
   });
 });
 
@@ -1075,6 +1097,7 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(Object.keys(COMPOSED_ARIA), [
       'src/ui/svelte/components/Button.svelte',
       'src/ui/svelte/components/RollDataExpressionInput.svelte',
+      'src/ui/svelte/components/StatusToggle.svelte',
     ]);
     for (const [path, { key, heldBy }] of Object.entries(COMPOSED_ARIA)) {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);
@@ -1153,7 +1176,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-nine focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio, its trigger and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges sixty focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action, second action and dismiss buttons, the PageHeader crumb, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio, its trigger and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1183,6 +1206,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
+      'src/ui/svelte/components/PageHeader.svelte: button',
       'src/ui/svelte/components/PickerRow.svelte: button',
       'src/ui/svelte/components/PickerRowKindMenu.svelte: button',
       'src/ui/svelte/components/PickerRowNameField.svelte: button',
@@ -1298,6 +1322,7 @@ describe('each entry matches its component declaration', () => {
         'DataTable.onEmptyAction: 0',
         'DataTable.onSelectRow: 1',
         'DataTable.onCellAction: 2',
+        'DataTable.onRowsDrawn: 1',
         'SetPicker.onChange: 1',
         'ArmedDangerButton.onArm: 0',
         'ArmedDangerButton.onDisarm: 0',
@@ -2650,6 +2675,50 @@ describe('each entry matches its component declaration', () => {
     );
   });
 
+  it('follows a rest handed to a closure child in one branch beside an element landing in another', () => {
+    const faultsOver = (branch) => {
+      const reader = syntheticReader({
+        'src/E.svelte':
+          "<script>import Child from './Child.svelte'; let { hint, ...rest } = $props();</script>" +
+          `{#if hint}<div {...rest}></div>{:else}${branch}{/if}`,
+        'src/Child.svelte': '<script>let { ...rest } = $props();</script><p {...rest}></p>',
+      });
+      const entry = { path: 'src/E.svelte', rest: true };
+      return restOnFaults(entry, reader.component(entry.path), undefined, REST_LANDINGS, reader);
+    };
+    assert.deepEqual(faultsOver('<Child {...rest} />'), []);
+    assert.deepEqual(faultsOver('<Child />'), [BRANCH_TWIN], 'a branch that drops it');
+  });
+
+  it('judges an element landing beside a handed child by the child’s own landings', () => {
+    const faultsOver = (child) => {
+      const reader = syntheticReader({
+        'src/E.svelte':
+          "<script>import Child from './Child.svelte'; let { hint, ...rest } = $props();</script>" +
+          '{#if hint}<div {...rest}></div>{:else}<Child {...rest} />{/if}',
+        'src/Child.svelte': `<script>import Leaf from './Leaf.svelte'; let { ...rest } = $props();</script>${child}`,
+        'src/Leaf.svelte': '<script>let { ...rest } = $props();</script><p {...rest}></p>',
+      });
+      const entry = { path: 'src/E.svelte', rest: true };
+      return restOnFaults(entry, reader.component(entry.path), undefined, REST_LANDINGS, reader);
+    };
+    assert.deepEqual(
+      faultsOver('<p {...rest}></p><span {...rest}></span>'),
+      [UNFOLLOWED_REST],
+      'a child that spreads it on two elements is not followed'
+    );
+    assert.deepEqual(
+      faultsOver('<Leaf {...rest} />'),
+      [UNFOLLOWED_REST],
+      'a child that spreads it on a component is not followed'
+    );
+    assert.deepEqual(
+      faultsOver(pressed(' {...rest}')),
+      [MIXED_REST],
+      'a child whose one landing is a control mixes with the element'
+    );
+  });
+
   it('refuses restOn on an entry that takes no rest', () => {
     const entry = { path: 'src/E.svelte', rest: false, restOn: 'control' };
     const { ast } = templateOf(entry.path, '<script>let { label } = $props();</script><p>x</p>');
@@ -3260,13 +3329,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 56 selectors: its 39 family rules, two data-hook rules, and fourteen no published card can match', () => {
+  it('names the card root in 59 selectors: its 42 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      55,
+      58,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3312,6 +3381,7 @@ describe('the module sheet and every component style against the published Inspe
         'SortableList',
         'LinkField',
         'TreeTable',
+        'PageHeader',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
@@ -3332,6 +3402,8 @@ describe('the module sheet and every component style against the published Inspe
           'ariaLabel',
           'chips',
           'divided',
+          'headingLevel',
+          'titleId',
         ],
         'fabricate',
       ],
@@ -3631,7 +3703,7 @@ describe('the module sheet and every component style against the published Butto
     );
   });
 
-  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 53 readings of any stylesheet, each kept off a published control', () => {
+  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 58 readings of any stylesheet, each kept off a published control', () => {
     const keys = PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => ariaKeysOf(entry));
     const names = [...new Set(keys)];
     assert.deepEqual(

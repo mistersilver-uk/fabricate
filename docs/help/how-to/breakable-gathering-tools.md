@@ -15,7 +15,7 @@ How do I require a Tool for gathering and decide what happens when it breaks?
 ## Short answer
 
 Set the Tool up and add it to the crafting system, as described in [Tools]({% link tools.md %}).
-Add it to the task's required Tools, then choose what a break does to the attempt with **Tool breakage outcome** under the gathering **Settings**.
+Add it to the task's required Tools, then choose what a break does to the attempt with **Tool breakage** on the **Rules** tab of gathering **Settings**.
 
 ## Steps
 
@@ -26,8 +26,8 @@ Set how it breaks and what happens when it breaks, as in [Tools]({% link tools.m
 3. Open the system's **Gathering** section, choose **Tasks**, and choose **Edit** on the task.
 4. Open the **Requirements** tab.
 Under **Required Tools**, select the Tool, and choose **Save task**.
-5. Open the gathering **Settings** tab.
-In the gathering rules, set **Tool breakage outcome** to **Attempt fails on break** or **Attempt succeeds despite break**.
+5. Open the gathering **Settings** page and its **Rules** tab.
+In the **Tool breakage** card, set it to **Attempt fails on break** or **Attempt succeeds despite break**.
 
 Required Tools can be picked only from Tools that have been added to this crafting system.
 A Tool you have not added does not appear in the list.
@@ -39,15 +39,16 @@ A Tool that fails its prerequisites with **Tool is unusable** blocks the attempt
 Gathering never applies a Tool's check bonus.
 
 When a Tool breaks, its on-break action always happens.
-**Tool breakage outcome** then decides whether the attempt fails and its rewards are withheld, or the attempt keeps its success.
+**Tool breakage** then decides whether the attempt fails and its rewards are withheld, or the attempt keeps its success.
 It does not decide whether the Tool breaks.
 
 ## When the check decides
 
 By default each Tool decides for itself when it breaks.
 To let the gathering check decide, set the **Breakage mode** at the top of **Tool Rules** to **Check-driven**, then add a Tool-breaking trigger to the gathering check under **Checks**.
-This works only for a task resolved by **Check**.
-A system left at the default shows a read-only **Fixed d100 roll** under **Checks** then **Gathering**, with no **Triggers** section, so the trigger can be added only where the gathering check is editable.
+This works only in a **Routed by check** or **Progressive** system.
+A **d100 roll** system has no formula, so it has no Tool-breaking trigger: its **The roll** under **Checks** then **Gathering** sets only the failure rule and **Modifier mode**.
+Choose the mode under **Gathering** > **Settings**.
 See [Gathering Checks]({% link checks/gathering.md %}), [Tool breakage triggers]({% link checks/crafting.md %}#tool-breakage-triggers) and [Tools]({% link tools.md %}#tool-breakage-source).
 Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
 
@@ -55,8 +56,8 @@ Mark a Tool **Immune** on its **Breakage** tab to keep it out of that breakage.
 
 {% include screenshot.html case="manager-tool-stress-immune" caption="A Tool marked Immune under a Check-driven breakage mode." %}
 
-A **Direct** or **d100** task rolls no check, so a Check-driven mode never breaks its Tools.
-Keep **Tool-specific** for such a task.
+A **d100 roll** system, or a **Simple** system with its check off, rolls no check, so a Check-driven mode never breaks its Tools.
+Keep **Tool-specific** for such a system.
 
 If a Tool never wears out or breaks as you expect, see [Tools Not Breaking or Tracking Usage]({% link help/troubleshooting.md %}#tools-not-breaking-or-tracking-usage).
 

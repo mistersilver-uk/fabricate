@@ -3,8 +3,9 @@
   GatheringTaskRow draws one task of the center column as a selectable ListRow;
   selecting it drives the right-column inspector, which holds the detail and the Attempt. The 56px
   thumb leads, each blocking issue is a list-density `Chip`, the economy is meta, the description is the
-  row's content and the success ChanceBar sits in the aside. A blocked row stays enabled, because
-  it opens the inspector that explains it, and its name says it is blocked.
+  row's content and the aside is the bottom strip: d100's success ChanceBar, or a Simple task's check,
+  "Pass / fail" or "No roll", which claims no chance. A blocked row stays enabled, because it opens
+  the inspector that explains it, and its name says it is blocked.
 -->
 <script>
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
@@ -32,7 +33,24 @@
   const attemptable = $derived(task?.attemptable === true);
   const blocked = $derived(!attemptable);
   const blockedReasons = $derived(Array.isArray(task?.blockedReasons) ? task.blockedReasons : []);
+  // Until the world upgrade no other reason can be acted on, so Pending is the row's one chip.
+  const chipReasons = $derived(
+    blockedReasons.some((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
+      ? blockedReasons.filter((reason) => reason?.code === 'GATHERING_NOT_UPGRADED')
+      : blockedReasons
+  );
   const successChance = $derived(task?.successChance ?? null);
+  // Only a Simple task carries `check`; a d100 strip keeps its chance and the other modes draw none.
+  const check = $derived(successChance == null && task?.check ? task.check : null);
+  const checkValue = $derived(
+    check
+      ? localize(
+          check.rolls === true
+            ? 'FABRICATE.App.Gathering.Detail.CheckPassFail'
+            : 'FABRICATE.App.Gathering.Detail.CheckNoRoll'
+        )
+      : ''
+  );
 
   // Economy badges: a node "current/max" count and/or a stamina cost, present
   // only when the system runs that mode and (for blind tasks) the count is not
@@ -55,11 +73,12 @@
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const seen = new Set();
     const out = [];
-    for (const reason of blockedReasons) {
+    for (const reason of chipReasons) {
       const code = reason?.code;
       if (!code || code === 'SCENE_TOKEN_BLOCKED' || seen.has(code)) continue;
       seen.add(code);
-      out.push(calloutFor(code, reason, localize));
+      const callout = calloutFor(code, localize);
+      if (!out.some(({ label }) => label === callout.label)) out.push(callout);
     }
     return out;
   });
@@ -72,6 +91,7 @@
       ...callouts.map((callout) => callout.label),
       successChance != null &&
         localize('FABRICATE.App.Gathering.Detail.SuccessChance', { x: toPercent(successChance) }),
+      check && localize('FABRICATE.App.Gathering.Detail.CheckSummary', { value: checkValue }),
       blocked && localize('FABRICATE.App.Gathering.Detail.Blocked'),
     ]
       .filter(Boolean)
@@ -118,24 +138,24 @@
 {#snippet economy()}
   <span class="gathering-task-economy" data-gathering-economy>
     {#if nodeCount != null}
-      <span
-        class="gathering-economy-chip"
+      <Chip
+        density="list"
+        tone="neutral"
+        mono
+        icon="fas fa-mountain"
         data-gathering-node-count
-        title={localize('FABRICATE.App.Gathering.Detail.NodesRemaining')}
+        title={localize('FABRICATE.App.Gathering.Detail.NodesRemaining')}>{nodeCount}</Chip
       >
-        <i class="fas fa-mountain" aria-hidden="true"></i>
-        <span>{nodeCount}</span>
-      </span>
     {/if}
     {#if staminaCost != null}
-      <span
-        class="gathering-economy-chip"
+      <Chip
+        density="list"
+        tone="neutral"
+        mono
+        icon="fas fa-bolt"
         data-gathering-stamina-cost
-        title={localize('FABRICATE.App.Gathering.Detail.StaminaCost')}
+        title={localize('FABRICATE.App.Gathering.Detail.StaminaCost')}>{staminaCost}</Chip
       >
-        <i class="fas fa-bolt" aria-hidden="true"></i>
-        <span>{staminaCost}</span>
-      </span>
     {/if}
   </span>
 {/snippet}
@@ -159,6 +179,22 @@
   </div>
 {/snippet}
 
+<!-- The check strip keeps the chance strip's caption and height, its value where the percentage sits. -->
+{#snippet checkStrip()}
+  <div
+    class="gathering-task-chance gathering-task-check"
+    data-gathering-check
+    data-gathering-check-rolls={check?.rolls === true ? 'true' : 'false'}
+  >
+    <span class="gathering-task-chance-caption" aria-hidden="true"
+      ><Kicker as="span">{localize('FABRICATE.App.Gathering.Detail.CheckLabel')}</Kicker></span
+    >
+    <span class="gathering-task-check-value" aria-hidden="true" data-gathering-check-value
+      >{checkValue}</span
+    >
+  </div>
+{/snippet}
+
 <ListRow
   {name}
   density="default"
@@ -175,7 +211,7 @@
   badges={callouts.length > 0 ? badges : undefined}
   meta={nodeCount != null || staminaCost != null ? economy : undefined}
   children={copy}
-  aside={successChance != null ? chance : undefined}
+  aside={successChance != null ? chance : check ? checkStrip : undefined}
 />
 
 <style>
@@ -235,28 +271,18 @@
     gap: var(--fab-space-1);
   }
 
-  .gathering-economy-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: 0 var(--fab-space-chip);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text-muted);
-  }
-
-  .gathering-economy-chip i {
-    font-size: 10px;
-  }
-
   .gathering-task-chance {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: var(--fab-space-2);
+  }
+
+  .gathering-task-check-value {
+    justify-self: end;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fab-text);
   }
 
   /* Clamped to two lines. The 1.5 line-height keeps the second line's descenders inside the clamp

@@ -76,6 +76,7 @@ Filtering and removal clamp its page independently.
 Selection is keyed by actor UUID, run type and run ID and remains selected when its row leaves the visible page or filter; fallback occurs only after actual removal or dismissal.
 - Selected detail MUST use the active-current, active-browsed, ordinary-history or recovery composition below rather than a universal section order.
 Readable permitted identity, known mode and terminal status/closed timestamp remain in the header; internal identifiers MUST NOT become an expanded Run record section.
+A dot separates each two of those header facts, so a mode such as "No roll" never reads as part of the system's name.
 Compact This run retains Started, Closed when known, and known nonzero pause duration.
 One untitled neutral bottom callout provides guidance appropriate to that composition.
 Finished is the Journal's sole history browser, including full pagination; there is no duplicate Recent Results column or separate View full history control.
@@ -307,13 +308,18 @@ Cancellation MUST NOT use a failed verdict or mark unexecuted stages successful.
 Before any attempt, cancellation shows timing and cancellation guidance only; after one completed stage it shows compact prior effects, and after multiple stages it shows their ordered recaps.
 Earlier awards/spending and known legacy refunds remain visible without implying a rollback of versioned effects.
 
-Direct gathering history MUST show Resolution/No roll and actual Brought back once.
+Direct gathering history, and Simple history that rolled nothing, MUST show Resolution/No roll and actual Brought back once.
+A gathering run's mode label names its mode as the gathering mode cards do (d100 roll, Routed by check, Progressive), the retired `straight` as Direct, and a Simple run that rolled nothing as No roll.
+A Simple run that rolled its check reads as a check, under crafting's `simple` label, Standard (DC) or Standard check, read from the run's start-snapshot check or its recorded grading rather than the live check, with its recorded check shown as a routed run's is.
+A live Simple run that will roll previews its success set with no chance line or chance chip, as a Routed tier's rows do, because the check can still lose it.
 D100 history MUST preserve its recorded rolls, effective high-roll thresholds and cleared/missed outcomes in one historical scale, without duplicate Final check or Received lists.
 An explicit shared root roll MUST retain one cut; legacy row-only rolls MUST render per row without a global cut, and equal row values MUST NOT establish sharing.
 Each field and row MUST retain its known evidence independently: raw roll, effective roll when different, threshold, outcome and attributable actual quantity, including zero.
 Unknown outcomes MUST remain neutral rather than missed; missing quantities MUST NOT hide known quantities on neighboring rows.
 Actual receipts not uniquely attributed to a selected row MUST appear once below the scale, excluding receipts already represented by row quantities.
 Unknown per-row award attribution MUST NOT erase known check evidence: retain those outcomes with Not recorded amounts and show the unattributed actual award once with an explanation.
+A d100 run failed by its failure rule MUST say so in its failure detail: a natural 1 as "The d100 showed a natural 1, which fails the attempt.", and a threshold as "The d100 showed {face}, below {below}, which fails the attempt.", each from the recorded `failedBy`.
+A run withheld from the viewer, an opaque blind run included, shows neither sentence, because its record keeps no `failedBy`.
 An active d100 gathering preview MUST state each row's effective-roll threshold as the gathering engine states it, through the engine's own threshold function or the engine breakdown's `threshold`, and MUST NOT do arithmetic of its own on the row's chance.
 Routed gathering success shows Final check, Brought back and How the check landed; routed failure shows its verdict and actual outcome log without repeating the log's roll in the verdict.
 The full OutcomeLadder remains an active preview; its native selection bands and highest-matching/lowest-relative-fallback rule MUST be stated truthfully rather than adopting prototype low-roll semantics.
@@ -384,7 +390,7 @@ It exposes pause/resume, manual execution, cancellation and an eligible completi
 Arming cancellation replaces the sibling actions with confirm/keep controls in the bar.
 In the opened run's header the bar's plain control line sits on the card's right content edge after the identity block.
 The completion switch is visible on an actively counting-down stage without a player check even when unresolved materials block automatic execution.
-A gathering run has a player check exactly when the engine prompts for one on resolve: a routed or progressive task, or a d100 run started without a time gate; a timed d100 run needs none and offers the switch, and a task the viewer cannot see counts as prompting.
+A gathering run has a player check exactly when the engine prompts for one on resolve: a routed or progressive task, a Simple task whose start stamped its check on, or a d100 run started without a time gate; a timed d100 run needs none and offers the switch, and a task the viewer cannot see counts as prompting.
 Its displayed choices are Ask me (`manual`) and Complete (`worldTime`); the run-level preference survives automatic blockers and never grants permission to spend editable materials automatically.
 The clock remains read-only; pausing a run never changes world time.
 A live, visible (non-blind, non-withheld) gathering run whose task needs a Tool that is neither held by the actor nor supplied by the viewer's Active Canvas Tool projects `actions.execute` false with `actions.disabledReason` `toolRequired`, and its row and detail show **Needs tools**, because the gathering `execute` command refuses on the same presence match (`matchGatheringTools`) under the command's own station.
@@ -438,8 +444,8 @@ The recipe's OWN blocking reason leads that callout and the authority's follows 
 The authority's line MUST also state its consequence for the primary craft action, which stays enabled on an otherwise craftable recipe: availability is a cache, and a stale refusal that disabled the only call to action would leave the player no way to clear it.
 
 Recovery details MUST distinguish confirmed receipts, an uncertain applying effect and unstarted effects without treating planned amounts as received awards.
-They MUST explain that a retained claim can block other runs until the active GM manually records a disposition through `reconcileJournalRunAuthority({ claimId, disposition })`.
-Automatic provisioning MUST NOT clear a retained claim; reconciliation remains manual and follows the separate non-replayable recovery contract in `data-models/spec.md`.
+They MUST explain that a retained claim can block other runs until the active GM manually records a disposition through `reconcileJournalRunAuthority({ claimId, disposition })` or, for a companion operation's claim, until companion-api § Companion Operation Recovery releases it.
+Automatic provisioning MUST NOT clear a retained claim; reconciliation remains manual, except that a recovery pass releases a companion operation's claim (companion-api § Companion Operation Recovery), and follows the separate non-replayable recovery contract in `data-models/spec.md`.
 
 ### Legacy Run Actions
 

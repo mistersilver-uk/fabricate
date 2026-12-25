@@ -821,10 +821,10 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-gathering-on-failure',
     label: 'Manager — Checks gathering on failure',
-    // The activity with no consumption block, plus the neutral failure policy note and the read-only `task.failureOutcome` reference.
+    // Routed's failure policy, the stamina and node cards, and the read-only `task.failureOutcome` reference.
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism' },
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-on-failure' },
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
@@ -834,9 +834,8 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager [data-checks-panel="gathering"]' +
       ':has([data-failure-result-policy="gathering"])' +
-      ':has([data-gathering-failure-dormant])' +
+      ':has([data-gathering-failure-stamina="full"] ~ [data-gathering-failure-node])' +
       ':has([data-gathering-failure-outcome-empty])' +
-      ':not(:has([data-salvage-failure-consumption]))' +
       ':not(:has([data-failure-consumption]))',
     kinds: ['manager', 'checks'],
     sourceMatches: [
@@ -1092,7 +1091,7 @@ export const CASES = Object.freeze([
     // Beyond the smoke, and the only frame of the live gathering modifier note against a populated catalogue.
     reaches: 'beyond',
     smokeLabels: [],
-    query: { system: 'lab-herbalism' },
+    query: { system: 'lab-herbalism', gatheringSystemMode: 'routed-check-on' },
     steps: [
       'Checks',
       { selector: '#manager-checks-nav-gathering' },
@@ -1100,13 +1099,10 @@ export const CASES = Object.freeze([
       { selector: '[data-crafting-modifier-rows]', scroll: true },
     ],
     expectView: 'checks-gathering',
-    // The gathering card's two unique notices are stated against real rows here rather than an empty catalogue,
-    // and the section's own readiness notice sits above them, off the frame.
+    // The gathering card's disambiguation line is stated against real rows here rather than an empty catalogue.
     expectSelector:
-      '.fabricate-manager:has([data-checks-section-notice="modifiersInertNoModifierSupport"][data-notice-tone="warning"])' +
-      ' [data-crafting-modifier-catalogue="gathering"]' +
+      '.fabricate-manager [data-crafting-modifier-catalogue="gathering"]' +
       ':has([data-gathering-modifier-disambiguation])' +
-      ':has([data-check-modifier-dormant])' +
       ':has([data-crafting-modifier-readonly="expression"])',
     kinds: ['manager', 'checks'],
     sourceMatches: [

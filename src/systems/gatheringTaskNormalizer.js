@@ -1,17 +1,28 @@
 import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { authoredFailureOutcome } from '../utils/gatheringFailureOutcome.js';
-import { cloneJson, isPlainObject, normalizeTag, stringOrNull } from '../utils/scalars.js';
+import { cloneJson, normalizeTag } from '../utils/scalars.js';
 
 import { normalizeNodeConfig } from './gatheringNodeConfig.js';
 import { normalizeGatheringResultGroups } from './gatheringResultGroups.js';
 import { nonNegativeNumber } from './gatheringRichStateInternals.js';
-import { legacyTaskMode } from './gatheringTaskModes.js';
+import { modeSwitchOffOf } from './gatheringSwitchOffMarker.js';
+import { authoredTaskMode, isGatheringSystemMode } from './gatheringTaskModes.js';
 import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from './normalize/checkEvaluation.js';
 
 export const LEGACY_DROP_SELECTION_MODES = new Set(['highestRankedDrop', 'allDrops']);
+
+/** A runtime task's stamp when its caller gives none: no mode, so it cannot be gathered. */
+const NO_MODE_STAMP = Object.freeze({ resolutionMode: null, checkEnabled: false });
+
+/** Whether `slice` keeps each task's authored mode, the input of the `1.38.0` election that deletes
+ * it: only one that stores no system mode yet, so a write before a failed or pending election
+ * loses nothing. Every write of a slice that stores one leaves them out. */
+export function keepsLegacyModes(slice) {
+  return !isGatheringSystemMode(slice?.resolutionMode);
+}
 
 function toolIdsOf(toolIds) {
   return Array.isArray(toolIds) ? toolIds.map((id) => String(id ?? '').trim()).filter(Boolean) : [];
@@ -22,16 +33,6 @@ function dcOverrideOf(raw) {
   if ([null, undefined, ''].includes(raw)) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? Math.trunc(n) : null;
-}
-
-/** A stored switch-off marker as `{ mode, reason }`, or null unless both are nonempty strings;
- * while present the task is disabled. */
-function modeSwitchOffOf(raw) {
-  const nonEmpty = (value) => (typeof value === 'string' ? stringOrNull(value) : null);
-  const marker = isPlainObject(raw)
-    ? { mode: nonEmpty(raw.mode), reason: nonEmpty(raw.reason) }
-    : null;
-  return marker?.mode && marker.reason ? marker : null;
 }
 
 /** The persisted projections' `enabled` and their marker, attached only when stored. */
@@ -51,20 +52,29 @@ function authoredFields(task) {
   };
 }
 
+/** The task's own difficulty overrides, and its chosen difficulty tier attached only when set. */
 function overrideFields(task) {
   return {
     dcOverride: dcOverrideOf(task.dcOverride),
     adjustmentOverride: normalizeNullableAdjustment(task.adjustmentOverride),
     successesOverride: normalizeNullableSuccesses(task.successesOverride),
+    ...checkTierFields(task.checkTierId),
   };
+}
+
+/** A tier id is kept as stored, never remapped, so a deleted tier still reads as missing. */
+function checkTierFields(raw) {
+  const checkTierId = typeof raw === 'string' ? raw.trim() : '';
+  return checkTierId ? { checkTierId } : {};
 }
 
 /**
  * The admin store's task projection: random fallback ids, store-side helpers from `helpers`
  * (`img`, `tagList`, `conditionIdList`, `dropRow`, `modifierReferences`, `clonePlain`), the
  * modifier and time requirement as plain clones, `defaultEnvironmentId`, and `nodes` only when set.
+ * `keepMode` false leaves out the task's authored `resolutionMode`, as a slice storing a mode does.
  */
-export function normalizeStoreTask(task, randomID, helpers) {
+export function normalizeStoreTask(task, randomID, helpers, keepMode = true) {
   const id = String(task.id || randomID());
   const rows = task.dropRows ?? task.itemDrops;
   const nodes = normalizeNodeConfig(task.nodes);
@@ -80,7 +90,7 @@ export function normalizeStoreTask(task, randomID, helpers) {
     weather: helpers.conditionIdList(task.weather),
     timeOfDay: helpers.conditionIdList(task.timeOfDay),
     itemSelectionMode: task.itemSelectionMode === 'allDrops' ? 'allDrops' : 'highestRankedDrop',
-    resolutionMode: legacyTaskMode(task),
+    ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, {
       createId: () => randomID(),
       fallbackPrefix: id,
@@ -105,11 +115,11 @@ export function normalizeStoreTask(task, randomID, helpers) {
 
 /**
  * The runtime's library read: ids derived from names, legacy `modifier` alias and drop selection
- * modes, `nodes` always a key, no `defaultEnvironmentId`. `helpers` carries the service-private
- * normalizers (`text`, `conditionIdList`, `itemDrop`, `modifierReferences`, `modifierProvider`,
- * `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
+ * modes, `nodes` always a key, no `defaultEnvironmentId`, and `keepMode` as the store's. `helpers`
+ * carries the service-private normalizers (`text`, `conditionIdList`, `itemDrop`,
+ * `modifierReferences`, `modifierProvider`, `plainObjectOrNull`, `arrayOrEmpty`, `tagList`).
  */
-export function normalizeLibraryTask(task, helpers) {
+export function normalizeLibraryTask(task, helpers, keepMode = true) {
   const id = helpers.text(task.id, `task-${normalizeTag(task.name) || 'gather'}`);
   return {
     id,
@@ -123,7 +133,7 @@ export function normalizeLibraryTask(task, helpers) {
     itemSelectionMode: LEGACY_DROP_SELECTION_MODES.has(task.itemSelectionMode)
       ? task.itemSelectionMode
       : 'highestRankedDrop',
-    resolutionMode: legacyTaskMode(task),
+    ...(keepMode && { resolutionMode: authoredTaskMode(task) }),
     resultGroups: normalizeGatheringResultGroups(task.resultGroups, { fallbackPrefix: id }),
     dropRows: helpers.arrayOrEmpty(task.dropRows ?? task.itemDrops).map(helpers.itemDrop),
     staminaCost: nonNegativeNumber(task.staminaCost, 0),
@@ -139,18 +149,19 @@ export function normalizeLibraryTask(task, helpers) {
 
 /**
  * The engine-facing projection of a normalized library task, without `nodes` (the caller merges
- * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and a
- * `stamp` from `runtimeResolutionStamp` replaces the task's mode and adds its check switch.
+ * the per-environment pool). `mapDropRow` applies the environment's drop-rate adjustment, and
+ * `stamp`, from `runtimeResolutionStamp`, is the task's mode and check switch, never its own:
+ * absent, the task has no mode and cannot be gathered.
  */
-export function projectRuntimeTask(normalized, mapDropRow, stamp = null) {
+export function projectRuntimeTask(normalized, mapDropRow, stamp = NO_MODE_STAMP) {
   const runtimeTask = {
     id: normalized.id,
     name: normalized.name,
     description: normalized.description,
     img: normalized.img,
     enabled: normalized.enabled,
-    resolutionMode: stamp?.resolutionMode ?? normalized.resolutionMode,
-    ...(stamp && { checkEnabled: stamp.checkEnabled }),
+    resolutionMode: stamp.resolutionMode,
+    checkEnabled: stamp.checkEnabled,
     itemSelectionMode: normalized.itemSelectionMode,
     dropRows: normalized.dropRows.map(mapDropRow),
     staminaCost: normalized.staminaCost,
@@ -163,6 +174,7 @@ export function projectRuntimeTask(normalized, mapDropRow, stamp = null) {
     dcOverride: normalized.dcOverride,
     adjustmentOverride: normalized.adjustmentOverride,
     successesOverride: normalized.successesOverride,
+    ...checkTierFields(normalized.checkTierId),
     catalysts: [],
     toolIds: Array.isArray(normalized.toolIds) ? [...normalized.toolIds] : [],
   };

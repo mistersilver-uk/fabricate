@@ -50,6 +50,12 @@ const RUNNER_KINDS = new Map([
   ['progressive', 'progressive'],
 ]);
 
+/** The Preview-as roster a salvage or gathering task check override offers on `view`, its own
+ * editor; every other view offers none, so the roster is read only where it is shown. */
+export function overridePreviewActorsFor(view) {
+  return view === 'component-edit' || view === 'gathering-task-edit' ? listPreviewActors() : [];
+}
+
 /**
  * The world's PLAYER-CHARACTER actors. THIS LIST IS FILTERED: authority is not the question a
  * preview picker answers — the question is WHO A CHECK IS PREVIEWED AGAINST, and a real world's
@@ -208,8 +214,8 @@ export function buildPreviewCheckArgs({
   const settled = [...tools, ...circumstance];
 
   // A dynamic DC is resolved by RUNNING a macro; the preview refuses and falls back to the
-  // static DC, the same value the engine's own try/catch falls back to.
-  const dynamicDc = draft?.dcMode === 'dynamic';
+  // static DC, the same value the engine's own try/catch falls back to. Gathering runs no macro.
+  const dynamicDc = activity !== 'gathering' && draft?.dcMode === 'dynamic';
   const dc = count ? countRequired(evaluation, record?.successes) : previewDc(record, draft);
   const target = previewTarget({ kind, draft, evaluation, dc, record, actor });
   const gradedDc = target?.ok ? target.target : dc;

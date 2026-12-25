@@ -399,11 +399,11 @@ export default {
       }, craftingSetup.systemId);
     }
 
-    // Doc journey (quickstart Step 7): the gathering Settings tab, which hosts the d100
-    // Gathering Rules and the Stamina / Resource-node Limitation toggles.
+    // Doc journey (quickstart Step 7): Gathering settings, which opens on its Readiness tab beside
+    // the snapshot rail and its Gathering Rules; Economy holds the Limitation toggles.
     await page.locator('.fabricate-manager #manager-gathering-nav-settings').first().click();
     await page
-      .locator('.fabricate-manager #manager-gathering-panel-settings')
+      .locator('.fabricate-manager #manager-gathering-settings-panel-readiness')
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
     await page.waitForTimeout(300);

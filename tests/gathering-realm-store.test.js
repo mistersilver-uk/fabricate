@@ -86,14 +86,17 @@ function citingEnvironments() {
   ];
 }
 
-function makeEnvironmentStore({ save = null, update = null } = {}) {
+// `mutate` is the store's queued list write: the change reads the list inside the turn.
+function makeEnvironmentStore({ mutate = null, update = null } = {}) {
   let environments = citingEnvironments();
   const store = {
     list: () => JSON.parse(JSON.stringify(environments))
   };
-  if (save !== 'omit') {
-    store.save = async (next) => {
-      if (typeof save === 'function') return save(next);
+  if (mutate !== 'omit') {
+    store.mutate = async (change) => {
+      const next = change(JSON.parse(JSON.stringify(environments)));
+      if (!next) return null;
+      if (typeof mutate === 'function') return mutate(next);
       environments = JSON.parse(JSON.stringify(next));
       return environments;
     };
@@ -143,7 +146,7 @@ test('delete strips the realm from every citing environment in ONE list write', 
   const { store } = makeStore({ realms: [{ id: 'r1', name: 'A' }, { id: 'r2', name: 'B' }] });
   const saves = [];
   const environmentStore = makeEnvironmentStore({
-    save: async (next) => {
+    mutate: async (next) => {
       saves.push(next);
       return next;
     }
@@ -161,10 +164,10 @@ test('delete strips the realm from every citing environment in ONE list write', 
   assert.equal(store.list().length, 1);
 });
 
-test('delete falls back to one update per citing environment when the store offers no save', async () => {
+test('delete falls back to one update per citing environment when the store offers no list write', async () => {
   // T2. Not every collaborator exposes a list write; a per-record seam still repairs the world.
   const { store } = makeStore({ realms: [{ id: 'r1', name: 'A' }, { id: 'r2', name: 'B' }] });
-  const environmentStore = makeEnvironmentStore({ save: 'omit' });
+  const environmentStore = makeEnvironmentStore({ mutate: 'omit' });
 
   const result = await store.delete('r1', { environmentStore: environmentStore.store });
 
@@ -190,7 +193,7 @@ test('a rejected environment write is logged and the realm is deleted anyway', a
     { warn: (...args) => warnings.push(args) }
   );
   const environmentStore = makeEnvironmentStore({
-    save: async () => {
+    mutate: async () => {
       throw new Error('some other environment is invalid');
     }
   });
@@ -210,7 +213,7 @@ test('a partial per-environment fallback reports the environments actually writt
     { realms: [{ id: 'r1', name: 'A' }, { id: 'r2', name: 'B' }] },
     { warn: (...args) => warnings.push(args) }
   );
-  const environmentStore = makeEnvironmentStore({ save: 'omit' });
+  const environmentStore = makeEnvironmentStore({ mutate: 'omit' });
   const realUpdate = environmentStore.store.update;
   environmentStore.store.update = async (id, patch) => {
     if (id === 'env2') throw new Error('env2 is invalid for an unrelated reason');
@@ -236,7 +239,7 @@ test('an unreadable environment list never blocks the delete', async () => {
     list: () => {
       throw new Error('setting not registered');
     },
-    save: async () => {
+    mutate: async () => {
       throw new Error('never reached');
     }
   };
@@ -258,9 +261,9 @@ test('the environment write happens while the realm is still in the library', as
   let realmsDuringWrite = null;
   const environmentStore = {
     list: () => citingEnvironments(),
-    save: async (next) => {
+    mutate: async (change) => {
       realmsDuringWrite = store.list().map((realm) => realm.id);
-      return next;
+      return change(citingEnvironments());
     }
   };
 

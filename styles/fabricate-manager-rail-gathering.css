@@ -548,12 +548,18 @@
   background: var(--fab-info-soft);
 }
 
+.fabricate-card.fabricate-card.is-tone-danger {
+  border-color: var(--fab-danger-border);
+  background: var(--fab-danger-soft);
+}
+
 /* Forced colours repaint every edge alike, so a toned card keeps a second edge inset in its padding. */
 @media (forced-colors: active) {
   .fabricate-card.fabricate-card.is-tone-warning,
   .fabricate-card.fabricate-card.is-tone-success,
   .fabricate-card.fabricate-card.is-tone-accent,
-  .fabricate-card.fabricate-card.is-tone-info {
+  .fabricate-card.fabricate-card.is-tone-info,
+  .fabricate-card.fabricate-card.is-tone-danger {
     outline: 1px solid canvastext;
     outline-offset: -4px;
   }
@@ -720,7 +726,8 @@
 .fabricate-card.fabricate-card.is-tone-warning .fab-card-note,
 .fabricate-card.fabricate-card.is-tone-success .fab-card-note,
 .fabricate-card.fabricate-card.is-tone-accent .fab-card-note,
-.fabricate-card.fabricate-card.is-tone-info .fab-card-note {
+.fabricate-card.fabricate-card.is-tone-info .fab-card-note,
+.fabricate-card.fabricate-card.is-tone-danger .fab-card-note {
   color: var(--fab-text-secondary);
 }
 
@@ -796,6 +803,30 @@
   gap: var(--fab-space-2);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* `title` and `note`: the card title's type and a smaller line under it, taking the row's free width before any head content. The note inks secondary, because the muted ink falls under 4.5:1 on the head's hover fill. */
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--fab-space-2xs);
+  min-width: 0;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-title {
+  color: var(--fab-text);
+  font-family: var(--fab-font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-note {
+  color: var(--fab-text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 /* The chevron is two borders of a turned square, not a glyph, so it needs no icon font and forced colours keep it: down while closed, up while open, turning at once, so nothing moves under either motion setting. */
@@ -1333,6 +1364,16 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+/* The switched-off notice takes its own track above the toolbar, only while it shows. */
+.fabricate-manager .manager-gathering-panel-tasks.has-switched-off-notice {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+/* Inset as the filter bar is when it opens the panel, which it no longer does. */
+.fabricate-manager .manager-gathering-tasks-notice {
+  margin: var(--fab-space-3) var(--fab-space-3) 0;
+}
+
 .fabricate-manager .manager-gathering-panel-events {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
@@ -1695,12 +1736,12 @@
   overflow: hidden;
 }
 
-/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. The requirement row states its own formula and search boxes, so both legs leave them alone. */
+/* `[type="range"]` is excluded for the same reason `.manager-drop-editor-card` excludes it: a range input is drawn by the chance slider, which paints its own 6px track and a coloured fill behind the input and relies on the input itself being transparent. Neither leg carries a `select` token, because this editor's seven selects are `<Select>` triggers: the rungs paint the box and neither element-typed leg could reach a `<button>` anyway. A control marked `aria-invalid="true"` is left to the Field primitive's danger rule, which this baseline would outrank, and a Stepper draws its own input. The requirement row states its own formula and search boxes, so both legs leave them alone. */
 .fabricate-manager
   .manager-gathering-task-edit-view
   :is(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]),
-    textarea
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-recipe-option-formula]):not([data-recipe-option-search]):not([aria-invalid="true"]):not(.fab-stepper-input),
+    textarea:not([aria-invalid="true"])
   ) {
   width: 100%;
   min-width: 0;
@@ -3237,10 +3278,6 @@
   grid-template-columns: 30px minmax(0, 1fr) max-content 24px;
 }
 
-.fabricate-manager .manager-vocabulary-pill.is-region {
-  grid-template-columns: minmax(0, 1fr) 24px;
-}
-
 .fabricate-manager .manager-vocabulary-pill.is-biome {
   grid-template-columns: 30px minmax(0, 1fr) 24px;
   overflow: visible;
@@ -3429,18 +3466,6 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-rule-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  color: var(--fab-warning-text);
-  background: var(--fab-overlay-dark-20);
-}
-
 .fabricate-manager .manager-rule-copy {
   display: flex;
   flex-direction: column;
@@ -3475,13 +3500,6 @@
 /* The rule's `<Select>` fills the description column at the `form` rung's 38. */
 .fabricate-manager .manager-rule-field .fabricate-select-trigger {
   width: 100%;
-}
-
-/* PLACEMENT only, now that the control itself is the shared `Stepper`. The limit field is a SIBLING of its `.manager-rule-row` inside the rules `.fab-stack`, not a child of it, so `padding-left` is what lines it up under the description column: the row's icon track is 34px plus its 8px gap. */
-.fabricate-manager .manager-rule-stepper {
-  padding-left: 42px;
-  min-width: 0;
-  max-width: 160px;
 }
 
 /* The no-state panel's own appearance now lives in its component's scoped block (`src/ui/svelte/components/EmptyState.svelte`), not here: co-located CSS keeps `VIEW_RECIPES` screenshot detection scoped to the views that render the panel instead of matching the broad `theme-or-global-ui` recipe. */

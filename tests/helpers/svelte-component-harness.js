@@ -584,7 +584,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/StageCard.svelte',
   'src/ui/svelte/components/StageNav.svelte',
   'src/ui/svelte/components/Well.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/apps/journal/CraftingYieldPreview.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
@@ -678,6 +678,14 @@ export const GATHERING_DROPS_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/apps/gathering/GatheringDropModifiers.svelte',
   'src/ui/svelte/apps/gathering/GatheringTaskDrops.svelte',
+  // A Simple task's outcomes in the drops section, and its check card in the chance bar's slot.
+  'src/ui/svelte/components/OutcomeLadder.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
+  'src/ui/svelte/components/Medallion.svelte',
+  'src/ui/svelte/components/InfoStrip.svelte',
+  'src/ui/svelte/components/Notice.svelte',
+  'src/ui/svelte/apps/crafting/detail/CraftingCheckCard.svelte',
+  'src/ui/svelte/apps/gathering/GatheringTaskCheckCard.svelte',
 ]);
 
 // The raw `.js` modules the player Crafting tab tree needs in a mounted test.
@@ -955,7 +963,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
-  'src/ui/svelte/apps/journal/JournalFactRow.svelte',
+  'src/ui/svelte/components/FactRow.svelte',
   'src/ui/svelte/apps/crafting/detail/RecipeBodyShell.svelte',
   'src/ui/svelte/apps/crafting/detail/SimpleRecipeBody.svelte',
   // SimpleRecipeBody renders this for an explicit multi-step recipe.
@@ -1016,7 +1024,12 @@ export function createMountedComponentHarness({
   componentPath,
   rootClass = 'fabricate-manager',
 }) {
-  const paths = [...declaredCompiledModules, ...declaredRawModules, componentPath];
+  const paths = [
+    ...declaredCompiledModules,
+    ...declaredRawModules,
+    ...declaredRuneModules,
+    componentPath,
+  ];
   const isRaw = (module) => module.endsWith('.js') && !module.endsWith('.svelte.js');
   const rawModules = [...declaredRawModules, ...impliedModules(paths, declaredRawModules, isRaw)];
   const runeModules = [

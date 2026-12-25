@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { headerBreadcrumbs } from '../../src/ui/svelte/apps/manager/headerBreadcrumbs.js';
+import { BOOTSTRAP_MODULES } from '../helpers/bootstrapModules.js';
 import { COMPONENT_EDITOR_CARD_FILES } from '../helpers/componentEditorCards.js';
 import {
   calledName,
@@ -121,28 +122,9 @@ const KNOWLEDGE_SNAPSHOT = 'src/systems/knowledgeSnapshot.js';
 const KNOWLEDGE_TARGETS = 'src/ui/svelte/apps/manager/knowledge/knowledgeTargets.js';
 const MAIN = 'src/main.js';
 
-/** Every module the entry composes; each carries the chunk-split claim in its own contract row. */
-const BOOTSTRAP_MODULES = [
-  'src/bootstrap/Fabricate.js',
-  'src/bootstrap/bulkFacade.js',
-  'src/bootstrap/companionFacade.js',
-  'src/bootstrap/companionOperations.js',
-  'src/bootstrap/composeServices.js',
-  'src/bootstrap/craftingFacade.js',
-  'src/bootstrap/gatheringFacade.js',
-  'src/bootstrap/gatheringRuntime.js',
-  'src/bootstrap/hooks.js',
-  'src/bootstrap/interactableBehaviorHooks.js',
-  'src/bootstrap/iterativeRollDie.js',
-  'src/bootstrap/journalFacade.js',
-  'src/bootstrap/journalGatheringTools.js',
-  'src/bootstrap/journalOperations.js',
-  'src/bootstrap/migrations.js',
-  'src/bootstrap/publicApi.js',
-  'src/bootstrap/publications.js',
-  'src/bootstrap/sessionAdjustments.js',
-  'src/bootstrap/socketRouter.js',
-  'src/bootstrap/worldEntityIndex.js',
+const MANAGER_APP_IMPORTS = [
+  '../ui/SvelteRecipeManagerApp.svelte.js',
+  '../ui/SvelteCraftingSystemManagerApp.svelte.js',
 ];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';
 const MANAGER_EXTENSIONS = 'src/ui/managerExtensions.js';
@@ -231,12 +213,11 @@ const ENVIRONMENT_EDIT = 'src/ui/svelte/apps/manager/EnvironmentEditView.svelte'
 // The reward and event limit counts are one shared component.
 const GATHERING_INSPECTOR_RAIL =
   'src/ui/svelte/apps/manager/environment/GatheringInspectorRail.svelte';
-const GATHERING_RULES_INSPECTOR =
-  'src/ui/svelte/apps/manager/environment/GatheringRulesInspector.svelte';
+const GATHERING_RULE_CARD = 'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleCard.svelte';
 const GATHERING_TASK_INSPECTOR =
   'src/ui/svelte/apps/manager/environment/GatheringTaskInspector.svelte';
 const GATHERING_RULE_STEPPER =
-  'src/ui/svelte/apps/manager/environment/GatheringRuleLimitStepper.svelte';
+  'src/ui/svelte/apps/manager/gathering-settings/GatheringRuleLimitStepper.svelte';
 const ENVIRONMENTS_BROWSER = 'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte';
 const CONDITION_PANEL = 'src/ui/svelte/apps/manager/environment/GatheringConditionPanel.svelte';
 const GATHERING_ECONOMY = 'src/ui/svelte/apps/manager/GatheringEconomyView.svelte';
@@ -409,16 +390,8 @@ describe('CraftingSystemManager source contract', () => {
 
   // One row per `src/bootstrap/` module: a static `../ui/…` manager import defeats the chunk split.
   for (const module of BOOTSTRAP_MODULES) {
-    defineStructureContract(
-      `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`,
-      module,
-      {
-        importsNo: [
-          '../ui/SvelteRecipeManagerApp.svelte.js',
-          '../ui/SvelteCraftingSystemManagerApp.svelte.js',
-        ],
-      }
-    );
+    const name = `takes no static manager import in ${module.slice('src/bootstrap/'.length)}`;
+    defineStructureContract(name, module, { importsNo: MANAGER_APP_IMPORTS });
   }
 
   it('lists every src/bootstrap module, so a new one cannot escape the chunk-split row', () => {
@@ -598,14 +571,12 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('authors the world coin ladder on one page', WORLD_CURRENCY, {
     declaresProp: ['currencyValidationErrors'],
     declares: ['currencyHasProviders', 'currencyMacroMode', 'currencyUnitsReadOnly'],
-    names: ['dragDrop'],
-    calls: ['resolveDropData'],
-    compares: ['Macro'],
+    renders: ['WorldCurrencyMacros'],
     spellsExactly: [
       'FABRICATE.Admin.Manager.CurrencyUnits.MacroConversionHint',
       'FABRICATE.Admin.Manager.CurrencyUnits.ProviderManagedTitle',
     ],
-    namesNo: ['inventoryMode'],
+    namesNo: ['inventoryMode', 'dragDrop', 'resolveDropData'],
     spellsNo: ['data-world-currency-inventory-mode-select'],
   });
 
@@ -1109,35 +1080,20 @@ describe('CraftingSystemManager source contract', () => {
     callsNo: ['getCraftingSystemManager', 'updateSystem'],
   });
 
-  // The task owns its resolution mode; the inert gathering economy offers no authoring selector
-  // for one. `resolutionMode={gatheringTaskResolutionMode}` is stated by the task-library contract
-  // below, which owns every prop the root threads into this editor.
+  // The system owns the gathering mode; neither the inert gathering economy nor a task offers an
+  // authoring selector for one. `resolutionMode={gatheringTaskResolutionMode}` is stated by the
+  // task-library contract below, which owns every prop the root threads into this editor.
   defineStructureContract(
     'offers no resolution mode on the inert gathering economy',
     GATHERING_ECONOMY,
     { writesNo: ['data-gathering-resolution-mode'], spellsNo: ['data-gathering-resolution-mode'] }
   );
 
-  defineStructureContract(
-    'authors straight, d100 and routed on each task, all three selectable',
-    { file: taskPart('OverviewTab'), constant: 'resolutionModeOptions' },
-    {
-      property: [
-        ['value', 'straight'],
-        ['value', 'd100'],
-        ['value', 'routed'],
-      ],
-      // Dormant progressive is not offered, and none of the three authored modes is disabled.
-      propertyNo: [['value', 'progressive']],
-      keysNo: ['disabled'],
-    }
-  );
-
-  defineStructureContract(
-    'reuses the shared radio cards for the task mode, and patches the task, not the event',
-    { file: taskPart('OverviewTab'), fn: 'setTaskResolutionMode' },
-    { callsWith: [['onUpdateTask', 'mode']], keys: ['resolutionMode'] }
-  );
+  defineStructureContract('offers no resolution mode on a task', taskPart('OverviewTab'), {
+    rendersNo: ['RadioCardGroup'],
+    namesNo: ['resolutionModeOptions', 'setTaskResolutionMode', 'modeFromSystem'],
+    writesNo: ['data-gathering-task-resolution', 'data-gathering-progressive-legacy'],
+  });
 
   it('renames the standalone overview page and retires the keys it replaced', () => {
     assert.equal(
@@ -1743,8 +1699,8 @@ describe('CraftingSystemManager source contract', () => {
   // Global conditions and vocabularies are authored from the gathering workspace browser (settings
   // tab); library task/event authoring and rules live on their own routes, so those store actions
   // are invoked by root-owned functions rather than passed into the composition editor.
-  // The rules card is in `environment/GatheringRulesInspector.svelte` and the rail that selects
-  // it is in `environment/GatheringInspectorRail.svelte`, so the root renders the rail.
+  // The rail that draws the system snapshot is `environment/GatheringInspectorRail.svelte`, so the
+  // root renders the rail.
   defineStructureContract('wires the Manager gathering libraries and global conditions', MANAGER_ROOT, {
     renders: ['GatheringInspectorRail'],
     passesProps: [
@@ -1768,10 +1724,6 @@ describe('CraftingSystemManager source contract', () => {
       'store.deleteGatheringVocabularyValue',
     ],
   });
-  defineStructureContract('updates the selected system’s gathering rules', GATHERING_DRAFT_HANDLERS, {
-    names: ['updateSelectedGatheringRules'],
-  });
-
   // The per-system condition shortcut card belongs to the systems inspector chain.
   defineStructureContract('draws the global condition shortcuts', SYSTEM_BROWSER_INSPECTOR, {
     names: ['selectedGatheringConditionShortcuts'],
@@ -1788,19 +1740,10 @@ describe('CraftingSystemManager source contract', () => {
     spells: ['fabricate-card'],
   });
 
-  // The rules card is `environment/GatheringRulesInspector.svelte`:
-  // its copy, its event-specific drop label and its two limit steppers are that leaf's own.
-  defineStructureContract('draws the gathering rules inspector', GATHERING_RULES_INSPECTOR, {
-    writes: ['data-gathering-inspector-rules'],
-    // The two limits are one shared component, which the rule table names by field
-    // because its selects render through `Select`.
-    spellsExactly: [
-      'manager-rule-copy',
-      'FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop',
-      'rewardLimit',
-      'eventLimit',
-    ],
-    renders: ['GatheringRuleLimitStepper', 'Select'],
+  // One Rules tab card: its select, the limit stepper its limited modes reveal and its caption.
+  defineStructureContract('draws a gathering rule card', GATHERING_RULE_CARD, {
+    writes: ['data-gathering-rule'],
+    renders: ['InspectorCard', 'Select', 'GatheringRuleLimitStepper', 'Caption'],
   });
 
   // The rail's own states are in this file: the empty-library setup card's title key is its own.
@@ -1981,7 +1924,7 @@ describe('CraftingSystemManager source contract', () => {
     writes: ['data-gathering-task-editor', 'data-gathering-task-panel'],
   });
   defineStructureContract('draws the task identity on Overview', taskPart('OverviewTab'), {
-    renders: ['RadioCardGroup', 'GatheringTaskNodesCard'],
+    renders: ['GatheringTaskNodesCard'],
     calls: ['onPickImagePath'],
     writes: ['data-gathering-task-core-editor'],
     spellsExactly: ['manager-task-media-column'],
@@ -2125,9 +2068,9 @@ describe('CraftingSystemManager source contract', () => {
       'FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle',
       'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
       'FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint',
-      'FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint',
       'FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary',
     ]);
+    assertKeyed(['FABRICATE.Admin.Manager.Environment.Tasks.DropModifierCount'], ['count']);
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskId, undefined);
   });
 

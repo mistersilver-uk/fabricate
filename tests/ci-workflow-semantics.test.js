@@ -51,60 +51,6 @@ import {
   forkContext,
 } from './helpers/screenshot-gate-workflow.js';
 
-function contextFor(action, draft = false) {
-  return {
-    github: {
-      event_name: 'pull_request',
-      event: { action, pull_request: { number: 874, draft } },
-      sha: 'abc1234',
-    },
-  };
-}
-
-function jobsFor(workflow, action, draft = false) {
-  const context = contextFor(action, draft);
-  return Object.entries(workflow.jobs)
-    .filter(([, job]) => !job.if || gateValue(job.if, context))
-    .map(([name]) => name)
-    .sort();
-}
-
-function renderGroup(template, action) {
-  const context = contextFor(action);
-  return template.replace(/\$\{\{\s*(.*?)\s*\}\}/g, (_, expression) =>
-    String(evaluate(expression, context))
-  );
-}
-
-test('CI runs full gates for source events in either draft state and isolates metadata edits', () => {
-  const workflow = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
-  // A code event's screenshot gate runs in pr-screenshots.yml, once its capture concludes.
-  const fullGateJobs = [
-    'lint',
-    'lint-commits',
-    'unit-test-shards',
-    'unit-tests',
-  ];
-
-  assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened', 'edited']);
-  assert.deepEqual(jobsFor(workflow, 'edited'), ['lint-commits']);
-  for (const action of ['opened', 'synchronize', 'reopened']) {
-    for (const draft of [true, false]) {
-      assert.deepEqual(
-        jobsFor(workflow, action, draft),
-        fullGateJobs,
-        `${action} must run every full gate when draft=${draft}`
-      );
-    }
-  }
-
-  const edited = renderGroup(workflow.group, 'edited');
-  const source = renderGroup(workflow.group, 'synchronize');
-  assert.notEqual(edited, source);
-  assert.match(edited, /metadata/);
-  assert.match(source, /code/);
-});
-
 test('a push to main runs only Beta, and a merge never cancels a running beta', () => {
   const ci = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.deepEqual(ci.pushBranches, ['release', '[0-9]+.[0-9]+.x']);
@@ -165,18 +111,13 @@ test('the required unit-tests check is green only when every shard of the suite 
   // The gate is the check the ruleset requires. It runs after a failed or cancelled shard (always),
   // and passes only on the shards' success, so neither can read as green.
   assert.deepEqual(needsOf(gate), ['unit-test-shards']);
-  assert.match(unwrap(gate.if), /^always\(\) && /);
+  assert.equal(unwrap(gate.if), 'always()', 'nothing may skip the gate: a skip reads as a pass');
+  assert.ok(!shards.if, 'the shards run on every event ci.yml listens for');
   const check = gate.steps.find((step) => step.env.SHARDS);
   assert.equal(check?.env.SHARDS, '${{ needs.unit-test-shards.result }}');
   for (const [result, status] of [['success', 0], ['failure', 1], ['cancelled', 1], ['skipped', 1]]) {
     const run = spawnSync('bash', ['-e'], { input: check.run, env: { PATH: process.env.PATH, SHARDS: result } });
     assert.equal(run.status, status, `the gate exits ${run.status} when the shards ended ${result}`);
-  }
-
-  // The gate is skipped exactly when the shards are, on a metadata edit.
-  for (const action of ['edited', 'synchronize']) {
-    const context = contextFor(action);
-    assert.equal(gateValue(gate.if, context), gateValue(shards.if, context), action);
   }
 });
 

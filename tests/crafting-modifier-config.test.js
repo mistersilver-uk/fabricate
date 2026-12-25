@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { walkNodes } from './helpers/moduleAst.js';
-import { componentAstOf } from './helpers/parsedSource.js';
+import { componentAstOf, moduleAstOf } from './helpers/parsedSource.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { staticTextCalls } from './helpers/structureContract.js';
 import { keyName } from './helpers/structureShapes.js';
@@ -187,10 +187,10 @@ test('_normalizeCraftingCheck accepts every one of the four combination rules', 
 });
 
 // policy copy: the card's English fallbacks mirror lang/en.json.
-// `CraftingModifierCatalogueCard.svelte` hard-codes an English `fallback`/`descFallback` beside
-// every `labelKey`/`descKey`, so the same sentence lives in two files. The pairs are
-// read off the parsed component: adjacent string-valued keys of one object literal, and every
-// `text(key, fallback)` call.
+// `CraftingModifierCatalogueCard.svelte` and its `modifierPolicyCopy.js` hold an English
+// `fallback`/`descFallback` beside every `labelKey`/`descKey`, so the same sentence lives in two
+// files. The pairs are read off the parsed sources: adjacent string-valued keys of one object
+// literal, and every `text(key, fallback)` call.
 const langText = createLangBackedI18n(repoRoot).lookup;
 
 /** Every adjacent `{ <key>: '…', <next>: '…' }` literal pair whose two key names `admits`. */
@@ -226,34 +226,37 @@ test('the modifier card fallbacks match lang/en.json exactly', () => {
   const card = componentAstOf(
     'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte'
   );
+  const tables = moduleAstOf('src/ui/svelte/apps/manager/checks/modifierPolicyCopy.js');
+  const tablePairs = (admits) => copyPairs(tables, admits);
   // The INLINE option table: three rules whose copy is activity-independent.
   const optionRow = (key, next) =>
     ['labelKey', 'descKey'].includes(key) && ['fallback', 'descFallback'].includes(next);
   assertMirrored(
-    copyPairs(card, optionRow),
+    tablePairs(optionRow),
     6,
     'label + description pairs across the three activity-independent combination rules'
   );
   // SUBJECT_COPY: FOUR key/literal pairs per activity, on THREE activities — the
   // per-activity `bySubject` label, its description, its pick-cap hint and the card DESCRIPTION it
-  // shows under that rule.
+  // shows under that rule — plus `highest`'s count row and its two sentences naming the count.
   for (const [stem, expected] of [
-    ['label', 3],
-    ['desc', 3],
+    ['label', 4],
+    ['desc', 4],
     ['cap', 3],
-    ['lead', 6],
+    ['lead', 7],
+    ['hint', 1],
   ]) {
     assertMirrored(
-      copyPairs(card, (key, next) => key === `${stem}Key` && next === stem),
+      tablePairs((key, next) => key === `${stem}Key` && next === stem),
       expected,
       `${stem}Key/${stem} pairs`
     );
   }
   // The MAX_PICKS_COPY, DEFAULTS_INTRO_COPY, INERT_COPY and NOT_ELIGIBLE_COPY tables.
   assertMirrored(
-    copyPairs(card, (key, next) => key === 'key' && ['label', 'fallback'].includes(next)),
-    12,
-    'the playerPicks cap hint, the three inert-cause sentences, the four ON ' +
+    tablePairs((key, next) => key === 'key' && ['label', 'fallback'].includes(next)),
+    11,
+    'the playerPicks cap hint, the two inert-cause sentences, the four ON ' +
       'eligibility words, and the four OFF ones — one ENTRY per rule, because "Not applied" ' +
       'is the negation of `Applied` and of nothing else. Four entries, THREE distinct keys: ' +
       'the two rules that defer the selection share `Selectable`, because ' +

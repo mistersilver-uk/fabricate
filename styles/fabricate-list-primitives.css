@@ -722,12 +722,22 @@
   gap: inherit;
 }
 
+/* Trailing controls that wrap beneath a row's content keep the row's end; a card's stay at its start. */
+.fabricate-list-row.is-form:not(.is-card) > .fabricate-list-row-trailing {
+  margin-inline-start: auto;
+}
+
 .fabricate-list-row .fabricate-list-row-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--fab-space-chip);
   min-width: 0;
+}
+
+/* A truncated row's text asks for 12ch rather than for the whole name, so the name ellipsizes beside the mark and controls before either takes a line of its own. */
+.fabricate-list-row.is-form.is-truncated:not(.is-card) > .fabricate-list-row-body {
+  flex: 1 1 12ch;
 }
 
 /* `bodyBasis="fill"`: the body claims the free space rather than its text's width, so a reading set under the name wraps inside it and the row stays one flex line. */
@@ -776,13 +786,13 @@
   flex: 0 1 auto;
 }
 
-/* A truncated row keeps its badges on the name's line, the name ellipsizing first, until the name would narrow past 6ch; then the badges wrap beneath it. */
+/* A truncated row keeps its badges on the name's line, the name ellipsizing first, until the name would narrow past 6ch; then the badges wrap beneath it, narrowing only where they are wider than the row's text. */
 .fabricate-list-row.is-truncated .fabricate-list-row-head > .fabricate-list-row-name {
   flex: 1 1 6ch;
 }
 
 .fabricate-list-row.is-truncated .fabricate-list-row-badges {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   flex-wrap: nowrap;
 }
 
@@ -835,6 +845,50 @@
 /* `frame="flush"`: the frameless row on its card's own edges, for rows under a card's heading. */
 .fabricate-list-row.is-frameless.is-flush {
   padding-inline: 0;
+}
+
+/* `selectionMark="bar"`: a single-select list's chosen row adds the 3px accent bar on its inline-start edge, an inset shadow over its edge so the row's geometry never moves, after `frame` so a frameless row keeps it; a danger row draws it beside its accent ring. A shadow has no logical offset, so a right-to-left row flips its sign. */
+.fabricate-list-row.is-selection-bar:not(.is-danger) {
+  box-shadow: inset 3px 0 0 var(--fab-accent);
+}
+
+.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar {
+  /* ratchet-exempt(design-system): two edges, the allowed start bar and the danger row's allowed selected ring, in one declaration so neither drops the other */
+  box-shadow:
+    inset 3px 0 0 var(--fab-accent),
+    inset 0 0 0 1px var(--fab-accent-border);
+}
+
+.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl) {
+  /* ratchet-exempt(design-system): the allowed start bar, drawn from the right edge of a right-to-left row */
+  box-shadow: inset -3px 0 0 var(--fab-accent);
+}
+
+.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar:dir(rtl) {
+  /* ratchet-exempt(design-system): the right-to-left start bar beside the danger row's allowed selected ring, in one declaration so neither drops the other */
+  box-shadow:
+    inset -3px 0 0 var(--fab-accent),
+    inset 0 0 0 1px var(--fab-accent-border);
+}
+
+/* Forced colours drop every shadow, so the bar is drawn again as an out-of-flow strip in the system highlight on the inline-start edge, which moves nothing. */
+@media (forced-colors: active) {
+  .fabricate-list-row.is-selection-bar {
+    position: relative;
+  }
+
+  .fabricate-list-row.is-selection-bar::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+    background: Highlight;
+    forced-color-adjust: none;
+    pointer-events: none;
+  }
 }
 
 /* A busy row's button keeps focus and refuses a press, so it shows the progress cursor and, by the hover rule's `aria-disabled` exclusion, no hover wash. */

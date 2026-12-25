@@ -121,6 +121,8 @@ manager-published-armed-danger-row-specimen
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple
+manager-published-action-menu-unavailable
+manager-published-action-menu-unavailable-light
 manager-published-select-tree-search
 manager-published-select-tree-inline
 manager-published-tree-table-specimen
@@ -130,6 +132,12 @@ manager-published-tree-table-drag-into
 manager-published-tree-table-drag-after
 manager-published-tree-table-drag-end
 manager-published-tree-table-drag-refused
+manager-published-page-header-specimen
+manager-published-page-header-specimen-light
+manager-published-kicker-heading-specimen
+manager-published-kicker-heading-specimen-light
+manager-published-disclosure-title-specimen
+manager-published-disclosure-title-specimen-light
 published-standalone
 published-standalone-light
 published-standalone-select-open

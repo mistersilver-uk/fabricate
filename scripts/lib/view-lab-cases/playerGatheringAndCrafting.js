@@ -925,6 +925,44 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//],
   }),
   playerCase({
+    id: 'player-gathering-not-upgraded',
+    label: 'Player app — Gathering unavailable until the world is upgraded',
+    smokeLabels: [],
+    reaches: 'beyond',
+    // Below the 1.38.0 upgrade no slice stores a mode, so every task is blocked on that one reason,
+    // drawn by the task row's blocked callout chip and the detail's Can't attempt callout.
+    query: { tab: 'gathering', gatheringNotUpgraded: '1' },
+    steps: [
+      { selector: '.gathering-env-card[data-environment-id="hb-env-ridge"]' },
+      { selector: '.gathering-task-row[data-task-id="hb-task-ridgemoss"] .gathering-task-summary' },
+    ],
+    kinds: ['player', 'gathering'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//],
+  }),
+  // A GM's refused Attempt on a task with no award step: the inspector lists each failing rule.
+  playerCase({
+    id: 'player-gathering-misconfigured-gm',
+    label:
+      'Player app — Gathering task refused as misconfigured, viewed by a GM: its failing rules',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'gathering', viewer: 'gm', gatheringTaskMode: 'progressive-empty' },
+    steps: [
+      { selector: '.gathering-env-card[data-environment-id="hb-env-ridge"]' },
+      { selector: '.gathering-task-row[data-task-id="hb-task-slowbloom"] .gathering-task-summary' },
+      { selector: '.gathering-task-detail-attempt' },
+    ],
+    expectSelector:
+      '[data-gathering-task-detail] [data-gathering-misconfiguration] .fab-notice-detail',
+    // The refusal's own console log and notification, which a GM is meant to read.
+    allowedConsoleErrors: [
+      /Fabricate \| Gathering task needs configuration/,
+      /Fabricate \| notification: Can't attempt/,
+    ],
+    kinds: ['player', 'gathering'],
+    sourceMatches: [/^src\/ui\/svelte\/apps\/gathering\//],
+  }),
+  playerCase({
     id: 'player-gathering-timed-ready',
     label: 'Player app — Gathering timed ready',
     smokeLabels: ['player-gathering-timed-ready'],

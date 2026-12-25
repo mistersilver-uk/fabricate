@@ -383,7 +383,7 @@ describe('buildConsumptionPlan', () => {
       plan.pending.map((entry) => [entry.kind, entry.name]),
       [
         [SLOT_KIND.CHOICE, 'Red Herb'],
-        [SLOT_KIND.ESSENCE, 'Radiant'],
+        [SLOT_KIND.ESSENCE, '4x Radiant essence'],
       ],
       'a short FIXED requirement is not "still to choose" — there is nothing to choose'
     );
@@ -418,7 +418,7 @@ describe('buildConsumptionPlan', () => {
     assert.deepEqual(plan.rows, [], 'no carrier is allocated yet, and the slot is no item row');
     assert.deepEqual(
       plan.pending.map((entry) => [entry.kind, entry.name]),
-      [[SLOT_KIND.ESSENCE, 'Primal']]
+      [[SLOT_KIND.ESSENCE, '1x Primal essence']]
     );
   });
 

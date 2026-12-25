@@ -18,7 +18,7 @@ import {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MEDALLION = 'src/ui/svelte/components/Medallion.svelte';
 const INSPECTOR_CARD = 'src/ui/svelte/components/InspectorCard.svelte';
-const FACT_ROW = 'src/ui/svelte/apps/journal/JournalFactRow.svelte';
+const FACT_ROW = 'src/ui/svelte/components/FactRow.svelte';
 const TILES = 'src/ui/svelte/components/DiceTiles.svelte';
 const EVIDENCE = 'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte';
 const CHIP = 'src/ui/svelte/components/Chip.svelte';

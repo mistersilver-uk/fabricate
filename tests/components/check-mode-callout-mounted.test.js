@@ -14,7 +14,7 @@ const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
   tmpPrefix: 'fabricate-check-mode-callout-',
   rawModules: CHECK_EDITOR_RAW_MODULES,
-  compiledModules: [CALLOUT_PATH],
+  compiledModules: ['src/ui/svelte/components/Button.svelte', CALLOUT_PATH],
   componentPath: CALLOUT_PATH,
 });
 
@@ -46,4 +46,21 @@ describe('CheckModeCallout outcome-tier fact', () => {
       assert.equal(value.textContent.trim(), rendered(`${MODE}.${key}`, { count: outcomeCount }));
     });
   }
+});
+
+describe('CheckModeCallout mode button', () => {
+  it('is named for where it goes, and opens it', async () => {
+    const opened = [];
+    const root = await harness.mount({
+      activity: 'gathering',
+      mode: 'routed',
+      onOpenMode: () => {
+        opened.push('mode');
+      },
+    });
+    const button = root.querySelector('[data-checks-mode-open]');
+    assert.equal(button.getAttribute('aria-label'), rendered(`${MODE}.OpenResolutionModeLabel`));
+    button.click();
+    assert.deepEqual(opened, ['mode']);
+  });
 });

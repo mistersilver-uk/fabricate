@@ -255,59 +255,26 @@ test('the GM journal previews the real task behind a blind run and the player jo
   );
 });
 
-// The relay — a player may not write the world setting, so the GM draws.
-test('a player client routes a blind timed start to the active GM instead of drawing locally', async () => {
-  const relayed = [];
-  const world = makeBlindWorld({
-    isActiveGM: () => false,
-    relayStart: (payload) => {
-      relayed.push(payload);
-      return true;
-    },
-  });
+// A start with no lifecycle version is retired: the player's blind start runs on the GM instead.
+test('a blind start with no lifecycle version is refused with its reason and writes nothing', async () => {
+  for (const isActiveGM of [() => false, () => true]) {
+    const world = makeBlindWorld({ isActiveGM });
+    const writes = world.settingWrites.length;
 
-  const result = await world.start();
-
-  assert.equal(result.state, 'relayed');
-  assert.equal(result.accepted, true);
-  assert.equal(result.runId, null);
-  assert.equal(world.activeRun(), null, 'the player client creates nothing itself');
-  assert.deepEqual(world.blindRecords(), {}, 'and writes no secret state');
-  assert.deepEqual(relayed, [
-    {
+    const result = await world.engine.requestStart({
+      viewer: BLIND_PLAYER,
+      actor: world.actor,
       environmentId: BLIND_ENVIRONMENT_ID,
-      actorUuid: 'Actor.actor-blind',
-      taskId: null,
-      interactableRef: null,
-    },
-  ]);
-});
+    });
 
-test('an unroutable blind start is reported as blocked rather than silently dropped', async () => {
-  const world = makeBlindWorld({ isActiveGM: () => false, relayStart: () => false });
-
-  const result = await world.start();
-
-  assert.equal(result.accepted, false);
-  assert.equal(result.blockedReasons[0].code, 'RUN_CREATION_FAILED');
-  assert.equal(world.activeRun(), null);
-});
-
-test('a blind environment with no timed task is resolved locally and is not routed', async () => {
-  const relayed = [];
-  const world = makeBlindWorld({
-    tasks: [blindLibraryTask({ minutes: null, nodeMax: null })],
-    isActiveGM: () => false,
-    relayStart: (payload) => {
-      relayed.push(payload);
-      return true;
-    },
-  });
-
-  const result = await world.start();
-
-  assert.deepEqual(relayed, [], 'an immediate attempt persists no in-flight state to protect');
-  assert.notEqual(result.state, 'relayed');
+    assert.equal(result.accepted, false);
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'LIFECYCLE_VERSION_REQUIRED');
+    assert.equal(typeof result.message, 'string', 'the refusal states its reason');
+    assert.equal(world.activeRun(), null, 'nothing is started');
+    assert.deepEqual(world.blindRecords(), {}, 'and no secret state is written');
+    assert.equal(world.settingWrites.length, writes, 'nor any world setting');
+  }
 });
 
 // Back-compat — legacy runs carry their own identity.

@@ -1172,12 +1172,12 @@ function planInBucket(authored, { bucket, matchedTriggerIds = [] }) {
     resolutionId: 'res-1',
     stages: [{ resultId: 'r1', componentId: 'iron', component: produced }],
     award: {
-      // The partial tail IS a member of `awarded`, and `bucketFor` tests `partial` first — mirrored
-      // here rather than simplified, or the oracle would drive a shape the loop never produces.
+      // The partial tail is in `awarded`, as the loop reports it, and `bucketFor` tests it first.
       awarded: bucket === 'full' || bucket === 'partial' ? [{ id: 'r1' }] : [],
       partialResult: bucket === 'partial' ? { id: 'r1' } : null,
       haltedResult: bucket === 'halted' ? { id: 'r1' } : null,
       skippedResults: [],
+      metResults: bucket === 'met' ? [{ id: 'r1' }] : [],
     },
     matchedTriggerIds,
   });
@@ -1198,7 +1198,7 @@ test('every reason the GM card names really did fire the complication', () => {
   // GM's own authored record plus the claimed bucket, deliberately rather than reading a relayed
   // list — `resolution-modes/spec.md` § Progressive Awarding turns down a fourth client-supplied
   // claim on that payload by name.
-  const buckets = ['full', 'partial', 'halted', 'unreached'];
+  const buckets = ['full', 'partial', 'met', 'halted', 'unreached'];
   const stageSets = [[], ['stageAwarded'], ['stagePartial'], ['stageMissed'], ['stageAwarded', 'stageMissed']];
   let named = 0;
   let admitted = 0;

@@ -144,9 +144,10 @@ for future runtime-specific or screenshot-required work.
 Player gathering detail-column checkpoint: the player app's center column now renders the selected environment's detail
 panel, and the player listing carries two additional per-task/per-environment concepts. **`successChance`** is a per-task
 `0`–`1` fraction (or `null`) used to render the success-chance bar.
-It is a deliberate drop-only static approximation —
-`1 − ∏(1 − dropRate_i/100)` over the task's enabled drop rows, defined only for `resolutionMode === 'd100'` (and `null`
-for progressive/routed modes or when no drop rows are enabled).
+It is a deliberate drop-only static approximation: the highest chance among the task's enabled drop rows, because
+those rows share one roll.
+It is defined only for `resolutionMode === 'd100'`, and is `null` for progressive/routed modes or when no drop rows
+are enabled.
 It means "chance at least one drop row rolls" (the chance
 the attempt finds something), NOT whole-attempt success: it ignores the d100 threshold, condition/character modifiers, the
 attempt/node/stamina/tool gates, and event policy, so the bar can read high while the attempt is still blocked or
@@ -165,6 +166,36 @@ The two may legitimately diverge — `discoveredTasks.length` can be
 smaller than `discoveredTaskCount` when a revealed task is currently invisible or disabled. `discoveredTasks` is always
 empty for targeted environments, locked entries, GM viewers (who already get the full transparent `tasks`), and when the
 effective `revealPolicy === 'never'`.
+Since #3677 `discoveredTaskCount` counts the same revealed visible tasks, so the two agree for a non-GM viewer.
+
+## Gathering Lifecycle (legacy)
+
+The diagram below describes legacy timing and predates the Gathering Resolution Mode.
+Every task resolves in its system's mode; progressive remains a separate budget mode rather than another name for routed outcomes.
+Simple awards one result set, and rolls its own pass/fail check only when that check is on, d100 tests its rows against one shared roll, and Routed by check matches an outcome tier to a same-named result set with the failure-result policy retained.
+Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SelectEnvironment
+    SelectEnvironment --> GuardCheck
+    GuardCheck --> SelectTask: targeted environment
+    GuardCheck --> StartAttempt: blind environment
+    GuardCheck --> Rejected: paused, hidden, wrong scene, no ownership, duplicate active task, location-blocked, no current realm
+    SelectTask --> StartAttempt
+    StartAttempt --> WaitingTime: task has time requirement
+    StartAttempt --> CheckExecution: immediate attempt
+    WaitingTime --> CheckExecution: world time reached
+    CheckExecution --> ResolveResults
+    CheckExecution --> Failed: explicit task failure
+    ResolveResults --> CreateResults: valid routed or progressive outcome
+    ResolveResults --> Failed: zero-award or failure keyword
+    ResolveResults --> MisconfigError: invalid provider or unresolved result group
+    CreateResults --> [*]: gathering succeeded
+    Failed --> [*]
+    Rejected --> [*]
+    MisconfigError --> [*]
+```
 
 ## Remaining Drift to Track
 

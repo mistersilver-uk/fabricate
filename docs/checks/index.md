@@ -16,7 +16,7 @@ You set them under **Checks** in the Crafting Admin panel's left rail.
 
 - [Crafting]({% link checks/crafting.md %}) decides what a recipe produces.
 - [Salvage]({% link checks/salvage.md %}) decides what a component yields when a player breaks it down.
-- [Gathering]({% link checks/gathering.md %}) decides what a gathering task set to **Check** yields.
+- [Gathering]({% link checks/gathering.md %}) decides what a gathering task yields in a **Simple** system with its check on, or a **Routed by check** or **Progressive** system.
 
 This page covers what the three share, which is the editor, which way a roll is measured, and the named modifiers that add character bonuses to a roll.
 
@@ -149,7 +149,7 @@ The **How they combine** card holds the rule, which decides how the eligible ent
 | Combination rule | Who chooses | What is added |
 |:-----------------|:------------|:--------------|
 | **Apply all** | Nobody. The default set applies. | Every modifier in the default set, summed. Use it when the recipe rewards stacking every relevant bonus. |
-| **Highest** | Nobody. The default set applies. | Only the single best modifier in the set. Use it when several skills can substitute for each other. |
+| **Highest** | Nobody. The default set applies. | Only the best modifiers in the set, as many as **How many apply** allows, one by default. Use it when several skills can substitute for each other. |
 | **By recipe**, **By component** or **By gathering task** | You do, on each record's own editor. | The modifiers that record picked, summed. Use it when different records draw on different skills. |
 | **Player picks** | The player, when they roll. | The modifiers the player picked, summed. Use it when the player decides which skill they rely on. |
 
@@ -167,6 +167,10 @@ Under **Highest** it reads **Considered** or **Not considered**.
 Under the two choosing rules it reads **Selectable** or **Not selectable**.
 Entries you mark are the activity's default set, which a record uses until it picks its own.
 
+Under **Highest**, the **How many apply** stepper sets how many of the best modifiers reach the roll.
+At 1 only the single best applies, and at or above the number of marked modifiers, every marked modifier applies.
+The count is kept when you switch to another rule, and so is the **Maximum picks** cap of the choosing rules.
+
 Under **Highest** and under **Player picks**, modifiers are ranked by their average, and under **Player picks** that ranking sets the prompt's pre-chosen selection.
 When nothing prompts, the same ranking picks the winner.
 A `1d4` is worth 2.5 and beats a flat `+2`, and the winner is added as dice.
@@ -178,9 +182,9 @@ That means under **Highest** with two or more eligible, or under **Player picks*
 The warning blocks nothing.
 
 **Gathering check modifiers apply only to Check gathering.**
-A task resolved by **Check** rolls the gathering check, so the selected modifiers add to that roll.
-A d100 task rolls the d100 against each drop's chance, and that roll takes no check modifiers.
-A legacy Progressive task also rolls the gathering check, so the same modifiers add to it.
+In a **Routed by check** system, tasks roll the gathering check, so the selected modifiers add to that roll.
+In a **d100 roll** system, tasks roll the d100 against each drop's chance, and that roll takes no check modifiers.
+A **Progressive** system also rolls the gathering check, so the same modifiers add to it.
 A gathering check modifier is a different use of the library from a character modifier on a drop row or event, which shifts the drop's chance in d100 gathering.
 Neither applies where the other does.
 

@@ -1,0 +1,7 @@
+player-gathering-simple-check-on
+player-gathering-simple-check-off
+player-gathering-d100-natural1
+player-gathering-d100-threshold
+player-gathering-routed-unreadable-formula
+player-gathering-progressive-unreadable-formula
+player-gathering-modes-narrow

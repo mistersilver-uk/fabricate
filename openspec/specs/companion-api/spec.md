@@ -101,11 +101,13 @@ Distinctness is therefore decided by **document identity**, never by `id`: an UN
 A compendium actor is a template rather than a character at the table, and the refusal is deliberate on the member that DELETES: whether such an address resolves at all otherwise depends on whether anything has loaded that pack yet, and a write gate whose answer depends on load state is worse than one that refuses outright.
 A pack's `locked` flag is not the protection here — it is enforced on the collection's own management methods and not at the database layer.
 
-Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing.
+Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing, except `registerConsumerEffectHandler`.
+That member is neither gated nor readiness-checked: every browser that may run a plan needs its handlers from `setup` on, and a registration discloses nothing and writes no document (§ Companion Consumer Effects).
 The ungated exceptions answer a question that discloses no actor's data and changes nothing, so a GM gate would refuse a player for no protection:
 
 - `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
 - `describeSystemCheck`, which answers about a crafting system's own check, and reads an actor only when the caller is a GM or that actor's owner.
+- `formatCurrencyAmounts`, which answers about the caller's own amounts against the world coin ladder and reads no actor.
 
 `rollSystemCheck` is an owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
 
@@ -114,6 +116,8 @@ A non-GM whose set resolves no actor, holds an address that does not resolve or 
 An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
 A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
+`readPartyHoldings` is the party exception: a GM may call it, and a non-GM must hold `OWNER` of at least one member of the enabled party its `partyId` names.
+An unknown party, a disabled party and a party in which the caller owns no member all answer `partyNotFound`, so the answer probes no party's existence.
 `consumePooledHoldings` stays GM-only.
 
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
@@ -164,6 +168,8 @@ There is no absorbing repeat and no natural key: a second take is indistinguisha
 Reversing a duplicated award means finding value that arrived; reversing a duplicated take means reconstructing inventory that left, from a ledger of whichever call happened to be looked at.
 That is why the member requires a `callSite` and refuses `notElected`, and why the declaration being **truthful** is a contract obligation on the caller rather than a hint.
 A Standalone Check Roll that buys additional dice **removes value** from the actor in the same way: it is not idempotent, and this value-removing case applies to it in full.
+
+The operation members discharge it themselves: N GM clients submitting one operation id, or sending one `commandId`, produce one write.
 
 ## The Standalone Check Roll
 
@@ -640,17 +646,18 @@ Fabricate internally accepts one complete operation submission shaped as `{ oper
 The version-1 plan contains one consumer-owned source identity, ordered decision declarations and ordered effect declarations whose dependencies name declared decisions.
 Source, decision, effect and kind identifiers are nonblank; decision ids and effect ids are unique in their respective lists.
 
-Plan payloads contain strict JSON values only.
+Plan payloads contain strict JSON values only, no empty key and no key holding `.` or starting `-=` or `==`, and nest at most `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels of arrays and objects, because a Foundry update cannot expand deeper.
+A submission holding such a key at any depth of any payload is refused `unstorable-key`, one nested deeper is refused `payload-too-deep`, and a consumer effect whose `data` passes its cap is refused `data-too-large` (§ Companion Consumer Effects), before the claim is taken, so nothing is written.
+Reading a stored record does not apply this check.
 Validation rejects unsupported values, accessors, sparse arrays, cycles, class instances, unknown structural fields and unsafe object keys without invoking caller code or mutating caller data.
 Canonicalization sorts object keys recursively while preserving values and array order, so key insertion order does not change identity while reordered decisions or effects do.
 
 The first valid plan durably accepted for an operation id is authoritative.
-An equal retry observes the existing record unchanged, while a different plan for that id conflicts without overwriting it or minting a replacement id.
+An equal resubmission observes the existing record unchanged, while a different plan for that id conflicts without overwriting it or minting a replacement id.
 The operation id is reused across users, clients, delivery attempts, reloads and restarts; transport request identity is separate.
 
-This submission and its persistence adapter remain internal in this increment.
-They publish no operation method on `game.fabricate.api.companion` and do not alter the compatibility contract below.
-Core ships an internal effect executor that no ingress invokes; no effect runs in this increment.
+`submitCompanionOperation` publishes this submission (§ Companion Operation Members).
+Core ships an internal effect executor, and a GM's operation request on the module socket is the one submission that reaches it, and a recovery pass also runs it for a stored record, and a GM's command continues a stored record.
 
 ## Companion Operation Authority
 
@@ -659,63 +666,87 @@ Foundry's elected GM User decides routing; one exclusive claim page on that ledg
 The elected GM's browser enters the claim directly, without waiting for its own broadcast; a non-elected GM relays to the elected GM User and does not accept locally; a non-GM caller, or a relayed request whose server-attested sender is not a GM, is refused before acceptance whatever identity its payload names.
 
 The logical operation id stays distinct from the transport request id and the requesting browser session id, so a retry may change both while naming the same accepted record.
+Each is a nonblank string of at most `COMPANION_REQUEST_ID_MAX` (64) characters; any other answers `invalidInput`.
 A legacy Journal run request that names no operation id records its request id as its operation id, and keeps its signature, results, replay, prepare tokens and reconciliation.
 The claim page's fixed id `FabRunAuthority1` is itself a well-formed operation id and is refused as one before acceptance; every other id is used exactly as submitted.
 
 A handler under the claim receives a held-claim context binding the exact live ledger the claim was taken on, an authoritative reader of that ledger's server copy, and an exact claim verifier.
 The operation store is bound to that live ledger and that reader alone, never to a cached collection.
 The verifier answers held only when the server copy shows the same claim page with the same claim id and request id and this browser's User is still the elected GM; a missing, unreadable, replaced or mismatched claim, or a lost election, fails closed.
+A second verifier, the claim page check, answers the same without the election; it serves only to record what a mutation already sent did.
 The claim id names the attempt; no timestamp establishes ownership, and no compare-and-set or fencing primitive is claimed.
 
 Acceptance itself is first-wins by the operation id, so it can finish while a claim is lost.
 After the awaited acceptance Core verifies the exact claim, rereads the stored record from the server copy and verifies the claim again before it invokes the injected executor, passing that stored record and the held-claim context rather than anything derived from the request.
-Only an accepted or pending stored record with no mutation in flight may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence.
-Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes only its pending subwrites.
-An equal eligible retry may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
+Only an accepted or pending stored record with no mutation in flight, or a review-required one for which `hasReplayableCompanionMacro` holds, may continue; a conflict, invalid input, invalid stored evidence, unavailable storage, a terminal record, and a failed, other review-required or awaiting-decision record are observation-only, as is any record with a subwrite `applying` or an `applying` effect with null evidence, until a recovery pass settles that subwrite.
+Otherwise an `applying` effect whose subwrites are all settled or pending may continue, and a run resumes its pending subwrites, and a due macro replay.
+An equal eligible resubmission may invoke the executor again serially; this is not an exactly-once callback promise for the world's lifetime.
 A claim check cannot preempt a mutation already in flight, so an executor checks before each next step, and an executor that throws leaves its claim retained for reconciliation rather than released on a timeout.
-An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released; the stored evidence, not the claim, keeps the record observation-only.
-Only an executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained.
-An executor whose claim is lost after it recorded an intent writes nothing further and reports recovery required, so that run is kept for reconciliation as a throw is.
+An executor that has durably recorded an applying, uncertain or failed subwrite returns normally and its claim is released, unless it reports recovery required; the stored evidence, not the claim, keeps the record observation-only.
+An executor that throws, having recorded nothing about a mutation it may have begun, leaves its claim retained, and so does a run that reports recovery required.
+An executor whose claim is lost starts no new mutation and stores no new intent.
+A claim found lost after its intent was stored and before its write writes nothing, leaves the subwrite `applying` and reports recovery required.
+It SHALL record the settlement of a mutation it has already sent only while the server copy still shows its exact claim page, claim id and request id, whether or not it is still the elected GM, and only through the store's revision check.
+A settlement it does not record leaves the subwrite `applying` and reports recovery required, so that run is kept for reconciliation as a throw is.
+A run whose claim is lost between mutations, with every mutation it sent recorded and no intent left `applying`, reports no recovery and releases its claim.
+The one exception is a pooled consume interrupted between its batches, which gives back what that call took and persists its evidence under the same claim page check.
+The store's revision check only narrows the race with a new holder and does not close it: safety rests on the `applying` record, which no new holder runs, yet a claim a GM releases while a write is in flight can let that write's settlement replace a record the new holder has already advanced.
+An intent hook that threw reports recovery required, since whether `applying` was stored is unknown.
+An intent the store answered `unavailable` also reports recovery required, unless a reread shows the subwrite unchanged from before the attempt: still pending, or still uncertain with the same `replays`.
+A settlement that the store did not answer `updated` after `applying` was stored leaves the subwrite `applying` and reports recovery required.
+A refusal settled before the intent was stored may run again, so an unrecorded one does not.
+Such a refusal is recorded with no claim check, since nothing was sent and the claim page keeps every other writer out.
+A retained claim keeps the companion pipeline recovery-pending until a recovery pass or a GM releases it.
 
 Evidence is never discarded to settle duplicate ledgers: any embedded page, including a valid or malformed operation record or a page nothing recognises, makes a ledger non-pristine, an inspection that did not answer authorizes no deletion, and two evidence-bearing ledgers remain ambiguous for explicit reconciliation.
 
 Requests and replies use their own socket kinds on the module channel.
 A request targets the elected GM User; a reply targets only the attested sender and settles only the pending request whose recipient, operation id, request id and session id all match, sent by the elected GM.
 A second browser of the elected User that loses the claim sends no contention reply, so it cannot settle the request before the winner answers.
+A browser of the elected User stays silent when its answer is `request-not-replayable`, `request-already-applied`, or `recovery-required` for a retained claim guarding the incoming request.
 The socket acknowledgement confirms relay only.
 A relay that times out reports the same operation id as pending and indeterminate, never as a rejection, a replacement identity or a reason to retire a claim.
 
-This increment publishes no operation method on `game.fabricate.api.companion`, ships an internal effect executor that no ingress invokes (no effect runs in this increment), and performs no automatic startup or handoff recovery.
+Startup and handoff recovery is § Companion Operation Recovery.
+Nothing in Core itself submits an operation; effects run only for a GM's submission or command through § Companion Operation Members, relayed on the module socket when that GM is not elected, and for a recovery pass.
+A run that reports recovery required keeps the claim it shares with the Journal run authority, so crafting, salvage and gathering run commands wait until a recovery pass or a GM releases it.
 
 ## Companion Reward Effects
 
-The internal executor runs one stored record's effects in plan order under the held run claim, and is not wired into bootstrap.
+The internal executor runs one stored record's effects in plan order under the held run claim, and bootstrap wires it into the companion operation authority.
+Its world seams are the public credit, award and grant members' own, read when each run starts.
+An effect that resolves its crafting system, component, recipe, knowledge visibility or currency configuration through a manager that is absent then fails whole before any write.
+An absent crafting engine finds no held stack, so an award creates a new item rather than failing.
 It stops at the first effect whose declared decision is still pending, leaving that effect and every later one untouched.
 It validates an effect only when the walk reaches it: an unknown kind, an invalid payload, an empty recipient list, a recipient with an empty award or recipe list, or an actor that does not resolve to a world actor fails that effect whole before any write, and the walk stops.
+A `consumerEffect` whose handler is not registered is not an unknown kind: it waits (§ Companion Consumer Effects).
 A knowledge grant also refuses, in the legacy grant's order, a recipe that does not resolve (`recipeNotFound`), a recipe whose crafting system does not resolve (`systemNotFound`), and a system whose learned knowledge is not observable (`knowledgeNotObservable`).
 A world seam that throws while an effect is planned never throws out of the executor: a pending effect fails whole as `planThrew`, and a resumed effect stops with nothing written, leaving its pending subwrites pending.
-A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them.
+A resumed effect is planned afresh and compared with its evidence; when the replay class, the subwrite ids or any subwrite target (the resolved actor, and the recipe of a knowledge grant) differ, its pending subwrites become known failures `planChanged` and nothing is written for them, while an effect due a replay that no longer plans, or has drifted, writes nothing.
+Targets compare whole as canonical JSON: object key order is ignored and array order is kept.
+A pooled consume's one take is never resumed, because its evidence is first stored with the take `applying`.
 
-Three kinds exist, and each names its subwrites by plan position:
+Three reward kinds exist, § Companion Pooled Consume Effect adds the cost kind, and § Companion Consumer Effects the consumer kind.
+Each reward kind names its subwrites by plan position:
 
 - `componentAward` `{ systemId, recipients: [{ actorId, awards: [{ componentId, quantity }] }] }`, one subwrite `r<i>.a<j>` per award, replay class `structuredMarker`;
 - `currencyCredit` `{ unitId, recipients: [{ actorId, amount }] }`, one subwrite `r<i>` per recipient, whose replay class follows the world spend strategy: `structuredMarker` for `actorProperty`, `structuredObserved` for `actorInventory` and `opaqueMacro` for `macro`;
 - `recipeKnowledgeGrant` `{ grantedBy, recipients: [{ actorId, recipeIds }] }`, one subwrite `r<i>.k<j>` per recipe, replay class `idempotentKey`.
 
-A subwrite target records the resolved world actor's uuid.
-For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain`.
+A reward subwrite target records the resolved world actor's uuid, and a pooled consume's target is `{ actorUuids }`.
+For each subwrite the executor verifies the claim, persists `applying` with its intent and requires the store to answer `updated`, verifies the claim again, writes once, and persists `applied`, `knownFailure` or `uncertain` under the claim page check.
 An already-known recipe goes from pending to `applied` with no write, under the claim.
-Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite, on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
-When every effect is applied it completes the record.
-A resumed run skips settled subwrites, runs only pending ones, and stacks a later award onto the item an applied receipt names.
+Within one effect it continues past a known failure, as the legacy award does; it stops on an uncertain subwrite (resuming past one only by § Companion Macro Replay), on any store answer other than `updated`, on a lost claim, and at an effect that did not end applied.
+When every effect is applied or waived it completes the record, `completedWithOmissions` when one was waived; a waived effect never runs.
+A resumed run skips settled subwrites, runs pending ones and a due replay, and stacks a later award onto the item an applied receipt names.
 
 A component or `actorProperty` subwrite is applied only when the returned document's `_source` carries the marker and the intended post-value; a create answering no document or an update answering nothing is a known failure, and a throw or a mismatch is uncertain.
 A created item whose source item carries no stack-quantity field holds one unit, so it proves a quantity of 1; a stacked item must carry its count.
 An `actorProperty` credit whose value path is missing from the actor's `_source` is a known failure before any write.
 An `actorInventory` credit is applied only when the balance measured around the write moved by exactly the credited base amount; a spender that provably wrote nothing is a known failure, and any other delta, zero included, is uncertain.
-A `macro` credit runs once under intent then receipt, and a throw or anything but a clean success is uncertain.
+A `macro` credit whose Increment macro cannot run is a known failure before its intent; otherwise it runs under intent then receipt, a throw after invocation is uncertain `macroThrew`, and any other answer but a clean success is uncertain `macroIndeterminate`.
 A knowledge grant is applied only when the learned entry is in the returned `_source`, and a learned-map read that throws before the write is a known failure.
-Each kind also exposes a probe for later recovery, answering `applied` or `uncertain` and never unapplied; nothing calls it in this increment, and an `actorInventory` or `macro` probe is always `uncertain`.
+Each kind also exposes a probe for later recovery, answering `applied` or `uncertain` and never unapplied; a recovery pass calls it for a subwrite left `applying`, and an `actorInventory` or `macro` probe is always `uncertain`.
 
 These proofs have stated limits:
 
@@ -726,6 +757,428 @@ These proofs have stated limits:
 - an `actorInventory` delta that coincidentally equals the credited amount reads as applied;
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
+
+## Companion Macro Replay
+
+A `currencyCredit` subwrite under the `macro` strategy that settled uncertain `macroThrew`, or a `consumerEffect` subwrite registered `onceOnThrow` that settled uncertain `handlerThrew` (both `opaqueMacro`), SHALL be run once more automatically when a later run of the same record reaches it, and never more than once.
+Its evidence and the `replay` transition are data-models § Companion Effect Evidence, and the store guards are stated there.
+
+- A subwrite settled `macroIndeterminate` SHALL NOT replay: its macro finished, and it has probably paid.
+- A credit effect that also holds a `knownFailure` subwrite SHALL NOT replay, and SHALL wait for GM review.
+- A pooled take, an effect of any structured replay class, a subwrite left `applying`, a replayed subwrite and a known failure SHALL NOT replay, and SHALL wait for GM review.
+- The trigger SHALL be an equal resubmission of the operation, including one sent after a relay timeout or queued behind the attempt that threw, or a recovery pass.
+- `hasReplayableCompanionMacro(record)` SHALL hold only when nothing is in flight, no effect is a known failure, and every review-required effect is due a replay.
+- The effect SHALL be planned afresh, and one that no longer plans or has drifted SHALL stop the run with nothing written.
+- The fresh intent SHALL equal the stored one, and a mismatch SHALL stop the run as `replayIntentChanged` with nothing written and no recovery.
+- An Increment macro that cannot run SHALL be refused before `replay` is stored, as `replayRefused` with nothing written.
+- The claim SHALL be checked before and after `replay` is stored.
+- A known failure answered after `replay` was stored SHALL settle `uncertain` carrying that failure, and the run SHALL stop without running a sibling.
+- After a replay, the effect's pending subwrites SHALL run in plan order.
+
+The replay does not detect an edited command under the same uuid, a replaced compendium entry, live labels or a different elected GM, and its configuration read is only as current as the last setting broadcast.
+No surface SHALL claim to call a macro that changes coins exactly once.
+A waived credit SHALL NOT replay; an attested one has no uncertain subwrite left to replay.
+
+## Companion Pooled Consume Effect
+
+The internal kind `pooledHoldingsConsume` settles every cost its payload lists as one effect with one subwrite, `take`, through the pooled consume's all-or-nothing settlement and give-back.
+A consumer that must charge an occurrence once puts all of that occurrence's costs in one such effect, and a plan with nothing to consume submits none.
+Its payload is `{ payerActorIds, costs }`, with payers named by world-actor id in payment order and costs of the component, tag and currency shapes; the intent, receipt and failure shapes are in the data-models capability.
+Payers resolve as world actors by id, never as a token's synthetic actor, and the evidence records their canonical UUIDs.
+
+The executor persists the intent before any write, and the receipt before any later effect, so a take is never recorded `applied` in part.
+A take settles as a known failure only when it answered before its intent was saved, or when nothing is outstanding and nothing is unconfirmed.
+Every other result is review-required and is never retried automatically.
+A GM may attest or waive it (§ Companion Operation Commands).
+
+- A rejected batch is unconfirmed, because Foundry can save a batch and then report an error.
+- A currency spend is unconfirmed when it threw, when under `macro` it was anything but a clean success, and when under any other strategy it answered invalid without `wroteNothing`.
+- The receipt takes saved quantities from the `_source` each write returned, and a difference from the plan is `ledgerMismatch`.
+
+The executor passes the write a claim check that answers `true` only while the run claim is proven held, and adds no check of its own inside the write or its give-back.
+The take checks the claim before each actor's batched reduce, each batched delete and each currency cost, and only where the batch will write.
+It does not check between the payers of one currency cost, or during a give-back.
+A check that answers `false` or throws stops further takes and gives back what was taken, running the give-back to the end.
+The result settles `claimLostDuringTake`, unless `compensationIncomplete` applies, and the run records that settlement only under the claim page check and reports recovery required whether or not it was recorded.
+
+Just before each actor's batch, each planned document is re-read, and a gone or changed document stops the take with `holdingsChanged`.
+A take over `POOLED_CONSUME_LINES_MAX` (256) planned document lines is refused as `takeTooLarge` before any write.
+
+These guarantees have stated limits:
+
+- the drift check reads this client's copy, so a change after the check and before the write is not detected;
+- reductions and give-backs write absolute quantities, so a give-back can overwrite a player's edit made in between;
+- a check cannot preempt a batch already in flight, and one currency cost can debit several payers with no check between them;
+- Foundry's socket dispatch has no timeout, so a write that never settles holds the claim and leaves the take `applying`.
+
+## Companion Consumer Effects
+
+A consumer-owned effect SHALL be of kind `consumerEffect`, run through a handler its module registers in this page's handler registry, and `features.operations.effectKinds` lists it.
+Its payload is `{ module, handler, version, data }`:
+
+- `module` and `handler` are nonblank strings of at most 64 characters;
+- `version` is a positive safe integer;
+- `data` is at most `COMPANION_CONSUMER_DATA_MAX` (16,384) characters of canonical JSON.
+  A larger payload answers `invalidOperation` `data-too-large` at submission, and fails `invalidPayload` at the walk.
+
+The operation SHALL complete only after the effect is acknowledged.
+The handler is looked up by the exact `{ module, handler, version }` triple, with no fallback to another version.
+The first registration of a triple wins, and a record stores the triple and the data, never a callback.
+
+Missing handler:
+
+- An effect whose triple is not registered on this browser SHALL stop the walk with nothing written, and no later effect SHALL run.
+  The record stays `accepted` or `pending`, never fails as `unknownKind` and never completes.
+- A recovery pass SHALL skip it as § Companion Operation Recovery states.
+- A subwrite of such an effect left `applying` SHALL stay `applying` until the handler is registered or a GM waives the effect.
+
+Evidence:
+
+- The effect has one subwrite, `apply`, with target and intent `{ module, handler, version }`.
+- The replay class is `opaqueMacro` for a handler registered with `replay: 'onceOnThrow'`, and `idempotentKey` otherwise.
+  It is stored before the first `apply` and read from the evidence afterwards, so a later registration cannot change it.
+
+Registration:
+
+- `registerConsumerEffectHandler({ module, handler, version, validate, apply, probe, replay })` is a `stable` facade member, appended after `waiveCompanionOperation`, and supported from `setup` on, never from `init`, where `game.fabricate` may not exist yet.
+- It SHALL read each key once and never throw; `replay` is optional and only `'onceOnThrow'`.
+- It SHALL answer `{ success, outcome, message, messageData }`, in this order:
+  - `invalidHandler`, with `messageData: { key }` naming the first extra, missing or malformed key, or `null` for an input that is not a plain object;
+  - `moduleInactive` unless `game.modules.get(module).active` is `true`;
+  - `alreadyRegistered` when the triple is registered, keeping the first;
+  - `registered`, the only success.
+- It has its own message-key table, and its outcomes join the contract's.
+
+Wake: a registration that adds a handler after this browser issued its recovery ready check SHALL start one recovery check (§ Companion Operation Recovery).
+One before it needs none, because the ready check reads the registry.
+Checks coalesce, so any number of registrations in one tick start at most two passes, and a registration during a pass is seen by its rerun.
+
+Change hook: on a GM client only, a create or update of a Run Authority ledger page other than the claim page that carries a `companionOperationRecord` flag SHALL call `fabricate.companion.operationChanged` with `{ operationId }`, the page id.
+It is `game.fabricate.api.HOOKS.companion.OPERATION_CHANGED`, a cue to read the operation again, fired for this browser's own writes and for those it receives.
+It fires for a record page created or updated on its own, never for a delete; Core never creates a record page together with its ledger journal.
+
+The handler:
+
+- **`validate(data)`** must answer `true`.
+  Any other answer fails the effect `invalidPayload`, and a throw is `planThrew`.
+- **`apply({ data, marker, claimHeld })`** is awaited after the intent is stored, and never when the intent was not stored.
+  - `{ status: 'applied', receipt }` settles applied, with `{ handlerReceipt: receipt }` stored.
+  - `{ status: 'knownFailure', reason, detail }`, with a nonblank `reason` that is not one Core writes (such as `attestedNotApplied`, `recoveryUnproven`, `handlerThrew` or `macroThrew`) and the failure within the receipt rules, settles a known failure.
+  - A throw is uncertain `handlerThrew`, its detail the thrown message as text of at most `COMPANION_CONSUMER_RECEIPT_MAX` characters.
+    A throw after `claimHeld()` answers `false` is uncertain `recoveryUnproven` instead, which never replays.
+  - A receipt that fails the receipt rules is uncertain `receiptInvalid`.
+  - Any other answer, or one whose fields throw when read, is uncertain `handlerIndeterminate`.
+  - A claim lost by the time `apply` answers persists the answer only under the claim page check, and reports recovery required whether or not it was recorded.
+- **`probe({ data, marker })`** is awaited, without `validate`: it proves what landed, whatever the data is now.
+  With no handler registered here the probe answers `awaitingHandler`, and a recovery pass writes nothing.
+  A `{ status: 'applied', receipt }` within the receipt rules proves the subwrite applied; anything else is unproven at recovery (`recoveryUnproven`) and at inspection (`unproven`); a throw is `recoveryUnproven` at recovery and `unavailable` at inspection, as is a missing handler at inspection.
+- Each call gets its own detached copy of `data` and of the marker.
+- The text of a value thrown by a handler or a currency macro, wherever Core stores or answers it, SHALL be read behind a guard, taken only when it is text, and capped at `COMPANION_CONSUMER_RECEIPT_MAX` characters, so a value that cannot be read, or one that is not text, never fails the walk or the store.
+
+Receipt rules: a receipt is a plain object with no `attestation` key, and at most `COMPANION_CONSUMER_RECEIPT_MAX` (4,096) characters of canonical JSON.
+What would be stored, `{ handlerReceipt: receipt }`, SHALL pass the store's own JSON rules, its keys and its depth, so no answer the store refuses can leave the subwrite `applying`.
+The same check SHALL apply to `apply`, to the recovery probe and to the `attest` inspection; a `knownFailure`'s `{ reason, detail }` takes the same rules.
+
+Handler duties:
+
+- A handler SHALL NOT write value Fabricate owns: placed components, currency, learned recipes, `flags.fabricate` or the Run Authority ledger.
+  It places such value only through Core kinds in the same plan.
+- It MAY write other world data, including Active Effects and actor data outside Fabricate's flags.
+- It SHALL key every write on its marker, so a repeat writes nothing new.
+- It SHALL use world- or user-scope settings only, never client scope.
+- It SHALL check its write permission first (`SETTINGS_MODIFY` or the document's permission) and answer `knownFailure` when that check fails.
+- When `claimHeld()` answers `false`, it SHALL write nothing further.
+  It answers `knownFailure` only if nothing was written, and throws otherwise; such a throw is not replayed.
+- It SHALL NOT submit an operation, send a command or call a legacy writer.
+
+These guarantees have stated limits:
+
+- A handler's receipt and its `knownFailure` are trusted.
+- Registration is per browser.
+- A handler that submits an operation or sends a command and waits for it stalls for the queue's wait, then gets `operationUnavailable`.
+  Its own effect still settles once.
+- A handler that never settles holds the shared claim, blocking every Journal run and operation in the world.
+  So does a `probe` that never settles, in a recovery pass or the `attest` inspection.
+  The remedy is to reload the elected GM's page, wait out the claim's live window, then release the retained claim from the Journal (**Release claim…**, `docs/player-app/journal.md`); the next recovery pass probes the subwrite and never applies it again, and a probe that still never settles holds the claim again.
+
+## Companion Operation Recovery
+
+A recovery pass SHALL run only in a browser of the elected GM User, read from Foundry's `activeGM`, one pass at a time per browser.
+The claim serializes those browsers.
+The check SHALL run at the end of the ready sequence, when the browser gains the election (judged by a last-observed latch the ready check seeds), on every Run Authority ledger change, on an update of an operation page's `companionOperationRecord` flag, and when a consumer effect handler is registered after the ready check was issued.
+A synchronous read of that browser's copy of the Run Authority ledger SHALL decide whether there is work: a releasable companion operation's claim, or an actionable operation not attempted at its revision.
+Without work, the check SHALL do no I/O.
+No pass SHALL run on a timer, except the one wake-up for a live claim below.
+A trigger during a pass, or during the browser's own companion submission, SHALL mark one rerun after that turn.
+Each operation revision and each claim id SHALL be attempted at most once without progress per election held by the browser.
+A run whose claim was retained SHALL be attempted at most once more per browser, after its release.
+A pass SHALL release only a claim whose request settled `recoveryRequired` and names a companion operation, through the reconciliation step `reconcileJournalRunAuthority` uses, with `reconciled` and origin `companionRecovery`, before it runs any operation.
+The browser that issued that request (`issuerInstanceId`), or a browser of another GM than `issuerGMId`, SHALL release it at once; another browser of that GM, a second tab or the same GM after a reload, SHALL release it only once the claim's live window has passed.
+The reconciliation step itself SHALL refuse an earlier release as `claim-held`, writing nothing; the pass then ends unmemoized and arms one wake-up for that claim, a check once a whole live window has passed, cleared when the claim is gone or the election is lost.
+A pass's release SHALL NOT delete the claim page unless the server answered the claim read; a GM's release keeps its behaviour.
+In one browser, at most one release of a claim on a ledger SHALL be in flight, up to `JOURNAL_RUN_RELEASE_WAIT_MS` (5 s): a later release of it SHALL wait for the earlier one until it settles or that time passes, because a socket call never times out, then read the server claim again before it deletes, so it never deletes a newer claim on the older one's behalf.
+Any other release refused before it writes SHALL end the pass unmemoized, so the next check retries it; with no trigger, it waits for the next start or a GM.
+A release refused as `claim-release-failed` (its log entry written), `claim-mismatch` or `invalid-disposition` SHALL NOT be retried for that claim id.
+A `reconstruction-failed` refusal is retried; when its state write did land, the retry is refused as `claim-mismatch`, so no second entry is written.
+A `processing` request, a Journal run claim and a boot-recovery claim SHALL be left for a GM; after a GM releases one, a pass SHALL continue its operation.
+Any other retained claim refuses the pass's runs, and the pass then writes nothing.
+A pass SHALL take at most `COMPANION_RECOVERY_PASS_MAX` (16) actionable operations, `accepted` ones first and oldest `updatedAt` first within each group, each reread under its own claim, and SHALL stop at the first refused run or unanswered read with nothing written.
+
+Terminal, `failed`, `awaitingDecision` and non-replayable review-required records SHALL be left unchanged.
+Invalid stored evidence SHALL be reported, never run, written or claimed.
+An `applying` effect with null evidence SHALL be left unchanged.
+A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist, except a `consumerEffect` subwrite whose handler is not registered in this browser, which stays `applying`.
+A pass SHALL skip, with no claim and no warning, a record whose first effect not applied or waived is a `pending` or `applying` consumer effect, or one due its replay, with no handler registered in this browser, and SHALL list it under `awaitingHandler`.
+Neither it nor a run that stopped awaiting a handler is remembered, so a later pass runs it once the handler is registered.
+No subwrite whose intent was stored SHALL be treated as unapplied by Fabricate; only a GM's `attest notApplied` records one.
+A `recoveryUnproven` subwrite SHALL NOT replay.
+A settle the store did not record SHALL stop that operation with no claim retained.
+It is attempted again on a reload, when the browser regains the election, or when its revision moves.
+After settling, a record the authority admits SHALL continue as an equal resubmission does, including a due macro replay.
+An unexpected throw outside the executor SHALL release the claim, since the record holds the uncertainty.
+A pass SHALL report the claim it released or the release refused, what it settled, the replays it ran, each attempt that left the revision unchanged with its reason, invalid stored evidence, the records awaiting a handler and a remainder over the bound.
+
+These guarantees have stated limits:
+
+- Foundry has no compare-and-set on updates and the server enforces no election, so a browser that dropped its connection can still land a buffered write seconds later;
+- a claim a GM releases by hand while its browser may still write gives up the guarantee: a late settlement can overwrite a later revision, and a later run could repeat a subwrite;
+- a crashed browser that is still connected can stay elected for about 10 minutes (`pingTimeout`);
+- probes read this browser's copy, so they err towards unproven;
+- an unknown kind still fails `unknownKind`, and an unregistered consumer effect waits;
+- more than 16 stuck records can still delay another interrupted record until a later check;
+- two tabs of one GM can collide on the claim only at its hand-over while both hold work, never while it is held: one waits, nothing runs twice, and the losing tab shows one Foundry error notice, measured at about one per operation started while a second tab of the elected GM is open;
+- two browsers allowed to release one claim at once, both tabs of a new GM right after a hand-over or two browsers of one GM once the live window has passed, can still race: a whole-state write from a stale copy can drop a log entry, restore pruned requests or make a consumed prepare token active again, a delete by the fixed page id can remove a claim the other has just taken, and Foundry can show a "does not exist" notice;
+- while a submission in this browser hangs, its checks wait too;
+- a check reads the election when it runs, after the hook that woke it, so a loss and regain between two checks is not seen and remembered work waits for a reload;
+- a due macro replay runs by itself at the next start or after any trigger, so a GM who already paid the character by hand should expect the second payment;
+- a claim whose stamp cannot be read counts as past its live window, so any browser of the elected GM may release it;
+- a crash in the middle of a run leaves its request `processing`, and its claim waits for a GM.
+
+## Companion Operation Commands
+
+Any server-attested GM SHALL be able to send `retry`, `attest` or `waive`.
+The command SHALL run only on a browser of the elected GM User, under the claim a submission takes, and another GM SHALL relay it on the module socket.
+A non-GM SHALL be refused `gm-required` before any read.
+The audited user SHALL be the attested sender, never a payload field.
+The commands are published as `retryCompanionOperation`, `attestCompanionOperation` and `waiveCompanionOperation`.
+
+A command SHALL be exactly one of:
+
+- `{ operationId, commandId, expectedRevision, command: 'retry', effectId }`;
+- `{ operationId, commandId, expectedRevision, command: 'attest', effectId, subwriteId, attested: 'applied'|'notApplied', reason }`;
+- `{ operationId, commandId, expectedRevision, command: 'waive', effectIds, reason }`.
+
+Command input rules:
+
+- `operationId` and `commandId` SHALL be unmodified 16-character Foundry ids, and `effectIds` SHALL be non-empty and unique.
+- `reason` SHALL be a nonblank string of at most `COMPANION_COMMAND_REASON_MAX` (1,000) characters.
+- The envelope's `requestId` and `sessionId` SHALL be nonblank strings of at most `COMPANION_REQUEST_ID_MAX` (64) characters.
+- A missing, extra or invalid key SHALL answer `invalidInput`, the key set being the command input's once the envelope keys `kind`, `requestId` and `sessionId` are removed.
+- No command SHALL accept a plan, a payload or a target.
+- A socket payload SHALL be a command exactly when it has `command` and no `plan`; a payload with both SHALL answer `invalidInput`.
+
+Each command SHALL answer one of:
+
+- `{ status: 'updated'|'duplicate', operationId, command, record, continued, reason?, recoveryRequired? }`;
+- `{ status: 'stale', operationId, record }`;
+- `{ status: 'refused', operationId, reason, record? }`;
+- `{ status: 'notFound'|'invalidStored'|'invalidInput', operationId }`;
+- `{ status: 'unavailable', operationId, reason }`, and `claim-held` for a command that meets a held claim, to which a relayed command's browser stays silent;
+- a relay timeout answers `{ status: 'pending', operationId, indeterminate: true, reason: 'timeout' }`.
+
+Under the claim, on a server reread, a command SHALL be checked in this order.
+Only an `updated` command SHALL write.
+
+1. **Matching audit entry:**
+   - the same `commandId` and request id answers `unavailable` `request-already-applied`, and the browser sends no reply;
+   - the same `commandId` with a new request id answers `duplicate` when its command, effect ids, subwrite id and `attested` match;
+   - otherwise it is refused `command-id-conflict`;
+   - `reason` is not compared, so a resend with a different reason is still a `duplicate`.
+2. **Revision:** a revision that moved answers `stale`.
+3. **Refusals, in order:**
+   - `terminal`;
+   - `awaiting-decision`, for `retry` and `attest` on an `awaitingDecision` record;
+   - `in-flight`, for `retry` and `attest` when a mutation is in flight;
+   - `audit-full`, for `retry` and `attest` once 32 such entries exist;
+   - `unknown-effect` and `unknown-subwrite`;
+   - then each command's own codes below.
+4. **Inspection,** for `attest` only.
+5. **The write:**
+   - the claim SHALL be checked again first, and a lost claim answers `unavailable` `claim-lost` with nothing written;
+   - the store SHALL repeat steps 1 to 3 against its own read, with the inspection's answer;
+   - a record that cannot take the change is refused `invalid-transition`;
+   - a write the store cannot confirm SHALL keep the claim for recovery, answering `unavailable` `write-unconfirmed` with `recoveryRequired: true`, unless the store's reread shows it landed, which answers as the stored command, or shows the record unchanged at the expected revision, which answers `unavailable` and releases the claim.
+
+`retry`:
+
+- SHALL rerun the whole of one effect whose phase is `knownFailure`, and SHALL otherwise be refused `not-known-failure`.
+- An effect that failed whole SHALL always be eligible.
+- A known-failure take SHALL be eligible only when its failure reads `detail.rolledBack: true` or its reason is `attestedNotApplied`, and SHALL otherwise be refused `take-not-rolled-back`.
+
+`attest`:
+
+- SHALL name an `uncertain` subwrite of a `reviewRequired` effect, and SHALL otherwise be refused `not-uncertain`.
+- It SHALL write nothing to the world.
+- `applied` SHALL store the receipt of the stored-intent inspection when that answers `landed`, and the attestation otherwise.
+- `notApplied` SHALL be refused:
+  - `replayed-subwrite` for a replayed subwrite;
+  - `take-not-rolled-back` for a take whose failure does not read `detail.rolledBack: true`;
+  - `proven-applied` when the inspection finds this subwrite's marker on its target, or its value landed;
+  - `probe-unavailable` when the inspection threw or could not resolve the target, for a kind that has one.
+- A kind with no inspection SHALL be attestable as `notApplied`.
+
+`waive`:
+
+- SHALL waive the named effects in one revision, with the reason.
+- It SHALL keep their evidence and their applied subwrites.
+- It SHALL refuse `not-waivable` for an effect that is applied, waived or in flight (`hasInFlightCompanionEffect`), except an effect whose only `applying` subwrite belongs to a `consumerEffect` whose triple is not registered on the elected browser, which it SHALL accept and list under the waiver's `uncertain`.
+- A waived consumer effect's single `apply` subwrite left `applying` SHALL NOT count as in flight, so the record can reach `completedWithOmissions`; any other `applying` subwrite still counts.
+- It SHALL be allowed for a pending effect gated by a decision, and for a resumable `applying` effect.
+- The audit cap SHALL never refuse a waive.
+
+A waived effect SHALL never run, replay, retry or be attested.
+Each command that writes SHALL append one audit entry and advance the revision once.
+After `updated` or `duplicate`, the record SHALL continue in the same claim as an equal resubmission does.
+The continuation runs every later pending effect and any due macro replay, not only the effect the command named.
+A continuation that throws or reports recovery required SHALL keep the claim, as a submission's does.
+The stored-intent inspection SHALL judge only the stored target, intent and marker, and SHALL never plan the effect afresh.
+
+These guarantees have stated limits:
+
+- **Trust.** An attestation is trusted, and the inspection reads this browser's copy, so a stale copy can let a false `notApplied` through.
+- **Retry.** A retry recomputes its intent from the current world and settings under the unchanged payload, so a repair that changes the strategy of a partly applied credit fails `planChanged`; it relies on each kind's `knownFailure` meaning nothing was written, and trusts the spender's own `wroteNothing` report.
+- **Inspection.** `unproven` is not proof the write did not happen: the marker is a single slot that a later write to the same actor or item replaces, so `notApplied` followed by a retry can still double an award or credit, and a GM who sees a later change on the target should attest `applied` or waive.
+- **Replayed macro credit.** An attested replayed macro credit paid at least once, and any second payment is recorded only in the GM's reason.
+- **Visibility.** The audit and every reason are broadcast to every connected client, players included, so a reason must not hold secrets.
+- **Rolled-back takes.** A take not recorded as rolled back cannot be attested `notApplied`; the GM can finish it by hand and attest `applied`, or waive it.
+- **Stacking.** An attested component receipt names no item, so a later award of that component in the same record creates a new item rather than stacking.
+- **Re-submitting.** A waived occurrence may be submitted again under a new operation id with the same `source`, and Core does not link the two.
+- **Resends.** A resend matches the audit entry only with the same effect ids in the same order, and a sender whose reply was lost, for example because the election moved between request and reply, SHALL resend with the same `commandId`.
+- **Unconfirmed writes.** A reread that shows the record unchanged is trusted, as for an intent: a command write that lands after it, once the claim is released, replaces whatever was written since, which can pay a credit or a macro twice.
+- **In flight.** A subwrite left `applying` by a lost claim refuses every command until recovery settles it, and a browser that already tried that revision tries again only after a reload or a new election.
+- **Storage.** Storage is read-then-write, not compare-and-set: the claim serializes every command, submission and recovery run on one ledger, but cannot stop a write that lands after it is released.
+- **Size.** The audit holds at most 32 `retry` and `attest` entries plus one waive per effect, each reason at most 1,000 characters: about 50 KB plus about 1.3 KB per effect; a copied `prior` or `uncertain` failure adds the size of the stored failure, which for a take lists up to `POOLED_CONSUME_LINES_MAX` (256) lines.
+
+## Companion Operation Members
+
+The facade SHALL publish these `stable` members, appended in this order after `advanceCraftingRunTime`:
+
+- `submitCompanionOperation({ operationId, plan })`;
+- `readCompanionOperation({ operationId })`;
+- `retryCompanionOperation({ operationId, commandId, expectedRevision, effectId })`;
+- `attestCompanionOperation({ operationId, commandId, expectedRevision, effectId, subwriteId, attested, reason })`;
+- `waiveCompanionOperation({ operationId, commandId, expectedRevision, effectIds, reason })`.
+
+Every member is GM-only, and the gate is policy, not secrecy: plans, data and receipts reach every client's copy of the ledger, players included, so they SHALL hold no hidden information.
+Each member SHALL answer `gmOnly` to a non-GM before any read, then `notReady`, and only then check its input.
+After those gates it SHALL take one detached copy of the input, reading each getter once, and check and send only that copy; an input that cannot be copied SHALL answer `invalidOperation` `invalid-input`.
+A command method SHALL set `command` itself.
+Any other key, `command` and `callSite` included, SHALL answer `invalidOperation` `unknown-key` with `messageData: { key }`.
+A member SHALL answer `invalidOperation`, before any read, relay or write:
+
+- `invalid-input` when a command's fields break § Companion Operation Commands' input rules, or a submission's `operationId` or plan breaks § Companion Operation Submission Foundation, by the same rules the authority applies again;
+- `decisions-unsupported` when the plan declares a decision, which the authority also refuses for a relayed submission;
+- `unstorable-key` when any payload key, at any depth, is empty, holds `.` or starts `-=` or `==`;
+- `payload-too-deep` when a payload nests more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels;
+- `data-too-large` when the plan asks for more than `COMPANION_PLAN_WRITES_MAX` (256) writes, its canonical JSON is longer than `COMPANION_PLAN_CHARACTERS_MAX` (131,072) characters, or a consumer effect's `data` is longer than `COMPANION_CONSUMER_DATA_MAX`, with `messageData: { limit, max }` naming the cap, `planWrites`, `planCharacters` or `consumerData`.
+
+A plan's writes are counted from its payloads: one per award entry of each `componentAward` recipient, one per `currencyCredit` recipient, one per recipe id of each `recipeKnowledgeGrant` recipient, one per cost of a `pooledHoldingsConsume`, and one for any other effect, each effect counting at least one.
+A take is one write of the record whatever its costs, so counting its costs only makes the count stricter, and § Companion Pooled Consume Effect caps its document lines separately.
+The authority applies the same caps before the claim, and the record before its first write; a stored record is never refused for them.
+Each write rewrites the whole record twice under the shared claim, so a run's cost grows with the square of its writes: on the test world, 64 writes took about 0.5 s, 128 about 1.6 to 2.0 s and 256 about 5.9 to 7.5 s.
+Every transition also rewrites the plan, so the character cap bounds the size of each of those writes.
+A published limit SHALL NOT be lowered within one plan schema version, so a resend of a plan once accepted is never refused for its size.
+
+Every answer SHALL be `{ success, outcome, message, messageData, operationId, reason, operation }`, with every key present, and no member SHALL throw.
+The operation members share one message-key table, keyed by outcome, because they answer about one shared record; this is a declared exception to the rule that each member answers in its own words.
+Internal answers SHALL map as follows:
+
+- `accepted` to `operationAccepted`, and an acceptance `duplicate` to `operationDuplicate`;
+- `conflict` to `operationConflict`, carrying the stored view;
+- `updated` to `commandRecorded`, and a command `duplicate` to `commandDuplicate`;
+- `stale` to `staleRevision`, carrying the stored view;
+- `refused` to `commandRefused`, `gm-required` to `gmOnly`, and `reserved-operation-id` to `invalidOperation`;
+- `found` to `read`, and `notFound` to `operationNotFound`;
+- `invalidStored` to `operationInvalidStored`, with `operation: null`;
+- `invalidInput` to `invalidOperation`;
+- `unavailable` to `operationUnavailable`;
+- a relay timeout to `outcomeUnknown` `timeout`.
+
+The successful outcomes are `operationAccepted`, `operationDuplicate`, `read`, `commandRecorded` and `commandDuplicate`.
+
+`reason` SHALL be a stable kebab-case code or `null`, open by declaration and closed by enumeration:
+
+- `invalidOperation`: `unknown-key`, `decisions-unsupported`, `unstorable-key`, `payload-too-deep`, `data-too-large`, `reserved-operation-id`, `invalid-input`;
+- `operationUnavailable`: `service-unavailable`, `ledger-unavailable`, `active-gm-missing`, `active-gm-required`, `claim-held`, `claim-lost`, `recovery-pending`, `recovery-required`, `store-unavailable`, `record-unavailable`, `random-id-unavailable`, `authority-unavailable`;
+- `commandRefused`: the refusal codes of § Companion Operation Commands, and `invalid-transition`;
+- `outcomeUnknown`: `timeout`.
+
+Every internal code the member path can answer SHALL map to one of its outcome's own list, and an unlisted one SHALL answer `invalid-input` for `invalidOperation` and `authority-unavailable` otherwise.
+`operation.recovery.refusedRelease.reason` SHALL be one of `active-gm-required`, `ledger-unavailable`, `claim-held`, `recovery-pending` and `authority-unavailable`.
+On a successful outcome, a non-null reason means the run did not finish: `recovery-required`, `claim-lost` or `record-unavailable`.
+The returned `operation` may then be behind the stored record, so the caller SHALL read the operation again.
+Free text rides in `messageData.detail`.
+
+Every outcome is definitive or unknown:
+
+- The successful outcomes SHALL be definitive: the stored record holds the request.
+- `gmOnly`, `notReady`, `invalidOperation`, `operationConflict`, `staleRevision` and `commandRefused` SHALL be definitive: nothing was written for that request.
+- `operationInvalidStored` SHALL be definitive: the id is spent and nothing more is applied under it.
+  The caller SHALL never mint a second id for the same reward, and a GM looks into the record.
+- `outcomeUnknown`, `operationUnavailable` and `operationNotFound` from any member SHALL be unknown: `operationNotFound` says nothing about a submission still in flight.
+  The caller SHALL resend under the same `operationId` or `commandId`, and SHALL never mint a new one.
+- The caller SHALL wait between resends: while recovery is pending, the same answer comes back until a recovery pass has run.
+
+`readCompanionOperation` SHALL read only this browser's copy of the ledger.
+It SHALL take no claim, make no server call, write nothing and start no recovery pass.
+It can lag a write by one broadcast, so after an accepted submit or a `staleRevision` the caller SHALL use the returned `operation`.
+
+`operation` SHALL be a detached view with exactly these keys:
+
+- `operationId`, `revision`, `state`, `acceptedAt`, `updatedAt`, `source` and `archived`;
+- `decisions: [{ decisionId, state }]`;
+- `effects: [{ effectId, kind, phase, failure, waiver, awaitingHandler, subwrites }]`;
+- `effects[].subwrites: [{ subwriteId, phase, target, receipt, failure, attestation, replays }]`;
+- `audit: [{ commandId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }]`;
+- `unproven` and `replayed`, each as `[{ effectId, subwriteId }]`;
+- `recovery: { retained, refusedRelease }`.
+
+Rules of the view:
+
+- It carries no stored outcome, no request id and no intent.
+- A GM attestation SHALL appear only as `attestation: { userId, at, reason, prior }`: an attestation-only receipt reads `receipt: null`, and an `attestedNotApplied` failure reads `{ reason, detail: null }`.
+- `retained` SHALL be true only when this browser's copy shows a claim retained with `recoveryRequired` whose request names this operation; a run still marked `processing`, crashed or not, reads `false`.
+- `refusedRelease` SHALL be `{ reason }` only while that same retained claim is the one this browser's last refused release named, and `null` otherwise.
+- `discarded` is `null`, or for a retry the list of failures it set aside, each `{ effectId, subwriteId, reason, attestation }`, where `attestation` is `{ userId, at, reason }` or `null`.
+- `failure` is `{ reason, detail }` or `null`; `waiver` is the stored waiver or `null`; `replays` is `[{ at, failure }]`; `target` is the stored target.
+- `awaitingHandler` SHALL be true only for a `pending` or `applying` `consumerEffect` whose triple is not registered in this browser.
+- A consumer subwrite's `receipt` SHALL be the handler's own receipt, unwrapped from the stored `{ handlerReceipt }`.
+- `state` and both phase vocabularies are those of data-models, and `features.operations` lists them; `decisions[].state` is the stored decision state.
+- `unproven` lists the subwrites whose failure reason is `recoveryUnproven`, and `replayed` those whose `replays` is not empty.
+- Timestamps are wall-clock values for audit only, and a reader SHALL NOT order by them.
+- Receipt and failure shapes are frozen at evidence version 1; a later evidence version maps onto them or adds fields.
+
+`features.operations` SHALL be `{ planSchemaVersions: [1], effectKinds, commands: ['retry', 'attest', 'waive'], attestations: ['applied', 'notApplied'], states, phases: { effect, subwrite }, decisions: false, limits: { planWrites, planCharacters, consumerData } }`, with `effectKinds`, `states` and `phases` open by declaration, and `limits` the three caps above.
+
+Its tables and answers live in `src/systems/companionOperationContract.js`, and the facade members in `src/bootstrap/companionOperationFacade.js`.
+
+## Legacy Operation Members
+
+`awardComponents`, `creditCurrency` and `consumePooledHoldings` SHALL be deprecated in favour of a one-effect operation of kind `componentAward`, `currencyCredit` and `pooledHoldingsConsume`.
+They SHALL keep their arguments, `callSite` rules, readiness, answers and behaviour.
+They SHALL be removed only with a `schemaVersion` bump in a major release, after at least one minor release.
+
+Each SHALL warn at most once per page session, through the shared deprecation notice, naming its replacement and the migration documentation.
+A warning SHALL fire only for a call that passed its GM, actor and readiness gates and names only world actors outside compendia, because an operation names its actors by world-actor id and cannot replace a call on a token's actor.
+The warning SHALL never change an answer or throw.
+
+No effect kind SHALL call a facade member.
+A member with no usable replacement SHALL NOT warn: `grantRecipeKnowledge` is idempotent already, the reads write nothing, and the roll members have no operation form yet.
+
+## The Outcome Vocabulary Added By The Operation Members
+
+The operation members add `operationAccepted`, `operationDuplicate`, `operationConflict`, `operationNotFound`, `operationInvalidStored`, `commandRecorded`, `commandDuplicate`, `commandRefused`, `invalidOperation`, `operationUnavailable` and `outcomeUnknown`, and reuse `read`, `staleRevision`, `gmOnly` and `notReady`.
+The registration member adds `registered`, `invalidHandler`, `moduleInactive` and `alreadyRegistered`.
 
 ## The Choice Group Validator
 
@@ -768,14 +1221,16 @@ It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
 ## The System Check Members
 
 A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
-It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode).
+A gathering system in `simple` names its `gatheringCraftingCheck.simple` slot, which grades pass/fail as a crafting `simple` slot does.
 Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
 
 `describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
-It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, withheldModifierIds, outcome, message }` with the outcome `read`.
+It answers `{ success, enabled, name, product, resolutionMode, formula, target, pool, modifierPolicy, maxModifierPicks, highestModifierCount, defaultModifierIds, modifiers, withheldModifierIds, outcomeTiers, outcome, message }` with the outcome `read`.
 `enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`highestModifierCount` is how many modifiers `highest` applies, 1 when the check stores none and null when the read is refused, so under `highest` `defaultModifierIds` lists up to that many ids.
 `target` is the slot's own target, `{ source, value, direction, compare, adjustmentKind, expression, actorValue }`, resolved by the rule `rollSystemCheck` uses.
 `source` names the override that replaces it: `'dc'` for a fixed target, whose `value` is the DC, `'adjustment'` for a character value, whose `value` is its default adjustment or `null`, and `'successes'` for a count, whose `value` is the successes it needs.
 `direction` is `'over'` or `'under'` under a sum and `null` under a count.
@@ -801,6 +1256,8 @@ A non-GM answer carries `null`, never an empty list, because a player is not sho
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
 An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field, `target`, `pool` and `withheldModifierIds` included, `null` and both lists empty.
 A description that throws answers `systemNotFound` too.
+`outcomeTiers` lists a routed slot's tiers as `{ id, name }`, worst first, by the ranking `rollSystemCheck` grades with, so every `outcomeId` a roll may answer is one of its ids.
+It is `null` for a slot that is not routed and `[]` on a refusal, and its absence means a Fabricate release older than the field.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
 Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
@@ -823,7 +1280,8 @@ A malformed active override, or an `overrides` that is not a plain object, refus
 A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
 A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
 A total below every tier answers the lowest tier, with a negative `margin`.
-A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+A progressive slot, alchemy `none`, a slot with no usable check, an iterative check switched off and a switched-off gathering check refuse `checkModeUnsupported` before any roll.
+A gathering `simple` slot is rollable only while its check is switched on and active, so one with no formula is refused the same way and describes `enabled: false`.
 The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
 `margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
 Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
@@ -860,11 +1318,140 @@ Neither answers `success: true`.
 `describeSystemCheck` also reuses `read`, which answers `success: true`, and `systemNotFound` and `notReady`.
 `rollSystemCheck` also reuses `checkPassed`, `checkFailed` and `rolled`, which answer `success: true`, and the refusals `cancelled`, `rollFailed`, `systemNotFound`, `engineUnavailable`, `invalidRollDecision`, `evaluationInvalid`, `targetUnresolved`, `poolUnresolved`, `invalidCallSite`, `notElected`, `gmOnly`, `noActor` and `notReady`.
 
+## The Party Holdings Read
+
+`readPartyHoldings({ partyId, costs })` SHALL answer a GM, or a non-GM owning at least one member of an enabled gathering party, with `{ success, partyId, readings, outcome, message }` over that party's members, and SHALL write nothing.
+Its `costs` and each reading are exactly `readPooledHoldings`', and each reading keeps that member's reading-level key.
+The members SHALL be resolved from the party store by `partyId`, never from the caller, so a caller cannot add a character who is not a member.
+A member that does not resolve, or that sits in a compendium, SHALL be skipped without being named, and a member listed twice SHALL count once.
+Members are distinct as the pooled reader's documents are, by identity, so an unlinked token's synthetic actor and its base actor SHALL count as two members with their own holdings.
+
+The answer SHALL be the party's combined total only.
+It SHALL carry no per-actor figure, no actor id, no actor UUID and no actor name, on any client, so a player learns what the party could pay and never who carries what.
+Party members see what the party holds between them, and no setting withholds the total from a member.
+The rule is a promise about the shape of the answer rather than secrecy, because every client already holds every actor.
+
+An unknown party, a disabled party and a party in which a non-GM owns no member SHALL all answer `partyNotFound`, on the precedent of `getGatheringPartyCurrentRealms`.
+A GM's party with no member that resolves answers `noActor`, and a party of more than `POOLED_ACTORS_MAX` resolved members answers `invalidActorUuids` with that bound as `max`.
+
+Under the `macro` strategy a non-GM's client SHALL NOT run the `balance` macro.
+It SHALL instead send only its currency costs, and the party id, to the elected GM over the companion-operation module socket, with no user id in the message.
+The GM's client SHALL take the sender from the server-attested socket sender, resolve the party again from `partyId`, check that the sender owns a member, run the pooled read for those costs, and return each reading's `outcome` and `available` alone.
+It SHALL answer one request at a time per sender and at most `PARTY_CURRENCY_RATE_LIMIT` (20) a minute, refusing the rest, and SHALL drop a malformed request, a request from a sender the server does not attest, and one with more than `PARTY_RELAYED_COSTS_MAX` (8) costs, without spending budget.
+A relayed cost is malformed unless it is exactly `{ type: 'currency', name, quantity }` with `name` a non-blank string of at most 128 characters and `quantity` a safe positive integer, the range the pooled reader accepts; the requester sends each quantity as the pooled reader normalised it.
+The GM's own read SHALL be raced against `PARTY_CURRENCY_ANSWER_DEADLINE_MS` (eight seconds, inside the requester's wait): past it, or when the read throws, the GM answers `readFailed` and frees the sender's slot, and a late result SHALL NOT be sent.
+A read still unsettled past its deadline counts against its sender until it settles, and a sender holding `PARTY_CURRENCY_HUNG_MAX` (2) such reads SHALL be refused, so asking again after each deadline cannot stack hung macros on the GM's client.
+The requester SHALL send its relayed reads one at a time in the order asked, holding at most `PARTY_CURRENCY_QUEUE_MAX` (4) including the one in flight, so an honest client's concurrent reads are never refused as rate-limited; a read past that bound keeps its currency unseen, and each read's wait starts when it is sent.
+The requester SHALL accept a reply only from the elected GM, addressed to itself, for the exact request it sent.
+With no other GM connected, with no answer within `PARTY_CURRENCY_TIMEOUT_MS` (ten seconds), or with a refusal, each currency reading SHALL stay `balanceNotConfigured` with `available: null`, and every other reading is unaffected.
+
+- Scenario: a player owning one of three members of an enabled party reads one component cost, and the answer's reading holds the three members' combined count, with no actor named anywhere in the answer.
+- Scenario: a player owning no member of the party, and a player naming a party id that does not exist, both answer `partyNotFound`.
+- Scenario: in a `macro` world a player's currency reading is the elected GM's total, and a request whose sender owns no member is refused by the GM even when the message names another user.
+- Scenario: a GM's `balance` macro that never settles is answered `readFailed` at the deadline, and the same sender's next request is answered.
+- Scenario: a player's client asks three reads at once, and each is sent after the one before it is answered, and all three are answered.
+
+Its tables and answers live in `src/systems/companionPartyContract.js`, beside `companionContract.js`, which declares its row and the `partyNotFound` token.
+
+## The Currency Amount Formatter
+
+`formatCurrencyAmounts({ amounts })` SHALL write `[{ unitId, amount }]` as one string, each part as Fabricate writes a cost and its coin by `currencyUnitDisplayName`, and SHALL join the parts, the largest coin first by the ladder's worths, with the locale's list formatter.
+Coins of separate ladders SHALL keep each ladder together, in stored order, and a coin whose worth cannot be told SHALL come last.
+It answers `{ success, text, parts, outcome, message }`, where each part is `{ unitId, amount, label, text }`, writes nothing and reads no actor.
+`amounts` SHALL hold between one and `FORMAT_AMOUNTS_MAX` (32) entries, each exactly `{ unitId, amount }` with a whole `amount` of zero or more and no unit named twice, or it answers `invalidAmount` with that bound as `max`.
+A unit the world ladder does not hold answers `unitNotFound` with `messageData.unit`, and a refusal answers `text: null` and no `parts`.
+
+- Scenario: `[{ unitId: 'sp', amount: 5 }, { unitId: 'gp', amount: 3 }]` answers the `gp` part before the `sp` part, on a ladder stored `gp`, `sp`, `cp` and on one stored `cp`, `sp`, `gp`.
+
+## The Outcome Vocabulary Added By The Party Members
+
+The party members add exactly one outcome, `partyNotFound`, which does not answer `success: true`.
+`readPartyHoldings` also reuses `read`, `readFailed`, `invalidCosts`, `invalidActorUuids`, `noActor` and `notReady`, and `formatCurrencyAmounts` reuses `read`, `invalidAmount`, `unitNotFound` and `notReady`.
+Only `read` answers `success: true`.
+Neither member answers `gmOnly`.
+
+## The Crafting Run Time Advance
+
+`advanceCraftingRunTime({ actorId, runId, seconds, expectedRevision })` SHALL give one versioned crafting run time without moving the world clock, and SHALL answer `{ success, runId, runRevision, usedSeconds, unusedSeconds, outcome, message }`.
+It is GM-gated through the shared actor preamble, so a non-GM answers `gmOnly`, an `actorId` that resolves no actor answers `noActor`, and a call before ready answers `notReady`, in that order.
+`seconds` SHALL be a positive safe integer, or the call answers `invalidSeconds`; a blank `runId` answers `runNotFound`, and an `expectedRevision` that is not a non-negative integer answers `staleRevision`, each before anything is sent.
+
+The write SHALL run on the active GM's client, through the Journal run command authority under its execution claim, as the `advanceTime` command, so a call from any other GM's client is relayed there and answered back.
+The authority SHALL refuse the command unless its attested sender is a GM, whatever the command's own fields say, so a player who sends it straight to the authority is refused `gm-required` and nothing is written.
+The run SHALL be a current, unpaused crafting run whose current stage waits on time, and its `runRevision` SHALL equal `expectedRevision`.
+Each call carries a fresh request id, so a second call is never taken for a duplicate of the first, and each call that uses time advances `runRevision`, so replaying a call with the revision it already used answers `staleRevision` and is not applied twice.
+Two GMs advancing one run at once are kept apart by the revision alone, and the second answers `staleRevision`.
+
+The advance SHALL move the current stage's `availableAt` and `initiatedAt` earlier by the seconds it uses, which are the requested seconds or the stage's remaining wait rounded up to a whole second, whichever is smaller, so `availableAt` never passes the present world time and the stage's required seconds never change.
+`usedSeconds` and `unusedSeconds` are always whole, and a remaining wait under a second after the advance is given with it, so the stage is due rather than left a fraction of a second short.
+Seconds beyond the remaining wait SHALL NOT carry into a later stage, and are answered in `unusedSeconds`.
+A stage already due SHALL answer `alreadyDue` with every second unused, and SHALL write nothing, its revision included.
+The advance SHALL run no stage.
+Once it has used time it SHALL ask the world-time due scan to run, unawaited, so a `worldTime` run's matured stage is executed by the same scan and authority that world time passing uses, and a `manual` run's stage becomes ready for its player to finish.
+
+A paused run SHALL answer `runPaused`, its frozen remainder unchanged.
+A current iterative stage answers `iterativeStep`, a run not waiting on time answers `runNotWaiting`, a legacy or unsupported run answers `legacyRun`, a run that is not active answers `runNotFound`, and any other refusal, such as no active GM, answers `advanceFailed` with the reason in `messageData.detail`.
+
+- Scenario: a run with two days left given three days answers `usedSeconds` of two days, `unusedSeconds` of one day and the next revision, and the world-time due scan then takes its stage.
+- Scenario: a gate from `0.5` to `100.5` at world time `10` given `500` seconds answers `usedSeconds` of `91` and `unusedSeconds` of `409`, and the stage is due at `10`.
+- Scenario: the same call repeated with its original `expectedRevision` answers `staleRevision`, and the stage's wait shrinks once.
+- Scenario: a player's call answers `gmOnly`, and a player's `advanceTime` command sent to the authority is refused `gm-required`.
+
+Its tables and answers live in `src/systems/companionRunTimeContract.js`, and the facade member in `src/bootstrap/craftingTimeFacade.js`.
+
+## The Outcome Vocabulary Added By The Run Time Advance
+
+The advance adds `advanced`, `alreadyDue`, `runNotFound`, `runNotWaiting`, `runPaused`, `iterativeStep`, `legacyRun`, `staleRevision`, `invalidSeconds` and `advanceFailed`, and reuses `gmOnly`, `noActor` and `notReady`.
+Only `advanced` and `alreadyDue` answer `success: true`.
+
+## The Revision-Pinned Crafting Run Advance
+
+`advanceCraftingRun({ actorId, runId, expectedRevision, interactive, presentTools })` SHALL, when `expectedRevision` is supplied, send the current stage's `execute` command with that revision unread, so the active GM's Journal run authority refuses it `stale-run` under its claim when the run's `runRevision` differs and nothing is written.
+A call without `expectedRevision` SHALL behave and answer exactly as before.
+It is not a companion contract member, because its `message` stays the run authority's or the Journal's text.
+
+The answer SHALL keep the reply, its `success` and `message` included, and add `outcome`, `runRevision`, `currentStepIndex` and `finished`, read from the run on the calling client after the call; `runRevision` is the higher of the reply's and the read's, and `currentStepIndex` is `null` once `finished`.
+Only `advanced`, a resolved stage, and `stageBegun`, a stage begun and not resolved, answer `success: true`; `checkFailed` is a resolved stage whose check failed, and `outcomeUnknown` answers a `command-timeout`, after which the stage may have been resolved.
+`expectedRevision` SHALL be a non-negative safe integer, or the call answers `staleRevision` before anything is sent.
+
+Before anything is sent, and in this order, the call SHALL answer `notReady`, `noActor`, `staleRevision` for a malformed revision, `ownerRequired` when the caller does not own the actor and every component source, `runNotFound` (with `finished: true` for an ended run), `legacyRun` for a run with no current lifecycle version, `staleRevision` when the run as this client reads it holds another revision, `runPaused`, `iterativeStep` for an iterative stage or system, `awaitingChoice` with `detail: 'awardChoicePending'` while an earlier stage owes a claimable pick, `awaitingPlayer` with `detail: 'stageNotStarted'` for a stage, with or without a wait, that its player has not begun and that uses something, and `notDue` while its time gate has not passed.
+The reply SHALL map `stale-run` to `staleRevision`, `run-not-found` to `runNotFound`, `unsupported-version` to `legacyRun`, `owner-required` and `source-owner-required` to `ownerRequired`, `roll-cancelled` to `cancelled`, a stage blocker to `awaitingChoice` for a pick and `awaitingPlayer` otherwise, with the blocker in `detail`, and any other refusal to `advanceFailed` with its reason in `detail`.
+A stage whose own start has not been made and uses nothing, having at most one ingredient set and no ingredient group, essence or Tool, SHALL be begun through the `beginStep` command at the same revision, answering `stageBegun` with the run on the same step.
+With `interactive` `false`, its default, the command SHALL be sent non-interactively so no dialog opens, and the call SHALL post the reply's roll handoff itself.
+
+A due stage of a `worldTime` run MAY be taken by the due scan `advanceCraftingRunTime` requests; the revision alone keeps the two apart, so whichever is second answers or finds nothing due, and the stage is resolved once.
+
+- Scenario: a pinned call sent again with the revision it resolved a stage at answers `staleRevision` with the next step and writes nothing.
+- Scenario: a reply lost after the stage was resolved answers `outcomeUnknown` with the step it moved to, and a retry with the same revision answers `staleRevision`.
+- Scenario: a pinned call on an unbegun timed stage with no materials answers `stageBegun`, and one with an ingredient, timed or not, answers `awaitingPlayer` and sends nothing.
+- Scenario: a pinned call sent after the scan took the stage answers `staleRevision` with the step the scan left the run on.
+
+Its outcomes and answer live in `src/systems/craftingRunAdvanceContract.js`, and the call in `src/bootstrap/craftingRunAdvance.js`.
+
 ## The Publication Registration Surface
 
 `game.fabricate.api.publications`, holding `register` and `settled`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
 The hook name MUST be exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
 The contract is specified in `system-publication/spec.md`.
+
+## The Canvas Interactable Extension Seam
+
+`game.fabricate.api.interactableExtensions`, holding `registerInteractableKind`, `refreshInteractables`, `listInteractables` and `removeInteractable`, MUST NOT be a member of the `companion` descriptor and MUST NOT change its `schemaVersion`.
+It is versioned by its own descriptor's `apiVersion: 1`, and the promise below applies to it as to a member: its four methods keep their names, arguments and answer shapes while that version is unchanged.
+The contract is specified in `ui-extension-points/spec.md` § Canvas Interactable Extension.
+
+## The Gathering Economy Read
+
+`game.fabricate.getGatheringEconomy({ systemId })` and the `fabricate.gathering.economyUpdated` hook carry the per-system limitation block, `{ stamina, nodes }`, and no `resolutionMode`.
+The published block never listed the field, and a gathering mode now belongs to the system, so the field is omitted rather than answered from the resolver.
+A caller that needs the mode reads the system's Gathering Resolution Mode; an `economy.resolutionMode` passed to `setGatheringEconomy` is ignored, and every economy write drops a stored one.
+The block's `nodes` may carry `defaults`, the system's Node Pool Defaults `{ max, depletionTiming, respawn }`, absent when none are stored.
+The defaults are a GM's system rules, and the read answers them to any client, as it does the stamina rules.
+`setGatheringEconomy({ systemId, patch })` changes only the keys it names in `stamina` or `nodes`, merged into the block as stored when the write runs.
+A named key is replaced whole, so naming `stamina.regen` or `nodes.defaults` replaces every field in it.
+A patch that changes nothing writes nothing and fires no hook, and a `patch` that is not an object answers `null` and writes nothing.
+Every economy write, a whole `economy` block included, keeps stored `defaults` unless it names them, and an explicit `defaults: null` clears them.
+The hook and the return value carry the merged block as written.
 
 ## The Compatibility Promise
 

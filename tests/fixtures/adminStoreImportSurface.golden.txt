@@ -23,6 +23,7 @@ import {
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
+import { normalizeGatheringRules as _normalizeGatheringRules } from '../../../systems/gatheringRules.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
@@ -61,12 +62,11 @@ import {
   environmentComposesGatheringRecord as _environmentComposesGatheringRecord,
 } from '../../model/environmentComposition.js';
 import { emptyEnvironmentState as _emptyEnvironmentState } from '../../model/environmentValidation.js';
-import { storedTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
-import { normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
+import { systemTaskBranch, withStoredSliceMode } from '../../../systems/gatheringResolutionMode.js';
+import { keepsLegacyModes, normalizeStoreTask } from '../../../systems/gatheringTaskNormalizer.js';
 import { Tool } from '../../../models/Tool.js';
 import { DEFAULT_GATHERING_EVENT_IMG } from '../../../gatheringImageDefaults.js';
 import { DEFAULT_GATHERING_TASK_IMG } from '../../gatheringTaskDefaults.js';
-import { evaluateSystemValidation } from '../../../systems/systemValidation.js';
 import {
   localizeRecipeActivationError,
   localizeRecipeActivationParts,
@@ -76,9 +76,7 @@ import { resolveRecipeAccessRoster } from '../../model/recipeAccessRoster.js';
 import {
   activityFailureResultPolicy,
   normalizeFailureResultPolicy,
-  permitsFailureResults,
 } from '../../../utils/failureResultPolicy.js';
-import { normalizeRoutedName } from '../../../utils/routedOutcomeKeywords.js';
 import { REVISION_SCOPES } from '../../../systems/revisionTokens.js';
 import {
   seedToolRepairRequirements as _seedToolRepairRequirements,
@@ -104,6 +102,8 @@ import {
   normalizeGatheringConditionOptions as _normalizeGatheringConditionOptions,
   seedGatheringConditionOptions as _seedGatheringConditionOptions,
 } from './adminGatheringConditionOptions.js';
+import { createGatheringConfigEdit, unwritten } from './adminGatheringConfigEdit.js';
+import { newSystemPayload } from './adminGatheringModeActions.js';
 import { createIterativeLibrarySection } from './adminIterativeLibrarySection.js';
 import {
   buildRecipeList as _buildRecipeList,
@@ -117,10 +117,12 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
-import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
+import { taskResultSetErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
+import { gatheringWorldSeam } from './gatheringWorldSeam.js';
+import { buildSystemValidationReport } from './systemValidationReport.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,

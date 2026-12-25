@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route editor rendered by two files, checks/ChecksView.svelte for crafting and salvage and checks/gathering/GatheringCheckEditor.svelte for gathering -->
 <!--
   Progressive crafting check editor. A progressive check rolls a FORMULA for a numeric value and
   spends it against each result's difficulty in order, the award mode deciding how the spend
@@ -30,6 +31,7 @@
     // The resolved applied-modifier set and its rule, for the formula card's inset.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
+    highestModifierCount = 1,
     recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The Preview-as actor and the preview's `{ placement, odds }` a counting Formula card reads.
     previewCharacter = null,
@@ -80,6 +82,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           {foundrySystemId}
           evaluation={value?.evaluation ?? null}

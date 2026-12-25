@@ -23,7 +23,7 @@
   import Chip from '../../../components/Chip.svelte';
   import Button from '../../../components/Button.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
-  import { localizeOptions } from '../../../util/localizeOr.js';
+  import { localizeOptions, localizeOr } from '../../../util/localizeOr.js';
   import { latestRequestHold } from '../../../util/latestRequestHold.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Well from '../../../components/Well.svelte';
@@ -31,30 +31,40 @@
   import {
     normalizeModifierPolicy,
     policyDefersSelection,
+    resolveHighestModifierCount,
     resolveMaxModifierPicks,
     resolveModifierBounds,
   } from '../../../../../systems/checkModifierResolver.js';
   import { MODIFIER_POLICY_OPTION_ATTR } from './modifierPolicyAttrs.js';
+  import {
+    ELIGIBILITY_COPY,
+    HIGHEST_COUNT_COPY,
+    HIGHEST_MANY_COPY,
+    INERT_COPY,
+    NOT_ELIGIBLE_COPY,
+    PLAYER_PICKS_CAP_COPY,
+    POLICY_OPTIONS,
+    SUBJECT_COPY,
+  } from './modifierPolicyCopy.js';
 
   const DEFAULT_MODIFIER_ICON = 'fa-solid fa-dice-d20';
   // The cap hint is the ONLY place "empty means unlimited" is stated, so the input describes
   // itself with it.
   const MAX_PICKS_HINT_ID = 'manager-crafting-modifier-max-picks-hint';
+  const HIGHEST_COUNT_HINT_ID = 'manager-crafting-modifier-highest-count-hint';
 
   let {
     // Which activity's SELECTION this card edits: the `bySubject` vocabulary and the gathering
     // notices, and NOTHING about editability.
     activity = 'crafting',
     modifiers = [],
-    defaultModifierPolicy = 'addAll',
     defaultModifierIds = [],
-    // The pick cap. ABSENT is a real value, so no call site may coerce it.
-    maxModifierPicks = null,
+    // `{defaultModifierPolicy, maxModifierPicks, highestModifierCount}` as stored, uncoerced: an
+    // absent cap means unlimited and an absent count means 1, which the resolver answers.
+    selection = {},
     // Why the catalogue reaches no roll, or '' when it does; each cause needs a different remedy,
     // so it is passed rather than derived from one boolean.
     inertCause = '',
-    // Whether to state which gathering modes take check modifiers, beside `inertCause`'s notice.
-    dormant = false,
     // Navigate to the surface that authors the library; a null default keeps this mountable.
     onEditLibrary = null,
     onChange = () => {},
@@ -65,162 +75,33 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The `bySubject` rule's LABEL is per-activity while its TOKEN is not, so one vocabulary map
-  // leaves `MODIFIER_POLICIES` the single source of the order.
-  const SUBJECT_COPY = {
-    crafting: {
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectCrafting',
-      label: 'By recipe',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectCraftingDesc',
-      desc: 'Each recipe takes up to a number you set from the modifiers you mark selectable.',
-      capKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierMaxPicksBySubjectCrafting',
-      cap: 'The most modifiers a recipe author may pick for one recipe. Leave it empty for no limit. Lowering it below what a recipe already picked keeps the recipe intact but rolls only the first modifiers it picked, up to this many.',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroBySubjectCrafting',
-      lead: 'Mark which of the system’s modifiers the recipe may choose from.',
-    },
-    salvage: {
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectSalvage',
-      label: 'By component',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectSalvageDesc',
-      desc: 'Each component takes up to a number you set from the modifiers you mark selectable.',
-      capKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierMaxPicksBySubjectSalvage',
-      cap: 'The most modifiers a component may pick for one salvage. Leave it empty for no limit. Lowering it below what a component already picked keeps the component intact but rolls only the first modifiers it picked, up to this many.',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroBySubjectSalvage',
-      lead: 'Mark which of the system’s modifiers the component may choose from.',
-    },
-    gathering: {
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectGathering',
-      label: 'By gathering task',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyBySubjectGatheringDesc',
-      desc: 'Each gathering task takes up to a number you set from the modifiers you mark selectable.',
-      capKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierMaxPicksBySubjectGathering',
-      cap: 'The most modifiers a gathering task may pick. Leave it empty for no limit. Lowering it below what a task already picked keeps the task intact but rolls only the first modifiers it picked, up to this many.',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroBySubjectGathering',
-      lead: 'Mark which of the system’s modifiers the gathering task may choose from.',
-    },
-  };
-
   const subjectCopy = $derived(SUBJECT_COPY[activity] || SUBJECT_COPY.crafting);
   const policyHeading = text(
     'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHeading',
     'How they combine'
   );
-
-  // Icon vocabulary for the four combination rules. THE GLYPH TEST IS WHETHER FOUNDRY CAN
-  // RENDER IT, not whether the name is free: a module may write a configuration Foundry
-  // resolves to a premium icon and may not bundle the icon, and Fabricate ships no font. The
-  // ORDER mirrors `MODIFIER_POLICIES`, so the two selecting rules sit adjacent, and each
-  // description names the eligibility word the rule puts on the rows above.
-  const policyOptions = $derived([
-    {
-      value: 'addAll',
-      icon: 'fas fa-layer-group',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyAddAll',
-      fallback: 'Apply all',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyAddAllDesc',
-      descFallback: 'Every modifier marked applied reaches the check.',
-    },
-    {
-      value: 'highest',
-      icon: 'fas fa-arrow-up-wide-short',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHighest',
-      fallback: 'Highest',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyHighestDesc',
-      descFallback:
-        'The modifiers marked considered are compared by value and only the largest applies.',
-    },
-    {
-      value: 'bySubject',
-      icon: 'fas fa-scroll',
-      label: text(subjectCopy.labelKey, subjectCopy.label),
-      description: text(subjectCopy.descKey, subjectCopy.desc),
-    },
-    {
-      value: 'playerPicks',
-      icon: 'fas fa-hand-pointer',
-      labelKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicks',
-      fallback: 'Player picks',
-      descKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierPolicyPlayerPicksDesc',
-      descFallback:
-        'The player takes up to a number you set from the modifiers you mark selectable, at roll time.',
-    },
-  ]);
-
-  // The ELIGIBILITY vocabulary: THREE words, one per KIND of rule, and `bySubject` SHARES
-  // `playerPicks`'s rather than owning a fourth — both required by the spec section above.
-  const ELIGIBILITY_COPY = {
-    addAll: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityApplied',
-      label: 'Applied',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroAddAll',
-      lead: 'Mark which of the system’s modifiers this check applies.',
-    },
-    highest: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityConsidered',
-      label: 'Considered',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroHighest',
-      lead: 'Mark which of the system’s modifiers are compared — only the largest of them applies.',
-    },
-    playerPicks: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilitySelectable',
-      label: 'Selectable',
-      leadKey: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityIntroPlayerPicks',
-      lead: 'Mark which of the system’s modifiers the player may choose from.',
-    },
-    bySubject: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilitySelectable',
-      label: 'Selectable',
-      leadKey: '',
-      lead: '',
-    },
-  };
-
-  // The NOT-selected vocabulary, keyed off the rule too: an off word is the negation of ONE.
-  const NOT_ELIGIBLE_COPY = {
-    addAll: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityOff',
-      label: 'Not applied',
-    },
-    highest: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityOffHighest',
-      label: 'Not considered',
-    },
-    playerPicks: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityOffPlayerPicks',
-      label: 'Not selectable',
-    },
-    bySubject: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierEligibilityOffPlayerPicks',
-      label: 'Not selectable',
-    },
-  };
-
-  // Why the catalogue reaches no roll: each cause has its own remedy and so its own sentence,
-  // and none names a placeholder, modifiers being added to the roll automatically.
-  const INERT_COPY = {
-    noCheck: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertNoCheck',
-      fallback:
-        'This resolution mode rolls no check, so nothing here is applied. Change the resolution mode to one that rolls a check.',
-    },
-    noFormula: {
-      key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierInertNoFormula',
-      fallback:
-        'The check for this resolution mode has no roll formula yet, so nothing here is rolled. Author one on The roll section and these modifiers apply to it automatically.',
-    },
-    // GATHERING d100 ONLY, because `noCheck` is FALSE here: the drop-chance roll IS this mode's
-    // check, lacking only a seam for modifiers.
-    noModifierSupport: {
-      key: 'FABRICATE.Admin.Manager.Checks.Gathering.ModifierInertNoModifierSupport',
-      fallback:
-        'The d100 roll against each drop’s chance is this mode’s check, and it cannot take check modifiers, so nothing selected here changes it.',
-    },
-  };
+  // `highest` names its count once it keeps more than one.
+  const highestCount = $derived(resolveHighestModifierCount(selection));
+  const highestMany = (key, fallback) => localizeOr(key, fallback, { n: highestCount });
+  const policyOptions = $derived(
+    POLICY_OPTIONS.map((option) => {
+      if (option.value === 'bySubject') {
+        const label = text(subjectCopy.labelKey, subjectCopy.label);
+        return { ...option, label, description: text(subjectCopy.descKey, subjectCopy.desc) };
+      }
+      if (option.value !== 'highest' || highestCount < 2) return option;
+      // An empty `descKey` keeps `localizeOptions` from re-reading the single-winner sentence.
+      const description = highestMany(HIGHEST_MANY_COPY.descKey, HIGHEST_MANY_COPY.desc);
+      return { ...option, descKey: '', description };
+    })
+  );
 
   const library = $derived(Array.isArray(modifiers) ? modifiers : []);
   // Normalized through the resolver's OWN vocabulary rather than a local mirror, which is also
   // what makes a world carrying the legacy `byRecipe` select `bySubject`.
-  const selectedPolicy = $derived(normalizeModifierPolicy(defaultModifierPolicy) ?? 'addAll');
+  const selectedPolicy = $derived(
+    normalizeModifierPolicy(selection?.defaultModifierPolicy) ?? 'addAll'
+  );
   let heldPolicy = $state('');
   const holdPolicy = latestRequestHold((held) => (heldPolicy = held));
   // Whether the rule defers the selection, and so whether the cap means anything, asked of
@@ -232,16 +113,12 @@
     selectedPolicy === 'bySubject'
       ? { key: subjectCopy.capKey, fallback: subjectCopy.cap }
       : selectedPolicy === 'playerPicks'
-        ? {
-            key: 'FABRICATE.Admin.Manager.Checks.Crafting.ModifierMaxPicksPlayerPicks',
-            fallback:
-              'The most modifiers a player may pick at roll time. Leave it empty for no limit. A limit of 1 is the single-pick behaviour: the player chooses one modifier from the default set.',
-          }
+        ? PLAYER_PICKS_CAP_COPY
         : null
   );
   // Routed through the resolver so the field shows the bound the ENGINE would apply, a stored
   // `0`, `-2` or `"three"` all reading as unlimited. `Infinity` → `null` is the unset value.
-  const maxPicksLimit = $derived(resolveMaxModifierPicks({ maxModifierPicks }));
+  const maxPicksLimit = $derived(resolveMaxModifierPicks(selection));
   const maxPicksValue = $derived(Number.isFinite(maxPicksLimit) ? maxPicksLimit : null);
   const maxPicksLabel = $derived(
     text('FABRICATE.Admin.Manager.Checks.Crafting.ModifierMaxPicks', 'Maximum picks')
@@ -250,8 +127,10 @@
   // — and additionally by ACTIVITY under `bySubject`.
   const cardLead = $derived(
     selectedPolicy === 'bySubject'
-      ? { key: subjectCopy.leadKey, fallback: subjectCopy.lead }
-      : { key: eligibility.leadKey, fallback: eligibility.lead }
+      ? text(subjectCopy.leadKey, subjectCopy.lead)
+      : selectedPolicy === 'highest' && highestCount >= 2
+        ? highestMany(HIGHEST_MANY_COPY.leadKey, HIGHEST_MANY_COPY.lead)
+        : text(eligibility.leadKey, eligibility.lead)
   );
   // KEYED BY ACTIVITY: this mounts three times, and a duplicate DOM id silently re-points
   // every `aria-describedby` on the page.
@@ -261,12 +140,15 @@
   const inert = $derived(library.length > 0 ? INERT_COPY[inertCause] || null : null);
   const defaultIds = $derived(Array.isArray(defaultModifierIds) ? defaultModifierIds : []);
 
-  // The three SELECTION writes, the whole of what this card persists; none can touch the
+  // The four SELECTION writes, the whole of what this card persists; none can touch the
   // library, the store's check-modifier saver accepting no library key at all.
   const selectPolicy = (policy) =>
     holdPolicy(policy, () => onChange({ defaultModifierPolicy: policy }));
 
   const selectMaxPicks = (next) => onChange({ maxModifierPicks: next });
+  const selectHighestCount = (next) => onChange({ highestModifierCount: next });
+  const highestCountLabel = text(HIGHEST_COUNT_COPY.labelKey, HIGHEST_COUNT_COPY.label);
+  const highestLabels = stepperLabels(highestCountLabel);
 
   function toggleDefault(id, checked) {
     const next = checked
@@ -346,41 +228,21 @@
         id={ELIGIBILITY_INTRO_ID}
         data-crafting-modifier-defaults={selectedPolicy}
       >
-        {text(cardLead.key, cardLead.fallback)}
+        {cardLead}
       </p>
     </div>
   </div>
 
   <div class="manager-checks-card-body is-stack" data-crafting-modifier-rows>
     {#if activity === 'gathering'}
-      <!-- The disambiguation is a NAMING rule stated BOTH ways: no surface shows both concepts
-                       at once, so one direction answers a question the screen never raises. -->
+      <!-- One line naming what these are against a drop rule's character modifiers, the other
+           concept the gathering screens use the word for. -->
       <p class="manager-muted" data-gathering-modifier-disambiguation>
         {text(
           'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDisambiguation',
-          'These are check modifiers: they add to a rolled gathering formula in Check resolution (and legacy Progressive). They are not the gathering library’s character modifiers, which shift a drop’s percentage chance in d100 resolution and never apply to a rolled formula.'
+          'Check modifiers add to the rolled formula in Simple, Routed by check and Progressive, not to a drop rule’s chance.'
         )}
       </p>
-    {/if}
-
-    {#if dormant}
-      <Well tone="info" role="note" data-check-modifier-dormant="">
-        <p class="manager-modifier-inert is-info">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <span>
-            <strong
-              >{text(
-                'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantHeading',
-                'Applies to Check gathering'
-              )}</strong
-            >
-            {text(
-              'FABRICATE.Admin.Manager.Checks.Gathering.ModifierDormantBody',
-              'Check gathering rolls a formula, so these modifiers add to its roll. A d100 task rolls no formula and takes none, and Progressive is a legacy mode that is not offered for new tasks.'
-            )}
-          </span>
-        </p>
-      </Well>
     {/if}
 
     {#if inert}
@@ -449,7 +311,7 @@
           class:is-on={isEligible(modifier.id)}
           aria-pressed={isEligible(modifier.id)}
           aria-label={`${modifier.label || modifier.id} — ${eligibilityLabelOf(modifier.id)}`}
-          aria-describedby={cardLead.fallback ? ELIGIBILITY_INTRO_ID : undefined}
+          aria-describedby={cardLead ? ELIGIBILITY_INTRO_ID : undefined}
           data-crafting-modifier-eligibility={modifier.id}
           data-crafting-modifier-eligibility-input={modifier.id}
           onclick={() => toggleDefault(modifier.id, !isEligible(modifier.id))}
@@ -528,6 +390,37 @@
       onChange={selectPolicy}
     />
 
+    {#if selectedPolicy === 'highest'}
+      <!-- The count `highest` keeps, in the cap's row box; it writes only `highestModifierCount`. -->
+      <div class="manager-modifier-max-picks" data-crafting-modifier-highest-count-block>
+        <div class="manager-modifier-max-picks-body">
+          <h4 class="manager-checks-card-subheading">{highestCountLabel}</h4>
+          <p class="manager-modifier-max-picks-hint" id={HIGHEST_COUNT_HINT_ID}>
+            {text(HIGHEST_COUNT_COPY.hintKey, HIGHEST_COUNT_COPY.hint)}
+          </p>
+        </div>
+        <Field
+          as="div"
+          class="manager-modifier-max-picks-field"
+          data-crafting-modifier-highest-count={String(highestCount)}
+        >
+          <Stepper
+            value={highestCount}
+            min={1}
+            fill
+            ariaLabel={highestLabels.ariaLabel}
+            decrementLabel={highestLabels.decrementLabel}
+            incrementLabel={highestLabels.incrementLabel}
+            inputProps={{
+              'data-crafting-modifier-highest-count-input': '',
+              'aria-describedby': HIGHEST_COUNT_HINT_ID,
+            }}
+            onChange={selectHighestCount}
+          />
+        </Field>
+      </div>
+    {/if}
+
     {#if defersSelection && maxPicksCopy}
       <!-- Shown under the two SELECTING rules only, a cap on a selection nobody makes being a
                  control with no effect. Membership comes from the resolver, not a local list. -->
@@ -603,8 +496,7 @@
     line-height: 1.4;
   }
 
-  /* Top-of-list notices, each in a toned well: warning for a selection that reaches no roll,
-     `is-info` for a live fact. */
+  /* The top-of-list notice, in a warning well: a selection that reaches no roll. */
   .manager-modifier-inert {
     display: flex;
     /* Not `stretch`, which floats the icon halfway down a three-line note. */
@@ -614,10 +506,6 @@
     color: var(--fab-warning-text);
     font-size: 0.7rem;
     line-height: 1.45;
-  }
-
-  .manager-modifier-inert.is-info {
-    color: var(--fab-info-text);
   }
 
   .manager-modifier-inert > i {

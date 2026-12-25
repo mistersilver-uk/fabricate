@@ -93,6 +93,8 @@ The envelope MUST carry a `runtimeStateIncluded` boolean marker, which is `false
 
 Export MUST exclude runtime and world state by default.
 Excluded state comprises: per-environment `nodeRuntime`; the current-condition selection at both the top level (`conditions.{weather,timeOfDay}`) and per system (`conditions.<kind>.current`); gathering parties; per-character stamina and blind-task discovery; recent gathering history; active timed runs (including a salvage run's captured `resultOrder`); the stored per-user progressive result order (`progressiveResultOrder`, a user-scoped runtime preference); and actor or scene state.
+No pool's Pool Write Key fields (`poolWriteSeq`, `poolWriteKey`, `poolWriteChange`) are ever exported, since node runtime and stamina are excluded state.
+The gathering check's `failureStamina` and `failureDepletesNode` are authoring data and travel with it, and an older export imports with both absent.
 The GM-authored reorder **permission** is authoring data and IS exported, via `Recipe.toJSON()` and the salvage definition — only the player's chosen order is excluded.
 Export MUST also strip the Checks Studio's progressive PREVIEW SANDBOX (`progressive.preview`) from every check block that can carry one — the crafting, salvage and gathering checks alike.
 That list of ordered result difficulties is an experiment a GM types on one authoring screen to see what a progressive check would award: no runtime path reads it and no readiness rule validates it, so a value shipped inside a distributed system would read to the recipient as configuration they are expected to understand.
@@ -180,6 +182,16 @@ Both derivations are keyed on the bundle's own `schemaVersion` against the fixed
 A bump still cannot remove the seed residual, because a schema-`6` bundle exported before `1.33.0` stays at schema `6`.
 A bundle above the current schema, written by a newer build, still takes the legacy branch and is stamped down to the current marker, but neither derivation runs on it.
 It is idempotent, because a second pass finds the mark already non-empty and returns at the same test that made it so.
+
+A payload whose gathering slice stores no valid `resolutionMode` MUST have the world-side `1.38.0` gathering mode election applied to its one system, using the SAME per-system function that migration applies (`applyGatheringModeElection`), with the bundle's own environments as the adjustment source.
+It runs branch-independently and last, as `1.38.0` is the last world migration, so the bundle reaches the destination exactly as an in-place upgrade of the same data would.
+It is keyed on the slice storing no mode, so it is idempotent and needs no schema bump; a bundle without a gathering slice gets its system's check switch and no invented slice, as a slice with no mode reads as `d100` in an upgraded world.
+Its report rides the transient `_gatheringModeReport`, which `prepareForImport` turns into references owned by the task: each converted task as a `changed` `gatheringTaskConverted`, and each switched-off task as a reported `gatheringTaskSwitchedOff` with its reason and the mode it was made for.
+The import report lists a switched-off task as needing attention, its row giving the task editor's reason and saying to open it to see what it needs, then switch it back on, and a converted task under Changed on import, saying players now roll d100 for the same items, without counting it as needing attention.
+Both rows draw their reference as wrapping text with no copy action; neither is persisted.
+`game.fabricate.importFromPack` hands `importFromPackData` a raw pack that may never have passed this upcast, so `importFromPackData` first runs the same election on it (`electPackGatheringMode`), and the pack gets the same tasks and report rows as the file import without a change to the API's contract.
+An export stamps the gathering mode its system resolves in onto the slice (`readExportSources` reads the world's `migrationVersion`), so a bundle from an upgraded world is never elected again; a slice the exporting world has no mode for yet is left unstamped for the destination to elect.
+The imported gathering slice is written through the client's `gatheringConfig` write queue.
 
 `CompendiumImporter.importFromPackData`, which file and pack imports both reach, MUST refuse an export it cannot read before any write or progress toast, right after its GM gate.
 It refuses a system whose `iterative.version` is above the build's (`reason: 'iterativeVersionUnsupported'`).
@@ -431,6 +443,7 @@ Component **complication** identifiers join that preserve list: nothing outside 
 Keep-mode import MUST NOT regenerate component identifiers or any reference; under keep mode the map is the identity map and every one of the targets above is inert.
 
 Counter, action, cost, effect, material, material-option, Action Adjustment, Starting Counter Rule and circumstance identifiers are local to their system, and copy mode preserves them.
+A gathering check's task difficulty tier ids are local to their system too: copy and keep mode preserve them, so a task's `checkTierId` still names its tier, and export and system copy keep both.
 No remap rewrites any value under `iterative` or `producedWhen`, including a counter id that equals a component id the component remap re-keys, except a component material option's `match.componentId` and a `componentRules[].componentId`, which the component remap rewrites with every other component reference.
 A recipe ingredient option's `startingCounterRules` needs no remap, because the option's own `match.componentId` is remapped.
 Character Prerequisite ids on an action or `Recipe.iterative` are world scope and preserved.
@@ -491,6 +504,7 @@ Equivalence is over the RECONSTRUCTED authoring data, not the literal key set: a
 Losing a result that reached the payload only through the flat alias would be a round-trip failure, which is why the read fallback is permanent rather than a migration window.
 `craftingCheck.maxModifierPicks` MUST round-trip through `export → import → export` under keep mode, and an ABSENT cap MUST stay absent for every rule the derivation above does not stamp — absence is the "unlimited" value, so writing a bound where the source had none would truncate recipe picks the bundle carries.
 The world modifier library, with each entry's absence-preserving `min` / `max`, MUST round-trip under keep mode, as MUST each of the three activity checks' `defaultModifierPolicy` / `defaultModifierIds` / `maxModifierPicks` selection triple.
+Each activity check's `highestModifierCount` MUST round-trip under keep mode, and an ABSENT count MUST stay absent.
 An entry that authored NEITHER bound MUST come back with neither key, because a `min: 0` acquired in transit is a legal-looking library entry that silently zeroes the modifier.
 The library round-trips through the `characterLibraries` envelope slice rather than through the system object, and a full export's system object MUST carry NEITHER `modifiers` NOR `characterPrerequisites`.
 Every SUBJECT pick MUST round-trip, including an AUTHORED EMPTY array, which is distinct from an absent one: `Recipe.craftingModifier.modifierIds`, `Component.salvage.checkModifierIds` and `GatheringTask.checkModifierIds`.

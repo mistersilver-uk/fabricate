@@ -69,3 +69,12 @@ export function resolveDefaultEventSelection(events, selectedEventId) {
   if (stillValid) return selectedEventId;
   return list[0]?.id ?? null;
 }
+
+// A single condition dimension's header visibility: the selected environment's flag when one is
+// selected, else shown if any listed environment enables it, else shown (no system context).
+export function resolveConditionVisibility(selectedEnvironment, environments, flag) {
+  if (selectedEnvironment) return selectedEnvironment[flag] !== false;
+  const list = Array.isArray(environments) ? environments : [];
+  if (list.length > 0) return list.some(environment => environment?.[flag] !== false);
+  return true;
+}

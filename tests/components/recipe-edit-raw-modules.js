@@ -1,3 +1,4 @@
+import { COMPANION_CONTRACT_MODULES } from '../helpers/companionContractModules.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
@@ -74,7 +75,6 @@ export const RECIPE_RAW = [
   // …and the ledger the stack-quantity accessor, the path walker and the preset table.
   'src/systems/itemStackQuantity.js',
   'src/config/stackQuantityPathPresets.js',
-  'src/utils/objectPath.js',
   'src/models/IngredientGroup.js',
   'src/models/IngredientAllOf.js',
   'src/utils/ingredientOptionLeaves.js',
@@ -88,7 +88,6 @@ export const RECIPE_RAW = [
   // `routedOutcomeKeywords.js` reads the failure-result policy to decide
   // which outcome tiers a result-authoring control may offer.
   'src/utils/failureResultPolicy.js',
-  'src/config/flags.js',
   // Ingredient + recipeReadiness dispatch through the match-type registry.
   'src/models/match/matchTypes.js',
   // The one ingredient-kind table.
@@ -155,7 +154,6 @@ export const RECIPE_RAW = [
   // The system's macro and trigger names a stage's complication sentence reads.
   'src/ui/svelte/apps/manager/complicationVocabularies.js',
   'src/systems/characterPrerequisites.js',
-  'src/utils/scalars.js',
   // The tag adder's exact component counts.
   'src/ui/model/vocabularyUsage.js',
   // The editor's tab counts and modifier disposition, each a leaf beside its host.
@@ -247,9 +245,8 @@ export const RECIPE_RAW = [
   'src/systems/essenceScope.js',
   'src/systems/iterative/attemptMaterialEffects.js',
   'src/systems/iterative/attemptMaterials.js',
-  'src/systems/companionCheckEvaluation.js',
   'src/systems/CoinSpenders.js',
-  'src/systems/companionContract.js',
+  ...COMPANION_CONTRACT_MODULES,
   'src/systems/currencyAffordance.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/iterativeStepStart.js',
@@ -302,6 +299,7 @@ export const RECIPE_RAW = [
   'src/ui/presenters/iterative/iterativeLabels.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
   'src/ui/presenters/runJournalActions.js',
+  'src/utils/timeRequirementSeconds.js',
   'src/ui/presenters/resultKindGlyphs.js',
   'src/ui/presenters/resultOutputRows.js',
   'src/ui/svelte/apps/crafting/rollPrompt.js',

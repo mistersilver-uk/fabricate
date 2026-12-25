@@ -599,7 +599,7 @@ describe('the Formula card reads the odds panel and the preview placement', () =
     root.querySelector('[data-checks-odds-domain]')?.dataset.checksOddsExpected ?? null;
   const KNACK = (expression) => ({
     modifiers: [{ id: 'knack', label: 'Knack', expression }],
-    craftingDefaultModifierPolicy: 'addAll',
+    craftingModifierSelection: { defaultModifierPolicy: 'addAll' },
     craftingDefaultModifierIds: ['knack'],
   });
 

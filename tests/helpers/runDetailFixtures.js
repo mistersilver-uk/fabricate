@@ -298,10 +298,10 @@ export function failedCheckRun(lastCheckResult, failureText = null) {
 
 export const text = (node) => node.textContent.trim();
 export const factValue = (scope, label) => {
-  const row = [...scope.querySelectorAll('[data-journal-fact]')].find(
-    (fact) => text(fact.querySelector('.journal-fact-label')) === label
+  const row = [...scope.querySelectorAll('[data-fact-row]')].find(
+    (fact) => text(fact.querySelector('.fact-row-label')) === label
   );
-  return row ? text(row.querySelector('.journal-fact-value')) : undefined;
+  return row ? text(row.querySelector('.fact-row-value')) : undefined;
 };
 
 /** The dialog body's paragraphs, read back through DOM parsing. */

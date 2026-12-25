@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { blindView } from '../src/systems/gatheringBlindView.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { resolveEventVisibility } from '../src/systems/gatheringEventVisibility.js';
 
@@ -29,6 +30,7 @@ function taskEvents(env, viewer) {
     task: { id: 'task-1' },
     actor: makeFakeActor(),
     viewer,
+    view: blindView({ environment: env, viewer }),
   });
   return metadata.events;
 }
@@ -62,7 +64,7 @@ test('a GM reads the events at every tier', () => {
 test('a blind task stays redacted at every tier', () => {
   for (const tier of TIERS) {
     const env = environmentAt(tier, { selectionMode: 'blind' });
-    assert.deepEqual(taskEvents(env, PLAYER), [{ matched: true }], `tier ${tier}`);
+    assert.deepEqual(taskEvents(env, PLAYER), [], `tier ${tier}`);
   }
 });
 
@@ -121,7 +123,7 @@ test('a stored blind run stays redacted for a player at every tier', async () =>
   for (const tier of TIERS) {
     const env = environmentAt(tier, { selectionMode: 'blind' });
     const { history } = await engineWithStoredRun(env).listForActor({ viewer: PLAYER });
-    assert.deepEqual(history[0].economyEvidence.events, [{ matched: true }], `tier ${tier}`);
+    assert.deepEqual(history[0].economyEvidence.events, [], `tier ${tier}`);
   }
 });
 
@@ -129,7 +131,7 @@ test('a run whose environment is gone reads as blind to a player and in full to 
   const engine = engineWithStoredRun(environmentAt('full'), []);
   const forPlayer = await engine.listForActor({ viewer: PLAYER });
   const forGm = await engine.listForActor({ viewer: GM });
-  assert.deepEqual(forPlayer.history[0].economyEvidence.events, [{ matched: true }]);
+  assert.deepEqual(forPlayer.history[0].economyEvidence.events, []);
   assert.deepEqual(forGm.history[0].economyEvidence.events, [EVENT]);
 });
 
@@ -139,4 +141,21 @@ test('every gathering mode the Journal shows has a label', () => {
   for (const mode of ['straight', 'd100', 'routed', 'progressive']) {
     assert.equal(typeof labels[mode], 'string', mode);
   }
+});
+
+test('the Journal names each gathering mode as the mode cards do, and a Simple run as no roll', () => {
+  const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+  const journal = lang.FABRICATE.App.Journal.Mode;
+  const manager = lang.FABRICATE.Admin.Manager;
+  const cards = manager.GatheringMode;
+  assert.deepEqual(
+    [journal.d100, journal.routed, journal.progressive, journal.straight],
+    [
+      cards.D100.Label,
+      cards.Routed.Label,
+      cards.Progressive.Label,
+      manager.Environment.Tasks.Resolution.Straight,
+    ]
+  );
+  assert.notEqual(journal.simple, cards.Simple.Label, 'a Simple run reads as having no roll');
 });

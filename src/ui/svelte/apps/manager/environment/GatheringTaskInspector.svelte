@@ -11,6 +11,7 @@
 <script>
   import ChanceSlider from '../../../components/ChanceSlider.svelte';
   import Chip from '../../../components/Chip.svelte';
+  import { switchedOffChipLabel } from '../gathering-task/gatheringSwitchOffCopy.js';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Field from '../../../components/Field.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -22,7 +23,9 @@
   let {
     editing = false,
     task = null,
-    editingTask = null,
+    // The task's switch-on readiness, present only while a stored system mode keeps it off.
+    switchOff = null,
+    // The system's mode from the route model, every task's; null until the world is upgraded.
     taskResolutionMode = null,
     selectedDrop = null,
     /* The task and drop cards' shared readers. */
@@ -35,7 +38,7 @@
     gatheringDropRateTierClass = () => '',
     gatheringDropRateTierColor = () => '',
     gatheringDropRateValue = () => 1,
-    gatheringTaskAvailability = () => '',
+    gatheringTaskAvailability = () => [],
     gatheringTaskDropRows = () => [],
     gatheringTaskImage = () => '',
     gatheringTaskName = () => '',
@@ -80,8 +83,7 @@
     onSetDropCharacterModifierOverride = () => {},
   } = $props();
 
-  // The resolved mode from the route model; a direct mount without one reads the task's own.
-  const dropMode = $derived(taskResolutionMode ?? (editingTask?.resolutionMode || 'd100'));
+  const dropMode = $derived(taskResolutionMode);
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -102,12 +104,20 @@
             {gatheringTaskName(task)}
           </h2>
           <div class="manager-chip-row">
-            <Chip tone={task.enabled === false ? 'disabled' : 'active'}>
-              {task.enabled === false
-                ? text('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled')
-                : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
-            </Chip>
-            <Chip>{gatheringTaskAvailability(task)}</Chip>
+            {#if switchOff}
+              <Chip tone="warning" icon="fas fa-flag" data-gathering-task-switched-off=""
+                >{switchedOffChipLabel()}</Chip
+              >
+            {:else}
+              <Chip tone={task.enabled === false ? 'disabled' : 'active'}>
+                {task.enabled === false
+                  ? text('FABRICATE.Admin.Manager.StatusDisabled', 'Disabled')
+                  : text('FABRICATE.Admin.Manager.StatusActive', 'Active')}
+              </Chip>
+            {/if}
+            {#each gatheringTaskAvailability(task) as condition, index (index)}
+              <Chip data-gathering-task-availability-chip="">{condition}</Chip>
+            {/each}
           </div>
         </div>
       </div>

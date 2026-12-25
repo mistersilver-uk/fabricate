@@ -40,9 +40,102 @@ const ITEM_DETAILS_MODULES = [
   'src/models/toolDisplay.js',
   'src/utils/plainTextDescription.js',
 ];
-const JOURNAL_YIELD_MODULES = [...RESULT_IDENTITY_MODULES, 'src/ui/presenters/journalYieldRows.js'];
+const JOURNAL_YIELD_MODULES = [
+  ...RESULT_IDENTITY_MODULES,
+  'src/ui/presenters/journalYieldRows.js',
+  'src/ui/presenters/gatheringRunYield.js',
+];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
+// What Gathering settings' tab view draws: the economy, the mode cards, the Readiness
+// findings over the system validation report's sentences, and the shared snapshot headline.
+const GATHERING_SETTINGS_DIR = 'src/ui/svelte/apps/manager/gathering-settings';
+const GATHERING_SETTINGS_MODULES = Object.freeze([
+  ...['localizeOr.js', 'localizeOrWith.js', 'tabCountMark.js'].map(
+    (name) => `src/ui/svelte/util/${name}`
+  ),
+  ...['fillPlaceholders', 'localizeWithFallback', 'exportVersion', 'scalars'].map(
+    (name) => `src/utils/${name}.js`
+  ),
+  'src/systems/gatheringModeChoice.js',
+  'src/systems/gatheringResolutionMode.js',
+  // Simple's check flag reads whether its own check is active.
+  'src/systems/salvageCheckUsability.js',
+  'src/utils/craftingCheckExpression.js',
+  'src/systems/gatheringTaskModes.js',
+  ...['gatheringModeOptions.js', 'modeCardBadges.js', 'ModeChangePanel.svelte'].map(
+    (name) => `src/ui/svelte/apps/manager/${name}`
+  ),
+  ...[
+    'gatheringModeChangeWarning.js',
+    'gatheringModeRoute.svelte.js',
+    'GatheringResolutionModeSection.svelte',
+  ].map((name) => `src/ui/svelte/apps/manager/gathering-settings/${name}`),
+  ...'Button Callout Caption Field Notice RadioCardGroup SelectionCheckbox'
+    .split(' ')
+    .map((name) => `${COMPONENTS}/${name}.svelte`),
+  FOCUS_TOOLTIP_MODULE,
+  RADIO_ROAM_MODULE,
+  'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
+  ...[
+    'GatheringReadinessFindings.svelte',
+    'GatheringSnapshotHeadline.svelte',
+    'gatheringReadinessFindings.js',
+    'gatheringSystemSnapshot.js',
+    'gatheringSystemCounts.js',
+    'gatheringSettingsTab.svelte.js',
+    'GatheringRulesTab.svelte',
+    'GatheringRuleCard.svelte',
+    'GatheringRuleLimitStepper.svelte',
+    'gatheringRuleDefs.js',
+    'GatheringModeRules.svelte',
+    'GatheringModeToggleCard.svelte',
+    'gatheringModeToggles.js',
+    'nodeEconomyCopy.js',
+    'GatheringNodeEconomyCard.svelte',
+  ].map((name) => `${GATHERING_SETTINGS_DIR}/${name}`),
+  // The Resource nodes card's defaults: the task card's shared pool fields and their closure.
+  'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
+  'src/utils/scalars.js',
+  'src/utils/rollFormulaRollability.js',
+  'src/ui/svelte/util/announceAfterFocus.js',
+  'src/ui/svelte/apps/manager/gatheringTaskSelectOptions.js',
+  `${COMPONENTS}/RollDataExpressionInput.svelte`,
+  'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
+  'src/utils/failureResultPolicy.js',
+  `${COMPONENTS}/StatusToggle.svelte`,
+  'src/systems/gatheringRules.js',
+  'src/systems/gatheringEventVisibility.js',
+  `${COMPONENTS}/KickerHeading.svelte`,
+  `${COMPONENTS}/EditorTabs.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
+  `${COMPONENTS}/Chip.svelte`,
+  'src/systems/gatheringSwitchOffMarker.js',
+  'src/ui/presenters/worldTimeLabel.js',
+  'src/ui/svelte/apps/manager/environment/recordNodePool.js',
+  'src/ui/svelte/apps/manager/gatheringDisplay.js',
+  'src/ui/svelte/apps/manager/systemOverviewDeepLinks.js',
+  'src/ui/svelte/apps/manager/systemValidationGroups.js',
+  'src/gatheringImageDefaults.js',
+  'src/systems/gatheringComposition.js',
+  'src/ui/presenters/iterative/iterativeRest.js',
+  'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
+  'src/ui/svelte/apps/manager/iterative/everySessionName.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
+  'src/ui/svelte/util/dropRateTier.js',
+  'src/models/iterativeStepConfig.js',
+  'src/systems/gatheringMatch.js',
+  'src/ui/svelte/apps/manager/checks/checksCopy.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
+  'src/systems/normalize/iterativeAdjustments.js',
+  'src/systems/normalize/iterativeCheck.js',
+  'src/systems/normalize/iterativeCounterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/ui/presenters/iterative/iterativeRuleText.js',
+  'src/systems/iterative/actionCategory.js',
+  'src/systems/normalize/checkEvaluation.js',
+]);
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.
 const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
 // The kicker-and-hint heading row the band, the rail, the slot row and the stage receipt draw.
@@ -90,6 +183,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'ItemDropZone',
   'LogList',
   'TreeTable',
+  'PageHeader',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -139,6 +233,51 @@ const ITEM_OPENING_MODULES = [
 ];
 const REVEAL_ROW_MODULE = 'src/ui/svelte/util/revealRow.js';
 
+// The table's cells and the modules they read, which a tree that draws a table compiles too.
+const DATA_TABLE_MODULES = [
+  ...CONTEXT_LOCALIZER_MODULES,
+  'src/ui/svelte/util/dataTableCells.js',
+  'src/utils/scalars.js',
+  'src/ui/svelte/actions/watchOverflow.js',
+  ...[
+    'DataTableActions',
+    'DataTableChips',
+    'DataTableStatus',
+    'EmptyState',
+    'Button',
+    'Chip',
+    'DataTableIdentity',
+    'Avatar',
+    'Medallion',
+    'DataTableProgress',
+    'FillBar',
+    'IconButton',
+  ].map((name) => `${COMPONENTS}/${name}.svelte`),
+];
+const CHECKS_GATHERING_DIR = 'src/ui/svelte/apps/manager/checks/gathering';
+// d100's Outcomes: the odds table, its haul bar and spread, read through the engine's rules.
+// On failure's cards, the task's failure feedback, and the stored policy they read.
+const ON_FAILURE_MODULES = [
+  ...['GatheringFailureCosts', 'GatheringFailureFeedback'].map(
+    (name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`
+  ),
+  'src/systems/gatheringFailureCosts.js',
+  ...['SegmentedControl', 'StatusToggle', 'Caption'].map((name) => `${COMPONENTS}/${name}.svelte`),
+];
+const D100_ODDS_MODULES = [
+  ...['DataTable', 'Pagination', 'BandedBar', 'Kicker'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  ...DATA_TABLE_MODULES,
+  ...[
+    'gatheringD100Odds',
+    'gatheringD100Rule',
+    'gatheringD100Settle',
+    'gatheringRichStateInternals',
+    'gatheringRules',
+    'gatheringEventVisibility',
+  ].map((name) => `src/systems/${name}.js`),
+];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Notice', 'Stepper'].map((name) => [
@@ -160,8 +299,16 @@ export const IMPLIED_MODULES = Object.freeze(
       `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
       ITEM_OPENING_MODULES,
     ]),
-    // An openable yield's button.
-    [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
+    // An openable yield's button, and its yield mark's art resolution and glyph tint.
+    [
+      `${COMPONENTS}/OutcomeLadder.svelte`,
+      [
+        `${COMPONENTS}/DetailsButton.svelte`,
+        'src/ui/svelte/util/craftingArtResolution.js',
+        'src/ui/svelte/util/craftingImageDefaults.js',
+        'src/ui/svelte/util/essenceTint.js',
+      ],
+    ],
     [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
     [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
     // The `multiple` group's box and count template, and the manual radio keys, in every tree that
@@ -245,27 +392,10 @@ export const IMPLIED_MODULES = Object.freeze(
     ],
     // The filled card's overflow watch, which makes its scrolling body a Tab stop.
     [`${COMPONENTS}/InspectorCard.svelte`, ['src/ui/svelte/actions/watchOverflow.js']],
+    // The page header's context localizer.
+    [`${COMPONENTS}/PageHeader.svelte`, CONTEXT_LOCALIZER_MODULES],
     // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
-    [
-      `${COMPONENTS}/DataTable.svelte`,
-      [
-        ...CONTEXT_LOCALIZER_MODULES,
-        'src/ui/svelte/util/dataTableCells.js',
-        'src/utils/scalars.js',
-        'src/ui/svelte/actions/watchOverflow.js',
-        `${COMPONENTS}/DataTableActions.svelte`,
-        `${COMPONENTS}/DataTableStatus.svelte`,
-        `${COMPONENTS}/EmptyState.svelte`,
-        `${COMPONENTS}/Button.svelte`,
-        `${COMPONENTS}/Chip.svelte`,
-        `${COMPONENTS}/DataTableIdentity.svelte`,
-        `${COMPONENTS}/Avatar.svelte`,
-        `${COMPONENTS}/Medallion.svelte`,
-        `${COMPONENTS}/DataTableProgress.svelte`,
-        `${COMPONENTS}/FillBar.svelte`,
-        `${COMPONENTS}/IconButton.svelte`,
-      ],
-    ],
+    [`${COMPONENTS}/DataTable.svelte`, DATA_TABLE_MODULES],
     // The log list's entry readers and row actions, read through the table's action model, its chip runs and kickers.
     [
       `${COMPONENTS}/LogList.svelte`,
@@ -297,12 +427,133 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/scalars.js',
         `${COMPONENTS}/Button.svelte`,
         `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/DataTableChips.svelte`,
         `${COMPONENTS}/EmptyState.svelte`,
         `${COMPONENTS}/IconButton.svelte`,
         `${COMPONENTS}/Medallion.svelte`,
         `${COMPONENTS}/SelectionCheckbox.svelte`,
       ],
     ],
+    // Gathering settings' tabs: the economy, the mode cards and the Readiness findings.
+    [
+      'src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte',
+      [`${GATHERING_SETTINGS_DIR}/GatheringSettingsView.svelte`, ...GATHERING_SETTINGS_MODULES],
+    ],
+    [
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringSettingsView.svelte',
+      GATHERING_SETTINGS_MODULES,
+    ],
+    // The economy's own buttons and labelled fields.
+    [
+      'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
+      ['Button', 'Field', 'Caption', 'StatusToggle'].map((name) => `${COMPONENTS}/${name}.svelte`),
+    ],
+    // The title bar's mode words and its gathering counts.
+    [
+      'src/ui/svelte/apps/manager/ManagerTitleBar.svelte',
+      [
+        'src/ui/svelte/apps/manager/resolutionModeOptions.js',
+        `${GATHERING_SETTINGS_DIR}/gatheringSystemCounts.js`,
+      ],
+    ],
+    // The headline the snapshot rail shares with the Readiness tab.
+    [
+      'src/ui/svelte/apps/manager/gathering-settings/GatheringSystemSnapshot.svelte',
+      [
+        `${GATHERING_SETTINGS_DIR}/GatheringSnapshotHeadline.svelte`,
+        `${COMPONENTS}/Button.svelte`,
+        FOCUS_TOOLTIP_MODULE,
+      ],
+    ],
+    // The gathering check's editor and its two cards, drawn by every tree that draws the route.
+    [
+      'src/ui/svelte/apps/manager/checks/ChecksView.svelte',
+      [
+        ...[
+          'GatheringCheckEditor',
+          'GatheringD100Callout',
+          'GatheringD100Roll',
+          'GatheringD100Odds',
+          'GatheringAwardMode',
+          'GatheringAwardComparison',
+          'GatheringDcScope',
+        ].map((name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`),
+        // Progressive's award cards: the worked example's model, its rows and its kicker.
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringAwardExample.js',
+        // The tier list's copy, which a task's tier picker reads.
+        `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
+        'src/utils/progressiveStageThresholds.js',
+        `${COMPONENTS}/ListRow.svelte`,
+        KICKER_HEADING_MODULE,
+        ...ON_FAILURE_MODULES,
+        // d100's The roll: its failure rule's stepper and the Rules tab's Modifier mode copy.
+        ...['Stepper.svelte', 'stepperLabels.js', 'Caption.svelte'].map(
+          (name) => `${COMPONENTS}/${name}`
+        ),
+        `${GATHERING_SETTINGS_DIR}/gatheringRuleDefs.js`,
+        ...D100_ODDS_MODULES,
+      ],
+    ],
+    [`${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`, D100_ODDS_MODULES],
+    // A suite mounting the gathering editor alone draws d100's Outcomes too.
+    [
+      `${CHECKS_GATHERING_DIR}/GatheringCheckEditor.svelte`,
+      [
+        `${CHECKS_GATHERING_DIR}/GatheringD100Odds.svelte`,
+        ...D100_ODDS_MODULES,
+        // The Difficulty card's source cards, and the engine's own reader of the choice.
+        `${CHECKS_GATHERING_DIR}/GatheringDcScope.svelte`,
+        'src/systems/gatheringCheckTarget.js',
+        `${CHECKS_GATHERING_DIR}/gatheringTierListCopy.js`,
+        ...ON_FAILURE_MODULES,
+      ],
+    ],
+    // The task override card asks the engine's own target rule whether the check reads it, and
+    // draws the tier select, labelled as a recipe's, whose View target the readiness names.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckOverrideCard.svelte',
+      [
+        'src/systems/gatheringCheckTarget.js',
+        'src/ui/svelte/apps/manager/gathering-task/GatheringTaskCheckTier.svelte',
+        'src/ui/svelte/apps/manager/recipe/recipeOverviewSelectOptions.js',
+        'src/utils/checkAdjustmentFormat.js',
+        'src/utils/fillPlaceholders.js',
+        'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+      ],
+    ],
+    // The selected system's projection reads the failure costs through the engine's own reader.
+    [
+      'src/ui/svelte/stores/adminSystemInspectorProjection.js',
+      ['src/systems/gatheringFailureCosts.js'],
+    ],
+    // The task readiness reads a deleted difficulty tier through the engine's own target rule.
+    [
+      'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+      ['src/systems/gatheringCheckTarget.js'],
+    ],
+    // The gathering slots and props the route model stages.
+    [
+      'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js',
+      [
+        'src/ui/svelte/apps/manager/checks/gathering/gatheringDraftSlots.js',
+        // The d100 slot reads its rule block through the engine's own normalizer.
+        'src/systems/gatheringD100Rule.js',
+        // The Progressive slot keeps `awardStages` through the engine's own award rule.
+        'src/systems/gatheringProgressiveStages.js',
+        // Simple and Routed keep `dcScope` through the engine's own target rule.
+        'src/systems/gatheringCheckTarget.js',
+        // On failure's stored policy and economy limits, through the engine's own readers.
+        'src/systems/gatheringFailureCosts.js',
+        ...['gatheringEconomyConfig', 'gatheringNodeConfig', 'gatheringPoolWriteKey'].map(
+          (name) => `src/systems/${name}.js`
+        ),
+      ],
+    ],
+    // Readiness and Convert read a gathering task's override through the engine's own target rule.
+    ...['countFormulaConversion.js', 'checkOverrideReadiness.js'].map((name) => [
+      `src/ui/svelte/apps/manager/checks/${name}`,
+      ['src/systems/gatheringCheckTarget.js'],
+    ]),
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])

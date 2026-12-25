@@ -12,8 +12,6 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import EmptyState from '../../../components/EmptyState.svelte';
-  import Button from '../../../components/Button.svelte';
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import CheckFailurePolicy from './CheckFailurePolicy.svelte';
@@ -36,6 +34,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
   import CheckModeCallout from './CheckModeCallout.svelte';
+  import GatheringCheckEditor from './gathering/GatheringCheckEditor.svelte';
   import { focusValidationTarget } from '../validationFocus.js';
   import { announceValidationOutcome } from '../validationAnnouncement.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -59,6 +58,7 @@
     makeRollDataExpressionResolver,
     resolveCheckModifierContribution,
     resolveEligibleModifierIds,
+    resolveHighestModifierCount,
     resolveModifierPolicy,
   } from '../../../../../systems/checkModifierResolver.js';
   import {
@@ -113,19 +113,14 @@
     onOpenGatheringTask = () => {},
     // The ONE system-level modifier library, READ-ONLY here; Checks owns only the SELECTION.
     modifiers = [],
-    // Crafting's SELECTION, rendered even where the catalogue reaches no roll, per `inertCause`.
-    craftingDefaultModifierPolicy = 'addAll',
+    // Each activity's stored `{defaultModifierPolicy, maxModifierPicks, highestModifierCount}`,
+    // never defaulted, and its eligible ids; rendered even where the library reaches no roll.
+    craftingModifierSelection = {},
     craftingDefaultModifierIds = [],
-    // The pick cap. `null`, NOT a number: absence is "unlimited", and a numeric default would
-    // impose a bound nobody authored.
-    craftingMaxModifierPicks = null,
-    // The same triple for salvage and for gathering.
-    salvageDefaultModifierPolicy = 'addAll',
+    salvageModifierSelection = {},
     salvageDefaultModifierIds = [],
-    salvageMaxModifierPicks = null,
-    gatheringDefaultModifierPolicy = 'addAll',
+    gatheringModifierSelection = {},
     gatheringDefaultModifierIds = [],
-    gatheringMaxModifierPicks = null,
     // The three system-level alchemy flags the engine honours, as live-persisting toggles.
     alchemyLearnOnCraft = true,
     alchemyConsumeOnFail = true,
@@ -137,8 +132,9 @@
     gatheringResolutionMode = 'd100',
     gatheringCheckProgressive = null,
     gatheringCheckRouted = null,
-    // The raw records overrides live on, outside any check draft: every managed
-    // component (read for salvage) and every gathering task (read for gathering).
+    // Later gathering slots `{ drafts, update }` keyed by slot, and d100's `odds` inputs.
+    gatheringCheck = { drafts: {}, update: {} },
+    // The raw records overrides live on: every component (salvage) and gathering task.
     components = [],
     gatheringTasks = [],
     // Tool-breakage authority: `checkDriven` adds the per-trigger break-tools toggle.
@@ -175,6 +171,9 @@
     // Route to another activity, for the catalogue link and the Validation deep links.
     foundrySystemId = '',
     onOpenActivity = () => {},
+    // Opens Gathering settings, where a system that stores its gathering mode chooses it.
+    onOpenGatheringSettings = () => {},
+    onOpenGatheringTasks = () => {},
     // Navigate to the system editor's Modifiers section, the one surface authoring the library.
     onOpenModifierLibrary = () => {},
     onToggleCheckActive = () => {},
@@ -274,41 +273,30 @@
   );
   const salvageModifierInertCause = $derived(inertCauseFor(activeSalvageCheck));
 
+  // Every slot's draft, `gatheringDrafts` carrying any slot that arrives in `gatheringCheck`.
   const activeGatheringCheck = $derived(
     resolveActiveGatheringCheckFormula(
-      {
-        gatheringCraftingCheck: {
-          progressive: gatheringCheckProgressive,
-          routed: gatheringCheckRouted,
-        },
-      },
+      { gatheringCraftingCheck: gatheringDrafts },
       gatheringResolutionMode
     )
   );
-  // Gathering d100 is NOT a `noCheck` — the drop-chance roll IS its check — so it has its own
-  // cause, with no seam for modifiers.
-  const gatheringModifierInertCause = $derived(
-    gatheringResolutionMode === 'd100' ? 'noModifierSupport' : inertCauseFor(activeGatheringCheck)
-  );
+  const gatheringModifierInertCause = $derived(inertCauseFor(activeGatheringCheck));
 
   // The eligibility bag, from the SAME builder the engine uses; subject `null`, this route
   // validating the SYSTEM's selection.
   const draftSystem = $derived({
     modifiers,
     craftingCheck: {
-      defaultModifierPolicy: craftingDefaultModifierPolicy,
+      ...craftingModifierSelection,
       defaultModifierIds: craftingDefaultModifierIds,
-      maxModifierPicks: craftingMaxModifierPicks,
     },
     salvageCraftingCheck: {
-      defaultModifierPolicy: salvageDefaultModifierPolicy,
+      ...salvageModifierSelection,
       defaultModifierIds: salvageDefaultModifierIds,
-      maxModifierPicks: salvageMaxModifierPicks,
     },
     gatheringCraftingCheck: {
-      defaultModifierPolicy: gatheringDefaultModifierPolicy,
+      ...gatheringModifierSelection,
       defaultModifierIds: gatheringDefaultModifierIds,
-      maxModifierPicks: gatheringMaxModifierPicks,
     },
   });
 
@@ -319,7 +307,6 @@
   );
   // The gathering check's shape is the economy's mode: d100 is the fixed read-only roll.
   const gatheringD100 = $derived(gatheringResolutionMode === 'd100');
-  const gatheringProgressive = $derived(gatheringResolutionMode === 'progressive');
   const gatheringRouted = $derived(gatheringResolutionMode === 'routed');
 
   // Optional features the rail already drops, so this answers only for the Validation summary.
@@ -413,8 +400,11 @@
         subsystem: 'gathering',
         mode: readinessModeForSlot(activeGatheringCheck.slot),
         authoredMode: subsystemModeLabel('gathering', gatheringResolutionMode),
-        check: gatheringProgressive ? gatheringCheckProgressive : gatheringCheckRouted,
-        modifierContext: buildCheckModifierContext(draftSystem, 'gathering', null),
+        check: activeGatheringCheck.config ?? gatheringCheckRouted,
+        // A d100 attempt rolls no formula, so a kept selection reaches nothing and raises nothing.
+        modifierContext: gatheringD100
+          ? null
+          : buildCheckModifierContext(draftSystem, 'gathering', null),
         gatheringTasks,
       });
     }
@@ -480,9 +470,11 @@
       (activity === 'salvage' && salvageRouted) ||
       (activity === 'gathering' && gatheringRouted)
   );
-  // GATHERING `d100` IS THE ONLY INERT ROUTE: alchemy `none` is an OFF check, so `routeIsOff`
-  // owns it and offers the way back.
-  const routeIsInert = $derived(activity === 'gathering' && gatheringD100);
+  // Gathering d100 and a locked Simple are the only inert routes: an off d100 under a stored mode,
+  // like alchemy `none`, is an OFF check, and `routeIsOff` (drawn first) offers the way back.
+  const routeIsInert = $derived(
+    activity === 'gathering' && (gatheringD100 || Boolean(activation?.gathering?.locked))
+  );
   // The check-OFF state, distinct from INERT: inert is what the MODE does, off is what the GM
   // chose, and the predicate is per activity for the reason "GM Checks Studio" gives.
   const routeIsOff = $derived.by(() => {
@@ -492,7 +484,7 @@
     if (activity === 'crafting' && craftingAlchemy && alchemyCheckMode === 'none') return true;
     const state = activation?.[activity];
     if (!state || state.enabled === true) return false;
-    if (activity === 'gathering') return state.mode !== 'd100';
+    if (activity === 'gathering') return !state.locked;
     return state.optional === true;
   });
 
@@ -639,14 +631,6 @@
   const pageKicker = text('FABRICATE.Admin.Manager.Checks.PageKicker', 'One per system');
   const page = $derived(PAGES[activity] || PAGES.crafting);
 
-  const routeModeLabel = $derived.by(() => {
-    if (activity === 'salvage') return subsystemModeLabel('salvage', salvageResolutionMode);
-    if (activity === 'gathering') return subsystemModeLabel('gathering', gatheringResolutionMode);
-    if (craftingAlchemy) return subsystemModeLabel('alchemy', alchemyCheckMode);
-    return subsystemModeLabel('crafting', resolutionMode);
-  });
-  const modeLabel = $derived(routeModeLabel || subsystemModeLabel('crafting', resolutionMode));
-
   // THE SECTION NOTICES and THE PANE HEADING, both required by
   // `openspec/specs/ui-system-studio/spec.md` → "GM Checks Studio". The notices read the SAME
   // `activeReadiness` pass the strip's dot is counted from and renders the SAME exported copy
@@ -694,7 +678,9 @@
       ],
     };
     const entry = HEADS[activeSection];
-    return entry ? { title: entry[0], lead: entry[1] } : null;
+    // Each lead describes a formula; d100 has none, so its tabs' callouts say what they mean.
+    const lead = activity === 'gathering' && gatheringD100 ? '' : entry?.[1];
+    return entry ? { title: entry[0], lead } : null;
   });
 
   // WHAT THE FORMULA CARD'S `WHAT ACTUALLY GETS ROLLED` INSET RESTATES: check modifiers are
@@ -715,6 +701,7 @@
   const appliedModifierPolicy = $derived(
     activeActivity ? resolveModifierPolicy(activeActivity.modifierContext) : 'addAll'
   );
+  const highestCount = $derived(resolveHighestModifierCount(activeActivity?.modifierContext));
 
   // The activity's own words, from `checksActivityCopy.js`.
   const recordNoun = $derived(recordNounFor(activity, text, { iterative }));
@@ -743,12 +730,18 @@
 
   const failurePolicyInertNote = $derived(
     inertNoteFor(
-      { activity, gatheringD100, resolutionMode, craftingProgressive, salvageProgressive },
+      {
+        activity,
+        resolutionMode,
+        craftingProgressive,
+        salvageProgressive,
+        gatheringMode: gatheringResolutionMode,
+      },
       text
     )
   );
 
-  // THE ROLL SECTION'S MODE CALLOUT, in the activity's own vocabulary and on `roll` alone.
+  // THE MODE CALLOUT, in the activity's own vocabulary: on `roll`, and on every gathering tab.
   const calloutMode = $derived.by(() => {
     if (activity === 'salvage') return salvageResolutionMode;
     if (activity === 'gathering') return gatheringResolutionMode;
@@ -786,9 +779,7 @@
       return salvageProgressive ? onUpdateSalvageCheckProgressive : onUpdateSalvageCheckSimple;
     }
     if (subsystem === 'gathering') {
-      return gatheringProgressive
-        ? onUpdateGatheringCheckProgressive
-        : onUpdateGatheringCheckRouted;
+      return gatheringUpdate[activeGatheringCheck.slot] ?? onUpdateGatheringCheckRouted;
     }
     if (craftingRouted) return onUpdateCraftingCheck;
     return craftingProgressive ? onUpdateCraftingCheckProgressive : onUpdateCraftingCheckSimple;
@@ -895,13 +886,13 @@
   const enumeration = $derived(previewEnumeration(previewPlan, previewAbstaining));
   // `resolved === false` is EXACTLY the unresolved-roll-data refusal, from one signal.
   const previewResolved = $derived(enumeration.reason !== 'unresolved-roll-data');
-  // The reachable total range the two-band strip is drawn across; null when the formula is not
-  // enumerable, the editor falling back to a window around the DC.
+  // The total range the two-band strip spans; null when not enumerable, then a window on the DC.
   const previewTrackRange = $derived(previewTrack(enumeration));
 
   const previewSandbox = $derived({
     difficulties: previewDifficulties,
     awardMode: activeCheck?.awardMode || 'equal',
+    awardStages: activeCheck?.awardStages,
   });
 
   const oddsModel = $derived(
@@ -1001,6 +992,28 @@
     countPreview,
     onSelectPreviewRecord: selectPreviewRecord,
   });
+  // Every gathering draft by slot, so a later slot arrives in `gatheringCheck` with no edit here.
+  const gatheringDrafts = $derived({
+    routed: gatheringCheckRouted,
+    progressive: gatheringCheckProgressive,
+    ...gatheringCheck?.drafts,
+  });
+  const gatheringUpdate = $derived({
+    routed: onUpdateGatheringCheckRouted,
+    progressive: onUpdateGatheringCheckProgressive,
+    ...gatheringCheck?.update,
+  });
+  const gatheringEditorProps = $derived({
+    appliedModifiers,
+    modifierPolicy: appliedModifierPolicy,
+    highestModifierCount: highestCount,
+    recordNoun,
+    foundrySystemId,
+    breakageAuthority: gatheringBreakageAuthority,
+    routed: { recordNounPlural, ...routedPreviewProps },
+    progressive: { previewCharacter, countPreview },
+    simple: simplePreviewProps,
+  });
   const previewActorSummary = $derived(
     previewActorNote({ plan: previewPlan, actor: previewActor }, text)
   );
@@ -1012,9 +1025,8 @@
   <CraftingModifierCatalogueCard
     activity="crafting"
     {modifiers}
-    defaultModifierPolicy={craftingDefaultModifierPolicy}
+    selection={craftingModifierSelection}
     defaultModifierIds={craftingDefaultModifierIds}
-    maxModifierPicks={craftingMaxModifierPicks}
     inertCause={craftingModifierInertCause}
     onEditLibrary={onOpenModifierLibrary}
     onChange={onUpdateCraftingCheckModifiers}
@@ -1027,26 +1039,11 @@
   <CraftingModifierCatalogueCard
     activity="salvage"
     {modifiers}
-    defaultModifierPolicy={salvageDefaultModifierPolicy}
+    selection={salvageModifierSelection}
     defaultModifierIds={salvageDefaultModifierIds}
-    maxModifierPicks={salvageMaxModifierPicks}
     inertCause={salvageModifierInertCause}
     onEditLibrary={onOpenModifierLibrary}
     onChange={onUpdateSalvageCheckModifiers}
-  />
-{/snippet}
-
-{#snippet gatheringModifierCard()}
-  <CraftingModifierCatalogueCard
-    activity="gathering"
-    {modifiers}
-    defaultModifierPolicy={gatheringDefaultModifierPolicy}
-    defaultModifierIds={gatheringDefaultModifierIds}
-    maxModifierPicks={gatheringMaxModifierPicks}
-    inertCause={gatheringModifierInertCause}
-    dormant
-    onEditLibrary={onOpenModifierLibrary}
-    onChange={onUpdateGatheringCheckModifiers}
   />
 {/snippet}
 
@@ -1065,81 +1062,6 @@
       if (activity === 'gathering') return onUpdateGatheringFailureResultPolicy(next);
       return onUpdateCraftingFailureResultPolicy(next);
     }}
-  />
-{/snippet}
-
-<!-- GATHERING'S On-failure SECTION, from ONE definition for both gathering branches. IT
-     RENDERS NO CONSUMPTION TOGGLES, a data fact rather than an omission: gathering has no
-     `consumption` block, and what it has is `task.failureOutcome`, cross-referenced here. -->
-{#snippet gatheringOnFailureSection()}
-  {@render failurePolicyCard()}
-  <!-- NEUTRAL, not info: that tint is for LIVE state and this reports the product. -->
-  <Callout
-    tone="neutral"
-    text={text(
-      'FABRICATE.Admin.Manager.Checks.FailureResults.GatheringDormant',
-      'The failure result policy applies to gathering tasks resolved by Check. A d100 task has no failure outcome to produce, so nothing on this screen changes it.'
-    )}
-    data-gathering-failure-dormant
-  />
-  <InspectorCard data-gathering-failure-outcome="">
-    <h3 class="manager-checks-card-title">
-      {text(
-        'FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeTitle',
-        'Failure feedback'
-      )}
-    </h3>
-    <p class="manager-muted">
-      {text(
-        'FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeLead',
-        'A gathering task can say what happens when an attempt turns up nothing — a line of text, or a macro. It is authored on the task itself.'
-      )}
-    </p>
-    {#if previewedGatheringTask}
-      <p class="manager-muted" data-gathering-failure-outcome-value>
-        <strong>{previewedGatheringTask.name}</strong> ·
-        {previewedGatheringTask.failureOutcome?.mode === 'macro'
-          ? text('FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeMacro', 'Macro')
-          : previewedGatheringTask.failureOutcome?.mode === 'text'
-            ? text('FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeText', 'Text')
-            : text('FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeNone', 'Not set')}
-      </p>
-    {:else}
-      <p class="manager-muted" data-gathering-failure-outcome-empty>
-        {text(
-          'FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeNoRecord',
-          'Choose a gathering task under Preview as to open its failure feedback.'
-        )}
-      </p>
-    {/if}
-    <Button
-      data-gathering-failure-outcome-link
-      disabled={!previewedGatheringTask}
-      onclick={() => onOpenGatheringTask(previewedGatheringTask?.id || '')}
-    >
-      <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-      <span
-        >{text(
-          'FABRICATE.Admin.Manager.Checks.FailureResults.FailureOutcomeOpen',
-          'Open this task'
-        )}</span
-      >
-    </Button>
-  </InspectorCard>
-{/snippet}
-
-<!-- The one place a section that cannot apply is answered, naming the MODE. -->
-{#snippet inapplicableSection(sectionLabel)}
-  <EmptyState
-    icon="fas fa-circle-minus"
-    data-checks-section-empty={activeSection || true}
-    title={text('FABRICATE.Admin.Manager.Checks.Sections.InapplicableTitle', 'Nothing to set here')}
-    hint={text(
-      'FABRICATE.Admin.Manager.Checks.Sections.InapplicableHint',
-      '{section} does not apply in {mode} mode.'
-    )
-      .replace('{section}', sectionLabel)
-      .replace('{mode}', modeLabel)}
   />
 {/snippet}
 
@@ -1198,19 +1120,25 @@
       {/if}
 
       <!-- The heading block, in plain block flow so the head's margin collapses through it. The
-           mode stays a callout: it documents the mode, where a notice reports this check's state. -->
-      {#if paneHead && !routeIsOff}
+           mode stays a callout: it documents the mode, where a notice reports this check's state.
+           Gathering keeps it above the off pane, its mode deciding what an off check does. -->
+      {#if paneHead && (!routeIsOff || activity === 'gathering')}
         <div data-tab-heading>
           <header class="manager-checks-pane-head" data-checks-pane-head={activeSection}>
             <h2 class="manager-checks-pane-title">{paneHead.title}</h2>
-            <p class="manager-checks-pane-lead">{paneHead.lead}</p>
+            {#if paneHead.lead}<p class="manager-checks-pane-lead">{paneHead.lead}</p>{/if}
           </header>
-          {#if activeSection === 'roll'}
+          <!-- Gathering states its mode on every tab, the mode deciding what each tab means. -->
+          {#if activeSection === 'roll' || activity === 'gathering'}
             <CheckModeCallout
               {activity}
               mode={calloutMode}
               {alchemyCheckMode}
               outcomeCount={outcomeCount ?? 0}
+              checkOn={!routeIsOff}
+              onOpenMode={activity === 'gathering' && activation?.gathering?.fromSystem
+                ? onOpenGatheringSettings
+                : null}
             />
           {/if}
         </div>
@@ -1229,6 +1157,7 @@
         <ChecksOffPane
           {activity}
           {...offCopyFor({ iterative }, text)}
+          {...activation?.[activity]?.offCopy}
           blocker={activation?.[activity]?.blocker}
           data-iterative-check-off={iterative ? '' : undefined}
           onTurnOn={() => onToggleCheckActive(activity, true)}
@@ -1369,6 +1298,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
@@ -1383,6 +1313,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={craftingCheckSimple}
               section={activeSection}
@@ -1405,6 +1336,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
@@ -1421,6 +1353,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={craftingCheckSimple}
               section={activeSection}
@@ -1436,6 +1369,7 @@
               {recordNoun}
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               value={craftingCheckProgressive}
               section={activeSection}
               {foundrySystemId}
@@ -1514,6 +1448,7 @@
             <CraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               {recordNounPlural}
               value={salvageCheckRouted}
@@ -1531,6 +1466,7 @@
               {recordNoun}
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               value={salvageCheckProgressive}
               section={activeSection}
               {foundrySystemId}
@@ -1541,6 +1477,7 @@
             <SimpleCraftingCheckEditor
               {appliedModifiers}
               modifierPolicy={appliedModifierPolicy}
+              highestModifierCount={highestCount}
               {recordNoun}
               value={salvageCheckSimple}
               showDcSource={false}
@@ -1601,84 +1538,37 @@
             </div>
           {/if}
         </div>
-      {:else if activity === 'gathering' && gatheringD100}
-        <div class="manager-checks-page" data-checks-panel="gathering" data-gathering-d100-readonly>
-          {#if activeSection === 'roll'}
-            <InspectorCard>
-              <p class="manager-kicker">{pageKicker}</p>
-              <h2 class="manager-checks-card-title">
-                {text('FABRICATE.Admin.Manager.Checks.Gathering.D100Title', 'Fixed d100 roll')}
-              </h2>
-              <p class="manager-muted">
-                {text(
-                  'FABRICATE.Admin.Manager.Checks.Gathering.D100Lead',
-                  'In d100 mode the gathering check is a fixed d100 roll against each drop’s chance. There is nothing to configure here.'
-                )}
-              </p>
-            </InspectorCard>
-            <InspectorCard>
-              <h3 class="manager-checks-card-title">{configTitle}</h3>
-              <p class="manager-muted">
-                {text(
-                  'FABRICATE.Admin.Manager.Checks.Gathering.D100Hint',
-                  'Switch the gathering economy to progressive or routed resolution to define an editable check. Per-task tuning adjusts difficulty, not the roll.'
-                )}
-              </p>
-            </InspectorCard>
-          {:else if activeSection === 'modifiers'}
-            <!-- d100 RENDERS Modifiers: the card is the one owned path for reporting that a selection
-                             reaches no roll. -->
-            {@render gatheringModifierCard()}
-          {:else if activeSection === 'on-failure'}
-            <!-- On-failure renders under d100 too: the policy is per ACTIVITY, not per mode, so hiding
-                             it under the one selectable mode hides it always. -->
-            {@render gatheringOnFailureSection()}
-          {:else}
-            {@render inapplicableSection(
-              text(
-                `FABRICATE.Admin.Manager.Checks.Sections.${SECTION_META[activeSection].labelKey}`,
-                SECTION_META[activeSection].labelFallback
-              )
-            )}
-          {/if}
-        </div>
       {:else if activity === 'gathering'}
-        <div class="manager-checks-editor-stack" data-checks-panel="gathering" {...evaluationAttrs}>
-          {#if gatheringProgressive}
-            <ProgressiveCraftingCheckEditor
-              {previewCharacter}
-              {countPreview}
-              {recordNoun}
-              {appliedModifiers}
-              modifierPolicy={appliedModifierPolicy}
-              value={gatheringCheckProgressive}
-              section={activeSection}
-              {foundrySystemId}
-              breakageAuthority={gatheringBreakageAuthority}
-              onChange={onUpdateGatheringCheckProgressive}
+        <GatheringCheckEditor
+          mode={gatheringResolutionMode}
+          section={activeSection}
+          keptModifiers={gatheringDefaultModifierIds?.length ?? 0}
+          drafts={gatheringDrafts}
+          update={gatheringUpdate}
+          editorProps={gatheringEditorProps}
+          odds={gatheringCheck?.odds}
+          failurePolicy={gatheringFailureResultPolicy}
+          limits={gatheringCheck?.limits}
+          previewTask={previewedGatheringTask}
+          failureCard={failurePolicyCard}
+          onOpenSection={(section) => (activeSection = section)}
+          onOpenTasks={onOpenGatheringTasks}
+          onOpenTask={onOpenGatheringTask}
+          onOpenSettings={onOpenGatheringSettings}
+          {...evaluationAttrs}
+        >
+          {#snippet modifierCard()}
+            <CraftingModifierCatalogueCard
+              activity="gathering"
+              {modifiers}
+              selection={gatheringModifierSelection}
+              defaultModifierIds={gatheringDefaultModifierIds}
+              inertCause={gatheringModifierInertCause}
+              onEditLibrary={onOpenModifierLibrary}
+              onChange={onUpdateGatheringCheckModifiers}
             />
-          {:else if gatheringRouted}
-            <CraftingCheckEditor
-              {appliedModifiers}
-              modifierPolicy={appliedModifierPolicy}
-              {recordNoun}
-              {recordNounPlural}
-              value={gatheringCheckRouted}
-              showTiers={false}
-              section={activeSection}
-              {foundrySystemId}
-              breakageAuthority={gatheringBreakageAuthority}
-              {...routedPreviewProps}
-              onChange={onUpdateGatheringCheckRouted}
-            />
-          {/if}
-          {#if activeSection === 'modifiers'}
-            {@render gatheringModifierCard()}
-          {/if}
-          {#if activeSection === 'on-failure'}
-            {@render gatheringOnFailureSection()}
-          {/if}
-        </div>
+          {/snippet}
+        </GatheringCheckEditor>
       {:else}
         <div class="manager-checks-page" data-checks-panel={activity}>
           <InspectorCard>

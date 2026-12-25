@@ -15,6 +15,10 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
   // The drop rules card's table, and the component browser's tag typeahead.
   'src/ui/svelte/components/DataTable.svelte',
   'src/ui/svelte/components/Typeahead.svelte',
+  // The Resource node card's shared pool fields, its dice field and their captions.
+  'src/ui/svelte/components/Caption.svelte',
+  'src/ui/svelte/components/RollDataExpressionInput.svelte',
+  'src/ui/svelte/apps/manager/gathering-task/NodePoolFields.svelte',
   ...[
     'Card',
     'AvailabilityCard',
@@ -36,9 +40,21 @@ export const GATHERING_TASK_EDITOR_COMPILED_MODULES = Object.freeze([
 /** Plain modules the parts import. */
 export const GATHERING_TASK_EDITOR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/gathering-task/taskEditorLookups.js',
+  'src/systems/gatheringRules.js',
+  'src/utils/exportVersion.js',
+  'src/systems/gatheringResolutionMode.js',
+  'src/systems/gatheringEventVisibility.js',
   'src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js',
+  // The Overview's switched-off callout copy, and the mode labels and results pairing it reads.
+  'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
+  'src/ui/svelte/apps/manager/gathering-settings/gatheringModeChangeWarning.js',
+  'src/ui/svelte/apps/manager/gatheringModeOptions.js',
+  'src/utils/fillPlaceholders.js',
   'src/ui/svelte/apps/manager/validationFocus.js',
   'src/ui/svelte/apps/manager/validationAnnouncement.js',
   'src/ui/svelte/util/announceAfterFocus.js',
   'src/systems/gatheringTaskModes.js',
+  // Add node pool's copy of the system's node pool defaults.
+  'src/systems/gatheringNodeConfig.js',
+  'src/systems/gatheringPoolWriteKey.js',
 ]);

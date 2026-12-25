@@ -630,4 +630,21 @@ export const LEAVES = Object.freeze([
     read: (root) => root.querySelector('.fabricate-tree-table-label').textContent,
     drawn: (given) => given.rows[0].label,
   },
+  {
+    name: 'PageHeader',
+    under: 'fabricate',
+    root: 'header.fabricate-page-header',
+    props: { title: 'Guild examination' },
+    next: { title: 'Bridge repair' },
+    read: (root) => root.querySelector('h2.manager-title').textContent,
+    drawn: (given) => given.title,
+  },
+  {
+    name: 'KickerHeading',
+    root: '.fab-region-heading',
+    props: { label: 'Standing', hint: 'With the Ironvale Caravan' },
+    next: { label: 'Standing', hint: 'With the Saltmarsh Wardens' },
+    read: (root) => root.querySelector('.fab-region-heading-hint').textContent,
+    drawn: (given) => given.hint,
+  },
 ]);

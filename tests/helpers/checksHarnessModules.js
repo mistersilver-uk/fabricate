@@ -70,6 +70,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   // The attribute-name literals the rule group renders, hoisted out of Svelte markup so
   // `tests/view-lab-cases.test.js` can import rather than restate them.
   'src/ui/svelte/apps/manager/checks/modifierPolicyAttrs.js',
+  'src/ui/svelte/apps/manager/checks/modifierPolicyCopy.js',
   'src/systems/characterLibraries.js',
   'src/systems/checkModifierResolver.js',
   'src/systems/checkModifierRouter.js',
@@ -117,6 +118,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/readonlyBandPicture.js',
   // The Checks route's per-activity words.
   'src/ui/svelte/apps/manager/checks/checksActivityCopy.js',
+  'src/ui/svelte/apps/manager/gatheringModeOptions.js',
   'src/ui/svelte/apps/manager/checks/checkTargetStatus.js',
   // The Formula card's advantage notes.
   'src/ui/svelte/apps/manager/checks/checkAdvantageCopy.js',
@@ -162,6 +164,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/checkModifierRolls.js',
   'src/systems/bulkChatVisibility.js',
   'src/utils/progressiveAward.js',
+  // Gathering's highest step only, which the odds, the readout and the count preview apply.
+  'src/systems/gatheringProgressiveStages.js',
+  // Gathering's one DC for every attempt, which readiness and Convert read a task override through.
+  'src/systems/gatheringCheckTarget.js',
   // The progressive preview sandbox derivation.
   'src/systems/progressiveCheckSandbox.js',
   // `checkRoll.js` evaluates a trigger's condition through the shared breakage evaluator, and that
@@ -213,6 +219,10 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/checksNav.js',
   'src/ui/svelte/apps/manager/checks/checksDocsLinks.js',
   'src/ui/svelte/apps/manager/checks/iterative/iterativeCheckSections.js',
+  // The gathering check's activation under a stored system mode, and the copy reader it uses.
+  'src/ui/svelte/apps/manager/checks/gatheringCheckActivation.js',
+  'src/ui/svelte/util/localizeOr.js',
+  'src/ui/svelte/util/localizeOrWith.js',
   'src/ui/svelte/apps/manager/checks/iterative/difficultyTierUsage.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
   'src/systems/iterative/checkLanding.js',

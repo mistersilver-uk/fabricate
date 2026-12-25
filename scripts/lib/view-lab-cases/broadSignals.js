@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published list leaves name the standalone and leaves specimens that mount them, which these lists pin by name
+// ratchet-exempt(file-size): each published specimen case is named in the broad-signal list of the component it mounts, so the action menu's unavailable cases join its list here
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -108,6 +108,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-crafting-all-of-met',
     'fabricate-journal-lifecycle-waiting-open-choice',
     'fabricate-journal-lifecycle-stage-consumed',
+    // And the published kicker heading specimens, which mount it through the seam.
+    'manager-published-kicker-heading-specimen',
+    'manager-published-kicker-heading-specimen-light',
   ]),
   // The Journal's shared essence stage and crafting's pool.
   'src/ui/svelte/components/EssencePool.svelte': Object.freeze([
@@ -140,6 +143,11 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   // The identity cell of the same table, on the identity specimen's five widths.
   'src/ui/svelte/components/DataTableIdentity.svelte': Object.freeze([
     'manager-published-data-table-identity-specimen',
+  ]),
+  // The chip cell of the same table, on the published specimen's Claims table, and of the tree table.
+  'src/ui/svelte/components/DataTableChips.svelte': Object.freeze([
+    'manager-published-data-table-specimen',
+    'manager-published-tree-table-specimen',
   ]),
   // The actions cell of the same table, on the published specimen's Claims table.
   'src/ui/svelte/components/DataTableActions.svelte': Object.freeze([
@@ -545,6 +553,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/PageHeader.svelte': Object.freeze([
     'manager-tool-parity-01-library-1280x720',
     'manager-tool-parity-04-requirements-1280x720',
+    // And the published page header specimens, which mount it through the seam.
+    'manager-published-page-header-specimen',
+    'manager-published-page-header-specimen-light',
   ]),
   // The manager's title band, on the seven frames ManagerTitleBar's own cases draw.
   'src/ui/svelte/components/AppTitleBar.svelte': Object.freeze([
@@ -659,10 +670,12 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-failure-optin',
     'manager-published-toggle-card-tones-specimen',
   ]),
-  // The disclosure card, which no in-app frame draws: the specimen that mounts it through the
+  // The disclosure card, which no in-app frame draws: the specimens that mount it through the
   // published seam, and the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Disclosure.svelte': Object.freeze([
     'manager-published-disclosure-specimen',
+    'manager-published-disclosure-title-specimen',
+    'manager-published-disclosure-title-specimen-light',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -848,6 +861,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The menu mounted through the published seam: open, and a keyboard choice.
     'manager-published-action-menu-specimen',
     'manager-published-action-menu-choice',
+    // Its unavailable item, opened onto and pressed, in the dark and light schemes.
+    'manager-published-action-menu-unavailable',
+    'manager-published-action-menu-unavailable-light',
     // The four that mount it with and without a Fabricate root above its target, one with its menu
     // open on the standalone layer.
     'published-standalone',
@@ -883,6 +899,18 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-notice-dismiss-focus',
     'manager-published-notice-dismissed',
     'manager-published-callout-actions-specimen',
+  ]),
+  // The fact list: the gathering settings snapshot's world state, wide and narrow.
+  'src/ui/svelte/components/FactList.svelte': Object.freeze([
+    'manager-gathering-settings-snapshot-ready',
+    'manager-gathering-settings-snapshot-narrow',
+  ]),
+  // The fact row: a closed run's reward facts, a started stage's consumed facts, and the keyed
+  // check evidence rows with their prose sentences.
+  'src/ui/svelte/components/FactRow.svelte': Object.freeze([
+    'player-journal-reward-awards',
+    'fabricate-journal-lifecycle-stage-consumed',
+    'player-crafting-roll-result-count-pass',
   ]),
   // The strip of current values: the check card's badge, target and source facts, its
   // formula fact over the danger notice, and the gathering stamina pool under its kicker.

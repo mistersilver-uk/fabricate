@@ -24,8 +24,9 @@ export function isGatheringRunMode(mode) {
   return RUN_MODE_SET.has(mode);
 }
 
-/** A task's own authored mode, `d100` when absent or unknown. */
-export function legacyTaskMode(task) {
+/** A task's own authored mode from before the system mode, `d100` when absent or unknown. Only the
+ * election and a run that started before the world's upgrade, with no snapshot, may read it. */
+export function authoredTaskMode(task) {
   return isGatheringTaskMode(task?.resolutionMode) ? task.resolutionMode : 'd100';
 }
 

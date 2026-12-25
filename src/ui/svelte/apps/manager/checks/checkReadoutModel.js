@@ -9,8 +9,10 @@ import {
   spendableAmount,
 } from '../../../../../systems/additionalDiceReach.js';
 import { fixedRangeHolds } from '../../../../../systems/checkRouting.js';
+import { grantedSteps } from '../../../../../systems/gatheringProgressiveStages.js';
 import { evaluateCheckBreakage } from '../../../../../toolBreakageRuntime.js';
 import { resolveProgressiveAward } from '../../../../../utils/progressiveAward.js';
+import { formulaReads } from '../../../../../utils/rollFormulaRollability.js';
 import { tileModel } from '../../../../presenters/countDiceTiles.js';
 
 import { readoutBreakdown, readoutFamily, readsAttributeTarget } from './checkPreview.js';
@@ -320,7 +322,7 @@ function progressiveAward(result, sandbox) {
     invalidCost: 'skip',
   });
   return {
-    awarded: spend.awarded,
+    awarded: grantedSteps(spend.awarded, sandbox.awardStages).granted,
     partial: spend.partialResult,
     of: results.length,
     remaining: forcedAll ? 0 : spend.remaining,
@@ -623,18 +625,18 @@ function singleRow(facts, card, text) {
   return [first, brokenToolsRow(facts, text)].filter(Boolean);
 }
 
-/** One row per awarded result, "Result 1", "Result 2"…, or that nothing was recovered. */
+/** One row per awarded result, "Result N" by its place in the order, or that nothing was recovered. */
 function progressiveRows({ award }, text) {
   if (!award) return [];
   if (award.awarded.length === 0) {
     const label = say(text, ROWS.recovered);
     return [{ id: 'nothing', icon: 'fas fa-ban', tone: 'muted', label, meta: '—' }];
   }
-  return award.awarded.map((entry, index) => ({
-    id: `result-${index + 1}`,
+  return award.awarded.map((entry) => ({
+    id: `result-${entry.index + 1}`,
     icon: 'fas fa-box-open',
     tone: 'success',
-    label: say(text, ROWS.result, { n: index + 1 }),
+    label: say(text, ROWS.result, { n: entry.index + 1 }),
     meta: say(text, entry === award.partial ? ROWS.partial : ROWS.awarded),
   }));
 }
@@ -753,6 +755,12 @@ export function buildReadoutModel(
     product: plan.evaluation.product ?? 'sum',
     direction: plan.evaluation.direction,
     hasFormula: plan.evaluation.product === 'count' || String(plan.formula ?? '').trim() !== '',
+    // A gathering formula Foundry cannot read is never test-rolled: the engine refuses it.
+    unreadable:
+      activity === 'gathering' &&
+      plan.evaluation.product !== 'count' &&
+      String(plan.formula ?? '').trim() !== '' &&
+      !formulaReads(plan.formula),
     dynamicNote: dynamicNote(plan),
     resolved,
     rolling,

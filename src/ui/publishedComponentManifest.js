@@ -5,6 +5,7 @@
  * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
  * `publishedComponentSeam.js`.
  */
+import { HEADER_ENTRIES } from './publishedHeaderManifest.js';
 import { LIST_ENTRIES } from './publishedListManifest.js';
 import { ORDERED_AND_LINK_ENTRIES } from './publishedOrderedManifest.js';
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
@@ -203,6 +204,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       ariaLabel: Object.freeze({ kind: 'data' }),
       chips: Object.freeze({ kind: 'slot', element: 'span' }),
       divided: Object.freeze({ kind: 'data' }),
+      headingLevel: Object.freeze({ kind: 'data' }),
+      titleId: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -323,6 +326,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       decrementTooltip: Object.freeze({ kind: 'data' }),
       incrementTooltip: Object.freeze({ kind: 'data' }),
       size: Object.freeze({ kind: 'data' }),
+      validationTarget: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
@@ -366,6 +370,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       matchHint: Object.freeze({ kind: 'data' }),
       createTemplate: Object.freeze({ kind: 'data' }),
       onCreate: Object.freeze({ kind: 'callback', args: 1 }),
+      validationTarget: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',
@@ -495,6 +500,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       countTemplate: Object.freeze({ kind: 'data' }),
       legendVisible: Object.freeze({ kind: 'data' }),
       hint: Object.freeze({ kind: 'data' }),
+      validationTarget: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -644,6 +650,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       busy: Object.freeze({ kind: 'data' }),
       frame: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data', contains: 'name' }),
+      selectionMark: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'fabricate',
@@ -705,6 +712,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       onToggle: Object.freeze({ kind: 'callback', required: true, args: 1 }),
       level: Object.freeze({ kind: 'data' }),
       disabled: Object.freeze({ kind: 'data' }),
+      title: Object.freeze({ kind: 'text' }),
+      note: Object.freeze({ kind: 'text' }),
       head: Object.freeze({ kind: 'slot', element: 'span' }),
       body: Object.freeze({ kind: 'slot' }),
     }),
@@ -791,6 +800,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       disabled: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       unitLabels: Object.freeze({ kind: 'data' }),
+      validationTarget: Object.freeze({ kind: 'data' }),
       onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
     }),
     rest: false,
@@ -821,4 +831,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   ...LIST_ENTRIES,
   ...ORDERED_AND_LINK_ENTRIES,
   ...TREE_TABLE_ENTRIES,
+  ...HEADER_ENTRIES,
 ]);

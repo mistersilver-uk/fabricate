@@ -23,13 +23,30 @@ const {
 const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
+const D100_RULE = Object.freeze({ failureRule: 'threshold', failureBelow: 17 });
+const GATHERING_TIER = Object.freeze({ id: 'gathering-tier-hard', name: 'Hard', dc: 19, adjustment: 2, successes: 3 });
+
+/** Named difficulty tiers on both gathering slots, and the first task's pick of one by its id. */
+function seedGatheringTiers(fixture) {
+  for (const slot of ['routed', 'simple']) (fixture.system.gatheringCraftingCheck[slot] ??= {}).tiers = [{ ...GATHERING_TIER }];
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].checkTierId = GATHERING_TIER.id;
+}
+
+/** Import never remaps a tier id, so the task still names the tier its check holds. */
+function assertGatheringTiers(system, task, stage) {
+  for (const slot of ['routed', 'simple']) {
+    assert.deepEqual(system.gatheringCraftingCheck[slot].tiers, [GATHERING_TIER], `tiers ${slot} ${stage}`);
+  }
+  assert.equal(task.checkTierId, GATHERING_TIER.id, `checkTierId ${stage}`);
+}
+
 function seedFutureCheckFields(fixture) {
   const authoredEvaluations = new Map();
   let ordinal = 0;
   for (const [checkName, slots] of [
     ['craftingCheck', ['simple', 'progressive', 'routed']],
     ['salvageCraftingCheck', ['simple', 'progressive', 'routed']],
-    ['gatheringCraftingCheck', ['progressive', 'routed']],
+    ['gatheringCraftingCheck', ['simple', 'progressive', 'routed']],
   ]) {
     for (const slot of slots) {
       ordinal += 1;
@@ -90,6 +107,13 @@ function seedFutureCheckFields(fixture) {
   };
   fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].adjustmentOverride = 0.2;
   fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].successesOverride = 4;
+  // A non-default d100 failure rule, so a dropped block reads back as `none` and fails.
+  fixture.system.gatheringCraftingCheck.d100 = D100_RULE;
+  // Gathering's highest step only, which Crafting's progressive block never carries.
+  fixture.system.gatheringCraftingCheck.progressive.awardStages = 'highest';
+  // One DC for every attempt on both gathering slots, which no other activity carries.
+  for (const slot of ['routed', 'simple']) fixture.system.gatheringCraftingCheck[slot].dcScope = 'system';
+  seedGatheringTiers(fixture);
   return authoredEvaluations;
 }
 
@@ -107,13 +131,26 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
   assert.equal(salvage.successesOverride, 2);
   assert.equal(payload.gatheringConfig.system.tasks[0].adjustmentOverride, 0.2);
   assert.equal(payload.gatheringConfig.system.tasks[0].successesOverride, 4);
+  assert.deepEqual(payload.system.gatheringCraftingCheck.d100, D100_RULE, `d100 ${stage}`);
+  assertAwardStages(payload.system, stage);
+  assertGatheringTiers(payload.system, payload.gatheringConfig.system.tasks[0], stage);
+}
+
+function assertAwardStages(system, stage) {
+  assert.equal(system.gatheringCraftingCheck.progressive.awardStages, 'highest', `awardStages ${stage}`);
+  assert.equal(Object.hasOwn(system.craftingCheck.progressive, 'awardStages'), false, `crafting ${stage}`);
+  for (const slot of ['routed', 'simple']) {
+    assert.equal(system.gatheringCraftingCheck[slot].dcScope, 'system', `dcScope ${slot} ${stage}`);
+    assert.equal(Object.hasOwn(system.craftingCheck[slot], 'dcScope'), false, `crafting ${slot} ${stage}`);
+  }
 }
 
 test('round-trip: export → import(keep) → export is deep-equal modulo volatile fields', async () => {
   const fixture = buildFullAuthoringFixture();
   const authoredEvaluations = seedFutureCheckFields(fixture);
   const sourceTask = fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0];
-  sourceTask.resolutionMode = 'routed';
+  // An upgraded world stores the system's gathering mode, so the import elects nothing.
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].resolutionMode = 'routed';
   sourceTask.resultGroups = [
     {
       id: 'route-rich',
@@ -183,6 +220,8 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     assert.deepEqual(persisted[checkName][slot].evaluation, evaluation, `${key} persisted`);
     assert.deepEqual(persisted[checkName][slot].advantage, advantage, `${key} persisted`);
   }
+  assert.deepEqual(persisted.gatheringCraftingCheck.d100, D100_RULE, 'the d100 rule persists');
+  assertAwardStages(persisted, 'persisted');
   assert.equal(second.system.exportVersion, '1.4.2', 'the export version survives the trip');
   assert.equal(persisted.exportVersion, '1.4.2', 'and the persisting normalizer keeps it');
 
@@ -243,14 +282,17 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     false,
     'and the gathering slice carries no second library'
   );
-  for (const [key, policy, ids, cap] of [
-    ['craftingCheck', 'bySubject', ['mod-medicine'], 2],
-    ['salvageCraftingCheck', 'highest', ['mod-medicine', 'mod-alchemy'], 1],
-    ['gatheringCraftingCheck', 'bySubject', ['mod-alchemy'], 3],
+  for (const [key, policy, ids, cap, count] of [
+    ['craftingCheck', 'bySubject', ['mod-medicine'], 2, 3],
+    ['salvageCraftingCheck', 'highest', ['mod-medicine', 'mod-alchemy'], 1, 2],
+    ['gatheringCraftingCheck', 'bySubject', ['mod-alchemy'], 3, undefined],
   ]) {
     assert.equal(exported[key].defaultModifierPolicy, policy, `${key}: the rule round-trips`);
     assert.deepEqual(exported[key].defaultModifierIds, ids, `${key}: the id set round-trips`);
     assert.equal(exported[key].maxModifierPicks, cap, `${key}: the cap round-trips`);
+    // An absent count stays absent: it reads as 1, and a stamped 1 would be a second spelling.
+    assert.equal(exported[key].highestModifierCount, count, `${key}: the count round-trips`);
+    assert.equal(Object.hasOwn(exported[key], 'highestModifierCount'), count !== undefined, key);
   }
   const herb = exported.components.find((component) => component.id === 'comp-herb');
   assert.deepEqual(
@@ -272,7 +314,7 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   assert.equal(recipeResult.quantityFormula, '1d4+1', 'a recipe result keeps its rolled amount');
   assert.equal(recipeResult.quantity, 2, 'beside the authored quantity');
   const task = second.gatheringConfig.system.tasks.find((entry) => entry.name === 'Forage Herbs');
-  assert.equal(task.resolutionMode, 'routed');
+  assert.equal(second.gatheringConfig.system.resolutionMode, 'routed');
   assert.deepEqual(task.resultGroups, sourceTask.resultGroups);
   assert.equal(
     task.resultGroups[0].results[0].quantityFormula,
@@ -342,16 +384,19 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
     }
   ];
   fixture.system.exportVersion = '2.0.1';
+  seedGatheringTiers(fixture);
   const h = makeHarness(fixture);
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
 
   const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+  assertGatheringTiers(copy.system, copy.gatheringConfig.system.tasks[0], 'copy');
   assert.equal(copy.system.exportVersion, '2.0.1', 'copy mode keeps the export version');
   const copied = new CraftingSystemManager(
     { getRecipes: () => [] },
     { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
   )._normalizeSystem({ ...copy.system, id: 'copied-system' });
   assert.equal(copied.exportVersion, '2.0.1', 'and the copied system persists it');
+  assertGatheringTiers(copied, copy.gatheringConfig.system.tasks[0], 'copied system');
 
   // System + environment container ids regenerated.
   assert.equal(copy.system.id, undefined, 'system id stripped for copy');

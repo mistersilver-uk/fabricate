@@ -91,6 +91,8 @@ export function buildFullAuthoringFixture() {
       defaultModifierPolicy: 'bySubject',
       defaultModifierIds: ['mod-medicine'],
       maxModifierPicks: 2,
+      // Stored under another rule, which never reads it: the count must ride along unchanged.
+      highestModifierCount: 3,
     },
     salvageCraftingCheck: {
       enabled: true,
@@ -101,6 +103,7 @@ export function buildFullAuthoringFixture() {
       defaultModifierPolicy: 'highest',
       defaultModifierIds: ['mod-medicine', 'mod-alchemy'],
       maxModifierPicks: 1,
+      highestModifierCount: 2,
     },
     gatheringCraftingCheck: {
       enabled: true,
@@ -198,6 +201,8 @@ export function buildFullAuthoringFixture() {
     conditions: { weather: 'clear', timeOfDay: 'day' },
     systems: {
       [FIXTURE_SYSTEM_ID]: {
+        // A world past the `1.38.0` election stores each system's gathering mode.
+        resolutionMode: 'd100',
         rules: {
           rewardSelectionMode: 'highestRankedDrop',
           rewardLimit: 1,

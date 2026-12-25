@@ -8,7 +8,7 @@
 | `chatOutput` as `CraftingSystem.features.chatOutput` | `Module Setting` registered via `game.settings.register` | Module-wide concerns do not belong inside a crafting-system aggregate |
 | `teaser` / `TeaserFragment` | `Discovery Mode` / `Recipe Fragment` | Keeps list visibility separate from discovery progress and matches recent domain decisions |
 | `managed item` / `system item` / `item` | `Component` | Avoids collision with Foundry Items and UI components |
-| `resolution mode` for gathering | `environment selection mode` and `task resolution mode` | Avoids collision with `CraftingSystem.resolutionMode` |
+| `resolution mode` for gathering | `environment selection mode` and `Gathering Resolution Mode` | Avoids collision with `CraftingSystem.resolutionMode` |
 | Tool `kind` | no domain concept | Tool behavior is defined by source identity, gates, breakage, and on-break policy; no Kind field or taxonomy is persisted |
 | `breakage.mode: "immune"` | `checkBreakable: false` plus retained tool-specific breakage configuration | Check-driven immunity is independent of the three tool-specific breakage modes |
 | "recipe item" for both the authored entry and the item a character holds | **Recipe Item** for the definition and **Owned Copy** for the per-character instance | The GM Knowledge surface mutates owned copies and never definitions, so one noun for both hides the boundary the whole surface rests on |
@@ -113,7 +113,8 @@ A configured place where gathering occurs for one crafting system.
 
 #### Gathering Rules
 
-Selected crafting-system d100 policy for reward selection, reward limits, event selection, event limits, and event outcome.
+A crafting system's rules for reward and event selection, event outcome and visibility, and progressive complications.
+Rarest selection keeps the hits with the lowest real chance this attempt, ties going to the lower authored rank.
 
 [Notes](docs/domain/records.md#gathering-rules)
 
@@ -188,8 +189,22 @@ The player-facing unified view of the selected character's existing Crafting, Ga
 #### Companion Operation Record
 
 The world-lifetime durable authority for one premium-companion activity occurrence.
+A pooled take is one effect with one subwrite: a take that loses its claim is given back and waits for GM review, and a charge that is not recorded stays `applying`, and either keeps the run's claim.
+A recovery pass releases a retained claim whose request settled `recoveryRequired`, and a GM the others; a macro replay, noted in `replays`, is the one extra run of a credit whose Increment macro threw, not an equal request replay.
 
 [Notes](docs/domain/records.md#companion-operation-record)
+
+#### Consumer Effect Handler
+
+The callbacks a companion registers for a plan's `consumerEffect`, found by `module`, `handler` and `version`.
+
+[Notes](docs/domain/records.md#consumer-effect-handler)
+
+#### Companion Recovery Pass
+
+The automatic check in the active GM's browser that releases a retained companion claim whose request settled `recoveryRequired`, settles an interrupted subwrite on proof, and continues each operation an equal resubmission could.
+
+[Notes](docs/domain/records.md#companion-recovery-pass)
 
 #### derivedStatus
 
@@ -665,7 +680,7 @@ A named, system-scoped coin-adapter bundle selected under the `actorInventory` s
 
 #### Custom Currency Macro Strategy
 
-The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement}`, persisted as the WORLD `fabricate.currencyConfig` setting, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
+The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement, balance}`, persisted as the WORLD `fabricate.currencyConfig` setting, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
 
 [Notes](docs/domain/terms.md#custom-currency-macro-strategy)
 
@@ -890,17 +905,31 @@ Gathering-only choice between `targeted` and `blind` environment behavior.
 
 [Notes](docs/domain/terms.md#environment-selection-mode)
 
-#### Task Resolution Mode
+#### Task Resolution Mode (retired)
 
-A gathering task's choice among `d100`, `straight` and `routed` resolution; `progressive` is legacy, kept at runtime and not offered for new authoring.
+A gathering task's own mode, which the `1.38.0` election reads and deletes; only an earlier run with no start snapshot still finishes in it.
 
-[Notes](docs/domain/terms.md#task-resolution-mode)
+[Notes](docs/domain/terms.md#task-resolution-mode-retired)
 
-#### Gathering Resolution Mode (system-level economy)
+#### Gathering Resolution Mode
 
-A system-level compatibility field carried on the per-system gathering economy block as `economy.resolutionMode` (valid set `d100 | progressive | routed`, default `d100`) that no UI edits and the engine never lets override a task's own `resolutionMode`, normalized on both the read and persist paths so an absent/invalid/wrong-shape value (including a stray `simple`) falls back to `d100`.
+The one mode every gathering task of a crafting system resolves in (`simple`, `d100`, `routed` or `progressive`), stored on its slice.
+A slice with none reads as `d100` after the `1.38.0` election; before it, its tasks are unavailable.
 
-[Notes](docs/domain/terms.md#gathering-resolution-mode-system-level-economy)
+[Notes](docs/domain/terms.md#gathering-resolution-mode)
+
+#### Simple (gathering)
+
+The Gathering Resolution Mode whose tasks award one result set, with no roll unless its own check is on and active; a failed roll may award its Failure set.
+The retired per-task `straight` is Direct.
+
+[Notes](docs/domain/terms.md#simple-gathering)
+
+#### Switched-off Task
+
+A task the mode election switched off, keeping all it authored, as made for another mode.
+
+[Notes](docs/domain/terms.md#switched-off-task)
 
 #### Result Selection Provider
 
@@ -1041,8 +1070,7 @@ The RECORD that selects check modifiers under the `bySubject` combination rule, 
 
 #### Recipe Check Tier
 
-The per-recipe reference to one of the `{id, name, dc}` DC tiers a crafting system's check slot authors (`Recipe.checkTierId`), naming the DC that recipe rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
-Under a counting check the same tier names `successes` (0 to 20) in place of `dc`, and the recipe's picked tier then supplies the successes needed.
+The per-recipe or per-task reference to one of the `{id, name, dc}` DC tiers a system's check slot authors (`checkTierId`), naming the DC that recipe or task rolls against, or under a character-value target the **Difficulty Adjustment** its nullable `adjustment` supplies.
 
 [Notes](docs/domain/terms.md#recipe-check-tier)
 
@@ -1051,6 +1079,12 @@ Under a counting check the same tier names `successes` (0 to 20) in place of `dc
 The redaction-safe read-side projection backing the player Crafting tab.
 
 [Notes](docs/domain/terms.md#player-crafting-projection)
+
+#### Player Gathering Projection
+
+The one allowlist projection that decides what a viewer's browser receives about a gathering task, opaque or transparent.
+
+[Notes](docs/domain/terms.md#player-gathering-projection)
 
 #### Crafting Browse Status
 
@@ -1600,7 +1634,7 @@ The system-level salvage check (`system.salvageCraftingCheck = { enabled, …per
 
 #### System Gathering Check
 
-The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, progressive{…}, routed{…} }`), reusing the shared Check shapes (no `simple` sub-object; d100 needs no editable config).
+The system-level gathering check singleton (`system.gatheringCraftingCheck = { enabled, simple{…}, d100{failureRule, failureBelow}, progressive{…}, routed{…} }`), reusing the shared Check shapes; `d100` holds only the d100 failure rule.
 
 [Notes](docs/domain/terms.md#system-gathering-check)
 
@@ -1612,7 +1646,8 @@ A per-attempt DC shift applied **only where a DC is used** — i.e. the simple a
 
 #### Dormant Override
 
-A component's or task's `dcOverride`, `adjustmentOverride`, or `successesOverride` that the check's active target source or product does not currently read: kept verbatim across a target-source or product switch, never rewritten, and named in a plain callout rather than offered for editing.
+A component's or task's `dcOverride`, `adjustmentOverride` or `successesOverride` that the check's active target source or product does not read: kept verbatim across a switch and named in a plain callout, not offered for editing.
+A check whose `dcScope` is `system` leaves every task's override ignored rather than dormant: it stays stored and editable, and a callout says the check ignores it.
 
 [Notes](docs/domain/terms.md#dormant-override)
 
@@ -1797,7 +1832,7 @@ Crafting System
 |- recipeVisibility (LEGACY strategy, superseded by visibilityMode: listMode + knowledge.mode + knowledge.learn.dragDropEnabled; still read as a fallback; per-item caps moved to recipeItemDefinitions[].caps)
 |- craftingCheck ({ enabled, simple, routed, progressive, … } — shared Check shapes; *CraftingCheck naming kept verbatim for back-compat)
 |- salvageCraftingCheck ({ enabled, simple, routed, progressive } — system salvage check; routed routes by outcomeRouting map)
-|- gatheringCraftingCheck ({ enabled, progressive, routed } — system gathering check singleton; routed routes by result-group NAME, no simple sub-object)
+|- gatheringCraftingCheck ({ enabled, simple, d100, progressive, routed } — system gathering check singleton; routed routes by result-group NAME)
 |- requirements
 |- alchemy
 |- NO characterPrerequisites and NO modifiers (both lifted to the characterLibraries WORLD setting by the 1.28.0 migration; _normalizeSystem emits neither, and its allowlist rebuild sheds any legacy copy on the next save — what stays here is each check's defaultModifierIds SELECTION over the world library)
@@ -1830,7 +1865,7 @@ Gathering Environment
    |- visibility gate
    |- timeRequirement
    |- check (LEGACY per-task formula; no longer consulted at runtime — the system-level gatheringCraftingCheck is authoritative; 1.5.0 migration seeds the system check from the first per-task check.formula)
-   |- dcOverride (per-task DC shift; applies only to simple/routed; ignored by progressive)
+   |- dcOverride, checkTierId (per-task DC shift or a tier by id, the override first; simple/routed only; ignored by progressive and under dcScope "system")
    |- adjustmentOverride / successesOverride (Check Evaluation siblings of dcOverride; read only under a character-value target and a count check respectively)
    |- resultGroups (routed: matched by name to the system routed-check outcome tier; no per-task resultSelection provider as of 1.6.0)
    |- progressive config
@@ -2053,6 +2088,7 @@ Every versioned mutation requires the active GM and exactly one ledger, even for
 Its explicit Journal setup action requires the active GM to confirm that all other GM sessions, including other tabs for the same user, are closed; setup never replaces an existing ledger or resolves duplicates.
 **Claim Reconciliation** records the active GM's manual disposition of a retained claim after inspecting the effects and reconstructing its matching run evidence.
 `reconcileJournalRunAuthority({ claimId, disposition })` accepts `reconciled` or `abandoned`, releases only that claim after durable recording, and never makes the old request or uncertain effect replayable.
+A recovery pass releases a retained companion claim through the same reconciliation step, recorded as `reconciled` with origin `companionRecovery`, and only where the Companion Operation Recovery rules allow; that is not the active GM's manual disposition.
 Until then the claim can block other runs as well, and need belong to no run: boot reconstruction acquires one under a request that guards no run, and a start it refuses creates none, so a GM is also offered the disposition from a refused Craft, Brew or Gathering Attempt; ordinary Journal refresh does not reconstruct a potentially live execution.
 
 The **Journal** derives safe run models from actor history; **Finished** is its sole history browser, and dismissal is a per-user, per-world hiding preference rather than deletion of that history.
@@ -2131,33 +2167,7 @@ The announcement is local to that client, redacts failed or undiscovered alchemy
 
 ### Gathering Lifecycle
 
-The diagram below describes legacy timing and predates task-owned Direct/d100/Check authoring.
-Current tasks select `straight` (Direct), `d100`, or `routed` (Check); progressive remains a separate legacy budget mode rather than another name for routed outcomes.
-Task mode owns result-source selection; the old economy-level mode is inert compatibility data.
-Direct awards one authored result set without a yield roll, d100 tests its rows against one shared roll, and Check matches an outcome tier to a same-named result set with the failure-result policy retained.
-Historical Environment Task authoring and dormant gathering notes describe earlier contracts rather than the current task-library surface or version-1 manual collection.
-
-```mermaid
-stateDiagram-v2
-    [*] --> SelectEnvironment
-    SelectEnvironment --> GuardCheck
-    GuardCheck --> SelectTask: targeted environment
-    GuardCheck --> StartAttempt: blind environment
-    GuardCheck --> Rejected: paused, hidden, wrong scene, no ownership, duplicate active task, location-blocked, no current realm
-    SelectTask --> StartAttempt
-    StartAttempt --> WaitingTime: task has time requirement
-    StartAttempt --> CheckExecution: immediate attempt
-    WaitingTime --> CheckExecution: world time reached
-    CheckExecution --> ResolveResults
-    CheckExecution --> Failed: explicit task failure
-    ResolveResults --> CreateResults: valid routed or progressive outcome
-    ResolveResults --> Failed: zero-award or failure keyword
-    ResolveResults --> MisconfigError: invalid provider or unresolved result group
-    CreateResults --> [*]: gathering succeeded
-    Failed --> [*]
-    Rejected --> [*]
-    MisconfigError --> [*]
-```
+The legacy gathering lifecycle diagram, which predates the Gathering Resolution Mode, is kept in [the domain history](docs/domain/history.md#gathering-lifecycle-legacy).
 
 Harvesting note: when the user-facing activity is "harvest a corpse" or "harvest bark", the lifecycle is still either
 the salvage lifecycle or the crafting lifecycle.
@@ -2231,7 +2241,7 @@ The gathering implementation checkpoints are in [the domain history](docs/domain
 - Structured save-blocking validation state for environment/task draft misconfiguration
 - Per-system Gathering Realm Settings (`enabled` default-off gates the whole subsystem for that system) over a WORLD Gathering Realm library (geography; geography is NOT a composition axis; distinct from Foundry Scene Regions, mapped many-to-one via `sceneMappings[].sceneRegionUuid`), whose `revealMode` and `modifierVisibility` are likewise world scope; the realm library rides along with crafting-system import/export as its own world travel slice and merges destination-wins by id
 - Optional, opt-in environment location availability rules (`includedRealmIds` realm membership/`includedBiomeIds`/`excludedRealmIds`/`excludedBiomeIds`), gated by `gatheringRealmSettings.enabled`; the legacy single `environment.region` free-text string is inert (not matching, not editor-surfaced; kept verbatim); the legacy `biomes` list stays a composition match dimension
-- World-level Gathering Parties with actor members and one Travel Actor, always managed at World > Parties even with no selected system (party CRUD is world-global; current-realm override evidence/writes require a selected Gathering system whose Travel & Realms card is enabled); Parties is a navigation destination, not an aggregate boundary; parties are excluded from crafting-system import/export
+- World-level Gathering Parties with actor members and one Travel Actor, always managed at World > Parties even with no selected system (party CRUD is world-global; current-realm override evidence/writes require a selected Gathering system whose Travel & Realms card is enabled); parties are excluded from crafting-system import/export
 
 ### 4. Crafting and Salvage Execution (Player/Runtime Domain)
 
@@ -2252,15 +2262,15 @@ The gathering implementation checkpoints are in [the domain history](docs/domain
 - Environment and task listing
 - Gathering attempt authorization by ownership/permission, not actor type
 - Actor-selection top bar listing scoped to the Player Character concept (`isPlayerCharacterActor`, GM-configurable per world via `resolvePlayerCharacterTypes()`; `'character'` always counts), narrowing only the selection list and not attempt authorization, exposed through the player-safe `listSelectableActors()` API as redaction-safe `{ id, uuid, name, img }` records
-- Remembered gathering-actor persistence over the existing `lastGatheringActor` setting, with `listGatheringForActor` defaulting `rememberedActorId` to the persisted selection (explicit override wins) and the shared actor-bar store converging a legacy owned non-PC id to a Player Character
+- Remembered gathering actor in the `lastGatheringActor` setting: an explicit `rememberedActorId` wins over it, and a legacy owned non-PC id converges to a Player Character
 - Attemptability reporting with localized blocked reasons for scene/token, duplicate-run, tool (`TOOL_BLOCKED`), and empty-state blockers
-- Start-attempt acceptance for pause state, selected task, scene, ownership, visibility, duplicate active runs, tool availability, and task configuration; immediate tasks resolve terminal outcomes, plan terminal result/tool refs, and write actor history before committing result creation, tool usage/breakage, or failure feedback, while timed tasks create a guarded `waitingTime` run without tool/result/terminal-history side effects
+- Start-attempt acceptance for pause state, selected task, scene, ownership, visibility, duplicate active runs, tool availability, and task configuration; an immediate task writes actor history before it commits results, tool usage/breakage or failure feedback, and a timed task creates a guarded `waitingTime` run with none of those side effects
 - Time-gated gathering attempts and backend world-time completion/resume for matured `waitingTime` runs
 - Active timed run and recent terminal history listing for the selected actor, including UI-safe rows when browsing is empty or blocked
 - Active, terminal, cancelled, and misconfiguration-cleared gathering run management
-- Routed/progressive gathering result resolution via the shared **Check** engine against the system-level `gatheringCraftingCheck` singleton; routed maps the final (post-step) tier NAME onto a result group by name (case-insensitive), a per-task `dcOverride` shifts the routed/simple DC, and the per-task `check` formula is no longer consulted at runtime (1.5.0 `migrateGatheringChecksToSystem` seeded the system check from the first per-task `check.formula`)
+- Routed/progressive gathering result resolution via the shared **Check** engine against the system-level `gatheringCraftingCheck` singleton; routed maps the final (post-step) tier NAME onto a result group by name (case-insensitive), a per-task `dcOverride` shifts the routed/simple DC unless that check's `dcScope` is `system`, and the per-task `check` formula is no longer consulted at runtime (1.5.0 `migrateGatheringChecksToSystem` seeded the system check from the first per-task `check.formula`)
 - D100 resolution applies selected-system Gathering Rules over legacy task/environment selection fields once rules are authored
-- Current-realm resolution per selected actor's enabled party and system (`manualOverride` precedence; live `travelActor` sensing fall-through, Phase 3 shipped; `unresolved` fallback), feeding location-availability evaluation in both listing and the start-attempt guard (`LOCATION_BLOCKED` / `NO_CURRENT_REALM`)
+- Current-realm resolution per selected actor's enabled party and system (`manualOverride` precedence; live `travelActor` sensing fall-through; `unresolved` fallback), feeding location-availability evaluation in both listing and the start-attempt guard (`LOCATION_BLOCKED` / `NO_CURRENT_REALM`)
 - Redaction-safe realm disclosure and travel guidance: secret undiscovered realm ids/names never leak to non-GM viewers through labels, `title`, `aria-label`, filter options, or `data-*`
 - Actor realm discovery (`discoveredGatheringRealms`; legacy `discoveredGatheringRegions` flag read as a fallback) and GM reveal/hide mutators; discovery follows the character across party changes
 

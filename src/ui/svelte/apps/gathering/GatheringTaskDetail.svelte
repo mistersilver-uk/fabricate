@@ -6,8 +6,8 @@
    - no task selected but tasks exist  -> "Select a gathering task" hint
    - no tasks at all in the environment -> "No available tasks" hint
    - a task selected -> the identity header (tile, name, and the pane's one primary,
-     Attempt), the description, the success-chance bar, then the shared task
-     requirements section (the same one shown inline when a row is expanded in the
+     Attempt), the description, the success-chance bar or a Simple task's check card, then the
+     shared task requirements section (the same one shown inline when a row is expanded in the
      center column).
 
   It also carries a lazily-loaded "What you might find" section for the selected task.
@@ -15,15 +15,17 @@
 <script>
   import { DEFAULT_GATHERING_TASK_IMG } from '../../../../gatheringImageDefaults.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
-  import { localize } from '../../util/foundryBridge.js';
+  import { isGameMaster, localize } from '../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
-  import { formatRespawnDuration } from '../../util/formatDuration.js';
-  import { describeBlockedReasons } from './gatheringBlockedReasons.js';
+  import { formatAuthoredDuration, formatRespawnDuration } from '../../util/formatDuration.js';
+  import { describeBlockedReasons, misconfigurationRules } from './gatheringBlockedReasons.js';
   import { descriptionOrDefault } from '../../util/gatheringFormat.js';
+  import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
   import GatheringTaskRequirements from './GatheringTaskRequirements.svelte';
   import GatheringTaskDrops from './GatheringTaskDrops.svelte';
   import ChanceBar from './ChanceBar.svelte';
+  import GatheringTaskCheckCard from './GatheringTaskCheckCard.svelte';
 
   let {
     task = null,
@@ -33,6 +35,8 @@
     busy = false,
     services = null,
     rememberedActorId = null,
+    // A GM's refusal of this task as misconfigured, kept by the view for this selection, or null.
+    refusedReasons = null,
   } = $props();
 
   const id = $derived(String(task?.id ?? ''));
@@ -55,6 +59,8 @@
   // only when the active system enables that limitation (the runtime supplies
   // task.rich.{stamina,nodes}); both appear when both flags are on.
   const staminaCost = $derived(task?.rich?.stamina?.cost ?? null);
+  // The wait a timed task takes, in the words the Journal states a run's required time in.
+  const durationText = $derived(formatAuthoredDuration(task?.duration?.seconds ?? 0, { localize }));
   const staminaState = $derived(task?.rich?.stamina?.state ?? null);
   const richNodes = $derived(task?.rich?.nodes ?? null);
   const nodeCount = $derived(
@@ -98,7 +104,14 @@
       ? localize('FABRICATE.App.Gathering.Detail.NodeRespawnEta', { duration: respawnDuration })
       : ''
   );
-  const blockReason = $derived(blocked ? describeBlockedReasons(blockedReasons, localize) : '');
+  // A misconfigured task is refused only on Attempt, so a GM's kept refusal of this task lists its
+  // failing rules under the reason; a player keeps the notification's short reason.
+  const shownReasons = $derived(blocked ? blockedReasons : (refusedReasons ?? []));
+  const rules = $derived(
+    blocked || !isGameMaster() ? [] : misconfigurationRules(refusedReasons, localize)
+  );
+  const showReason = $derived(blocked || rules.length > 0);
+  const blockReason = $derived(showReason ? describeBlockedReasons(shownReasons, localize) : '');
   // A disabled Attempt keeps its visible label as its name; the reason is visible text it is described by.
   const uid = $props.id();
   const reasonId = `${uid}-attempt-reason`;
@@ -107,7 +120,7 @@
     'data-gathering-attempt': '',
     'data-gathering-attempt-blocked': blocked ? 'true' : 'false',
     title: blocked ? blockReason : undefined,
-    'aria-describedby': blocked ? reasonId : undefined,
+    'aria-describedby': showReason ? reasonId : undefined,
   });
 
   // Lazily resolve the per-drop "What you might find" breakdown for the selected
@@ -139,7 +152,8 @@
     const taskId = id;
     const envId = String(environmentId ?? '');
     void rememberedActorId;
-    if (!taskId || typeof services?.getGatheringDropBreakdown !== 'function') {
+    // A Simple task's outcomes ride on its row, so it fetches no drop breakdown.
+    if (!taskId || task?.outcomes || typeof services?.getGatheringDropBreakdown !== 'function') {
       breakdown = null;
       dropsLoading = false;
       dropsError = false;
@@ -208,9 +222,18 @@
       primaryProps={attemptProps}
       onclick={handleAttempt}
     />
-    {#if blocked}
-      <div id={reasonId} data-gathering-attempt-reason>
-        <Notice tone="warning" icon="fa-solid fa-ban" title={blockReason} />
+    {#if showReason}
+      <div
+        id={reasonId}
+        data-gathering-attempt-reason
+        data-gathering-misconfiguration={rules.length > 0 ? '' : undefined}
+      >
+        <Notice
+          tone="warning"
+          icon="fa-solid fa-ban"
+          title={blockReason}
+          detail={rules.join(' ')}
+        />
       </div>
     {/if}
 
@@ -218,7 +241,7 @@
       {descriptionText}
     </p>
 
-    {#if staminaCost != null || nodeCount != null}
+    {#if staminaCost != null || nodeCount != null || durationText !== ''}
       <div class="gathering-task-detail-economy" data-gathering-economy-summary>
         {#if staminaCost != null}
           <span class="gathering-economy-line" data-gathering-stamina-cost>
@@ -249,10 +272,20 @@
               })}</span
             >
             {#if nodeDepleted}
-              <span class="gathering-economy-depleted"
-                >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</span
+              <Chip density="inspector" tone="warning"
+                >{localize('FABRICATE.App.Gathering.Detail.Callout.NodeDepleted')}</Chip
               >
             {/if}
+          </span>
+        {/if}
+        {#if durationText !== ''}
+          <span class="gathering-economy-line" data-gathering-duration>
+            <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+            <span
+              >{localize('FABRICATE.App.Gathering.Detail.Duration', {
+                duration: durationText,
+              })}</span
+            >
           </span>
         {/if}
       </div>
@@ -299,11 +332,19 @@
 
     {#if successChance != null}
       <ChanceBar value={successChance} scale="success" />
+    {:else if task?.check}
+      <GatheringTaskCheckCard check={task.check} />
     {/if}
 
     <GatheringTaskRequirements {task} />
 
-    <GatheringTaskDrops {breakdown} loading={dropsLoading} error={dropsError} />
+    <GatheringTaskDrops
+      {breakdown}
+      loading={dropsLoading}
+      error={dropsError}
+      outcomes={task?.outcomes ?? null}
+      rolls={task?.check?.rolls === true}
+    />
   </section>
 {/if}
 
@@ -360,7 +401,7 @@
     color: var(--fab-text-muted);
   }
 
-  /* Economy summary (stamina cost vs pool / node count) above the success-chance bar. */
+  /* Economy summary (stamina cost vs pool / node count / wait) above the success-chance bar. */
   .gathering-task-detail-economy {
     display: flex;
     flex-direction: column;
@@ -377,13 +418,5 @@
 
   .gathering-economy-line.is-depleted {
     color: var(--fab-warning-text);
-  }
-
-  .gathering-economy-depleted {
-    padding: 0 var(--fab-space-chip);
-    border-radius: 999px;
-    font-weight: 600;
-    background: var(--fab-warning-soft);
-    border: 1px solid var(--fab-warning-border);
   }
 </style>

@@ -5,13 +5,19 @@
   `YieldScale` in authored row order, and one `RowDisclosure` beneath
   the scale that opens every drop's modifier breakdown, each headed by its drop.
 
-  Reward selection takes rows by authored rank, so the list never re-sorts by chance. Each row
-  states the engine's own `threshold`, the effective roll its find needs.
+  Rows keep authored order under every reward selection mode and never re-sort by chance. Each
+  row states the engine's own `threshold`, the effective roll its find needs.
 
   Data comes from `services.getGatheringDropBreakdown` (resolved lazily by the
   parent for the selected task); `breakdown` is
-  `{ drops, awardMode, awardLimit, eventPolicy }`. The section renders nothing
+  `{ drops, awardMode, awardLimit, eventPolicy, failureRule }`. The hints read in that order: how
+  finds are awarded, the failure rule, then events, which no longer promise success where the rule
+  can fail the attempt. The section renders nothing
   when there are no drops, not loading and not in error.
+
+  A Simple task's outcomes come from its listing row instead, as `outcomes` with `rolls`: one
+  `OutcomeLadder` tier for a task that does not roll, else a pass tier and a fail tier, the fail tier
+  saying it awards nothing where the task sends no Failure set. Neither draws a chance.
 
   The fourth state is the fetch failing. Clearing the breakdown would render exactly what "this
   task has no drops" renders, so the parent passes `error` and this section says so, at
@@ -21,18 +27,56 @@
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import Notice from '../../components/Notice.svelte';
+  import OutcomeLadder from '../../components/OutcomeLadder.svelte';
   import RowDisclosure from '../../components/RowDisclosure.svelte';
   import YieldScale from '../../components/YieldScale.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { toPercent as pct } from '../../util/gatheringFormat.js';
   import GatheringDropModifiers from './GatheringDropModifiers.svelte';
 
-  let { breakdown = null, loading = false, error = false } = $props();
+  let {
+    breakdown = null,
+    loading = false,
+    error = false,
+    outcomes = null,
+    rolls = false,
+  } = $props();
 
   /** The drop tile's stand-in when a drop record carries no artwork of its own. */
   const DEFAULT_DROP_IMG = 'icons/svg/item-bag.svg';
   /** A drop the world left nameless still has to be named, so the row names the kind. */
   const NAMELESS_DROP = 'FABRICATE.Labels.UnknownComponent';
+
+  const named = (items) =>
+    (Array.isArray(items) ? items : []).map((item) => ({
+      ...item,
+      name: item.name || localize(NAMELESS_DROP),
+    }));
+  const tiers = $derived(
+    !outcomes
+      ? []
+      : rolls
+        ? [
+            {
+              id: 'pass',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomePass'),
+              yields: named(outcomes.success),
+            },
+            {
+              id: 'fail',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeFail'),
+              fail: true,
+              yields: named(outcomes.failure),
+            },
+          ]
+        : [
+            {
+              id: 'every',
+              name: localize('FABRICATE.App.Gathering.Detail.OutcomeEveryAttempt'),
+              yields: named(outcomes.success),
+            },
+          ]
+  );
 
   const drops = $derived(Array.isArray(breakdown?.drops) ? breakdown.drops : []);
   const hasDrops = $derived(drops.length > 0);
@@ -66,17 +110,37 @@
         });
       case 'highestRankedDrop':
         return localize('FABRICATE.App.Gathering.Detail.AwardModeHighest');
+      case 'rarestDrop':
+        return localize('FABRICATE.App.Gathering.Detail.AwardModeRarest');
+      case 'limitedRarestDrops':
+        return localize('FABRICATE.App.Gathering.Detail.AwardModeLimitedRarest', {
+          x: Number(breakdown?.awardLimit ?? 1),
+        });
       default:
         return '';
     }
   });
-  const eventHint = $derived(
-    breakdown?.eventPolicy === 'failureWithEvent'
-      ? localize('FABRICATE.App.Gathering.Detail.EventImpactFailure')
-      : breakdown?.eventPolicy
-        ? localize('FABRICATE.App.Gathering.Detail.EventImpactSuccess')
-        : ''
-  );
+  const failureRule = $derived(breakdown?.failureRule ?? null);
+  const ruleHint = $derived.by(() => {
+    if (failureRule?.rule === 'natural1')
+      return localize('FABRICATE.App.Gathering.Detail.FailureRuleNatural1');
+    if (failureRule?.rule === 'threshold')
+      return localize('FABRICATE.App.Gathering.Detail.FailureRuleBelow', {
+        below: failureRule.below,
+      });
+    return '';
+  });
+  const eventHint = $derived.by(() => {
+    const policy = breakdown?.eventPolicy;
+    if (policy === 'failureWithEvent')
+      return localize('FABRICATE.App.Gathering.Detail.EventImpactFailure');
+    if (!policy) return '';
+    return localize(
+      ruleHint !== ''
+        ? 'FABRICATE.App.Gathering.Detail.EventImpactEither'
+        : 'FABRICATE.App.Gathering.Detail.EventImpactSuccess'
+    );
+  });
 
   const breakdownLabel = localize('FABRICATE.App.Gathering.Detail.ChanceBreakdown');
   const instanceId = $props.id();
@@ -85,7 +149,22 @@
   let breakdownOpen = $state(false);
 </script>
 
-{#if loading}
+{#if tiers.length > 0}
+  <InspectorCard
+    class="gathering-task-drops"
+    data-gathering-drops=""
+    data-gathering-drops-state="outcomes"
+  >
+    <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
+    <OutcomeLadder
+      {tiers}
+      emptyTierText={localize('FABRICATE.App.Gathering.Detail.OutcomeEmpty')}
+      successLabel={localize('FABRICATE.Check.Evidence.Success')}
+      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+      data-gathering-outcomes={rolls ? 'rolls' : 'no-roll'}
+    />
+  </InspectorCard>
+{:else if loading}
   <InspectorCard
     class="gathering-task-drops"
     data-gathering-drops=""
@@ -125,10 +204,15 @@
   >
     <Kicker as="p">{localize('FABRICATE.App.Gathering.Detail.WhatYouMightFind')}</Kicker>
 
-    {#if awardHint !== '' || eventHint !== ''}
+    {#if awardHint !== '' || eventHint !== '' || ruleHint !== ''}
       <ul class="gathering-task-drops-hints" data-gathering-drops-hints>
         {#if awardHint !== ''}
           <li><i class="fas fa-gift" aria-hidden="true"></i><span>{awardHint}</span></li>
+        {/if}
+        {#if ruleHint !== ''}
+          <li data-gathering-failure-rule={failureRule.rule}>
+            <i class="fas fa-circle-xmark" aria-hidden="true"></i><span>{ruleHint}</span>
+          </li>
         {/if}
         {#if eventHint !== ''}
           <li><i class="fas fa-skull" aria-hidden="true"></i><span>{eventHint}</span></li>

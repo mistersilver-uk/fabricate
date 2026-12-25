@@ -287,6 +287,12 @@ export function craftingCheckScenarios() {
       check: { progressive: { rollFormula: '3d6', awardMode: 'exceed' } },
       ...basis(),
     },
+    // Gathering keeps one DC for every attempt on Routed and Simple; crafting and salvage drop it.
+    {
+      name: 'dcScopeSystem',
+      check: { routed: { dcScope: 'system' }, simple: { dcScope: 'system' } },
+      ...basis(),
+    },
   ];
 }
 

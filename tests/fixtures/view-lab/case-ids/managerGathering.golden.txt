@@ -7,7 +7,9 @@ manager-gathering-task-editor-normal
 manager-gathering-task-editor-normal-hearth-herb
 manager-gathering-task-editor-requirements
 manager-gathering-task-editor-results
-manager-gathering-task-editor-progressive-legacy
+manager-gathering-task-editor-overview-simple
+manager-gathering-task-editor-overview-routed
+manager-gathering-task-editor-overview-progressive
 manager-gathering-task-editor-progressive-results
 manager-gathering-task-editor-routed-no-tiers
 manager-gathering-task-editor-reward-rule
@@ -30,7 +32,6 @@ manager-gathering-task-tools-feedback-narrow
 manager-gathering-event-availability-feedback-narrow
 manager-gathering-task-editor-straight
 manager-gathering-task-editor-straight-rolled
-manager-gathering-task-editor-selector-narrow
 manager-gathering-task-editor-straight-narrow
 manager-gathering-task-editor-routed-narrow
 manager-gathering-task-editor-routed
@@ -65,3 +66,7 @@ manager-gathering-task-editor-check-multiply
 manager-gathering-task-editor-check-default
 manager-gathering-task-editor-check-invalid
 manager-gathering-task-editor-check-count
+manager-gathering-task-editor-check-dc-system
+manager-gathering-task-editor-check-fixed-bands
+manager-gathering-task-editor-check-tier
+manager-gathering-task-editor-check-tier-missing

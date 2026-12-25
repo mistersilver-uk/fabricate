@@ -27,6 +27,24 @@ export function formulaRolls(formula, Roll = diceEngine()) {
   }
 }
 
+/** `formula` with each distinct reference given its own number, so neither a reference alone nor
+ *  the difference of two is 0. */
+function withDistinctValues(formula) {
+  const values = new Map();
+  return formula.replaceAll(ROLL_DATA_PATH, (path) => {
+    if (!values.has(path)) values.set(path, 7 + 5 * values.size);
+    return values.get(path);
+  });
+}
+
+/** Whether Foundry can read `formula` at all, whoever rolls it. A reference no actor has filled
+ *  reads 0, which a working formula may divide by, so a formula that fails is probed once more
+ *  with distinct non-zero values before it is called unreadable. */
+export function formulaReads(formula, Roll = diceEngine()) {
+  if (formulaRolls(formula, Roll)) return true;
+  return hasRollDataPath(formula) && formulaRolls(withDistinctValues(String(formula)), Roll);
+}
+
 export function maximisedTotal(formula, Roll = diceEngine()) {
   if (typeof Roll !== 'function') return null;
   try {

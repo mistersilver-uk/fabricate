@@ -50,7 +50,7 @@ export const CASES = Object.freeze([
     position: { width: 1280, height: 900 },
     kinds: ['manager', 'world'],
     sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrencyTab\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/world\/WorldCurrency(?:Tab|Macros)\.svelte$/,
       ADMIN_CURRENCY_SECTION_MATCH,
     ],
   }),

@@ -186,15 +186,14 @@ export async function executePublicCraft({
 }
 
 /**
- * Compose both persisted run managers into the authority's exclusive reconstruction boundary.
- * The returned function requires exactly one scope: a nonempty `operationId` or `orphaned: true`.
- * It reconstructs evidence and never performs spending, awards or rollback.
+ * Compose both run managers into the authority's reconstruction boundary, for exactly one scope, a
+ * nonempty `operationId` or `orphaned: true`, which carries on the authority's `claimStillHeld`.
  */
 export function createJournalExecutionReconstructor({
   getCraftingRunManager,
   getGatheringRunManager,
 } = {}) {
-  return async ({ operationId = null, orphaned = false } = {}) => {
+  return async ({ operationId = null, orphaned = false, claimStillHeld } = {}) => {
     const operationScoped = validText(operationId);
     const orphanScoped = orphaned === true;
     if (operationScoped === orphanScoped) return failure('invalid-reconstruction-scope');
@@ -203,6 +202,7 @@ export function createJournalExecutionReconstructor({
       return failure('reconstruction-unavailable');
     }
     const scope = { operationId: operationScoped ? operationId : null, orphaned: orphanScoped };
+    if (claimStillHeld) scope.claimStillHeld = claimStillHeld;
     const results = [];
     for (const manager of managers) {
       const result = await manager.reconstructVersionedExecutions(scope);

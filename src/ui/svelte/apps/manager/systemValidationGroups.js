@@ -9,7 +9,7 @@ import { plural } from '../../../presenters/iterative/iterativeRest.js';
 import { labelled } from './iterative/counterRuleSources.js';
 import { everySessionName } from './iterative/everySessionName.js';
 import { iterativeIssueSentence } from './iterative/iterativeFaultCopy.js';
-import { overviewIssueGroup } from './systemOverviewDeepLinks.js';
+import { issueLinkKey, overviewIssueGroup } from './systemOverviewDeepLinks.js';
 
 /** The Validation page's group order: system blockers, the library, then per-entity gaps. */
 export const KIND_ORDER = Object.freeze([
@@ -74,6 +74,15 @@ const KIND_LINK_LABELS = {
   task: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
   event: ['FABRICATE.Admin.Manager.SystemOverview.LinkEvent', 'Open gathering event'],
   salvage: ['FABRICATE.Admin.Manager.SystemOverview.LinkSalvage', 'Open component'],
+  gatheringTask: ['FABRICATE.Admin.Manager.SystemOverview.LinkTask', 'Open gathering task'],
+  gatheringCheck: [
+    'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringCheck',
+    'Open gathering check',
+  ],
+  gatheringLibrary: [
+    'FABRICATE.Admin.Manager.SystemOverview.LinkGatheringTasks',
+    'Open gathering tasks',
+  ],
 };
 
 // Per-issue-code message. The aggregator carries a stable default string for
@@ -231,6 +240,22 @@ const ISSUE_LABELS = {
     'IssueAlchemyCheckNoFormula',
     'The alchemy check mode is Simple or Tiered but no crafting check roll formula is configured; no brew can resolve until one is set.',
   ],
+  taskSwitchedOff: [
+    'IssueTaskSwitchedOff',
+    'Switched off when the system moved to one gathering mode. Open it to see why and switch it back on.',
+  ],
+  noEnabledGatheringTask: [
+    'IssueNoEnabledGatheringTask',
+    'No gathering task is enabled, so players have nothing to attempt.',
+  ],
+  simpleCheckNoFormula: [
+    'IssueSimpleCheckNoFormula',
+    'The Simple check is on but has no formula, so attempts still award the Success set with no roll. Add a formula in Checks › Gathering, or turn the check off.',
+  ],
+  gatheringCheckOff: [
+    'IssueGatheringCheckOff',
+    'The gathering check is off, but this system’s gathering mode needs it, so no task can be attempted.',
+  ],
   alchemySignatureCollision: [
     'IssueAlchemySignatureCollision',
     'Two recipes share an ingredient signature, so alchemy attempts are ambiguous.',
@@ -252,7 +277,8 @@ function entityName(issue, system, text) {
   return everySessionName(entry, labelled(library?.counters), text);
 }
 
-function issueMessage(issue, text) {
+/** An issue's localized sentence, by its code; an iterative fault reads its own. */
+export function issueMessage(issue, text) {
   const iterative = iterativeIssueSentence(issue, text);
   if (iterative) return iterative;
   const meta = ISSUE_LABELS[issue.code] || [issue.code, issue.message || issue.code];
@@ -263,6 +289,7 @@ function issueMessage(issue, text) {
 // own entity; Sessions-screen groups link only the entities that screen edits row by row.
 function canDeepLink(issue) {
   const group = overviewIssueGroup(issue);
+  if (issueLinkKey(issue) !== group) return true;
   if (!KIND_LINK_LABELS[group]) return false;
   if (ENVIRONMENT_KINDS.has(group)) return Boolean(issue.environmentId);
   if (SESSIONS_LINK_GROUPS.has(group) && !SESSIONS_LINK_ENTITIES.has(issue.entityKind)) {
@@ -289,7 +316,7 @@ function issueRow(issue, id, system, text) {
   if (canDeepLink(issue)) {
     row.target = group;
     row.recordId = id;
-    row.viewLabel = text(...KIND_LINK_LABELS[group]);
+    row.viewLabel = text(...KIND_LINK_LABELS[issueLinkKey(issue)]);
   }
   return row;
 }

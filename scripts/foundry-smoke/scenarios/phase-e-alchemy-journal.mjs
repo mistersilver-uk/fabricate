@@ -13,11 +13,13 @@ import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
 import { runAwardChoice } from './phase-e-award-choice.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
+import { runExtensionInteractable } from './phase-e-extension-interactable.mjs';
 import { runItemDetails } from './phase-e-item-details.mjs';
 import { runPooledHoldingsOwner } from './phase-e-pooled-holdings.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from './phase-e-rolled-amount-cards.mjs';
 import { runRunCompletedHook } from './phase-e-run-completed-hook.mjs';
+import { runSimpleGathering } from './phase-e-simple-gathering.mjs';
 import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runUnderChatCards } from './phase-e-under-chat-cards.mjs';
 
@@ -310,6 +312,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runUnderChatCards(ctx);
   // A rolled result amount, authored in the editor, crafted, gathered and refused.
   await runRolledAmountCards(ctx);
+  // A Simple gathering check rolled by real dice: a pass, a failure, a refusal and no roll.
+  await runSimpleGathering(ctx);
   // Currency and knowledge rewards, credited and granted on both craft paths.
   await runRewardKindCards(ctx);
   // A reward the player picks, settled from a second client joined as that player.
@@ -322,6 +326,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runRunCompletedHook(ctx);
   // A party's pooled holdings read from the owning player's client; the consume stays GM-only.
   await runPooledHoldingsOwner(ctx);
+  // A companion's kind placed, prompted to the owning player, pressed, removed and copied.
+  await runExtensionInteractable(ctx);
   // The advantage rule's keep, bonus-die, counting and off cases, likewise.
   await runAdvantageChatCards(ctx);
 

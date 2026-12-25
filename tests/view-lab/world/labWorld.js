@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the lab world's one assembly point; this round added the any-one-of tools and long-goal fixtures it wires
+// ratchet-exempt(file-size): the lab world's one assembly point; this round added the task difficulty tier states its check override seed wires
 /** Assemble the View Lab's world and boot the REAL Fabricate runtime against it. */
 import { installFoundryShim, settingsKey } from '../foundry/installFoundryShim.js';
 import { createLocalizer, toI18nStub } from '../labI18n.js';
@@ -15,6 +15,11 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
+import {
+  holdGatheringModeUpgrade,
+  restoreNonRegeneratingPoolAfterBoot,
+  seedGatheringSystemMode,
+} from './labGatheringSystemMode.js';
 import { seedLabInteractables } from './labInteractables.js';
 import { seedIterativeRecipes, seedIterativeState } from './labIterative.js';
 import { seedWorkpieceJourney } from './labIterativeRuns.js';
@@ -515,9 +520,14 @@ function seedGatheringTaskMode(content, mode) {
       },
     },
   };
-  // Three Results strips: a legacy Progressive task, a Check task under a check with no
+  // Three Results strips: a Progressive task's ordered steps, a Check task under a check with no
   // tiers, and a d100 task whose two drop rows share a component under a one-drop reward rule.
-  const keepsDrops = { progressive: 'progressive', 'reward-rule': 'd100' };
+  // `progressive-empty` holds no step at all, so the start gate refuses it as misconfigured.
+  const keepsDrops = {
+    progressive: 'progressive',
+    'progressive-empty': 'progressive',
+    'reward-rule': 'd100',
+  };
   const modes = [
     'straight',
     'routed',
@@ -532,11 +542,25 @@ function seedGatheringTaskMode(content, mode) {
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
   const task = structuredClone(slice.tasks.find((entry) => entry.id === 'hb-task-slowbloom'));
   const replaceTask = (entry) => (entry.id === task.id ? task : entry);
+  // The system stores the case's mode, so the startup election keeps the task as authored.
+  const storedMode = keepsDrops[mode] ?? (mode.startsWith('straight') ? 'simple' : 'routed');
+  slice.resolutionMode = storedMode;
+  system.gatheringCraftingCheck = {
+    ...system.gatheringCraftingCheck,
+    enabled: storedMode !== 'simple',
+  };
   if (keepsDrops[mode]) {
     task.resolutionMode = keepsDrops[mode];
     if (mode === 'reward-rule') {
       task.dropRows.push({ ...task.dropRows[0], id: 'hb-slowbloom-drop-again', dropRate: 20 });
     }
+    // Ground Reagent's step shows its gathering complication; Frostcap's crafting one is not shown.
+    if (mode === 'progressive') {
+      const steps = ['hb-moonleaf', 'hb-mortar-dust', 'hb-frostcap'];
+      const results = steps.map((id) => ({ id: `lab-step-${id}`, componentId: id, quantity: 1 }));
+      task.resultGroups = [{ id: 'lab-gathering-steps', name: '', results }];
+    }
+    if (mode === 'progressive-empty') task.resultGroups = [];
     slice.tasks = slice.tasks.map(replaceTask);
     content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(replaceTask);
     return;
@@ -687,14 +711,15 @@ export function seedRuneworkCheckMode(content, mode) {
  * Smithing's salvage and routed gathering checks read `evaluation`, and the Longsword and the
  * Prospect task carry the overrides each state shows, with the other field kept dormant.
  */
+const FIXED_OVER = Object.freeze({
+  direction: 'over',
+  source: 'fixed',
+  kind: 'add',
+  salvage: [15, null],
+  task: [12, null],
+});
 const CHECK_OVERRIDE_STATES = Object.freeze({
-  'fixed-over': {
-    direction: 'over',
-    source: 'fixed',
-    kind: 'add',
-    salvage: [15, null],
-    task: [12, null],
-  },
+  'fixed-over': FIXED_OVER,
   'fixed-under': { source: 'fixed', kind: 'add', salvage: [15, null], task: [12, null] },
   add: { source: 'attribute', kind: 'add', salvage: [15, -2], task: [15, 0] },
   multiply: { source: 'attribute', kind: 'multiply', salvage: [15, 0.5], task: [15, 0.5] },
@@ -711,6 +736,12 @@ const CHECK_OVERRIDE_STATES = Object.freeze({
   'count-custom': { count: true, salvage: [15, null, 6], task: [12, null, null] },
   'count-default': { count: true, salvage: [15, null, null], task: [12, null, null] },
   count: { count: true, salvage: [15, null, null], task: [12, null, null] },
+  // The gathering check reads no task override: one DC for every attempt, and fixed roll bands.
+  'dc-system': { ...FIXED_OVER, gathering: { dcScope: 'system' } },
+  'fixed-bands': { ...FIXED_OVER, gathering: { type: 'fixed', fixedOutcomes: [] } },
+  // The task picks the check's Hard tier, and a tier since deleted from it.
+  tier: { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-hard' },
+  'tier-missing': { ...FIXED_OVER, task: [null, null], tierId: 'lab-ov-retired' },
 });
 
 /** The counting evaluation the count override states read: d10s, success on 8 or more. */
@@ -839,7 +870,10 @@ function seedCheckOverride(content, state) {
     ...(spec.routed && { routed: routedCheck(evaluation) }),
   };
   if (spec.routed) system.salvageResolutionMode = 'routed';
-  system.gatheringCraftingCheck = { routed: routedCheck(evaluation) };
+  const gatheringTiers = spec.tierId ? { tiers } : {};
+  system.gatheringCraftingCheck = {
+    routed: { ...routedCheck(evaluation), ...gatheringTiers, ...spec.gathering },
+  };
   const overrides = ([dcOverride, adjustmentOverride, successesOverride = null]) => ({
     dcOverride,
     adjustmentOverride,
@@ -849,9 +883,10 @@ function seedCheckOverride(content, state) {
   sword.salvage = { ...sword.salvage, ...overrides(spec.salvage) };
   const retask = (entry) =>
     entry.id === 'sm-task-prospect'
-      ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task) }
+      ? { ...entry, resolutionMode: 'routed', ...overrides(spec.task), checkTierId: spec.tierId }
       : entry;
   const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
+  slice.resolutionMode = 'routed';
   slice.tasks = slice.tasks.map(retask);
   content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(retask);
 }
@@ -1093,6 +1128,7 @@ export function labLocalizer(shippedLocalize, longTravelLabels) {
  * @param {boolean} [options.learnableBook] Hand Brenna a book she can learn whole. See
  *   {@link seedLearnableBook}.
  * @param {boolean} [options.depletedImage] See {@link seedDepletedImage}.
+ * @param {boolean} [options.gatheringNotUpgraded] See {@link holdGatheringModeUpgrade}.
  * @param {boolean} [options.scriptMacros] List the lab's script macro in `game.macros`, so a macro
  *   picker offers an option.
  * @param {boolean} [options.missingComplicationMacro] See {@link seedComplicationMacro}.
@@ -1113,6 +1149,7 @@ export async function buildLabWorld({
   noInteractables = false,
   noSceneRegions = false,
   gatheringTaskMode = null,
+  gatheringSystemMode = null,
   runeworkCheckMode = null,
   checkOverride = null,
   journalCaseState = null,
@@ -1124,6 +1161,7 @@ export async function buildLabWorld({
   learnableBook = false,
   systemBlocked = false,
   depletedImage = false,
+  gatheringNotUpgraded = false,
   scriptMacros = false,
   missingComplicationMacro = false,
   namedComplicationMacro = false,
@@ -1139,6 +1177,7 @@ export async function buildLabWorld({
   if (journalCaseState === 'future-stage-under') seedJournalUnderCheck(content);
   seedIterativeState(content, iterative);
   seedGatheringTaskMode(content, gatheringTaskMode);
+  seedGatheringSystemMode(content, gatheringSystemMode);
   seedResultRowState(content, resultRowState);
   seedSubjectModifierPicks(content, subjectModifierPicks);
   if (journalCaseState === 'history-just-resolved-rewards') seedJustResolvedRewards(content);
@@ -1206,6 +1245,14 @@ export async function buildLabWorld({
   }
 
   const fabricate = await bootLabRuntime(world, journalCaseState);
+  if (gatheringNotUpgraded) {
+    holdGatheringModeUpgrade(world.settings, (key) => settingsKey(FABRICATE_NAMESPACE, key));
+  }
+  restoreNonRegeneratingPoolAfterBoot(
+    world.settings,
+    (key) => settingsKey(FABRICATE_NAMESPACE, key),
+    gatheringSystemMode
+  );
 
   // Journal runs. Written after the crafting data exists, because each run resolves to a real
   // recipe - a run pointing at a recipe that is not there renders as a redacted stub and proves

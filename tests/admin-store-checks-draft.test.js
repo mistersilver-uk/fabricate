@@ -140,6 +140,7 @@ describe('a false situational-bonus offer survives the Studio round trip', () =>
     ['salvageCraftingCheck', 'progressive', cloneProgressiveCheck, 'saveSalvageCheckProgressive'],
     ['gatheringCraftingCheck', 'routed', cloneRoutedCheck, 'saveGatheringCheckRouted'],
     ['gatheringCraftingCheck', 'progressive', cloneProgressiveCheck, 'saveGatheringCheckProgressive'],
+    ['gatheringCraftingCheck', 'simple', cloneSimpleCheck, 'saveGatheringCheckSimple'],
   ];
 
   async function realStore() {
@@ -163,7 +164,7 @@ describe('a false situational-bonus offer survives the Studio round trip', () =>
         resolutionMode: 'simple',
         craftingCheck: { simple: off, routed: off, progressive: off },
         salvageCraftingCheck: { simple: off, routed: off, progressive: off },
-        gatheringCraftingCheck: { routed: off, progressive: off },
+        gatheringCraftingCheck: { simple: off, routed: off, progressive: off },
       })
     );
     const store = createAdminStore(

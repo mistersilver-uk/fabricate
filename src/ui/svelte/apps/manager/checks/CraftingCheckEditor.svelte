@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): one Checks route editor rendered by two files, checks/ChecksView.svelte for crafting and salvage and checks/gathering/GatheringCheckEditor.svelte for gathering -->
 <!--
   Routed-mode crafting check editor.
 
@@ -10,9 +11,8 @@
   generated secret id, a success toggle and, under `checkDriven`, a break-tools toggle.
 
   Controlled; range parsing lives in `utils/craftingCheckExpression.js`. Outside summed roll-over
-  against a fixed DC the strip is a read-only picture from
-  `checkBandModel.js`, and each row edits the field its evaluation reads through `CheckOutcomeRow`:
-  a counting check's are `Extra successes`, drawn in net successes.
+  against a fixed DC the strip is a read-only picture from `checkBandModel.js`, and each row edits
+  the field its evaluation reads through `CheckOutcomeRow` (a counting check's: net successes).
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -49,16 +49,16 @@
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
 
-  // `showTiers` (default true) renders the per-recipe tier table, relative type only; salvage and
-  // gathering turn it off, having no records to pick a tier from. `showName` draws the crafting-only
-  // Name card. `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`.
-  // `resolutionMode` is the SYSTEM crafting mode, passed only by the crafting-tab instance, and
-  // scopes the fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards
-  // render, so the studio's strip hosts the SAME editor rather than a per-section fork.
-  // `previewLabel` names the record the bands are drawn against: the strip and the simulator's
-  // readout read the route's one selection, which this control reports upward.
+  // `showTiers` (default true) renders the per-record tier table, relative type only, titled by
+  // `tierListCopy` (`{ title, lead, emptyText }`) where given; salvage turns it off. `showName`
+  // draws the crafting-only Name card. `breakageAuthority` gates break-tools pills on `checkDriven`.
+  // `resolutionMode` scopes the fixed-type DC hiding to `routedByCheck + fixed`; crafting and
+  // gathering pass it. `section` selects which cards render, so the studio's strip hosts the SAME
+  // editor. `previewLabel` names the record the bands are drawn against, the route's one selection.
+  // `difficultySource` is drawn first in the Difficulty card.
   let {
     value = null,
+    difficultySource = null,
     showTiers = true,
     showName = false,
     breakageAuthority = 'toolSpecific',
@@ -68,12 +68,11 @@
     // The activity's own word for what a check is rolled for, so gathering never says recipe.
     recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     recordNounPlural = text('FABRICATE.Admin.Manager.Checks.RecordNoun.CraftingPlural', 'Recipes'),
-    // The check modifiers this check APPLIES and the rule combining them, from the same
-    // derivation the Modifiers section counts from rather than a second opinion.
+    // The check modifiers this check APPLIES and their rule, as the Modifiers section counts them.
     appliedModifiers = [],
     modifierPolicy = 'addAll',
-    // The PREVIEW AGAINST binding: the route's own record list, the same one the rail's
-    // simulator previews against, plus its DC and name.
+    highestModifierCount = 1,
+    // The PREVIEW AGAINST binding: the records, DC and name the rail's simulator previews against.
     previewRecords = [],
     previewRecordId = '',
     previewDcOverride = null,
@@ -88,6 +87,7 @@
     countPreview = null,
     // An iterative check's copy: `{ tiers, difficultyLead, formulaLead }`.
     tierCopy = null,
+    tierListCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -100,10 +100,8 @@
   // the `Difficulty` card, the tier list and `PREVIEW AGAINST`.
   //
   // BOTH HALVES ARE LOAD-BEARING, and the gate is NAMED rather than spelled out at three call
-  // sites. `fixed` alone is not enough — salvage and gathering reuse this editor with no system
-  // resolution mode and their fixed checks keep a DC — and `routedByCheck` alone is not either, a
-  // relative routed check being DEFINED by its DC.
-  // `tests/components/crafting-check-anchor-gate.test.js` pins all four corners.
+  // sites. `fixed` alone is not enough — salvage's fixed check keeps a DC — and `routedByCheck`
+  // alone is not either. `tests/components/crafting-check-anchor-gate.test.js` pins all four.
   const bandsAreAbsolute = $derived(usesRoutedCheck(resolutionMode) && type === 'fixed');
   // Outcome options for the `CheckTriggers` outcomeTier condition, from the ACTIVE list.
   const breakageOutcomeOptions = $derived(
@@ -233,9 +231,8 @@
   const previewTier = $derived(
     routeOwnsPreview ? null : recipeTiers.find((tier) => tier.id === localPreviewRecordId) || null
   );
-  // The DC the relative bands resolve against: the PREVIEWED RECORD's, falling back to the
-  // check's own. A relative band's absolute position is a function of that number, which is
-  // why the strip announces both readings.
+  // The DC relative bands resolve against: the previewed record's, else the check's own; a band's
+  // absolute position follows that number, which is why the strip announces both readings.
   const previewDc = $derived.by(() => {
     const supplied = Number(previewDcOverride);
     if (routeOwnsPreview && Number.isFinite(supplied)) return supplied;
@@ -404,6 +401,7 @@
           rollFormula={value?.rollFormula || ''}
           {appliedModifiers}
           {modifierPolicy}
+          {highestModifierCount}
           {recordNoun}
           placeholder="1d20"
           {foundrySystemId}
@@ -425,7 +423,7 @@
          `PREVIEW AGAINST` read. -->
     {#if !bandsAreAbsolute}
       <CheckDifficultyCard
-        showDcSource
+        showDcSource={!value?.dcScope}
         dc={value?.dc ?? 15}
         thresholdMode={value?.thresholdMode || 'meet'}
         dcMode={value?.dcMode || 'static'}
@@ -435,6 +433,8 @@
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
         description={tierCopy?.difficultyLead}
+        source={difficultySource}
+        scope={value?.dcScope ?? null}
         onChange={emit}
       />
     {/if}
@@ -465,13 +465,13 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
-        {...tierCopy?.tiers}
+        {...tierListCopy ?? tierCopy?.tiers}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>
   {/if}
 
-  {#if !bandsAreAbsolute && shows('roll') && value?.dcMode === 'dynamic'}
+  {#if !bandsAreAbsolute && shows('roll') && !value?.dcScope && value?.dcMode === 'dynamic'}
     <CheckDcMacroCard macroUuid={value?.macroUuid ?? null} {evaluation} onChange={emit} />
   {/if}
 

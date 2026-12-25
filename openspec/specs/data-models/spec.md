@@ -134,20 +134,32 @@ CraftingSystem = {
   },
 
   // Present only when features.gathering is true. System-level gathering check
-  // (gathering resolution modes d100/progressive/routed). d100 is the fixed d100
-  // roll and needs no editable config, so only progressive and routed are authored.
+  // (gathering resolution modes simple/d100/progressive/routed). d100 stores only its
+  // failure rule; simple, progressive and routed are the authored checks.
   // A per-task DC override lives on the gathering task (task.dcOverride).
+  // A system created in the manager starts with d100.failureRule "natural1".
   gatheringCraftingCheck: {
     enabled: boolean,                  // default false
+    d100: {
+      failureRule: "none" | "natural1" | "threshold", // default "none"; unknown reads "none"
+      failureBelow: number,            // integer 2–99, default 5; read only under "threshold"
+    },
+    simple: SimpleCheck & {
+      dcScope: "task" | "system",     // gathering only; absent or unknown reads "task"
+    },                                 // default rollFormula ""; Simple rolls only once it is active
     progressive: {
       awardMode: "partial" | "equal" | "exceed",
+      awardStages: "all" | "highest",   // gathering only; absent reads "all"; "partial" reads "all"
       thresholdMode: "meet" | "exceed", // default "meet"; read only as a count evaluation's per-die test
       rollFormula: string,
       evaluation: CheckEvaluation,
       advantage: CheckAdvantage,
       checkBreakage: CheckBreakage,
     },
-    routed: RoutedCheck,
+    // "system" is one DC for every attempt: the check ignores every task's dcOverride,
+    // adjustmentOverride and successesOverride and keeps them stored. Crafting and salvage never carry it.
+    // `tiers` are the task difficulty tiers a task picks by `checkTierId`; under "system" none is read.
+    routed: RoutedCheck & { dcScope: "task" | "system" }, // gathering only; absent or unknown reads "task"
 
     // The SELECTION TRIPLE over the WORLD modifier library, the SAME
     // three keys `craftingCheck` carries below and emitted by the SAME shared derivation
@@ -221,7 +233,8 @@ CraftingSystem = {
     // The COMBINATION RULE, owned by the SYSTEM alone. It states BOTH how
     // the eligible values reduce to one number AND who selects them:
     //   addAll      — sum this activity's own default set. Nobody selects.
-    //   highest     — max(...) of this activity's own default set. Nobody selects.
+    //   highest     — the `highestModifierCount` largest of this activity's own default set
+    //                 (one when absent). Nobody selects.
     //   bySubject   — the record being resolved selects, at authoring time: the recipe on
     //                 crafting, the component on salvage, the gathering task on gathering.
     //                 Rendered "By recipe" / "By component" / "By gathering task".
@@ -245,6 +258,11 @@ CraftingSystem = {
     // silently acquire a bound that truncates subject picks already on disk. See
     // resolution-modes/spec.md §Check Source and the `1.20.0` migration below.
     maxModifierPicks?: number,  // positive integer; default: key absent = unlimited
+    // How many best-ranked entries `highest` keeps. Stored only as a whole number of at least
+    // 2, so a check at the single-winner default keeps its shape; absent or invalid reads as 1
+    // at `resolveHighestModifierCount`. Never read by a selecting rule, and stored regardless
+    // of the current rule so switching rule keeps it.
+    highestModifierCount?: number,  // integer >= 2; default: key absent = 1
   },
 
   // Shared check sub-object shapes, reused by craftingCheck / salvageCraftingCheck /
@@ -256,7 +274,7 @@ CraftingSystem = {
   //     dc: number,                                // default 15; the default DC
   //     thresholdMode: "meet" | "exceed",          // default "meet"
   //     dcMode: "static" | "dynamic",              // default "static" (crafting only)
-  //     tiers: { id, name, dc, adjustment, successes }[], // recipe-DC overrides (crafting only)
+  //     tiers: { id, name, dc, adjustment, successes }[], // named difficulty tiers (a recipe picks one in crafting, a gathering task in a Simple or Routed gathering check)
   //     macroUuid: string | null,                  // dynamic-DC macro (crafting only)
   //     checkBreakage: CheckBreakage,              // unified per-check trigger list
   //   }
@@ -267,7 +285,7 @@ CraftingSystem = {
   //     rollFormula: string, dc: number, thresholdMode: "meet" | "exceed",
   //     dcMode: "static" | "dynamic",              // default "static" (crafting only)
   //     macroUuid: string | null,                  // dynamic-DC macro (crafting only)
-  //     tiers: { id, name, dc, adjustment, successes }[], // recipe-DC overrides (crafting only)
+  //     tiers: { id, name, dc, adjustment, successes }[], // named difficulty tiers (a recipe picks one in crafting, a gathering task in a Simple or Routed gathering check)
   //     relativeOutcomes: { id, name, success, breakTools, dc, adjustment }[],
   //     fixedOutcomes: { id, name, success, breakTools, start, end }[],
   //     checkBreakage: CheckBreakage,              // unified per-check trigger list
@@ -567,13 +585,12 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
      An invalid value normalizes to `none`.
 9. If `features.gathering` is false, gathering environments and gathering tasks for that system are inert and hidden from normal UI flows.
    9a.
-   The per-system gathering economy block (`gatheringConfig.systems[systemId].economy`, defined in `gathering-and-harvesting`) carries a normalized `resolutionMode: "d100" | "progressive" | "routed"` (default `"d100"`).
-   An absent, invalid, or wrong-shape value (including a stray `"simple"`) normalizes to `"d100"` on both the read and persist paths.
-   It is GM configuration and is not part of the player gathering listing payload.
-   The economy mode is inert compatibility data and never overrides task-level `resolutionMode`.
-   Gathering task library normalization and composition preserve task-owned `resolutionMode` and canonical `resultGroups` across save, reload, export and import.
-   An absent task mode selects `d100`; straight and routed retain authored result groups, and progressive keeps its separate legacy budget contract.
-   This preservation introduces no lifecycle migration or run restamping.
+   A crafting system's gathering mode is its slice's `gatheringConfig.systems[systemId].resolutionMode`, the Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode): every task of a system the resolver answers with the `system` source resolves in it.
+   The per-task `resolutionMode` and the economy block's `economy.resolutionMode` are retired keys: the `1.38.0` election reads the task key and deletes both, a write keeps the task key only on a slice that stores no valid system mode, as the election's input, and drops the economy key.
+   Neither is part of the player gathering listing payload.
+   Gathering task library normalization and composition preserve canonical `resultGroups` across save, reload, export and import; a `simple` system and `routed` read authored result groups, `d100` reads drop rows, and `progressive` keeps its separate budget contract.
+   A result set with `role: 'failure'` is a Failure set: a Simple task keeps at most one beside its one success set, and every other mode keeps it and reads only the success sets.
+   An absent `gatheringCraftingCheck.simple` normalizes to a check with no formula, so a system saved before it existed resolves with no roll and needs no migration.
 10. `recipeItemDefinitions` are distinct from `components`; a recipe item definition must not be treated as a crafting ingredient/result component unless it is also intentionally imported as a component.
 11. `RecipeItemDefinition.id` values must be unique within a crafting system.
 12. `RecipeItemDefinition.originItemUuid` values should be unique within a crafting system so one system recipe item can be reused across multiple recipes.
@@ -766,12 +783,14 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     A world satisfying the two-rebuild reading exactly can therefore still have `bySubject` wholly broken on gathering.
 
 35. **Failure-result policy.** `failureResultPolicy` (`'never' | 'perRecord' | 'always'`) is present on ALL THREE activity checks — `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` — and answers exactly one question: may a FAILED check produce a result at all.
-    It is the ORTHOGONAL axis to failure CONSUMPTION (`recipes-and-steps` §Failure Consumption Policy), which answers what a failed attempt costs; gathering carries the produce axis and no consume axis.
+    It is the ORTHOGONAL axis to failure CONSUMPTION (`recipes-and-steps` §Failure Consumption Policy), which answers what a failed attempt costs; gathering carries that cost as what a failed attempt spends, below.
     It **SELECTS an authored failure output and never fabricates one**, so `always` on a record authoring none produces nothing — which is why `perRecord` and `always` share ONE runtime predicate and differ as declarations of intent rather than as a second branch.
     All three normalizers emit it through ONE shared derivation, `normalizeFailureResultPolicy` in `src/utils/failureResultPolicy.js`; because each is a whitelist rebuild, omitting it from any one drops it from that activity on the next save.
     `CraftingSystemManager._normalizeFailureResultPolicy` is a thin delegate to that same derivation, retained for the `DOMAIN.md` **Failure Result Policy** code anchor and called from nowhere under `src/`.
     A newly-created system defaults to `perRecord`, and an absent or unrecognized value normalizes to `perRecord` on read (the `toolBreakage.authority` precedent, requirement 21).
     An UPGRADED world never reaches that default: the `1.25.0` migration seeds `never` onto every check block already on disk (`destructive-changes-and-migrations`), so no existing world changes behaviour.
+    `gatheringCraftingCheck` also carries what a failed attempt SPENDS: `failureStamina` (`'full' | 'half' | 'none'`) and `failureDepletesNode` (boolean), each kept only when valid and otherwise absent, which reads as `full` and `true` (`gathering-and-harvesting` §Gathering Economy and Stamina, requirement 15).
+    Each gathering stamina pool and node pool may carry the Pool Write Key fields `poolWriteSeq`, `poolWriteKey` and `poolWriteChange`, and gathering stamina evidence adds `charged` and `refundedAmount` (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys).
 
 36. **EIGHT in-system keys are SHADOWED by a world scope setting and remain LIVE AND AUTHORITATIVE FOR EVERY KEY THEY DECIDE** (the blanket form is RETIRED).
     They are `components`, `essenceDefinitions`, `tools`, `componentCategories`, `itemTags`, `categories`, `componentCategoryIcons` and `categoryIcons`.
@@ -3682,6 +3701,7 @@ Consecutive transitions with no world write and no fallible step between them ar
 A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
+A gathering pool effect is the exception: recovery re-reads its pool and settles it once under its Pool Write Key (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys, requirement 12), and every other effect stays recovery-required.
 A normal observing-client refresh during live execution does not itself trigger recovery.
 Committed requests return their recorded outcome.
 A resumed versioned crafting stage rebuilds its Tool pairs from the plan in Tool order: each planned Tool item pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the virtual station Tool (§ Session-Scoped Active Canvas Tool).
@@ -3703,6 +3723,12 @@ A fresh settle is refused before its plan exists when a pick is unclaimable or f
 A resumed settle runs the plan it persisted and is not judged again.
 The two journals exclude each other: neither a settle nor a stage plans while the other's plan is unfinished, each refusing `EXECUTION_IN_PROGRESS`, and the world-time sweep skips a run whose settle is planned.
 Reload reconstruction reads `awardChoiceJournal` as it reads `executionJournal`, so an award choice interrupted mid-effect is recovery-required.
+11. A GM MAY give a waiting versioned crafting run time without moving the world clock, through the authority's `advanceTime` command, whose attested sender MUST be a GM.
+It applies only to a current, unpaused run whose current, non-iterative stage waits on a time gate, and is refused `RUN_PAUSED`, `ITERATIVE_STEP`, `RUN_NOT_WAITING` or `STALE_RUN_REVISION` otherwise.
+It moves the gate's `availableAt` and `initiatedAt` earlier by the seconds used, at most the remaining wait rounded up to a whole second, so `availableAt` never passes the present and `requiredSeconds` is unchanged, and it advances `runRevision`.
+The seconds used are whole, and a remainder under a second is given with them, so the gate is never left a fraction of a second short of due.
+A gate already due is left unwritten, its revision included, and every second is reported unused; seconds never carry to a later stage.
+The advance runs no stage: the matured stage is taken by world-time processing or a manual finish as any other.
 
 ### Authority Ledger and Recovery Boundary
 
@@ -3730,6 +3756,8 @@ Exhausting the retry passes without settling MUST also report unsettled rather t
 A ledger deleted by a racing session mid-operation MUST be treated as replaced rather than failed: claim creation, receipt writes and prepare-token persistence MUST retry against the surviving ledger after relisting.
 Because the claim page lives inside the ledger it was created on, a retry that lands on a replacement has lost the lock, so the command MUST re-acquire its claim there.
 A command MUST NOT run on holding no claim on the ledger it is writing to: a re-acquisition that fails before the handler MUST refuse, and one that fails after it MUST settle as recovery-required.
+A holder whose claim page is no longer its own, as its local copy shows or, before a write that would leave its request `recoveryRequired`, as the server shows, SHALL write no Run Authority state and delete nothing, and SHALL publish the availability the ledger then shows; a state write SHALL carry `reconciliations` only when that write changed them.
+A claim page its local copy never showed SHALL be asked of the server, and an unanswered read SHALL leave the holder writing; a holder whose claim page is gone before its handler runs SHALL refuse as `claim-held`, as a lost re-acquisition does.
 Explicit setup remains available as an idempotent ensure that returns the existing ledger rather than refusing it.
 
 The ledger holds safe durable request outcomes and one-use prepare-token bindings, status, expiry and issuing GM and instance identities; an embedded JournalEntryPage with a fixed ID and `keepId` arbitrates the global execution claim.
@@ -3745,17 +3773,20 @@ Under the active-GM claim, bootstrap MUST scrub legacy persisted private binding
 `keepId` is load-bearing: without it the server discards the fixed ID silently, and the cross-browser lock stops existing rather than failing.
 A claim MUST NOT expire on age alone, because an interrupted operation may already have produced irreversible effects.
 Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window longer than the most a caller waits before treating a reply as unknown.
-Inside that window the claim is live and `claim-held` is the correct, honest refusal.
+Inside that window the claim is live and `claim-held` is the correct, honest refusal, until a recovery pass releases a companion operation's claim whose request settled `recoveryRequired`.
 Past it the active GM MUST release a claim whose request is `settled`, `abandoned` or `reconciled`, or whose request was never recorded at all, because the operation it guarded provably finished or never began and the claim only leaked; that release is automatic, requires no console call, and MUST happen during boot recovery so a world already holding a leaked claim heals itself.
-Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied.
+Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied — except a companion operation's claim whose request settled `recoveryRequired`, which a recovery pass releases.
 Only the elected GM releases; another realm judges the same claim for its own availability and writes nothing.
-An automatic release MUST be confined to the provably-leaked case, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
+An automatic release MUST be confined to the provably-leaked case, and to a companion operation's claim whose request settled `recoveryRequired`, since its handler returned and its record keeps the uncertainty, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
+A companion operation's claim is one whose request records an `operationId` other than its request id; a coincidental match fails safe, because the claim is then left for a GM.
+An entry recorded by companion-api § Companion Operation Recovery carries `origin: 'companionRecovery'`; a GM's entry carries none, and reconciliation refuses that origin as `claim-mismatch` for any other claim, writing nothing.
+With that origin, reconciliation also refuses as `claim-held`, writing nothing, a live claim whose request another browser of the same GM issued, read from the request's `issuerInstanceId` and `issuerGMId`, and its delete needs the server's answer to the claim read.
 
 The ledger MUST stay bounded.
-A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
+A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and so MUST a companion operation's `reconciled` request, aged from its `reconciledAt`, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
 A record or token with no finite settlement or expiry stamp is never removed.
-A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
-The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record.
+A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, except a companion operation's `reconciled` request, as above, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
+The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record, except a companion operation's, which retention removes.
 Removal rides on a command's settled-state write, never on a recovery-required one, and MUST NOT add a server round trip.
 
 Releasing a claim MUST confirm it server-side before dispatching the delete, through the same authoritative read the ledger arbitration uses, scoped to the one ledger.
@@ -3769,7 +3800,10 @@ Boot reconstruction MAY scan orphaned execution journals only under an exclusive
 An ordinary observing-client refresh MUST NOT reconstruct a potentially live execution.
 For a retained claim, `reconcileJournalRunAuthority({ claimId, disposition })` requires the active GM, the exact claim ID and a disposition of `reconciled` or `abandoned`.
 It MUST reconstruct that claim's matching execution evidence and durably record the disposition before releasing the claim.
+For a companion request id the reconstruction finds nothing, and the operation record is settled after the release, under a fresh claim; skipping orphan reconstruction is then safe, since one claim exists at a time and that claim guarded no run journal.
 Reconciliation releases the authority claim only; the prior request remains non-replayable and any uncertain run effect remains recovery-required.
+A gathering pool effect is the exception: reconciling the claim also runs that recovery, which settles each pool effect once under its Pool Write Key and never replays the request (`gathering-and-harvesting` §Gathering Failure Settlement and Pool Write Keys, requirement 12).
+For a companion operation's claim, a recovery pass then continues the operation under a new request; that is not a replay of the prior request, and a due macro replay follows companion-api § Companion Macro Replay.
 A retained claim can block other versioned runs, and its availability reason MUST remain visible.
 The GM affordance that clears a retained claim MUST be offered wherever a GM views a live run while a claim is RETAINED, whichever run that is and whatever reason that run itself reports — the run holding the uncertain effect included, whose own evidence names its block.
 A retained claim need not belong to any run: boot reconstruction acquires it under a request that guards no run, and a start the claim refuses creates none.
@@ -3791,8 +3825,9 @@ A surface that captured a refusal MUST re-derive on that announcement, so a refu
 This MUST NOT be implemented by polling or by re-deriving on every read.
 
 A refusal raised by an in-memory lifecycle guard before any document write MUST be reported as a refusal and MUST release its claim, even when the operation had already redeemed a mutating execution grant: redemption records intent, not an applied effect.
-An operation that fails by throwing remains uncertain, MUST retain its claim, and MUST stay recovery-required until reconciliation.
+An operation that fails by throwing remains uncertain, MUST retain its claim, and MUST stay recovery-required until reconciliation (for a companion operation's claim, a recovery pass's release counts as reconciliation).
 The recovery rule MUST NOT be widened beyond the provable pre-write case, because releasing a genuinely half-applied effect is worse than the block it removes.
+A companion operation's claim is the one exception: its record, not the claim, keeps the effect observation-only.
 
 Command replies MUST use transport-level recipient routing as well as attested-GM and recipient/session/request/run/revision correlation.
 
@@ -4708,7 +4743,7 @@ They are governed by two rules that are deliberately DIFFERENT from the `process
 
 **Write scoping.** Each pass walks only the actors the CURRENT client may update (`selectWritableActors`, keyed on `Actor#isOwner`), not all of `game.actors`.
 No socket-to-GM relay carries a housekeeping write, so a pass that writes to an actor a player does not own is refused by Foundry, and `setFabricateFlag` REJECTS on a refused update by contract rather than reporting a phantom success.
-That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the blind-gathering start relay and the complication delivery relay both exist, and both are REQUEST/NOTIFY channels a client uses to ask the elected GM to take an action of its own.
+That statement is scoped to these passes and is not a claim that Fabricate has no relay at all: the Journal run command channel (a request with a reply) and the complication delivery relay (a notify) both exist, and a client uses each to ask the elected GM to take an action of its own.
 Neither is available to a housekeeping write, and neither may be recruited into one, because these passes are ownership-scoped idempotent key deletions on documents the acting client already owns — routing them through a GM would trade a refused write for a message with no acknowledgement, no retry and no ordering.
 `isOwner` is unconditionally true for a GM, so a GM client still sweeps the whole world while a player sweeps only their own characters.
 An ownership scope is chosen over a primary-GM gate because these passes are idempotent key deletions rather than state advances — several clients each doing their own share is harmless, and unlike a primary-GM gate it does not make cleanup hostage to a GM ever connecting.
@@ -4740,7 +4775,7 @@ The GM-only cascade walkers (`removeRunsForSystem`, `removeRunsForComponent`, an
    Gathering and salvage runs are not redacted by this projection (`redacted: false`); gathering's own blind-task redaction is applied upstream by its listing builder.
 4. **Step projection is crafting-only.**
    `steps`, `currentStep`, `structureLabel`, `multiStep`, `isFinalStep`, each step's `detail.checkLabel`, and each step's `requirements` / `consumedIngredients` are populated for crafting runs only; gathering and salvage project `steps: []`, `currentStep: null`, empty structure labels, and `multiStep: false` / `isFinalStep: false`.
-   Gathering's permitted mode-specific yield projection supplies its Direct, d100 or Check label independently of crafting step fields.
+   Gathering's permitted mode-specific yield projection supplies its mode label (Direct, d100 roll, Routed by check or Progressive, and No roll for a Simple run) independently of crafting step fields.
    A step's `requirements` come from its persisted snapshot and `consumedIngredients` from the persisted consumed refs.
    Historical consumption enrichment MUST clone rows and preserve captured nonempty name/image, physical identity, quantity, order and stage association.
    Missing metadata MUST use consistent same-stage prepared summaries by exact actor-qualified Item UUID, then permitted exact live Item metadata, then consistent earlier entitled historical Item metadata, then scoped-component metadata only where a genuine component reference exists.
@@ -4919,7 +4954,8 @@ Requirements:
    The Crafting tab is a shipped player surface (recipe browsing, detail, shopping list, craft execution, run summary), and the injected tool participates in tool-availability checks (`presentTools` derived from `_activeCanvasTool` in `src/ui/SvelteFabricateApp.svelte.js`).
    A **gathering-task** interactable opens the gathering app scoped to that environment + task, **auto-selecting both**.
    Its resource-node link is gated by `taskNodeLink`: by default (`linked`) it reads/decrements the **environment's `nodeRuntime[taskId]`** exactly like opening gathering directly (depletion and respawn follow the gathering task; the `node` field is null); when `taskNodeLink === "unlinked"` it reads/decrements its OWN independent pool stored in `node` (independent lifecycle — capacity, current, depletion timing, respawn policy).
-   The read normalizes through `normalizeNodeConfig`; a link that claims `unlinked` but whose `node` does not normalize **downgrades** to `linked`.
+   The read normalizes through `normalizeIndependentNode`; a link that claims `unlinked` but whose `node` does not normalize **downgrades** to `linked`.
+   An independent pool takes neither the `refill` rule nor a `gainAmount`: `refill` reads as one node per interval and `gainAmount` is dropped.
    Only a `gatheringTask` may carry an independent node.
 2. Spawning is **GM-only**.
 3. Deleting the linked visual does NOT destroy the interactable; recovery is governed by `linkedVisual.missingPolicy`. **Region-only** (`mode: "none"`) is supported — the interactable works with no visible marker.
@@ -4953,7 +4989,7 @@ Requirements:
    A no-throw `preUpdateRegionBehavior` guard (`mayApplyInteractableBehaviorUpdate`) cancels any update that moves `interactableType` to or from `extension`, or that changes a `system.extension` value.
    The guard keeps rows consistent and is not a security boundary: it does not read deletion or replacement operator keys, and Foundry does not run it for behaviours written through their parent region or scene.
    An update that resends a current value passes, so a full sheet submit of an unchanged row is allowed.
-9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and is not yet bound to `game.fabricate.api`.
+9. **A companion places its entries through an Interactable Kind.** The registry `interactableExtensions` (`src/canvas/interactableExtensions.js`) is built on `createExtensionRegistry`, keyed `providerId:kind`, and published as `game.fabricate.api.interactableExtensions` (`ui-extension-points/spec.md` § Canvas Interactable Extension).
    `registerInteractableKind` refuses an unknown key, an `apiVersion` other than `1`, an inactive `providerId`, a `kind` outside `/^[a-z0-9-]{1,32}$/`, a blank `label`, and a missing or async `listEntries`, `describePrompt` or `onInteract`.
    It refuses a duplicate key and answers an idempotent unregister, and it emits no hooks.
    An entry needs a non-blank `entryId` without surrounding spaces, a non-blank `name`, `regionName` and `markerTexture`, and a boolean `markerHidden`, and a malformed or repeated entry is dropped.
@@ -4991,12 +5027,14 @@ Requirements:
    The config panel's Disabled and Hidden toggles reconcile the marker through `rowMarkerHidden`, so they never reveal a marker the kind hides, and a kind that is off, unreadable or no longer lists the entry keeps it hidden.
 10. **An Extension Interactable prompts through its kind and opens on the pressing client.** `raisePrompt` (`src/canvas/regionEnterPrompt.js`) is the one place that decides, for the enter seam, the control re-trigger, the keybinding and the re-prompt after close.
    The library gates run first: the mover or a non-GM owner, and a row that is not Disabled, Hidden or unconfigured, so a concealed row asks its kind nothing.
+   A row off the scene the client views raises nothing, because its press would open nothing.
    Then the kind's `describePrompt({ kind, entryId, actorId, isGM })` names the action.
    A kind that is not registered, a throw, a promise, or an answer with no label after trimming raises nothing, and the walk over a token's behaviours goes on to the next one.
    The prompt shows the label once, as its action button beside Dismiss, and as the toast's `aria-label`, with no name line and no prompt text.
    Tool and gathering prompts are unchanged.
    Pressing runs `interactWithExtension` (`src/canvas/extensionInteract.js`) on the pressing client, against the behaviour as it is then, and never the activation socket or the GM's grant.
    A row that is now off the viewed scene, Disabled, Hidden, or withheld by its kind opens nothing and says nothing.
+   A client with Foundry's canvas turned off views no scene, so no row is off its viewed scene: it is prompted, its press opens the entry, and closing re-prompts it, as with a canvas.
    Otherwise `evaluateActivationEligibility` denies Locked and the other gates with their usual warning, then actor control and containment do, as for a library row.
    Then the kind's `onInteract` gets the same context and an `onClose` that re-prompts once.
    A second press of the same prompt opens nothing.
@@ -5040,6 +5078,7 @@ Requirements:
    It deletes the marker only when the plan's delete succeeded, and only a Tile or Drawing that carries `madeMarker: true` whose link round-tripped before the delete and whose own flags name that behaviour (`isRemovableMadeMarker`).
    A pasted region or a duplicated scene keeps its link to the original's marker, so nothing done to the copy (delete, remove marker, relink, disable, hide or the marker sync) deletes or writes that marker, and the config panel does not offer to delete it.
    A marker that cannot be deleted after its interactable was SHALL be named to the GM in a warning.
+   A delete that leaves the interactable in place SHALL warn the GM too, and the config panel then stays open.
    A Token is never deleted, a marker the GM relinked or one made before the stamp stays on the scene, and a failed marker delete answers `markerRemoved: false`.
    The confirm copy says when the marker goes too, and the config panel then offers no separate "+ visual" choice.
    A Region deleted through Foundry's own controls removes nothing else, because Fabricate registers no delete hook, and nothing claims an undo recreates the marker.
@@ -5080,6 +5119,7 @@ Requirements:
    A link to the same-id Tile, Drawing or Token in the copy's scene, whose reverse flag names a same-id region and behaviour elsewhere, is re-pointed to that marker, and the marker's `linkedRegionUuid` to the copy's region.
    Any other link is cleared to region-only, so a region pasted beside its original never names the original's marker.
    A link that is already the behaviour's own, as an undo restores it, is left as it is.
+   So is a link into the copy's own scene that names a missing marker, or one with no reverse flag, as a macro that creates a linked region leaves it, because it names no other row's marker.
    A Region that an undo recreates (`options.isUndo`) is not repaired, because its deleted marker returns by a separate undo and the link must still name it.
    A link whose same-id marker already names the behaviour, as a half-done repair leaves it, is re-pointed to that marker and the marker is not written.
 3. **A duplicated scene keeps no marker naming another scene.** A marker in it whose reverse flag names a region outside the scene, and that no behaviour of the copy claims, loses its reverse flag.
@@ -5130,9 +5170,9 @@ Requirements:
    A socket-routed DELETE requires the round-trip and never accepts the stamp, which closes the mint-then-delete escalation.
    Both guards flatten nested and dot-notation keys alike before matching, so a flattened key cannot masquerade as a path it does not write, and both fail closed on a single foreign leaf.
    The round-trip is defence in depth rather than closure: the forward link is itself writable over the socket, so it raises the cheapest escalation from one message to a forged pair.
-5. **A non-GM socket sender may write only the interactable's own scoped node pool.** A behaviour update from a non-GM sender is rejected unless every leaf path it writes is `system.node` or a `system.node.*` subpath — the legitimate player-side scoped-pool decrement.
-   `system.linkedVisual` (forward-link forge), `system.state`, `presentation` and every enable, lock or marker field are GM-only.
-   The guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
+5. **A non-GM socket sender may write no interactable behaviour.** A behaviour update from a non-GM sender is refused, and the active GM warns about it at most once a minute per sender; a GM sender's update still applies.
+   Every gathering start runs on the active GM, so no player path needs one, and `system.linkedVisual` (forward-link forge), `system.state`, `system.node`, `presentation` and every enable, lock or marker field are GM-only.
+   The refusal lives in `src/canvas/interactableSocket.js`; requirement 4's visual guards are pure and live in `src/canvas/regions/interactableRegionFlags.js`.
 6. **A made marker is hidden from its first frame.** Every path that creates a marker (placement, promotion, recreate and the region-only upgrades) writes `hidden: resolveMarkerHidden(system)` in the create payload and stamps `madeMarker: true` (`buildMadeMarkerFlags`).
    The region-only upgrades reveal the interactable in the same write that links the marker, so their marker starts visible unless the interactable is disabled or unconfigured.
    `relinkVisual` writes `madeMarker: null` on the selected document, and the provenance-stamp allowlist accepts that leaf only as `null`.
@@ -5222,8 +5262,8 @@ The dynamic DC macro is a **crafting-check** mechanism, and within crafting it r
 Those are `craftingCheck.simple` — the shared pass/fail slot backing the `simple` and `routedByIngredients` modes and the alchemy `simple` check mode — and `craftingCheck.routed`, backing `routedByCheck` and the alchemy `tiered` check mode.
 Both resolve their target through `resolveCraftingCheckTarget` (`src/systems/craftingCheckRefusal.js`), which calls `craftingCheckAnchorDc` for the fixed anchor, and then through `CraftingEngine._resolveSimpleCheckDc`, the sole dynamic-DC caller of the shared macro executor.
 No other check reaches either symbol; the player listing's `craftingCheckRefuses` reads the same pre-roll resolution to decide `checkUnrollable` and never runs the macro.
-The crafting `progressive` check has no DC at all, and salvage and gathering resolve theirs arithmetically through `CraftingEngine._resolveSalvageDc` and `GatheringEngine._resolveGatheringRoutedDc` — a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15` — consulting no `checkTierId`, no `tiers`, and no macro.
-Their targets resolve through `CraftingEngine._resolveSalvageTarget` and `GatheringEngine._resolveGatheringRoutedTarget`, which delegate a fixed target to those DC resolvers and run no macro.
+The crafting `progressive` check has no DC at all — salvage resolves its DC through `CraftingEngine._resolveSalvageDc`, a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15`, and gathering through `gatheringBaseDc`, a task's finite `dcOverride`, else the DC of the tier its `checkTierId` names in the check's `tiers`, else the slot's static `dc`, else `15`; neither consults a macro, and under a gathering check's `dcScope` of `system` gathering reads the slot's `dc` alone.
+Their targets resolve through `CraftingEngine._resolveSalvageTarget` and `gatheringCheckTarget`, which delegate a fixed target to those DC resolvers and run no macro.
 Salvage and gathering nonetheless persist `dcMode`, `macroUuid`, and `tiers`, because they reuse the `SimpleCheck` and `RoutedCheck` shapes so the Checks-tab editors can be shared.
 No DC-resolution path outside the crafting check reads any of the three.
 They are not inert for that reason.
@@ -5738,13 +5778,13 @@ Tests MUST cover the counted invariant over a run of N summaries, and MUST prove
 ## Companion Operation Record
 
 One versioned Companion Operation Record is the durable authority for an accepted companion operation.
-It contains the operation id, immutable canonical plan, operation state, revision, decision and effect slots, evidence, final outcome, audit timestamps and archive visibility.
+It contains the operation id, immutable canonical plan, operation state, revision, decision and effect slots, evidence, final outcome, command audit, audit timestamps and archive visibility.
 No separate deduplication flag exists that could disagree with this record.
 Unknown versions, unknown structural fields, malformed JSON or slots that do not correspond one-for-one and in plan order fail closed.
 
-An accepted record is the exact revision-zero initial snapshot: accepted and updated timestamps are equal, every decision and effect is pending, all value, evidence, waiver and outcome fields are null, and both archive fields are null.
+An accepted record is the exact revision-zero initial snapshot: accepted and updated timestamps are equal, every decision and effect is pending, all value, evidence, waiver and outcome fields are null, its audit is empty, and both archive fields are null.
 Every later state has a positive safe-integer revision, and one successful serialized mutation advances it once.
-Duplicate observation, idempotent archive repetition and failed persistence do not advance revision.
+Duplicate observation, idempotent archive repetition and failed persistence do not advance revision, nor does a duplicate, stale or refused command.
 Finite timestamps are injected audit-only wall-clock values and never arbitrate acceptance, freshness, execution election or cross-client ordering; they need not increase across clients.
 
 A pending decision has null value and evidence, while a resolved decision has non-null saved value and evidence; false, zero and the empty string are valid saved JSON values.
@@ -5761,6 +5801,20 @@ Every nonterminal outcome is null.
 `completed` requires every effect applied, every decision needed by an applied effect resolved, no waiver and a non-null outcome.
 `completedWithOmissions` requires every effect applied or waived, at least one audited waiver, every decision needed by an applied effect resolved and a non-null outcome.
 
+The record carries `audit`, an append-only list of entries `{ commandId, requestId, command, userId, at, revision, effectIds, subwriteId, attested, reason, discarded }`, one for each command it admitted.
+Every key is present, and an empty value is `null`.
+`command` is `retry`, `attest` or `waive`, `commandId` is an unmodified Foundry id unique within the audit, and `requestId` is at most `COMPANION_REQUEST_ID_MAX` (64) characters.
+`revision` is the revision the command wrote, so entries rise in revision order and none exceeds the record's.
+`effectIds` names one plan effect, or one or more for a waive; `subwriteId` and `attested` (`applied` or `notApplied`) are set only for an attest, and `discarded` only for a retry.
+`reason` is set only for an `attest applied` that stored an inspection receipt.
+A `null` audit `reason` means the reason is stored in the waiver, the attestation or a `discarded` item the command names, not that none was given.
+`discarded` lists `{ effectId, subwriteId, reason, attestation }` for each known failure a retry cleared, with `subwriteId` null for an effect-level failure.
+`reason` there is the cleared failure's code, or `null` when it has none; a GM's own words are in `attestation.reason`.
+`attestation` is non-null only for an `attestedNotApplied` failure.
+The audit holds at most `COMPANION_COMMAND_AUDIT_MAX` (32) `retry` and `attest` entries, and its waive entries name every waived effect, each exactly once, and no other.
+A record without `audit` is invalid: every build that submits companion operations writes `audit`.
+The command transitions are rules of the record (§ Companion Effect Evidence); companion-api § Companion Operation Commands sends them.
+
 Only terminal records may be archived.
 Archive metadata is either two nulls or a finite `hiddenAt` paired with a nonblank `hiddenBy`.
 The first successful archive writes that pair and advances revision; later archive requests return the stored record unchanged.
@@ -5774,23 +5828,30 @@ After an ambiguous create, archive or effect-transition write, only authoritativ
 
 Every input and output boundary returns a detached snapshot, including the accepted plan captured before the first awaited write.
 Changing caller input while persistence is pending or changing a returned record cannot alter stored state or later plan comparison.
-The adapter claims neither a V13 compare-and-swap nor a transaction across documents; runtime execution serialization, claims, effects and public methods belong to later delivery increments.
+The adapter claims neither a V13 compare-and-swap nor a transaction across documents; public methods are companion-api § Companion Operation Members.
 
 ### Companion Effect Evidence
 
-An effect's evidence, when non-null, is exactly `{ evidenceVersion: 1, replayClass, failure, subwrites }`, and each subwrite is exactly `{ subwriteId, target, phase, intent, receipt, failure }`.
+An effect's evidence, when non-null, is exactly `{ evidenceVersion: 1, replayClass, failure, subwrites }`, and each subwrite is exactly `{ subwriteId, target, phase, intent, receipt, failure, replays }`.
 Every key is always present: an empty value is `null`, never an absent key.
 A subwrite id is a nonblank string unique within its effect, its `target` is always a JSON object, and a non-null `intent`, `receipt` or `failure` is a JSON object.
 Unknown versions, missing or extra keys and any pairing below that does not hold fail closed as an invalid record.
-No object key at any depth under a subwrite's `target`, `intent`, `receipt` or `failure`, or under the effect-level `failure`, may contain a `.`: Foundry expands a dotted key on every document write, so such a record could never read back equal to the one sent, and it fails closed as an invalid record.
-A document path therefore travels as a value, never as a key: an `actorProperty` currency credit's intent is `{ unitId, amount, baseValue, creditedBase, strategy, postValues }`, where `postValues` is the list `[{ path, value }]` of the balances its one update intends, and every other credit's intent carries `postValues: null`.
+No object key at any depth under a subwrite's `target`, `intent`, `receipt` or `failure`, or under the effect-level `failure`, may be empty or contain a `.`, and none of those values may nest more than `COMPANION_PAYLOAD_DEPTH_MAX` (16) levels of arrays and objects: Foundry drops an empty key, expands a dotted key and cannot expand a deeper update on every document write, so such a record could never read back equal to the one sent, and it fails closed as an invalid record.
+No key under evidence or the audit, at any depth through objects and arrays, may start with `-=` or `==`, which Foundry reads as an operator, so a copied failure can never carry one.
+Audit entries hold normalized JSON and unique `commandId`s.
+A document path therefore travels as a value, never as a key: an `actorProperty` currency credit's intent is `{ unitId, amount, baseValue, creditedBase, strategy, postValues, macroUuid }`, where `postValues` is the list `[{ path, value }]` of the balances its one update intends, and every other credit's intent carries `postValues: null`.
+A credit intent's `macroUuid` is the trimmed `increment` macro uuid under the `macro` strategy, and `null` otherwise; a `macro` credit's intent holds no balance-derived value.
 
 `replayClass` names how a subwrite's effect can be proven, from a closed set:
 
 - `structuredMarker`: the write carries the effect marker, so the target document itself proves it;
-- `structuredObserved`: the write cannot carry the marker, and only the delta measured during the write proves it;
-- `idempotentKey`: the target's own key (a learned-recipe entry) proves it, and no marker is written;
-- `opaqueMacro`: nothing proves it, so an interrupted run always needs review.
+- `structuredObserved`: the write cannot carry the marker, and only what was observed during the write proves it: a measured delta or, for a pooled consume, the write's own answers;
+- `idempotentKey`: the target's own key (a learned-recipe entry, or for a `consumerEffect` the handler's marker-keyed probe) proves it, and Fabricate writes no marker;
+- `opaqueMacro`: nothing proves it, so an interrupted run needs review, except a `currencyCredit` subwrite whose macro threw, or a `consumerEffect` subwrite registered `onceOnThrow` whose handler threw, which is replayed once (companion-api § Companion Macro Replay).
+
+A `consumerEffect` under `opaqueMacro` keeps its handler probe, so recovery can still settle it `applied`; the class decides only replay.
+A `consumerEffect` has one subwrite `apply`, target and intent `{ module, handler, version }`, and stores its receipt as `{ handlerReceipt }`.
+Its uncertain reasons are `handlerThrew`, `handlerIndeterminate`, `receiptInvalid` and, for a throw after the claim was lost, `recoveryUnproven`.
 
 Two `failure` fields mean different things.
 The effect-level `failure` is set only by an `effectFailure` change, which refuses a pending effect as a whole before any subwrite exists: it forces `replayClass: null` and `subwrites: []`, and it is the only evidence with no subwrites.
@@ -5802,7 +5863,7 @@ A subwrite's `failure` carries the detail of that subwrite's `knownFailure` or `
 | --- | --- | --- | --- |
 | `pending` | null | null | null |
 | `applying` | set | null | null |
-| `applied` | set; null only for an `idempotentKey` receipt `{ result: 'alreadyKnown' }` | set | null |
+| `applied` | set; null only for a `recipeKnowledgeGrant` receipt `{ result: 'alreadyKnown' }` | set | null |
 | `knownFailure` | optional | null | set |
 | `uncertain` | set | null | set |
 
@@ -5811,25 +5872,90 @@ A subwrite's `failure` carries the detail of that subwrite's `knownFailure` or `
 The effect phase is derived from its evidence and a stored phase that disagrees is invalid; a waived effect's evidence is checked for shape only.
 Highest precedence first: an effect-level failure gives `knownFailure`; any `uncertain` subwrite gives `reviewRequired`; any `pending` or `applying` subwrite gives `applying`; any `knownFailure` subwrite gives `knownFailure`; otherwise every subwrite is applied and the effect is `applied`.
 A subwrite failing while siblings are still pending therefore leaves the record `pending`, and an uncertain subwrite rolls up to a review-required effect and record.
-At most one subwrite in the whole record is `applying`.
-A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise only pending subwrites may be resumed.
+At most one subwrite in the whole record is `applying`, not counting the single `apply` subwrite of a waived `consumerEffect`.
+A mutation is in flight when a subwrite is `applying` or an `applying` effect has null evidence; otherwise pending subwrites may be resumed, and an uncertain subwrite only by `replay`.
+A recovery pass settles an applying subwrite `uncertain` with `{ reason: 'recoveryUnproven', detail: null }`, whatever the kind, except a `consumerEffect` whose handler is not registered in that browser, which stays `applying`.
+`listCompanionOperationPages` reads one ledger document's pages, writes nothing and is advisory.
+
+A subwrite's `replays` is `[]` unless it has been replayed, and otherwise lists `{ failure, at }` for the replayed attempt: the `failure` it was uncertain with and the transition's `updatedAt`.
+Validation receives each effect's plan kind.
+A non-empty `replays` requires kind `currencyCredit` or `consumerEffect`, replay class `opaqueMacro`, phase `applying`, `applied` or `uncertain`, a non-null intent, at most one entry, and that entry's failure reason `macroThrew` (`currencyCredit`) or `handlerThrew` (`consumerEffect`); any other fails closed as an invalid record.
+A stored subwrite without `replays` therefore reads as invalid, so its record is kept as stored and never run.
 
 One effect change is one transition, applied to one subwrite named by effect and subwrite id, and it advances the revision by one and sets `updatedAt`:
 
 - `applying { intent }` from a pending subwrite, only while nothing is in flight;
-- `applied { receipt }` from an applying subwrite, or directly from a pending subwrite of an `idempotentKey` effect whose receipt is `{ result: 'alreadyKnown' }`, with intent left null;
+- `applied { receipt }` from an applying subwrite, or directly from a pending subwrite of a `recipeKnowledgeGrant` effect whose receipt is `{ result: 'alreadyKnown' }`, with intent left null;
 - `knownFailure { failure }` from a pending or applying subwrite;
 - `uncertain { failure }` from an applying subwrite;
-- `effectFailure { failure }` from a pending effect, naming no subwrite.
+- `effectFailure { failure }` from a pending effect, naming no subwrite;
+- `replay { intent }` from an uncertain subwrite, as below.
+
+`replay` is the one effect change a `reviewRequired` effect accepts.
+The effect is a `currencyCredit` or a `consumerEffect` under `opaqueMacro` with no `knownFailure` subwrite, the subwrite is its only uncertain one, with failure reason `macroThrew` (`currencyCredit`) or `handlerThrew` (`consumerEffect`) and empty `replays`, nothing is in flight, and the intent equals the stored one as canonical JSON.
+The subwrite becomes `applying` with `failure: null`, and `{ failure, at }` is appended to its `replays`.
+A replayed `applying` subwrite may settle `applied` or `uncertain`, and `knownFailure` is refused, because the replayed macro may already have paid.
 
 The first change a pending effect takes carries a `skeleton` of its `replayClass` and every subwrite's id and target, which it fills in as pending subwrites; an effect that already has evidence refuses one.
-A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here: waiver and retry belong to a later increment.
-A change on a terminal record, on an effect whose phase is neither pending nor applying, or on an effect with an unresolved decision is refused as `INVALID_COMPANION_EFFECT_TRANSITION`, and an expected revision that is not the stored one as `COMPANION_OPERATION_STALE_REVISION`.
-A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied.
+A settled subwrite (`applied`, `knownFailure` or `uncertain`) never changes here except an uncertain one by `replay`, and by a GM command: `retry`, `attest` and `waive` as below.
+A change on a terminal record, on an effect whose phase is neither pending nor applying, a change other than `replay` on a review-required effect, `knownFailure` on a replayed subwrite, or a change on an effect with an unresolved decision is refused as `INVALID_COMPANION_EFFECT_TRANSITION`, and an expected revision that is not the stored one as `COMPANION_OPERATION_STALE_REVISION`.
+A record whose every effect is `applied` completes with the outcome `{ schemaVersion: 1, effects: [{ effectId, kind, subwrites: [{ subwriteId, receipt }] }] }`, derived from the evidence rather than supplied, and one whose every effect is applied or waived, at least one waived, completes `completedWithOmissions`.
+A completed-with-omissions outcome lists every effect.
+A waived effect's entry also carries `waiver` and `uncertain: [{ subwriteId, failure }]`, and its `subwrites` lists only the applied ones.
+A waived entry's `uncertain` list names an `applying` subwrite with `failure: null`.
+
+A GM command is one transition that advances the revision once, sets `updatedAt` and appends one audit entry; it never changes the plan or an applied subwrite:
+
+- `retry` from a known-failure effect returns it to pending with null evidence when none of its subwrites is applied, and otherwise returns its known-failure subwrites to pending with intent and failure null;
+- `attest applied` from an uncertain subwrite of a review-required effect settles it `applied`, with an inspection receipt or `{ attestation: { userId, at, reason }, prior }`;
+- `attest notApplied` from the same settles it `knownFailure` `{ reason: 'attestedNotApplied', detail: { attestation, prior } }`;
+- `waive` from an effect that is not applied, waived or in flight, except as companion-api § Companion Operation Commands states for an unregistered `consumerEffect`, sets the phase `waived` and the waiver, and keeps the evidence as stored.
+
+`prior` is the uncertain subwrite's stored failure.
+A receipt carrying `attestation` is attested by a GM and has no kind fields, so readers check for it first.
+Such a receipt, and an `attestedNotApplied` failure's `detail`, is exactly `{ attestation, prior }`: the attestation is `{ userId, at, reason }` with a nonblank user and reason and a finite timestamp, and `prior` is an object; any other shape fails closed as an invalid record.
+A `completed` record may hold attested subwrites, so `completed` does not mean Fabricate proved every write.
 
 A transition write reads the page authoritatively, answers `stale` with the stored record when the revision moved, and otherwise replaces the record flag wholesale by forced replacement, so a key the next record omits cannot survive a merge.
 The write is verified against the returned page; an ambiguous result rereads and answers `updated` only when the stored record equals the intended one, `stale` when the revision moved, and `unavailable` otherwise.
 This is read-then-write, not compare-and-set: the held run claim is what serializes writers.
+A command write rechecks its duplicate, revision and refusal rules against the same read.
+From that read, and before any write, it answers `duplicate` or `stale` with the stored record, `unavailable` with reason `request-already-applied`, or `refused` with the refusal code and the stored record.
+A command the rules cannot read answers `invalidInput`, with nothing written.
+A record error once those rules pass answers `invalidTransition` with the stored record, and nothing is written or advanced.
+
+#### Pooled consume evidence
+
+A `pooledHoldingsConsume` effect has one subwrite, `take`, whose target is `{ actorUuids }`: its payers' canonical UUIDs in payment order.
+Its replay class is `opaqueMacro` when a currency cost is charged under the `macro` strategy, or under a strategy that cannot be read when the effect is planned, and `structuredObserved` otherwise.
+Every object below carries all its keys, with `null` where a key does not apply, and no display string is persisted.
+
+- The intent is `{ actorUuids, rows: [{ index, type, systemId, componentId, tag, unitId, requested, planned }] }`.
+  A component or tag row's `planned` is `[{ actorUuid, documentUuid, available, quantity, deletes }]`, and a currency row's is `{ requiredBase, baseUnitId, strategy }`.
+- The receipt is `{ actorUuids, rows: [{ index, type, systemId, componentId, tag, unitId, requested, consumed, takes }] }`, and each take is `{ actorUuid, documentUuid, quantity, remaining, unitId, share }`, with `share` the list `[{ unitId, amount }]`.
+- A take's `remaining` is the quantity its document held in the `_source` returned by the batch that reduced it, and `null` for a delete or a currency line.
+  The planned lines on one document at one `available` belong to one batch, so two costs drawing on one stack, or one stack split over rows, carry the same `remaining`.
+  A document a later tag cost reduces again carries each batch's own value.
+- A subwrite failure is `{ reason, detail: { message, rolledBack, rows, unconfirmed } }`, except a take a recovery pass settled `recoveryUnproven`, whose `detail` is `null`.
+  `rows` lists `{ index, outcome, takes }` for each row that still has takes, or whose outcome names its own cause, and each take is a receipt take without `remaining`.
+  Every outcome but `consumed`, `consumeFailed` and `notAttempted` names its row's own cause.
+  A failed component bucket lists its full allocation, so it may name documents that were in fact restored.
+  `unconfirmed` lists `{ actorUuid, documentUuid, unitId, quantity }` for each write whose effect is unknown.
+  `message` is a thrown error's message, or `null`.
+  `rolledBack` holds when the answer read whole, the take did not throw, and nothing is outstanding: every row's `takes` and `unconfirmed` are empty.
+  Every settlement made before the intent was saved has `rolledBack: true`, since nothing is written before it.
+
+In its own run, a take settles by the first of these that matches:
+
+1. Answered before its intent was saved: `knownFailure` with a null intent, its reason the call outcome, `consumeFailed` for a runner that threw, `takeTooLarge` for the line cap, or `claimCheckUnavailable` when the write context has no claim check.
+2. Its intent hook did not answer `true`: nothing settles, and a hook that threw is reported as such.
+3. `uncertain`, by precedence: `compensationIncomplete` when a refused take still has takes, `claimLostDuringTake` when a claim check did not answer `true`, `takeThrew` when the take threw after its intent was saved, `writeUnconfirmed` when a write is unconfirmed, and `ledgerMismatch` when a row is missing, misplaced or of another type, or any saved quantity differs from its planned remainder, even on a take that was refused and given back.
+4. `knownFailure`: `holdingsChanged` for a drift, or the call outcome for any other refusal.
+5. `applied`, with the receipt.
+
+A hooked take holds at most `POOLED_CONSUME_LINES_MAX` (256) planned document lines.
+Each line is about 500 bytes of JSON across the intent, the receipt and the completed outcome, so a record stays under about 128 KB, and one take makes at most 256 + 32 claim checks.
+The probe answers `uncertain` for every take: nothing on a document proves a pooled consume applied.
 
 ### Companion Effect Marker
 
@@ -5838,6 +5964,18 @@ In create data it is a plain nested object; in an update it is written by forced
 It is never written through `setFabricateFlag`, which nests beneath `flags.fabricate.fabricate`, and a receipt or probe reads the same path.
 The marker is one Fabricate-owned slot per document: it is overwritten by a later operation, never accumulated and never cleared, and a write outside the effect path omits the key rather than writing `null`.
 It is operation evidence, not an idempotency key: a marker proves a write only together with the intended value at its path, and a missing or overwritten marker makes the subwrite uncertain, never unapplied.
+
+The stored-intent inspection judges one subwrite from its stored target, intent and marker on this browser's copy of the target; it never plans the effect afresh and writes nothing.
+It resolves the target actor through the world-actor seam by the id inside its stored uuid, and keeps it only when its uuid equals the stored one; a stored uuid not of the form `Actor.<id>` is not looked up.
+It answers `{ status, receipt }`:
+
+- `landed` with the kind's receipt, when the marker and the intended value are on the target;
+- `marked`, when only this subwrite's marker is there: the marker rides in the same write as the value, so it proves the write happened, though it settles nothing by itself;
+- `unproven`, when neither is there, which is not proof the write did not happen, since a later write to the same document replaces the marker;
+- `unavailable`, when the check throws or the target does not resolve;
+- `none`, for a kind with no check: a `macro` or `actorInventory` credit, by the intent's own strategy, and a pooled take.
+
+A component award reads a document carrying the marker with the quantity of the payload entry its subwrite id names, an `actorProperty` credit reads its intent's `postValues`, and a knowledge grant reads the learned entry, which carries no marker.
 For a stacked item the intended value is the stored count, which must be present; a created item whose source carries no count field holds one unit, so it proves a quantity of 1 exactly as the award admitted it.
 
 ## Publication Records

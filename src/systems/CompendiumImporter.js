@@ -3,7 +3,9 @@
  * Imports a crafting system and its recipes from pack JSON, remapping component source UUIDs by
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
  */
+import { electPackGatheringMode } from './CraftingSystemExporter.js';
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
+import { updateGatheringConfig } from './gatheringConfigWriteQueue.js';
 import { assertGatheringConfigDropReferences } from './GatheringDropReferenceValidator.js';
 import { normalizeTravelConfig } from './gatheringRealms.js';
 import { resolveImportReferences, REFERENCE_KINDS } from './importReferenceResolver.js';
@@ -223,22 +225,19 @@ export class CompendiumImporter {
    * inserted are reported in `summary.worldScope.inserted`; `reportProgress` replaces this run's
    * reporter. A phase failing after the `pct: 0` emit dismisses the toast and re-throws unchanged.
    */
-  async importFromPackData(packData, options = {}) {
+  async importFromPackData(pack, options = {}) {
+    // A raw pack whose slice stores no mode elects as a file import does; a prepared one is kept.
+    const packData = electPackGatheringMode(pack);
     if (!packData || typeof packData !== 'object' || !packData.system) {
       throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
         code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT,
       });
     }
 
-    // GM gate first, before ANY world-scope write: the server rejects a non-GM world-setting
-    // write, which would leave a partial system.
+    // GM gate before ANY world-scope write, as a refused one would leave a partial system.
     if (!this._isGM()) {
-      throw Object.assign(
-        new Error('Only a GM can import a crafting system (world-scope write).'),
-        {
-          code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
-        }
-      );
+      const error = new Error('Only a GM can import a crafting system (world-scope write).');
+      throw Object.assign(error, { code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED });
     }
     const modeRefusal = importModeRefusal(packData.system);
     if (modeRefusal) throw modeRefusal;
@@ -700,28 +699,10 @@ export class CompendiumImporter {
 
   /**
    * Replace this system's environments in the global array (delete-then-add, so an overwrite
-   * never accumulates stale records), leaving other systems' environments untouched.
+   * never accumulates stale records) in the store's queue, leaving other systems' untouched.
    */
   async _persistEnvironments(systemId, importedEnvironments) {
-    const store = this._environmentStore;
-    if (!store || typeof store.save !== 'function') return;
-
-    const all =
-      typeof store.list === 'function'
-        ? store.list()
-        : typeof store.load === 'function'
-          ? store.load()
-          : [];
-    const others = (Array.isArray(all) ? all : []).filter(
-      (env) => env?.craftingSystemId !== systemId
-    );
-
-    // Neither imported nor pre-existing records: skip the redundant global write.
-    if (importedEnvironments.length === 0 && others.length === (all?.length ?? 0)) {
-      return;
-    }
-
-    await store.save([...others, ...importedEnvironments]);
+    await this._environmentStore?.replaceForSystem?.(systemId, importedEnvironments);
   }
 
   /**
@@ -734,8 +715,9 @@ export class CompendiumImporter {
     const slice = config.system && typeof config.system === 'object' ? config.system : {};
     const shared = config.shared && typeof config.shared === 'object' ? config.shared : {};
 
-    const global = this._getSetting(GATHERING_CONFIG_KEY) || {};
-    const next = {
+    const read = () => this._getSetting(GATHERING_CONFIG_KEY) || {};
+    const write = (next) => this._setSetting(GATHERING_CONFIG_KEY, next);
+    await updateGatheringConfig({ read, write }, (global) => ({
       ...global,
       // replace-by-system-id
       systems: { ...global.systems, [systemId]: slice },
@@ -743,9 +725,7 @@ export class CompendiumImporter {
       vocabularies: { ...shared.vocabularies, ...global.vocabularies },
       // Preserve the world's current-condition state; only seed when absent.
       conditions: global.conditions || shared.conditions || {},
-    };
-
-    await this._setSetting(GATHERING_CONFIG_KEY, next);
+    }));
   }
 
   /** Fold the component source-item resolution into the unified reference report. */

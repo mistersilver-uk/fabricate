@@ -1,0 +1,11 @@
+manager-gathering-tasks-browse-switched-off
+manager-gathering-tasks-browse-switched-off-filtered
+manager-gathering-tasks-browse-switched-off-narrow
+manager-gathering-task-editor-switched-off
+manager-gathering-task-editor-switched-off-ready
+manager-gathering-task-editor-switched-off-narrow
+manager-checks-gathering-simple-off
+manager-checks-gathering-off-blocking
+manager-checks-gathering-d100-off-blocking
+manager-checks-gathering-d100-off-staged-on
+manager-checks-gathering-routed-on-needed

@@ -22,7 +22,7 @@
   } from '../../../../presenters/countEvidenceRows.js';
   import DiceTiles from '../../../components/DiceTiles.svelte';
   import { localize } from '../../../util/foundryBridge.js';
-  import JournalFactRow from '../../journal/JournalFactRow.svelte';
+  import FactRow from '../../../components/FactRow.svelte';
 
   let { check = null } = $props();
 
@@ -56,7 +56,7 @@
   <div class="check-evidence" data-check-evidence-rows>
     {#each rows as row (row.id)}
       <div class="check-evidence-row" data-check-evidence={row.id}>
-        <JournalFactRow
+        <FactRow
           icon={null}
           keyed
           prose={counted && PROSE_ROWS.has(row.id)}
@@ -83,7 +83,7 @@
   }
 
   .check-evidence {
-    --journal-fact-key-width: 120px;
+    --fact-row-key-width: 120px;
     container: fabricate-check-evidence / inline-size;
     overflow: hidden;
   }
@@ -97,7 +97,7 @@
   /* The Crafting run column is about 289px wide: the rows take the chat card's key column. */
   @container fabricate-check-evidence (max-width: 360px) {
     .check-evidence-row {
-      --journal-fact-key-width: 88px;
+      --fact-row-key-width: 88px;
     }
   }
 </style>

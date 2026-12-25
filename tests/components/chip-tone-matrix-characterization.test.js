@@ -649,24 +649,24 @@ describe('Chip — the closed vocabularies, pinned by exact count', () => {
     );
   });
 
-  it('declares exactly five emphases, and they are the five the specimen publishes', () => {
+  it('declares exactly six emphases, and they are the six the specimen publishes', () => {
     const emphases = declaredSetLiteral('EMPHASES');
 
     assert.equal(
       emphases.length,
-      5,
-      'the chip declares a different number of emphases than the five it ships. An exact count ' +
-        "rather than a ceiling, for the density clause's reason: a sixth value reds here, and " +
+      6,
+      'the chip declares a different number of emphases than the six it ships. An exact count ' +
+        "rather than a ceiling, for the density clause's reason: a seventh value reds here, and " +
         'so does an `EMPHASES.has(…)` refactor that drops the count. A face a pixel from a ' +
         `shipped one belongs on an existing value, not on a new one. Found: ${emphases}`
     );
 
     assert.deepEqual(
       emphases,
-      ['outlined', 'lit', 'bare', 'solid', 'dashed'],
-      'the five shipped emphases are `outlined` (the flat plate), `lit` (the family colour on ' +
-        'the ink), `bare` (no edge at all), `solid` (an opaque ground) and `dashed` (a dashed ' +
-        'edge), in this order'
+      ['outlined', 'lit', 'bare', 'solid', 'dashed', 'plain'],
+      'the six shipped emphases are `outlined` (the flat plate), `lit` (the family colour on ' +
+        'the ink), `bare` (no edge at all), `solid` (an opaque ground), `dashed` (a dashed ' +
+        'edge) and `plain` (the ink alone, no visible edge and no fill), in this order'
     );
   });
 });

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 
 import {
   KNOWN_RISKS,
-  riskClass,
   riskLabel,
+  riskTone,
   biomeChipStyle,
+  biomeTintKey,
   toPercent,
   descriptionOrDefault
 } from '../../src/ui/svelte/util/gatheringFormat.js';
@@ -23,18 +24,6 @@ describe('gatheringFormat', () => {
     });
   });
 
-  describe('riskClass', () => {
-    it('maps a known tier to its risk-<value> class', () => {
-      assert.equal(riskClass('safe'), 'risk-safe');
-      assert.equal(riskClass('extreme'), 'risk-extreme');
-    });
-
-    it('returns an empty string for an unknown or empty value', () => {
-      assert.equal(riskClass('weird'), '');
-      assert.equal(riskClass(''), '');
-    });
-  });
-
   describe('riskLabel', () => {
     it('localizes a known tier via the Detail.Risk key', () => {
       assert.equal(riskLabel('hazardous', localize), 'FABRICATE.App.Gathering.Detail.Risk.hazardous');
@@ -47,6 +36,26 @@ describe('gatheringFormat', () => {
 
     it('preserves the empty-string arm (no danger pip)', () => {
       assert.equal(riskLabel('', localize), '');
+    });
+  });
+
+  describe('riskTone', () => {
+    it('reads each known tier in a chip tone and leaves a free-form label untoned', () => {
+      assert.deepEqual(
+        [...KNOWN_RISKS].map((risk) => riskTone(risk)),
+        ['neutral', 'warning', 'warning', 'danger', 'danger', 'danger']
+      );
+      assert.equal(riskTone('toString'), '');
+      assert.equal(riskTone(''), '');
+    });
+  });
+
+  describe('biomeTintKey', () => {
+    it('returns the bare palette key, defaulting to sage', () => {
+      assert.equal(biomeTintKey({ colorToken: '--fab-tag-moss' }), 'moss');
+      assert.equal(biomeTintKey({ colorToken: 'forest' }), 'forest');
+      assert.equal(biomeTintKey({}), 'sage');
+      assert.equal(biomeTintKey({ colorToken: 'Not A Key!' }), 'sage', 'an unsafe key falls back');
     });
   });
 
@@ -76,6 +85,8 @@ describe('gatheringFormat', () => {
       );
       assert.equal(biomeChipStyle({}), '--fab-chip-color: var(--fab-tag-sage)');
       assert.equal(biomeChipStyle(null), '--fab-chip-color: var(--fab-tag-sage)');
+      const unsafe = biomeChipStyle({ colorToken: 'Not A Key!' });
+      assert.equal(unsafe, '--fab-chip-color: var(--fab-tag-sage)', 'an unsafe key falls back');
     });
   });
 

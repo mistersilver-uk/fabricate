@@ -44,7 +44,11 @@ test('an authored mode reads its picker words, and an unmapped one reads as itse
   assert.equal(mode('alchemy', 'none'), rendered(`${SETTINGS}.Alchemy.CheckModeNone`));
   assert.equal(
     mode('gathering', 'd100'),
-    rendered('FABRICATE.Admin.Manager.Economy.Resolution.D100')
+    rendered('FABRICATE.Admin.Manager.GatheringMode.D100.Label')
+  );
+  assert.equal(
+    mode('gathering', 'simple'),
+    rendered('FABRICATE.Admin.Manager.GatheringMode.Simple.Label')
   );
   assert.equal(mode('salvage', 'future'), 'future');
 });
@@ -52,8 +56,8 @@ test('an authored mode reads its picker words, and an unmapped one reads as itse
 test('the failure policy states why it has no reach, and nothing where it applies', () => {
   const note = (input) => failurePolicyInertNote(input, text);
   const inert = (name) => rendered(`${CHECKS}.FailureResults.${name}`);
-  assert.equal(note({ activity: 'gathering', gatheringD100: true }), inert('InertGatheringD100'));
-  assert.equal(note({ activity: 'gathering', gatheringD100: false }), '');
+  // A d100 On failure tab is its own callout, so the policy card carries no gathering note.
+  assert.equal(note({ activity: 'gathering', resolutionMode: 'routedByIngredients' }), '');
   assert.equal(
     note({ activity: 'crafting', resolutionMode: 'routedByIngredients' }),
     inert('InertRoutedByIngredients')

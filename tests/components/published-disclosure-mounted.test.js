@@ -600,6 +600,8 @@ describe('describe and a Fabricate that predates the Disclosure', () => {
         onToggle: { kind: 'callback', required: true },
         level: { kind: 'data', required: false },
         disabled: { kind: 'data', required: false },
+        title: { kind: 'text', required: false },
+        note: { kind: 'text', required: false },
         head: { kind: 'slot', required: false },
         body: { kind: 'slot', required: false },
       },

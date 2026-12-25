@@ -28,6 +28,8 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-env-biome-popover-',
   rawModules: [
+    'src/ui/svelte/apps/manager/gathering-task/gatheringSwitchOffCopy.js',
+    'src/ui/svelte/apps/manager/gathering-settings/gatheringModeChangeWarning.js',
     // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     'src/gatheringImageDefaults.js',
@@ -99,6 +101,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/ListState.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/apps/manager/GatheringTasksBrowserView.svelte',
+    'src/ui/svelte/apps/manager/gathering-task/GatheringTaskStatusCell.svelte',
     'src/ui/svelte/apps/manager/GatheringEventsBrowserView.svelte',
     'src/ui/svelte/apps/manager/GatheringEconomyView.svelte',
     'src/ui/svelte/components/Chip.svelte',
@@ -174,12 +177,20 @@ async function settleFocus() {
 }
 
 async function mountSettingsTab() {
-  return harness.mount({
+  const target = await harness.mount({
     activeGatheringTab: 'settings',
     selectedSystemId: 'alchemy',
     selectedSystemName: 'Alchemy',
     gatheringConfig,
   });
+  openConditions(target);
+  return target;
+}
+
+/** Gathering settings opens on Readiness: the condition panels are on its Conditions tab. */
+function openConditions(root) {
+  root.querySelector('#manager-gathering-settings-tab-conditions')?.click();
+  flushSync();
 }
 
 // Stubs the trigger's rect (the popover-positioning math reads it) and marks the
@@ -320,6 +331,7 @@ describe('EnvironmentsBrowserView biome colour popover dismissal', () => {
       selectedSystemName: 'Alchemy',
       gatheringConfig: seeded([forest, marsh]),
     });
+    openConditions(target);
     await openBiomePopover(stageManagerShell(target));
     assert.ok(colorPopover(target), 'popover opens on right-click');
 
@@ -500,6 +512,7 @@ describeBrowserListState({
     selector: `[data-gathering-vocabulary-panel="biomes"] form input[aria-label="${localized(`${VOCABULARIES}.AddBiome`)}"]`,
     typed: 'Mushroom forest',
     why: 'a half-typed biome name belongs to the system it was being added to, so the switch clears it',
+    open: openConditions,
   },
 });
 

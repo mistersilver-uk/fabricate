@@ -515,7 +515,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const pipName = (key, value) =>
       `FABRICATE.App.Gathering.Detail.${key}:${JSON.stringify({ value })}`;
     assert.deepEqual(
-      [...pips.querySelectorAll('li')].map((pip) => pip.getAttribute('aria-label')),
+      [...pips.querySelectorAll(':scope li .manager-chip-name')].map((name) => name.textContent),
       [
         pipName('Pips.Biome', environment().biomeTags[0].label),
         pipName('Pips.Danger', 'FABRICATE.App.Gathering.Detail.Risk.safe'),
@@ -724,14 +724,14 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
   });
 
-  // Reward selection is by authored order, so the preview never re-sorts by chance.
-  const DETAIL = 'FABRICATE.App.Gathering.Detail';
   const REWARD_HINTS = {
-    allDrops: `${DETAIL}.AwardModeAll`,
-    highestRankedDrop: `${DETAIL}.AwardModeHighest`,
-    limitedDrops: `${DETAIL}.AwardModeLimited:${JSON.stringify({ x: scrambledBreakdown('limitedDrops').awardLimit })}`,
+    allDrops: 'FABRICATE.App.Gathering.Detail.AwardModeAll',
+    highestRankedDrop: 'FABRICATE.App.Gathering.Detail.AwardModeHighest',
+    limitedDrops: 'FABRICATE.App.Gathering.Detail.AwardModeLimited:{"x":2}',
+    rarestDrop: 'FABRICATE.App.Gathering.Detail.AwardModeRarest',
+    limitedRarestDrops: 'FABRICATE.App.Gathering.Detail.AwardModeLimitedRarest:{"x":2}',
   };
-  for (const awardMode of ['allDrops', 'highestRankedDrop', 'limitedDrops']) {
+  for (const awardMode of Object.keys(REWARD_HINTS)) {
     it(`keeps the drops in authored row order under ${awardMode}, each chance its own figure`, async () => {
       const { services } = makeServices(listing([environment()]), scrambledBreakdown(awardMode));
       await mountView(services);
@@ -963,7 +963,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.ok(target.querySelector('[data-gathering-detail-tab]') === null, 'tab strip is hidden');
     // The environment still carries its danger tag in the header pips.
     assert.ok(
-      target.querySelector('[data-gathering-pips] .is-danger'),
+      target.querySelector('[data-gathering-pips] .fa-skull'),
       'danger pip retained in the header'
     );
     // No chance bar and no events summary/list, but a risk note above the tasks.
@@ -1157,7 +1157,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
 
     const row = target.querySelector('[data-task-id="task-tools"]');
     assert.ok(
-      row.querySelector('[data-gathering-callouts]').textContent.includes('Callout.MissingTools'),
+      row.querySelector('[data-gathering-callouts]').textContent.includes('Chip.MissingTools'),
       'missing-tools callout shown'
     );
     assert.ok(
@@ -1591,44 +1591,6 @@ describe('GatheringDetail (center column) mounted behavior', () => {
       primaryButtons(target).length,
       1,
       'the view shows one Attempt, with no task to inspect'
-    );
-  });
-
-  it('names a generic blocker for a blind gather that cannot run, never a task-derived one', async () => {
-    const toolBlocked = [{ code: 'TOOL_BLOCKED', message: 'Needs the Glass Alembic', data: {} }];
-    const blindEnv = environment({
-      id: 'env-blind-blocked',
-      selectionMode: 'blind',
-      revealPolicy: 'never',
-      attemptable: false,
-      blockedReasons: toolBlocked,
-      tasks: [
-        {
-          action: 'blindGather',
-          label: 'Blind',
-          blind: true,
-          attemptable: false,
-          blockedReasons: toolBlocked,
-        },
-      ],
-      discoveredTasks: [],
-    });
-    const { services } = makeServices(listing([blindEnv]));
-    await mountView(services);
-
-    const attempt = target.querySelector('[data-gathering-blind-attempt]');
-    const [reason] = assertDescribedBlocker(attempt, {
-      label: 'Detail.BlindAttempt',
-      reason: 'Detail.Blocked',
-    });
-    assert.ok(
-      reason.matches('[data-gathering-blind-attempt-reason]'),
-      'the reason is the centre’s notice'
-    );
-    const centre = target.querySelector('[data-gathering-detail-state="selected"]');
-    assert.ok(
-      !/MissingTools|Glass Alembic/u.test(centre.textContent),
-      'no task-derived blocker reaches the blind pane'
     );
   });
 
@@ -2223,7 +2185,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     );
     assert.deepEqual(control.getAttribute('aria-label').split(', '), [
       'Gather Iron',
-      'FABRICATE.App.Gathering.Detail.Callout.MissingTools',
+      'FABRICATE.App.Gathering.Detail.Chip.MissingTools',
       'FABRICATE.App.Gathering.Detail.Blocked',
     ]);
     control.click();
@@ -2259,7 +2221,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.equal(row.getAttribute('data-selected'), 'false');
     assert.deepEqual(nonPhrasingIn(control), [], 'the button holds phrasing content only');
     assert.ok(
-      control.querySelector(':scope .fabricate-list-row-badges .gathering-event-danger.risk-deadly')
+      control.querySelector(':scope .fabricate-list-row-badges .gathering-event-danger.is-danger')
     );
     assert.deepEqual(control.getAttribute('aria-label').split(', '), [
       'Rockslide',
@@ -2296,7 +2258,7 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     const callouts = target.querySelector('[data-gathering-callouts]');
     assert.ok(callouts, 'header callout bar renders for a blocked task');
     assert.ok(
-      callouts.textContent.includes('Callout.NodeExhausted'),
+      callouts.textContent.includes('Chip.Exhausted'),
       'the exhausted callout label is shown'
     );
   });
@@ -2318,11 +2280,11 @@ describe('GatheringDetail (center column) mounted behavior', () => {
     assert.deepEqual(
       chips.map((chip) => [chip.textContent.trim(), chip.classList.contains('manager-chip')]),
       [
-        ['FABRICATE.App.Gathering.Detail.Callout.MissingTools', true],
-        ['FABRICATE.App.Gathering.Detail.Callout.Paused', true],
-        ['Unmapped reason', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.MissingTools', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.Paused', true],
+        ['FABRICATE.App.Gathering.Detail.Chip.Unavailable', true],
       ],
-      'one shared Chip per distinct blocked reason, with its label unchanged'
+      'one shared Chip per distinct blocked reason, and never the reason’s own message'
     );
     assert.ok(
       chips.every((chip) => chip.classList.contains('is-list')),

@@ -1,6 +1,6 @@
 /**
  * The pure half of component complications: what a committed award fires, and its two
- * player projections, per `resolution-modes` "The five stage buckets", "The per-entry facts" and
+ * player projections, per `resolution-modes` "The six stage buckets", "The per-entry facts" and
  * "Once per result entry, never once per component". It imports only `componentComplications.js`,
  * pinned by `tests/component-complications-plan.test.js`, so no view-model pulls `checkRoll.js`.
  */
@@ -10,10 +10,14 @@ import {
   COMPLICATION_STAGE_CONDITIONS,
 } from './componentComplications.js';
 
-/** The five buckets, in the order a projection should present them. */
+/**
+ * The six buckets, in the order a projection should present them. `met` is a step the value
+ * covered that "highest step only" did not grant; no stage clause reads it.
+ */
 export const COMPLICATION_STAGE_BUCKETS = Object.freeze([
   'full',
   'partial',
+  'met',
   'halted',
   'unreached',
   'skipped',
@@ -66,6 +70,7 @@ function bucketFor(resultId, award) {
   if (award.skipped.has(resultId)) return 'skipped';
   if (resultId === award.partialId) return 'partial';
   if (award.awarded.has(resultId)) return 'full';
+  if (award.met.has(resultId)) return 'met';
   if (resultId === award.haltedId) return 'halted';
   return 'unreached';
 }
@@ -75,6 +80,7 @@ function classifyStages(stages, award) {
   const buckets = {
     skipped: idSet(award?.skippedResults),
     awarded: idSet(award?.awarded),
+    met: idSet(award?.metResults),
     partialId: idOf(award?.partialResult ?? null),
     haltedId: idOf(award?.haltedResult ?? null),
   };

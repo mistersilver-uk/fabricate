@@ -301,7 +301,7 @@ export const CASES = Object.freeze([
       KEEP_FOOTER +
       ':has(.manager-modal-subtitle:has-text("Brenna Karrunsdottir · Tend the Slow Bloom"))' +
       ':has(.formula-content .formula:text-is("1d20"))' +
-      ':has(.target-row > .manager-chip[data-roll-prompt-target="under"]:has-text("Target 2 · stay at or under"))',
+      ':has(.target-row > .manager-chip[data-roll-prompt-target="under"]:has-text("Target 7 · stay at or under"))',
     kinds: ['player', 'journal', 'gathering'],
     sourceMatches: [
       JOURNAL_SOURCES,
@@ -381,7 +381,7 @@ export const CASES = Object.freeze([
       '.fabricate-app [data-manager-modal][data-roll-prompt="single"]' +
       COUNT_ADVANTAGE_FOOTER +
       ':has(.manager-modal-subtitle:has-text("Brenna Karrunsdottir · Tend the Slow Bloom"))' +
-      ':has(.formula-content .formula[data-roll-prompt-count="over"]:text-is("5d10 · each ≥ 7"))' +
+      ':has(.formula-content .formula[data-roll-prompt-count="over"]:text-is("10d10 · each ≥ 7"))' +
       ':has(.formula-content .formula-note:text-is("Success on ≥ 7 · explodes on 9 or above once"))' +
       ' .formula-content .manager-chip[data-roll-prompt-required="2"]',
     kinds: ['player', 'journal', 'gathering'],
@@ -727,6 +727,50 @@ export const CASES = Object.freeze([
     ],
   }),
   ...journalBlindRunCases(),
+  // A matured Simple gathering run whose own check is on: its detail labelled as a DC check, and
+  // the roll prompt its primary action opens, beside the routed run's frames.
+  ...[
+    [
+      'player-journal-gathering-simple-check',
+      'Player Journal — a matured Simple gathering run that rolls its own DC check',
+      {},
+      [],
+      '[data-journal-detail]:has-text("Standard (DC)")' +
+        ' [data-run-action="primary"]:not([aria-disabled="true"])',
+    ],
+    [
+      'player-journal-gathering-simple-check-prompt',
+      'Player Journal — the roll prompt of a Simple gathering run with its check on',
+      { dialog: 'open' },
+      [{ selector: '[data-journal-detail] [data-run-action="primary"]' }],
+      '.fabricate-app [data-manager-modal][data-roll-prompt="single"]' +
+        ':has(.manager-modal-subtitle:has-text("Tend the Slow Bloom"))' +
+        ':has(.formula-content .formula:text-is("1d20"))',
+    ],
+  ].map(([id, label, extra, steps, expectSelector]) =>
+    playerCase({
+      id,
+      label,
+      smokeLabels: [],
+      reaches: 'beyond',
+      query: {
+        tab: 'journal',
+        journalCaseState: 'gathering-journal-check-prompt',
+        gatheringTaskMode: 'routed',
+        gatheringSystemMode: 'simple-check-on',
+        ...extra,
+      },
+      steps: [{ selector: '[data-run-id="lab-v1-gathering-journal-check-prompt"]' }, ...steps],
+      expectTab: 'journal',
+      expectSelector,
+      kinds: ['player', 'journal', 'gathering'],
+      sourceMatches: [
+        JOURNAL_SOURCES,
+        /^src\/systems\/gatheringSimpleCheck\.js$/,
+        /^src\/ui\/presenters\/gatheringRunYield\.js$/,
+      ],
+    })
+  ),
   ...journalLifecycleCases(),
   ...journalHistoryBatchCases(),
   ...journalHistoryDataCases(),

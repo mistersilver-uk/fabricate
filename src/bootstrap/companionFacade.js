@@ -61,6 +61,8 @@ import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
+import { deprecate } from './gatheringRuntime.js';
+
 // No pair for `resolveBulkCheckDecision`: it takes no `actorId` and never reaches the preamble.
 const ROLL_ACTOR_CHECK_GATE_KEYS = Object.freeze({
   gmOnlyKey: CHECK_ROLL_MESSAGE_KEYS[COMPANION_OUTCOMES.gmOnly],
@@ -113,11 +115,38 @@ const callerOwns = (actor) => actor?.testUserPermission?.(game.user, 'OWNER') ==
  * The pooled address rule: an Actor outside any compendium, else `null`. `strict: false` answers a
  * pack-embedded address `null` rather than throwing.
  */
-function resolvePooledActor(uuid) {
+export function resolvePooledActor(uuid) {
   const addressed = globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null;
   if (addressed?.documentName !== 'Actor') return null;
   return addressed.inCompendium === true ? null : addressed;
 }
+
+/**
+ * The knowledge grant's seams over `fabricate`'s managers, read when each seam is called. Not a
+ * slice member, so it adds nothing to `game.fabricate`; the effect executor shares it.
+ */
+export function knowledgeGrantSeams(fabricate) {
+  return {
+    resolveRecipe: (id) => fabricate.recipeManager?.getRecipe?.(id) ?? null,
+    resolveSystem: (recipe) =>
+      fabricate.craftingSystemManager?.getSystem?.(recipe?.craftingSystemId) ?? null,
+    isObservable: (system) =>
+      fabricate.recipeVisibilityService?.isLearnedKnowledgeObservable?.(system) === true,
+    readFlag: (actor, key, fallback) => getFabricateFlag(actor, key, fallback),
+    writeFlag: (actor, key, value) => setFabricateFlag(actor, key, value),
+  };
+}
+
+const LEGACY_WRITER_DOCS =
+  'https://mistersilver-uk.github.io/fabricate/api/#moving-off-the-legacy-writers';
+/** Each legacy writer's replacement, a one-effect operation of the named kind. */
+const LEGACY_WRITER_REPLACEMENTS = Object.freeze({
+  awardComponents: 'submitCompanionOperation with a componentAward effect',
+  creditCurrency: 'submitCompanionOperation with a currencyCredit effect',
+  consumePooledHoldings: 'submitCompanionOperation with a pooledHoldingsConsume effect',
+});
+// An operation names payers and recipients by world-actor id, so it cannot replace a token call.
+const isWorldActor = (actor) => actor?.isToken !== true && actor?.inCompendium !== true;
 
 // Member order is deliberate: adjacent near-identical delegators here, or in the harness mirror,
 // form one duplicated run over the Sonar bar.
@@ -227,15 +256,7 @@ export const companionFacade = {
     }
     return await grantRecipeKnowledgeToActor(
       { actor: gate.actor, recipeId, grantedBy },
-      {
-        resolveRecipe: (id) => this.recipeManager?.getRecipe?.(id) ?? null,
-        resolveSystem: (recipe) =>
-          this.craftingSystemManager?.getSystem?.(recipe?.craftingSystemId) ?? null,
-        isObservable: (system) =>
-          this.recipeVisibilityService?.isLearnedKnowledgeObservable?.(system) === true,
-        readFlag: (actor, key, fallback) => getFabricateFlag(actor, key, fallback),
-        writeFlag: (actor, key, value) => setFabricateFlag(actor, key, value),
-      }
+      knowledgeGrantSeams(this)
     );
   },
 
@@ -276,6 +297,7 @@ export const companionFacade = {
     if (gate.outcome || this.ready !== true) {
       return currencyCreditResult(gate.outcome ?? COMPANION_OUTCOMES.notReady);
     }
+    this._noticeLegacyWriter('creditCurrency', [gate.actor]);
     return await creditWorldCurrency(
       gate.actor,
       { unitId, amount, callSite },
@@ -414,6 +436,7 @@ export const companionFacade = {
     if (gate.outcome || this.ready !== true) {
       return componentAwardResult(gate.outcome ?? COMPANION_OUTCOMES.notReady);
     }
+    this._noticeLegacyWriter('awardComponents', [gate.actor]);
     return await awardComponentsToActor(
       gate.actor,
       { systemId, awards, callSite },
@@ -443,11 +466,30 @@ export const companionFacade = {
         gate.messageData
       );
     }
+    this._noticeLegacyWriter('consumePooledHoldings', gate.actors);
     return await consumePooledHoldingsFromActors(
       gate.actors,
       { callSite, costs },
       this._pooledConsumptionSeams()
     );
+  },
+
+  /** The shared once-per-session deprecation notice; a seam, so a test can record each call. */
+  _deprecationNotice(member, replacement, documentation) {
+    deprecate(member, replacement, documentation);
+  },
+
+  /**
+   * Warn that a legacy writer has an operation replacement, after its gates passed and only for
+   * world actors. Never throws, so the answer is the one the member always gave.
+   */
+  _noticeLegacyWriter(member, actors) {
+    try {
+      if (!actors.every(isWorldActor)) return;
+      this._deprecationNotice(member, LEGACY_WRITER_REPLACEMENTS[member], LEGACY_WRITER_DOCS);
+    } catch {
+      // A notice that throws is dropped; the write goes on.
+    }
   },
 
   /**

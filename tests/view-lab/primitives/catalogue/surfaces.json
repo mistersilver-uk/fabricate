@@ -10,6 +10,19 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "callout — items that carry their own glyphs, with no leading glyph",
+    "draws": ".k-callout",
+    "path": "src/ui/svelte/components/Callout.svelte",
+    "props": {
+      "icon": null,
+      "items": [
+        { "icon": "fas fa-circle-check", "text": "Stamina is on — 3 characters have pools." },
+        { "icon": "fas fa-circle-minus", "text": "Resource nodes are off. Places never run dry." }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "notice — reports something that just happened, or is wrong right now",
     "draws": ".k-notice",
     "path": "src/ui/svelte/components/Notice.svelte",
@@ -269,6 +282,39 @@
     }
   },
   {
+    "spec": "<FactRow> <FactList>",
+    "cap": "a fact row",
+    "draws": ".k-fact-row",
+    "path": "src/ui/svelte/components/FactRow.svelte",
+    "props": {
+      "icon": "fa-clock",
+      "label": "Started",
+      "value": "Day 3 · 09:00"
+    }
+  },
+  {
+    "spec": "<FactRow> <FactList>",
+    "cap": "a fact list",
+    "draws": ".k-fact-list",
+    "path": "src/ui/svelte/components/FactList.svelte",
+    "content": [
+      {
+        "tag": "div",
+        "attrs": {
+          "style": "padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)"
+        },
+        "text": "Weather · Clear"
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "style": "padding:var(--fab-space-1) 0;font-size:10.5px;line-height:1.5;margin:0;color:var(--fab-text-muted)"
+        },
+        "text": "Time of day · Day"
+      }
+    ]
+  },
+  {
     "spec": "<Card> <Well> <RowDisclosure>",
     "cap": "card — radius 11, padding 16, bg-2",
     "draws": ":scope > div",
@@ -356,6 +402,25 @@
       ]
     },
     "undrawn": { "Details": "the scrolling body's accessible name, given while it is a stop" }
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "title at level 2 and at level 3 — one drawing",
+    "draws": ".k-card",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "fixture": "CardTitled",
+    "note": "The card's own head, its title an h2: it draws as the h3 below it does.",
+    "props": { "headingLevel": 2 },
+    "data": { "heading": "Guild examination" }
+  },
+  {
+    "spec": "<Card> <Well> <RowDisclosure>",
+    "cap": "title at level 2 and at level 3 — one drawing",
+    "draws": ".k-card",
+    "path": "src/ui/svelte/components/InspectorCard.svelte",
+    "fixture": "CardTitled",
+    "note": "The same card at the default level, its title an h3.",
+    "data": { "heading": "Guild examination" }
   },
   {
     "spec": "<Card> <Well> <RowDisclosure>",

@@ -228,11 +228,11 @@ describe('must-not-regress — the states the prototype never depicts', () => {
       gatheringResolutionMode: 'd100',
     });
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly]'),
+      target.querySelector('[data-gathering-percentile]'),
       'd100 explains itself rather than rendering an editor for a roll nobody authors'
     );
     assert.ok(
-      target.querySelector('[data-gathering-d100-readonly] [data-check-roll-formula]') === null,
+      target.querySelector('[data-gathering-percentile] [data-check-roll-formula]') === null,
       'and it offers no formula field, because there is no formula'
     );
     harness.remount();
@@ -243,8 +243,7 @@ describe('must-not-regress — the states the prototype never depicts', () => {
     const target = await mountChecks(
       {
         checkModifiers: [{ id: 'med', label: 'Medicine', expression: '@med' }],
-        craftingDefaultModifierPolicy: 'playerPicks',
-        craftingMaxModifierPicks: null,
+        craftingModifierSelection: { defaultModifierPolicy: 'playerPicks', maxModifierPicks: null },
       },
       'modifiers'
     );
@@ -437,8 +436,12 @@ describe('must-not-regress — persisted state with no surface', () => {
       assert.equal(Object.hasOwn(task, 'failureOutcome'), false, `${rebuild} leaves it absent`);
     }
     // …and it IS still validated and diagnosed, so the field is live rather than dead.
-    const engineSource = readFileSync(resolve(repoRoot, 'src/systems/GatheringEngine.js'), 'utf8');
-    assert.match(engineSource, /validateFailureOutcome/, 'the engine still validates it');
+    // The engine's task validation lives in its own module, which the engine re-exports.
+    const validationSource = readFileSync(
+      resolve(repoRoot, 'src/systems/gatheringTaskValidation.js'),
+      'utf8'
+    );
+    assert.match(validationSource, /validateFailureOutcome/, 'the engine still validates it');
   });
 
   // ── minSuccessOutcomeId: routedByCheck + fixed ONLY ─────────────────────────

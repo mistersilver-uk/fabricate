@@ -1020,6 +1020,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A chosen short frame of a Choose one band adds one blocking reason naming its first short part with that part's have and need, and Craft keeps its shipped enabled policy.
 - Essence requirements use the GM-authored `EssenceDefinition.icon` after canonical icon normalization for legacy set-level requirements, first-class essence ingredient tiles, and essence choices within mixed alternatives.
   Missing or unusable icons use `DEFAULT_ESSENCE_ICON`.
+  An essence requirement's label is one localized template, "3x Fire essence", and MUST NOT repeat the essence noun: a name that already holds the localized noun as a whole word, case ignored, reads as itself, so "Tide Essence" reads "3x Tide Essence", while "Quintessence", which holds it only inside a word, reads "3x Quintessence essence".
   An essence's authored `EssenceDefinition.colorToken` additionally tints its glyph and its pool bar through the shared `--fab-tag-*` palette, and a `null` or unrecognized token falls back to the theme accent — which is what every essence renders as today, so an unauthored system is unchanged.
   The tint is scoped to the glyph and the bar; label text keeps the standard body/muted text colours, so an authored colour can never reduce label contrast.
   Non-essence images and the existing accessible labels and selection semantics remain unchanged.

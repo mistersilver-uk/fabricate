@@ -9,7 +9,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `items` | `[{ id, label, icon?, disabled?, danger?, tone?, hook?, title? }]` | `[]` | `label` is ALREADY-LOCALIZED; `danger` emits `is-danger` and `tone` emits `is-<tone>`, whose sheet rule tints the item's glyph and never its label; `hook` is the item button's `data-menu-item` token, the one hook a caller finds it by, and `title` its tooltip, which a disabled item uses to say why. Nothing else of an item reaches its button, so no caller can override this component's own `type`, `role`, `tabindex` or `onclick`. |
+  | `items` | `[{ id, label, icon?, disabled?, disabledReason?, danger?, tone?, hook?, title? }]` | `[]` | `label` is ALREADY-LOCALIZED; `disabledReason`, beside `disabled: true`, makes the item unavailable rather than disabled, as the invariants state; `danger` emits `is-danger` and `tone` emits `is-<tone>`, whose sheet rule tints the item's glyph and never its label; `hook` is the item button's `data-menu-item` token, the one hook a caller finds it by, and `title` its tooltip, which a disabled item uses to say why. Nothing else of an item reaches its button, so no caller can override this component's own `type`, `role`, `tabindex` or `onclick`. |
   | `ariaLabel` | pre-localized string | `''` | The trigger's accessible name, required in the sense `design-system/spec.md` requires it of any icon-only control. A caller rendering one menu per row names the record in it; the menu items stay generic, because the trigger the menu was opened from is what identifies the row. |
   | `triggerClass` / `triggerIcon` / `triggerTitle` / `triggerProps` | strings / attribute object | `''` / `{}` | The trigger's extra class, glyph, tooltip (`IconButton`'s `tooltip`, else its name) and hooks. The trigger is `<IconButton>`, so the primitive that owns the icon-only-button meaning keeps owning it. |
   | `panelLabel` / `menuClass` | string / class string | `ariaLabel` / `''` | The panel's accessible name, and an extra class on the portaled panel, which escapes this component's root, so a caller's popover-scoped hook has to ride the panel itself. |
@@ -30,8 +30,11 @@
     `role="menuitem"`, `tabindex="-1"`, with no `aria-selected` and no `aria-activedescendant`.
     Enter/Space/ArrowDown on the trigger open and focus the FIRST item, ArrowUp the LAST, arrows
     wrap, Home/End jump, and Escape closes and RETURNS FOCUS TO THE TRIGGER.
-  - Two deliberate deviations from the APG: a disabled `menuitem` is a native `<button disabled>`, so
-    arrow navigation skips it; and Tab returns focus to the trigger.
+  - Two deliberate deviations from the APG: a disabled `menuitem` with no `disabledReason` is a
+    native `<button disabled>`, so arrow navigation skips it; and Tab returns focus to the trigger.
+  - A disabled item with a non-blank `disabledReason` is `aria-disabled` instead: the arrows reach
+    it, its reason is drawn as a second line that also describes it, and a press chooses nothing
+    and leaves the menu open.
   - IT IS PORTALED, AND THAT IS MEASURED RATHER THAN HYPOTHETICAL: a row menu opened near the bottom
     of a long list inside an `overflow: auto` panel is cut off by that panel's own edge, and
     `tests/components/overlay-portal-host-position.test.js` measures it with `elementFromPoint`,
@@ -40,7 +43,7 @@
     rooted at the two namespace classes it writes — one on its own root and one on the portaled
     panel — per `openspec/specs/design-system/spec.md`, which also owns the portal-host contract.
   - Published through `game.fabricate.api.ui` with `items`, `ariaLabel`, `align` and `onSelect`
-    only.
+    only, an item keeping `disabledReason` among its members.
   - The headed list's static `data-action-menu-list` hook tells the seam's gate its two menu divs apart.
   - Each element it focuses in the menu carries `data-action-menu-focused` while it holds focus, the marker the
     sheet paints, because a focus moved after a pointer press matches no `:focus-visible`.
@@ -90,6 +93,11 @@
   let markedEl = null;
 
   const panelName = $derived(panelLabel || ariaLabel || undefined);
+
+  const unavailable = (item) =>
+    item.disabled === true &&
+    typeof item.disabledReason === 'string' &&
+    item.disabledReason.trim() !== '';
 
   function focusableItems() {
     if (!panelRoot) return [];
@@ -174,8 +182,9 @@
     else openAt(event.key === 'ArrowUp' ? -1 : 0);
   }
 
-  function choose(id) {
-    onSelect(id);
+  function choose(item) {
+    if (unavailable(item)) return;
+    onSelect(item.id);
     close();
   }
 
@@ -289,7 +298,8 @@
   {/if}
 
   {#snippet menuItems()}
-    {#each items as item (item.id)}
+    {#each items as item, index (item.id)}
+      {@const held = unavailable(item)}
       <button
         data-menu-item={item.hook || undefined}
         title={item.title || undefined}
@@ -298,9 +308,15 @@
         role="menuitem"
         tabindex="-1"
         data-keyboard-focus="true"
-        disabled={item.disabled === true}
-        onclick={() => choose(item.id)}
-        ><i class={item.icon ?? ''} aria-hidden="true"></i><span>{item.label}</span></button
+        aria-disabled={held ? 'true' : undefined}
+        aria-describedby={held ? `${instanceId}-reason-${index}` : undefined}
+        disabled={item.disabled === true && !held}
+        onclick={() => choose(item)}
+        ><i class={item.icon ?? ''} aria-hidden="true"></i><span>{item.label}</span>{#if held}<span
+            class="manager-action-menu-item-reason"
+            id={`${instanceId}-reason-${index}`}
+            aria-hidden="true">{item.disabledReason}</span
+          >{/if}</button
       >
     {/each}
   {/snippet}

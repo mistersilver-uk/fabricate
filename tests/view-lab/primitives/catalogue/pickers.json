@@ -698,5 +698,38 @@
         }
       ]
     }
+  },
+  {
+    "spec": "<TintPicker> <Menu>",
+    "cap": "anchored menu — an unavailable item, its reason beneath its label",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ActionMenu.svelte",
+    "slot": {
+      "width": 260,
+      "height": 190
+    },
+    "note": "Open, as the row above is, with focus on the first item. The second item is disabled with a reason, so it is aria-disabled, dimmed, and draws its reason as the muted second line; the trigger stands 8px in for the same reason the row above gives.",
+    "undrawn": {
+      "Award actions for Brenna": "the menu’s accessible name; the drawing draws no name"
+    },
+    "props": {
+      "open": true,
+      "align": "start",
+      "ariaLabel": "Award actions for Brenna",
+      "triggerProps": {
+        "style": "margin-left: 8px"
+      },
+      "items": [
+        { "id": "award", "label": "Award to Brenna", "icon": "fa-solid fa-star" },
+        {
+          "id": "party",
+          "label": "Award to the party",
+          "icon": "fa-solid fa-user",
+          "disabled": true,
+          "disabledReason": "Needs a party with two members"
+        },
+        { "id": "clear", "label": "Clear the award", "icon": "fa-solid fa-xmark", "danger": true }
+      ]
+    }
   }
 ]

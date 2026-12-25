@@ -384,7 +384,7 @@ const CARD_TONE = (key) => `${CARD_TONES} > [data-lab-card-tone="${key}"] .fabri
 const CARD_TONE_PART = (key, part) => `${CARD_TONE(key)} > .fab-card-head ${part}`;
 const CARD_TONE_KEYS = Object.freeze(['warning', 'success', 'accent', 'info']);
 
-/** Sized to the fixture's 320px ground and its seven cards, measured at 832px in Chromium. */
+/** Sized to the fixture's 320px ground and its seven cards, measured at 861px in Chromium. */
 const CARD_TONES_WINDOW = Object.freeze({ width: 440, height: 960 });
 
 /** The callout actions fixture's ground, one section's root by its key, and its actions host. */
@@ -1983,14 +1983,14 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-card-tones-specimen',
     label:
-      'Specimen, mounted through the published seam — seven cards 8px apart in a 320px column on the --fab-bg-1 ground, each headed as InspectorCard publishes: a 34px Medallion tile in the leading slot beside a serif 15px title over an 11px note, and a published 28px Manage button in the trailing slot at the far edge, above the body line Two crafters assigned. Reading top to bottom: the untoned baseline, Activity limits, on the --fab-bg-2 fill inside the --fab-border edge with its note in the muted ink; then Over the limit on the warning fill inside the warning edge, its Manage button holding keyboard focus after one right-arrow press in it, so the 2px accent ring is drawn beside the tone edge; Ready to finish on the success fill; Chosen route on the accent fill; Check due on the info fill, each toned note in the secondary ink and each tile in its tone, every 296px card keeping its Manage button on the title’s row; a 180px warning card whose Manage button has dropped beneath its tile and title, at the far edge; and Standing rules, an untoned card holding an accent well, the on panel, with the line Catch up missed ticks: on. The frame draws inside the manager window and is the evidence for it alone; the second edge under forced colours, the head’s refusals and the slots kept across an update are the rendered and mounted suites’, and the contrast on the four grounds is the contrast measurement’s',
+      'Specimen, mounted through the published seam — seven cards 8px apart in a 320px column on the --fab-bg-1 ground, each headed as InspectorCard publishes: a 34px Medallion tile in the leading slot beside a serif 15px title over an 11px note, and a published 28px Manage button in the trailing slot at the far edge, above the body line Two crafters assigned. Reading top to bottom: the untoned baseline, Activity limits, on the --fab-bg-2 fill inside the --fab-border edge with its note in the muted ink; then Over the limit on the warning fill inside the warning edge, its Manage button holding keyboard focus after one right-arrow press in it, so the 2px accent ring is drawn beside the tone edge; Ready to finish on the success fill; Chosen route on the accent fill; Check due on the info fill, each toned note in the secondary ink and each tile in its tone, every 296px card keeping its Manage button on the title’s row; a 180px card, Past its deadline on the danger fill inside the danger edge, whose Manage button has dropped beneath its tile and title, at the far edge; and Standing rules, an untoned card holding an accent well, the on panel, with the line Catch up missed ticks: on. The frame draws inside the manager window and is the evidence for it alone; the second edge under forced colours, the head’s refusals and the slots kept across an update are the rendered and mounted suites’, and the contrast on the four grounds is the contrast measurement’s',
     // Beyond the smoke: a companion mounts it through `api.ui` and draws its own controls in it.
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-card-tones' },
     steps: [{ selector: CARD_TONE_PART('warning', '.fabricate-button'), press: 'ArrowRight' }],
     // Every section's card the fixture's effect drew, the warning card's button focused, and the well.
-    expectSelector: `${CARD_TONES}:has(> [data-lab-card-tone="info"] .fabricate-card.is-tone-info .fab-card-leading .fab-medallion):has(> [data-lab-card-tone="narrow"] .fabricate-card.is-tone-warning .fab-card-trailing .fabricate-button):has(> [data-lab-card-tone="warning"] .fab-card-trailing .fabricate-button:focus) > [data-lab-card-tone="well"] .fabricate-card .fab-well.is-tone-accent`,
+    expectSelector: `${CARD_TONES}:has(> [data-lab-card-tone="info"] .fabricate-card.is-tone-info .fab-card-leading .fab-medallion):has(> [data-lab-card-tone="narrow"] .fabricate-card.is-tone-danger .fab-card-trailing .fabricate-button):has(> [data-lab-card-tone="warning"] .fab-card-trailing .fabricate-button:focus) > [data-lab-card-tone="well"] .fabricate-card .fab-well.is-tone-accent`,
     expectContained: [
       ...['plain', ...CARD_TONE_KEYS, 'narrow', 'well'].map((key) => ({
         container: CARD_TONES,
@@ -2001,7 +2001,8 @@ export const CASES = Object.freeze([
     expectLayout: {
       controls: [
         // The untoned card's fill and edge, its title's face and its note's muted ink; each tone's
-        // fill, edge and the secondary note; the focused button's ring; and the accent well.
+        // fill, edge and the secondary note; the narrow card's danger fill and edge; the focused
+        // button's ring; and the accent well.
         {
           selector: CARD_TONE('plain'),
           styles: 'background-color: var(--fab-bg-2); border-top-color: var(--fab-border)',
@@ -2024,6 +2025,11 @@ export const CASES = Object.freeze([
             styles: 'color: var(--fab-text-secondary)',
           },
         ]),
+        {
+          selector: CARD_TONE('narrow'),
+          styles:
+            'background-color: var(--fab-danger-soft); border-top-color: var(--fab-danger-border)',
+        },
         {
           selector: `${CARD_TONE_PART('warning', '.fabricate-button')}:focus-visible`,
           styles: 'outline-style: solid; outline-width: 2px; outline-color: var(--fab-accent)',
@@ -3378,7 +3384,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-action-menu-specimen',
     label:
-      'Specimen, mounted through the published seam — a reagent action menu at the end of a row on a 320px column of the --fab-bg-2 ground, which is also its overlay host, its trigger the overflow glyph named Reagent actions for Flask, after one step: Enter pressed on the trigger, which opened the menu below it in the ground with focus on its first item. So Duplicate reagent holds keyboard focus on the raised fill with its 1px accent ring drawn inside its edge, Archive reagent is dimmed as disabled, and Delete reagent is drawn in the danger ink',
+      'Specimen, mounted through the published seam — a reagent action menu at the end of a row on a 320px column of the --fab-bg-2 ground, which is also its overlay host, its trigger the overflow glyph named Reagent actions for Flask, after one step: Enter pressed on the trigger, which opened the menu below it in the ground with focus on its first item. So Duplicate reagent holds keyboard focus on the raised fill with its 1px accent ring drawn inside its edge, Archive reagent is dimmed as disabled, Delete reagent is drawn in the danger ink, and Transmute reagent is dimmed with its reason, Needs an alembic in the workshop, drawn beneath its label',
     // Beyond the smoke: a companion mounts it through `api.ui`; the menu is drawn in its own host.
     reaches: 'beyond',
     smokeLabels: [],

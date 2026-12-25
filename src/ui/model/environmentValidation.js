@@ -2,6 +2,7 @@
  * The environment editor's pure validation layer: the empty projection, the save-rejection report
  * the editor renders inline, and the per-field draft normalizers.
  */
+import { successSets } from '../../systems/gatheringEngineInternals.js';
 
 export function emptyEnvironmentState(canShowEnvironmentsTab = false, error = null) {
   return {
@@ -163,7 +164,7 @@ function inferEnvironmentValidationTarget(
     return { taskId: task.id, path: `${prefix}.resultGroups` };
   }
   if (/progressive result group requires at least one result/.test(lower)) {
-    const group = Array.isArray(task.resultGroups) ? task.resultGroups[0] : null;
+    const group = successSets(task)[0] ?? null;
     return {
       taskId: task.id,
       path: group ? `${prefix}.resultGroups.${group.id}.results` : `${prefix}.resultGroups`,
@@ -177,7 +178,8 @@ function inferEnvironmentValidationTarget(
 }
 
 function resolveResultGroupValidationTarget({ task, groupName, duplicate = false, context }) {
-  const groups = Array.isArray(task?.resultGroups) ? task.resultGroups : [];
+  // A Failure set is never the group a success-set message names.
+  const groups = successSets(task);
   const normalizedName = normalizeValidationGroupName(groupName);
   const matches = groups.filter(
     (group) => normalizeValidationGroupName(group?.name) === normalizedName

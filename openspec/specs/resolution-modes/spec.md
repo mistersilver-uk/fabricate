@@ -143,10 +143,12 @@ Its reach is bounded by what each mode's model can express: real on crafting `si
 - **A roll-shaped expression is legal EVERYWHERE, a check included**.
   `isRollExpression` is derived and is a DISPLAY classification only: under active sum/over a check appends a rolling entry to its formula AS DICE, so the authored variance survives to the roll, appears in `roll.dice`, animates and shows on the chat card.
   A check modifier is not modelled on a tool bonus (a scalar), and no blocking `modifierRollExpression` issue id exists, because there is nothing left to report about an entry that rolls.
-Each of the three activity checks — `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` — still carries its OWN selection over that one library, on the crafting system: a **COMBINATION RULE** (`defaultModifierPolicy`), a default eligible id set (`defaultModifierIds`) and an optional pick cap (`maxModifierPicks`).
+Each of the three activity checks — `craftingCheck`, `salvageCraftingCheck` and `gatheringCraftingCheck` — still carries its OWN selection over that one library, on the crafting system: a **COMBINATION RULE** (`defaultModifierPolicy`), a default eligible id set (`defaultModifierIds`), an optional pick cap (`maxModifierPicks`) and an optional `highest` count (`highestModifierCount`).
 The catalogue is defined once; each activity decides which entries apply and how they combine.
 A check roll formula ALWAYS carries the resulting **check-modifier contribution**; the GM authors no placeholder and cannot forget one, so a catalogue that reaches a rolled check always contributes.
-The rule states BOTH how the eligible entries combine AND **who selects them**, and it has four values: `addAll` (take the activity's own default set; nobody selects), `highest` (the single highest-ranked entry of that same set; nobody selects), **`bySubject`** (the record being resolved selects, at authoring time), and `playerPicks` (the PLAYER selects, at roll time).
+The rule states BOTH how the eligible entries combine AND **who selects them**, and it has four values: `addAll` (take the activity's own default set; nobody selects), `highest` (the `highestModifierCount` highest-ranked entries of that same set; nobody selects), **`bySubject`** (the record being resolved selects, at authoring time), and `playerPicks` (the PLAYER selects, at roll time).
+Under `highest` the resolver applies the `highestModifierCount` best-ranked eligible entries, reading an absent or invalid count as 1, and applies every eligible entry when the count is at least the eligible count.
+The count is stored apart from `maxModifierPicks`, `playerPicks` and `bySubject` never read it, and crafting, salvage and gathering resolve it alike.
 **The two RANKING rules — `highest`, and `playerPicks` on every non-interactive path — classify and order entries deterministically**, so no hidden roll is spent to find a winner.
 Finite magnitude averages rank first by value, including when every value is negative; transformed quantities fill remaining capacity in eligible-set order.
 An expression carrying `cs`, `cf`, `even`, `odd`, `df`, `sf` or `ms` on a die or on a pool, with a comparator, a bare target or neither, transforms the dice total and therefore has no magnitude average or numeric sentinel.
@@ -246,19 +248,18 @@ Fail-open relaxes VALIDATION only: steps 2 and 4 are positional and structural i
 - **`planRetiredPlaceholderStrip` is THE decider, and every surface asks it.** It runs the six steps above once and answers `absent` / `stripped` / `refused`; `stripRetiredModifierPlaceholder` is that answer collapsed to a string (`''` for `refused`), the `1.21.0` migration is the one caller that needs the two `''` answers told apart, and the Checks Validation tab splits its issue severity on the same outcome.
 The placement classifier `describeRetiredModifierPlaceholder` answers only step 2 and is NOT a substitute for it: `1d20 - @craftingmod -`, `@craftingmod +` and `1d20 * -@craftingmod` are ADDITIVE placements that the decider REFUSES at step 4, so a surface asking the classifier where usability is decided by the decider gives the GM the OPPOSITE instruction on exactly those formulas.
 - **All THREE active-check derivations apply the shim BEFORE their emptiness test** — `resolveActiveCraftingCheckFormula`, `resolveActiveSalvageCheckFormula` (which delegates to `resolveSalvageCheck`, the single salvage `(mode, checkUsable)` derivation) and `resolveActiveGatheringCheckFormula` — so readiness and the roll path can never disagree on any activity: a stored `'@craftingmod'` alone reports `noFormula` rather than reporting usable, reaching `evaluateCheckRoll`, stripping to `''` and throwing inside `new Roll('')` as a rolled — and therefore consuming — failure.
-All three return the same shape, which is what lets the per-activity inert cause (`noCheck` / `noFormula`) be one derivation rather than three, with gathering `d100` the single documented exception that overrides it to `noModifierSupport`.
-`resolveActiveGatheringCheckFormula` takes the gathering task's resolution MODE as an argument rather than reading it off the crafting system or the inert gathering economy mode.
+All three return the same shape, which is what lets the per-activity inert cause (`noCheck` / `noFormula`) be one derivation rather than three, with gathering `d100` the single documented exception, which reports no cause at all.
+`resolveActiveGatheringCheckFormula` takes the mode the gathering task resolves in, the system's Gathering Resolution Mode, as an argument rather than reading it off the crafting system or a task.
 - **Salvage and gathering gain a modifier seam they never had.**
 Salvage's is live: `salvageCraftingCheck` selects over the system catalogue with the COMPONENT as its `bySubject` subject, tool bonuses append first and the modifier term after them, and all three salvage modes carry it.
-Gathering's seam is on the **FORMULA-ROLLED modes only** (`progressive`, `routed`); the `d100` mode rolls no authored formula and reports the check-modifier selection inert with cause `noModifierSupport`.
+Gathering's seam is on the **FORMULA-ROLLED modes only** (`progressive`, `routed`); the `d100` mode rolls no authored formula, so a check-modifier selection kept under it is harmless, reports nothing, and applies again in a formula-rolled mode.
 It MUST NOT report `noCheck`: the d100 rolled against each drop's chance IS that mode's check, so a notice denying that the mode rolls one is false, and its remedy ("change to a mode that rolls a check") names the two gathering modes a GM cannot select today.
 Gathering's d100 **character modifier** is a DIFFERENT APPLICATION of the same entry — a percentage-point / multiplicative shift on a drop's chance rather than an additive term on a roll — and the two applications never substitute for one another.
 It is no longer a separate LIBRARY.
 `migrateUnifyModifierLibraries` merges `gatheringConfig.systems[].characterModifiers` into `CraftingSystem.modifiers`, rewrites every reference on drop rows, stamina-cost modifiers and events, and deletes BOTH legacy keys — the gathering one and `CraftingSystem.checkModifiers`, where the check library had lived since `1.22.0` — so one library now serves both applications.
 **The partition is stated in both directions, and it partitions APPLICATIONS rather than entries:** the character-modifier application does not participate in `progressive` or `routed`, exactly as the check-modifier application does not participate in `d100`.
 One entry may be reached by both, and it is the SELECTION or the REFERENCE that decides which arithmetic applies, never the entry itself.
-Gathering composition preserves task-owned modes, so routed and legacy progressive tasks reach the formula-check seam.
-Task authoring controls are delivered separately; progressive remains unavailable as a new authoring option.
+Gathering composition stamps the system's Gathering Resolution Mode onto each runtime task, so every task of a Routed or Progressive system reaches the formula-check seam.
 - **`playerPicks` is the one rule deferred to ROLL time.** CRAFTING and SALVAGE supply a `modifierChoice`, built through one shared derivation (`CraftingEngine._buildInteractiveModifierChoice`), and their dialogs render the modifier fieldset on the same terms.
 GATHERING does NOT, and the gap is deliberate rather than an omission: it threads the modifier CONTEXT through both formula-rolled runners and resolves a `playerPicks` selection through the deterministic best-legal-selection, but builds no roll-time prompt, and that prompt is deferred with the rest of the seam.
 That is not the dormancy the seam claims elsewhere: dormancy means unreachable-but-complete, and a prompt for a path no GM-selectable configuration can reach would be speculative rather than dormant.
@@ -322,9 +323,13 @@ The player-facing Journal screen (see `ui-journal-app/spec.md` *Journal App*) ma
 | `alchemy`             | `FABRICATE.App.Journal.Mode.Alchemy`             | Alchemy               |
 | `iterative`           | `FABRICATE.App.Journal.Mode.Iterative`           | Iterative             |
 | `straight` (gathering) | `FABRICATE.App.Journal.Mode.straight` | Direct |
-| `d100` (gathering) | `FABRICATE.App.Journal.Mode.d100` | d100 |
-| `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Check |
+| `simple` (gathering) | `FABRICATE.App.Journal.Mode.simple` | No roll |
+| `d100` (gathering) | `FABRICATE.App.Journal.Mode.d100` | d100 roll |
+| `routed` (gathering) | `FABRICATE.App.Journal.Mode.routed` | Routed by check |
+| `progressive` (gathering) | `FABRICATE.App.Journal.Mode.progressive` | Progressive |
 
+- A gathering run's label names its mode as the gathering mode cards do, and the retired `straight` as Direct; a Simple run that rolls nothing reads "No roll".
+- A Simple gathering run that rolled its check is labelled by crafting's `simple` rule, "Standard (DC)" or "Standard check": a live run reads the run's start-snapshot `gatheringCraftingCheck.simple`, and a finished run reads how its recorded check was graded, so editing the live check relabels neither; only a record with no grading, such as a roll that threw, falls back to the current check.
 - There is no canonical "Standard" resolution mode.
 `simple` (a DC pass/fail check) renders as "Standard (DC)" for players, even though its internal token stays `simple`.
 - Only a summed roll-high check against a DC reads "Standard (DC)": a `simple` run whose check counts successes, rolls under its target or reads a character value reads "Standard check".
@@ -340,14 +345,15 @@ See `recipes-and-steps/spec.md` § Captured Execution Evidence for the write-sid
 An executed, permitted versioned crafting check additionally records the product and direction it actually executed in its snapshot; a later edit to the authored record never changes those executed values.
 
 1. Every applicable completed managed write MUST capture `resolutionSnapshot` as `{kind, mode}`, where `mode` is the resolution mode that executed and `kind` is `check`, `ingredients` or `none`.
-Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Direct, d100, routed and legacy progressive gathering are all in scope.
+Legacy and version-1 immediate and timed crafting, recipe-less alchemy fizzle, native salvage, and Simple, Direct, d100, routed and progressive gathering are all in scope.
 2. On crafting and salvage, `kind` is `check` when the canonical active-check derivation reported the check required or usable at execution, `ingredients` for `routedByIngredients` routing, and `none` only for a confirmed no-check resolution.
 A `simple` stage on a system with crafting checks disabled resolves to `none`, as do a no-check salvage and an alchemy fizzle.
 An iterative step records `{ kind, mode: 'iterative' }` derived from its Iterative Attempts, not from the active-check derivation.
 It is `none` at start and becomes `check` at its first checked Iterative Attempt, and finalization keeps the step's own snapshot, never retaining `product` or `direction`, because the step carries no `lastCheckResult`.
-Native gathering derives `kind` from the task's own mode instead: Direct records `none`, and every rolled mode — d100, routed and legacy progressive — records `check`.
+Native gathering derives `kind` from the mode the run resolved in instead, the system's Gathering Resolution Mode or a run's recorded start mode: Direct, and Simple with its check off, record `none`, and every rolled mode — Simple with its check on, d100, routed and progressive — records `check`.
 Reading gathering history back therefore uses `mode`, not `kind`, to choose the terminal composition.
-A recorded `d100` check-result provider, or a recorded outcome tier, overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
+A recorded `d100` check-result provider overrides the captured mode, because the stored result shape is the stronger evidence of what actually resolved.
+A recorded outcome tier reads as `routed` only for a run that captured no mode; a captured mode is never replaced by it.
 3. The snapshot is captured from the derivation at execution, never re-derived from configuration at read time.
 Editing or deleting the recipe, component, task, system or check configuration afterwards MUST NOT change a captured snapshot, and MUST NOT retroactively supply one.
 4. A record with no captured snapshot is **unknown**.
@@ -433,7 +439,7 @@ Routing, ranking, clamping, forcing, stepping and the minimum gate treat a highe
 A routed count check's relative threshold is `required + outcome.dc`, has no Otherwise tier and applies no `total − targetDelta` shift.
 A progressive count check spends `max(0, net)` as its budget; `progressiveValue` reads that clamped budget while `rollTotal` reads the raw net, so the two can resolve a trigger differently on the same roll, and a count/under progressive slot is valid.
 A progressive count check qualifies each die by its own slot's `thresholdMode`, `meet` by default, and can qualify by `exceed` exactly as a simple or routed count check can; each slot keeps its own `thresholdMode`, and a summed progressive check reads no comparison.
-Gathering's legacy progressive mode executes a `product: 'count'` evaluation through the same progressive runner as every other activity; its d100 drop roll is untouched.
+Gathering's progressive mode executes a `product: 'count'` evaluation through the same progressive runner as every other activity; its d100 drop roll is untouched.
 Every usability gate and the one active-check predicate, `hasActiveCheck` (a count evaluation, or the trimmed post-shim formula each resolver already computes), recognize a structured count as active with no retained formula, and a count check never enters the formula path.
 A versioned crafting or gathering descriptor privately captures `decisionPolicy.count = { thresholdSource, die, direction, base, threshold, required, comparison, explode, cancel, zeroPoolFails, modifierDestination }`, plus `additionalDice` (`enabled`, `source`, `path`, `readMacroUuid`, `spendMacroUuid`, `max`, `label`) only while additional dice are enabled, resolved before Tool preparation, with `decisionPolicy.dc` staying null; the prepared evaluator grades from that policy and the settled placement alone, replays its additional-dice policy without re-reading the live configuration and never re-resolves the pool or threshold from the live actor, and the secret projection keeps the count projection and settled placement inside the authority only.
 `checkResolutionEvidence` accepts an agreeing count snapshot and result, returning `{ product: 'count', direction }` only when the snapshot and the executed `data` agree and the result carries a finite `total` or `zeroPool: true`.
@@ -494,9 +500,11 @@ The Checks Studio simulator places simulated bought dice through the same contri
 ### Check Target Resolution
 
 A check's pre-modifier target has a **target source**: `fixed` keeps the activity's anchor DC, and `attribute` reads a character value from the acting actor.
-A fixed target keeps its existing precedence: crafting uses the recipe's selected difficulty tier, else the slot's static `dc`, then any dynamic-DC macro; salvage and gathering use a finite `dcOverride`, else the static `dc`, else 15.
+A fixed target keeps its existing precedence: crafting uses the recipe's selected difficulty tier, else the slot's static `dc`, then any dynamic-DC macro; salvage uses a finite `dcOverride`, else the static `dc`, else 15.
+Gathering uses a task's finite `dcOverride`, else the DC of the check tier its `checkTierId` names, else the static `dc`, else 15, and the tier also supplies the adjustment and successes needed that the task does not override; a tier since deleted reads as the static number.
+A gathering Simple or Routed check whose `dcScope` is `system` uses one DC for every attempt: it reads no task's `dcOverride`, `adjustmentOverride`, `successesOverride` or `checkTierId`, and `gatheringCheckTarget.js` is the one reader of that choice.
 An attribute target ignores those DC fields and resolves `target.expression` against `actor.getRollData()`, else `actor.system`, without mutating it.
-It then applies one **difficulty adjustment**: crafting takes the selected recipe tier's non-null `adjustment`, salvage the component's non-null `salvage.adjustmentOverride`, and gathering the task's non-null `adjustmentOverride`, each else the evaluation's `target.baseAdjustment`; a null adjustment is identity.
+It then applies one **difficulty adjustment**: crafting takes the selected recipe tier's non-null `adjustment`, salvage the component's non-null `salvage.adjustmentOverride`, and gathering the task's non-null `adjustmentOverride`, else its tier's, each else the evaluation's `target.baseAdjustment`; a null adjustment is identity.
 An added adjustment is any finite number and a multiplier is a finite number above zero.
 The order is resolve, adjust, then floor (`floor(value + a)` or `floor(value × m)`).
 
@@ -520,8 +528,10 @@ The public prompt and semantic `resolutionSnapshot` remain separate from that pr
 
 ## Gathering Task Modes
 
-1. A gathering task owns its mode; absence selects `d100`, and the economy mode is inert compatibility data.
-2. `straight` awards all Results in exactly one nonempty authored group without a yield or check roll.
+1. A gathering task resolves in its system's Gathering Resolution Mode (`gathering-and-harvesting/spec.md` § Gathering Resolution Mode); a task's own mode and the economy block's mode decide nothing.
+   Below the `1.38.0` election a system that stores no mode has none, and its tasks are unavailable rather than `d100`.
+2. A `simple` system with its check off, and a run recorded as the retired `straight`, award all Results in exactly one nonempty authored group without a yield or check roll.
+   A `simple` system with its check on rolls `gatheringCraftingCheck.simple` as a pass/fail check, awarding that group on a pass and its Failure set, where the failure-result policy permits it, on a failure (`gathering-and-harvesting/spec.md` § Simple Gathering Check).
 3. `d100` resolves only drop rows using the shared item-drop roll; hazard rolls remain independent.
 4. `routed` uses `gatheringCraftingCheck.routed` and the existing `failureResultPolicy`.
 A succeeding tier requires exactly one group whose trim-normalized, case-insensitive name matches the resolved tier name; missing or duplicate matches are misconfiguration.
@@ -530,9 +540,10 @@ Gathering does not use recipe `checkOutcomeIds` as routing authority.
 5. `progressive` retains its distinct accumulated numeric-budget semantics; it is never an alias for routed resolution.
 6. Immediate and matured-waiting execution select the same active result source, and production/reference reporting follows that source.
 Inactive mode data may remain stored but never contributes awards jointly.
-7. New task authoring offers Direct, d100 and Check; a persisted progressive task retains its legacy budget behavior until explicitly changed to an authorable mode.
+7. A gathering task has no mode of its own, and its editor draws no per-task mode picker.
 8. Journal previews MUST distinguish authored possible yields from actual received results.
-Direct displays its one result set, d100 displays one shared roll cut against drop chances, and Check displays the complete noninteractive outcome ladder including failure.
+Simple and Direct display the one result set and never a Failure set, d100 roll displays one shared roll cut against drop chances, and Routed by check displays the complete noninteractive outcome ladder including failure.
+The run's mode label reads Direct, d100 roll, Routed by check or Progressive, No roll for a Simple run that rolls nothing, and crafting's `simple` label for a Simple run that rolls.
 Progressive retains ordered component costs and accumulated-budget semantics rather than being rendered as drop chances or outcome tiers.
 Historical d100 uses recorded high-roll thresholds and cleared/missed evidence, and historical routed gathering uses its recorded check/outcome log rather than the authored preview ladder.
 Whether that d100 history shows one shared cut or each row's own recorded roll follows the roll-model rule in `ui-journal-app/spec.md`.
@@ -768,7 +779,7 @@ Player-facing progressive surfaces therefore show both per stage — the compone
 - Check is mandatory and returns numeric `value`.
 - A progressive check reads no target, so its target source is inert.
 A summed roll-under (`sum/under`) progressive check refuses `progressive-under` before any roll, Tool roll or modifier pre-roll, because its total is spent as a budget that no target can grade; the refusal applies only to `product: 'sum'`.
-The crafting and salvage progressive runners, gathering's progressive evaluation, both versioned descriptors and the prepared evaluator refuse it, and `runFormulaProgressive` refuses it again as a backstop.
+The crafting and salvage progressive runners, gathering's progressive evaluation, both versioned descriptors and the prepared evaluator refuse it, and `runFormulaProgressive` refuses it again as a backstop; a gathering start answers it as a misconfigured task before anything is spent.
 - Awarding evaluates ordered results using `awardMode`.
 - **All result groups whose difficulty threshold is met or exceeded are awarded, not just the highest matching group.
 This is the key distinction from the routed modes, which select exactly one result group.**
@@ -811,13 +822,16 @@ Re-derivation is what makes the crafting and salvage classifiers disagree about 
 
 Every progressive resolution PUBLISHES those facts to its engine as one flat, id-list-shaped record — `awardedResultIds`, `remaining`, `partialResultId`, `haltedResultId`, `skippedResultIds` — and the same five keys are published by all three activities, so a consumer learns one shape rather than one per activity.
 It is published in full on every branch, including a resolution that awarded nothing: a consumer that reads five keys on one branch and two on another learns two shapes for one fact.
+Gathering's "highest step only" (`gathering-and-harvesting/spec.md` § Award Modes) adds a sixth key, `metResultIds`, the steps the value covered that were not granted; `awardedResultIds` then holds the one granted step.
+It is present only when that list is not empty, so every other resolution publishes the same five keys as before.
 
 ### Component Complications
 
 A `Component` may carry GM-authored **complications** (`data-models/spec.md` § Component requirements 19-25) that fire when that component takes part in a progressive resolution.
 Progressive mode is the only resolution mode that has stages, so it is the only mode that can fire one.
+Gathering alone may switch this off per system, through `rules.progressiveComplications`.
 
-#### The five stage buckets
+#### The six stage buckets
 
 Each stage in the ordered list lands in EXACTLY ONE bucket, and the partition is total.
 
@@ -825,6 +839,7 @@ Each stage in the ordered list lands in EXACTLY ONE bucket, and the partition is
 | --- | --- |
 | `full` | in `awarded` and NOT `partialResult` |
 | `partial` | `partialResult`, the `partial`-mode tail award, which is itself a member of `awarded` |
+| `met` | in `metResults`: a step the value covered that gathering's highest step only did not grant |
 | `halted` | `haltedResult`: the one stage that stopped the loop and was not awarded |
 | `unreached` | every stage after the stop point — the halt, or the partial tail the loop stops on — which the loop never evaluated |
 | `skipped` | a stage this classifier must not read as an outcome: an invalid cost, derived over the WHOLE ordered list rather than the visited prefix, OR a stage with no resolvable result id |
@@ -837,6 +852,7 @@ The partition must be total, so an id-less stage has to land somewhere, and `ski
 The loop can and does award a result it cannot name; it is this classifier that cannot recognise it afterwards, and a complication must fail toward silence rather than toward accusing the player of a miss.
 `_normalizeSalvageResult` mints an id for every salvage result, so no shipped path reaches this today — but this spec contemplates an id-less progressive result, so the branch is specified rather than left to fall through.
 
+`met` is tested after `full` and before `halted`; it is never `unreached`, because the value did reach it, and no stage clause reads it, so a met step fires neither a "step awarded" nor a "step missed" complication.
 `halted` and `unreached` stay DISTINCT even though the `stageMissed` clause below unions them, so a later change can offer "only the stage you nearly reached" without reopening this model, and so an output can say which of the two it was.
 
 #### The per-entry facts

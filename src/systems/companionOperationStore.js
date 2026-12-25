@@ -3,6 +3,8 @@ import { forcedReplacementEntry } from '../config/flags.js';
 import {
   CompanionOperationRecordError,
   archiveCompanionOperationRecord,
+  commandCompanionOperationRecord,
+  companionCommandRefusal,
   completeCompanionOperationRecord,
   createCompanionOperationRecord,
   observeCompanionOperationId,
@@ -10,6 +12,7 @@ import {
   sameCompanionOperationPlan,
   transitionCompanionOperationEffect,
 } from './companionOperationRecord.js';
+import { JOURNAL_RUN_CLAIM_PAGE_ID } from './journalRunHeldClaim.js';
 
 const FLAG_SCOPE = 'fabricate';
 const FLAG_KEY = 'companionOperationRecord';
@@ -23,6 +26,54 @@ export const COMPANION_OPERATION_RECORD_FLAG = `flags.${FLAG_SCOPE}.${FLAG_KEY}`
  */
 export function createCompanionOperationStore({ ledger, readAuthoritativeLedger, clock }) {
   return Object.freeze(new CompanionOperationStore({ ledger, readAuthoritativeLedger, clock }));
+}
+
+/**
+ * The operation pages of one ledger document as this browser holds it, in page order, as
+ * `{ operationId, record }` with `record` null where the stored flag does not validate. It reads
+ * no server copy, writes nothing and skips the claim page, so its answer is advisory only.
+ */
+export function listCompanionOperationPages(ledger) {
+  const pages = typeof ledger?.pages?.values === 'function' ? [...ledger.pages.values()] : [];
+  return pages.filter(isOperationPage).map((page) => {
+    const operationId = page.id ?? page._id;
+    const record = recordFromPage(page);
+    return { operationId, record: record?.operationId === operationId ? record : null };
+  });
+}
+
+/**
+ * One operation as this browser's copy of `ledger` holds it: `found` with a detached record,
+ * `notFound`, `invalidStored`, `invalidInput`, or `unavailable` with no readable ledger. It takes
+ * no claim, reads no server copy and writes nothing, so it can lag a write by one broadcast.
+ */
+export function readLocalCompanionOperation(ledger, operationId) {
+  let id;
+  try {
+    id = observeCompanionOperationId(operationId);
+  } catch {
+    return { status: 'invalidInput' };
+  }
+  let page;
+  try {
+    page = ledger.pages.get(id) ?? null;
+  } catch {
+    return { status: 'unavailable', reason: 'ledger-unavailable' };
+  }
+  if (!page) return { status: 'notFound' };
+  // As the authoritative read judges it: any page at the id is this operation's, valid or not.
+  const record = (page.id ?? page._id) === id ? recordFromPage(page) : null;
+  return record?.operationId === id ? { status: 'found', record } : { status: 'invalidStored' };
+}
+
+function isOperationPage(page) {
+  if ((page?.id ?? page?._id) === JOURNAL_RUN_CLAIM_PAGE_ID) return false;
+  try {
+    const value = rawRecordFlag(page);
+    return value !== undefined && value !== null;
+  } catch {
+    return false;
+  }
 }
 
 class CompanionOperationStore {
@@ -152,16 +203,31 @@ class CompanionOperationStore {
     return this.writeTransition(operationId, input, transitionCompanionOperationEffect);
   }
 
-  /** Persist completion of a record whose every effect is applied; input `{ expectedRevision }`. */
+  /** Persist completion of a record whose effects are applied or waived; input `{ expectedRevision }`. */
   async complete(operationId, input) {
     return this.writeTransition(operationId, input, completeCompanionOperationRecord);
   }
 
   /**
-   * Read authoritatively, refuse a moved revision as `stale`, then replace the record flag
-   * wholesale. Read-then-write, not compare-and-set: the held run claim serializes writers.
+   * Persist one GM command; input is the command rule's input without `at`. Its duplicate,
+   * revision and refusal rules run on the same read before the write, and a record error once
+   * they pass is `invalidTransition` with nothing written.
    */
-  async writeTransition(operationId, input, transition) {
+  async applyCommand(operationId, input) {
+    return this.writeTransition(
+      operationId,
+      input,
+      commandCompanionOperationRecord,
+      companionCommandAnswer
+    );
+  }
+
+  /**
+   * Read authoritatively, answer `precheck`'s early result or refuse a moved revision as `stale`,
+   * then replace the record flag wholesale. Read-then-write, not compare-and-set: the held run
+   * claim serializes writers.
+   */
+  async writeTransition(operationId, input, transition, precheck = () => null) {
     let id;
     let at;
     try {
@@ -175,6 +241,8 @@ class CompanionOperationStore {
     if (stored.kind === 'absent') return { status: 'notFound' };
     if (stored.kind === 'invalid') return { status: 'invalidStored' };
     if (stored.kind !== 'found') return { status: 'unavailable' };
+    const early = precheck(stored.record, input);
+    if (early) return early;
     const { expectedRevision } = input;
     if (stored.record.revision !== expectedRevision) return result('stale', stored.record);
 
@@ -202,6 +270,20 @@ class CompanionOperationStore {
   }
 }
 
+/** A command that may not write: `duplicate` and `stale` with the record, else its code. */
+export function companionCommandAnswer(record, input) {
+  let refusal;
+  try {
+    refusal = companionCommandRefusal(record, input);
+  } catch {
+    return { status: 'invalidInput' };
+  }
+  if (refusal === null) return null;
+  if (refusal === 'duplicate' || refusal === 'stale') return result(refusal, record);
+  if (refusal === 'request-already-applied') return { status: 'unavailable', reason: refusal };
+  return { ...result('refused', record), reason: refusal };
+}
+
 function operationPageSource(record) {
   return {
     _id: record.operationId,
@@ -212,13 +294,15 @@ function operationPageSource(record) {
   };
 }
 
+function rawRecordFlag(page) {
+  return typeof page?.getFlag === 'function'
+    ? page.getFlag(FLAG_SCOPE, FLAG_KEY)
+    : page?.flags?.[FLAG_SCOPE]?.[FLAG_KEY];
+}
+
 function recordFromPage(page) {
   try {
-    const value =
-      typeof page?.getFlag === 'function'
-        ? page.getFlag(FLAG_SCOPE, FLAG_KEY)
-        : page?.flags?.[FLAG_SCOPE]?.[FLAG_KEY];
-    return observeCompanionOperationRecord(value);
+    return observeCompanionOperationRecord(rawRecordFlag(page));
   } catch {
     return null;
   }
@@ -254,13 +338,18 @@ async function reconcileArchive(readStored, intended) {
   return { status: 'unavailable' };
 }
 
+/**
+ * The answer after an unconfirmed write, from a reread: `updated` when it landed, plain
+ * `unavailable` when the record is untouched, and otherwise `unconfirmed: true`, since the write
+ * may still land.
+ */
 async function reconcileTransition(readStored, intended, expectedRevision) {
   const stored = await readStored(intended.operationId);
-  if (stored.kind === 'invalid') return { status: 'invalidStored' };
-  if (stored.kind !== 'found') return { status: 'unavailable' };
-  if (recordsEqual(stored.record, intended)) return result('updated', stored.record);
-  if (stored.record.revision !== expectedRevision) return result('stale', stored.record);
-  return { status: 'unavailable' };
+  const found = stored.kind === 'found' ? stored.record : null;
+  if (found && recordsEqual(found, intended)) return result('updated', found);
+  if (found?.revision === expectedRevision) return { status: 'unavailable' };
+  if (found) return { ...result('stale', found), unconfirmed: true };
+  return { status: stored.kind === 'invalid' ? 'invalidStored' : 'unavailable', unconfirmed: true };
 }
 
 function recordsEqual(left, right) {

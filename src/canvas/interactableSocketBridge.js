@@ -4,6 +4,8 @@
  * payload validation live in `interactableSocket.js`, testable without `game.*`.
  */
 
+import { createRetiredActionWarningLimiter } from '../systems/retiredGatheringSocket.js';
+
 import {
   INTERACTABLE_SOCKET,
   INTERACTABLE_BEHAVIOR_UPDATE,
@@ -26,6 +28,9 @@ import {
 } from './regions/interactableRegionFlags.js';
 import { identifyRegionBehaviorRef } from './regions/interactableRegionNodeAdapter.js';
 
+// One warning per non-GM sender per window, as for the retired gathering socket actions.
+const nonGmBehaviorWarningLimiter = createRetiredActionWarningLimiter();
+
 /** Whether this client is the primary (active) GM. */
 function isActiveGM() {
   return globalThis.game?.user === globalThis.game?.users?.activeGM;
@@ -47,12 +52,18 @@ export function resolveInteractableBehaviorByRef(ref) {
   }
 }
 
-/** GM-routed writer for an interactable's scoped `{ system: { node } }` by ref. */
+/**
+ * GM-routed writer for an interactable's scoped `{ system: { node } }` by ref. Answers
+ * `{ relayed: true }` when it sent the node to the GM rather than writing it here.
+ */
 export function writeInteractableBehaviorNode(ref, { node } = {}) {
   if (!ref) return;
   const writer = createInteractableBehaviorWriter({
     isActiveGM,
-    emitUpdate: (payload) => globalThis.game?.socket?.emit?.(INTERACTABLE_SOCKET, payload),
+    emitUpdate: (payload) => {
+      globalThis.game?.socket?.emit?.(INTERACTABLE_SOCKET, payload);
+      return { relayed: true };
+    },
     applyUpdate: applyInteractableBehaviorUpdate,
   });
   return writer.write({
@@ -86,6 +97,17 @@ export async function applyInteractableBehaviorUpdate({
   } catch (error) {
     console.warn('Fabricate | Interactable behaviour update failed', error);
   }
+}
+
+/**
+ * The strict edge for a Pool Write Key write: it updates a resolved `fabricate.interactable`
+ * behaviour and rejects on any failure, so the caller can tell a lost write from a landed one.
+ */
+export async function updateInteractableBehaviorStrict(behavior, update) {
+  if (!behavior?.update || !isInteractableRegionBehavior(behavior)) {
+    throw new Error('Fabricate | The interactable behaviour for a keyed write is missing');
+  }
+  await behavior.update(update);
 }
 
 /** Resolve a linked visual by uuid, else by scene plus docId and documentName. */
@@ -223,8 +245,8 @@ export function emitInteractableBehaviorWrite(behavior) {
  * owns its branches without a second listener.
  * Sender authentication: the server attaches a trusted, non-forgeable sender id as the
  * second callback argument of a custom module broadcast, from the authenticated session rather
- * than the payload. VISUAL_UPDATE and VISUAL_DELETE are GM-only, a non-GM BEHAVIOR_UPDATE is held
- * to `system.node`, ACTIVATE asserts the requester is the sender, GRANTED and DENIED need a GM.
+ * than the payload. VISUAL_UPDATE, VISUAL_DELETE and BEHAVIOR_UPDATE are GM-only, ACTIVATE asserts
+ * the requester is the sender, GRANTED and DENIED need a GM.
  */
 export function handleInteractableSocketMessage(payload, deps = {}) {
   const action = payload?.action;
@@ -234,11 +256,13 @@ export function handleInteractableSocketMessage(payload, deps = {}) {
       ? deps.isSenderGM(senderId) === true
       : false;
 
-  // Behaviour write. A GM sender may write any field; a non-GM is held to the scoped node pool.
+  // Behaviour write, GM senders only: a non-GM's comes from a tab on an older version.
   if (action === INTERACTABLE_BEHAVIOR_UPDATE) {
     void routeInteractableBehaviorMessage(payload, {
       isActiveGM,
       senderIsGM,
+      senderId,
+      allowWarning: deps.allowBehaviorWarning ?? nonGmBehaviorWarningLimiter,
       applyUpdate: applyInteractableBehaviorUpdate,
     });
     return;

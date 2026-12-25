@@ -103,6 +103,9 @@ test('the Prettier exclusions are pinned, so a new one is a visible edit', () =>
     '.github/',
     'openspec/',
     'tests/fixtures/iterative-engine-port-pin.json',
+    'tests/fixtures/gatheringD100Golden.json',
+    'tests/fixtures/gatheringProgressiveAwardGolden.json',
+    'tests/fixtures/gatheringDcScopeGolden.json',
     'docs/',
     'styles/fabricate.css',
     'styles/fabricate-*.css',
@@ -194,9 +197,10 @@ test('tests/helpers/ still holds no suite, which seventeen files reason from', (
 test('the lint job runs both gates against a base, and no debt job is left', () => {
   const workflow = readFileSync(path.join(REPOSITORY_ROOT, '.github/workflows/ci.yml'), 'utf8');
   const start = workflow.indexOf('\n  lint:\n');
-  const end = workflow.indexOf('\n  lint-commits:');
-  assert.ok(start !== -1 && end > start, 'could not locate the lint job in ci.yml');
-  const job = workflow.slice(start, end);
+  assert.notEqual(start, -1, 'could not locate the lint job in ci.yml');
+  const job = workflow.slice(start);
+  const nextJob = job.slice('\n  lint:\n'.length);
+  assert.doesNotMatch(nextJob, /^ {2}\S/mu, 'lint must be the last job, so this reads it alone');
   for (const gate of ['lint', 'lint:svelte', 'lint:css', 'format:check']) {
     const step = new RegExp(String.raw`^\s*run: npm run ${gate}$`, 'mu');
     assert.match(job, step, `the lint job runs ${gate}`);

@@ -52,10 +52,11 @@ If it hides every environment, use **Show unavailable** to bring them back.
 
 Select an environment to see its picture, danger level, biomes and description.
 What you do next depends on how the GM set it up.
+A GM must be online for you to gather.
 
 - **Targeted environments** list their tasks.
   Select a task to open it on the right, then choose **Attempt**.
-  Its panel shows what the task needs and costs, such as the required time of day or weather, tools you must carry, stamina, and the nodes left.
+  Its panel shows what the task needs and costs, such as the required time of day or weather, tools you must carry, stamina, the nodes left, and how long the task takes.
 - **Blind environments** hide their tasks.
   Choose **Attempt gathering** in the environment's header and Fabricate resolves one hidden task at random.
   Where your GM lets you reveal tasks, a **Discovered Tasks** list shows the ones you have found.
@@ -70,7 +71,8 @@ What you do next depends on how the GM set it up.
 A blocked task stays in the list, greyed, with its reasons beside it.
 Its **Attempt** button is disabled, and a **Can't attempt** note under the header says why.
 The usual reasons are the wrong time of day or weather, a missing or broken tool, too little stamina, a depleted node, a run of this task already in progress, and a paused game.
-A blind environment gives only a general reason, because the cause may be a task you cannot see.
+A blind environment names a reason that is about the world, the place or your own selection, such as a paused game, the wrong realm, a run already in progress, or no character you can gather with.
+Any other cause may be a task you cannot see, so it reads only that there is nothing you can gather here right now.
 
 An environment tied to a scene can still be selected, but its tasks are blocked until you are viewing that scene and your character has a token on it.
 When you may view the scene, the panel shows a **View Scene** button.
@@ -87,6 +89,7 @@ A GM who is refused also sees what to fix.
 
 A d100 task shows a **Success chance** bar.
 It is the chance that at least one find drops, not the chance the whole attempt succeeds, because an event set to fail the attempt can still make it fail.
+One roll decides every find, so it equals the chance of the likeliest find.
 Other task types and blind attempts show no bar.
 
 The task's **What you might find** section lists each find with its chance and the **Effective roll** it needs.
@@ -97,6 +100,31 @@ A find with a 30% chance needs an effective roll of 71 or higher.
 All the finds on a task are tested against the same d100 roll, so a low roll brings only the commonest finds and a high roll brings the rarer ones too.
 Events roll separately, each with its own roll.
 A d100 task can succeed with nothing found, so read the result and the run's status rather than counting items.
+A d100 roll system's failure rule can fail an attempt outright, and a failed attempt awards nothing.
+When the system's failure rule can fail an attempt, **What you might find** says which faces fail and that events can occur whether or not you succeed.
+The rule reads the bare d100 face, whatever your modifiers, and the chances listed already count it.
+The run's history then names the face that failed it.
+
+### The gathering check on a Simple task
+
+A Simple task shows **Gathering check** instead of a bar: **Pass / fail** when the attempt rolls a check, or **No roll** when it needs none.
+A Simple task claims no chance, because its check decides the attempt.
+
+Select a Simple task to see its check in full.
+When the attempt rolls, the **Gathering check** card names what you roll against: a DC and whether you must meet or beat it, a target read from your character, or the successes a pool needs.
+It also shows the roll formula worked out for your character, with your modifiers.
+When the formula or the target cannot be worked out for your character, **Attempt** is disabled under **Can't attempt — Check unavailable**, and **Requirements** gives the cause.
+An attempt started another way, such as from a scene, is refused the same way and costs nothing.
+When the attempt needs no roll, one line says so in its place.
+
+Below, **What you might find** lists what each outcome gives.
+A rolling task shows **On a pass** and **On a fail**, and **On a fail** reads **Awards nothing.** when a failed check gives nothing.
+A task that needs no roll shows one list, **Every attempt**.
+An amount rolled from dice shows its dice, such as ×1d2.
+A blocked task still shows its check and its outcomes, so you can plan for it.
+A blind task you have not discovered shows neither.
+
+{% include screenshot.html case="player-gathering-simple-detail" caption="A Simple task's Gathering check and what passing and failing award." %}
 
 ## What happens after you attempt
 
@@ -104,10 +132,11 @@ How the attempt resolves depends on the task.
 
 - **No waiting time.**
   The attempt resolves as soon as you choose **Attempt**, unless you dismiss its prompt or dialog.
-  A d100 task first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
+  A task in a d100 roll system first asks for a situational bonus and a roll mode, with no target, because each find and event has its own chance.
   The bonus also applies to every event roll, so a positive bonus makes hazards likelier as well as finds.
-  A task that needs a check opens the check dialog.
-  A direct task needs neither.
+  A task in a Routed by check or Progressive system opens the check dialog.
+  A Routed or Progressive task whose check cannot be worked out for your character is disabled the same way, under **Can't attempt — Check unavailable**.
+  A Simple task whose attempt rolls opens the check dialog too, and one that needs no roll opens nothing.
 - **Waiting time.**
   The run starts and appears in the [Journal]({% link player-app/journal.md %}) with a countdown in world time.
   When the time has passed, use its ready action there, **Collect** or **Roll check**.

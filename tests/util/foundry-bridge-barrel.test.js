@@ -7,7 +7,10 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  FOUNDRY_BRIDGE_TRANSITIVE_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { repoRoot } from '../helpers/sourceScan.js';
 
 const BARREL_PATH = 'src/ui/svelte/util/foundryBridge.js';
@@ -15,12 +18,15 @@ const BARREL_PATH = 'src/ui/svelte/util/foundryBridge.js';
 const load = (modulePath) => import(pathToFileURL(resolve(repoRoot, modulePath)).href);
 
 const barrel = await load(BARREL_PATH);
-const concerns = FOUNDRY_BRIDGE_RAW_MODULES.filter((modulePath) => modulePath !== BARREL_PATH);
+const concerns = FOUNDRY_BRIDGE_RAW_MODULES.filter(
+  (modulePath) =>
+    modulePath !== BARREL_PATH && !FOUNDRY_BRIDGE_TRANSITIVE_MODULES.includes(modulePath)
+);
 const namespaces = await Promise.all(
   concerns.map(async (modulePath) => [modulePath, await load(modulePath)])
 );
 
-test('the barrel names the same 33 symbols as its concern modules, together', () => {
+test('the barrel names the same 34 symbols as its concern modules, together', () => {
   const owned = new Map();
   for (const [modulePath, namespace] of namespaces) {
     for (const name of Object.keys(namespace)) {
@@ -29,7 +35,7 @@ test('the barrel names the same 33 symbols as its concern modules, together', ()
     }
   }
 
-  assert.equal(Object.keys(barrel).length, 33, 'the bridge surface is 33 symbols wide');
+  assert.equal(Object.keys(barrel).length, 34, 'the bridge surface is 34 symbols wide');
   assert.deepEqual(
     Object.keys(barrel).sort(),
     [...owned.keys()].sort(),

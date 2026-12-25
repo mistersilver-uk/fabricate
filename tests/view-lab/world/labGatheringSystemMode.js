@@ -1,0 +1,414 @@
+/**
+ * The `gatheringSystemMode` lab flag: Herbalism's gathering slice stores a system mode, so
+ * Gathering settings hosts the mode cards. Every seed gives the system a routed formula, Scrape
+ * Ridge Moss a Success group, and switches Cut Icecap Fronds off with one, so a Routed change
+ * names a ready task and a returning one beside those needing results.
+ */
+import { LAB_SYSTEM_IDS } from './labContent.js';
+import { SIMPLE_DETAIL_SEEDS, seedSimpleDetail } from './labGatheringSimpleDetail.js';
+import { seedNodeEconomy } from './labNodeEconomy.js';
+import { seedNodePoolState } from './labNodePools.js';
+
+const LONG_NAME =
+  'Greenwarden Herbalism of the Seven Valleys, the Mistfen Marches and the Long Northern Reach';
+
+// What a new system's failed attempt spends.
+const NEW_COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: false });
+/** Each flag value as the stored mode, the check switch, and the system name it sets. */
+const UNREADABLE_FORMULA = '1d20 + @skills.missing.level';
+const SEEDS = Object.freeze({
+  d100: { mode: 'd100', check: true },
+  simple: { mode: 'simple', check: false },
+  'routed-check-off': { mode: 'routed', check: false },
+  // Routed with no outcome tiers yet, and with the five the prototype draws.
+  'routed-check-on': { mode: 'routed', check: true },
+  'routed-tiers': { mode: 'routed', check: true, tiers: true },
+  // The five tiers, and a failure result the Rules tab's Map failure tiers reads as on.
+  'routed-failure-tiers': { mode: 'routed', check: true, tiers: true, policy: 'perRecord' },
+  // One DC for every attempt, and a fixed-type check routing on its roll bands.
+  'routed-dc-system': { mode: 'routed', check: true, tiers: true, dcScope: 'system' },
+  // The six task difficulty tiers the prototype draws, and the same stored under one DC.
+  'routed-difficulty-tiers': { mode: 'routed', check: true, tiers: true, difficultyTiers: true },
+  'routed-dc-system-difficulty-tiers': {
+    mode: 'routed',
+    check: true,
+    tiers: true,
+    difficultyTiers: true,
+    dcScope: 'system',
+  },
+  // A check formula reading a value the gatherer does not have, which refuses every attempt.
+  'routed-unreadable': { mode: 'routed', check: true, tiers: true, formula: UNREADABLE_FORMULA },
+  'routed-fixed': { mode: 'routed', check: true, fixedBands: true },
+  // Simple with its own check on: Tend the Slow Bloom rolls 1d20 against DC 15 (see `rollSimple`).
+  'simple-check-on': { mode: 'simple', check: true, rollSimple: true },
+  // The same, with results on failure off, with no formula, and with one that cannot evaluate.
+  'simple-failure-off': { mode: 'simple', check: true, rollSimple: true, policy: 'never' },
+  'simple-no-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '' },
+  'simple-bad-formula': { mode: 'simple', check: true, rollSimple: true, simpleFormula: '1d20 +' },
+  // An older task holding two success sets beside its Failure set.
+  'simple-several-sets': { mode: 'simple', check: true, rollSimple: true, secondSuccess: true },
+  'simple-dc-system': { mode: 'simple', check: true, rollSimple: true, dcScope: 'system' },
+  'simple-difficulty-tiers': {
+    mode: 'simple',
+    check: true,
+    rollSimple: true,
+    difficultyTiers: true,
+  },
+  progressive: { mode: 'progressive', check: true },
+  // The award cards: the highest step only under Must beat, and a partial award.
+  'progressive-highest': {
+    mode: 'progressive',
+    check: true,
+    award: { awardMode: 'exceed', awardStages: 'highest' },
+  },
+  'progressive-partial': { mode: 'progressive', check: true, award: { awardMode: 'partial' } },
+  // The Rules tab's Component complications switch off.
+  'progressive-complications-off': { mode: 'progressive', check: true, complicationsOff: true },
+  // Events keep the two rarest hits, so the read-only event limit stepper shows.
+  'progressive-limited-rarest': { mode: 'progressive', check: true, rules: 'limitedRarestDrops' },
+  'progressive-unreadable': { mode: 'progressive', check: true, formula: UNREADABLE_FORMULA },
+  'd100-check-off': { mode: 'd100', check: false },
+  // The d100 failure rule: a natural 1, and a face below 15.
+  'd100-natural1': { mode: 'd100', check: true, d100: { failureRule: 'natural1' } },
+  'd100-threshold': {
+    mode: 'd100',
+    check: true,
+    d100: { failureRule: 'threshold', failureBelow: 15 },
+  },
+  'd100-long': { mode: 'd100', check: true, name: LONG_NAME },
+  // On failure in each mode, stamina and nodes on, with a new system's failure costs.
+  'd100-on-failure': { mode: 'd100', check: true, limits: true, failureCosts: NEW_COSTS },
+  'routed-on-failure': { mode: 'routed', check: true, limits: true, failureCosts: NEW_COSTS },
+  'simple-on-failure': {
+    mode: 'simple',
+    check: true,
+    rollSimple: true,
+    policy: 'never',
+    limits: true,
+    failureCosts: NEW_COSTS,
+  },
+  'progressive-on-failure': {
+    mode: 'progressive',
+    check: true,
+    limits: true,
+    failureCosts: NEW_COSTS,
+  },
+  // Half the stamina spent and the node still depleted on a failed attempt.
+  'routed-failure-half': {
+    mode: 'routed',
+    check: true,
+    limits: true,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: true },
+  },
+  // The same values kept while stamina and resource nodes are off.
+  'routed-failure-half-off': {
+    mode: 'routed',
+    check: true,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: true },
+  },
+  // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.
+  'd100-idle': { mode: 'd100', check: true, idle: true },
+  // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.
+  'd100-economy': { mode: 'd100', check: true, economy: true },
+  // Nodes on, and both of Shadow Thicket's undiscovered tasks run dry there, so the blind place is blocked.
+  'd100-blind-blocked': { mode: 'd100', check: true, blindBlocked: true },
+  // Rewards and Events both keep the two rarest hits, so both limit steppers show.
+  'd100-limited-rarest': { mode: 'd100', check: true, rules: 'limitedRarestDrops' },
+  // Herbalism takes part in realms and travel, so the snapshot shows the party realm.
+  'd100-realms': { mode: 'd100', check: true, realms: true },
+  // No gathering task authored yet, and every environment off, which an empty one would block.
+  'd100-empty': { mode: 'd100', check: true, empty: true, idle: true },
+  // Draw Spring Water keeps no drop rule, so its odds find nothing.
+  'd100-bare-task': { mode: 'd100', check: true, bare: 'hb-task-spring' },
+  // Every task authored twice, so the odds table holds two pages.
+  'd100-many-tasks': { mode: 'd100', check: true, twice: true },
+  // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
+  'd100-waiting': { mode: 'd100', check: true, waiting: true },
+  // The longest callout: a long task and system name, and the reason with the longest copy.
+  'd100-waiting-long': {
+    mode: 'd100',
+    check: true,
+    waiting: true,
+    name: LONG_NAME,
+    marker: { mode: 'straight', reason: 'limitedRewards' },
+    taskName: 'Cut Icecap Fronds from the Frozen Shelf below the Glass-Cold Northern Falls',
+  },
+});
+
+const tier = (id, name, dc, success) => ({ id: `hb-tier-${id}`, name, dc, success });
+const FIXED_BANDS = Object.freeze([
+  { id: 'hb-band-miss', name: 'Missed', start: 1, end: 9, success: false },
+  { id: 'hb-band-found', name: 'Found', start: 10, end: 20, success: true },
+]);
+const ROUTED_TIERS = Object.freeze([
+  tier('barren', 'Barren', -10, false),
+  tier('meagre', 'Meagre', -5, true),
+  tier('steady', 'Steady', 0, true),
+  tier('rich', 'Rich', 5, true),
+  tier('bountiful', 'Bountiful', 10, true),
+]);
+
+/** The task difficulty tiers a task picks from, as the prototype names them. */
+const DIFFICULTY_TIERS = Object.freeze(
+  [
+    ['trivial', 'Trivial', 5],
+    ['easy', 'Easy', 10],
+    ['moderate', 'Moderate', 15],
+    ['hard', 'Hard', 20],
+    ['formidable', 'Formidable', 25],
+    ['legendary', 'Legendary', 30],
+  ].map(([id, name, dc]) => Object.freeze({ id: `hb-difficulty-${id}`, name, dc }))
+);
+const difficultyTiers = (seed) =>
+  seed.difficultyTiers ? { tiers: DIFFICULTY_TIERS.map((entry) => ({ ...entry })) } : {};
+
+const successGroup = (id, componentId) => [
+  { id: `${id}-success`, name: 'Success', results: [{ componentId, quantity: 1 }] },
+];
+
+/** Herbalism's tasks with the two authored for other modes, as new objects. */
+function seededTasks(tasks, { waiting = false, marker = null, taskName = null } = {}) {
+  return tasks.map((task) => {
+    if (task.id === 'hb-task-ridgemoss') {
+      return { ...task, resultGroups: successGroup(task.id, 'hb-bitterbark') };
+    }
+    if (task.id !== 'hb-task-icecap') return task;
+    const modeSwitchOff = marker ?? { mode: 'routed', reason: 'otherMode' };
+    const marked = { ...task, modeSwitchOff, resultGroups: successGroup(task.id, 'hb-frostcap') };
+    if (taskName) marked.name = taskName;
+    return waiting ? { ...marked, dropRows: [] } : marked;
+  });
+}
+
+/**
+ * The `gatheringNotUpgraded` lab flag, applied after the boot's migrations: the world's migration
+ * version falls back below `1.38.0` and no slice stores a mode, as in a world whose upgrade has not
+ * finished. Every task has no mode, so the listing blocks each one on the not-upgraded reason.
+ *
+ * @param {{ get: Function, set: Function }} settings The shim's settings map.
+ * @param {(key: string) => string} keyOf The namespaced key of a Fabricate setting.
+ */
+export function holdGatheringModeUpgrade(settings, keyOf) {
+  settings.set(keyOf('migrationVersion'), '1.37.0');
+  const config = structuredClone(settings.get(keyOf('gatheringConfig')));
+  for (const slice of Object.values(config?.systems ?? {})) delete slice.resolutionMode;
+  settings.set(keyOf('gatheringConfig'), config);
+}
+
+const FORAGE = 'hb-task-forage';
+
+/** Stamina and nodes on, Forage a never-regenerating pool, emptied in the grove and the thicket,
+ * which each still offer another task, so nothing is blocked. */
+function exhaustForage(content, slice) {
+  slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };
+  const nodes = { enabled: true, max: 3, depletionTiming: 'onSuccess' };
+  const respawn = { policy: 'nonRegenerating' };
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === FORAGE ? { ...task, nodes: { ...nodes, respawn } } : task
+  );
+  for (const environment of content.environments) {
+    if (!['hb-env-grove', 'hb-env-thicket'].includes(environment.id)) continue;
+    environment.nodeRuntime = { ...environment.nodeRuntime, [FORAGE]: { current: 0 } };
+  }
+}
+
+/** Nodes on, and every task Shadow Thicket draws from emptied there, so no blind attempt can run. */
+function exhaustThicket(content, slice) {
+  slice.economy = { ...slice.economy, nodes: { enabled: true } };
+  const drawn = new Set(['hb-task-forage', 'hb-task-fungi']);
+  const nodes = {
+    enabled: true,
+    max: 3,
+    depletionTiming: 'onSuccess',
+    respawn: { policy: 'manual' },
+  };
+  slice.tasks = slice.tasks.map((task) => (drawn.has(task.id) ? { ...task, nodes } : task));
+  const thicket = content.environments.find((environment) => environment.id === 'hb-env-thicket');
+  thicket.nodeRuntime = Object.fromEntries([...drawn].map((id) => [id, { current: 0 }]));
+}
+
+/**
+ * The `d100-economy` seed's never-regenerating pool, set again after the boot's migrations: the
+ * lab runs every migration on its seed, and the respawn-mode migration predates
+ * `nonRegenerating`, so it reads the policy as `manual`.
+ *
+ * @param {{ get: Function, set: Function }} settings The shim's settings map.
+ * @param {(key: string) => string} keyOf The namespaced key of a Fabricate setting.
+ * @param {string|null} flag The `gatheringSystemMode` lab flag.
+ */
+export function restoreNonRegeneratingPoolAfterBoot(settings, keyOf, flag) {
+  if (!SEEDS[flag]?.economy) return;
+  const config = structuredClone(settings.get(keyOf('gatheringConfig')));
+  const slice = config?.systems?.[LAB_SYSTEM_IDS.HERBALISM];
+  if (!slice) return;
+  slice.tasks = slice.tasks.map((task) =>
+    task.id === FORAGE
+      ? { ...task, nodes: { ...task.nodes, respawn: { policy: 'nonRegenerating' } } }
+      : task
+  );
+  settings.set(keyOf('gatheringConfig'), config);
+}
+
+/** What `event-conditions` gives Old Karrun Mine's events: criteria to match and tiers above Safe. */
+const EVENT_CONDITIONS = Object.freeze({
+  'sm-event-collapse': {
+    dangerTags: ['dangerous', 'hazardous'],
+    weather: ['rain', 'storm'],
+    timeOfDay: ['night'],
+    biomes: ['underground', 'forest'],
+  },
+  'sm-event-firedamp': {
+    dangerTags: ['deadly', 'hazardous'],
+    weather: ['clear'],
+    timeOfDay: ['day', 'night'],
+  },
+  'sm-event-floodwater': { dangerTags: ['unsafe', 'hazardous'], biomes: ['underground'] },
+});
+/**
+ * The risk each environment reads at, so the cards and headers draw every tone. The store keeps
+ * four levels, and an event is eligible only up to its environment's danger, so Old Karrun Mine is
+ * Extreme to list events as dangerous as Deadly.
+ */
+const ENVIRONMENT_RISKS = Object.freeze({
+  'hb-env-thicket': 'hazardous',
+  'hb-env-ridge': 'unsafe',
+  'sm-env-mine': 'extreme',
+  'sm-env-deepvault': 'extreme',
+});
+
+/**
+ * The `event-conditions` value of the same flag: Old Karrun Mine's events carry weather, time of
+ * day and biome criteria and danger tags above Safe, and each environment a stored risk.
+ * Replaces the arrays, as the lab's authored ones are shared between builds.
+ */
+function seedEventConditions(content) {
+  const withConditions = (events) =>
+    events.map((event) => ({ ...event, ...EVENT_CONDITIONS[event.id] }));
+  content.gatheringConfig.events = withConditions(content.gatheringConfig.events);
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.SMITHING];
+  slice.events = withConditions(slice.events);
+  content.environments = content.environments.map((environment) => ({
+    ...environment,
+    ...(ENVIRONMENT_RISKS[environment.id] && {
+      risk: ENVIRONMENT_RISKS[environment.id],
+      dangerTags: [ENVIRONMENT_RISKS[environment.id]],
+    }),
+  }));
+}
+
+/** The system's gathering check with the seed's mode, tiers and failure policy written in. */
+function seededCheck(check, seed) {
+  return {
+    ...check,
+    enabled: seed.check,
+    routed: {
+      rollFormula: seed.formula ?? '1d20 + @skills.nat.total',
+      ...(seed.tiers && { dc: 15, relativeOutcomes: ROUTED_TIERS.map((entry) => ({ ...entry })) }),
+      ...(seed.fixedBands && {
+        type: 'fixed',
+        fixedOutcomes: FIXED_BANDS.map((band) => ({ ...band })),
+      }),
+      ...(seed.dcScope && { dcScope: seed.dcScope }),
+      ...difficultyTiers(seed),
+    },
+    ...(seed.mode === 'progressive' && {
+      progressive: { rollFormula: seed.formula ?? '1d20 + @skills.nat.total', ...seed.award },
+    }),
+    ...(seed.policy && { failureResultPolicy: seed.policy }),
+    ...(seed.d100 && { d100: seed.d100 }),
+    ...seed.failureCosts,
+  };
+}
+
+const SLOWBLOOM = 'hb-task-slowbloom';
+
+/**
+ * Simple's own check, 1d20 (or the seed's formula) against DC 15, and Tend the Slow Bloom stamped to roll it, with a
+ * Failure set beside its success set. Its run is the Journal's check-prompt run, which looks its
+ * task up as the routed one, so `labCaseMode` keeps that lookup: the run reads as Simple.
+ */
+function rollSimpleTask(content, system, seed) {
+  const { simpleFormula: rollFormula = '1d20', secondSuccess, dcScope = 'task' } = seed;
+  system.gatheringCraftingCheck.simple = {
+    rollFormula,
+    dc: 15,
+    thresholdMode: 'meet',
+    dcScope,
+    ...difficultyTiers(seed),
+  };
+  const failure = {
+    id: 'lab-gathering-failure',
+    name: 'Failure',
+    role: 'failure',
+    results: [{ id: 'lab-gathering-ash', componentId: 'hb-bitterbark', quantity: 1 }],
+  };
+  const bloom = (id, name, quantity) => ({
+    id: `lab-gathering-${id}`,
+    name,
+    results: [{ id: `lab-gathering-${id}-bark`, componentId: 'hb-bitterbark', quantity }],
+  });
+  const several = [bloom('rich', 'Rich Bloom', 2), bloom('thin', 'Thin Bloom', 1)];
+  const sets = (task) => [...(task.resultGroups ?? []), ...(secondSuccess ? several : []), failure];
+  const rolled = (task) =>
+    task.id === SLOWBLOOM
+      ? {
+          ...task,
+          resolutionMode: 'simple',
+          checkEnabled: true,
+          labCaseMode: 'routed',
+          resultGroups: sets(task),
+        }
+      : task;
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.tasks = slice.tasks.map(rolled);
+  content.gatheringConfig.tasks = content.gatheringConfig.tasks.map(rolled);
+}
+
+export function seedGatheringSystemMode(content, flag) {
+  if (seedNodePoolState(content, flag) || seedNodeEconomy(content, flag)) return;
+  const detail = SIMPLE_DETAIL_SEEDS[flag];
+  if (detail) {
+    seedGatheringSystemMode(content, detail.base);
+    seedSimpleDetail(content, detail);
+    return;
+  }
+  if (flag === 'event-conditions') {
+    seedEventConditions(content);
+    return;
+  }
+  const seed = SEEDS[flag];
+  if (!seed) return;
+  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.HERBALISM);
+  const slice = content.gatheringConfig.systems[LAB_SYSTEM_IDS.HERBALISM];
+  slice.resolutionMode = seed.mode;
+  slice.tasks = seededTasks(slice.tasks, seed);
+  system.gatheringCraftingCheck = seededCheck(system.gatheringCraftingCheck, seed);
+  if (seed.name) system.name = seed.name;
+  if (seed.rollSimple) rollSimpleTask(content, system, seed);
+  if (seed.economy) exhaustForage(content, slice);
+  if (seed.limits) {
+    slice.economy = { ...slice.economy, stamina: { enabled: true }, nodes: { enabled: true } };
+  }
+  if (seed.blindBlocked) exhaustThicket(content, slice);
+  if (seed.realms) system.gatheringRealmSettings = { enabled: true };
+  if (seed.rules) {
+    const limits = { rewardLimit: 2, eventSelectionMode: seed.rules, eventLimit: 2 };
+    slice.rules = { ...slice.rules, rewardSelectionMode: seed.rules, ...limits };
+  }
+  if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
+  if (seed.empty) slice.tasks = [];
+  if (seed.twice) {
+    const again = (task) => ({ ...task, id: `${task.id}-again`, name: `${task.name} (again)` });
+    slice.tasks = [...slice.tasks, ...slice.tasks.map(again)];
+  }
+  if (seed.bare) {
+    slice.tasks = slice.tasks.map((task) =>
+      task.id === seed.bare ? { ...task, dropRows: [] } : task
+    );
+  }
+  if (seed.idle) {
+    for (const environment of content.environments) {
+      if (environment.craftingSystemId === LAB_SYSTEM_IDS.HERBALISM) environment.enabled = false;
+    }
+  }
+}

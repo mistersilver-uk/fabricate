@@ -68,6 +68,7 @@
     // Spread last onto the delete, less any `title`, so a caller's own `data-*` hook or `disabled`
     // wins: each surface addresses its delete by a hook of its own.
     removeData = () => ({}),
+    removeIcon = 'fas fa-xmark',
     ariaLabel = '',
     announcement = '',
     onReorderSettled = () => {},
@@ -380,7 +381,7 @@
             size={CONTROL_SIZE}
             data-sortable-remove={idOf(item)}
             ariaLabel={named(REMOVE_KEY, 'Remove {name}', item, 'remove')}
-            icon="fas fa-xmark"
+            icon={removeIcon}
             onclick={() => removeItem(item)}
             {...removeHooks}
           />

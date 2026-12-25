@@ -8,19 +8,21 @@
    - no events (or redacted for a blind site) -> "No events" hint
    - an event selected -> the identity header (tile, name, danger tags, no primary),
      description, the per-event event-chance bar, and a details card listing the
-     event's matching criteria (weather / time of day / biomes / regions) and any
+     event's matching criteria (weather / time of day / biomes) and any
      linked scene (reusing LinkedScene).
 -->
 <script>
   import { DEFAULT_GATHERING_EVENT_IMG } from '../../../../gatheringImageDefaults.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
+  import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import {
-    riskClass,
     riskLabel,
     biomeChipStyle,
+    biomeTintKey,
+    riskTone,
     descriptionOrDefault,
   } from '../../util/gatheringFormat.js';
   import ChanceBar from './ChanceBar.svelte';
@@ -51,7 +53,7 @@
   // Weather and time-of-day chips reuse the shared condition icon/label helpers
   // (capitalized labels via the ActorBar i18n keys) so they match the rest of the
   // player app; biome chips use the resolved biomeTags (icon + colour + label)
-  // like the environment's biome pips; regions are free-form text chips.
+  // like the environment's biome pips.
   const weatherChips = $derived(
     (Array.isArray(event?.weather) ? event.weather : []).map((id) => ({
       id,
@@ -67,13 +69,11 @@
     }))
   );
   const biomeChips = $derived(Array.isArray(event?.biomeTags) ? event.biomeTags : []);
-  const regions = $derived(Array.isArray(event?.regions) ? event.regions : []);
 
   const hasDetails = $derived(
     weatherChips.length > 0 ||
       timeOfDayChips.length > 0 ||
       biomeChips.length > 0 ||
-      regions.length > 0 ||
       sceneUuid !== ''
   );
 </script>
@@ -81,10 +81,9 @@
 {#snippet tags()}
   <ul class="gathering-event-detail-tags" data-gathering-event-tags>
     {#each dangerTags as tag (tag)}
-      <li class={`gathering-event-detail-tag is-danger ${riskClass(tag)}`}>
-        <i class="fas fa-skull" aria-hidden="true"></i>
-        <span>{riskLabel(tag, localize)}</span>
-      </li>
+      <Chip tag="li" density="inspector" tone={riskTone(tag)} icon="fas fa-skull"
+        >{riskLabel(tag, localize)}</Chip
+      >
     {/each}
   </ul>
 {/snippet}
@@ -136,10 +135,9 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each weatherChips as chip (chip.id)}
-                <span class="gathering-event-detail-chip">
-                  <i class={chip.icon} aria-hidden="true"></i>
-                  <span>{chip.label}</span>
-                </span>
+                <Chip class="gathering-event-detail-chip" density="inspector" icon={chip.icon}
+                  >{chip.label}</Chip
+                >
               {/each}
             </span>
           </div>
@@ -153,10 +151,9 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each timeOfDayChips as chip (chip.id)}
-                <span class="gathering-event-detail-chip">
-                  <i class={chip.icon} aria-hidden="true"></i>
-                  <span>{chip.label}</span>
-                </span>
+                <Chip class="gathering-event-detail-chip" density="inspector" icon={chip.icon}
+                  >{chip.label}</Chip
+                >
               {/each}
             </span>
           </div>
@@ -170,24 +167,13 @@
             </span>
             <span class="gathering-event-detail-group-values">
               {#each biomeChips as tag (tag.id)}
-                <span class="gathering-event-detail-chip is-biome" style={biomeChipStyle(tag)}>
-                  <i class={tag.icon} aria-hidden="true"></i>
-                  <span>{tag.label}</span>
-                </span>
-              {/each}
-            </span>
-          </div>
-        {/if}
-
-        {#if regions.length > 0}
-          <div class="gathering-event-detail-group" data-gathering-event-match="regions">
-            <span class="gathering-event-detail-group-label">
-              <i class="fas fa-map-location-dot" aria-hidden="true"></i>
-              {localize('FABRICATE.App.Gathering.Detail.EventRegions')}
-            </span>
-            <span class="gathering-event-detail-group-values">
-              {#each regions as region (region)}
-                <span class="gathering-event-detail-chip is-region"><span>{region}</span></span>
+                <Chip
+                  class="gathering-event-detail-chip"
+                  density="inspector"
+                  tint={biomeTintKey(tag)}
+                  style={biomeChipStyle(tag)}
+                  icon={tag.icon}>{tag.label}</Chip
+                >
               {/each}
             </span>
           </div>
@@ -252,39 +238,6 @@
     gap: var(--fab-space-chip);
   }
 
-  .gathering-event-detail-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-2xs) var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 12px;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text);
-  }
-
-  /* Danger-tier icon colour, mirroring the center column's danger pip. */
-  .gathering-event-detail-tag.is-danger i {
-    color: var(--fab-danger, var(--fab-text-muted));
-  }
-  .gathering-event-detail-tag.is-danger.risk-safe i {
-    color: var(--fab-success);
-  }
-  .gathering-event-detail-tag.is-danger.risk-unsafe i {
-    color: color-mix(in srgb, var(--fab-success) 55%, var(--fab-warning) 45%);
-  }
-  .gathering-event-detail-tag.is-danger.risk-hazardous i {
-    color: var(--fab-warning);
-  }
-  .gathering-event-detail-tag.is-danger.risk-dangerous i {
-    color: color-mix(in srgb, var(--fab-warning) 50%, var(--fab-danger) 50%);
-  }
-  .gathering-event-detail-tag.is-danger.risk-deadly i,
-  .gathering-event-detail-tag.is-danger.risk-extreme i {
-    color: var(--fab-danger);
-  }
-
   .gathering-event-detail-description {
     margin: 0;
     font-size: 13px;
@@ -320,34 +273,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--fab-space-1);
-  }
-
-  .gathering-event-detail-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-1);
-    padding: var(--fab-space-2xs) var(--fab-space-2);
-    border-radius: 999px;
-    font-size: 11px;
-    background: var(--fab-surface-raised);
-    border: 1px solid var(--fab-border);
-    color: var(--fab-text);
-    text-transform: capitalize;
-  }
-
-  .gathering-event-detail-chip i {
-    font-size: 10px;
-    color: var(--fab-text-muted);
-  }
-
-  /* Biome chips mirror the environment biome pips: tinted by the tag colour. */
-  .gathering-event-detail-chip.is-biome {
-    background: color-mix(in srgb, var(--fab-chip-color) 16%, var(--fab-surface-raised));
-    border-color: color-mix(in srgb, var(--fab-chip-color) 50%, transparent);
-  }
-
-  .gathering-event-detail-chip.is-biome i {
-    color: var(--fab-chip-color);
   }
 
   .gathering-event-detail-scene {

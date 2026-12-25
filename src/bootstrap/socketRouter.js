@@ -7,6 +7,7 @@ import { InteractableManager } from '../canvas/InteractableManager.js';
 import { handleInteractableSocketMessage } from '../canvas/interactableSocketBridge.js';
 import { applyBulkChatVisibility } from '../systems/bulkChatVisibility.js';
 import { COMPANION_OPERATION_SOCKET_KIND } from '../systems/companionOperationAuthority.js';
+import { PARTY_CURRENCY_SOCKET_KIND } from '../systems/companionPartySocket.js';
 import {
   gmComplicationCardEntries,
   rollGmComplicationEffect,
@@ -23,21 +24,15 @@ import {
   EVENT_SCENE_SOCKET,
   routeEventSceneSocketMessage,
 } from '../systems/eventSceneCoordinator.js';
-import {
-  createBlindStartRateLimiter,
-  routeGatheringBlindStartMessage,
-} from '../systems/gatheringBlindRunSocket.js';
-import {
-  createDepletionRateLimiter,
-  routeGatheringNodeDepleteMessage,
-} from '../systems/gatheringNodeSocket.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../systems/journalRunCommands.js';
+import {
+  createRetiredActionWarningLimiter,
+  routeRetiredGatheringMessage,
+} from '../systems/retiredGatheringSocket.js';
 import { SESSION_ADJUST_SOCKET_KIND } from '../systems/sessionAdjustAuthority.js';
 import { buildGmComplicationCardContent } from '../ui/presenters/ComplicationChatCard.js';
 import { renderDialog, viewScene } from '../ui/svelte/util/foundryBridge.js';
 import { MacroExecutor } from '../utils/MacroExecutor.js';
-
-import { getGatheringEngine } from './gatheringRuntime.js';
 
 /** The stable `code` on each refusal warning of a relayed complication delivery. */
 export const COMPLICATION_DELIVERY_REFUSAL_CODES = Object.freeze({
@@ -47,46 +42,12 @@ export const COMPLICATION_DELIVERY_REFUSAL_CODES = Object.freeze({
 
 // Per-sender budgets at module scope, so a window survives across messages; only the active GM
 // consults them. Separate budgets, so bursts of one relay cannot starve another.
-const gatheringDepletionRateLimiter = createDepletionRateLimiter();
-const gatheringBlindStartRateLimiter = createBlindStartRateLimiter();
+const retiredGatheringWarningLimiter = createRetiredActionWarningLimiter();
 // Charged per message; one resolution, a whole bulk salvage included, emits exactly one.
 const complicationDeliveryRateLimiter = createComplicationRateLimiter();
 // Suppresses a re-delivery to this context. An elected GM with the world open in two tabs is two
 // contexts, an accepted residual.
 const complicationDeliveryDedupe = createComplicationDeliveryDedupe();
-
-/**
- * The active-GM edge for a relayed blind start: the GM re-runs the whole attempt with
- * the attested sender as the viewer, so every gate is re-evaluated against the player who asked and
- * `_isOpaqueBlindTask` stays true.
- */
-export async function applyGatheringBlindStart({
-  senderId,
-  environmentId,
-  actorUuid,
-  taskId = null,
-  interactableRef = null,
-} = {}) {
-  const requester = game.users?.get?.(senderId) ?? null;
-  if (!requester) return null;
-  const resolve = globalThis.fromUuidSync;
-  let startActor = null;
-  try {
-    startActor = typeof resolve === 'function' ? resolve(String(actorUuid)) : null;
-  } catch {
-    // An unresolvable uuid refuses the relayed start.
-  }
-  if (!startActor) return null;
-  // The modifier dialog belongs to the player; a timed blind run rolls nothing at start.
-  return getGatheringEngine()?.startAttempt({
-    viewer: requester,
-    actor: startActor,
-    environmentId,
-    taskId,
-    interactableRef,
-    interactive: false,
-  });
-}
 
 function resolveComplicationActor(actorUuid) {
   const resolve = globalThis.fromUuidSync;
@@ -393,6 +354,37 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
   });
 }
 
+/** The request/reply kinds the Journal, companion and session authorities answer themselves. */
+function routeAuthorityKinds(fabricate, payload, senderId) {
+  // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
+  if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Journal run socket command failed', error)
+    );
+  }
+  // GM-only: the handler authenticates the attested sender and answers only the elected GM.
+  if (
+    payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REQUEST ||
+    payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY
+  ) {
+    Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Companion operation socket message failed', error)
+    );
+  }
+  // Any sender asks; only the elected GM answers, and only the server-attested sender.
+  if (Object.values(PARTY_CURRENCY_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.companionPartyRelay?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Party currency socket message failed', error)
+    );
+  }
+  // GM-only, as the companion operation: only the elected GM applies, to an attested GM sender.
+  if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
+    Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
+      (error) => console.error('Fabricate | Session adjustment socket message failed', error)
+    );
+  }
+}
+
 /**
  * The one `module.fabricate` listener. `senderId`, the second callback argument, is set by the
  * server from the authenticated session (`dist/server/sockets.mjs` `handleCustomSocket`); every
@@ -402,27 +394,7 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
 export function installSocketRouter(io) {
   const { fabricate } = io;
   game.socket?.on(EVENT_SCENE_SOCKET, (payload, senderId) => {
-    // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
-    if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
-      Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Journal run socket command failed', error)
-      );
-    }
-    // GM-only: the handler authenticates the attested sender and answers only the elected GM.
-    if (
-      payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REQUEST ||
-      payload?.kind === COMPANION_OPERATION_SOCKET_KIND.REPLY
-    ) {
-      Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Companion operation socket message failed', error)
-      );
-    }
-    // GM-only, as above: only the elected GM applies, and only to a server-attested GM sender.
-    if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
-      Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
-        (error) => console.error('Fabricate | Session adjustment socket message failed', error)
-      );
-    }
+    routeAuthorityKinds(fabricate, payload, senderId);
     try {
       routeEventSceneSocketMessage(payload, {
         currentUserId: () => game.user?.id,
@@ -433,36 +405,12 @@ export function installSocketRouter(io) {
     } catch {
       // Never block the Interactable payload below.
     }
-    // Only the active GM may write `gatheringEnvironments`, so it applies a player's decrement.
+    // A tab on an older version may still send a retired gathering action; nothing applies it.
     try {
-      routeGatheringNodeDepleteMessage(payload, {
+      routeRetiredGatheringMessage(payload, {
         isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
         senderId,
-        // The applier re-checks the node economy but not the sender's reach to the task, so
-        // throttle to human gathering speed.
-        allowSender: gatheringDepletionRateLimiter,
-        applyDeplete: (args) => {
-          // Nothing awaits a socket handler, so each async apply catches its own rejection.
-          Promise.resolve(
-            fabricate.gatheringRichStateService?.applyEnvironmentNodeDepletion(args)
-          ).catch((error) => console.warn('Fabricate | Gathering node depletion failed', error));
-        },
-      });
-    } catch {
-      // Never block the Interactable payload below.
-    }
-    // Only the active GM may write `gatheringBlindRuns`, and only a client the player does not
-    // control may draw the task.
-    try {
-      routeGatheringBlindStartMessage(payload, {
-        isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
-        senderId,
-        allowSender: gatheringBlindStartRateLimiter,
-        applyStart: (args) => {
-          Promise.resolve(applyGatheringBlindStart(args)).catch((error) =>
-            console.warn('Fabricate | Blind gathering start failed', error)
-          );
-        },
+        allowWarning: retiredGatheringWarningLimiter,
       });
     } catch {
       // Never block the Interactable payload below.

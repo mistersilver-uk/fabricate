@@ -4,7 +4,7 @@
  * Task-node link semantics: `data-models/spec.md` § Gathering-Task Node State.
  */
 
-import { normalizeNodeConfig } from '../../systems/gatheringNodeConfig.js';
+import { normalizeIndependentNode } from '../../systems/gatheringNodeConfig.js';
 import { buildInteractableSourceUuid } from '../interactableResolution.js';
 import { resolveLinkedVisual } from '../linkedVisuals/linkedInteractableVisual.js';
 
@@ -84,7 +84,7 @@ export function summarizeInteractable(system, { resolveVisual = resolveLinkedVis
   // Only an unlinked node surfaces a summary; the linked default reports a null node.
   const scopedNode =
     view.interactableType === 'gatheringTask' && view.taskNodeLink === 'unlinked' && view.node
-      ? normalizeNodeConfig(view.node)
+      ? normalizeIndependentNode(view.node)
       : null;
   const taskNodeLink = scopedNode ? 'unlinked' : 'linked';
   const nodeSummary = scopedNode
@@ -163,10 +163,10 @@ export function planSetTaskNodeLink(system, link) {
   }
 
   // Keep the existing independent node if present, else a default single-use pool the GM edits.
-  const existing = normalizeNodeConfig(view.node);
+  const existing = normalizeIndependentNode(view.node);
   const node =
     existing ??
-    normalizeNodeConfig({ enabled: true, max: 1, current: 1, depletionTiming: 'onStart' });
+    normalizeIndependentNode({ enabled: true, max: 1, current: 1, depletionTiming: 'onStart' });
   return { system: { taskNodeLink: 'unlinked', node } };
 }
 
@@ -177,7 +177,7 @@ export function planSetTaskNodeLink(system, link) {
 export function planRestockScopedNode(system, { current, max } = {}) {
   const view = asSystemView(system);
   if (!view || view.interactableType !== 'gatheringTask') return null;
-  const node = normalizeNodeConfig(view.node);
+  const node = normalizeIndependentNode(view.node);
   if (!node) return null;
   // A nonRegenerating pool is exhausted-for-good and cannot be topped up.
   if (node.respawn?.policy === 'nonRegenerating') return null;

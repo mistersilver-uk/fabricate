@@ -288,22 +288,26 @@ describe('a DataTable whose heading is hidden', () => {
 describe('a text cell with a chip beside its words', () => {
   const LIMIT = Object.freeze({ text: 'At limit', tone: 'warning', icon: 'fas fa-gauge' });
 
-  it('reads { text, chip }, its chip as a chip cell reads one', () => {
+  it('reads { text, chip }, its chip as a chip cell reads one or a run', () => {
     assert.deepEqual(cells.textCell({ text: 3, chip: LIMIT }), {
       text: '3',
-      chip: cells.chipCell(LIMIT),
+      chips: [cells.chipCell(LIMIT)],
       sub: '',
     });
     assert.deepEqual(cells.textCell({ text: 'Idle', chip: '  ' }), {
       text: 'Idle',
-      chip: null,
+      chips: [],
       sub: '',
     });
     assert.deepEqual(cells.textCell({ chip: 'Busy' }), {
       text: '',
-      chip: cells.chipCell('Busy'),
+      chips: [cells.chipCell('Busy')],
       sub: '',
     });
+    assert.deepEqual(cells.textCell({ text: 2, chip: [LIMIT, ' ', 'Group'] }).chips, [
+      cells.chipCell(LIMIT),
+      cells.chipCell('Group'),
+    ]);
     assert.deepEqual(cells.textCell({ text: 'Wren', sub: '  Ashfall  ' }).sub, 'Ashfall');
     for (const sub of [7, ' '.repeat(3), null, {}]) {
       assert.equal(cells.textCell({ text: 'Wren', sub }).sub, sub === 7 ? '7' : '', String(sub));
@@ -311,7 +315,7 @@ describe('a text cell with a chip beside its words', () => {
     for (const value of ['Idle', 4, null, undefined]) {
       assert.deepEqual(
         cells.textCell(value),
-        { text: value ?? '', chip: null, sub: '' },
+        { text: value ?? '', chips: [], sub: '' },
         String(value)
       );
     }

@@ -3,6 +3,10 @@
  * settled-state write overlapped with the server claim confirmation, and the progress hook.
  * Split from `journalRunAuthority.js`, which owns the queue, the claim and the ledger.
  */
+import {
+  applyJournalRunRetention,
+  pruneJournalRunAuthorityState,
+} from './journalRunLedgerRetention.js';
 import { safeJournalRunResponse } from './journalRunPrivatePreparation.js';
 
 const NON_MUTATING_GRANTS = new Set(['describeCheck', 'prepareAlchemyStart']);
@@ -54,18 +58,44 @@ export function recordSettlement(state, requestId, response, { claimId, lockLost
 /**
  * Persist the settled `state` while the server confirms the claim, answering once both have.
  * The confirmation is returned only for the ledger the write landed on while still held, else
- * `undefined`, so `deleteClaim` confirms afresh; a rejected write rejects.
+ * `undefined`, so `deleteClaim` confirms afresh; a rejected write rejects. A writer whose claim
+ * is gone writes nothing.
  */
 export async function persistConfirmingClaim(writer, state, { retention, readServerClaim }) {
+  if (!(await writer.verify())) return;
   const ledger = writer.ledger;
   const confirming = writer.held && typeof readServerClaim === 'function';
   const [written, confirmed] = await Promise.allSettled([
-    writer.persist(state, retention),
+    writer.write(state, retention),
     confirming ? (async () => readServerClaim(ledger))() : undefined,
   ]);
   if (written.status === 'rejected') throw written.reason;
   const current = confirmed.status === 'fulfilled' && writer.held && writer.ledger === ledger;
   return current && confirmed.value ? confirmed.value : undefined;
+}
+
+/** Trim the settled `state` by the ledger's retention plan, then persist it confirming the claim. */
+export function persistSettledState(writer, state, { requestId, nowMs, readServerClaim }) {
+  const retention = pruneJournalRunAuthorityState(state, nowMs, { keepRequestId: requestId });
+  applyJournalRunRetention(state, retention);
+  return persistConfirmingClaim(writer, state, { retention, readServerClaim });
+}
+
+/**
+ * Publish what a settled command leaves: the ledger's own availability once its claim is gone,
+ * since nothing was written and nothing is left to delete; recovery required for a kept claim;
+ * else the release of the claim, confirmed by `confirmed` when the write read it.
+ */
+export async function publishSettled({ writer, claimId, confirmed, mustRecover }, authority) {
+  const { deleteClaim, publishAvailability, refreshAvailability } = authority;
+  if (writer.claimGone) return refreshAvailability();
+  if (mustRecover) return publishAvailability({ available: false, reason: 'recovery-required' });
+  const released = writer.held ? await deleteClaim(writer.ledger, claimId, confirmed) : true;
+  return publishAvailability(
+    released
+      ? { available: true, reason: null }
+      : { available: false, reason: 'claim-release-failed' }
+  );
 }
 
 /**

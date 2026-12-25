@@ -71,7 +71,7 @@ Players stay blocked until you link another scene or unlink the missing one.
 ## Current weather and time of day
 
 Weather and time of day are not environment settings.
-They are conditions the GM sets on the **Settings** tab under **Gathering**, in the **Weather conditions** and **Times of day** panels.
+They are conditions the GM sets under **Gathering** > **Settings**, on the **Conditions** tab, in the **Weather conditions** and **Times of day** panels.
 
 - Choose **Current weather** and **Current time of day** from the values the system defines.
 Only a GM can change them, and changing one updates every system that offers the same value.
@@ -130,7 +130,7 @@ The panel beside the list is read-only, so make changes in the rows.
 
 ### Rank events
 
-When the system's **Events** rule is **Highest ranked triggered event**, the included events become an ordered list.
+When the system's **Events** rule is **Highest ranked triggered event** or **Limit to first N by rank**, the included events become an ordered list.
 Drag a row's handle or use its up and down buttons to reorder, and the order is the rank used when more than one event succeeds on the same attempt.
 See [Gathering Rules]({% link gathering/settings.md %}#gathering-rules).
 

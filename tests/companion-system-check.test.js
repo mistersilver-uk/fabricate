@@ -39,6 +39,7 @@ import {
   posts,
   roll,
   STUB_RUNNER,
+  TIERS,
 } from './helpers/systemCheckFixtures.js';
 
 const { gmAction, broadcast, ownerAction } = COMPANION_CALL_SITES;
@@ -293,6 +294,32 @@ describe('modifierIds picks from the eligible set', () => {
     ]);
     assert.deepEqual(await applied('addAll'), all);
     assert.deepEqual(await applied('bySubject'), all);
+    assert.deepEqual(await applied('highest', { highestModifierCount: 2 }), [
+      'm-keen',
+      'm-unmarked',
+    ]);
+  });
+
+  it('describes how many modifiers apply under highest beside the ids it lists', () => {
+    const described = (extra) => {
+      const system = makeSystem({ policy: 'highest', marked: ['m-keen', 'm-steady'] });
+      Object.assign(system.craftingCheck, extra);
+      return describeSystemCheck(
+        { systemId: 'sys-1', checkKind: 'crafting' },
+        makeSeams({ system }).seams
+      );
+    };
+    const two = described({ highestModifierCount: 2 });
+    assert.equal(two.highestModifierCount, 2);
+    assert.equal(two.defaultModifierIds.length, 2);
+    const absent = described({});
+    assert.equal(absent.highestModifierCount, 1, 'an absent count answers 1');
+    assert.equal(absent.defaultModifierIds.length, 1);
+    const refused = describeSystemCheck(
+      { systemId: 'ghost', checkKind: 'crafting' },
+      makeSeams().seams
+    );
+    assert.equal(refused.highestModifierCount, null, 'a refusal answers null');
   });
 
   it('counts no blocked modifier as applied', async () => {
@@ -569,6 +596,23 @@ describe('describeSystemCheck', () => {
       [described.resolutionMode, described.name, described.maxModifierPicks],
       ['routed', 'Smithing', 1]
     );
+  });
+
+  it('lists a routed slot’s tiers worst first, null for a simple slot and empty on a refusal', () => {
+    const routed = describeSystemCheck(
+      { systemId: 'sys-1', checkKind: 'crafting' },
+      makeSeams({ system: makeSystem({ mode: 'routedByCheck' }) }).seams
+    );
+    assert.deepEqual(
+      routed.outcomeTiers,
+      TIERS.map(({ id, name }) => ({ id, name }))
+    );
+    assert.ok(Object.isFrozen(routed.outcomeTiers) && Object.isFrozen(routed.outcomeTiers[0]));
+    const { seams } = makeSeams();
+    const simple = describeSystemCheck({ systemId: 'sys-1', checkKind: 'crafting' }, seams);
+    assert.equal(simple.outcomeTiers, null);
+    const refused = describeSystemCheck({ systemId: 'ghost', checkKind: 'crafting' }, seams);
+    assert.deepEqual(refused.outcomeTiers, []);
   });
 });
 

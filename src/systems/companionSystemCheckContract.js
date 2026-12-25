@@ -60,9 +60,17 @@ const frozenPool = (pool) =>
     )
   );
 
+/** A routed slot's tiers, frozen; `null` on a read that is not routed, `[]` on a refusal. */
+function frozenTiers(read, tiers) {
+  if (read && tiers === null) return null;
+  return Object.freeze(
+    (read && Array.isArray(tiers) ? tiers : []).map((t) => Object.freeze({ ...t }))
+  );
+}
+
 /**
  * Build `describeSystemCheck`'s answer; a refusal answers every described field, `target`
- * included, `null` and both lists empty. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
+ * included, `null`, both lists empty and `outcomeTiers` `[]`. `modifiers` rows are frozen as given, so the caller decides whether `expression` rides.
  */
 export function systemCheckDescription(outcome, record = null) {
   const read = outcome === COMPANION_OUTCOMES.read;
@@ -78,6 +86,7 @@ export function systemCheckDescription(outcome, record = null) {
     pool: read && record?.pool ? frozenPool(record.pool) : null,
     modifierPolicy: field('modifierPolicy'),
     maxModifierPicks: field('maxModifierPicks'),
+    highestModifierCount: field('highestModifierCount'),
     defaultModifierIds: frozenList(read ? record?.defaultModifierIds : null),
     modifiers: Object.freeze(
       (read && Array.isArray(record?.modifiers) ? record.modifiers : []).map((row) =>
@@ -88,6 +97,7 @@ export function systemCheckDescription(outcome, record = null) {
       read && Array.isArray(record?.withheldModifierIds)
         ? frozenList(record.withheldModifierIds)
         : null,
+    outcomeTiers: frozenTiers(read, record?.outcomeTiers),
     outcome,
     message:
       SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS[outcome] ??

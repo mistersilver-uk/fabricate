@@ -591,7 +591,7 @@ describe('essenceIcons utility', () => {
     assert.equal(known.variant, 'solid');
 
     const custom = getEssenceIconOption('fas fa-align-right', getEssenceIconOptions());
-    assert.equal(custom.label, 'Align Right');
+    assert.equal(custom.label, 'Align right');
     assert.equal(custom.iconClass, 'fas fa-align-right');
   });
 
@@ -643,5 +643,24 @@ describe('essenceIcons lazy initialization', () => {
     } finally {
       Object.freeze = originalFreeze;
     }
+  });
+});
+
+describe('icon labels in sentence case', () => {
+  it('capitalises the first word alone and keeps the listed acronyms in capitals', async () => {
+    const { sentenceCaseIconLabel } = await import('../src/ui/svelte/util/essenceIcons.js');
+    assert.equal(sentenceCaseIconLabel('Arrow Up'), 'Arrow up');
+    assert.equal(sentenceCaseIconLabel('arrow UP'), 'Arrow up');
+    assert.equal(sentenceCaseIconLabel('Tv Retro'), 'TV retro');
+    assert.equal(sentenceCaseIconLabel('Cube 3d'), 'Cube 3D');
+    assert.equal(sentenceCaseIconLabel('Id Card'), 'ID card');
+    assert.equal(sentenceCaseIconLabel('Computer Pc'), 'Computer PC');
+    assert.equal(sentenceCaseIconLabel('Dice D20'), 'Dice d20');
+  });
+
+  it('names a catalogue row and a stored icon outside the catalogue in sentence case', () => {
+    const options = getEssenceIconOptions();
+    assert.equal(getEssenceIconOption('fas fa-wine-glass', options).label, 'Wine glass');
+    assert.equal(getEssenceIconOption('fas fa-align-right', options).label, 'Align right');
   });
 });

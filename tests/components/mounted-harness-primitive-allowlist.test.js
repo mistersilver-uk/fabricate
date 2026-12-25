@@ -38,6 +38,8 @@ const SHARED_PRIMITIVES = [
   // The manager's one icon fact row, a side-panel primitive the scoped-entity preview,
   // the world catalogue shell and the inspectors pull into several mounted trees.
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
+  // The fact row: the Journal's facts and the crafting and salvage check evidence draw it.
+  'src/ui/svelte/components/FactRow.svelte',
   // The manager's one chip. This is the sharpest case yet.
   'src/ui/svelte/components/Chip.svelte',
   // The world date chip: the Downtime preview's board and the player journal both draw it.
@@ -53,6 +55,8 @@ const SHARED_PRIMITIVES = [
   // The app's one select, which pulls `SearchablePopover` in behind it. The guard
   // names it for a suite whose roster it reads: inline, by name or shorthand, and one spread deep.
   'src/ui/svelte/components/Select.svelte',
+  // The labelled heading: the Gathering settings Rules tab heads its mode section with it.
+  'src/ui/svelte/components/KickerHeading.svelte',
   // The product's one horizontal fill bar, one row disclosure and one ordered list.
   // The list reaches five manager surfaces at once, and it renders the disclosure and the icon
   // button behind it, so a tree holding any converted list pulls three primitives in.
@@ -230,6 +234,7 @@ const ADJUDICATED_NON_MEMBERS = Object.freeze([
   'src/ui/svelte/components/DataTableProgress.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableIdentity.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableActions.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableChips.svelte', // compiled beside its table
   'src/ui/svelte/components/DataTableStatus.svelte', // compiled beside its table
 ]);
 

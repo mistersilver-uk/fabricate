@@ -539,10 +539,10 @@ async function gatheringAttempt(mode, check, { faces = [], skills = null, task =
   }
 }
 
-test('gathering routed: a count refusal answers CHECK_TARGET_INVALID before any roll', async () => {
+test('gathering routed: an unreadable count threshold is refused before any roll', async () => {
   const refused = await gatheringAttempt('routed', routedCheck(countEvaluation({ threshold: MISSING })));
   assert.equal(refused.response.accepted, false);
-  assert.equal(refused.response.blockedReasons[0].data.code, 'CHECK_TARGET_INVALID');
+  assert.equal(refused.response.blockedReasons[0].code, 'CHECK_UNAVAILABLE');
   assert.deepEqual(refused.constructed, []);
   assert.equal(refused.runManagerCalls.createTerminalRun.length, 0);
   assert.equal(refused.actor.items.length, 0, 'nothing is awarded');
@@ -561,7 +561,7 @@ test('gathering legacy progressive executes count: a refusal before any roll, el
     progressiveCheck(countEvaluation({ base: MISSING }))
   );
   assert.equal(refused.response.accepted, false);
-  assert.equal(refused.response.blockedReasons[0].data.code, 'CHECK_TARGET_INVALID');
+  assert.equal(refused.response.blockedReasons[0].code, 'CHECK_UNAVAILABLE');
   assert.deepEqual(refused.constructed, []);
 
   const control = await gatheringAttempt('progressive', progressiveCheck(countEvaluation()), {

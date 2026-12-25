@@ -5,7 +5,7 @@
  * Nothing reads `globalThis`: `fields` is injected and the Foundry edge is the behaviour class.
  */
 
-import { normalizeNodeConfig } from '../../systems/gatheringNodeConfig.js';
+import { normalizeIndependentNode } from '../../systems/gatheringNodeConfig.js';
 import { trimStringOrNull as stringOrNull } from '../../utils/scalars.js';
 
 import { numberOrNull } from './coercion.js';
@@ -67,7 +67,7 @@ export function buildInteractableBehaviorSchema(fields) {
       initial: 'linked',
       choices: [...TASK_NODE_LINKS],
     }),
-    // `normalizeNodeConfig` is the schema authority for the independent pool's shape, so an
+    // `normalizeIndependentNode` is the schema authority for the independent pool's shape, so an
     // ObjectField stores it opaquely.
     node: new ObjectField({ required: false, nullable: true, initial: null }),
     sourceUuid: new StringField({
@@ -167,7 +167,7 @@ export function buildInteractableBehaviorSystem(spawnRequest = {}) {
   // Only a gatheringTask may carry an independent node pool.
   const scopedNode =
     interactableType === 'gatheringTask' && taskNodeLink === 'unlinked'
-      ? normalizeNodeConfig(node)
+      ? normalizeIndependentNode(node)
       : null;
   const resolvedTaskNodeLink =
     interactableType === 'gatheringTask' && taskNodeLink === 'unlinked' && scopedNode
@@ -269,7 +269,7 @@ function readLibraryView(system, interactableType) {
   // malformed pool never strands the interactable on one that does not exist.
   const scopedNode =
     interactableType === 'gatheringTask' && system.taskNodeLink === 'unlinked'
-      ? normalizeNodeConfig(system.node)
+      ? normalizeIndependentNode(system.node)
       : null;
   const taskNodeLink = scopedNode ? 'unlinked' : 'linked';
 
@@ -479,27 +479,4 @@ export function mayApplyInteractableVisualUpdate(doc, update, behavior) {
 /** DELETE guard: the round trip ONLY, which closes the mint-then-delete escalation. */
 export function mayDeleteInteractableVisual(doc, behavior) {
   return visualLinkRoundTrips(doc, behavior);
-}
-
-// The only behaviour-update leaf paths a non-GM socket sender may write: the interactable's own
-// scoped node pool, i.e. the player-side decrement.
-const NON_GM_BEHAVIOR_UPDATE_ROOT = 'system.node';
-
-/**
- * NON-GM sender guard (requirement 5). Fail-closed over flattened leaf paths: at least one leaf,
- * and every one `system.node` or a `system.node.*` subpath.
- */
-export function mayApplyNonGmBehaviorUpdate(update) {
-  if (!update || typeof update !== 'object' || Array.isArray(update)) return false;
-  const entries = flattenUpdatePaths(update);
-  if (entries.length === 0) return false;
-  for (const [path] of entries) {
-    if (
-      path !== NON_GM_BEHAVIOR_UPDATE_ROOT &&
-      !path.startsWith(`${NON_GM_BEHAVIOR_UPDATE_ROOT}.`)
-    ) {
-      return false;
-    }
-  }
-  return true;
 }

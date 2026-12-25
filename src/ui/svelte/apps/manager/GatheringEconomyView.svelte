@@ -1,14 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The GM authoring surface for a crafting system's gathering limitation economy, shown in the
-  gathering Settings tab as a single card: two independent toggle pills (Stamina / Resource nodes),
-  both of which can be on at once and neither of which on means no limit; the stamina regeneration
-  config stacked above a searchable, paginated list of player characters with editable stamina
-  pools; and, for resource nodes, a note pointing at the per-task node config.
+  Gathering settings' Stamina card: its switch in the head, and while it is on the stamina
+  regeneration config above a paginated list of player characters with editable stamina pools.
+  Resource nodes are their own card, `GatheringNodeEconomyCard`.
 
-  All persistence goes through the GM-only `game.fabricate` endpoints on the injected `services`
-  bag (`getGatheringEconomy` / `setGatheringEconomy`, `getGatheringStaminaState` /
-  `setGatheringStamina`).
+  The card writes only the stamina half, as `patch: { stamina }`, through the GM-only
+  `game.fabricate` endpoints on the injected `services` bag (`getGatheringEconomy` /
+  `setGatheringEconomy`, `getGatheringStaminaState` / `setGatheringStamina`).
 -->
 <script>
   import Field from '../../components/Field.svelte';
@@ -22,6 +20,8 @@
   import { stepperLabels } from '../../components/stepperLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Select from '../../components/Select.svelte';
+  import Caption from '../../components/Caption.svelte';
+  import StatusToggle from '../../components/StatusToggle.svelte';
 
   let { services = null, systemId = '' } = $props();
 
@@ -32,10 +32,8 @@
 
   const UNITS = ['minutes', 'hours', 'days', 'weeks'];
 
-  // The two regeneration option lists, in the shared `<Select>`'s shape. Both are the
-  // `<option>` sets they replaced: same order, same values, same rendered text. The unit labels
-  // stay `Economy.Unit.*`'s singular capitalised forms, so the row still reads "Every [3] Minute";
-  // `DurationUnitPlural` exists and is deliberately NOT adopted here.
+  // The regeneration option lists. Unit labels stay `Economy.Unit.*`'s singular forms, so the row
+  // reads "Every [3] Minute"; `DurationUnitPlural` is not used here.
   const regenPolicyOptions = [
     {
       value: 'none',
@@ -60,20 +58,14 @@
 
   function defaultEconomy() {
     return {
-      resolutionMode: 'd100',
       stamina: {
         enabled: false,
         max: '',
         start: '',
         regen: { policy: 'none', unit: 'hours', amount: '' },
       },
-      nodes: { enabled: false },
     };
   }
-
-  // Retain the former system-level value in the read/write shape for compatibility.
-  // Resolution is authored per task now, so this view deliberately exposes no control for it.
-  const GATHERING_RESOLUTION_MODES = ['d100', 'progressive', 'routed'];
 
   // Reload economy + actor stamina whenever the selected system changes.
   $effect(() => {
@@ -107,24 +99,16 @@
     if (actorPageIndex > maxIndex) actorPageIndex = maxIndex;
   });
 
-  // Mirror of the service `normalizeGatheringEconomy()` read-compat mapping: "new flags present"
-  // means the `enabled` KEY exists, not merely that it is truthy. Only when neither key exists do
-  // we fall back to a legacy `mode`, so a stale `mode` can never resurrect a disabled limitation.
+  // The stamina half of the read, which the service has already normalised; a block still
+  // carrying a legacy `mode` and no flag reads that mode, so a stale one never turns stamina on.
   function normalizeEconomy(raw) {
     const base = defaultEconomy();
     if (!raw || typeof raw !== 'object') return base;
     const regen = raw.stamina?.regen || {};
-    const hasStaminaFlag =
-      raw.stamina != null && Object.prototype.hasOwnProperty.call(raw.stamina, 'enabled');
-    const hasNodesFlag =
-      raw.nodes != null && Object.prototype.hasOwnProperty.call(raw.nodes, 'enabled');
-    const legacyMode = ['none', 'stamina', 'nodes'].includes(raw.mode) ? raw.mode : 'none';
+    const hasStaminaFlag = raw.stamina != null && Object.hasOwn(raw.stamina, 'enabled');
     return {
-      resolutionMode: GATHERING_RESOLUTION_MODES.includes(raw.resolutionMode)
-        ? raw.resolutionMode
-        : 'd100',
       stamina: {
-        enabled: hasStaminaFlag ? raw.stamina.enabled === true : legacyMode === 'stamina',
+        enabled: hasStaminaFlag ? raw.stamina.enabled === true : raw.mode === 'stamina',
         max: raw.stamina?.max == null ? '' : String(raw.stamina.max),
         start: raw.stamina?.start == null ? '' : String(raw.stamina.start),
         regen: {
@@ -137,7 +121,6 @@
           amount: regen.amount == null ? '' : String(regen.amount),
         },
       },
-      nodes: { enabled: hasNodesFlag ? raw.nodes.enabled === true : legacyMode === 'nodes' },
     };
   }
 
@@ -155,16 +138,12 @@
 
   async function persistEconomy() {
     if (!services || !systemId) return;
-    await services.setGatheringEconomy?.({ systemId, economy: $state.snapshot(economy) });
+    const stamina = $state.snapshot(economy.stamina);
+    await services.setGatheringEconomy?.({ systemId, patch: { stamina } });
   }
 
   function setStamina(enabled) {
     economy.stamina = { ...economy.stamina, enabled };
-    void persistEconomy();
-  }
-
-  function setNodes(enabled) {
-    economy.nodes = { ...economy.nodes, enabled };
     void persistEconomy();
   }
 
@@ -173,8 +152,7 @@
     void persistEconomy();
   }
 
-  // Max and starting stamina are expression templates (number or formula), rolled once per
-  // character at seed time.
+  // Max and starting stamina are expressions, rolled once per character at seed time.
   function updateStamina(patch) {
     economy.stamina = { ...economy.stamina, ...patch };
     void persistEconomy();
@@ -212,80 +190,53 @@
     actorPageIndex = 0;
   }
 
-  // Two independent toggle pills. `enabled` reads its flag off the live economy and `toggle` flips
-  // it; both can be active at once, and neither active means no limit.
-  const TOGGLE_OPTIONS = [
-    {
-      id: 'stamina',
-      icon: 'fas fa-bolt',
-      labelKey: 'FABRICATE.Admin.Manager.Economy.Mode.Stamina',
-      labelFallback: 'Stamina',
-      enabled: () => economy.stamina.enabled === true,
-      toggle: () => setStamina(economy.stamina.enabled !== true),
-    },
-    {
-      id: 'nodes',
-      icon: 'fas fa-mountain',
-      labelKey: 'FABRICATE.Admin.Manager.Economy.Mode.Nodes',
-      labelFallback: 'Resource nodes',
-      enabled: () => economy.nodes.enabled === true,
-      toggle: () => setNodes(economy.nodes.enabled !== true),
-    },
-  ];
-
-  const anyLimitEnabled = $derived(
-    economy.stamina.enabled === true || economy.nodes.enabled === true
-  );
+  const uid = $props.id();
+  const switchId = `${uid}-stamina`;
 </script>
 
 <div class="manager-gathering-economy" data-gathering-economy-view>
   <InspectorCard class="manager-economy-card" data-economy-mode-card="">
     {#snippet title()}
-      <i class="fas fa-scale-balanced manager-economy-title-icon" aria-hidden="true"></i><span
-        >{text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}</span
+      <span id={`${switchId}-title`}
+        ><i class="fas fa-bolt manager-economy-title-icon" aria-hidden="true"></i>{text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Title',
+          'Stamina'
+        )}</span
       >
     {/snippet}
     {#snippet note()}
-      {text(
-        'FABRICATE.Admin.Manager.Economy.ModeHint',
-        'How this system limits how often tasks can be attempted.'
-      )}
+      <span id={`${switchId}-help`}
+        >{text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Help',
+          'Each character has a pool that attempts spend from.'
+        )}</span
+      >
+    {/snippet}
+    {#snippet trailing()}
+      <StatusToggle
+        id={switchId}
+        on={economy.stamina.enabled === true}
+        semantics="switch"
+        aria-labelledby={`${switchId}-title`}
+        aria-describedby={`${switchId}-help`}
+        data-economy-mode-option="stamina"
+        onclick={() => setStamina(economy.stamina.enabled !== true)}
+      />
     {/snippet}
 
-    <div
-      class="manager-economy-mode-options"
-      role="group"
-      aria-label={text('FABRICATE.Admin.Manager.Economy.ModeTitle', 'Limitation mode')}
-    >
-      {#each TOGGLE_OPTIONS as option (option.id)}
-        <button
-          type="button"
-          class={`manager-economy-mode-option ${option.enabled() ? 'is-active' : ''}`}
-          aria-pressed={option.enabled()}
-          data-economy-mode-option={option.id}
-          onclick={option.toggle}
-        >
-          <i class={option.icon} aria-hidden="true"></i>
-          <span>{text(option.labelKey, option.labelFallback)}</span>
-        </button>
-      {/each}
-    </div>
-
-    {#if !anyLimitEnabled}
-      <p class="manager-economy-card-hint manager-muted" data-economy-no-limit-hint>
-        {text(
-          'FABRICATE.Admin.Manager.Economy.Mode.None',
-          'No limit — tasks can be attempted freely.'
+    {#if !economy.stamina.enabled}
+      <Caption
+        text={text(
+          'FABRICATE.Admin.Manager.Economy.StaminaCard.Off',
+          'Attempts cost no stamina. Your settings and pools are kept.'
         )}
-      </p>
+        data-economy-stamina-off=""
+      />
     {/if}
 
     {#if economy.stamina.enabled}
-      <!-- Regen config and the actor-pool table are SIBLING full-width children of the card, not
-           two columns of one row. The actor table is a bulk-entry grid whose Current and Max cells
-           are steppers and needs 432px of row content, where the old sub-column afforded 366px.
-           Stacking gives the table the card's full width instead of buying it back by crushing the
-           actor name column below the point where a character is identifiable. -->
+      <!-- Regen config and the actor table are stacked full-width siblings: the table's stepper
+           cells need 432px, which a two-column row would take from the actor name. -->
       <div class="manager-economy-subsection" data-economy-regen-card>
         <h4 class="manager-economy-subtitle">
           <i class="fas fa-bolt" aria-hidden="true"></i><span
@@ -338,9 +289,7 @@
           class="manager-economy-regen-grid"
           class:is-single={economy.stamina.regen.policy !== 'overTime'}
         >
-          <!-- The shared `<Select>`'s own labelled form renders each caption and its select as
-               one column, so the captions ride `label=` and no wrapper is needed. The option
-               labels are carried verbatim. -->
+          <!-- `<Select>`'s labelled form stacks each caption over its select; no wrapper. -->
           <Select
             value={economy.stamina.regen.policy}
             options={regenPolicyOptions}
@@ -519,36 +468,12 @@
         {/if}
       </div>
     {/if}
-
-    {#if economy.nodes.enabled}
-      <div class="manager-economy-subsection" data-economy-nodes-note>
-        <h4 class="manager-economy-subtitle">
-          <i class="fas fa-mountain" aria-hidden="true"></i><span
-            >{text('FABRICATE.Admin.Manager.Economy.Mode.Nodes', 'Resource nodes')}</span
-          >
-        </h4>
-        <p class="manager-economy-card-hint">
-          {text(
-            'FABRICATE.Admin.Manager.Economy.NodesNote',
-            'Set each task’s node count and respawn on the environment’s task inspector.'
-          )}
-        </p>
-      </div>
-    {/if}
   </InspectorCard>
 </div>
 
 <style>
-  /* The width of the two regeneration controls. `.fabricate-select-trigger` declares no width
-     at all, and the element-typed `.fabricate-field.fabricate-field select` rule does not reach a
-     `<button>`. Without this rule the two cells of a two-column grid rendered at different widths and
-     the unit
-     cell re-sized as the GM changed it.
-
-     Both are the primitive's own labelled form, whose `<Field>` emits `.fabricate-select-field`, so
-     the rule names `.fabricate-field` and reaches both. The `:global()` is anchored at
-     `.manager-economy-regen-grid`, which THIS component writes, so it keeps a scoping hash rather
-     than reaching every trigger in the document. */
+  /* `.fabricate-select-trigger` declares no width, so without this the two regeneration cells
+     differ and the unit cell resizes as it changes; anchored on this component's own grid. */
   .manager-economy-regen-grid :global(.fabricate-field .fabricate-select-trigger) {
     width: 100%;
   }
@@ -575,38 +500,15 @@
     color: var(--fab-accent);
   }
 
+  .manager-economy-title-icon {
+    margin-inline-end: var(--fab-space-2);
+  }
+
   .manager-economy-card-hint {
     margin: calc(-1 * var(--fab-space-2xs)) 0 0;
     color: var(--fab-text-muted);
     font-size: 0.78rem;
     line-height: 1.35;
-  }
-
-  .manager-economy-mode-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fab-space-2);
-  }
-
-  .manager-economy-mode-option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-4);
-    border-radius: 7px;
-    border: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
-    color: var(--fab-text);
-    cursor: pointer;
-    font-weight: 600;
-  }
-
-  /* The chosen mode is the selected face: the active surface behind the accent edge, neutral
-     rather than an accent tint. */
-  .manager-economy-mode-option.is-active {
-    border-color: var(--fab-accent);
-    background: var(--fab-surface-active);
-    color: var(--fab-text);
   }
 
   .manager-economy-subsection {
@@ -782,7 +684,7 @@
   }
 
   /* Emphasise the dice button on characters that have not been rolled yet. The fill is a NEUTRAL
-     overlay for the reason `.manager-economy-mode-option.is-active` records above. */
+     overlay, neutral rather than an accent tint. */
   :global(.fabricate-icon-button.manager-economy-actor-roll.is-roll-needed) {
     color: var(--fab-accent);
     border-color: var(--fab-accent);

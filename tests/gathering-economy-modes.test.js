@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { gatheringBaseDc } from '../src/systems/gatheringCheckTarget.js';
 import { GatheringRichStateService } from '../src/systems/GatheringRichStateService.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { makeRichState, makeFakeActor, environment, DEFAULT_TEST_SYSTEM } from './helpers/gathering.js';
+import { fakeEnvironmentStore } from './helpers/fakeEnvironmentStore.js';
+import { makeRichState, makeFakeActor, environment, DEFAULT_TEST_SYSTEM, UPGRADED_WORLD } from './helpers/gathering.js';
 
 const SYSTEM = 'system-test';
 const HOUR = 3600;
@@ -84,29 +86,23 @@ describe('gathering economy — config normalization', () => {
     assert.ok(settings.get(SETTING_KEYS.GATHERING_CONFIG).systems[SYSTEM].economy);
   });
 
-  it('normalizes the system-level resolutionMode (default d100; preserves valid; rejects the rest)', () => {
+  it('reports no economy resolutionMode, which the system mode replaces, whatever is stored', () => {
     const econFor = (economy) =>
       makeRichState({ config: { systems: { [SYSTEM]: { economy } } } }).service.systemEconomy(SYSTEM);
-
-    // Absent ⇒ d100 (the only currently implemented gathering resolution).
-    assert.equal(econFor({}).resolutionMode, 'd100');
-    assert.equal(econFor({ nodes: { enabled: true } }).resolutionMode, 'd100');
-
-    // Valid modes are preserved.
-    assert.equal(econFor({ resolutionMode: 'progressive' }).resolutionMode, 'progressive');
-    assert.equal(econFor({ resolutionMode: 'routed' }).resolutionMode, 'routed');
-    assert.equal(econFor({ resolutionMode: 'd100' }).resolutionMode, 'd100');
-
-    // Invalid / wrong-shape values fall back to d100.
-    for (const bad of ['simple', 'bogus', null, 42]) {
-      assert.equal(econFor({ resolutionMode: bad }).resolutionMode, 'd100', `resolutionMode ${String(bad)} ⇒ d100`);
+    for (const stored of [undefined, 'progressive', 'routed', 'd100', 'simple', 'bogus', null, 42]) {
+      const economy = econFor({ resolutionMode: stored, nodes: { enabled: true } });
+      assert.equal(Object.hasOwn(economy, 'resolutionMode'), false, `resolutionMode ${String(stored)}`);
+      assert.equal(economy.nodes.enabled, true);
     }
   });
 
-  it('round-trips resolutionMode through setSystemEconomy', async () => {
-    const { service } = makeRichState({ config: {} });
-    await service.setSystemEconomy({ systemId: SYSTEM, economy: { resolutionMode: 'routed', nodes: { enabled: true } } });
-    assert.equal(service.systemEconomy(SYSTEM).resolutionMode, 'routed');
+  it('drops an economy mode through setSystemEconomy, takes none from input, and never reads one', async () => {
+    const old = { systems: { [SYSTEM]: { economy: { resolutionMode: 'routed' } } } };
+    const { service, settings } = makeRichState({ config: old });
+    await service.setSystemEconomy({ systemId: SYSTEM, economy: { resolutionMode: 'progressive', nodes: { enabled: true } } });
+    const stored = settings.get(SETTING_KEYS.GATHERING_CONFIG).systems[SYSTEM].economy;
+    assert.deepEqual([stored.resolutionMode, stored.nodes.enabled], [undefined, true]);
+    assert.equal(service.gatheringResolution({ id: SYSTEM }).mode, 'd100', 'the upgraded world reads no economy mode');
   });
 
   it('weatherEnabled/timeOfDayEnabled default to true and reflect the per-system toggles', () => {
@@ -263,7 +259,7 @@ describe('gathering economy — node respawn over world time', () => {
         'task-node': { enabled: true, max, current, depletionTiming: 'onStart', respawn }
       }
     });
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode) } } }]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode) } } }], UPGRADED_WORLD]);
     const queue = [...rolls];
     // Expression seam: when `amounts` is provided, evaluate the dice expression
     // to the next queued amount (deterministic stand-in for Foundry's Roll).
@@ -272,11 +268,7 @@ describe('gathering economy — node respawn over world time', () => {
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: () => env,
-        list: () => [env],
-        update: async (id, patch) => { Object.assign(env, patch); return env; }
-      },
+      environmentStore: fakeEnvironmentStore(env),
       rollD100: () => queue.shift() ?? 100,
       ...(evaluate ? { evaluateExpression: evaluate } : {}),
       ...(amountQueue ? { evaluateExpression: async (payload) => { onEvaluate?.(payload); return amountQueue.length ? amountQueue.shift() : 0; } } : {}),
@@ -421,19 +413,14 @@ describe('gathering economy — per-environment node pools (library tasks)', () 
 
   function libService({ mode = 'nodes', task = LIB_TASK(), nodeRuntime = {}, envs = null, rolls = [] } = {}) {
     const environments = envs || [environment({ id: 'env-1', tasks: [], nodeRuntime })];
-    const byId = new Map(environments.map(e => [e.id, e]));
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode), tasks: [task] } } }]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, { systems: { [SYSTEM]: { economy: economyForMode(mode), tasks: [task] } } }], UPGRADED_WORLD]);
     const queue = [...rolls];
     const hookCalls = [];
     const service = new GatheringRichStateService({
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: id => byId.get(id) ?? environments[0],
-        list: () => environments,
-        update: async (id, patch) => { Object.assign(byId.get(id), patch); return byId.get(id); }
-      },
+      environmentStore: fakeEnvironmentStore(environments),
       rollD100: () => queue.shift() ?? 100,
       hooks: { callAll: (name, payload) => { hookCalls.push({ name, payload }); } }
     });
@@ -690,11 +677,14 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     };
   }
   // Both stamina and resource nodes enabled at once (the anti-dogpiling combination).
+  // The library task carries the node config the stored pool is taken from.
   function bothConfig() {
+    const nodes = { enabled: true, max: 3, current: 3, depletionTiming: 'onStart', respawn: { policy: 'manual' } };
     return {
       systems: {
         [SYSTEM]: {
-          economy: { stamina: { enabled: true }, nodes: { enabled: true } }
+          economy: { stamina: { enabled: true }, nodes: { enabled: true } },
+          tasks: [{ id: 'task-1', name: 'Mine', nodes }]
         }
       }
     };
@@ -705,16 +695,12 @@ describe('gathering economy — cost modifiers and flag gating', () => {
   // commitAcceptedAttempt's node-depletion path can be asserted against `env`.
   function wiredService(config) {
     const env = environment();
-    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
+    const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config], UPGRADED_WORLD]);
     const service = new GatheringRichStateService({
       getSetting: key => settings.get(key),
       setSetting: async (key, value) => { settings.set(key, value); return value; },
       settingKey: SETTING_KEYS.GATHERING_CONFIG,
-      environmentStore: {
-        get: () => env,
-        list: () => [env],
-        update: async (id, patch) => { Object.assign(env, patch); return env; }
-      },
+      environmentStore: fakeEnvironmentStore(env),
       evaluateExpression: async () => 0,
       hooks: { callAll: () => {} }
     });
@@ -831,7 +817,9 @@ describe('gathering economy — cost modifiers and flag gating', () => {
   });
 
   it('nodes-only: getActorStamina is untouched even when the task carries a staminaCost', async () => {
-    const { service, env } = wiredService(costConfig('nodes'));
+    // The stored pool is taken from the library task, as in the both-enabled case below.
+    const library = bothConfig().systems[SYSTEM];
+    const { service, env } = wiredService({ systems: { [SYSTEM]: { ...library, economy: economyForMode('nodes') } } });
     const actor = makeFakeActor();
     await service.setActorStamina(actor, { systemId: SYSTEM, current: 7, max: 10 });
 
@@ -840,6 +828,7 @@ describe('gathering economy — cost modifiers and flag gating', () => {
     });
     // Node depleted, stamina untouched.
     assert.equal(evidence.node.remaining, 2);
+    assert.equal(env.nodeRuntime['task-1'].current, 2, 'the depletion is stored');
     assert.equal(evidence.stamina, null);
     assert.equal(service.getActorStamina(actor, SYSTEM).current, 7);
   });
@@ -1118,7 +1107,7 @@ describe('gathering economy — per-character max override', () => {
 
 // The routed check's effective DC is "the task's dcOverride when finite, else the routed
 // check's own dc" (openspec spec.md, §System routed check resolution requirement 1), implemented by
-// GatheringEngine#_resolveGatheringRoutedDc reading `task?.dcOverride` off the COMPOSED runtime
+// gatheringBaseDc reading `task?.dcOverride` off the COMPOSED runtime
 // task.
 describe('gathering economy — library task dcOverride composition', () => {
   const LIB_TASK = (overrides = {}) => ({ id: 'lib-dc', name: 'Mine', ...overrides });
@@ -1173,21 +1162,11 @@ describe('gathering economy — library task dcOverride composition', () => {
     assert.ok(Array.isArray(composed.resultGroups), 'resultGroups is read by the routed path; kept');
   });
 
-  it('a composed dcOverride drives _resolveGatheringRoutedDc end to end (routed DC precedence)', async () => {
-    const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
-    const { service } = makeRichState({ config: {} });
-    const engine = new GatheringEngine({
-      environmentStore: { list: () => [environment()], get: () => environment() },
-      getSystems: () => [DEFAULT_TEST_SYSTEM],
-      richState: service,
-      localize: (key) => key
-    });
+  it('a composed dcOverride drives gatheringBaseDc end to end (routed DC precedence)', () => {
     const routed = { dc: 15 };
     // Override present and finite ⇒ wins over the routed check's own dc.
-    const overridden = engine._resolveGatheringRoutedDc(routed, composedTask({ dcOverride: 20 }));
-    assert.equal(overridden, 20);
+    assert.equal(gatheringBaseDc(routed, composedTask({ dcOverride: 20 })), 20);
     // Override absent (null, per the composed shape) ⇒ falls back to routed.dc.
-    const fallback = engine._resolveGatheringRoutedDc(routed, composedTask({}));
-    assert.equal(fallback, 15);
+    assert.equal(gatheringBaseDc(routed, composedTask({})), 15);
   });
 });

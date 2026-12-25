@@ -74,6 +74,8 @@
     // The failure-results callout's link to the Checks tab, drawn while the policy forbids them.
     onOpenChecks = () => {},
     idPrefix = '',
+    // False drops the trailing "Add result set" under a non-empty list; its sets still remove.
+    addsSets = true,
   } = $props();
 
   const groups = $derived(Array.isArray(resultGroups) ? resultGroups : []);
@@ -377,15 +379,17 @@
         </li>
       {/each}
     </ul>
-    <Button
-      role="dashed"
-      fullWidth
-      data-recipe-add="result-set"
-      data-set-card-remove-fallback
-      onclick={() => addGroup()}
-    >
-      <i class="fas fa-plus" aria-hidden="true"></i>
-      <span>{localizeOr('FABRICATE.Admin.Manager.Recipe.AddResultSet', 'Add result set')}</span>
-    </Button>
+    {#if addsSets}
+      <Button
+        role="dashed"
+        fullWidth
+        data-recipe-add="result-set"
+        data-set-card-remove-fallback
+        onclick={() => addGroup()}
+      >
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        <span>{localizeOr('FABRICATE.Admin.Manager.Recipe.AddResultSet', 'Add result set')}</span>
+      </Button>
+    {/if}
   {/if}
 </section>

@@ -117,7 +117,7 @@ describe('the anchor gate is exactly a routed-check mode AND fixed', () => {
   });
 
   it('does not WIDEN to any fixed check: a fixed salvage check keeps its anchor', async () => {
-    // Salvage and gathering reuse this editor with no system resolution mode at all.
+    // Salvage reuses this editor with no system resolution mode; gathering passes routedByCheck.
     for (const resolutionMode of [null, undefined, 'routedByIngredients', 'simple']) {
       harness.remount();
       const target = await render({ type: 'fixed', resolutionMode });

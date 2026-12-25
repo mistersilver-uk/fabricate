@@ -5,9 +5,11 @@ import { resolve } from 'node:path';
 
 import {
   BLOCK_LABEL_KEYS,
+  blockedReasonSentences,
   localizeBlockedReasons,
   describeBlockedReasons,
   misconfigurationDetail,
+  misconfigurationRules,
   logMisconfiguration,
   calloutFor
 } from '../src/ui/svelte/apps/gathering/gatheringBlockedReasons.js';
@@ -68,33 +70,68 @@ describe('gatheringBlockedReasons', () => {
     assert.equal(describeBlockedReasons(null, localize), 'FABRICATE.App.Gathering.Detail.Blocked');
   });
 
-  it('calloutFor pairs a known warning code with its icon, tone and label', () => {
-    assert.deepEqual(calloutFor('STAMINA_BLOCKED', {}, localize), {
+  it('calloutFor pairs a known code with its icon, tone and own short chip label', () => {
+    assert.deepEqual(calloutFor('STAMINA_BLOCKED', localize), {
       code: 'STAMINA_BLOCKED',
       icon: 'fa-bolt',
       tone: 'warning',
-      label: BLOCK_LABEL_KEYS.STAMINA_BLOCKED
+      label: 'FABRICATE.App.Gathering.Detail.Chip.LowStamina'
+    });
+    assert.deepEqual(calloutFor('GATHERING_NOT_UPGRADED', localize), {
+      code: 'GATHERING_NOT_UPGRADED',
+      icon: 'fa-hourglass-half',
+      tone: 'neutral',
+      label: 'FABRICATE.App.Gathering.Detail.Chip.Pending'
     });
   });
 
   it('calloutFor preserves the neutral tone for paused / duplicate-run chips', () => {
-    assert.equal(calloutFor('GAME_PAUSED', {}, localize).tone, 'neutral');
-    assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', {}, localize).tone, 'neutral');
+    assert.equal(calloutFor('GAME_PAUSED', localize).tone, 'neutral');
+    assert.equal(calloutFor('DUPLICATE_ACTIVE_RUN', localize).tone, 'neutral');
   });
 
-  it('calloutFor falls back to a generic warning chip for unknown codes', () => {
-    assert.deepEqual(calloutFor('WEIRD_CODE', { message: 'Custom reason' }, localize), {
-      code: 'WEIRD_CODE',
+  it("a blind place's generic answer is labelled nothing to gather", () => {
+    assert.deepEqual(localizeBlockedReasons([{ code: 'BLIND_NO_CANDIDATE', message: 'raw' }], localize), [
+      'FABRICATE.App.Gathering.Detail.Callout.NothingToGather'
+    ]);
+  });
+
+  it('states each distinct reason once, its own message before its localized key', () => {
+    const reasons = [
+      { code: 'GAME_PAUSED', messageKey: 'FABRICATE.Gathering.Blocked.GamePaused', message: 'Paused now.' },
+      { code: 'GAME_PAUSED', message: 'Again.' },
+      { code: 'BLIND_NO_CANDIDATE', messageKey: 'FABRICATE.Gathering.Blocked.BlindNoCandidate' },
+      { code: 'SILENT' },
+    ];
+    assert.equal(
+      blockedReasonSentences(reasons, localize),
+      'Paused now. FABRICATE.Gathering.Blocked.BlindNoCandidate'
+    );
+    assert.equal(blockedReasonSentences(null, localize), '');
+  });
+
+  it('calloutFor gives any other code a generic chip', () => {
+    assert.deepEqual(calloutFor('RUN_CREATION_FAILED', localize), {
+      code: 'RUN_CREATION_FAILED',
       icon: 'fa-triangle-exclamation',
       tone: 'warning',
-      label: 'Custom reason'
+      label: 'FABRICATE.App.Gathering.Detail.Chip.Unavailable'
     });
-    assert.deepEqual(calloutFor('WEIRD_CODE', {}, localize), {
-      code: 'WEIRD_CODE',
-      icon: 'fa-triangle-exclamation',
-      tone: 'warning',
-      label: 'FABRICATE.App.Gathering.Detail.Blocked'
-    });
+  });
+
+  it('every chip label a blocked reason can draw is at most two words', () => {
+    const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const words = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
+    for (const code of [
+      ...Object.keys(BLOCK_LABEL_KEYS),
+      'TASK_DISABLED',
+      'TASK_MISCONFIGURED',
+      'MISSING_REFERENCE',
+      'RUN_CREATION_FAILED',
+    ]) {
+      const label = words(calloutFor(code, localize).label);
+      assert.ok(label && label.split(' ').length <= 2, `${code}: ${label}`);
+    }
   });
 
   describe('misconfiguration details', () => {
@@ -201,6 +238,14 @@ describe('gatheringBlockedReasons', () => {
         ['ROUTED_TIER_UNROUTED']
       );
       assert.deepEqual(misconfigurationDetail([misconfigured({ code: 'TASK_MISCONFIGURED' })], localize), []);
+    });
+
+    it('keeps an unrecognised rule whole for the inspector, where a notification caps each', () => {
+      const long = `${'x'.repeat(120)}.`;
+      const reasons = [misconfigured({ errors: ['Group <Herbs>.', long, 'Group Herbs.'] })];
+      assert.deepEqual(misconfigurationRules(reasons, localize), ['Group Herbs.', long]);
+      assert.equal(misconfigurationDetail(reasons, localize)[1].length, 90);
+      assert.deepEqual(misconfigurationRules([{ code: 'TOOL_BLOCKED', data: { errors: ['x'] } }], localize), []);
     });
 
     it('dedupes a repeated string and a code shared across reasons', () => {

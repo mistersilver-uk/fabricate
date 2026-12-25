@@ -6,7 +6,7 @@
   | --- | --- | --- | --- |
   | `tag` | `'span'` \| `'li'` \| `'button'` \| `'div'` | `'span'` | The rendered element. A chip inside a `role="list"` must be an `li`; a clickable chip must be a real `button`. |
   | `tone` | `active`, `positive`, `disabled`, `warning`, `info`, `danger`, `neutral`, `negative`, `accent`, `muted`, `secondary`, `subtle`, `tag` | `''` | Colour ONLY, never size. A CLOSED set: an unrecognised value is DROPPED rather than emitted as an unstyled `is-*`, so a typo shows as the default chip. See the invariants for how a caller picks one. |
-  | `emphasis` | `'outlined'` \| `'lit'` \| `'bare'` \| `'solid'` \| `'dashed'` | `''` | A second axis: `tone` says which family the chip belongs to, `emphasis` how that family arrives. The five are alternatives, not a composition, and the set is closed the same way. `solid` is the opaque ground for a chip read over artwork; `dashed` dashes the tone's edge for a locked or provisional state its text or name must also say. |
+  | `emphasis` | `'outlined'` \| `'lit'` \| `'bare'` \| `'solid'` \| `'dashed'` \| `'plain'` | `''` | A second axis: `tone` says which family the chip belongs to, `emphasis` how that family arrives. The six are alternatives, not a composition, and the set is closed the same way. `solid` is the opaque ground for a chip read over artwork; `dashed` dashes the tone's edge for a locked or provisional state its text or name must also say; `plain` is the tone's ink alone, with no edge and no fill, at each density's own height. |
   | `density` | `'default'` \| `'row'` \| `'list'` \| `'action'` \| `'tag-run'` \| `'inspector'` \| `'header'` | `'default'` | The scale, closed. It is THE variant-on-the-primitive escape hatch and the only one: a layout context may size a chip's POSITION from outside, never its own geometry, and a value within a pixel of a shipped one is that same drift. `manager-layout.test.js`'s hand-rolled-chip ratchet catches the alternative. `presentation="clock"` is `WorldClockChip`'s own opt-in geometry and no density. |
   | `mono` / `struck` / `icon` | booleans / Font Awesome classes | `false` / `false` / `''` | Numerals in the mono face with `tabular-nums`, so columns of counts, DCs and quantities line up; the MUTED VARIANT, a value switched off in the scope being read, composing with every tone, which owns the ink; and a leading glyph. |
   | `swatch` / `tint` | bare `--fab-tag-*` keys | `''` | A leading colour DOT (the chip is ABOUT a colour) and an ink for the WHOLE chip (the chip IS that colour). Both are validated to a bare key before interpolation into a `style` attribute, both ride `--fab-chip-color`, and the tint wins when both are set. |
@@ -23,7 +23,7 @@
   - The root keeps the literal `manager-chip` class — pinned by `manager-layout.test.js`, the mounted suites and `scripts/foundry-test-run.mjs`.
   - Four of the thirteen tones are one recessive ladder a caller routes by meaning, per "Every interactive primitive declares its full state set" in `openspec/specs/design-system/spec.md`; the names do not track the tokens (`muted` inks `--fab-text-disabled`, `neutral` inks `--fab-text-muted`).
   - `density="row"` composes with a tone: its ground and ink sit above the tone rules, so a tone paints a row chip as it paints every other density.
-  - `emphasis="bare"` is the one emphasis that does not compose with `struck`, because its `border` shorthand resets the dashed `border-style` that prop states.
+  - `emphasis="bare"` does not compose with `struck`, because its `border` shorthand resets the dashed `border-style` that prop states; `plain` keeps `struck`'s line-through and draws neither its dashed edge nor its fill.
   - `iconOnly` emits `role="img"` on a non-interactive host only, before the rest spread so a caller's own `role` wins, because `aria-label` on a bare `span` is dropped; seven square sides are published, one per density, and `is-list` has no `min-height` to read.
   - `removable` throws rather than drops on `tag="button"`/`"a"`, a missing `removeLabel` and a missing `onRemove`; `removeLabel` names the member it takes out and defaults to `undefined`, never `''` — pinned by `tests/design-system-required-names.test.js`.
   - The remove control is a button outside a form, so it carries `data-keyboard-focus="true"`; focus moves to a sibling's remove control or the nearest enclosing `[data-chip-remove-fallback]` before `onRemove` runs, and the live region is the caller's, per "The Foundry contract binds every primitive" in `openspec/specs/design-system/spec.md`.
@@ -83,7 +83,7 @@
     'subtle',
   ]);
 
-  const EMPHASES = new Set(['outlined', 'lit', 'bare', 'solid', 'dashed']);
+  const EMPHASES = new Set(['outlined', 'lit', 'bare', 'solid', 'dashed', 'plain']);
 
   const INTERACTIVE_TAGS = new Set(['button', 'a']);
 

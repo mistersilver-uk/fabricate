@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `premiumInstalled` | `boolean` | `false` | draws the PREMIUM mark while a companion is installed |
   | `statusLabel` | `string` | `''` | composed and localized by the caller, drawn verbatim as the caption and its `title`; empty draws no status line |
+  | `statusIcon` | Font Awesome class string | `'fas fa-circle-info'` | the caption's hidden leading glyph; a caller passes the glyph of the area the caption summarises |
 
   Invariants:
   - No element has a role, so none carries `aria-label`; each name is `.visually-hidden` text
@@ -18,7 +19,7 @@
 <script>
   import { localizeOr } from '../util/localizeOr.js';
 
-  let { premiumInstalled = false, statusLabel = '' } = $props();
+  let { premiumInstalled = false, statusLabel = '', statusIcon = 'fas fa-circle-info' } = $props();
 
   const premiumStatus = localizeOr(
     'FABRICATE.Admin.Manager.Titlebar.PremiumStatus',
@@ -42,8 +43,8 @@
       <span class="visually-hidden"
         >{localizeOr('FABRICATE.Admin.Manager.Titlebar.Status', 'Selected system:')}</span
       >
-      <!-- An information glyph, because the line is a caption, not a dice-roll control. -->
-      <i class="fas fa-circle-info manager-titlebar-status-icon" aria-hidden="true"></i>
+      <!-- An information glyph by default, because the line is a caption, not a dice-roll control. -->
+      <i class={`${statusIcon} manager-titlebar-status-icon`} aria-hidden="true"></i>
       <span class="manager-titlebar-status-text">{statusLabel}</span>
     </span>
   {/if}

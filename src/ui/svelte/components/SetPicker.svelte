@@ -17,6 +17,8 @@
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
   | `addLabel` / `addProps` | localized string / attribute object | `Common.SetPicker.Add` / `{}` | The dashed Add's visible name, and hooks stamped on that button itself. |
+  | `addPlacement` | `'end'` \| `'start'` | `'end'` | `staged` only: `'start'` draws Add before the tokens, first in the group's DOM and tab order; any other value draws it after them. |
+  | `validationTarget` | string | `''` | Written as `data-validation-target` on the Add button, the focusable half a Validation row lands on, and stamped through `triggerProps` so a `trigger` snippet's `attributes` carry it too, over one in `addProps`; blank writes nothing and leaves `addProps`' own. |
   | `ariaDescribedBy` | id string | `''` | The dashed Add's description, such as a caller's fault line. |
   | `loading` / `error` | boolean / localized string | `false` / `''` | Forwarded to the panel, whose one status they feed; an error disables Apply. |
   | `trigger` | snippet `{ attributes, open }` | `undefined` | Replaces the dashed Add, forwarded to `SearchablePopover`'s own `trigger`. |
@@ -75,6 +77,8 @@
     moreTemplate = '',
     removeTemplate = '',
     addProps = {},
+    addPlacement = 'end',
+    validationTarget = '',
     ariaDescribedBy = '',
     loading = false,
     error = '',
@@ -100,7 +104,12 @@
   const tokenCap = $derived(Number.isInteger(maxTokens) && maxTokens >= 0 ? maxTokens : 3);
   const tokens = $derived(committed.slice(0, tokenCap));
   const hiddenCount = $derived(committed.length - tokens.length);
+  const addFirst = $derived(addPlacement === 'start');
   const name = $derived(label || ariaLabel);
+  const addAttributes = $derived({
+    ...addProps,
+    ...(validationTarget ? { 'data-validation-target': validationTarget } : {}),
+  });
   const ownMore = $derived(typeof moreTemplate === 'string' && moreTemplate.trim() !== '');
   const hasDone = $derived(!staged && typeof doneLabel === 'string' && doneLabel.trim() !== '');
   const ownChosen = $derived(typeof chosenTemplate === 'string' && chosenTemplate.trim() !== '');
@@ -255,7 +264,7 @@
     triggerButton={{ role: 'dashed' }}
     triggerIcon="fas fa-plus"
     triggerLabel={addLabel || localizeOr('FABRICATE.Common.SetPicker.Add', 'Add')}
-    triggerProps={addProps}
+    triggerProps={addAttributes}
     {ariaDescribedBy}
     showChevron={false}
     popoverClass="fabricate-set-picker-popover"
@@ -281,6 +290,7 @@
       aria-labelledby={label ? labelId : undefined}
       aria-label={label ? undefined : ariaLabel || undefined}
     >
+      {#if addFirst}{@render panel()}{/if}
       {#each tokens as id (id)}
         {#if removableTokens}
           <Chip
@@ -324,7 +334,7 @@
               })}</Chip
         >
       {/if}
-      {@render panel()}
+      {#if !addFirst}{@render panel()}{/if}
     </div>
     {#if removableTokens}
       <p class="visually-hidden" aria-live="polite" data-set-picker-status>{announced}</p>

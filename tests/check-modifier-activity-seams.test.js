@@ -386,9 +386,10 @@ test('the LISTED formula and the ROLLED formula resolve the same scalar, under e
 
 // The arity error is invisible from a return value: an arity-2 call resolves `activity` to
 // `undefined`, `ACTIVITY_CHECK_KEYS.get(undefined)` misses, and the context silently reads NO
-// selection at all — every rule collapses to `addAll` over an empty set.
+// selection at all — every rule collapses to `addAll` over an empty set. The activity is the
+// caller's, crafting by default, so gathering's Simple check card reads its own.
 defineStructureContract(
   'the formula display calls the context builder with an ACTIVITY, not at arity 2',
   'src/ui/presenters/craftingFormulaDisplay.js',
-  { contains: ["buildCheckModifierContext(system, 'crafting', recipe)"] }
+  { contains: ['buildCheckModifierContext(system, activity, recipe)'] }
 );

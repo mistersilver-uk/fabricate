@@ -1,6 +1,7 @@
 // ratchet-exempt(file-size): a run keeps the realms its attempt began in, which costs one more name in the list of stored run fields.
 import { randomId } from '../utils/randomId.js';
 import { cloneJson, stringOrNull } from '../utils/scalars.js';
+import { durationToSeconds } from '../utils/timeRequirementSeconds.js';
 
 import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCoherence.js';
 import {
@@ -114,11 +115,11 @@ export class GatheringRunManager {
    *
    * `runData.userId` names the run's owning user and is honoured when supplied.
    * The ambient `getUserId()` is only the fallback, because it is wrong on every
-   * path that creates a run on someone else's behalf: `applyGatheringBlindStart` re-runs a
-   * relayed blind start on the ELECTED GM's client, so the ambient user there is the GM
+   * path that creates a run on someone else's behalf: a versioned start runs a player's
+   * attempt on the ELECTED GM's client, so the ambient user there is the GM
    * and the run would be stamped as the GM's. That is not a cosmetic mis-attribution —
    * `getGatheringRunViewer` resolves this field back into the viewer that matures the run,
-   * and a GM viewer makes `_isOpaqueBlindTask` false, which writes the drawn task's real
+   * and a GM viewer makes `blindIgnoringReveals` false, which writes the drawn task's real
    * id into the player-readable actor flag, which must not carry it.
    */
   async createRun(actor, runData = {}, options = {}) {
@@ -802,23 +803,6 @@ function normalizeStatus(status, terminal) {
     return isTerminalRunStatus(status) ? status : null;
   }
   return ACTIVE_STATUSES.has(status) ? status : 'inProgress';
-}
-
-function durationToSeconds(timeRequirement = {}) {
-  const minutes = Number(timeRequirement.minutes || 0);
-  const hours = Number(timeRequirement.hours || 0);
-  const days = Number(timeRequirement.days || 0);
-  const months = Number(timeRequirement.months || 0);
-  const years = Number(timeRequirement.years || 0);
-  const daySeconds = 24 * 60 * 60;
-  const total =
-    minutes * 60 +
-    hours * 60 * 60 +
-    days * daySeconds +
-    months * 30 * daySeconds +
-    years * 365 * daySeconds;
-
-  return Number.isFinite(total) ? Math.max(0, total) : 0;
 }
 
 function compareNewestFirst(a, b) {

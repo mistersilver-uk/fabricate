@@ -226,7 +226,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -237,7 +237,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -248,7 +248,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -260,7 +260,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -281,7 +281,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -301,7 +301,7 @@
   },
   {
     "spec": "<Chip>",
-    "cap": "emphasis — five alternatives, not a composition",
+    "cap": "emphasis — six alternatives, not a composition",
     "draws": ":scope > div > span",
     "path": "src/ui/svelte/components/Chip.svelte",
     "props": {
@@ -310,6 +310,102 @@
       "icon": "fas fa-lock"
     },
     "content": ["Locked until the harvest"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "positive",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["Awarded"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "warning",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["Waiting"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "danger",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["Refused"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "info",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["DC 15"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "accent",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["Applies to"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "tone": "neutral",
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["2 steps"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "density": "list",
+      "emphasis": "plain"
+    },
+    "content": ["Extract"]
+  },
+  {
+    "spec": "<Chip>",
+    "cap": "plain — the tone’s ink alone, no edge and no fill",
+    "draws": ":scope > div > span",
+    "path": "src/ui/svelte/components/Chip.svelte",
+    "props": {
+      "density": "list",
+      "emphasis": "plain",
+      "struck": true
+    },
+    "content": ["Salvage"],
+    "note": "Struck and plain: the line-through alone, with no dashed edge and no fill."
   },
   {
     "spec": "<Chip>",

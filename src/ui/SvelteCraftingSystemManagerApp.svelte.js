@@ -15,6 +15,7 @@ import {
   warnWorldRegistrationFailure,
 } from './svelte/util/importFolderGroups.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
+import { economyNeedsRefresh } from '../systems/gatheringEconomyConfig.js';
 import { buildKnowledgeSnapshot, recipeItemCaps } from '../systems/knowledgeSnapshot.js';
 import { worldRunsOrSupplyChanged } from '../systems/runFlagInvalidation.js';
 import { managerExtensions } from './managerExtensions.js';
@@ -521,28 +522,16 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
         },
         // Gathering economy authoring + manual state controls (GM-only).
         getGatheringEconomy: (opts = {}) => game?.fabricate?.getGatheringEconomy?.(opts) ?? null,
-        // The economy panel persists straight to the gathering-config setting, so
-        // after a limitation-FLAG change refresh the store's reactive copy — the
-        // task editor derives its stamina/nodes gating from viewState.gatheringConfig
-        // and would otherwise stay stale until the app reopens. Skipped when only the
-        // stamina expressions change (both flags unchanged) to avoid per-keystroke
-        // churn.
+        // The economy panel persists straight to the gathering-config setting, so the store's
+        // reactive copy, which the task editor reads, is refreshed when the block the write
+        // returned changes the stamina switch or anything about nodes; a stamina formula alone
+        // does not refresh it, to avoid per-keystroke churn.
         setGatheringEconomy: async (opts = {}) => {
           const prevEconomy = get(this._adminStore?.viewState)?.gatheringConfig?.systems?.[
             opts?.systemId
           ]?.economy;
-          const prevStamina = prevEconomy?.stamina?.enabled === true;
-          const prevNodes = prevEconomy?.nodes?.enabled === true;
-          const prevResolution = prevEconomy?.resolutionMode ?? 'd100';
-          const nextStamina = opts?.economy?.stamina?.enabled === true;
-          const nextNodes = opts?.economy?.nodes?.enabled === true;
-          const nextResolution = opts?.economy?.resolutionMode ?? 'd100';
           const result = await game?.fabricate?.setGatheringEconomy?.(opts);
-          if (
-            nextStamina !== prevStamina ||
-            nextNodes !== prevNodes ||
-            nextResolution !== prevResolution
-          )
+          if (economyNeedsRefresh(prevEconomy, result))
             this._adminStore?.refreshGatheringConfig?.();
           return result;
         },

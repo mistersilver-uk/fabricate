@@ -16,6 +16,8 @@ import { renderedPageHead } from '../helpers/renderedPageHead.js';
 
 const { mountEntry } = publishedEntrySeam('fab-card-head-rendered-');
 const TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
+/** The card's tones, the well's four and `danger`, which the well does not publish. */
+const CARD_TONES = Object.freeze([...TONES, 'danger']);
 const HEAD = Object.freeze({
   title: 'Activity limits',
   note: 'How many activities a character may run at once.',
@@ -36,7 +38,7 @@ const NARROW = Object.freeze({ ...HEAD, tone: 'warning', title: 'Activity limits
 const CARDS = Object.freeze({
   plain: [HEAD, 320],
   bare: [{ children: true }, 320],
-  ...Object.fromEntries(TONES.map((tone) => [`tone-${tone}`, [{ ...HEAD, tone }, 320]])),
+  ...Object.fromEntries(CARD_TONES.map((tone) => [`tone-${tone}`, [{ ...HEAD, tone }, 320]])),
   fixture: [HEAD, 296],
   narrow: [NARROW, 180],
   crowded: [NARROW, 180, CONTROL.repeat(3)],
@@ -63,7 +65,7 @@ const TOKENS = [
   'text',
   'text-muted',
   'text-secondary',
-  ...TONES.flatMap((tone) => [`${tone}-border`, `${tone}-soft`]),
+  ...CARD_TONES.flatMap((tone) => [`${tone}-border`, `${tone}-soft`]),
 ];
 
 describe('InspectorCard and Well tones and head, rendered', () => {
@@ -127,7 +129,7 @@ describe('InspectorCard and Well tones and head, rendered', () => {
       [plain.edge, plain.fill, plain.outline[0]],
       [(await surface('bare')).edge, await token('bg-2'), 'none']
     );
-    for (const tone of TONES) {
+    for (const tone of CARD_TONES) {
       const { edge, fill } = await surface(`tone-${tone}`);
       assert.equal(edge, await token(`${tone}-border`), `${tone} edge`);
       assert.equal(fill, await token(`${tone}-soft`), `${tone} fill`);
@@ -196,7 +198,7 @@ describe('InspectorCard and Well tones and head, rendered', () => {
 
   it('inks the note --fab-text-muted on the untoned card and --fab-text-secondary on every toned one', async () => {
     assert.equal((await head('plain')).note, await token('text-muted'));
-    for (const tone of TONES) {
+    for (const tone of CARD_TONES) {
       assert.equal((await head(`tone-${tone}`)).note, await token('text-secondary'), tone);
     }
   });
@@ -272,7 +274,7 @@ describe('InspectorCard and Well tones and head, rendered', () => {
   it('keeps a second, inset edge on a toned card and well under forced colours, and none untoned', async () => {
     await tab.emulateMedia({ forcedColors: 'active' });
     try {
-      for (const id of [...TONES.map((tone) => `tone-${tone}`), ...TONES.map((t) => `well-${t}`)]) {
+      for (const id of [...CARD_TONES.map((t) => `tone-${t}`), ...TONES.map((t) => `well-${t}`)]) {
         assert.deepEqual((await surface(id)).outline, ['solid', '1px', '-4px'], id);
       }
       for (const id of ['plain', 'bare', 'well-plain', 'well-modal-plain']) {

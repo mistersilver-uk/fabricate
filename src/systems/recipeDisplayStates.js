@@ -9,6 +9,7 @@ import { findMatchingComponent } from '../utils/essenceResolver.js';
 import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
 import { formatCurrencyRequirement } from './currencyProfile.js';
+import { essenceAmountLabel } from './essenceAmountLabel.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
 import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
@@ -124,7 +125,7 @@ export function resolveIngredientDescription(recipe, deps, ingredient) {
   if (match?.type === 'essence' && match.essenceId) {
     const name = deps.essenceName(recipe, match.essenceId);
     const amount = Math.max(0, Number(match.amount) || 0);
-    return `${amount}x ${name} essence`;
+    return essenceAmountLabel(amount, name);
   }
   // Currency has the same raw-id problem: both describers print the generated
   // `match.unit`, so `formatCurrencyRequirement`, the renderer `costLabel` uses, resolves it.

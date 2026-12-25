@@ -23,7 +23,8 @@ function makeLazyEnvironmentStoreSeam(holder) {
   return {
     list: () => holder.store?.list?.() ?? [],
     load: () => holder.store?.load?.() ?? [],
-    save: (environments) => holder.store?.save?.(environments),
+    replaceForSystem: (systemId, environments) =>
+      holder.store?.replaceForSystem?.(systemId, environments),
   };
 }
 
@@ -157,6 +158,10 @@ test('a seamless importer drops the gathering bundle', async () => {
 
 test('keep-mode API-path round-trip preserves the gathering authoring bundle', async () => {
   const fixture = buildFullAuthoringFixture();
+  // A named difficulty tier and the task's pick of it, by an id the import never remaps.
+  const tier = { id: 'gathering-tier-hard', name: 'Hard', dc: 19, adjustment: null, successes: null };
+  fixture.system.gatheringCraftingCheck.routed.tiers = [tier];
+  fixture.gatheringConfig.systems[FIXTURE_SYSTEM_ID].tasks[0].checkTierId = tier.id;
   const h = makeHarness(fixture);
 
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
@@ -175,6 +180,8 @@ test('keep-mode API-path round-trip preserves the gathering authoring bundle', a
   // Equivalence modulo the volatile envelope fields.
   assert.deepEqual(second.gatheringEnvironments, first.gatheringEnvironments);
   assert.deepEqual(second.gatheringConfig, first.gatheringConfig);
+  assert.deepEqual(second.system.gatheringCraftingCheck.routed.tiers, [tier]);
+  assert.equal(second.gatheringConfig.system.tasks[0].checkTierId, tier.id);
 });
 
 // A start hour is authored data, so the bundle carries it while `current` resets.

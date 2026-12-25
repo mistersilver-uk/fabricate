@@ -4,6 +4,7 @@
  */
 
 import { getSetting, setSetting } from '../config/settings.js';
+import { electUnelectedGatheringSystems } from '../migration/gatheringModeStartupElection.js';
 import { buildRetiredCraftingModNotice } from '../migration/migrateRetireCraftingModToken.js';
 import {
   composeMigrationNotice,
@@ -11,6 +12,7 @@ import {
 } from '../migration/migrationNoticeDetail.js';
 import { buildMigrationRecoveryPrompt } from '../migration/migrationRecoveryPrompt.js';
 import { MIGRATION_DEFERRAL_REASONS, MigrationRunner } from '../migration/MigrationRunner.js';
+import { buildGatheringModeElectionNotice } from '../systems/gatheringModeElectionNotice.js';
 import { buildScopedIdentityReconcileNotice } from '../systems/scopedIdentityReconcileNotice.js';
 import {
   buildWorldEssenceMergeNotice,
@@ -209,7 +211,7 @@ function reportLaterVersionNotices(summary, localize) {
   }
 }
 
-/** The 1.30.0 to 1.36.0 world-scope GM notices, in release order. */
+/** The 1.30.0 to 1.38.0 GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
   // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
@@ -239,6 +241,15 @@ function reportWorldScopeNotices(summary, localize) {
       buildScopedIdentityReconcileNotice(scopedIdentityReconcileReport, localize)
     );
   }
+
+  // 1.38.0: silent unless an active gathering task was converted or switched off.
+  const gatheringModeReport = summary?.gatheringModeReport ?? null;
+  if (gatheringModeReport && game.user?.isGM) {
+    dispatchSeverityNotice(
+      '1.38.0 gathering system modes',
+      buildGatheringModeElectionNotice(gatheringModeReport, localize)
+    );
+  }
 }
 
 export async function runMigrations(fabricate) {
@@ -259,6 +270,15 @@ export async function runMigrations(fabricate) {
   reportEarlyVersionNotices(summary, localize);
   reportLaterVersionNotices(summary, localize);
   reportWorldScopeNotices(summary, localize);
+  // After the pass: a system a released build made after a downgrade, which stores no mode.
+  const gatheringModeReport = await electUnelectedGatheringSystems({
+    getSetting,
+    setSetting,
+    craftingSystemCorpus: runner.craftingSystemCorpus,
+  }).catch((error) =>
+    console.error('Fabricate | the gathering mode election could not be saved', error)
+  );
+  if (gatheringModeReport) reportWorldScopeNotices({ gatheringModeReport }, localize);
 }
 
 /** GM-only and never throwing: the console guidance and abort notice have already fired. */

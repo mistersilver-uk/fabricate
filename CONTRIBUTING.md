@@ -761,7 +761,8 @@ Locally, with no `origin/main` and no `RATCHET_BASE`, the ratchets skip and name
 The View Lab renders whole Fabricate application windows in Chromium — the real app roots, the real stores, production `styles/fabricate.css` at its production cascade layer — with no Foundry container, no Docker, and no world.
 It does need Foundry's own window chrome, harvested from the licensed release archive as described below.
 The CI `capture` job has that chrome for same-repo PRs.
-A session without it, which includes any cloud session, cannot render frames and takes them from CI instead.
+A session without it cannot render frames and takes them from CI instead.
+A cloud session whose environment supplies Foundry credentials can harvest it, as `CLAUDE.md` describes.
 It exists because PR screenshot evidence should not cost a container boot and a twenty-minute walk.
 
 Every frame also passes a computed census (`scripts/lib/viewLabComputedCensus.js`) before its screenshot: a painted control or art tile at a ladder height must draw its band's corner, and no mono text may compute above weight 500.
@@ -877,6 +878,7 @@ A `rendererCrashed: true` exit-0 run warrants a confirming re-run, and a PERSIST
 Check `steps[]` for an actual failing step before treating a run as broken or discarding its screenshots — see the "Foundry integration (smoke) tests" section in `CONTRIBUTING.md`.
 - `npm run test:foundry` — use when a change depends on real Foundry RUNTIME behavior (document lifecycle, compendium APIs, cross-application context), or for a view the case registry does not cover.
 Do NOT run it to photograph a view the registry already covers: the `screenshots` profile costs ~31s per frame against the View Lab's ~5s, needs Docker and a licensed container, and cannot run on a GitHub Actions runner — so it produces nothing per-PR and serialises on one machine.
+- `npm run test:foundry:operations` — run by hand when a change touches how companion operations claim, relay or recover across browsers; it drives several real sessions against one world and injects faults on the wire (see [Foundry operations check](scripts/README.md#foundry-operations-check)).
 - The live smoke remains the FIDELITY AUTHORITY.
 Where a View Lab frame and a smoke frame of the same view disagree, the smoke frame is right and the lab is defective — fix the lab, do not publish the lab's version.
 For a view the registry does not cover, the smoke is also the producer:
@@ -984,8 +986,9 @@ A few sharp edges recur when collecting, publishing, and reading back CI:
 Without it, zero views are planned **silently** — the command exits 0 as if there were nothing to capture, and a later `publish` then reports nothing to upload.
 Pass `--base origin/main` every time rather than trusting an empty plan.
 - Publishing patches the PR body, which fires an `edited` workflow run whose payload SHAs are frozen at that moment.
-That `edited` run's `lint-commits` can fail with "Invalid revision range", and its skipped jobs pollute the status contexts.
-Never rerun the `edited` run: let it settle, then fully rerun the original PUSH run so a fresh green result lands **last** in every context.
+That run, in `commit-lint.yml`, can fail `lint-commits` with "Invalid revision range" when the branch has moved since.
+Never rerun the `edited` run: let it settle, then rerun the `commit-lint.yml` run of the latest push, so a fresh green `lint-commits` lands **last**.
+An edit starts no `ci.yml` run, so it never re-runs or skips `unit-tests` or `lint`.
 - Judge PR state by the newest result per check on the exact head (`gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?filter=latest&per_page=100'`), not a flat listing of every run, which mixes the stale `edited`-run rows in with the fresh push-run rows.
 
 ### Screenshot source

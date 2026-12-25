@@ -72,7 +72,7 @@ describe('KickerHeading', () => {
     assert.equal((await headingOf({ label: 'Choose one' })).accent, false);
   });
 
-  it('lands a hook on its row, and none on a bare kicker', async () => {
+  it('lands a hook on its row, or on a bare kicker', async () => {
     const { root } = await headingOf({
       label: 'Every craft uses',
       hint: 'x',
@@ -81,6 +81,6 @@ describe('KickerHeading', () => {
     assert.equal(root.dataset.region, 'fixed');
     await harness.remount();
     const { bare } = await headingOf({ label: 'Every craft uses', 'data-region': 'fixed' });
-    assert.ok(!('region' in bare.dataset), 'a bare kicker is spread nothing');
+    assert.equal(bare.dataset.region, 'fixed');
   });
 });

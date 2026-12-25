@@ -1,6 +1,9 @@
 import { GatheringEngine } from '../../src/systems/GatheringEngine.js';
+import { GATHERING_SYSTEM_MODE_VERSION } from '../../src/systems/gatheringResolutionMode.js';
 import { GatheringRichStateService } from '../../src/systems/GatheringRichStateService.js';
 import { SETTING_KEYS } from '../../src/config/settings.js';
+
+import { applyFaithfulWrite } from './forcedDeletion.js';
 
 export const DEFAULT_TEST_ACTOR = Object.freeze({
   id: 'actor-test',
@@ -8,6 +11,13 @@ export const DEFAULT_TEST_ACTOR = Object.freeze({
   name: 'Test Gatherer',
   items: []
 });
+
+/** The settings entry of a world past the migration that stores each system's gathering mode. */
+export const UPGRADED_WORLD = Object.freeze([SETTING_KEYS.MIGRATION_VERSION, GATHERING_SYSTEM_MODE_VERSION]);
+
+/** A `getSetting` seam over `read` that answers the migration version as an upgraded world's. */
+export const upgradedSettings = (read) => (key) =>
+  key === SETTING_KEYS.MIGRATION_VERSION ? GATHERING_SYSTEM_MODE_VERSION : read(key);
 
 export const DEFAULT_TEST_VIEWER = Object.freeze({ id: 'user-test', isGM: false });
 
@@ -20,19 +30,20 @@ export const DEFAULT_TEST_SYSTEM = Object.freeze({
 });
 
 /**
- * A minimal Actor double whose `setFlag` resolves the updated DOCUMENT, as Foundry's does —
+ * A minimal Actor double whose `setFlag` merges and resolves the updated DOCUMENT, as Foundry's does —
  * `writeAcknowledgedRunContainer` treats anything else as an unacknowledged write.
  */
 export function makeFakeActor(overrides = {}) {
-  let flags = {};
+  const flags = {};
   const actor = {
     id: 'actor-flag',
     uuid: 'Actor.actor-flag',
     name: 'Flag Actor',
     items: [],
-    getFlag: (namespace, key) => flags[`${namespace}.${key}`],
+    getFlag: (namespace, key) => flags[namespace]?.[key],
+    // Merged as Foundry merges a flag write, so a partial write keeps what it omits.
     setFlag: async (namespace, key, value) => {
-      flags = { ...flags, [`${namespace}.${key}`]: value };
+      applyFaithfulWrite(flags, `${namespace}.${key}`, value);
       return actor;
     },
     ...overrides
@@ -58,7 +69,7 @@ export function makeRichState({
   runMacro = null,
   secondsPerUnit = null
 } = {}) {
-  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config]]);
+  const settings = new Map([[SETTING_KEYS.GATHERING_CONFIG, config], UPGRADED_WORLD]);
   const writes = [];
   const rollQueue = [...rolls];
   const rollCalls = [];

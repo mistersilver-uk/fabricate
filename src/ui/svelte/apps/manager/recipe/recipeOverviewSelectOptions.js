@@ -42,20 +42,24 @@ function successesLabel(name, successes, text) {
   return fill(template, { name, count });
 }
 
-/** One tier's label: `name (DC n)`, `name (Target n)`, `name (−2)`, `name (×½)` or its successes. */
-export function checkTierLabel(tier, evaluation, text) {
+/**
+ * One tier's label: `name (DC n)`, `name (Target n)`, `name (−2)`, `name (×½)` or its successes.
+ * `dotted` joins the number as `name · DC n` instead, as a gathering task's tier select reads.
+ */
+export function checkTierLabel(tier, evaluation, text, { dotted = false } = {}) {
   const name = tier.name || text('FABRICATE.Admin.Manager.Recipe.CheckTierUnnamed', 'Unnamed tier');
   const unit = checkTierUnit(evaluation);
   if (unit === 'successes') return successesLabel(name, tier.successes, text);
+  const join = (detail) => (dotted ? `${name} · ${detail}` : `${name} (${detail})`);
   if (unit === 'dc') {
     const dc = text('FABRICATE.Admin.Manager.Recipe.CheckTierDc', 'DC {dc}');
-    return `${name} (${dc.replace('{dc}', String(tier.dc))})`;
+    return join(dc.replace('{dc}', String(tier.dc)));
   }
   if (unit === 'target') {
     const target = text('FABRICATE.Admin.Manager.Recipe.CheckTierTarget', 'Target {dc}');
-    return `${name} (${target.replace('{dc}', String(tier.dc))})`;
+    return join(target.replace('{dc}', String(tier.dc)));
   }
-  return `${name} (${formatCheckAdjustment(unit, tier.adjustment) || '—'})`;
+  return join(formatCheckAdjustment(unit, tier.adjustment) || '—');
 }
 
 /** The no-tier row's label: `Default DC`, `Default target`, an adjustment or the pool's count. */
@@ -162,10 +166,13 @@ export function bulkCheckTierCopy(evaluation, text) {
 }
 
 /** @returns {Array<{value: string, label: string}>} The default row, then the ranked tiers. */
-export function buildCheckTierOptions(tiers, text, evaluation = null) {
+export function buildCheckTierOptions(tiers, text, evaluation = null, format = {}) {
   return [
     { value: '', label: checkTierDefaultLabel(evaluation, text) },
-    ...tiers.map((tier) => ({ value: tier.id, label: checkTierLabel(tier, evaluation, text) })),
+    ...tiers.map((tier) => ({
+      value: tier.id,
+      label: checkTierLabel(tier, evaluation, text, format),
+    })),
   ];
 }
 

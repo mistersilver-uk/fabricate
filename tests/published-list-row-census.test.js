@@ -38,7 +38,7 @@ const SHEET = 'styles/fabricate-list-primitives.css';
 
 /**
  * The published row's root: the classes `tone`, `muted`, `onOpen`, the requested slots, `density`,
- * `layout`, `truncateName` and `detailAlign`, and a read-only `selected` and `busy` write beside
+ * `layout`, `truncateName`, `detailAlign` and `selectionMark`, and a read-only `selected` and `busy` write beside
  * it, no ancestor a Fabricate rule redraws a row under, and the slot wrappers its file spells that
  * no published key draws.
  */
@@ -56,13 +56,14 @@ const LIST_ROW = Object.freeze({
     'is-detail-end',
     'is-selected-face',
     'is-busy',
+    'is-selection-bar',
   ]),
   ancestors: new Set(),
   drawsChildren: true,
   undrawn: new Set(['fabricate-list-row-children']),
 });
 
-/** The 46 rules that draw a published row, every one in its sheet. */
+/** The 55 rules that draw a published row, every one in its sheet. */
 const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row',
   '.fabricate-list-row .fabricate-list-row-name',
@@ -86,6 +87,8 @@ const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row .fabricate-list-row-meta',
   '.fabricate-list-row .fabricate-list-row-trailing',
   '.fabricate-list-row > .fabricate-list-row-trailing',
+  '.fabricate-list-row.is-form:not(.is-card) > .fabricate-list-row-trailing',
+  '.fabricate-list-row.is-form.is-truncated:not(.is-card) > .fabricate-list-row-body',
   '.fabricate-list-row > .fabricate-list-row-aside',
   '.fabricate-list-row:not(.is-truncated) .fabricate-list-row-head > .fabricate-list-row-name',
   '.fabricate-list-row.is-danger',
@@ -113,6 +116,14 @@ const LIST_ROW_FAMILY = Object.freeze([
   '.fabricate-list-row.is-danger.is-selected-face',
   '.fabricate-list-row.is-selected-face:not(.is-danger)',
   '.fabricate-list-row.is-busy > .fabricate-list-row-open:enabled',
+  // A single-select list's start bar on its chosen row.
+  '.fabricate-list-row.is-selection-bar:not(.is-danger)',
+  '.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar',
+  '.fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl)',
+  '.fabricate-list-row.is-danger.is-selection-bar.is-selection-bar:dir(rtl)',
+  // Its forced-colours strip, which stands in for the shadow forced colours drop.
+  '.fabricate-list-row.is-selection-bar',
+  '.fabricate-list-row.is-selection-bar::before',
 ]);
 
 /** The rule that strips the module ring from the row's button, and the one that rings its overlay. */
@@ -145,9 +156,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 47 of the 57 selectors that name its root', () => {
+  it('reaches a published row through 55 of the 65 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 57, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 65, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),
@@ -184,6 +195,7 @@ describe('the module sheet and every component style against the published ListR
           'busy',
           'frame',
           'ariaLabel',
+          'selectionMark',
         ],
         'fabricate',
         true,
@@ -214,8 +226,30 @@ describe('the module sheet and every component style against the published ListR
           `${SHEET}: .fabricate-list-row.is-danger.is-selected-face`,
           { 'box-shadow': 'inset 0 0 0 1px var(--fab-accent-border)' },
         ],
+        [
+          `${SHEET}: .fabricate-list-row.is-selection-bar:not(.is-danger)`,
+          { 'box-shadow': 'inset 3px 0 0 var(--fab-accent)' },
+        ],
+        [
+          `${SHEET}: .fabricate-list-row.is-danger.is-selection-bar.is-selection-bar`,
+          {
+            'box-shadow':
+              'inset 3px 0 0 var(--fab-accent), inset 0 0 0 1px var(--fab-accent-border)',
+          },
+        ],
+        [
+          `${SHEET}: .fabricate-list-row.is-selection-bar:not(.is-danger):dir(rtl)`,
+          { 'box-shadow': 'inset -3px 0 0 var(--fab-accent)' },
+        ],
+        [
+          `${SHEET}: .fabricate-list-row.is-danger.is-selection-bar.is-selection-bar:dir(rtl)`,
+          {
+            'box-shadow':
+              'inset -3px 0 0 var(--fab-accent), inset 0 0 0 1px var(--fab-accent-border)',
+          },
+        ],
       ].sort(([a], [b]) => byName(a, b)),
-      'the button reset, the strip, the overlay ring and the selected danger row’s edge, pressed or read-only'
+      'the button reset, the strip, the overlay ring, the selected danger row’s edge, pressed or read-only, and the start bar'
     );
   });
 

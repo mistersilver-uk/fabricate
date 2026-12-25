@@ -359,7 +359,7 @@ export function buildCastActors(content, { definitions, inventories }) {
         // `.mod` ONLY, and only these two keys.
         skills: { med: { mod: 4 }, nat: { mod: 2 } },
       },
-      flags: {},
+      flags: structuredClone(content.actorFlags?.[definition.id] ?? {}),
       isOwner: true,
       testUserPermission: () => true,
       // `checkRoll.js` and `checkModifierResolver.js` resolve `@`-expressions against this.

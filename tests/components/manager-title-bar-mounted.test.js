@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { resolutionModeLabel } from '../../src/ui/svelte/apps/manager/resolutionModeOptions.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
@@ -34,11 +35,10 @@ describe('the title bar is drawn by ManagerTitleBar alone', () => {
     rendersTimes: TITLE_BAR_NODES.map((locator) => [locator, 0]),
     spellsNo: ['manager-titlebar'],
     passesProps: [
-      ['ManagerTitleBar', 'text'],
       ['ManagerTitleBar', 'premiumInstalled'],
-      ['ManagerTitleBar', 'modeLabel'],
+      ['ManagerTitleBar', 'selectedSystem'],
       ['ManagerTitleBar', 'recipeCount'],
-      ['ManagerTitleBar', 'systemName'],
+      ['ManagerTitleBar', 'gathering'],
     ],
   });
 
@@ -49,7 +49,6 @@ describe('the title bar is drawn by ManagerTitleBar alone', () => {
       renders: ['AppTitleBar'],
       rendersTimes: TITLE_BAR_NODES.map((locator) => [locator, 0]),
       spellsNo: ['manager-titlebar'],
-      requiresProp: ['text'],
     }
   );
 
@@ -79,8 +78,23 @@ const titleBarOf = (root) => root.querySelector('.manager-titlebar[data-manager-
 const statusOf = (root) => root.querySelector('[data-manager-titlebar-status]');
 const TITLEBAR = 'FABRICATE.Admin.Manager.Titlebar';
 const titlebar = (key) => rendered(`${TITLEBAR}.${key}`);
+const plural = (count) => (count === 1 ? 'One' : 'Other');
 const caption = (mode, count, system) =>
-  `${mode} · ${rendered(`${TITLEBAR}.RecipesInSystem${count === 1 ? 'One' : 'Other'}`, { count: String(count), system })}`;
+  `${resolutionModeLabel(mode, text)} · ${rendered(`${TITLEBAR}.RecipesInSystem${plural(count)}`, { count: String(count), system })}`;
+const gatheringCaption = (tasks, environments) =>
+  `${rendered(`${TITLEBAR}.GatheringTasks${plural(tasks)}`, { count: String(tasks) })} · ${rendered(`${TITLEBAR}.GatheringEnvironments${plural(environments)}`, { count: String(environments) })}`;
+/** A system in `mode` named `name`, as the shell hands it. */
+const system = (resolutionMode, name) => ({ resolutionMode, name });
+/** A gathering snapshot source with `on` enabled tasks, `off` switched-off ones and `places` environments. */
+const gathering = (on, off, places) => ({
+  slice: {
+    tasks: [
+      ...Array.from({ length: on }, (_, i) => ({ id: `t${i}` })),
+      ...Array.from({ length: off }, (_, i) => ({ id: `o${i}`, enabled: false })),
+    ],
+  },
+  environments: Array.from({ length: places }, (_, i) => ({ id: `e${i}` })),
+});
 
 /** A node's name is its visually hidden text, so no node in the band carries `aria-label`. */
 function assertNoAriaLabel(root) {
@@ -99,7 +113,7 @@ describe('ManagerTitleBar', () => {
   afterEach(() => harness.remount());
 
   it('draws the named strip alone when nothing is installed or selected', async () => {
-    const root = await harness.mount({ text });
+    const root = await harness.mount({});
     const bar = titleBarOf(root);
     assert.ok(Boolean(bar), 'the strip renders with its class and hook');
     assert.equal(bar.parentElement, root, 'it is a direct child of the manager root');
@@ -109,7 +123,7 @@ describe('ManagerTitleBar', () => {
   });
 
   it('marks an installed companion with the shared PREMIUM span', async () => {
-    const root = await harness.mount({ text, premiumInstalled: true });
+    const root = await harness.mount({ premiumInstalled: true });
     const badge = root.querySelector('[data-manager-titlebar-premium]');
     assert.equal(badge.tagName, 'SPAN', 'the mark is a bare span, not a Chip');
     assert.ok(badge.classList.contains('manager-titlebar-badge'), 'it rides the gold badge rule');
@@ -127,12 +141,10 @@ describe('ManagerTitleBar', () => {
     assertNoAriaLabel(root);
   });
 
-  it('summarises the selected system as its mode, recipe count and name', async () => {
+  it('summarises the selected system as its mode, recipe count and name off gathering', async () => {
     const root = await harness.mount({
-      text,
-      modeLabel: 'Iterative',
+      selectedSystem: system('iterative', 'Forgecraft'),
       recipeCount: 3,
-      systemName: 'Forgecraft',
     });
     const status = statusOf(root);
     assert.ok(status.classList.contains('manager-titlebar-status'));
@@ -140,10 +152,10 @@ describe('ManagerTitleBar', () => {
     assert.ok(prefix.classList.contains('visually-hidden'), 'the status is named by hidden text');
     assert.equal(prefix.textContent, titlebar('Status'), 'read before the visible value');
     assertNoAriaLabel(root);
-    assert.equal(status.getAttribute('title'), caption('Iterative', 3, 'Forgecraft'));
+    assert.equal(status.getAttribute('title'), caption('iterative', 3, 'Forgecraft'));
     assert.equal(
       status.querySelector('.manager-titlebar-status-text').textContent,
-      caption('Iterative', 3, 'Forgecraft')
+      caption('iterative', 3, 'Forgecraft')
     );
     assert.ok(
       !status.querySelector('.manager-titlebar-status-text').closest('[aria-hidden]'),
@@ -155,16 +167,14 @@ describe('ManagerTitleBar', () => {
   });
 
   it('interpolates the count and the name, singular and plural', async () => {
-    const root = await harness.mount({
-      text,
-      modeLabel: 'Simple',
-      recipeCount: 1,
-      systemName: 'Ash',
-    });
+    const root = await harness.mount({ selectedSystem: system('simple', 'Ash'), recipeCount: 1 });
     const read = () => statusOf(root).querySelector('.manager-titlebar-status-text').textContent;
-    assert.equal(read(), caption('Simple', 1, 'Ash'));
-    await harness.setProps({ recipeCount: 0, systemName: 'Karrun Forgecraft' });
-    assert.equal(read(), caption('Simple', 0, 'Karrun Forgecraft'));
+    assert.equal(read(), caption('simple', 1, 'Ash'));
+    await harness.setProps({
+      recipeCount: 0,
+      selectedSystem: system('simple', 'Karrun Forgecraft'),
+    });
+    assert.equal(read(), caption('simple', 0, 'Karrun Forgecraft'));
     assert.equal(
       statusOf(root).getAttribute('title'),
       read(),
@@ -174,11 +184,9 @@ describe('ManagerTitleBar', () => {
 
   it('draws the premium mark before the status line', async () => {
     const root = await harness.mount({
-      text,
       premiumInstalled: true,
-      modeLabel: 'Simple',
+      selectedSystem: system('simple', 'Ash'),
       recipeCount: 2,
-      systemName: 'Ash',
     });
     const children = [...titleBarOf(root).children];
     assert.deepEqual(
@@ -187,20 +195,50 @@ describe('ManagerTitleBar', () => {
     );
   });
 
-  it('draws no status line without a resolution mode, whatever the recipe count', async () => {
-    const root = await harness.mount({ text, modeLabel: '', recipeCount: 3, systemName: 'Ash' });
-    assert.ok(!statusOf(root), 'no status line without a mode');
-    await harness.setProps({ modeLabel: 'Simple' });
-    assert.equal(
-      statusOf(root).querySelector('.manager-titlebar-status-text').textContent,
-      caption('Simple', 3, 'Ash')
-    );
-    await harness.setProps({ modeLabel: '' });
-    assert.ok(!statusOf(root), 'the status line goes again with the mode');
+  it('counts enabled tasks and environments on a gathering screen, and recipes elsewhere', async () => {
+    const root = await harness.mount({
+      selectedSystem: system('routedByCheck', 'Ash'),
+      recipeCount: 3,
+      gathering: gathering(1, 2, 5),
+    });
+    const read = () => statusOf(root).querySelector('.manager-titlebar-status-text').textContent;
+    assert.equal(read(), gatheringCaption(1, 5), 'switched-off tasks are not counted');
+    await harness.setProps({ gathering: gathering(8, 0, 1) });
+    assert.equal(read(), gatheringCaption(8, 1));
+    await harness.setProps({ gathering: null });
+    assert.equal(read(), caption('routedByCheck', 3, 'Ash'), 'leaving gathering restores recipes');
+    await harness.setProps({ selectedSystem: null, gathering: gathering(1, 0, 1) });
+    assert.ok(!statusOf(root), 'no system, no status line, even on a gathering screen');
+  });
+
+  it("leads a gathering screen's status with the nav's Gathering sprout", async () => {
+    const root = await harness.mount({
+      selectedSystem: system('simple', 'Ash'),
+      gathering: gathering(1, 0, 1),
+    });
+    const icon = () => statusOf(root).querySelector('i.manager-titlebar-status-icon');
+    assert.ok(icon().classList.contains('fa-seedling'));
+    await harness.setProps({ gathering: null });
+    assert.ok(icon().classList.contains('fa-circle-info'), 'elsewhere the information glyph');
+  });
+
+  it('claims no mode on a gathering screen of a world waiting for its upgrade', async () => {
+    const waiting = { ...gathering(2, 0, 3), resolution: { mode: 'd100', source: 'none' } };
+    const root = await harness.mount({
+      selectedSystem: system('routedByCheck', 'Ash'),
+      recipeCount: 4,
+      gathering: waiting,
+    });
+    const shown = statusOf(root).querySelector('.manager-titlebar-status-text').textContent;
+    assert.equal(shown, gatheringCaption(2, 3), 'the counts alone');
+    for (const mode of ['routedByCheck', 'd100']) {
+      assert.ok(!shown.includes(resolutionModeLabel(mode, text)), `no ${mode} word`);
+    }
   });
 });
 
-/** The band's markup per state, comments removed, so a re-derivation draws no visible change. */
+/** The band's markup per state, comments removed, so a re-derivation draws no visible change; each
+ * is read once the keyed copy is installed. */
 const BAR_OPEN = '<div class="manager-titlebar" data-manager-titlebar="">';
 const escapeText = (value) =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -210,40 +248,40 @@ const PREMIUM_MARK =
   `<span aria-hidden="true">${escapeText(titlebar('Premium'))}</span>` +
   `<span class="visually-hidden">${escapeText(titlebar('PremiumStatus'))}</span>` +
   '<span class="visually-hidden">.</span></span>';
-const statusLine = (shown) =>
+const statusLine = (shown, icon = 'fas fa-circle-info') =>
   `<span class="manager-titlebar-status" data-manager-titlebar-status="" title="${escapeAttr(shown)}">` +
   `<span class="visually-hidden">${escapeText(titlebar('Status'))}</span> ` +
-  '<i class="fas fa-circle-info manager-titlebar-status-icon" aria-hidden="true"></i> ' +
+  `<i aria-hidden="true" class="${icon} manager-titlebar-status-icon"></i> ` +
   `<span class="manager-titlebar-status-text">${escapeText(shown)}</span></span>`;
 
 const LONG_NAME = 'The Grand Unified Alchemical Brotherhood of the Western Isle';
 const MARKUP_PINS = [
-  ['nothing installed or selected', {}, `${BAR_OPEN} </div>`],
-  ['premium only', { premiumInstalled: true }, `${BAR_OPEN}${PREMIUM_MARK} </div>`],
+  ['nothing installed or selected', {}, () => `${BAR_OPEN} </div>`],
+  ['premium only', { premiumInstalled: true }, () => `${BAR_OPEN}${PREMIUM_MARK} </div>`],
   [
     'a mode with one recipe',
-    { modeLabel: 'Routed by check', recipeCount: 1, systemName: 'Ash' },
-    `${BAR_OPEN} ${statusLine(caption('Routed by check', 1, 'Ash'))}</div>`,
+    { selectedSystem: system('routedByCheck', 'Ash'), recipeCount: 1 },
+    () => `${BAR_OPEN} ${statusLine(caption('routedByCheck', 1, 'Ash'))}</div>`,
   ],
   [
     'premium with a mode and recipes',
-    { premiumInstalled: true, modeLabel: 'Simple', recipeCount: 3, systemName: 'Forgecraft' },
-    `${BAR_OPEN}${PREMIUM_MARK} ${statusLine(caption('Simple', 3, 'Forgecraft'))}</div>`,
+    { premiumInstalled: true, selectedSystem: system('simple', 'Forgecraft'), recipeCount: 3 },
+    () => `${BAR_OPEN}${PREMIUM_MARK} ${statusLine(caption('simple', 3, 'Forgecraft'))}</div>`,
   ],
   [
     'a long system name',
-    { modeLabel: 'Iterative', recipeCount: 12, systemName: LONG_NAME },
-    `${BAR_OPEN} ${statusLine(caption('Iterative', 12, LONG_NAME))}</div>`,
+    { selectedSystem: system('iterative', LONG_NAME), recipeCount: 12 },
+    () => `${BAR_OPEN} ${statusLine(caption('iterative', 12, LONG_NAME))}</div>`,
   ],
   [
     'a system name holding replacement patterns',
-    { modeLabel: 'Simple', recipeCount: 2, systemName: 'R&D $& Co$$' },
-    `${BAR_OPEN} ${statusLine(caption('Simple', 2, 'R&D $& Co$$'))}</div>`,
+    { selectedSystem: system('simple', 'R&D $& Co$$'), recipeCount: 2 },
+    () => `${BAR_OPEN} ${statusLine(caption('simple', 2, 'R&D $& Co$$'))}</div>`,
   ],
   [
-    'recipes with no mode',
-    { modeLabel: '', recipeCount: 3, systemName: 'Ash' },
-    `${BAR_OPEN} </div>`,
+    'a gathering screen',
+    { selectedSystem: system('simple', 'Ash'), recipeCount: 3, gathering: gathering(8, 1, 5) },
+    () => `${BAR_OPEN} ${statusLine(gatheringCaption(8, 5), 'fas fa-seedling')}</div>`,
   ],
 ];
 
@@ -254,8 +292,8 @@ describe('ManagerTitleBar markup pin', () => {
 
   for (const [state, props, markup] of MARKUP_PINS) {
     it(`draws the pinned markup: ${state}`, async () => {
-      const root = await harness.mount({ text, ...props });
-      assert.equal(root.innerHTML.replaceAll(/<!--[\s\S]*?-->/g, ''), markup);
+      const root = await harness.mount(props);
+      assert.equal(root.innerHTML.replaceAll(/<!--[\s\S]*?-->/g, ''), markup());
     });
   }
 });
