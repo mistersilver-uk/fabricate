@@ -243,10 +243,15 @@ describe('a task on a tier when its check converts to counting successes', () =>
     evaluation: { product: 'sum', direction: 'over', target: { source: 'fixed' } },
     tiers: [{ ...HARD, successes: null }],
   };
-  const task = (id, fields) => ({ id, name: id, resolutionMode: 'routed', ...fields });
-  const plan = (tasks) =>
+  const task = (id, fields, resolutionMode = 'routed') => ({
+    id,
+    name: id,
+    resolutionMode,
+    ...fields,
+  });
+  const plan = (tasks, mode = 'routed') =>
     planCountConversion(summed, {
-      mode: 'routed',
+      mode,
       activity: 'gathering',
       records: { gatheringTasks: tasks },
     });
@@ -267,6 +272,25 @@ describe('a task on a tier when its check converts to counting successes', () =>
     for (const key of ['OverridesNote', 'TierOverridesNote']) {
       assert.ok(notes.includes(`FABRICATE.Admin.Manager.Checks.Count.Convert.${key}`), key);
     }
+  });
+
+  it('names a Simple check’s own tasks the same way, and no other mode’s', () => {
+    const tasks = [
+      task('Simple own', { dcOverride: 9 }, 'simple'),
+      task('Simple own on a tier', { dcOverride: 9, checkTierId: HARD.id }, 'simple'),
+      task('Routed own', { dcOverride: 9 }),
+    ];
+    assert.deepEqual(plan(tasks, 'simple'), {
+      convertible: true,
+      overrides: 'Simple own',
+      tierOverrides: 'Simple own on a tier',
+    });
+    assert.deepEqual(plan(tasks), { convertible: true, overrides: 'Routed own' });
+  });
+
+  it('leaves a tier’s own authored successes needed as they are', () => {
+    const authored = { ...summed, tiers: [{ ...HARD, successes: 3 }] };
+    assert.equal(convertCountingFormula(authored).tiers[0].successes, 3);
   });
 
   it('gives a task on a tier no DC of its own the count Convert copies onto that tier', () => {

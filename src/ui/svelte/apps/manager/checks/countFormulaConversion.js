@@ -146,7 +146,7 @@ const keepsOnlyDc = (record) =>
  * and `tierOverrides`, tasks whose difficulty tier the check reads, take that tier's, which Convert
  * copies from its DC when none is authored.
  */
-function dcOnlyOverrides(activity, { components, gatheringTasks }, check) {
+function dcOnlyOverrides(activity, { components, gatheringTasks }, check, mode) {
   const list = (records) => (Array.isArray(records) ? records : []);
   if (activity === 'salvage') {
     const overrides = list(components)
@@ -157,7 +157,8 @@ function dcOnlyOverrides(activity, { components, gatheringTasks }, check) {
   }
   if (activity !== 'gathering') return { overrides: [], tierOverrides: [] };
   const tasks = list(gatheringTasks)
-    .filter((task) => runtimeTaskMode(task) === 'routed')
+    // The tasks of the mode whose check this is: a Simple check's tasks read their DC as Routed's do.
+    .filter((task) => runtimeTaskMode(task) === mode)
     .filter((task) => keepsOnlyDc(gatheringTaskOverrides(check, task)));
   const tiered = (task) => gatheringTaskTier(check, task) !== null;
   return {
@@ -183,7 +184,7 @@ export function planCountConversion(check, { mode, activity = '', records = {} }
   }
   const outOfRange = copiedCounts(check, exceed).find((count) => !inRange(count));
   if (outOfRange !== undefined) return { convertible: false, outOfRange };
-  const named = dcOnlyOverrides(activity, records, check);
+  const named = dcOnlyOverrides(activity, records, check, mode);
   const overrides = named.overrides.join(', ');
   const tierOverrides = named.tierOverrides.join(', ');
   return {

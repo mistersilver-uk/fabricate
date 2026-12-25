@@ -151,6 +151,15 @@ describe('the task’s difficulty tier select', () => {
     assert.equal(view.trigger().getAttribute('aria-invalid'), 'true');
   });
 
+  it('still draws the select and its warning when the check holds no tiers at all', async () => {
+    const view = await mountTask(
+      { checkTierId: 'tier-gone' },
+      { checkConfig: { dc: 15, tiers: [] } }
+    );
+    assert.equal(view.state(), 'missing');
+    assert.equal(view.missing(), localized(`${GATHERING}.TaskCheckTierMissing`));
+  });
+
   it('claims no system DC for a deleted tier while the task’s own DC is read', async () => {
     const view = await mountTask(
       { checkTierId: 'tier-gone', dcOverride: 12 },
