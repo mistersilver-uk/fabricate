@@ -9,10 +9,9 @@ import { resolveToolDisplayImage, resolveToolDisplayName } from '../models/toolD
 import { buildGatheringChatContent } from '../ui/presenters/GatheringChatCard.js';
 import { GatheringListingBuilder } from '../ui/presenters/GatheringListingBuilder.js';
 import {
-  opaqueRunEvidence,
+  opaqueRun,
   projectClearTask,
   projectOpaqueTask,
-  summedModifierSnapshot,
 } from '../ui/presenters/gatheringTaskProjection.js';
 import {
   buildInteractiveRollOptions,
@@ -724,13 +723,16 @@ export class GatheringEngine {
     });
     if (!cancelled) return versionedGatheringFailure('The gathering run is no longer active.');
     await this._releaseBlindReservation(run);
+    const environment = this._findEnvironment(run.environmentId);
     return {
       success: true,
       accepted: true,
       cancelled: true,
       refunded: false,
       restoredCount: 0,
-      run: stripRuntimeSnapshotFromRun(cancelled),
+      run: isBlindWaitingTaskId(run.taskId)
+        ? opaqueRun(cancelled, { environment })
+        : stripRuntimeSnapshotFromRun(cancelled),
       runId: cancelled.id,
       state: 'cancelled',
     };
@@ -3356,6 +3358,7 @@ export class GatheringEngine {
     await effects.commit(() => versionedJournalOutcome(state.response));
     return refreshVersionedTerminalResponse(state.response, state.run, {
       opaqueBlind,
+      environment,
       createdResults: state.createdResults ?? [],
       usedTools: plan.usedTools ?? [],
       checkResult,
@@ -4198,7 +4201,7 @@ export class GatheringEngine {
     // its card, while `never` (or `onSuccess` on a failure) keeps the generic label.
     const identityHidden = this._isBlindIdentityHidden({ environment, viewer, actor, task });
     const publicRun = opaqueBlind
-      ? redactBlindTerminalRun(run)
+      ? redactBlindTerminalRun(run, environment)
       : enrichPublicTerminalRun(stripRuntimeSnapshotFromRun(run), {
           createdResults,
           usedTools,
@@ -4699,7 +4702,7 @@ export class GatheringEngine {
       runId: stringOrNull(run?.id),
       runStatus: 'cancelled',
       run: opaqueBlind
-        ? redactBlindTerminalRun(cancelledRun)
+        ? redactBlindTerminalRun(cancelledRun, environment)
         : stripRuntimeSnapshotFromRun(cancelledRun),
       blockedReasons: [
         this._blockedReason('MISSING_REFERENCE', {
@@ -4736,7 +4739,9 @@ export class GatheringEngine {
 
   _startedWaitingStart({ viewer, actor, system, environment, task, run }) {
     const opaqueBlind = blindIgnoringReveals({ environment, viewer });
-    const publicRun = opaqueBlind ? redactBlindRun(run) : stripRuntimeSnapshotFromRun(run);
+    const publicRun = opaqueBlind
+      ? opaqueRun(run, { environment })
+      : stripRuntimeSnapshotFromRun(run);
     return {
       accepted: true,
       started: true,
@@ -4771,7 +4776,7 @@ export class GatheringEngine {
       taskId: opaqueBlind ? null : stringOrNull(task.id),
       runId: stringOrNull(run?.id),
       runStatus: stringOrNull(run?.status) || 'inProgress',
-      run: opaqueBlind ? redactBlindRun(run) : stripRuntimeSnapshotFromRun(run),
+      run: opaqueBlind ? opaqueRun(run, { environment }) : stripRuntimeSnapshotFromRun(run),
       blockedReasons: [],
       // In the crafting engine's vocabulary: the journal command normaliser drops `state` but
       // forwards these, and `executePublicGather` keys one-call completion on them.
@@ -5228,22 +5233,8 @@ function sanitizeDiagnostics(diagnostics) {
     .filter((diagnostic) => diagnostic?.code || diagnostic?.messageKey);
 }
 
-function redactBlindRun(run) {
-  if (!run || typeof run !== 'object') return run;
-  const redacted = { ...run, taskId: null };
-  if (redacted.economyEvidence && typeof redacted.economyEvidence === 'object') {
-    redacted.economyEvidence = opaqueRunEvidence(redacted.economyEvidence);
-  }
-  if (redacted.characterModifierSnapshot) {
-    redacted.characterModifierSnapshot = summedModifierSnapshot(redacted.characterModifierSnapshot);
-  }
-  delete redacted.diagnostic;
-  delete redacted.diagnostics;
-  return redacted;
-}
-
-function redactBlindTerminalRun(run) {
-  const redacted = redactBlindRun(run);
+function redactBlindTerminalRun(run, environment) {
+  const redacted = opaqueRun(run, { environment });
   if (!redacted || typeof redacted !== 'object') return redacted;
   delete redacted.checkResult;
   delete redacted.usedTools;
@@ -5348,11 +5339,11 @@ function versionedJournalOutcome(response) {
 function refreshVersionedTerminalResponse(
   response,
   run,
-  { opaqueBlind, createdResults, usedTools, checkResult }
+  { opaqueBlind, environment, createdResults, usedTools, checkResult }
 ) {
   if (!response || typeof response !== 'object') return asVersionedGatheringResult(response);
   const publicRun = opaqueBlind
-    ? redactBlindTerminalRun(run)
+    ? redactBlindTerminalRun(run, environment)
     : enrichPublicTerminalRun(stripRuntimeSnapshotFromRun(run), {
         createdResults,
         usedTools,

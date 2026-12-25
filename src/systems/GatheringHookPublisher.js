@@ -53,7 +53,8 @@ export class GatheringHookPublisher {
         environmentName: stringOrNull(environment?.name),
         runId: stringOrNull(run?.id),
         runStatus: stringOrNull(run?.status) || stringOrNull(status),
-        riskLevel: stringOrNull(run?.riskLevel),
+        // An opaque run reports its place's risk, never a stored task override.
+        riskLevel: opaqueBlind ? opaqueRisk(environment) : stringOrNull(run?.riskLevel),
         conditions: deepClone(run?.conditionSnapshot) ?? null,
       };
 
@@ -134,6 +135,11 @@ export class GatheringHookPublisher {
       console.warn(`Fabricate | Gathering hook failed: ${name}`, error);
     }
   }
+}
+
+/** The place's risk, or null when the place is gone. */
+function opaqueRisk(environment) {
+  return environment ? stringOrNull(environment.risk) || 'safe' : null;
 }
 
 /**

@@ -31,7 +31,7 @@ export const OPAQUE_KEPT_REASON_CODES = Object.freeze([
   'BLIND_SOLE_TASK_HIDDEN',
   'BLIND_NO_CANDIDATE',
 ]);
-/** Kept only while the row's pool is the place's own active node, never a hidden task's. */
+/** Kept only while the row's pool is the place's own active node, never an opaque task's. */
 export const OPAQUE_OWN_NODE_REASON_CODES = Object.freeze(['NODE_DEPLETED', 'NODE_EXHAUSTED']);
 
 const KEPT = new Set(OPAQUE_KEPT_REASON_CODES);
@@ -54,7 +54,7 @@ export function opaqueReasons(reasons, { ownNode = false, generic }) {
   return list.length > 0 ? [generic] : [];
 }
 
-/** A clear task's reason, its `data` reduced to ids and labels where a provider writes records. */
+/** A clear task's reason for a non-GM, its `data` reduced to ids where a provider writes records. */
 export function clearReason(reason) {
   if (reason?.code !== 'TOOL_BLOCKED' || !reason.data) return reason;
   const data = Object.fromEntries(TOOL_DATA_KEYS.map((key) => [key, reason.data[key] ?? null]));
@@ -140,7 +140,7 @@ export function projectClearTask({
     blind: environment.selectionMode === 'blind',
     visible: true,
     attemptable: blockedReasons.length === 0,
-    blockedReasons: blockedReasons.map(clearReason),
+    blockedReasons: view.gm ? blockedReasons : blockedReasons.map(clearReason),
     visibility: {
       reasonCode: stringOrNull(visibility?.reasonCode),
       description: stringOrEmpty(visibility?.description),
@@ -154,25 +154,63 @@ export function projectClearTask({
   };
 }
 
-/** A modifier snapshot as one summed contribution, with no per-row or per-event entry. */
-export function summedModifierSnapshot(snapshot) {
-  const entries = [...iterableToArray(snapshot?.rows), ...iterableToArray(snapshot?.events)];
-  const contribution = entries
-    .flatMap((entry) => iterableToArray(entry?.contributions))
-    .reduce((sum, entry) => sum + (Number(entry?.contribution) || 0), 0);
-  return { contribution };
+/** The place's own risk, which an opaque run reports in place of the drawn task's. */
+export function opaqueRunRisk(environment) {
+  return stringOrNull(environment?.risk) || 'safe';
 }
 
-/** An opaque run's evidence as a player's client receives it; stored records keep
- *  `redactRichEvidence` alone. */
-export function opaqueRunEvidence(evidence) {
+/**
+ * An opaque run's evidence as a player's client receives it: no event, no character modifier
+ * contribution, the place's risk, and a node only as the place's own depletion. The player's own
+ * stamina stays, as they see it fall; stored records keep `redactRichEvidence` alone.
+ *
+ * @param {object} evidence The stored evidence.
+ * @param {{environment?: object, ownNode?: boolean}} [scope] The run's place, and whether its
+ *   pool is the place's own active node.
+ */
+export function opaqueRunEvidence(evidence, { environment = null, ownNode = false } = {}) {
   const redacted = redactRichEvidence(evidence);
   if (Array.isArray(redacted.events)) redacted.events = [];
-  if (
-    redacted.characterModifierSnapshot &&
-    typeof redacted.characterModifierSnapshot === 'object'
-  ) {
-    redacted.characterModifierSnapshot = summedModifierSnapshot(redacted.characterModifierSnapshot);
+  delete redacted.characterModifierSnapshot;
+  delete redacted.node;
+  if (environment) redacted.risk = opaqueRunRisk(environment);
+  else delete redacted.risk;
+  if (ownNode && redacted.nodes) redacted.nodes = { depleted: redacted.nodes.depleted === true };
+  else delete redacted.nodes;
+  return redacted;
+}
+
+/** An opaque run's execution journal, each economy receipt reduced as its evidence is. */
+function opaqueExecutionJournal(journal, scope) {
+  const effects = iterableToArray(journal?.effects).map((effect) =>
+    effect?.kind === 'commitGatheringEconomy' && effect.receipt
+      ? { ...effect, receipt: opaqueRunEvidence(effect.receipt, scope) }
+      : effect
+  );
+  return { ...journal, effects };
+}
+
+/**
+ * An opaque run as a player's client receives it, at every run exit: no task id, no character
+ * modifier contribution, the place's risk, and its evidence reduced by `opaqueRunEvidence`.
+ *
+ * @param {object} run The stored run.
+ * @param {{environment?: object}} [scope] The run's place, when it still exists.
+ */
+export function opaqueRun(run, { environment = null } = {}) {
+  if (!run || typeof run !== 'object') return run;
+  const scope = { environment, ownNode: Boolean(run.interactableRef) };
+  const redacted = { ...run, taskId: null };
+  if (redacted.economyEvidence && typeof redacted.economyEvidence === 'object') {
+    redacted.economyEvidence = opaqueRunEvidence(redacted.economyEvidence, scope);
   }
+  if (redacted.executionJournal && typeof redacted.executionJournal === 'object') {
+    redacted.executionJournal = opaqueExecutionJournal(redacted.executionJournal, scope);
+  }
+  delete redacted.characterModifierSnapshot;
+  if (environment) redacted.riskLevel = opaqueRunRisk(environment);
+  else delete redacted.riskLevel;
+  delete redacted.diagnostic;
+  delete redacted.diagnostics;
   return redacted;
 }
