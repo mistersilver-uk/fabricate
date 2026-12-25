@@ -63,7 +63,12 @@ export function sentinelTask(overrides = {}) {
         id: 'haul',
         name: 'Haul',
         results: [
-          { id: SENTINEL.yield, componentId: 'herb', quantity: 1, quantityFormula: SENTINEL.amount },
+          {
+            id: SENTINEL.yield,
+            componentId: 'herb',
+            quantity: 1,
+            quantityFormula: SENTINEL.amount,
+          },
         ],
       },
       {
