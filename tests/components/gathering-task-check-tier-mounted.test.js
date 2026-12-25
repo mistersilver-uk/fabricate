@@ -120,13 +120,14 @@ describe('the task’s difficulty tier select', () => {
   });
 
   it('keeps the tier editable under one DC for every attempt, described by the card’s notice', async () => {
-    const view = await mountTask(
-      { checkTierId: 'tier-gone' },
-      { checkConfig: { ...TIERED, dcScope: 'system' } }
-    );
+    const system = { checkConfig: { ...TIERED, dcScope: 'system' } };
+    const gone = await mountTask({ checkTierId: 'tier-gone' }, system);
+    assert.equal(gone.state(), 'ignored');
+    assert.ok(!gone.missing(), 'a deleted tier the check does not read is no warning');
+    harness.remount();
+    const view = await mountTask({ checkTierId: EASY.id }, system);
     assert.equal(view.state(), 'ignored');
-    assert.ok(!view.missing(), 'a tier the check does not read is no warning');
-    assert.equal(view.hint(), '');
+    assert.equal(view.hint(), '', 'the card’s notice, not the tracking hint, describes it');
     const notice = view.root.querySelector('[data-gathering-task-override-ignored-note]');
     const trigger = view.root.querySelector(TRIGGER);
     assert.equal(trigger.getAttribute('aria-describedby'), notice.id);
