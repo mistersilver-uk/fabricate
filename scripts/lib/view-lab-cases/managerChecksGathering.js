@@ -1,9 +1,9 @@
 /**
  * Checks › Gathering in each stored gathering mode: `gatheringSystemMode` seeds Herbalism's mode.
  * d100's The roll sets its failure rule and Modifier mode, Outcomes reads each task's odds, with
- * several tasks, none, one without drops, a certain drop, the failure rule on and a narrow window,
- * and each later d100 tab is a callout with the button that opens The roll; Routed draws its formula and outcome
- * tiers, with and without any, and its off pane under the callout; Simple's check on, its two
+ * several tasks, two pages, none, one without drops, a certain drop, the failure rule on and a
+ * narrow window, and each later d100 tab is a callout with the button that opens The roll; Routed
+ * draws its formula and outcome tiers, with and without any, and its off pane under the callout; Simple's check on, its two
  * outcomes with and without results on failure, no formula, one that cannot evaluate, and a narrow
  * window; a Simple task's Results tab; Progressive's The roll with its step comparison, its award
  * cards on Outcomes, and its Triggers, Modifiers and On failure tabs.
@@ -131,6 +131,21 @@ export const CASES = Object.freeze([
     'd100-threshold',
     'under a failure rule',
     `${ODDS} ${ODDS_TASK('ridgemoss')}`
+  ),
+  d100Odds(
+    'paged',
+    'd100-many-tasks',
+    'ten tasks, turned to the second page',
+    `${ODDS} ${ODDS_TASK('ridgemoss-again')}`,
+    {
+      steps: [
+        'Checks',
+        { selector: '#manager-checks-nav-gathering' },
+        { selector: '#checks-section-outcomes' },
+        { selector: '[data-gathering-odds] [data-pagination-next]' },
+        { selector: '[data-gathering-odds-spread]', scroll: true },
+      ],
+    }
   ),
   d100Odds(
     'narrow',

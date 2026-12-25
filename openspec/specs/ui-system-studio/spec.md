@@ -185,15 +185,17 @@ d100's The roll leads with the shared `Callout` saying there is no formula and n
 
 Both stage under the route's Save: the rule saves with the gathering check, and Modifier mode saves through the system's gathering rules.
 A clean Modifier mode follows a change saved on the Rules tab; a staged one is kept until it is saved or discarded.
-d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, Nothing, Drops, Rarest and Odds.
-The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule, by settling each of the 100 faces of the attempt's one d100 as an attempt does; the table's hint says that conditions and character modifiers are not included.
-Nothing is the chance an attempt finds nothing, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule and Odds that rule's listed chance.
-Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology because the Drops figure states it.
+d100's Outcomes draws each enabled task's odds as a `DataTable` whose columns are Task, Expected haul, Nothing, Drops, Rarest and Its chance.
+The odds are read at the chances authored on each task's drop rules, under the staged failure rule and the system's reward rule (the Rewards setting), by settling each of the 100 faces of the attempt's one d100 as an attempt does, the task's own flat `gatheringModifier` included and the failure rule read on the raw face; the table's hint says that conditions and character modifiers are not included, and that Drops is the average for one attempt.
+Nothing is the share of faces that award nothing, Drops the drop rules an attempt awards on average, Rarest the task's least likely drop rule, the first authored on a tie, and Its chance the share of faces on which that rule drops, which is its listed chance, so a 100% rule under Natural 1 reads 99%.
+A task with no enabled drop rule draws a dash in Rarest and Its chance, with the hidden text "No drop rules" once in the row.
+Expected haul is a bar of the task's Drops against the best task's, hidden from assistive technology, beside hidden text stating both figures; it is not DataTable's progress cell, which would print its own label and percentage.
 Rows sort by Nothing, highest first, then by the smallest haul; every figure is text in a real table row.
-Eight rows show per page, the pager states its range, and a turn of page is announced in a polite live region.
-Below 640px of table Rarest and Odds are hidden, and below 480px Expected haul.
+Eight rows show per page, the pager states its range, and after a turn of page a polite live region states the range shown, cleared once one page holds the list; a list that shrinks shows its last page.
+Below 640px of table Rarest and Its chance are hidden, and below 480px Expected haul.
 With no enabled task the table draws its empty state, whose button opens the gathering tasks.
-Below the table a chance spread `InspectorCard` draws a `BandedBar` of the tasks' enabled drop rules in the drop-rate ramp's six bands, each band naming its range and its count of rules, and its share of them as its percentage.
+Below the table a chance spread `InspectorCard` draws a `BandedBar` of the tasks' enabled drop rules in the drop-rate ramp's six bands above 0%, each rule read at the chance set on it, before the failure rule; each band names its range and its count of rules, and its share of them as its percentage.
+A drop rule set to 0% is not counted.
 
 Each other d100 section is the shared `Callout`, with one `Button` that opens The roll:
 
@@ -225,7 +227,7 @@ The gathering switch's sentence follows the mode:
 | --- | --- | --- |
 | Simple | "Every attempt rolls this check." | "Attempts award the Success set with no roll." |
 | Routed, Progressive | "Every attempt rolls this check." | "No task can be attempted until this check is on." |
-| d100 | "Every attempt rolls a d100." | "No task can be attempted until this check is on." |
+| d100 | "Every attempt rolls a d100; its odds by task are on Outcomes." | "No task can be attempted until this check is on." |
 
 The off sentence is for a system that stores its gathering mode; with no stored mode an off switch keeps the optional hint.
 A gathering `d100` rail holds the documentation pair and the activation card alone, with no Preview as, outcome preview, odds or digest, because a d100 attempt has no formula to preview; no d100 rail or preview says that an attempt resolves without a roll.

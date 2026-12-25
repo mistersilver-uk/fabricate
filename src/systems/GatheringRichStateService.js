@@ -34,6 +34,7 @@ import {
   cloneJson,
   dropThreshold,
   nonNegativeInteger,
+  numericModifier,
   arrayOrEmpty,
   numberOrNull,
   readState,
@@ -1904,19 +1905,6 @@ function normalizeModifierProvider(provider = null) {
     formula: stringOrFallback(provider.formula, ''),
     macroUuid: stringOrFallback(provider.macroUuid, ''),
   };
-}
-
-function numericModifier(provider = null, fallback = 0) {
-  if (provider && typeof provider === 'object') {
-    for (const value of [provider.value, provider.formula]) {
-      const number = Number(value);
-      if (Number.isFinite(number)) return number;
-    }
-  }
-  const direct = Number(provider);
-  if (Number.isFinite(direct)) return direct;
-  const fallbackNumber = Number(fallback);
-  return Number.isFinite(fallbackNumber) ? fallbackNumber : 0;
 }
 
 /**

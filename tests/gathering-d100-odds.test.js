@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { d100OddsByTask, d100TaskOdds } from '../src/systems/gatheringD100Odds.js';
+import { anyFindChance } from '../src/systems/gatheringD100Settle.js';
 
 import {
   compendiumSourceItem,
@@ -43,7 +44,22 @@ describe('the d100 odds of one task', () => {
     const odds = d100TaskOdds(task('t', [row('ore', 50), row('herb', 50)]), { rules: ALL });
     assert.equal(odds.nothing, 0.5);
     assert.equal(odds.drops, 1);
-    assert.equal(odds.share, 0.5);
+  });
+
+  it('finds nothing as often as the shared "at least one find" chance misses', () => {
+    for (const rates of [[50, 50], [100, 7], [30, 60, 10], [0], [1, 2, 3]]) {
+      const odds = d100TaskOdds(
+        task(
+          't',
+          rates.map((rate, at) => row(`r${at}`, rate))
+        ),
+        {
+          rules: ALL,
+        }
+      );
+      const missed = 1 - anyFindChance(rates.map((rate) => rate / 100));
+      assert.ok(Math.abs(odds.nothing - missed) < 1e-9, `${rates}: ${odds.nothing}`);
+    }
   });
 
   it('caps a certain drop at the faces the failure rule lets through', () => {
@@ -56,13 +72,28 @@ describe('the d100 odds of one task', () => {
       const odds = d100TaskOdds(certain, { system: ruled(d100), rules: ALL });
       assert.ok(Math.abs(odds.nothing - nothing) < 1e-9, `${JSON.stringify(d100)}: nothing`);
       assert.ok(Math.abs(odds.drops - chance) < 1e-9, `${JSON.stringify(d100)}: drops`);
-      assert.equal(odds.rarest.chance, chance);
+      assert.ok(Math.abs(odds.rarest.chance - chance) < 1e-9, `${JSON.stringify(d100)}: chance`);
+    }
+  });
+
+  it("shifts every drop rule by the task's own modifier, but not the failure rule's face", () => {
+    const rows = [row('ore', 40)];
+    const natural1 = ruled({ failureRule: 'natural1' });
+    for (const [gatheringModifier, chance] of [
+      [10, 0.5],
+      [-10, 0.3],
+      [{ value: 100 }, 0.99],
+    ]) {
+      const shifted = task('t', rows, { gatheringModifier });
+      const odds = d100TaskOdds(shifted, { system: natural1, rules: ALL });
+      assert.ok(Math.abs(odds.rarest.chance - chance) < 1e-9, JSON.stringify(gatheringModifier));
+      assert.ok(Math.abs(odds.nothing - (1 - chance)) < 1e-9, 'nothing is what is left');
     }
   });
 
   it('finds nothing and names no rarest rule for a task with no enabled drop rule', () => {
     const odds = d100TaskOdds(task('t', [row('ore', 80, { enabled: false })]), { rules: ALL });
-    assert.deepEqual([odds.rules, odds.nothing, odds.drops, odds.share], [0, 1, 0, 0]);
+    assert.deepEqual([odds.rules, odds.nothing, odds.drops], [0, 1, 0]);
     assert.equal(odds.rarest, null);
   });
 
@@ -107,30 +138,67 @@ describe('the d100 odds of every task', () => {
 });
 
 describe('the odds against the real engine', () => {
-  const ROWS = [row('ore', 100), row('herb', 50), row('gem', 7)];
-  const RULES = { rewardSelectionMode: 'limitedRarestDrops', rewardLimit: 2 };
-  const D100 = { failureRule: 'threshold', failureBelow: 4 };
+  const ROWS = [
+    row('ore', 100),
+    row('herb', 50),
+    row('gem', 7),
+    row('ore', 93, { id: 'row-ore-late' }),
+  ];
+  const RULES = [
+    { rewardSelectionMode: 'allDrops' },
+    { rewardSelectionMode: 'highestRankedDrop' },
+    { rewardSelectionMode: 'limitedDrops', rewardLimit: 2 },
+    { rewardSelectionMode: 'rarestDrop' },
+    { rewardSelectionMode: 'limitedRarestDrops', rewardLimit: 2 },
+  ];
+  const FAILURES = [
+    { failureRule: 'none' },
+    { failureRule: 'natural1' },
+    { failureRule: 'threshold', failureBelow: 4 },
+  ];
 
-  /** The real attempt whose shared d100 shows `face`: how many drop rules it awarded. */
-  async function awardedAt(face) {
+  /** The real attempt whose shared d100 shows `face`: the drop rule ids it awarded. */
+  async function awardedAt(face, { rules, d100, gatheringModifier }) {
     const fixture = gatheringFixture({ components: COMPONENTS, dropRows: structuredClone(ROWS) });
-    fixture.system.gatheringCraftingCheck = { enabled: true, d100: D100 };
-    fixture.environment.rules = { ...RULES, eventSelectionMode: 'allDrops' };
+    if (gatheringModifier) fixture.task.gatheringModifier = gatheringModifier;
+    fixture.system.gatheringCraftingCheck = { enabled: true, d100 };
+    fixture.environment.rules = { ...rules, eventSelectionMode: 'allDrops' };
     const result = await runRealGatheringAttempt({ ...fixture, sources: SOURCES, rolls: [face] });
     assert.equal(result.error, null, JSON.stringify(result.error));
-    return result.actor.items.length;
+    return result.actor.items.map((item) => item.name);
   }
 
-  it('awards on average what the engine awards over all 100 faces, and finds nothing as often', async () => {
+  /** Every face's real award against the model's figures for one setting. */
+  async function sweep(setting) {
     let awarded = 0;
     let empty = 0;
+    let gem = 0;
     for (let face = 1; face <= 100; face += 1) {
-      const count = await awardedAt(face);
-      awarded += count;
-      if (count === 0) empty += 1;
+      const names = await awardedAt(face, setting);
+      awarded += names.length;
+      if (names.length === 0) empty += 1;
+      if (names.includes('gem')) gem += 1;
     }
-    const odds = d100TaskOdds(task('t', ROWS), { system: ruled(D100), rules: RULES });
-    assert.ok(Math.abs(odds.drops - awarded / 100) < 1e-9, `${odds.drops} against ${awarded}`);
-    assert.ok(Math.abs(odds.nothing - empty / 100) < 1e-9, `${odds.nothing} against ${empty}`);
+    const subject = task('t', ROWS, { gatheringModifier: setting.gatheringModifier });
+    const odds = d100TaskOdds(subject, { system: ruled(setting.d100), rules: setting.rules });
+    const label = JSON.stringify(setting);
+    assert.ok(Math.abs(odds.drops - awarded / 100) < 1e-9, `${label}: ${odds.drops} vs ${awarded}`);
+    assert.ok(Math.abs(odds.nothing - empty / 100) < 1e-9, `${label}: ${odds.nothing} vs ${empty}`);
+    return { odds, gem };
+  }
+
+  it('matches every reward rule under every failure rule, face by face', async () => {
+    for (const rules of RULES) {
+      for (const d100 of FAILURES) await sweep({ rules, d100 });
+    }
+  });
+
+  it("matches the task's own modifier at +10 and -10, the rarest rule's chance included", async () => {
+    for (const gatheringModifier of [10, -10]) {
+      const rules = RULES[0];
+      const d100 = FAILURES[1];
+      const { odds, gem } = await sweep({ rules, d100, gatheringModifier });
+      assert.ok(Math.abs(odds.rarest.chance - gem / 100) < 1e-9, `${gatheringModifier}: gem`);
+    }
   });
 });

@@ -1,16 +1,20 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Checks › Gathering's Outcomes for d100: each task's odds at its authored chances under the staged
-  failure rule and the system's reward rule (`gatheringD100Odds.js`), then how the tasks' drop
-  rules spread across chances.
+  failure rule and the system's Rewards setting (`gatheringD100Odds.js`), then how the tasks' drop
+  rules spread across the drop-rate ramp's bands.
 
   Props: `rule` (the staged `{ failureRule, failureBelow }`), `tasks` (the system's gathering
   tasks), `components` (its components, naming and picturing a drop rule by its component), `rules`
   (its gathering rules), `onOpenTasks`.
 
   Invariants:
-  - The haul bar reads a task's average drops against the best task's; it is hidden from assistive
-    technology because the Drops figure in the same row states that number.
+  - The haul bar reads a task's average drops against the best task's. It is drawn here, not as
+    DataTable's progress cell, because that cell prints its own label and percentage, which would
+    misstate a bar read against another task; the bar is hidden from assistive technology and its
+    cell states the reading in hidden text.
+  - A task with no enabled drop rule draws a dash in Rarest and Its chance, named once per row.
+  - A drop rule set to 0% sits in no band and is not counted in the spread.
 -->
 <script>
   import BandedBar from '../../../../components/BandedBar.svelte';
@@ -20,22 +24,22 @@
   import { dropRateRampKey } from '../../../../util/dropRateTier.js';
   import { localizeOr } from '../../../../util/localizeOr.js';
   import { d100OddsByTask } from '../../../../../../systems/gatheringD100Odds.js';
+  import { clampDropRate } from '../../../../../../systems/gatheringRichStateInternals.js';
 
   let { rule = null, tasks = [], components = [], rules = {}, onOpenTasks = () => {} } = $props();
 
   const PER_PAGE = 8;
-  // The drop-rate ramp's bands, likeliest first, each `[least, most]` whole percent.
-  const BANDS = [
-    [100, 100],
-    [70, 99],
-    [35, 69],
-    [15, 34],
-    [5, 14],
-    [1, 4],
-  ];
+  // The drop-rate ramp's bands above 0%, likeliest first, each with the least and most it holds.
+  const BANDS = Array.from({ length: 100 }, (_, at) => 100 - at).reduce((bands, rate) => {
+    const key = dropRateRampKey(rate);
+    const band = bands.at(-1);
+    if (band?.key === key) band.least = rate;
+    else bands.push({ key, least: rate, most: rate });
+    return bands;
+  }, []);
 
   let page = $state(0);
-  let announced = $state('');
+  let turned = $state(false);
 
   const percent = (fraction) => `${Math.round(fraction * 100)}%`;
   const ruleCount = (count) =>
@@ -63,14 +67,19 @@
         id: entry.task.id,
         task: { label: entry.task.name || entry.task.id, art: entry.task.img || '' },
         haul: bestHaul > 0 ? (entry.drops / bestHaul) * 100 : 0,
+        haulText: localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.HaulText',
+          undefined,
+          {
+            drops: entry.drops.toFixed(1),
+            best: bestHaul.toFixed(1),
+          }
+        ),
         nothing: percent(entry.nothing),
         drops: entry.drops.toFixed(1),
         rarest: rarest
-          ? {
-              label: rarest.name || componentOf(rarest)?.name || rarest.componentId || rarest.id,
-              art: rarest.img || componentOf(rarest)?.img || '',
-            }
-          : null,
+          ? rarest.name || componentOf(rarest)?.name || rarest.componentId || rarest.id
+          : '',
         chance: entry.rarest ? percent(entry.rarest.chance) : '',
         data: { 'data-gathering-odds-task': entry.task.id },
       };
@@ -102,33 +111,43 @@
     {
       key: 'rarest',
       label: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.Rarest'),
-      cell: 'identity',
+      muted: true,
       hideBelow: 640,
     },
     {
       key: 'chance',
       label: localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.Chance'),
-      cell: 'figure',
+      align: 'end',
+      mono: true,
       hideBelow: 640,
     },
   ];
 
   function turnPage(next) {
     page = next;
-    announced = localizeOr(RANGE, undefined, {
-      first: next * PER_PAGE + 1,
-      last: Math.min(odds.length, (next + 1) * PER_PAGE),
-      total: odds.length,
-    });
+    turned = true;
   }
+  // Said only after a turn, and always of the page and list now shown, so it is never stale.
+  const announced = $derived(
+    turned && pages > 1
+      ? localizeOr(RANGE, undefined, {
+          first: shownPage * PER_PAGE + 1,
+          last: Math.min(odds.length, (shownPage + 1) * PER_PAGE),
+          total: odds.length,
+        })
+      : ''
+  );
 
-  const authored = $derived(odds.flatMap((entry) => enabledRows(entry.task)));
+  // Each enabled drop rule's band, read through the ramp at the chance the engine reads.
+  const banded = $derived(
+    odds
+      .flatMap((entry) => enabledRows(entry.task))
+      .map((row) => dropRateRampKey(clampDropRate(row.dropRate)))
+      .filter((key) => BANDS.some((band) => band.key === key))
+  );
   const spread = $derived(
-    BANDS.map(([least, most]) => {
-      const count = authored.filter((row) => {
-        const rate = Math.floor(Number(row.dropRate));
-        return rate >= least && rate <= most;
-      }).length;
+    BANDS.map(({ key, least, most }) => {
+      const count = banded.filter((entry) => entry === key).length;
       const band =
         least === most
           ? `${least}%`
@@ -137,18 +156,33 @@
               most,
             });
       return {
-        id: String(least),
-        name: `${band} · ${count}`,
-        percent: authored.length ? Math.round((count / authored.length) * 100) : 0,
-        fill: dropRateRampKey(least),
+        id: key,
+        name: localizeOr(
+          'FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.BandLabel',
+          undefined,
+          { band, count }
+        ),
+        percent: banded.length > 0 ? Math.round((count / banded.length) * 100) : 0,
+        fill: key,
       };
     })
   );
 </script>
 
+{#snippet dash()}<span aria-hidden="true">—</span>{/snippet}
+
 {#snippet cell(row, column)}
   {#if column.key === 'haul'}
     <FillBar value={row.haul} density="compact" aria-hidden="true" data-gathering-odds-haul="" />
+    <span class="visually-hidden">{row.haulText}</span>
+  {:else if column.key === 'rarest' && !row.rarest}
+    {@render dash()}<span class="visually-hidden" data-gathering-odds-no-rules
+      >{localizeOr('FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.NoRules')}</span
+    >
+  {:else if column.key === 'chance' && !row.chance}
+    {@render dash()}
+  {:else}
+    {row[column.key]}
   {/if}
 {/snippet}
 
@@ -181,15 +215,15 @@
   />
   <p class="visually-hidden" aria-live="polite" data-gathering-odds-range>{announced}</p>
 
-  {#if authored.length > 0}
-    <InspectorCard data-gathering-odds-spread={authored.length}>
+  {#if banded.length > 0}
+    <InspectorCard data-gathering-odds-spread={banded.length}>
       {#snippet title()}{localizeOr(
           'FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.SpreadHeading'
         )}{/snippet}
       {#snippet note()}{localizeOr(
           'FABRICATE.Admin.Manager.Checks.Gathering.D100.Odds.SpreadNote',
           undefined,
-          { rules: ruleCount(authored.length) }
+          { rules: ruleCount(banded.length) }
         )}{/snippet}
       <BandedBar rows={spread} />
     </InspectorCard>

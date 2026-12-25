@@ -60,6 +60,8 @@ const SEEDS = Object.freeze({
   'd100-empty': { mode: 'd100', check: true, empty: true, idle: true },
   // Draw Spring Water keeps no drop rule, so its odds find nothing.
   'd100-bare-task': { mode: 'd100', check: true, bare: 'hb-task-spring' },
+  // Every task authored twice, so the odds table holds two pages.
+  'd100-many-tasks': { mode: 'd100', check: true, twice: true },
   // Cut Icecap Fronds also loses its drop rows, so it cannot be switched on under d100.
   'd100-waiting': { mode: 'd100', check: true, waiting: true },
   // The longest callout: a long task and system name, and the reason with the longest copy.
@@ -277,6 +279,10 @@ export function seedGatheringSystemMode(content, flag) {
   }
   if (seed.complicationsOff) slice.rules = { ...slice.rules, progressiveComplications: false };
   if (seed.empty) slice.tasks = [];
+  if (seed.twice) {
+    const again = (task) => ({ ...task, id: `${task.id}-again`, name: `${task.name} (again)` });
+    slice.tasks = [...slice.tasks, ...slice.tasks.map(again)];
+  }
   if (seed.bare) {
     slice.tasks = slice.tasks.map((task) =>
       task.id === seed.bare ? { ...task, dropRows: [] } : task
