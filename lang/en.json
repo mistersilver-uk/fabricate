@@ -2420,7 +2420,6 @@
           "EventWeather": "Weather",
           "EventTimeOfDay": "Time of day",
           "EventBiomes": "Biomes",
-          "EventRegions": "Regions",
           "WhatYouMightFind": "What you might find",
           "DropsLoading": "Calculating finds…",
           "DropsError": "Fabricate couldn’t work out what you might find here.",
