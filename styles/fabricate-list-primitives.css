@@ -735,6 +735,11 @@
   min-width: 0;
 }
 
+/* A truncated row's text asks for 12ch rather than for the whole name, so the name ellipsizes beside the mark and controls before either takes a line of its own. */
+.fabricate-list-row.is-form.is-truncated:not(.is-card) > .fabricate-list-row-body {
+  flex: 1 1 12ch;
+}
+
 /* `bodyBasis="fill"`: the body claims the free space rather than its text's width, so a reading set under the name wraps inside it and the row stays one flex line. */
 .fabricate-list-row.is-body-fill .fabricate-list-row-body {
   flex: 1 1 0;
@@ -781,13 +786,13 @@
   flex: 0 1 auto;
 }
 
-/* A truncated row keeps its badges on the name's line, the name ellipsizing first, until the name would narrow past 6ch; then the badges wrap beneath it. */
+/* A truncated row keeps its badges on the name's line, the name ellipsizing first, until the name would narrow past 6ch; then the badges wrap beneath it, narrowing only where they are wider than the row's text. */
 .fabricate-list-row.is-truncated .fabricate-list-row-head > .fabricate-list-row-name {
   flex: 1 1 6ch;
 }
 
 .fabricate-list-row.is-truncated .fabricate-list-row-badges {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   flex-wrap: nowrap;
 }
 

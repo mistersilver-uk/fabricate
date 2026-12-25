@@ -5382,6 +5382,7 @@ Append each control, or a plain `<span>` mount target for each, as a child of th
 The name gives up its width first, wrapping onto more lines, down to no width at all, where it is drawn a letter to a line.
 Where the controls are wider than the row's inner width, a row with `onOpen` moves them to a line of their own beneath the name, where they still run past the row's edge, and a row with no form keeps them beside a name of no width and runs them past its edge; in a card they always take a line of their own beneath the content.
 Outside a card, a row without `onOpen` that has `leading`, `badges`, `meta`, `aside` or the `'default'` density moves its controls to a line of their own beneath its content once they no longer fit beside its text on one line.
+With `truncateName` such a row's text asks for only 12 characters' width, so the name ends in an ellipsis beside the controls, which move only when they do not fit beside that width; a badge wider than the space left wraps its own text.
 Outside a card, controls on a line of their own stay at the row's end, with or without `onOpen`, and run past it only where they are wider than the row's inner width.
 So measure your controls together with their gaps, and draw no more than leave the name a readable width at the narrowest width you mount the row at.
 Each control is its own stop in the tab order: Tab reaches the row's button, then each control in the order you appended them, and none of them joins the button's accessible name.
