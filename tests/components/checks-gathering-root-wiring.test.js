@@ -66,6 +66,49 @@ async function mountGatheringCheck(calls, mode, gatheringCraftingCheck = {}, opt
   return store;
 }
 
+/** Sets the selected system's stamina and node limitations, as Gathering settings › Economy does. */
+function setEconomy(store, stamina, nodes = stamina) {
+  store.viewState.update((state) => {
+    const systems = { ...state.gatheringConfig.systems };
+    systems.alchemy = {
+      ...systems.alchemy,
+      economy: { stamina: { enabled: stamina }, nodes: { enabled: nodes } },
+    };
+    return { ...state, gatheringConfig: { ...state.gatheringConfig, systems } };
+  });
+}
+
+/** Checks › Gathering's On failure in Progressive over `stored`, each failure-cost save logged. */
+async function openOnFailure(calls, stored = {}, limits = [true, true]) {
+  const store = await mountGatheringCheck(calls, 'progressive', {
+    ...EDITING.progressive.check,
+    ...stored,
+  });
+  store.saveGatheringCheckFailureCosts = (costs) => {
+    calls.push(['saveGatheringCheckFailureCosts', costs]);
+  };
+  setEconomy(store, ...limits);
+  await tick();
+  flushSync();
+  await act(target.querySelector('#checks-section-on-failure'));
+  return store;
+}
+
+const costSaves = (calls) => calls.filter(([name]) => name === 'saveGatheringCheckFailureCosts');
+const stamina = () =>
+  target.querySelector('[data-gathering-failure-stamina]')?.dataset.gatheringFailureStamina;
+const nodePressed = () =>
+  target.querySelector('[data-gathering-failure-node-toggle]')?.getAttribute('aria-pressed');
+async function chooseStamina(choice) {
+  const radio = target.querySelector(
+    `:scope [data-gathering-failure-stamina-option="${choice}"] input`
+  );
+  radio.checked = true;
+  radio.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+  await tick();
+  flushSync();
+}
+
 const formula = () =>
   target.querySelector(':scope [data-checks-panel="gathering"] [data-check-roll-formula]');
 /** The Gathering rail tab the rail marks as the current page. */
@@ -235,41 +278,20 @@ describe('the manager root and the gathering check editor', () => {
 
   it('stages the failure costs, saves them, and opens Economy while a limitation is off', async () => {
     const calls = [];
-    const store = await mountGatheringCheck(calls, 'progressive', EDITING.progressive.check);
-    store.saveGatheringCheckFailureCosts = (costs) => {
-      calls.push(['saveGatheringCheckFailureCosts', costs]);
-    };
-    const economy = (enabled) =>
-      store.viewState.update((state) => {
-        const systems = { ...state.gatheringConfig.systems };
-        systems.alchemy = {
-          ...systems.alchemy,
-          economy: { stamina: { enabled }, nodes: { enabled } },
-        };
-        return { ...state, gatheringConfig: { ...state.gatheringConfig, systems } };
-      });
-    economy(true);
-    await act(target.querySelector('#checks-section-on-failure'));
-    const half = target.querySelector(
-      ':scope [data-gathering-failure-stamina-option="half"] input'
-    );
-    half.checked = true;
-    half.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    const store = await openOnFailure(calls);
+    await chooseStamina('half');
     await act(target.querySelector('[data-gathering-failure-node-toggle]'));
     assert.ok(target.querySelector('[data-checks-nav-dirty="gathering"]'), 'the costs are staged');
-    assert.deepEqual(
-      calls.filter(([name]) => name === 'saveGatheringCheckFailureCosts'),
-      []
-    );
+    assert.deepEqual(costSaves(calls), []);
     await act(target.querySelector('[data-checks-save]'));
     await settleRouteExit();
     assert.deepEqual(
-      calls.filter(([name]) => name === 'saveGatheringCheckFailureCosts'),
+      costSaves(calls),
       [['saveGatheringCheckFailureCosts', { failureStamina: 'half', failureDepletesNode: false }]],
-      'Save writes them once'
+      'Save writes both edits once'
     );
 
-    economy(false);
+    setEconomy(store, false);
     await tick();
     flushSync();
     await act(target.querySelector(':scope [data-gathering-failure-node-off] button'));
@@ -277,6 +299,64 @@ describe('the manager root and the gathering check editor', () => {
     assert.equal(currentGatheringTab(), 'manager-gathering-nav-settings', 'Gathering settings');
     const tab = target.querySelector('#manager-gathering-settings-tab-economy');
     assert.equal(tab?.getAttribute('aria-selected'), 'true', 'opened at Economy');
+  });
+
+  it('opens the stored failure costs, and a system storing none as full and depleting', async () => {
+    await openOnFailure([], { failureStamina: 'none', failureDepletesNode: false });
+    assert.equal(stamina(), 'none', 'the stored stamina choice');
+    assert.equal(nodePressed(), 'false', 'the stored node choice');
+    assert.ok(!target.querySelector('[data-checks-nav-dirty]'), 'and nothing reads unsaved');
+    unmount(mounted);
+    target.remove();
+
+    await openOnFailure([]);
+    assert.equal(stamina(), 'full', 'an upgraded system reads full');
+    assert.equal(nodePressed(), 'true', 'and depletes the node');
+  });
+
+  it('discards staged failure costs on leaving, writing nothing and reopening the stored value', async () => {
+    const calls = [];
+    await openOnFailure(calls, { failureStamina: 'none', failureDepletesNode: false });
+    await chooseStamina('half');
+    await act(target.querySelector('[data-gathering-failure-node-toggle]'));
+    await act(target.querySelector('#manager-nav-component-rules'));
+    await settleRouteExit();
+    assert.ok(
+      calls.some(([name]) => name === 'confirmDiscardDirtyChecksDraft'),
+      'prompted'
+    );
+    assert.deepEqual(costSaves(calls), [], 'nothing written');
+    await act(target.querySelector('#manager-nav-checks'));
+    await act(target.querySelector('[data-checks-nav-item="gathering"]'));
+    await act(target.querySelector('#checks-section-on-failure'));
+    assert.equal(stamina(), 'none');
+    assert.equal(nodePressed(), 'false');
+  });
+
+  for (const off of ['stamina', 'nodes']) {
+    it(`draws only ${off}'s strip while ${off} alone is off for the system`, async () => {
+      await openOnFailure([], {}, [off !== 'stamina', off !== 'nodes']);
+      const own = off === 'stamina' ? 'stamina' : 'node';
+      const other = off === 'stamina' ? 'node' : 'stamina';
+      assert.ok(target.querySelector(`[data-gathering-failure-${own}-off]`), 'its own strip');
+      assert.ok(!target.querySelector(`[data-gathering-failure-${other}-off]`), 'no other strip');
+      assert.ok(target.querySelector(`[data-gathering-failure-${other}]`), 'the other card');
+    });
+  }
+
+  it('keeps a stamina choice staged under a strip and Save still writes it', async () => {
+    const calls = [];
+    const store = await openOnFailure(calls);
+    await chooseStamina('half');
+    setEconomy(store, false, true);
+    await tick();
+    flushSync();
+    assert.ok(target.querySelector('[data-gathering-failure-stamina-off]'), 'the strip');
+    await act(target.querySelector('[data-checks-save]'));
+    await settleRouteExit();
+    assert.deepEqual(costSaves(calls), [
+      ['saveGatheringCheckFailureCosts', { failureStamina: 'half', failureDepletesNode: true }],
+    ]);
   });
 
   it('reseeds the progressive draft when the selected system switches', async () => {

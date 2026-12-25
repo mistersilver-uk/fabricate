@@ -834,7 +834,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager [data-checks-panel="gathering"]' +
       ':has([data-failure-result-policy="gathering"])' +
-      ':has([data-gathering-failure-stamina="full"] ~ [data-recipe-section="gathering-failure-node"])' +
+      ':has([data-gathering-failure-stamina="full"] ~ [data-gathering-failure-node])' +
       ':has([data-gathering-failure-outcome-empty])' +
       ':not(:has([data-failure-consumption]))',
     kinds: ['manager', 'checks'],

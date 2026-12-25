@@ -47,3 +47,5 @@ manager-checks-gathering-progressive-on-failure
 manager-checks-gathering-simple-on-failure
 manager-checks-gathering-on-failure-half-node
 manager-checks-gathering-on-failure-limits-off
+manager-checks-gathering-on-failure-narrow
+manager-checks-gathering-on-failure-limits-off-narrow

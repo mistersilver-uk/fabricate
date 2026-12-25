@@ -99,6 +99,12 @@ const SEEDS = Object.freeze({
     limits: true,
     failureCosts: { failureStamina: 'half', failureDepletesNode: true },
   },
+  // The same values kept while stamina and resource nodes are off.
+  'routed-failure-half-off': {
+    mode: 'routed',
+    check: true,
+    failureCosts: { failureStamina: 'half', failureDepletesNode: true },
+  },
   // Every Herbalism environment switched off, so nothing can be attempted and nothing is blocked.
   'd100-idle': { mode: 'd100', check: true, idle: true },
   // Stamina and resource nodes on, Forage's pool never regenerating, run dry in two places.

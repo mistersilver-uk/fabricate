@@ -3,11 +3,11 @@
  * no roll can pass, half the stamina on a failure and no node spent; Scrape Ridge Moss costs 4
  * stamina and takes a node at the start. The GM gathers once for the actor: the run fails, the
  * pool ends 2 lower, the evidence nets 2 and the node count is as before; the frame is the chat log.
- * Everything the row writes is put back after its record.
+ * Before any write the row takes detached copies of all it can change, and its `after` puts every one
+ * back and deletes the chat card the attempt posted, even when a write throws part way.
  */
 
 import { restoring, seeded, SPEC } from './gatheringNav.mjs';
-import { restoreGatheringMode } from './gatheringSeed.mjs';
 import { expectFacts } from './rowState.mjs';
 
 const TASK = 'parity-gather-moss';
@@ -15,18 +15,32 @@ const COST = 4;
 const POOL = 10;
 const NODES = 3;
 
-/** In-page: store the policy, Simple's failing check, the economy and the task's costs; answers
- * what it replaced, for `restoreFailureCosts`. */
+/** In-page: detached copies of everything the row can change, taken before any write. */
+export function captureFailureCosts({ systemId, actorId }) {
+  const clone = (value) => (value === undefined ? null : foundry.utils.deepClone(value));
+  const system = game.fabricate.getCraftingSystemManager().getSystem(systemId);
+  const actor = game.actors.get(actorId);
+  return {
+    check: clone(system.gatheringCraftingCheck),
+    features: clone(system.features),
+    config: clone(game.settings.get('fabricate', 'gatheringConfig')),
+    environments: clone(game.settings.get('fabricate', 'gatheringEnvironments')),
+    state: clone(actor?.getFlag('fabricate', 'gatheringState')),
+    runs: clone(actor?.getFlag('fabricate', 'gatheringRuns')),
+    selectedActorId: game.fabricate.getSelectedGatheringActorId?.() ?? null,
+    messageIds: game.messages.contents.map((message) => message.id),
+  };
+}
+
+/** In-page: store the policy, Simple's failing check, the economy and the task's costs. */
 export async function storeFailureCosts({ systemId, taskId, cost, pool, nodes }) {
   const csm = game.fabricate.getCraftingSystemManager();
   const system = csm.getSystem(systemId);
-  const prior = { check: system.gatheringCraftingCheck, features: system.features };
   const config = game.settings.get('fabricate', 'gatheringConfig');
-  prior.task = config.systems[systemId].tasks.find((task) => task.id === taskId);
   await csm.updateSystem(systemId, {
     features: { ...system.features, chatOutput: true },
     gatheringCraftingCheck: {
-      ...prior.check,
+      ...foundry.utils.deepClone(system.gatheringCraftingCheck),
       enabled: true,
       simple: { rollFormula: '1d20', dc: 99, thresholdMode: 'meet' },
       failureStamina: 'half',
@@ -55,24 +69,41 @@ export async function storeFailureCosts({ systemId, taskId, cost, pool, nodes })
       : task
   );
   await game.settings.set('fabricate', 'gatheringConfig', update);
-  return prior;
 }
 
-/** In-page: the check, features and task as `prior` holds them, and the actor's pool removed. */
+/** In-page: everything `prior` holds put back, each step tried whatever an earlier one did, and
+ * every chat card posted since the capture deleted; answers the steps that threw. */
 export async function restoreFailureCosts({ systemId, actorId, prior }) {
-  const csm = game.fabricate.getCraftingSystemManager();
-  await csm.updateSystem(systemId, {
-    features: prior.features,
-    gatheringCraftingCheck: prior.check,
-  });
-  const config = foundry.utils.deepClone(game.settings.get('fabricate', 'gatheringConfig'));
-  const slice = config.systems[systemId];
-  delete slice.economy;
-  slice.tasks = slice.tasks.map((task) => (task.id === prior.task.id ? prior.task : task));
-  await game.settings.set('fabricate', 'gatheringConfig', config);
-  await game.actors.get(actorId)?.update({
-    [`flags.fabricate.gatheringState.stamina.-=${systemId}`]: null,
-  });
+  const failed = [];
+  const step = async (name, run) => {
+    try {
+      await run();
+    } catch (error) {
+      failed.push(`${name}: ${error?.message ?? error}`);
+    }
+  };
+  const actor = game.actors.get(actorId);
+  const flag = async (key, value) => {
+    await actor?.unsetFlag('fabricate', key);
+    if (value !== null) await actor?.setFlag('fabricate', key, value);
+  };
+  await step('check', () =>
+    game.fabricate.getCraftingSystemManager().updateSystem(systemId, {
+      features: prior.features,
+      gatheringCraftingCheck: prior.check,
+    })
+  );
+  await step('config', () => game.settings.set('fabricate', 'gatheringConfig', prior.config));
+  await step('environments', () =>
+    game.settings.set('fabricate', 'gatheringEnvironments', prior.environments)
+  );
+  await step('state', () => flag('gatheringState', prior.state));
+  await step('runs', () => flag('gatheringRuns', prior.runs));
+  await step('actor', () => game.fabricate.setSelectedGatheringActorId(prior.selectedActorId));
+  const kept = new Set(prior.messageIds);
+  const posted = game.messages.contents.filter((message) => !kept.has(message.id));
+  await step('chat', () => ChatMessage.deleteDocuments(posted.map((message) => message.id)));
+  return failed;
 }
 
 /** In-page: gather `taskId` once for `actorId`; answers the pool and node count before and after,
@@ -92,10 +123,18 @@ export async function failOnce({ systemId, actorId, environmentId, taskId, nodes
     taskId,
   });
   const record = runs.getRunHistory(actor).find((entry) => !seen.has(entry.id)) ?? null;
+  const receipt = (kind) =>
+    [...(record?.executionJournal?.effects ?? [])].find(
+      (effect) => effect?.kind === kind && effect.phase === 'applied'
+    )?.receipt ?? null;
   return {
     accepted: started?.accepted === true,
     status: record?.status ?? null,
-    stamina: record?.economyEvidence?.stamina ?? null,
+    // The amounts are the journal's receipts; a stored run's evidence keeps only the listing's.
+    stamina: {
+      charged: receipt('commitGatheringEconomy')?.stamina?.charged ?? null,
+      refundedAmount: receipt('refundGatheringStamina')?.refundedAmount ?? null,
+    },
     before,
     after: { pool: pool() ?? null, node: node() },
   };
@@ -120,32 +159,27 @@ const failedAttemptRow = {
   async drive(c) {
     const { systemId } = await seeded(c);
     const where = { systemId, actorId: c.ids.actorId, taskId: TASK };
-    let prior = null;
+    const prior = await c.gm.evaluate(captureFailureCosts, where);
     const after = async () => {
-      if (prior) await c.gm.evaluate(restoreFailureCosts, { ...where, prior });
-      await restoreGatheringMode(c.gm, { systemId, mode: 'd100' });
+      const failed = await c.gm.evaluate(restoreFailureCosts, { ...where, prior });
+      if (failed.length > 0) throw new Error(`GA65 could not restore ${failed.join('; ')}`);
     };
     return restoring(c, after, async () => {
-      prior = await c.gm.evaluate(storeFailureCosts, {
-        ...where,
-        cost: COST,
-        pool: POOL,
-        nodes: NODES,
-      });
+      await c.gm.evaluate(storeFailureCosts, { ...where, cost: COST, pool: POOL, nodes: NODES });
       const facts = await c.gm.evaluate(failOnce, {
         ...where,
         environmentId: SPEC.environmentId,
         nodes: NODES,
       });
       const net =
-        (Number(facts.stamina?.charged) || 0) - (Number(facts.stamina?.refundedAmount) || 0);
+        (Number(facts.stamina.charged) || 0) - (Number(facts.stamina.refundedAmount) || 0);
       const halfCost = Math.ceil(COST / 2);
       const note = expectFacts(
         facts,
         {
           'the attempt is accepted and fails': facts.accepted && facts.status === 'failed',
           'the evidence charges the full cost and nets half of it, rounded up':
-            facts.stamina?.charged === COST && net === halfCost,
+            facts.stamina.charged === COST && net === halfCost,
           'the pool, seeded full, ends lower by the net cost only':
             facts.after.pool === POOL - halfCost,
           'the node count is as it was': facts.after.node === facts.before.node,

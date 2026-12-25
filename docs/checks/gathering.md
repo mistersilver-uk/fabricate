@@ -114,15 +114,17 @@ See [Success-counting checks]({% link checks/crafting.md %}#success-counting-che
 **Save checks** writes both settings.
 
 - **Stamina spent on a failed attempt** chooses **Full cost**, **Half, rounded up** or **Nothing spent** of the task's stamina cost.
-  The attempt is charged its full cost when it starts, and the rest is given back when it fails.
+  The attempt is charged its full cost when it starts, and a failed one is given back the part this setting returns.
 - **A failed attempt still depletes the node**, while on, lets a failed attempt use up the unit a task takes at the start.
   While off, a failed attempt leaves the node as it was.
   A task that takes its unit only on success never spends one on a failure.
 
 Both apply to every failed attempt, whether the roll, an event or a breaking tool failed it.
 A cancelled run gets nothing back, and a run already in progress keeps the cost it started under.
-A system made in the manager starts with **Full cost** and the node switch off.
+A system made in the manager starts with **Full cost** and **A failed attempt still depletes the node** off.
+A system imported, duplicated or made through the API stores neither, and reads **Full cost** with the node depleted.
 While stamina or resource nodes are turned off for the system, **On failure** says so in place of the setting, and **Settings › Economy** opens where they are turned on.
+The setting is kept, and the note names it when it is not a new system's.
 Tool breakage is set on each tool, under **Tool Rules**.
 
 ## One DC for every attempt

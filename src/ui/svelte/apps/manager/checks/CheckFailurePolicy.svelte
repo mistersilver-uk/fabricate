@@ -69,13 +69,20 @@
         text('FABRICATE.Admin.Manager.Checks.FailureResults.PerRecord', 'Decided per {record}'),
         { record: recordNoun }
       ),
-      description: interpolate(
-        text(
-          'FABRICATE.Admin.Manager.Checks.FailureResults.PerRecordDesc',
-          'Each {record} chooses for itself, so most fail with nothing while a few still yield a failure result.'
-        ),
-        { record: recordNoun }
-      ),
+      // Gathering's own sentence: a task's failure result is its own, not a claim about most tasks.
+      description:
+        activity === 'gathering'
+          ? text(
+              'FABRICATE.Admin.Manager.Checks.FailureResults.PerRecordDescGathering',
+              'Each gathering task chooses for itself. A task with no failure result produces nothing.'
+            )
+          : interpolate(
+              text(
+                'FABRICATE.Admin.Manager.Checks.FailureResults.PerRecordDesc',
+                'Each {record} chooses for itself, so most fail with nothing while a few still yield a failure result.'
+              ),
+              { record: recordNoun }
+            ),
     },
     {
       value: 'always',

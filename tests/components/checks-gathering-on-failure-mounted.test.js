@@ -22,7 +22,7 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -57,7 +57,7 @@ const RESULT = {
   d100: '[data-gathering-percentile-callout="on-failure"]',
 };
 const STAMINA = '[data-gathering-failure-stamina]';
-const NODE = '[data-recipe-section="gathering-failure-node"]';
+const NODE = '[data-gathering-failure-node]';
 const COSTS = Object.freeze({ failureStamina: 'full', failureDepletesNode: true });
 
 let restoreI18n;
@@ -197,12 +197,18 @@ describe('Checks › Gathering On failure', () => {
     }
   });
 
-  it('stages the node switch, a pressed button whose sentence follows its state', async () => {
+  it('stages the node switch, a pressed button named by its title and described by its state', async () => {
     const { root, staged } = await mountOnFailure('d100');
     const toggle = () => root.querySelector(`${NODE} [data-gathering-failure-node-toggle]`);
-    const sub = () => text(root, `${NODE} .manager-recipe-status-sub`);
+    const linked = (attr) =>
+      root.querySelector(`#${toggle().getAttribute(attr)}`)?.textContent ?? '';
+    const sub = () => linked('aria-describedby');
     assert.equal(toggle().tagName, 'BUTTON');
     assert.equal(toggle().getAttribute('aria-pressed'), 'true');
+    assert.ok(
+      linked('aria-labelledby').includes(localized(`${KEY}.NodeTitle`)),
+      'named by its title'
+    );
     assert.ok(sub().includes(localized(`${KEY}.NodeOn`)));
     await click(toggle());
     assert.deepEqual(staged, [{ ...COSTS, failureDepletesNode: false }]);
@@ -225,6 +231,46 @@ describe('Checks › Gathering On failure', () => {
     }
     assert.deepEqual(opened, ['economy', 'economy']);
     assert.deepEqual(staged, [], 'nothing staged');
+    const kept = text(root, '[data-gathering-failure-stamina-off]');
+    assert.ok(
+      kept.includes(rendered(`${KEY}.StaminaKept`, { setting: localized(`${KEY}.StaminaNone`) }))
+    );
+    assert.ok(!mentions(text(root, '[data-gathering-failure-node-off]'), `${KEY}.NodeKept`));
+  });
+
+  it("names no kept value in a strip that holds a new system's", async () => {
+    const costs = { failureStamina: 'full', failureDepletesNode: true };
+    const limits = { stamina: false, nodes: false };
+    const { root } = await mountOnFailure('routed', { costs, limits });
+    assert.ok(!mentions(text(root, '[data-gathering-failure-stamina-off]'), `${KEY}.StaminaKept`));
+    assert.ok(mentions(text(root, '[data-gathering-failure-node-off]'), `${KEY}.NodeKept`));
+  });
+
+  for (const [off, strip, card] of [
+    ['stamina', '[data-gathering-failure-stamina-off]', NODE],
+    ['nodes', '[data-gathering-failure-node-off]', STAMINA],
+  ]) {
+    it(`draws only ${off}'s strip while ${off} alone is off, and keeps the other card`, async () => {
+      const limits = { stamina: off !== 'stamina', nodes: off !== 'nodes' };
+      const { root, opened } = await mountOnFailure('routed', { limits });
+      const strips = root.querySelectorAll(
+        ':scope [data-gathering-failure-stamina-off], :scope [data-gathering-failure-node-off]'
+      );
+      assert.equal(strips.length, 1, 'one strip');
+      assert.ok(root.querySelector(strip), 'its own strip');
+      assert.ok(root.querySelector(card), 'the other card');
+      await click(root.querySelector(`${strip} [data-gathering-failure-open-economy]`));
+      assert.deepEqual(opened, ['economy']);
+    });
+  }
+
+  it("states Routed's per-task choice in gathering's own words", async () => {
+    const { root } = await mountOnFailure('routed');
+    const policy = text(root, RESULT.routed);
+    assert.ok(
+      mentions(policy, 'FABRICATE.Admin.Manager.Checks.FailureResults.PerRecordDescGathering')
+    );
+    assert.ok(!mentions(policy, 'FABRICATE.Admin.Manager.Checks.FailureResults.PerRecordDesc'));
   });
 
   it('saves each staged value as the engine reads it on a failed attempt', async () => {

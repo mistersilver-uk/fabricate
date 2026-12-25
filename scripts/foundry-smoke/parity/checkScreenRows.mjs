@@ -230,7 +230,8 @@ export const DIFFICULTY_TIER_ROWS = Object.freeze([
   }),
 ]);
 
-const COSTS = '[data-gathering-failure-stamina] ~ [data-recipe-section="gathering-failure-node"]';
+const COSTS =
+  '[data-gathering-failure-stamina] ~ [data-gathering-failure-node]:has([data-gathering-failure-node-toggle])';
 const AFTER_COSTS = '~ [data-gathering-failure-tool-note] ~ [data-gathering-failure-outcome]';
 const onFailureRow = (id, mode, result, what) =>
   checkTabRow(id, {

@@ -1221,9 +1221,11 @@ Salvage renders `consumeComponentOnFail` and `breakToolsOnFail`, persisted since
 Gathering's section stacks, in every mode, the failure result, a stamina card, a node card, a tool note and a read-only cross-reference to the previewed task's `task.failureOutcome`.
 Its failure result is the policy `RadioCardGroup` in `Routed by check`, a strip stating Simple's results-on-failure switch with a button that opens Gathering settings › Rules, d100's callout, and a note that `Progressive` has no failure result to choose.
 The stamina card is a `SegmentedControl` of the check's `failureStamina` (full cost, half rounded up, nothing spent), named by its title and described by the sentence for the chosen value below it.
-The node card is a `ToggleCard` of `failureDepletesNode`, which announces `aria-pressed`, and both cards stage under **Save checks**.
-While stamina or resource nodes are switched off for the system, a strip saying so replaces that card, keeps the stored value, and opens Gathering settings › Economy.
+The node card is drawn as the Economy tab's Resource nodes card is, an `InspectorCard` with a glyph-led title and a `StatusToggle` of `failureDepletesNode` trailing, which announces `aria-pressed` and is described by the state sentence; both cards stage under **Save checks**.
+While stamina or resource nodes are switched off for the system, a strip saying so replaces that card, keeps the stored value, names it while it differs from a new system's, and opens Gathering settings › Economy.
 The tab adds no chips.
+A system made in the manager stores `failureStamina` `full` and `failureDepletesNode` `false`; a stored check with either field absent reads `full` and `true`.
+Gathering's `perRecord` card has its own sentence, that each task chooses for itself and one with no failure result produces nothing.
 Where the policy is inert — `routedByIngredients` and crafting or salvage `progressive` — the section renders a **stated inert note naming the reason** rather than a control that does nothing, and the control itself stays selectable, because the policy is persisted per ACTIVITY rather than per mode and switching modes must not reset it.
 The prototype's sentence "Applies to every resolution mode" is therefore **recorded as NON-ADOPTED** and is not rendered: the requirement above makes the policy inert in some modes.
 

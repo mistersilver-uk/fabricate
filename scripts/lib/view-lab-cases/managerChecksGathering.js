@@ -66,10 +66,10 @@ const d100Tab = (section) =>
   });
 
 const STAMINA = (choice) => `[data-gathering-failure-stamina="${choice}"]`;
-const NODE = '[data-recipe-section="gathering-failure-node"]';
+const NODE = (state) => `[data-gathering-failure-node="${state}"]`;
 /** On failure under `seed`: `expect` is its result, its costs and the cards after them. Routed's
  * three result cards push the costs down, so its frames are scrolled to them. */
-const onFailure = (id, seed, label, expect) =>
+const onFailure = (id, seed, label, expect, rest = {}) =>
   gatheringCheckCase({
     id: `manager-checks-gathering-${id}`,
     seed,
@@ -78,7 +78,9 @@ const onFailure = (id, seed, label, expect) =>
     ...(seed.startsWith('simple') && { sourceMatches: SIMPLE_SOURCES }),
     ...(seed.startsWith('routed') && { scrollTo: '[data-gathering-failure-tool-note]' }),
     expect: `${expect} ~ [data-gathering-failure-tool-note] ~ [data-gathering-failure-outcome]`,
+    ...rest,
   });
+const ON_FAILURE_NARROW = Object.freeze({ width: 1000, height: 820 });
 
 const ODDS = '[data-gathering-odds] table';
 const ODDS_TASK = (id) => `tr[data-gathering-odds-task="hb-task-${id}"]`;
@@ -186,7 +188,7 @@ export const CASES = Object.freeze([
     'd100-on-failure',
     'd100-on-failure',
     "d100's callout, full stamina and the node switch off",
-    `[data-gathering-percentile-callout="on-failure"] ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+    `[data-gathering-percentile-callout="on-failure"] ~ ${STAMINA('full')} ~ ${NODE('off')}`
   ),
   d100Roll('none', 'd100', '[data-gathering-percentile-failing="0"]'),
   d100Roll('natural1', 'd100-natural1', '[data-gathering-percentile-failing="1"]'),
@@ -419,24 +421,38 @@ export const CASES = Object.freeze([
     'progressive-on-failure',
     'progressive-on-failure',
     "Progressive's note, full stamina and the node switch off",
-    `[data-gathering-failure-result="progressive"] ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+    `[data-gathering-failure-result="progressive"] ~ ${STAMINA('full')} ~ ${NODE('off')}`
   ),
   onFailure(
     'simple-on-failure',
     'simple-on-failure',
     "Simple's switch off with its button to Rules, full stamina and the node switch off",
-    `[data-gathering-failure-result="simple"]:has([data-gathering-failure-open-rules]) ~ ${STAMINA('full')} ~ ${NODE}.is-off`
+    `[data-gathering-failure-result="simple"]:has([data-gathering-failure-open-rules]) ~ ${STAMINA('full')} ~ ${NODE('off')}`
   ),
   onFailure(
     'on-failure-half-node',
     'routed-failure-half',
     'half the stamina spent and the node switch on',
-    `[data-failure-result-policy="gathering"] ~ ${STAMINA('half')} ~ ${NODE}.is-on`
+    `[data-failure-result-policy="gathering"] ~ ${STAMINA('half')} ~ ${NODE('on')}`
   ),
   onFailure(
     'on-failure-limits-off',
     'routed-check-on',
     'stamina and nodes off, each a strip that opens Economy',
     '[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off]:has([data-gathering-failure-open-economy])'
+  ),
+  onFailure(
+    'on-failure-narrow',
+    'routed-failure-half',
+    'at 1000x820, half the stamina spent and the node switch on',
+    `[data-failure-result-policy="gathering"] ~ ${STAMINA('half')} ~ ${NODE('on')}`,
+    { position: ON_FAILURE_NARROW }
+  ),
+  onFailure(
+    'on-failure-limits-off-narrow',
+    'routed-failure-half-off',
+    'at 1000x820, stamina and nodes off, each strip naming the value it keeps',
+    '[data-gathering-failure-stamina-off] ~ [data-gathering-failure-node-off]:has([data-gathering-failure-open-economy])',
+    { position: ON_FAILURE_NARROW }
   ),
 ]);

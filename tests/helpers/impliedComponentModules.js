@@ -251,9 +251,7 @@ const ON_FAILURE_MODULES = [
     (name) => `${CHECKS_GATHERING_DIR}/${name}.svelte`
   ),
   'src/systems/gatheringFailureCosts.js',
-  ...['SegmentedControl', 'ToggleCard', 'StatusToggle', 'Caption'].map(
-    (name) => `${COMPONENTS}/${name}.svelte`
-  ),
+  ...['SegmentedControl', 'StatusToggle', 'Caption'].map((name) => `${COMPONENTS}/${name}.svelte`),
 ];
 const D100_ODDS_MODULES = [
   ...['DataTable', 'Pagination', 'BandedBar', 'Kicker'].map(
