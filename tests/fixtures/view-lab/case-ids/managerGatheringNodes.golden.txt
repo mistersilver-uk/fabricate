@@ -1,0 +1,8 @@
+manager-gathering-task-nodes-no-pool
+manager-gathering-task-nodes-added
+manager-gathering-task-nodes-fixed
+manager-gathering-task-nodes-refill
+manager-gathering-task-nodes-dice-invalid
+manager-gathering-task-nodes-interval-zero
+manager-gathering-task-nodes-off
+manager-gathering-task-nodes-off-kept
