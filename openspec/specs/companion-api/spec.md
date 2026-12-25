@@ -653,7 +653,7 @@ The operation id is reused across users, clients, delivery attempts, reloads and
 
 This submission and its persistence adapter remain internal in this increment.
 They publish no operation method on `game.fabricate.api.companion` and do not alter the compatibility contract below.
-Core ships an internal effect executor, and a GM's operation request on the module socket is the one submission that reaches it, and a recovery pass also runs it for a stored record.
+Core ships an internal effect executor, and a GM's operation request on the module socket is the one submission that reaches it, and a recovery pass also runs it for a stored record, and a GM's command continues a stored record.
 
 ## Companion Operation Authority
 
@@ -693,12 +693,12 @@ Evidence is never discarded to settle duplicate ledgers: any embedded page, incl
 Requests and replies use their own socket kinds on the module channel.
 A request targets the elected GM User; a reply targets only the attested sender and settles only the pending request whose recipient, operation id, request id and session id all match, sent by the elected GM.
 A second browser of the elected User that loses the claim sends no contention reply, so it cannot settle the request before the winner answers.
-A browser of the elected User stays silent when its answer is `request-not-replayable`, or `recovery-required` for a retained claim guarding the incoming request.
+A browser of the elected User stays silent when its answer is `request-not-replayable`, `request-already-applied`, or `recovery-required` for a retained claim guarding the incoming request.
 The socket acknowledgement confirms relay only.
 A relay that times out reports the same operation id as pending and indeterminate, never as a rejection, a replacement identity or a reason to retire a claim.
 
 No operation method is published on `game.fabricate.api.companion`; startup and handoff recovery is § Companion Operation Recovery.
-Nothing in Core submits an operation, so effects run only for a GM's request on the module socket, which is answered once the module is ready, and for a recovery pass over a stored record.
+Nothing in Core submits an operation, so effects run only for a GM's request on the module socket or a GM's command, which is answered once the module is ready, and for a recovery pass over a stored record.
 A run that reports recovery required keeps the claim it shares with the Journal run authority, so crafting, salvage and gathering run commands wait until a recovery pass or a GM releases it.
 
 ## Companion Reward Effects
@@ -766,6 +766,7 @@ Its evidence and the `replay` transition are data-models § Companion Effect Evi
 
 The replay does not detect an edited command under the same uuid, a replaced compendium entry, live labels or a different elected GM, and its configuration read is only as current as the last setting broadcast.
 No surface SHALL claim to call a macro that changes coins exactly once.
+A waived credit SHALL NOT replay; an attested one has no uncertain subwrite left to replay.
 
 ## Companion Pooled Consume Effect
 
@@ -777,6 +778,7 @@ Payers resolve as world actors by id, never as a token's synthetic actor, and th
 The executor persists the intent before any write, and the receipt before any later effect, so a take is never recorded `applied` in part.
 A take settles as a known failure only when it answered before its intent was saved, or when nothing is outstanding and nothing is unconfirmed.
 Every other result is review-required and is never retried automatically.
+A GM may attest or waive it (§ Companion Operation Commands).
 
 - A rejected batch is unconfirmed, because Foundry can save a batch and then report an error.
 - A currency spend is unconfirmed when it threw, when under `macro` it was anything but a clean success, and when under any other strategy it answered invalid without `wroteNothing`.
@@ -824,7 +826,7 @@ Terminal, `failed`, `awaitingDecision` and non-replayable review-required record
 Invalid stored evidence SHALL be reported, never run, written or claimed.
 An `applying` effect with null evidence SHALL be left unchanged.
 A subwrite left `applying` SHALL settle `applied` with the probe's receipt only when the awaited probe proves it, and `uncertain` `{ reason: 'recoveryUnproven', detail: null }` otherwise, under a claim checked before the persist.
-No subwrite whose intent was stored SHALL be treated as unapplied.
+No subwrite whose intent was stored SHALL be treated as unapplied by Fabricate; only a GM's `attest notApplied` records one.
 A `recoveryUnproven` subwrite SHALL NOT replay.
 A settle the store did not record SHALL stop that operation with no claim retained.
 It is attempted again on a reload, when the browser regains the election, or when its revision moves.
@@ -847,6 +849,110 @@ These guarantees have stated limits:
 - a due macro replay runs by itself at the next start or after any trigger, so a GM who already paid the character by hand should expect the second payment;
 - a claim whose stamp cannot be read counts as past its live window, so any browser of the elected GM may release it;
 - a crash in the middle of a run leaves its request `processing`, and its claim waits for a GM.
+
+## Companion Operation Commands
+
+Any server-attested GM SHALL be able to send `retry`, `attest` or `waive`.
+The command SHALL run only on a browser of the elected GM User, under the claim a submission takes, and another GM SHALL relay it on the module socket.
+A non-GM SHALL be refused `gm-required` before any read.
+The audited user SHALL be the attested sender, never a payload field.
+The commands remain internal: no command method is published on `game.fabricate.api.companion`.
+
+A command SHALL be exactly one of:
+
+- `{ operationId, commandId, expectedRevision, command: 'retry', effectId }`;
+- `{ operationId, commandId, expectedRevision, command: 'attest', effectId, subwriteId, attested: 'applied'|'notApplied', reason }`;
+- `{ operationId, commandId, expectedRevision, command: 'waive', effectIds, reason }`.
+
+Command input rules:
+
+- `operationId` and `commandId` SHALL be unmodified 16-character Foundry ids, and `effectIds` SHALL be non-empty and unique.
+- `reason` SHALL be a nonblank string of at most `COMPANION_COMMAND_REASON_MAX` (1,000) characters.
+- The envelope's `requestId` and `sessionId` SHALL be nonblank strings of at most `COMPANION_REQUEST_ID_MAX` (64) characters.
+- A missing, extra or invalid key SHALL answer `invalidInput`, the key set being the command input's once the envelope keys `kind`, `requestId` and `sessionId` are removed.
+- No command SHALL accept a plan, a payload or a target.
+- A socket payload SHALL be a command exactly when it has `command` and no `plan`; a payload with both SHALL answer `invalidInput`.
+
+Each command SHALL answer one of:
+
+- `{ status: 'updated'|'duplicate', operationId, command, record, continued, reason?, recoveryRequired? }`;
+- `{ status: 'stale', operationId, record }`;
+- `{ status: 'refused', operationId, reason, record? }`;
+- `{ status: 'notFound'|'invalidStored'|'invalidInput', operationId }`;
+- `{ status: 'unavailable', operationId, reason }`, and `claim-held` for a command that meets a held claim, to which a relayed command's browser stays silent;
+- a relay timeout answers `{ status: 'pending', operationId, indeterminate: true, reason: 'timeout' }`.
+
+Under the claim, on a server reread, a command SHALL be checked in this order.
+Only an `updated` command SHALL write.
+
+1. **Matching audit entry:**
+   - the same `commandId` and request id answers `unavailable` `request-already-applied`, and the browser sends no reply;
+   - the same `commandId` with a new request id answers `duplicate` when its command, effect ids, subwrite id and `attested` match;
+   - otherwise it is refused `command-id-conflict`;
+   - `reason` is not compared, so a resend with a different reason is still a `duplicate`.
+2. **Revision:** a revision that moved answers `stale`.
+3. **Refusals, in order:**
+   - `terminal`;
+   - `awaiting-decision`, for `retry` and `attest` on an `awaitingDecision` record;
+   - `in-flight`, for `retry` and `attest` when a mutation is in flight;
+   - `audit-full`, for `retry` and `attest` once 32 such entries exist;
+   - `unknown-effect` and `unknown-subwrite`;
+   - then each command's own codes below.
+4. **Inspection,** for `attest` only.
+5. **The write:**
+   - the claim SHALL be checked again first, and a lost claim answers `unavailable` `claim-lost` with nothing written;
+   - the store SHALL repeat steps 1 to 3 against its own read, with the inspection's answer;
+   - a record that cannot take the change is refused `invalid-transition`;
+   - a write the store cannot confirm SHALL keep the claim for recovery, answering `unavailable` `write-unconfirmed` with `recoveryRequired: true`, unless the store's reread shows it landed, which answers as the stored command, or shows the record unchanged at the expected revision, which answers `unavailable` and releases the claim.
+
+`retry`:
+
+- SHALL rerun the whole of one effect whose phase is `knownFailure`, and SHALL otherwise be refused `not-known-failure`.
+- An effect that failed whole SHALL always be eligible.
+- A known-failure take SHALL be eligible only when its failure reads `detail.rolledBack: true` or its reason is `attestedNotApplied`, and SHALL otherwise be refused `take-not-rolled-back`.
+
+`attest`:
+
+- SHALL name an `uncertain` subwrite of a `reviewRequired` effect, and SHALL otherwise be refused `not-uncertain`.
+- It SHALL write nothing to the world.
+- `applied` SHALL store the receipt of the stored-intent inspection when that answers `landed`, and the attestation otherwise.
+- `notApplied` SHALL be refused:
+  - `replayed-subwrite` for a replayed subwrite;
+  - `take-not-rolled-back` for a take whose failure does not read `detail.rolledBack: true`;
+  - `proven-applied` when the inspection finds this subwrite's marker on its target, or its value landed;
+  - `probe-unavailable` when the inspection threw or could not resolve the target, for a kind that has one.
+- A kind with no inspection SHALL be attestable as `notApplied`.
+
+`waive`:
+
+- SHALL waive the named effects in one revision, with the reason.
+- It SHALL keep their evidence and their applied subwrites.
+- It SHALL refuse `not-waivable` for an effect that is applied, waived or in flight (`hasInFlightCompanionEffect`).
+- It SHALL be allowed for a pending effect gated by a decision, and for a resumable `applying` effect.
+- The audit cap SHALL never refuse a waive.
+
+A waived effect SHALL never run, replay, retry or be attested.
+Each command that writes SHALL append one audit entry and advance the revision once.
+After `updated` or `duplicate`, the record SHALL continue in the same claim as an equal resubmission does.
+The continuation runs every later pending effect and any due macro replay, not only the effect the command named.
+A continuation that throws or reports recovery required SHALL keep the claim, as a submission's does.
+The stored-intent inspection SHALL judge only the stored target, intent and marker, and SHALL never plan the effect afresh.
+
+These guarantees have stated limits:
+
+- **Trust.** An attestation is trusted, and the inspection reads this browser's copy, so a stale copy can let a false `notApplied` through.
+- **Retry.** A retry recomputes its intent from the current world and settings under the unchanged payload, so a repair that changes the strategy of a partly applied credit fails `planChanged`; it relies on each kind's `knownFailure` meaning nothing was written, and trusts the spender's own `wroteNothing` report.
+- **Inspection.** `unproven` is not proof the write did not happen: the marker is a single slot that a later write to the same actor or item replaces, so `notApplied` followed by a retry can still double an award or credit, and a GM who sees a later change on the target should attest `applied` or waive.
+- **Replayed macro credit.** An attested replayed macro credit paid at least once, and any second payment is recorded only in the GM's reason.
+- **Visibility.** The audit and every reason are broadcast to every connected client, players included, so a reason must not hold secrets.
+- **Rolled-back takes.** A take not recorded as rolled back cannot be attested `notApplied`; the GM can finish it by hand and attest `applied`, or waive it.
+- **Stacking.** An attested component receipt names no item, so a later award of that component in the same record creates a new item rather than stacking.
+- **Re-submitting.** A waived occurrence may be submitted again under a new operation id with the same `source`, and Core does not link the two.
+- **Resends.** A resend matches the audit entry only with the same effect ids in the same order, and a sender whose reply was lost, for example because the election moved between request and reply, SHALL resend with the same `commandId`.
+- **Unconfirmed writes.** A reread that shows the record unchanged is trusted, as for an intent: a command write that lands after it, once the claim is released, replaces whatever was written since, which can pay a credit or a macro twice.
+- **In flight.** A subwrite left `applying` by a lost claim refuses every command until recovery settles it, and a browser that already tried that revision tries again only after a reload or a new election.
+- **Storage.** Storage is read-then-write, not compare-and-set: the claim serializes every command, submission and recovery run on one ledger, but cannot stop a write that lands after it is released.
+- **Size.** The audit holds at most 32 `retry` and `attest` entries plus one waive per effect, each reason at most 1,000 characters: about 50 KB plus about 1.3 KB per effect; a copied `prior` or `uncertain` failure adds the size of the stored failure, which for a take lists up to `POOLED_CONSUME_LINES_MAX` (256) lines.
 
 ## The Choice Group Validator
 
