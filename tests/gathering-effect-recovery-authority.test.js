@@ -13,9 +13,17 @@ import {
 } from '../src/systems/journalRunCommands.js';
 
 import { COST, TASK_ID, economyWorld } from './helpers/gatheringEconomyWorld.js';
-import { crashAt, onlyRun, phases, reconstructorFor } from './helpers/gatheringEffectCrash.js';
+import {
+  asWorldGm,
+  bootRecovery,
+  crashAt,
+  dropClaim,
+  moduleAuthority,
+  onlyRun,
+  phases,
+  warningsDuring,
+} from './helpers/gatheringEffectCrash.js';
 import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority.js';
-import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 const POOL_MAX = 10;
 const NODE_MAX = 2;
@@ -36,8 +44,8 @@ async function settleTurns(turns = 20) {
 }
 
 /** The GM's command service and the engine's run authority over one economy world. */
-function authorityWorld() {
-  const economy = economyWorld(FAILING);
+function authorityWorld(options = FAILING) {
+  const economy = economyWorld(options);
   const { world } = economy;
   const fixture = replicatedAuthorityFixture({ now: () => 1000 });
   const services = {};
@@ -91,7 +99,11 @@ function holdFirstTerminalWrite({ world }, hold) {
   const setFlag = actor.setFlag;
   let held = false;
   actor.setFlag = async function holding(...args) {
-    if (!held && args[1] === 'gatheringRuns' && JSON.stringify(args[2]).includes('"refund"')) {
+    if (
+      !held &&
+      args[1] === 'gatheringRuns' &&
+      JSON.stringify(args[2]).includes('createGatheredResults')
+    ) {
       held = true;
       await hold;
     }
@@ -161,6 +173,27 @@ for (const first of ['manual', 'worldTime']) {
   });
 }
 
+test('a passing run raced by collect and maturity creates its one award once', async () => {
+  const economy = authorityWorld({ timed: true });
+  const run = await startedTimedRun(economy);
+  const landed = countTerminalWrites(economy);
+  let release;
+  holdFirstTerminalWrite(economy, new Promise((resolve) => (release = resolve)));
+
+  const racing = [
+    manualCollect(economy, run),
+    economy.world.engine.processWorldTime(economy.world.clock.worldTime),
+  ];
+  await settleTurns();
+  release();
+  await Promise.all(racing);
+
+  assert.equal(landed.length, 1, 'one execution wrote the terminal record');
+  assert.equal(onlyRun(economy).status, 'succeeded');
+  assert.equal(economy.world.created.length, 1, 'its one award is created once');
+  assert.equal(economy.stamina().current, POOL_MAX - COST, 'a success refunds nothing');
+});
+
 test('bypassing the run claim lets both executions write the run, one over the other', async () => {
   const economy = economyWorld(FAILING);
   const started = await economy.start();
@@ -199,7 +232,8 @@ test('bypassing the run claim lets both executions write the run, one over the o
   assert.equal(economy.stamina().current, POOL_MAX - COST + HALF_REFUND);
 });
 
-test("the next GM's boot settles the refund the last GM's crash left applying", async () => {
+/** A failed run whose terminal commit crashed with its refund applying, nothing refunded yet. */
+async function crashedRefund() {
   const economy = economyWorld({ ...FAILING, passes: false, eventPolicy: null });
   const started = await economy.start();
   // Write 2 is `[economy applied, refund applying]`; the refund itself never runs.
@@ -207,16 +241,14 @@ test("the next GM's boot settles the refund the last GM's crash left applying", 
   void economy.execute(started);
   await crashed;
   assert.equal(economy.stamina().current, POOL_MAX - COST);
+  return economy;
+}
 
-  const server = sharedAuthorityWorld();
-  const successor = (id) =>
-    server.realm(id, {
-      getCurrentUser: () => ({ id, isGM: true }),
-      getActiveGM: () => ({ id, active: true, isGM: true }),
-      reconstructExecutions: reconstructorFor(economy.world),
-    });
-  assert.deepEqual(await successor('next-gm').bootstrapRecovery(), { success: true });
-  assert.deepEqual(await successor('third-gm').bootstrapRecovery(), { success: true });
+test("the module's own authority settles the last GM's pending refund once at boot", async () => {
+  const economy = await crashedRefund();
+
+  assert.deepEqual(await bootRecovery(economy.world, 'next-gm'), { success: true });
+  assert.deepEqual(await bootRecovery(economy.world, 'third-gm'), { success: true });
 
   const run = onlyRun(economy);
   assert.equal(economy.stamina().current, POOL_MAX - COST + HALF_REFUND, 'refunded once');
@@ -224,4 +256,77 @@ test("the next GM's boot settles the refund the last GM's crash left applying", 
   assert.equal(run.executionJournal.status, 'recoveryRequired');
   assert.equal(phases(run).refund, 'applied');
   assert.equal(phases(run).results, 'planned', 'the awards are left for the GM');
+});
+
+test('two clients booting at once settle a pending refund once', async () => {
+  const economy = await crashedRefund();
+
+  const answers = await asWorldGm(economy.world, 'gm', () =>
+    Promise.all([
+      moduleAuthority(economy.world).bootstrapRecovery(),
+      moduleAuthority(economy.world).bootstrapRecovery(),
+    ])
+  );
+
+  assert.equal(answers.filter((answer) => answer.success === true).length, 1, 'one holds it');
+  assert.equal(economy.stamina().current, POOL_MAX - COST + HALF_REFUND, 'refunded once');
+  assert.equal(phases(onlyRun(economy)).refund, 'applied');
+});
+
+test('a recovery whose claim is gone after its first pool write writes nothing more', async () => {
+  const economy = economyWorld({ timed: true });
+  const crashed = crashAt(economy, { kind: 'journal', landed: true });
+  void economy.start();
+  await crashed;
+  const { world } = economy;
+  const patch = world.environmentStore.patchNodeRuntime;
+  world.environmentStore.patchNodeRuntime = async function losing(...args) {
+    world.environmentStore.patchNodeRuntime = patch;
+    const written = await patch.apply(this, args);
+    dropClaim(world);
+    return written;
+  };
+  const journalWrites = [];
+  const setFlag = world.actor.setFlag;
+  world.actor.setFlag = async function counting(...args) {
+    journalWrites.push(args[1]);
+    return setFlag.apply(this, args);
+  };
+
+  const lost = await bootRecovery(world);
+
+  assert.equal(lost.success, false, 'a reconstruction that lost its claim does not settle');
+  assert.deepEqual(journalWrites, [], 'neither recovery nor the run manager writes the actor');
+  assert.equal(economy.node().current, NODE_MAX - 1, 'the node write that landed stays');
+  assert.equal(economy.stamina().current, POOL_MAX, 'the stamina is not charged');
+  assert.equal(onlyRun(economy).executionJournal.status, 'planned', 'and nothing marks the run');
+
+  world.actor.setFlag = setFlag;
+  assert.deepEqual(await bootRecovery(world, 'next-gm'), { success: true });
+  assert.equal(economy.stamina().current, POOL_MAX - COST, 'a later claim settles it once');
+  assert.equal(economy.node().current, NODE_MAX - 1);
+  assert.equal(onlyRun(economy).executionJournal.status, 'committed');
+});
+
+test('a recovery that throws before any run still lets the run manager mark what is left', async () => {
+  const economy = await crashedRefund();
+  const { runManager } = economy.world;
+  const getActiveRuns = runManager.getActiveRuns;
+  runManager.getActiveRuns = function failingOnce() {
+    runManager.getActiveRuns = getActiveRuns;
+    throw Object.assign(new Error('unreadable'), { code: 'RUNS_UNREADABLE' });
+  };
+
+  let answer;
+  const warnings = await warningsDuring(async () => {
+    answer = await bootRecovery(economy.world);
+  });
+
+  assert.deepEqual(answer, { success: true });
+  assert.equal(onlyRun(economy).executionJournal.status, 'recoveryRequired');
+  assert.equal(economy.stamina().current, POOL_MAX - COST, 'nothing was refunded');
+  assert.deepEqual(
+    warnings.map(([, details]) => details.code),
+    ['RUNS_UNREADABLE']
+  );
 });
