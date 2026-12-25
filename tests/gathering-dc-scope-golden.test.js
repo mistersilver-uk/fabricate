@@ -66,7 +66,7 @@ const VARIANTS = {
 };
 const OVERRIDES = { dcOverride: 19, adjustmentOverride: 3, successesOverride: 2 };
 
-function world({ mode, variant, withOverrides, type = 'relative' }) {
+function world({ mode, variant, withOverrides, type = 'relative', dcScope = null }) {
   const routed = mode === 'routed';
   const fixture = gatheringFixture({
     mode,
@@ -91,6 +91,7 @@ function world({ mode, variant, withOverrides, type = 'relative' }) {
     fixture.task.checkEnabled = true;
   }
   if (withOverrides) Object.assign(fixture.task, OVERRIDES);
+  if (dcScope) check[mode].dcScope = dcScope;
   return fixture;
 }
 
@@ -192,4 +193,23 @@ test('a gathering check that stores no dcScope reads each task’s own difficult
     assert.deepEqual(value, expected[name], name);
   }
   assert.deepEqual(Object.keys(actual), Object.keys(expected));
+});
+
+test('one DC for every attempt rolls each variant as a task with no override does', async () => {
+  const expected = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
+  const cases = [
+    ...['routed', 'simple'].flatMap((mode) =>
+      Object.keys(VARIANTS).map((variant) => [`${mode}-${variant}`, { mode, variant }])
+    ),
+    ['routed-fixed', { mode: 'routed', variant: 'over', type: 'fixed' }],
+  ];
+  for (const [name, spec] of cases) {
+    for (const withOverrides of [false, true]) {
+      const actual = await attempt({ ...spec, withOverrides, dcScope: 'system' });
+      // The run's record and history also carry the stored scope and the kept overrides.
+      const { record: _record, history: _history, ...read } = JSON.parse(JSON.stringify(actual));
+      const { record: _r, history: _h, ...none } = expected[`${name}-none`];
+      assert.deepEqual(read, none, `${name} ${withOverrides ? 'with' : 'without'} overrides`);
+    }
+  }
 });

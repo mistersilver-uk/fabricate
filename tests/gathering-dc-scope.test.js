@@ -20,6 +20,7 @@ import {
 } from '../src/systems/normalize/craftingCheck.js';
 import { routedOutcomeBand, taskCountRequired } from '../src/systems/runJournalOutcomeBands.js';
 import { gatheringOverrideEntries } from '../src/ui/svelte/apps/manager/checks/checkOverrideReadiness.js';
+import { buildPreviewCheckArgs } from '../src/ui/svelte/apps/manager/checks/checkPreview.js';
 import { planCountConversion } from '../src/ui/svelte/apps/manager/checks/countFormulaConversion.js';
 
 import { countEvaluation } from './helpers/countFixtures.js';
@@ -129,6 +130,17 @@ describe('the Checks screen’s readings of a task override', () => {
     assert.equal(plan('task').overrides, task.name);
     assert.ok(!Object.hasOwn(plan('system'), 'overrides'));
   });
+
+  it('reads a stored dynamic DC as dynamic in crafting alone, as only crafting runs the macro', () => {
+    const check = { rollFormula: '3d6cs>=4', dc: 12, dcMode: 'dynamic', thresholdMode: 'exceed' };
+    const preview = (activity) =>
+      buildPreviewCheckArgs({ activity, mode: 'simple', draft: check }).dynamicDc;
+    assert.deepEqual([preview('crafting'), preview('gathering')], [true, false]);
+    const convert = (activity) => planCountConversion(check, { mode: 'simple', activity });
+    // Crafting refuses to convert a dynamic exceed check; gathering's stored dcMode is inert.
+    assert.equal(convert('crafting').convertible, false);
+    assert.equal(convert('gathering').convertible, true);
+  });
 });
 
 const uuidOf = (id) => `Compendium.fixture.materials.Item.${id}`;
@@ -193,22 +205,51 @@ describe('an attempt under one DC for every attempt', () => {
       assert.equal(task.record.status, 'failed');
       assert.equal(task.record.checkResult.data.dc, 19);
     });
+
+    it(`${mode}: rolls against the slot's own DC under either scope with no override`, async () => {
+      for (const dcScope of ['task', 'system']) {
+        const fixture = world(mode, dcScope);
+        fixture.task.dcOverride = null;
+        // A slot DC apart from the literal 15 a missing one falls back to.
+        fixture.system.gatheringCraftingCheck[mode].dc = 13;
+        const result = await attempt(fixture);
+        assert.equal(result.record.checkResult.data.dc, 13, dcScope);
+      }
+    });
+
+    it(`${mode}: reads no stored dynamic DC, rolling against the static one`, async () => {
+      for (const dcScope of ['task', 'system']) {
+        const fixture = world(mode, dcScope);
+        fixture.task.dcOverride = null;
+        // A slot DC apart from the literal 15 a missing one falls back to.
+        fixture.system.gatheringCraftingCheck[mode].dc = 13;
+        Object.assign(fixture.system.gatheringCraftingCheck[mode], {
+          dcMode: 'dynamic',
+          macroUuid: 'Macro.never-run',
+        });
+        const result = await attempt(fixture);
+        assert.equal(result.record.status, 'succeeded', dcScope);
+        assert.equal(result.record.checkResult.data.dc, 13, dcScope);
+      }
+    });
   }
 
   it('keeps the scope a timed run started with, whichever way it changes', async () => {
-    for (const [start, after, status] of [
-      ['task', 'system', 'failed'],
-      ['system', 'task', 'succeeded'],
-    ]) {
-      const fixture = world('routed', start, { minutes: 1 });
-      const result = await attempt(fixture, {
-        worldTime: 100,
-        matureWorldTime: 200,
-        beforeMature: () => {
-          fixture.system.gatheringCraftingCheck.routed.dcScope = after;
-        },
-      });
-      assert.equal(result.record.status, status, `${start} then ${after}`);
+    for (const mode of ['routed', 'simple']) {
+      for (const [start, after, status] of [
+        ['task', 'system', 'failed'],
+        ['system', 'task', 'succeeded'],
+      ]) {
+        const fixture = world(mode, start, { minutes: 1 });
+        const result = await attempt(fixture, {
+          worldTime: 100,
+          matureWorldTime: 200,
+          beforeMature: () => {
+            fixture.system.gatheringCraftingCheck[mode].dcScope = after;
+          },
+        });
+        assert.equal(result.record.status, status, `${mode}: ${start} then ${after}`);
+      }
     }
   });
 });
