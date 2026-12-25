@@ -941,7 +941,7 @@ These guarantees have stated limits:
 - an unknown kind still fails `unknownKind`, and an unregistered consumer effect waits;
 - more than 16 stuck records can still delay another interrupted record until a later check;
 - two tabs of one GM can collide on the claim only at its hand-over while both hold work, never while it is held: one waits, nothing runs twice, and the losing tab shows one Foundry error notice, measured at about one per operation started while a second tab of the elected GM is open;
-- two browsers allowed to release one claim at once, both tabs of a new GM right after a hand-over or two browsers of one GM once the live window has passed, can still race (#1961): a whole-state write from a stale copy can drop a log entry, restore pruned requests or make a consumed prepare token active again, a delete by the fixed page id can remove a claim the other has just taken, and Foundry can show a "does not exist" notice;
+- two browsers allowed to release one claim at once, both tabs of a new GM right after a hand-over or two browsers of one GM once the live window has passed, can still race: a whole-state write from a stale copy can drop a log entry, restore pruned requests or make a consumed prepare token active again, a delete by the fixed page id can remove a claim the other has just taken, and Foundry can show a "does not exist" notice;
 - while a submission in this browser hangs, its checks wait too;
 - a check reads the election when it runs, after the hook that woke it, so a loss and regain between two checks is not seen and remembered work waits for a reload;
 - a due macro replay runs by itself at the next start or after any trigger, so a GM who already paid the character by hand should expect the second payment;

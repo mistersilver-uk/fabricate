@@ -1,0 +1,206 @@
+/**
+ * The operations check: several real browser sessions against one world, with faults injected on
+ * the wire. Exit 0 when every required scenario passed, 1 when one failed, 2 when the run could
+ * not check. `--preflight` checks inputs only; `--only <ids>` narrows a local run.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { CannotCheck, createHarness } from './foundry-operations/harness.mjs';
+import { SCENARIO_IDS, selectScenarios } from './foundry-operations/registry.mjs';
+import {
+  createRunSummary,
+  formatSummary,
+  interruptedScenario,
+  judgeScenario,
+  operationsPreflight,
+  parseOperationsArgs,
+  undeclaredErrors,
+} from './lib/foundryOperationsSummary.js';
+import { resolveEffectiveEnv } from './lib/foundryPerfPreflight.js';
+import { deriveRunIdentity, reconcileFoundryEndpoint } from './lib/foundryRunIdentity.js';
+import { resolveSmokeArmFromEnv } from './lib/foundrySmokeArms.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SUMMARY_DIR = join(ROOT, 'test-results', 'foundry-operations');
+
+/** One scenario's result, judged after its console window closed at the end of its reset. */
+function resultOf(scenario, outcome, errors, durationMs) {
+  if (outcome.error) return interruptedScenario(scenario.id, outcome.error, { durationMs });
+  const { failures, witness, observations, declaredErrors = [] } = outcome.value ?? {};
+  return judgeScenario({
+    id: scenario.id,
+    failures,
+    witness,
+    observations,
+    durationMs,
+    undeclaredErrors: undeclaredErrors(errors, declaredErrors),
+  });
+}
+
+/**
+ * Walk `scenarios` with a reset after each, writing the summary at the end or on SIGTERM. A failed
+ * preparation or reset leaves every unfinished scenario `notRun`; a scenario that failed before a
+ * reset failed keeps its result, so the run exits 1. `prepare` starts the browser, so the SIGTERM
+ * handler is in place before anything is launched. A promise rejected after its scenario gave up
+ * on it is logged, never allowed to end the run with another exit code.
+ */
+export async function runOperations({
+  scenarios,
+  summary,
+  prepare,
+  runScenario,
+  reset,
+  consoleWindow,
+  writeSummary,
+  signals = process,
+  exit = (code) => process.exit(code),
+  now = Date.now,
+}) {
+  const onTerminate = async () => {
+    summary.abort('terminated by the run budget');
+    await writeSummary(summary);
+    exit(summary.exitCode());
+  };
+  const onStray = (reason) => {
+    process.stderr.write(
+      `A page call failed after its scenario moved on: ${reason?.message ?? reason}\n`
+    );
+  };
+  signals.once('SIGTERM', onTerminate);
+  signals.on('unhandledRejection', onStray);
+  try {
+    await prepare();
+    for (const scenario of scenarios) {
+      const window = consoleWindow();
+      const started = now();
+      const outcome = await runScenario(scenario).then(
+        (value) => ({ value }),
+        (error) => ({ error })
+      );
+      const resetError = await reset(scenario, { threw: Boolean(outcome.error) }).then(
+        () => null,
+        (error) => error
+      );
+      summary.record(resultOf(scenario, outcome, window.close(), now() - started));
+      if (resetError) {
+        summary.abort(`the reset after ${scenario.id} failed: ${resetError.message}`);
+        break;
+      }
+    }
+  } catch (error) {
+    summary.abort(`preparation failed: ${error?.message ?? error}`);
+  } finally {
+    signals.off('SIGTERM', onTerminate);
+    signals.off('unhandledRejection', onStray);
+  }
+  await writeSummary(summary);
+  return summary.exitCode();
+}
+
+function preflight(args) {
+  const envFile = join(ROOT, '.env.foundry');
+  const contents = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null;
+  const docker = spawnSync('docker', ['version'], { stdio: 'ignore', windowsHide: true });
+  return operationsPreflight({
+    env: resolveEffectiveEnv(process.env, contents),
+    dockerAvailable: docker.status === 0,
+    args,
+    knownIds: SCENARIO_IDS,
+  });
+}
+
+const summaryFile = (arm) => join(SUMMARY_DIR, `summary-${arm}.json`);
+
+function summaryWriter(arm) {
+  return async (summary) => {
+    const json = summary.toJSON();
+    await mkdir(SUMMARY_DIR, { recursive: true });
+    const file = summaryFile(arm);
+    await writeFile(file, `${JSON.stringify(json, null, 2)}\n`);
+    process.stdout.write(`\nOperations summary: ${file}\n${formatSummary(json)}`);
+  };
+}
+
+async function main() {
+  const args = parseOperationsArgs(process.argv.slice(2));
+  const problems = preflight(args);
+  if (problems.length > 0) {
+    process.stderr.write(
+      `Operations preflight failed; nothing was started:\n  ${problems.join('\n  ')}\n`
+    );
+    process.exit(2);
+  }
+  if (args.preflight) return;
+
+  const arm = resolveSmokeArmFromEnv();
+  // A crashed run must not leave the last run's verdict beside its own exit code.
+  await rm(summaryFile(arm.id), { force: true });
+  const scenarios = selectScenarios(args.only);
+  const fabricate = JSON.parse(readFileSync(join(ROOT, 'dist', 'module.json'), 'utf8'));
+  const modules = [{ id: fabricate.id, version: fabricate.version }];
+  const summary = createRunSummary({
+    required: scenarios.map((scenario) => scenario.id),
+    narrowed: args.only !== null,
+    arm: arm.id,
+    modules,
+  });
+  let browser = null;
+  let harness = null;
+  const launch = async () => {
+    const { chromium } = await import('playwright');
+    browser = await chromium.launch({ headless: true });
+    harness = createHarness({
+      browser,
+      foundryUrl: reconcileFoundryEndpoint({
+        url: process.env.FOUNDRY_URL,
+        hostPort: process.env.FOUNDRY_HOST_PORT,
+        fallbackPort: deriveRunIdentity(ROOT).port,
+      }).url,
+      worldId: 'fabricate-smoke-ci',
+      adminKey: process.env.FOUNDRY_ADMIN_KEY ?? 'fabricate-test-admin',
+      expectedModules: modules,
+      log: (message) => process.stdout.write(message),
+    });
+  };
+  const writeSummary = summaryWriter(arm.id);
+  const code = await runOperations({
+    scenarios,
+    summary,
+    prepare: async () => {
+      const started = Date.now();
+      await launch();
+      await harness.prepare();
+      summary.set({
+        foundryVersion: await harness.foundryVersion(),
+        preparationMs: Date.now() - started,
+      });
+    },
+    runScenario: (scenario) => {
+      process.stdout.write(`--- ${scenario.id}\n`);
+      return scenario.run(harness.scenarioContext());
+    },
+    reset: (_scenario, options) => harness.reset(options),
+    consoleWindow: () => {
+      const from = harness.consoleCursor();
+      return { close: () => harness.consoleErrorsSince(from) };
+    },
+    writeSummary,
+  });
+  await browser?.close().catch(() => {});
+  process.exit(code);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main();
+  } catch (error) {
+    const kind = error instanceof CannotCheck ? 'could not check' : 'failed';
+    process.stderr.write(`Operations check ${kind}: ${error?.stack ?? error}\n`);
+    process.exit(2);
+  }
+}
