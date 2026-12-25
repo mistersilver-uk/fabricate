@@ -76,3 +76,8 @@ export function durationToSeconds(secondsPerUnit, count, unit) {
 }
 
 export { arrayOrEmpty, cloneJson, numberOrNull } from '../utils/scalars.js';
+
+export function stringOrFallback(value, fallback) {
+  const normalized = String(value ?? '').trim();
+  return normalized || fallback;
+}
